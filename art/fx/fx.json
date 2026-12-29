@@ -663,36 +663,6 @@
    "use": "the Knight's burning sword: the small fire on the floor, by its heat",
    "source": "pixelfx fire/torch"
   },
-  "kn_fire_2": {
-   "file": "kn_fire_2.png",
-   "cell": [
-    49,
-    67
-   ],
-   "frames": 20,
-   "ticks": 2,
-   "anchor": [
-    26,
-    65
-   ],
-   "use": "the Knight's burning sword: the small fire on the floor, by its heat",
-   "source": "pixelfx fire/torch"
-  },
-  "kn_fire_3": {
-   "file": "kn_fire_3.png",
-   "cell": [
-    81,
-    67
-   ],
-   "frames": 20,
-   "ticks": 2,
-   "anchor": [
-    39,
-    65
-   ],
-   "use": "the Knight's burning sword: the small fire on the floor, by its heat",
-   "source": "pixelfx fire/torch"
-  },
   "kn_slam": {
    "file": "kn_slam.png",
    "cell": [

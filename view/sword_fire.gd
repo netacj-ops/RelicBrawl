@@ -76,7 +76,7 @@ static func step_of(charge: int) -> int:
 
 
 static func _doing(f: Fighter) -> bool:
-	return f.state == Fighter.State.SPECIAL and f._now().name == "nspecial"
+	return f.state == Fighter.State.SPECIAL and f._now() != null and f._now().name == "nspecial"
 
 
 ## Once a step, after he is placed. `floor_there`: whether there is a floor where his blade comes down.

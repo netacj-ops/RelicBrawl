@@ -146,13 +146,13 @@ func test_when_the_longest_hold_finishes() -> void:
 
 
 ## The number of the full charge, one after the other from 0 % at the same place, that finishes him.
-func _charges_to_finish(who: String, at: int, up := 0) -> int:
+func _charges_to_finish(who: String, at: int, up := 0, held := 130) -> int:
 	var percent := 0
 	var stale := 0
 	for n in range(1, 7):
 		var sim := _sim([mini(at - 41, 386), 450], ["knight", who])
 		var g: Fighter = sim.fighters[1]
-		_step(sim, [_in(SP)], 130)
+		_step(sim, [_in(SP)], held)
 		sim.fighters[0].stale = stale
 		while sim.fighters[0].state_frame < 22:
 			_step(sim)
@@ -195,12 +195,13 @@ func test_over_100_it_hurts_a_quarter_more() -> void:
 
 ## The fire that runs along the floor strikes too, from the flames on, as far as it is drawn; in the air there is none.
 func test_the_fire_on_the_floor_strikes_past_the_point() -> void:
-	for c: Array in [[50, 0, 0], [80, 0, 1], [130, 0, 1], [130, 40, 0]]:
+	for c: Array in [[50, 0, 0], [80, 0, 1], [130, 0, 1], [130, 60, 0]]:
 		var sim := _sim([200, 268])
+		_step(sim, [_in(SP)], c[0])
 		if c[1] > 0:
 			for f in sim.fighters:
-				_lift(f, 150)
-		assert_eq(_of(_burn(sim, c[0]), "hit").size(), c[2], "held %d, %d up" % [c[0], c[1]])
+				_lift(f, c[1])
+		assert_eq(_of(_step(sim, [N], 20), "hit").size(), c[2], "held %d, %d up" % [c[0], c[1]])
 
 
 func test_it_falls_by_itself() -> void:
