@@ -1340,7 +1340,7 @@ func _knight(i: int, f: Fighter, doing: String, from: int, frame: int) -> void:
 		return
 	var step: int = Array(BURN_STEPS).filter(func(at: int) -> bool: return f.charge >= at).size()
 	_sheet("kn_crack_%d" % step, feet, Color.WHITE, 0.0, f.facing)
-	_sheet("kn_fire_%d" % step, feet, Color.WHITE, 0.0, f.facing)
+	_shake([mini(step, 1), step, 6 + 2 * step], Vector2.DOWN, -1)  # the fire itself: view/sword_fire.gd
 	_play(_own(i, "slam") if _own(i, "slam") != "" else "thump", -2.0 + step, i, feet, 1.0 - 0.06 * step)
 	if step >= 2 and _own(i, "fire") != "":  # the flames of the blade burst on the floor
 		_play(_own(i, "fire"), 2.0 * (step - 2), i, feet)

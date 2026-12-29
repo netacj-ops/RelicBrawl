@@ -2,12 +2,7 @@ extends "res://tests/core/test_knight_specials.gd"
 
 
 func test_sweep() -> void:
-	for c: Array in [[34, 57], [36, 57], [38, 57], [40, 57], [42, 58], [44, 58], [46, 58], [40, 60], [44, 60]]:
-		var probe := _sim([200, 450])
-		for h in probe.fighters[0]._moves.get_move(Moves.id_of("nspecial")).hitboxes:
-			if h.held.x == 90:
-				h.bkb = c[0]
-				h.kbg = c[1]
+	for c: Array in [[34, 57], [34, 52], [42, 50], [50, 46], [60, 42], [70, 38], [50, 50], [42, 54], [26, 57], [60, 38], [80, 34]]:
 		_set = c
 		var out := []
 		for who: String in ["huscarl", "knight", "gladiator", "ronin", "chief", "monk", "shinobi", "medjay", "jaguar", "celtic_champion"]:
@@ -21,7 +16,7 @@ var _set: Array = []
 func _sim(at: Array, names: Array = ["knight", "huscarl"]) -> Sim:
 	var sim := super(at, names)
 	if not _set.is_empty():
-		for h in sim.fighters[0]._moves.get_move(Moves.id_of("nspecial")).hitboxes:
+		for h in sim.fighters[0]._moves.list.filter(func(m: Moves.Move) -> bool: return m != null and m.name == "nspecial")[0].hitboxes:
 			if h.held.x == 90:
 				h.bkb = _set[0]
 				h.kbg = _set[1]

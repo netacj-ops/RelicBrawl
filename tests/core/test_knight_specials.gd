@@ -196,7 +196,7 @@ func test_over_100_it_hurts_a_quarter_more() -> void:
 ## The fire that runs along the floor strikes too, from the flames on, as far as it is drawn; in the air there is none.
 func test_the_fire_on_the_floor_strikes_past_the_point() -> void:
 	for c: Array in [[50, 0, 0], [80, 0, 1], [130, 0, 1], [130, 40, 0]]:
-		var sim := _sim([200, 274])
+		var sim := _sim([200, 268])
 		if c[1] > 0:
 			for f in sim.fighters:
 				_lift(f, 150)

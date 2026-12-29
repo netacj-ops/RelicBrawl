@@ -176,7 +176,7 @@ var stage_id: String = StageView.IDS[0]
 var picks := PackedStringArray(["knight", "huscarl", "shinobi", "medjay"])  # each player's fighter (view/fighter_select.gd)
 var _chosen := 0  # how many seats the fighter select has picked for: a CPU seat past them starts on Random
 var _told_code := false
-const OWN_FX := {"medjay": ["res://art/fx/medjay/light.png", "res://art/fx/move/mdj_0.png"], "jaguar": ["res://art/fx/move/jag.png"], "celtic_champion": ["res://art/fx/move/hl.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
+const OWN_FX := {"knight": ["res://art/fx/knight/fire.png"], "medjay": ["res://art/fx/medjay/light.png", "res://art/fx/move/mdj_0.png"], "jaguar": ["res://art/fx/move/jag.png"], "celtic_champion": ["res://art/fx/move/hl.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
 var _ahead := {}  # path -> picture: a fighter's small pictures, read with his strips and held (_extras): few and small, kept
 var _stage_ahead := {}  # the same for the one stage the host has told (NetGame.room_stage): let go when he tells another
 var _stage_told := ""
@@ -1374,6 +1374,8 @@ func _warm_up() -> void:
 	if sim.fighter_names.has("medjay"):
 		SunLight.warm()
 		Transition.prime(hud, Aura.warm())
+	if sim.fighter_names.has("knight"):
+		SwordFire.warm()
 
 
 ## What is left of the _warming fighters' art, in one block.
@@ -1480,6 +1482,7 @@ func _physics_process(_delta: float) -> void:
 	stage.at_frame(sim.frame)
 	for i in MAX_PLAYERS:
 		_place(i)
+	SwordFire.light(frames, sim)
 	ko_show.place(sim)
 	finisher.place(sim)
 	decisive.place(sim)
@@ -2331,6 +2334,7 @@ func _place(i: int) -> void:
 	node.modulate.a = 0.5 if not won and f.invincibility > 0 and (f.invincibility / 4) % 2 == 1 else 1.0
 	Aura.follow(drawn, f, anim, int(a[1]), sim.frame, show_frames and not won and deep == 0.0)
 	SunLight.follow(drawn, f, anim, int(a[1]), sim.frame, show_frames and not won and deep == 0.0)
+	SwordFire.follow(drawn, i, sim, anim, int(a[1]), show_frames and not won and deep == 0.0, f.ground >= 0 and sim.stage.on_surface(f.ground, f.x + int(Effects.BURN_AT) * f.facing * Fighter.SUB))
 	# at the ledge his place stands still while his drawn body climbs: they go with the body
 	Wisps.follow(drawn, f, anim, sim.frame, _seen[i].feet if anim.begins_with("ledge_") and not _seen[i].is_empty() else drawn.position)
 
