@@ -399,6 +399,9 @@ func _ready() -> void:
 				_set_stage(_param("stage"))  # a test page hosts on a stage of its choice: ?host=1&stage=temple
 			if _param("fighter") in Sim.fighter_list():
 				picks[0] = _param("fighter")  # and as a fighter of its choice
+			if _param("people") != "":  # and with friends beside it (view/fighter_select.gd has them come by pad)
+				_party = clampi(int(_param("people")), 1, NetGame.MOST - 1)
+				_together = _party > 1
 			_go_online("")
 		"menu":
 			if _left:

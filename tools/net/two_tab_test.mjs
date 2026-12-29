@@ -6,6 +6,7 @@
 // build/online/web, and `cf dev --port 8787` in net/worker). Or pass the preview link.
 // FIGHTER=chief: every player picks him (FIGHTER=chief,huscarl,knight: by seat). SPECIALS=1: all four specials, by turns.
 // NET=60,30,5: every message is held 60 ms, an input packet up to 30 more, and 5 % of the input packets are lost, each way.
+// PEOPLE=2: the host brings a friend at the same computer: his page plays two fighters, his own and a knight.
 // "drop" closes the last game halfway: the others must go on, with a CPU in its place, still agreeing.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -15,6 +16,7 @@ import { join } from "node:path";
 const base = process.argv[2] || "http://127.0.0.1:8765/index.html?rooms=ws://localhost:8787";
 const seconds = Number(process.argv[3] || 40);
 const n = Number(process.argv[4] || 2);
+const friends = Number(process.env.PEOPLE || 1) - 1; // more players on the host's page
 const drop = process.argv[5] === "drop";
 const page = (word) => base + (base.includes("?") ? "&" : "?") + word;
 const port = 9400 + Math.floor(Math.random() * 500); // its own port: two runs at once must not attach to each other
@@ -132,13 +134,13 @@ const find = (re) => lines.map((l) => l.match(re)).find(Boolean);
 const until = async (re, secs) => { for (let i = 0; i < secs * 2 && !find(re); i++) await sleep(500); return find(re); };
 
 // The host opens a room and prints its code; the rest join it; the host says when all are connected; Enter starts.
-await open("norender=1&host=1&fighter=" + fighter(0) + (process.env.STAGE ? "&stage=" + process.env.STAGE : "")); // STAGE=temple: the host's pick must reach every guest
+await open("norender=1&host=1&fighter=" + fighter(0) + (process.env.STAGE ? "&stage=" + process.env.STAGE : "") + (friends ? "&people=" + (friends + 1) : "")); // STAGE=temple: the host's pick must reach every guest
 // // no game draws: software rendering starves the page of network messages
 const room = await until(/^NET room (\w+)/, 120);
 for (let i = 1; i < n; i++) await open("norender=1&join=" + room[1]);
 // A guest opens on the fighter select: a click on his fighter's tile picks him; Enter
 // goes on to the room. Repeated until the host says all are in, since a game may still be loading.
-const ready = new RegExp(`lobby ${n} players ready`);
+const ready = new RegExp(`lobby ${n + friends} players ready`);
 for (let t = 0; t < 90 && !find(ready); t++) {
   for (const g of games.slice(1)) {
     await hold(g);
@@ -214,7 +216,7 @@ const errors = lines.filter((l) => !/^(NET|DESYNC)/.test(l)).length; // a game's
 const seats = Object.keys(last).length;
 const stages = lines.map((l) => l.match(/^NET seat \d stage (\w+)/)).filter(Boolean).map((m) => m[1]);
 const picks = lines.map((l) => l.match(/^NET seat \d stage \w+ fighters (\S+)/)).filter(Boolean).map((m) => m[1]);
-const want = Array.from({ length: n }, (_, i) => fighter(i)).join(",");
+const want = Array.from({ length: n }, (_, i) => fighter(i)).toSpliced(1, 0, ...Array(friends).fill("knight")).join(",");
 const picksOk = picks.length >= n && picks.every((p) => p === want);
 console.log(`fighters: ${picks[0]}${picksOk ? "" : "  WRONG, wanted " + want}`);
 const stageOk = !process.env.STAGE || (stages.length >= n && stages.every((s) => s === process.env.STAGE));
