@@ -221,15 +221,24 @@ static func warm(host: Node) -> void:
 	# and the swamp's adding light (StageView._sharp_add), else compiled on the swamp's first draw
 	# and what a fight draws with: compiled at its first use, each stopped the first match for a moment (the fighters'
 	# light, the even pixels of slashes and effects, the move trails, the aura's edge, the spent stripe, the shield)
+	var speck := ImageTexture.create_from_image(Image.create(3, 3, false, Image.FORMAT_RGBA8))
 	for made: Shader in [shader(SHADER), shader(PULL), shader(CALM), shader(Tempest.DITHER), shader(Tempest.GILT_SHADER), StageView._sharp_add(),
 			FramePlayer.LIGHT, FramePlayer.SHARP, MoveFx.GRID, Aura.EDGE, Stripes.SPEND, BUBBLE,
 			shader(CloseView.LETTERS), shader(ResultsScreen.DARK), shader(TitleShine.LIGHT), shader(MapScreen.CARVED), shader(MenuStorm.FIRE_CODE),
 			shader(PausePanel.SHADE), shader(CreditsScreen.FADE), shader(CampFire.FLAMES), shader(SelectScene.FIRE_CODE), shader(SelectScene.POOL), shader(FighterSelect.FACES)]:
-		var dot := ColorRect.new()
+		var dot := TextureRect.new()  # a smoothed picture, as nearly every one of them draws: some drivers build once more for it
+		dot.texture = speck
+		dot.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		dot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		dot.size = Vector2.ONE
 		dot.material = ShaderMaterial.new()
 		(dot.material as ShaderMaterial).shader = made
 		layer.add_child(dot)
+	var plain := TextureRect.new()
+	plain.texture = speck
+	plain.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	plain.material = MenuFx.additive()
+	layer.add_child(plain)
 	host.add_child(layer)
 	RenderingServer.frame_post_draw.connect(layer.queue_free, CONNECT_ONE_SHOT)
 	# a shader is built once for rectangles and once more for triangle meshes: the move effects draw only meshes, so the
