@@ -215,8 +215,8 @@ static func card_lines(p: int) -> PackedStringArray:
 	var dev: Dictionary = Bindings.device(p, "pad" if pad else "keys")
 	var b: Dictionary = dev.binds
 	var lines := PackedStringArray(["%s  (%s)" % [PlayerNames.shown(p), "pad" if pad else "keyboard %d" % (p + 1)]])
-	lines.append("Move  " + ("left stick" if pad else Bindings.codes_name(b.left + b.right + b.up + b.down, " ")))
-	var stick: String = {"smash": "smash", "tilt": "attack", "special": "special"}.get(str(dev.get("right_stick", "smash")), "smash")
+	lines.append("Move  " + Bindings.move_name(dev))
+	var stick: String = {"smash": "smash", "tilt": "attack", "special": "special"}.get(dev.get("right_stick", ""), "")
 	for action in CARD_ACTIONS:
 		var codes: Array = b[action] + (b.up if action == "jump" and dev.tap_jump and not pad else [])
 		var shown := Bindings.codes_name(codes, " / ", InputReader.seats[p] if pad else -1)
@@ -305,14 +305,20 @@ static func may_resume(by: int, device: int) -> bool:
 	return device < 0 or by >= Bindings.KEYBOARDS
 
 
+## Whether player `p` bound this key or button to Pause. The d-pad and the two buttons that work this panel stay its own.
+static func _pauses(p: int, event: InputEvent) -> bool:
+	var pad := event as InputEventJoypadButton
+	return p >= 0 and not (pad != null and (pad.button_index in Menu.Held.DIRS or pad.button_index in [JOY_BUTTON_A, JOY_BUTTON_B])) and Bindings.code_of(event) in Bindings.device(p, "pad" if event is InputEventJoypadButton else "keys").binds.pause
+
+
 func _input(event: InputEvent) -> void:
 	if is_queued_for_deletion():
 		return
 	seen(event)
 	var key := event as InputEventKey
 	var pad := event as InputEventJoypadButton
-	var start: bool = pad != null and pad.button_index == JOY_BUTTON_START
-	if start or (key != null and key.physical_keycode == KEY_ESCAPE):
+	var start: bool = pad != null and (pad.button_index == JOY_BUTTON_START or _pauses(InputReader.seats.find(pad.device), event))
+	if start or (key != null and range(Bindings.KEYBOARDS).any(_pauses.bind(event))) or (key != null and key.physical_keycode == KEY_ESCAPE):
 		get_viewport().set_input_as_handled()
 		if event.is_pressed() and not event.is_echo() and may_resume(pauser, pad.device if start else -1):
 			Tempest.Sound.play("back")
