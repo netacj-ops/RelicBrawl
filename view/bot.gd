@@ -1286,9 +1286,9 @@ static func _crew_fight(f: Fighter, t: Fighter, wet: int, st: Stage, dx: int, dy
 		return InputFrame.pack(0, 127 * way, 0)
 	if f.shot != 0:
 		return -1
-	if wet == 0 and d >= BOTTLE.x and d <= BOTTLE.y and dice < 24:
+	if wet == 0 and d >= BOTTLE.x and d <= BOTTLE.y and dice < 45:
 		return _tap(press, InputFrame.SPECIAL, 40 * way, 127)
-	if d >= MONKEY.x and d <= MONKEY.y and dice >= 24 and dice < 38:
+	if d >= MONKEY.x and d <= MONKEY.y and dice >= 45 and dice < 60:
 		return _tap(press, InputFrame.SPECIAL, 40 * way, 0)
 	return -1
 
