@@ -1281,17 +1281,44 @@ func test_a_quick_again_leaves_the_others_time_to_change() -> void:
 	assert_ne(host.session, old, "it starts by itself")
 
 
-## A friend whose art never finishes loading (his pack does not come in) held the start and the rematch for ever.
-func test_a_friend_who_never_finishes_loading_holds_no_start_for_ever() -> void:
+## How long a start has waited for the friend on `seat`, and how long ago he last got further, ms.
+func _waited(host: NetGame, seat: int, all: int, still: int) -> void:
+	var now: int = Time.get_ticks_msec()
+	host._unready[seat] = [now - all, now - still]
+
+
+## A first visit on a slow line is no fault: while he gets on with his loading the start waits, and the host reads for whom.
+func test_a_friend_who_gets_on_with_his_loading_is_waited_for() -> void:
 	_open(3)
 	_games[2].loading = true
 	_run(90)
 	var host: NetGame = _games[0]
+	assert_eq(RoomScreen.of(host, true).wait, "Player 3 is loading")
 	host.confirm()
-	_run(30)
+	_run(5)
+	for k in 4:
+		_waited(host, 2, 60000, NetGame.STILL_MS - 5000)
+		var asked: int = Time.get_ticks_msec()
+		_games[2].progress += 1
+		_run(40)
+		assert_gte(host._unready[2][1], asked, "his time runs again from here")
+	assert_null(host.session)
+	_games[2].loading = false
+	_run(60)
+	for g in _games:
+		assert_eq(g.session.sim.fighters.size(), 3, "seat %d: he is in" % g.net.me)
+
+
+func test_a_friend_whose_loading_stands_still_is_left_out() -> void:
+	_open(3)
+	_games[2].loading = true
+	_games[2].progress = 7
+	_run(90)
+	var host: NetGame = _games[0]
+	host.confirm()
+	_run(40)
 	assert_null(host.session, "he has his time")
-	assert_true(host._unready.has(2), "which runs")
-	host._unready[2] = Time.get_ticks_msec() - NetGame.OPEN_MS - NetGame.READ_MS - 1
+	_waited(host, 2, NetGame.STILL_MS + 1, NetGame.STILL_MS + 1)
 	_run(30)
 	for seat in 2:
 		assert_eq(_games[seat].session.sim.fighters.size(), 2, "seat %d: the match starts without him" % seat)
@@ -1302,12 +1329,26 @@ func test_a_friend_who_never_finishes_loading_holds_no_start_for_ever() -> void:
 	_run(90)
 	_games[0].confirm()
 	_run(5)
-	_games[0]._unready[1] = Time.get_ticks_msec() - NetGame.OPEN_MS - NetGame.READ_MS - 1
+	_waited(_games[0], 1, NetGame.MOST_MS + 1, NetGame.STILL_MS + 1)
 	_run(30)
 	assert_eq([_games[0].session, _games[0].over, _games[1].over], [null, "", ""], "nobody else to play with: the room goes on waiting")
 
 
-func test_a_newcomer_who_never_finishes_loading_holds_no_rematch_for_ever() -> void:
+func test_three_minutes_are_the_end_however_well_he_gets_on() -> void:
+	assert_eq([NetGame.STILL_MS, NetGame.MOST_MS], [25000, 180000])
+	_open(3)
+	_games[2].loading = true
+	_run(90)
+	_games[0].confirm()
+	_run(5)
+	_games[2].progress += 1
+	_waited(_games[0], 2, NetGame.MOST_MS + 1, 0)
+	_run(30)
+	assert_eq(_games[0].session.sim.fighters.size(), 2)
+	assert_eq(_games[2].over, "The match started without you")
+
+
+func test_a_newcomer_who_stops_loading_holds_no_rematch_for_ever() -> void:
 	_decided(2)
 	var host: NetGame = _games[0]
 	var old: Rollback = host.session
@@ -1319,8 +1360,14 @@ func test_a_newcomer_who_never_finishes_loading_holds_no_rematch_for_ever() -> v
 	host.confirm()
 	_games[1].confirm()
 	_run(30)
-	assert_eq(host.session, old, "he has his time")
-	host._unready[2] = Time.get_ticks_msec() - NetGame.OPEN_MS - NetGame.READ_MS - 1
+	assert_string_contains(host.choice_line(), "Waiting for player 3 to load")
+	_waited(host, 2, 60000, NetGame.STILL_MS - 5000)
+	var asked: int = Time.get_ticks_msec()
+	_games[2].progress += 1
+	_run(40)
+	assert_gte(host._unready[2][1], asked, "he gets on: his time runs again")
+	assert_eq(host.session, old, "and it waits")
+	_waited(host, 2, 60000, NetGame.STILL_MS + 1)
 	_run(30)
 	for seat in 2:
 		assert_ne(_games[seat].session, old)

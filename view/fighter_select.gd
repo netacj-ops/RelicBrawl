@@ -1640,13 +1640,12 @@ func _draw_top() -> void:
 	for p in range(_cpu.size() - 1, -1, -1):
 		if not _is_down(p):
 			_coin(p)
-	if code != "":  # in the open sky between the faces, large enough to read out
-		_line(Vector2(SelectScene.MIDDLE, 40.0), "Room code", CloseView.QUIET)
-		_carve(_top, Vector2(SelectScene.MIDDLE, 74.0), code, 36, Color("f0dca4"), CloseView.UNDER)
-	if wait != "":
-		_line(Vector2(SelectScene.MIDDLE, 94.0), wait, Tempest.CREAM)
-	if _t - _told_at < 240:
-		_line(Vector2(SelectScene.MIDDLE, 190.0), _told, Tempest.GOLD)
+	if code != "":  # in the open sky between the faces, over the cloth, large enough to read out
+		_line(Vector2(SelectScene.MIDDLE, 28.0), "Room code", CloseView.QUIET)
+		_carve(_top, Vector2(SelectScene.MIDDLE, 63.0), code, 36, Color("f0dca4"), CloseView.UNDER)
+	var told: bool = _t - _told_at < 240
+	if told or wait != "":
+		_line(Vector2(SelectScene.MIDDLE, 186.0), _told if told else wait, Tempest.GOLD if told else Tempest.CREAM)
 	for h: Array in foot():
 		var x: float = h[0]
 		if h[1] != "":

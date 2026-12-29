@@ -6,6 +6,7 @@ extends GutTest
 func after_each() -> void:
 	Packs.on = false
 	Packs.stalled = false
+	Packs.came = 0
 	Packs.gone = false
 	Packs.waits = ""
 	Packs._packs = {}
@@ -82,3 +83,21 @@ func test_no_thread_reads_while_a_pack_is_mounted() -> void:
 	assert_eq(Ahead._asked, {}, "the reader is done before the mounting")
 	assert_true(Ahead.come(path), "and his file is there")
 	DirAccess.remove_absolute(file)
+
+
+## A room's host is told how far a loading friend is (NetGame.progress): the page's count of bytes reaches it, no whole pack needed.
+func test_bytes_that_come_in_are_progress_to_the_room() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game._go_online("test", LoopbackTransport.new(LoopbackTransport.hub(5, 0, 0, 0), 1))
+	Packs._looked = true
+	var state := {"packs": {"fighter/" + game.net.fighter: [1000.0, 0.0, 0.0, "/tmp/none.pck"]}, "came": 100.0}
+	Packs.take(state)
+	game._warm_some()
+	var before: int = game.net.progress
+	assert_true(game.net.loading, "his pack is still on its way")
+	state.came = 130.0
+	Packs.take(state)
+	game._warm_some()
+	assert_eq(game.net.progress - before, 30)
+	game.net.leave()
+	await wait_process_frames(1)
