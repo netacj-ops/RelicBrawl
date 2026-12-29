@@ -1066,7 +1066,7 @@ func _net_tick() -> void:
 		effects.withdraw(gone)
 		stats.withdraw(gone)
 	if results != null and results.line != null:
-		results.line.text = net.choice_line() if net.session != null and net.over == "" else ""
+		results.line.text = net.choice_line() if net.session != null and net.over == "" else "\n".join(PixelLetters.wrap(net.over, 570.0))  # why it ended: clear of the winner
 		results.wait.say("Rematch" if net.session != null and net.over == "" and net.hurry() != 0 else "")
 		results.line.position.x = CloseView.X + (Ticker.ROOM if results.wait.visible else 0.0)
 	if chooser != null:
