@@ -7,6 +7,7 @@ shader_type canvas_item;
 uniform float edges = 0.0;           // how dark the corners get
 uniform float front = 0.0;           // how dark the foreground gets
 uniform vec4 haze = vec4(0.0);       // its colour, and how much at its height, 95 px over the floor
+uniform float sky = 0.0;             // how dark the map gets high over the floor: a storm's sky
 uniform vec3 grade = vec3(0.0);     // mute (toward grey), contrast, sink (darker under the fighters)
 uniform vec4 glow = vec4(0.0);      // an attack's light: where (SCREEN_UV), 1 / its reach squared (art px), how strong
 uniform vec3 glow_c = vec3(0.0);
@@ -31,6 +32,7 @@ void fragment() {
 	c.rgb = mix(c.rgb, c.rgb * c.rgb * (3.0 - 2.0 * c.rgb), grade.y) * (1.0 - grade.z);
 	float px = (SCREEN_UV.y - line.x) * line.y;  // art px under the floor line
 	c.rgb = mix(c.rgb, haze.rgb, haze.a * clamp(1.0 - abs(px + 95.0) * 0.008, 0.0, 1.0) * clamp(-1.0 - px * 0.03846, 0.0, 1.0));
+	c.rgb *= 1.0 - sky * clamp((-60.0 - px) * 0.006, 0.0, 1.0);  // from 60 px over the floor, in over 165 px
 	c.rgb *= 1.0 - front * clamp((px - 14.0) * 0.0125, 0.0, 1.0);  // in over 80 px: flat steps showed as straight lines across the picture
 	vec2 q = (SCREEN_UV - 0.5) * vec2(1.6667, 1.6129);
 	float t = clamp((dot(q, q) - 0.25) * 1.0417, 0.0, 1.0);  // 0 inside the middle oval, 1 at the corners

@@ -111,9 +111,10 @@ his feet, hitbox radius included; the getup attack and all others from `content/
 
 Numbers: `content/moves/longsword.json`, "specials". Damage is by the ticks he has held the sword up (60 = 1 second).
 
-- **Neutral special, the burning sword:** 15 frames to lift it, held up to 135 more, 14 to bring it down (blow 26 to 30,
-  83 in all). Steel to tick 17: 13 %. Red from 18: 18 %. Flames from 45: 22 %. Hot from 90: 26 %. At the longest hold it
-  falls by itself. Any hit stops it; no armour. A shield stops the blow, and nothing hits behind him.
+- **Neutral special, the burning sword:** 15 frames to lift it, held up to 135 more, 11 to bring it down (blow 23 to 27,
+  80 in all). Steel to tick 17: 15 %. Red from 18: 21 %. Flames from 45: 26 %. Hot from 90: 30 % (the owner, 29 Dec: it was
+  too weak). From the flames on, the fire on the floor strikes too, frames 26 to 28, to 60 units before him, hot to 66. The
+  hotter, the steeper it throws up. Its fire: `view/sword_fire.gd`. At the longest hold it falls by itself. Any hit stops it; no armour. A shield stops the blow, and nothing hits behind him.
   The stick the other way turns him round, as often as he likes, 4 frames apart, up to the last frame before the blow; what he
   has charged and his flight go on (the owner, 23 Dec: "turn the neutral B of the knight around. During the attack").
   A longer hold always launches harder. The owner, 23 Dec: two full charges from 0 % finish nobody, three may (near the edge; at the

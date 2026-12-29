@@ -26,6 +26,8 @@ uniform float sunk = 0.0;                 // stuck in the floor this deep, game 
 uniform vec4 haze = vec4(0.0);            // far off, a KO into the distance (view/ko_show.gd): this much of the air's colour over him
 uniform float blood = 0.0;               // the finishing blow's blood on his front and his weapon, 1: all of it (view/finisher.gd)
 uniform sampler2D worn : filter_nearest, hint_default_transparent;  // where it is, on a man of the drawings' size turned right: his ground point is its texel (24, 234)
+uniform float fire = 0.0;                // a burning sword near him (view/sword_fire.gd): how strong its light is on him
+uniform vec2 fire_dir = vec2(0.0, -1.0);  // and where it is, screen space, y down
 uniform float zoom = 0.0;                 // game px per texel; 0 = nobody set it: no shade, no contact shadow
 uniform float body_half = 22.0;           // px from the ground point to the body's side, for the shade
 uniform vec2 shadow_r = vec2(20.0, 3.5);  // the contact shadow's radii, px
@@ -45,7 +47,6 @@ uniform float outline = 0.0;              // dark maps: a faint line of the ligh
 uniform float reach = 0.0;                // 1: the bands follow his outline (full); 0: they go by his middle, no extra reads (simple); -1: none
 uniform vec4 region = vec4(0.0);          // the drawing shown, texels of the whole texture: beyond it is empty, not the next drawing on the sheet
 uniform vec4 flash = vec4(0.0);           // a hit's light: its colour, and how strong now
-uniform float flash_gain = 1.0;           // 1 a hit's short light, 2 the lasting light of a burning attack
 uniform vec3 flash_at = vec3(0.0);        // where, game px from his ground point as seen on screen; z how far it reaches
 
 bool inside(ivec2 at) {
@@ -171,7 +172,7 @@ void fragment() {
 				}
 			}
 			float w = flash.a * close * face;
-			col = min(col * (1.0 + 0.45 * w * flash_gain) + flash.rgb * 0.2 * w * flash_gain, c.rgb * (1.0 + 0.25 * flash_gain) + 0.05 * flash_gain);  // his own colours brighter, never over 125 % (a fire: 150 %)
+			col = min(col * (1.0 + 0.45 * w) + flash.rgb * 0.2 * w, c.rgb * 1.25 + 0.05);  // his own colours brighter, never over 125 %
 		}
 		c.rgb = mix(col, haze.rgb, haze.a);
 	} else if (c.a > 0.0) {
@@ -196,6 +197,15 @@ void fragment() {
 		float edge = 1.0 - step(0.5, texture(TEXTURE, tc + step1 * thick * px).a);  // the next pixel toward the light is empty
 		edge = max(edge, 0.5 * (1.0 - step(0.5, texture(TEXTURE, tc + 2.0 * step1 * thick * px).a)));  // a 2 px rim, its inner px half
 		col = mix(col, rim * min(dot(c.rgb, lum) * 0.4 + 0.8, 1.1), rim_strength * edge);  // near the sky's colour on the outline
+		if (fire > 0.0 && zoom > 0.0) {  // the side toward it warm, its edge in the fire's colour
+			vec2 at = normalize(vec2(fire_dir.x * facing, fire_dir.y) + vec2(1e-4));
+			float near = clamp(0.5 + 0.5 * dot(vec2(lp.x, lp.y + 42.0) / vec2(body_half, 42.0), at), 0.0, 1.0);
+			col *= mix(vec3(1.0), vec3(1.16, 0.98, 0.80), fire * floor(near * 4.0 + 0.5) / 4.0);
+			vec2 step2 = vec2(at.x > 0.38 ? 1.0 : (at.x < -0.38 ? -1.0 : 0.0), at.y > 0.38 ? 1.0 : (at.y < -0.38 ? -1.0 : 0.0));
+			float hem = 1.0 - step(0.5, texture(TEXTURE, tc + step2 * thick * px).a);
+			hem = max(hem, 0.5 * (1.0 - step(0.5, texture(TEXTURE, tc + 2.0 * step2 * thick * px).a)));
+			col = mix(col, vec3(1.0, 0.62, 0.26) * min(dot(c.rgb, lum) * 0.5 + 0.7, 1.1), fire * 0.75 * hem);
+		}
 		c.rgb = mix(col, haze.rgb, haze.a);
 	} else if (zoom > 0.0 && contact * grounded > 0.0) {  // the contact shadow, in two steps like the pixel art
 		vec2 e = (lp - vec2(0.0, 0.5)) / shadow_r;

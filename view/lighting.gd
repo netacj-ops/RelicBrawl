@@ -13,9 +13,9 @@ const NAMES := ["Off", "Simple", "Full"]
 const BASE := {"dir": [0.5, -0.87], "key": "#ffffff", "key_strength": 1.0, "rim_px": 3, "lit": 1.1, "lit_tint": 0.65,
 	"ambient": "#808080", "ambient_strength": 0.4, "exposure": 0.75, "shadow": "#202020", "shade": 0.4, "outline": 0.0,
 	"cast": {"lean": 0.4, "fall": 0.28, "alpha": 0.5, "contact": 0.65}, "haze": ["#ffffff", 0.0], "edges": 0.4, "front": 0.3, "pool": 0.14,
-	"mute": 0.0, "contrast": 0.0, "sink": 0.0, "wet": 0.0}  # the last four: 0 = as update 15 was
+	"mute": 0.0, "contrast": 0.0, "sink": 0.0, "wet": 0.0, "sky": 0.0}  # the last five: 0 = as update 15 was
 ## What keeps the fight readable (tests/view/test_lighting.gd): [least, most].
-const LIMITS := {"exposure": [0.55, 1.0], "shade": [0.0, 0.6], "rim_px": [1, 3], "edges": [0.0, 0.7], "front": [0.0, 0.5], "outline": [0.0, 0.7], "pool": [0.0, 0.3], "mute": [0.0, 0.4], "contrast": [0.0, 0.6], "sink": [0.0, 0.35], "wet": [0.0, 0.6]}
+const LIMITS := {"exposure": [0.55, 1.0], "shade": [0.0, 0.6], "rim_px": [1, 3], "edges": [0.0, 0.7], "front": [0.0, 0.5], "outline": [0.0, 0.7], "pool": [0.0, 0.4], "sky": [0.0, 0.5], "mute": [0.0, 0.4], "contrast": [0.0, 0.6], "sink": [0.0, 0.35], "wet": [0.0, 0.6]}
 const VIEW := 2.0  # view px a world px, as main.gd's VIEW_SCALE
 const QUAD := Vector2(400, 21)  # a shadow's piece of floor: 3 px over the floor line, 18 under it
 const WARM := Color(1.0, 0.72, 0.42)  # a spark's light, whatever the map's
@@ -142,6 +142,7 @@ func show_stage(id: String, layout: Stage) -> void:
 			grade.set_shader_parameter("front", float(_mood.front))
 			grade.set_shader_parameter("haze", Color(String(_mood.haze[0]), float(_mood.haze[1])))
 			grade.set_shader_parameter("grade", Vector3(float(_mood.mute), float(_mood.contrast), float(_mood.sink)))
+			grade.set_shader_parameter("sky", float(_mood.sky))
 			grade.set_shader_parameter("glow", Vector4.ZERO)
 	for s in _shadows:
 		s.visible = false
@@ -165,27 +166,46 @@ func heard(events: Array[Dictionary], frame: int) -> void:
 	_glow.queue_redraw()
 
 
-## The strongest light a fighter's move throws now (content/attack_lights.json): the Knight's burning sword. {} = none.
+## The strongest light a fighter throws now (content/attack_lights.json): a burning sword, a ghost, a bomb. {} = none.
 ## From the sim's state alone, so every player sees the same.
 func attack_light(frames: Array, sim: Sim) -> Dictionary:
 	var best := {}
 	for i in mini(mini(frames.size(), sim.fighters.size()), sim.fighter_names.size()):
 		var f: Fighter = sim.fighters[i]
 		var drawn: FramePlayer = frames[i]
-		if drawn == null or not drawn.visible or f.move < 0 or f.move >= f._moves.names.size() \
-				or not f.state in [Fighter.State.ATTACK, Fighter.State.AIR_ATTACK, Fighter.State.SPECIAL]:
+		if drawn == null or not drawn.visible:
 			continue
-		var rule: Variant = _glows.get("%s/%s" % [sim.fighter_names[i], f._moves.names[f.move]])
-		if not rule is Dictionary:
-			continue
-		var strength := 1.0 if not rule.has("held") else 0.0
-		for step: Array in rule.get("held", []):
-			if f.charge >= int(step[0]):
-				strength = float(step[1])
-		strength *= 1.0 - 0.12 * absf(sin(float(sim.frame / 4) * 12.9898))  # a fire's flicker, small and slow
-		if strength > float(best.get("strength", 0.0)):
-			best = {at = drawn.position + Vector2(float(rule.at[0]) * (-1.0 if drawn.scale.x < 0.0 else 1.0), float(rule.at[1])) * VIEW,
-				colour = Color(String(rule.colour)), strength = strength, reach = float(rule.reach)}
+		var who: String = sim.fighter_names[i]
+		var names: PackedStringArray = f._moves.names
+		var busy: bool = f.move >= 0 and f.move < names.size() and f.state in [Fighter.State.ATTACK, Fighter.State.AIR_ATTACK, Fighter.State.SPECIAL]
+		# what he may be doing that gives light: [the rule's name, its age in frames, where: his own place or his shot's]
+		var doing: Array = [["aura", 99, false]] if Combat.aura(f.percent, f._t) else []
+		if busy:
+			doing.append([names[f.move], f.state_frame, false])
+			if f.ghost == 1:
+				doing.append(["ghost", f.state_frame, false])
+		if f.shot > 0 and f.shot < names.size() and f.shot_left > 0:
+			doing.append(["shot:" + names[f.shot], f.shot_age, true])
+		for d: Array in doing:
+			var rule: Variant = _glows.get("%s/%s" % [who, d[0]])
+			if not rule is Dictionary or int(d[1]) < int(rule.get("from", 0)) or int(d[1]) >= int(rule.get("to", 100000)):
+				continue
+			var strength := float(rule.get("strength", 1.0))
+			var at: Vector2 = Vector2(f.shot_x, f.shot_y) / float(Fighter.SUB) * VIEW if d[2] \
+				else drawn.position + Vector2(float(rule.at[0]) * (-1.0 if drawn.scale.x < 0.0 else 1.0), float(rule.at[1])) * VIEW
+			if rule.get("sword_fire", false):  # the fire's own place and power (view/sword_fire.gd), which also lights the fighters
+				var lamp: Array = SwordFire.lamp_of(f)
+				strength = float(lamp[1])
+				at = (lamp[0] as Vector2) * VIEW
+			elif rule.has("held"):
+				strength = 0.0
+				for step: Array in rule.held:
+					if f.charge >= int(step[0]):
+						strength = float(step[1])
+			strength *= minf(1.0, (int(d[1]) - int(rule.get("from", 0)) + 1) / 4.0)  # in over four frames: no flash
+			strength *= 1.0 - 0.12 * absf(sin(float(sim.frame / 4) * 12.9898))  # a flicker, small and slow
+			if strength > float(best.get("strength", 0.0)):
+				best = {at = at, colour = Color(String(rule.colour)), strength = strength, reach = float(rule.reach), own = bool(rule.get("sword_fire", false))}
 	return best
 
 
@@ -224,13 +244,11 @@ func follow(frames: Array, sim: Sim) -> void:
 			continue
 		var m := drawn.body.material as ShaderMaterial
 		if m != null:
-			if lit > 0.0 or _fire.is_empty():  # a hit's light before an attack's own: one light a fighter
+			if lit > 0.0 or _fire.is_empty() or _fire.own:  # a hit's light before an attack's own: one light a fighter
 				m.set_shader_parameter("flash", Color(WARM, lit))
-				m.set_shader_parameter("flash_gain", 1.0)
 				m.set_shader_parameter("flash_at", Vector3(_flash.at.x - drawn.position.x, _flash.at.y - drawn.position.y, FLASH_REACH) if lit > 0.0 else Vector3.ZERO)
 			else:
 				m.set_shader_parameter("flash", Color(_fire.colour, float(_fire.strength)))
-				m.set_shader_parameter("flash_gain", 2.0)
 				m.set_shader_parameter("flash_at", Vector3(_fire.at.x - drawn.position.x, _fire.at.y - drawn.position.y, float(_fire.reach)))
 		if _level != FULL or not drawn.visible or i >= sim.fighters.size() or drawn.body.texture == null:
 			continue

@@ -1,4 +1,14 @@
 {
- "_note": "The light a move throws on the fighters, the floor and the map behind it (view/lighting.gd). View only: the sim never reads this. fighter/move: `colour`; `at`: world px from his ground point, facing right; `reach`: view px; `held`: [frames the special has been held, how strong 0 to 1], the last step reached counts; left out: full strength for the whole move.",
- "knight/nspecial": {"colour": "#ff8a34", "at": [16, -58], "reach": 150, "held": [[18, 0.35], [45, 0.7], [90, 1.0]]}
+ "_note": "The light a fighter throws on the others, the floor and the map behind (view/lighting.gd), each in its own colour, softer than the Knight's fire. View only: the sim never reads this. fighter/move, fighter/ghost (a smash his ancestor strikes with him), fighter/aura (the Chi Aura), fighter/shot:move (what he threw, where it is). `at`: world px from his ground point, facing right; `reach`: view px; `strength`: 0 to 1, left out 1; `from`, `to`: the move's frames it shows in; `held`: [frames the special has been held, how strong], the last step reached counts; `sword_fire`: place and power are the burning sword's own (view/sword_fire.gd). It comes in over four frames and is gone with the move.",
+ "knight/nspecial": {"colour": "#ff8a34", "at": [16, -58], "reach": 150, "sword_fire": true},
+ "medjay/nspecial": {"colour": "#ffd27a", "at": [14, -52], "reach": 110, "held": [[0, 0.3], [60, 0.45], [150, 0.6]]},
+ "medjay/sun_burst": {"colour": "#ffd27a", "at": [30, -48], "reach": 130, "strength": 0.7, "from": 2, "to": 22},
+ "shinobi/shot:blast": {"colour": "#ffb060", "at": [0, 0], "reach": 120, "strength": 0.7},
+ "chief/ghost": {"colour": "#bfe8d8", "at": [22, -46], "reach": 100, "strength": 0.45},
+ "celtic_champion/nspecial": {"colour": "#a8d4ff", "at": [26, -44], "reach": 100, "strength": 0.45, "from": 10, "to": 44},
+ "celtic_champion/sspecial": {"colour": "#a8d4ff", "at": [30, -40], "reach": 100, "strength": 0.45, "from": 8, "to": 56},
+ "celtic_champion/artos_cut": {"colour": "#a8d4ff", "at": [24, -48], "reach": 100, "strength": 0.45, "to": 36},
+ "celtic_champion/uspecial": {"colour": "#a8d4ff", "at": [0, -40], "reach": 100, "strength": 0.4, "to": 44},
+ "monk/sspecial": {"colour": "#ffd98a", "at": [40, -44], "reach": 110, "strength": 0.5, "from": 8, "to": 48},
+ "monk/aura": {"colour": "#ffd98a", "at": [0, -44], "reach": 80, "strength": 0.3}
 }
