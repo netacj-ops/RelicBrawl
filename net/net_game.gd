@@ -29,7 +29,8 @@ const WAIT_MS := 1000  # a player silent this long: the banner names him and cou
 const OPEN_MS := 15000  # after the first Again the others have this long to open the fighter select (the owner), unless all press Again
 const CHOOSE_MS := 20000  # and who has it open has this long to choose
 const READ_MS := 10000  # and then the new fighters' art this long to be read
-const STILL_MS := 25000  # a start waits this long for a friend who is not ready and gets no further with his loading (_waits_for)
+const STILL_MS := 40000  # a start waits this long for a friend who is not ready and gets no further (_waits_for): longer than two
+# players may take to link (WebRtcTransport.RETRY_MS + LINK_MS), or a link that fails puts both of them out
 const MOST_MS := 180000  # and this long in all, however well he gets on
 const PING := 2
 const TICK_WAIT_MS := 17  # the old reading (lowest_ping off): the smoothed mean less a tick's wait at each end
@@ -162,8 +163,12 @@ func tick(local_input: int) -> bool:
 		for seat: int in _heard.keys():
 			if not seat in others and (session == null or not seat in _seats or _gone.has(seat)):
 				_heard.erase(seat)
-				for told: Dictionary in [_links, _picks, _names, _has, _alts, _choosing, _pings, _ping_log, _unready, _parts]:  # nor is he ready by what they said, or as near
+				for told: Dictionary in [_links, _picks, _names, _has, _alts, _choosing, _pings, _ping_log]:  # nor is he ready by what they said, or as near
 					told.erase(seat)
+		for waited: Dictionary in [_unready, _parts]:  # however he went: back on his seat, his time starts afresh
+			for seat: int in waited.keys():
+				if not seat in others:
+					waited.erase(seat)
 	if _ticks % 30 == 1:
 		for seat in others:
 			net.send(seat, _stamp(PING, Time.get_ticks_msec()))
@@ -496,6 +501,7 @@ func _again(from := -1) -> void:
 	for seat in net.peers():
 		if _reopened and not seat in _live():
 			ready = not _waits_for(seat) and ready  # each one is asked: his time runs from the first tick
+			ready = ready and (net.me != 0 or not _is_ready(seat) or _read_all(has))  # he plays: the host must see him
 	if ready and (rules.sudden or (_people_ready() and (_all_read() or now >= _until + READ_MS))):
 		_start(_rematch())
 	elif not ready:
@@ -722,6 +728,8 @@ func _start(others: PackedInt32Array) -> void:
 	if _seats.is_empty():  # the room's first match
 		_room_start = rules.start.duplicate()
 		_room_teams = rules.teams.duplicate()
+		rules.start = _moved(rules.start, seats, 0)  # picked by seat, played by place: a seat between may be left out
+		rules.teams = _moved(rules.teams, seats, 0)
 	elif rules.stage_pick == MatchRules.StagePick.RANDOM and not rules.sudden:  # the rules' Random: another stage each match
 		stage_id = _next_stage()  # as told ahead
 	_drawn = ""
@@ -767,12 +775,14 @@ static func _delay_words(frames: int, chosen: bool) -> String:
 
 
 ## The input delay for a match of these seats: the host's choice, else from the worst round trip any of them reported.
+## shortcut: of three or more, a report may still hold the line to a friend who is left out; upgrade when guests report each link.
 func _delay(seats: Array) -> int:
 	if delay_choice >= 0:
 		return mini(delay_choice, 4)
-	var worst: int = maxi(ping_ms, 0)
+	var worst := 0
+	var alone: bool = seats.size() == 2 and net.peers().size() > 1  # one link counts, and this game measures it: his report holds others
 	for seat: int in seats:
-		worst = maxi(worst, _their_pings.get(seat, 0))
+		worst = maxi(worst, maxi(_pings.get(seat, 0), 0 if alone else _their_pings.get(seat, 0)))
 	return Rollback.delay_for(worst, seats.size())
 
 
