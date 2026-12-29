@@ -105,7 +105,7 @@ func test_time_stocks_and_launch_step_inside_their_ranges() -> void:
 func test_teams_and_handicap_open_their_rows() -> void:
 	var s := _screen()
 	s.change("teams", 1)
-	assert_eq(Array(s.rules.teams), [0, 1, 0, 1], "A, B, A, B")
+	assert_eq(Array(s.rules.teams), [0, 1, 0, 1, 0, 1, 0, 1], "A, B, A, B")
 	assert_eq(_values(s).get("Team of P2"), "B")
 	assert_eq(s.value("team_attack"), "off")
 	s.change("team1", 1)

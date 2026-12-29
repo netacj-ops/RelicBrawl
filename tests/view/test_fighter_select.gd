@@ -403,8 +403,10 @@ func test_one_to_eight_sit_round_the_fire_and_clear() -> void:
 		cpu.fill(true)
 		screen._refresh()
 		for p in n:
-			assert_eq(signf(screen._feet(p).x - 480.0), 1.0 if p % 2 else -1.0, "left and right in turn")
-			assert_gte(absf(screen._feet(p).x - 480.0) - screen._seat_w() / 2.0, 71.0, "clear of the fire")
+			var off: float = screen._feet(p).x - SelectScene.fire_x(p, n)  # from the fifth on there are two
+			assert_eq(signf(off), 1.0 if p % 2 else -1.0, "left and right in turn")
+			assert_gte(absf(off) - screen._seat_w() / 2.0, 71.0 * screen._size(), "clear of the fire")
+			assert_gte(absf(screen._plaque(p).get_center().x - SelectScene.fire_x(p, n)) - screen._plaque(p).size.x / 2.0, SelectScene.PIT_HALF * screen._size() - 2.0, "no name over a pit")
 			assert_true(Rect2(0, 0, 960, 540).encloses(screen._card(p)), "%d fit across" % n)
 			for q in p:
 				assert_false(screen._card(p).grow(-1.0).intersects(screen._card(q)), "%d seats: apart" % n)

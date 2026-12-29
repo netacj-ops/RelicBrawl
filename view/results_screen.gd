@@ -12,7 +12,7 @@ signal menu
 
 const FADE := 0.6  # seconds the screen fades in over the frozen fight
 const POSE_AFTER_FADE := true  # decision 52: the winner's pose starts once the fade is done, so all of it is seen
-const PLACES: PackedStringArray = ["1st", "2nd", "3rd", "4th"]
+const PLACES: PackedStringArray = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"]
 const LOOK := {  # map: [the dark under the words, in its own tone; how strong]
 	"colosseum": [Color("1a110c"), 0.81], "fjord": [Color("121415"), 0.9], "temple": [Color("16130f"), 0.9], "castle": [Color("11131c"), 0.78],
 	"pyramid": [Color("0f1615"), 0.77], "causeway": [Color("1b110f"), 0.78], "swamp": [Color("121511"), 0.83], "montsaintmichel": [Color("121411"), 0.9],
@@ -21,7 +21,8 @@ const LOOK := {  # map: [the dark under the words, in its own tone; how strong]
 const STAND := 471.0  # where the winner stands, view px, and the others behind him
 const FAR := 449.0
 const FAR_ON := {"swamp": 465.0}  # its deck shows no top
-const SPOTS := [[], [860.0], [562.0, 860.0], [562.0, 808.0, 880.0], [600.0, 690.0, 780.0, 870.0]]  # the others', by how many
+const SPOTS := [[], [860.0], [562.0, 860.0], [562.0, 808.0, 880.0], [600.0, 690.0, 780.0, 870.0],
+	[590.0, 640.0, 780.0, 835.0, 890.0], [580.0, 625.0, 770.0, 812.0, 854.0, 896.0], [570.0, 610.0, 650.0, 765.0, 810.0, 855.0, 900.0]]  # the others', by how many
 ## A pose played to its end goes on breathing: over and over from this drawing on, that many times slower. The rest hold their last one.
 const BREATH := {"chief/victory": [6, 3], "huscarl/victory": [17, 3], "monk/victory": [8, 4], "shinobi/victory": [13, 4], "medjay/victory": [7, 3], "jaguar/victory": [5, 4], "celtic_champion/victory": [13, 1],
 	"chief/lose": [3, 3], "huscarl/lose": [1, 2], "monk/lose": [6, 3], "knight/lose": [5, 1], "medjay/lose": [3, 2]}
@@ -256,7 +257,7 @@ func _stand(root: Control, sim: Sim, w: int, rows: Array) -> void:
 	var bright: bool = LOOK.get(_stage, LOOK.causeway)[1] >= 0.88
 	var air := Color(LOOK.get(_stage, LOOK.causeway)[0], 0.3)
 	var others: Array = rows.map(func(r: Array) -> int: return r[1]).filter(func(i: int) -> bool: return i != w)
-	var at: Array = SPOTS[mini(others.size(), 4)]
+	var at: Array = SPOTS[mini(others.size(), SPOTS.size() - 1)]
 	var middle: float = _middle(rows.size())
 	var teams: PackedInt32Array = sim.rules.teams
 	for k in mini(others.size(), at.size()):
@@ -296,8 +297,12 @@ func _man(root: Control, i: int, light: Dictionary, at: Vector2, dot: float, tur
 ## The places: who, and his numbers in three columns. Behind Details: his falls, whom he knocked out.
 func _table(root: Control, rows: Array, colours: Array[Color], score: Variant, low: float) -> void:
 	var few: bool = rows.size() <= 2
+	var many: bool = rows.size() > 4  # smaller words, closer rows, no line of whom he knocked out
 	var y0: float = (222.0 if few else 196.0) + low * (1.0 if few else 0.8)
 	var pitch: float = 88.0 if few else (66.0 if low == 0.0 else 62.0)
+	if many:
+		y0 = 180.0 + low * 0.8
+		pitch = minf(floorf((434.0 - y0) / (rows.size() - 1)), 50.0)
 	var heads: Control = _part(root)
 	for page: Control in _pages:
 		page.size = StageView.SCREEN
@@ -314,9 +319,9 @@ func _table(root: Control, rows: Array, colours: Array[Color], score: Variant, l
 		var first: bool = row[0] == 1
 		var plain: String = "cream" if first else "stone"
 		var part: Control = _part(root)
-		part.add_child(CloseView.word(str(row[0]), 46 if first else 38, "metal" if first else "stone", CloseView.X, y))
+		part.add_child(CloseView.word(str(row[0]), 28 if many else 46 if first else 38, "metal" if first else "stone", CloseView.X, y))
 		var who: String = FighterSelect.shown(_sim_names[i]) if i < _sim_names.size() and _sim_names[i] != "" else "Player %d" % (i + 1)
-		var z: int = 27 if first else 24
+		var z: int = 20 if many else 27 if first else 24
 		while CloseView.wide(who.to_upper(), z) > NAME_ROOM:
 			z -= 1
 		part.add_child(CloseView.word(who.to_upper(), z, plain, CloseView.X + 44.0, y - 6.0))
@@ -329,10 +334,10 @@ func _table(root: Control, rows: Array, colours: Array[Color], score: Variant, l
 			var x: float = COLUMNS[n]
 			if k == 0:
 				page.add_child(CloseView.Small.new(all[n][0], CloseView.QUIET, Vector2(x - 60.0, 140.0 + low), 120, HORIZONTAL_ALIGNMENT_CENTER))
-			page.add_child(CloseView.word(all[n][1], 30 if first else 26, plain, x, y, true))
+			page.add_child(CloseView.word(all[n][1], 22 if many else 30 if first else 26, plain, x, y, true))
 		if i < _hurt.size() and row[2] > 0 and score == null:  # the clock decided by it between level stocks; a Time match goes by its score
 			_pages[0].add_child(CloseView.Small.new("At " + Hud.percent_text(_hurt[i]), CloseView.QUIET, Vector2(COLUMNS[2] - 60.0, y + 3.0), 120, HORIZONTAL_ALIGNMENT_CENTER))
-		if _stats != null and rows.size() > 2:
+		if _stats != null and rows.size() > 2 and not many:
 			_pages[1].add_child(CloseView.Small.new(_stats.kod_line(i, shown), CloseView.QUIET, Vector2(CloseView.X + 45.0, y + 19.0)))
 
 

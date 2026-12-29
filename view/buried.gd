@@ -26,7 +26,7 @@ const MOST := 72  # pieces in the air and on the floor, all holes together
 const LIES := 34  # ticks a piece lies before it goes
 
 var sheets: Dictionary = {}
-var own: Array[bool] = [false, false, false, false]  # who has a drawing for it (main.gd): his hands and his weapon lie on the front edge
+var own: Array[bool] = [false, false, false, false, false, false, false, false]  # who has a drawing for it (main.gd): his hands and his weapon lie on the front edge
 var _fx: Effects
 var _holes: Dictionary = {}  # fighter -> {at, most, was, stage, age, since, strain, out, burst, dice}
 var _bits: Array[Dictionary] = []  # {who, row, n, at, go, down, turn, spin, age, life, front, lies}
@@ -38,11 +38,11 @@ func _init(fx: Effects) -> void:
 	_fx = fx
 	sheets = Effects.load_sheets(DIR)
 	use_parent_material = true
-	for k in range(-1, 8):
+	for k in range(-1, 2 * MatchRules.SEATS):
 		var n := Node2D.new()
 		n.use_parent_material = true
 		n.z_as_relative = false
-		n.z_index = 0 if k < 0 else Doll.Z_SPAN * (k % 4 + 1) + (3 if k < 4 else -3)
+		n.z_index = 0 if k < 0 else Doll.layer(k % MatchRules.SEATS) + (3 if k < MatchRules.SEATS else -3)
 		n.draw.connect(_draw_on.bind(n, k))
 		add_child(n)
 		_layers.append(n)
@@ -185,11 +185,11 @@ func _draw_on(canvas: Node2D, layer: int) -> void:
 	canvas.draw_set_transform(Vector2.ZERO)
 
 
-## What shows now as [picture, region, offset, world px, turn, colour]; `layer`: -1 behind everybody, 0 to 3 just before
-## that fighter, 4 to 7 just behind him, so that a front edge hides nobody else.
+## What shows now as [picture, region, offset, world px, turn, colour]; `layer`: -1 behind everybody, 0 to 7 just before
+## that fighter, 8 to 15 just behind him, so that a front edge hides nobody else.
 func pieces(layer: int) -> Array:
 	var out := []
-	var who: int = layer if layer < 4 else layer - 4
+	var who: int = layer if layer < MatchRules.SEATS else layer - MatchRules.SEATS
 	var wood: bool = WOOD.has(_fx.ground)
 	var tone: Color = STONE.get(_fx.ground, Color.WHITE)
 	var hole: Dictionary = sheets.get("hole_wood" if wood else "hole_stone", {})
@@ -199,15 +199,15 @@ func pieces(layer: int) -> Array:
 			continue
 		var h: Dictionary = _holes[i]
 		var pale: float = 1.0 if h.out < STAYS else FADE[mini((h.out - STAYS) / 5, FADE.size() - 1)]
-		if not hole.is_empty() and (who < 0 or own[i] == (layer >= 4)):  # two rows: the back slabs and the pit, the front slabs; the third one is full of rubble
+		if not hole.is_empty() and (who < 0 or own[i] == (layer >= MatchRules.SEATS)):  # two rows: the back slabs and the pit, the front slabs; the third one is full of rubble
 			var cell: int = 2 if h.out >= 0 else mini(h.stage, 1)
 			out.append([hole.tex, Rect2(Vector2(cell, 0 if who < 0 else 1) * hole.cell, hole.cell), -hole.anchor, h.at, 0.0, Color(tone, pale)])
-		if layer >= 4 and h.burst < BURST[BURST.size() - 1] and not burst.is_empty():
+		if layer >= MatchRules.SEATS and h.burst < BURST[BURST.size() - 1] and not burst.is_empty():
 			var k := 0
 			while h.burst >= BURST[k + 1]:
 				k += 1
 			out.append([burst.tex, Rect2(Vector2(burst.cell.x * k, 0), burst.cell), -burst.anchor, h.at, 0.0, tone])
-	for b in _bits if layer < 4 else []:
+	for b in _bits if layer < MatchRules.SEATS else []:
 		var s: Dictionary = sheets.get("crumbs" if b.row == 3 else ("slabs_wood" if wood else "slabs_stone"), {})
 		if (b.who if b.front else -1) != who or s.is_empty():
 			continue

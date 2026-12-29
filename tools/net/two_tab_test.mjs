@@ -6,7 +6,7 @@
 // build/online/web, and `cf dev --port 8787` in net/worker). Or pass the preview link.
 // FIGHTER=chief: every player picks him (FIGHTER=chief,huscarl,knight: by seat). SPECIALS=1: all four specials, by turns.
 // NET=60,30,5: every message is held 60 ms, an input packet up to 30 more, and 5 % of the input packets are lost, each way.
-// PEOPLE=2: the host brings a friend at the same computer: his page plays two fighters, his own and a knight.
+// PEOPLE=2: the host brings a friend at the same computer: his page plays two fighters, his own and the second of view/main.gd's picks.
 // "drop" closes the last game halfway: the others must go on, with a CPU in its place, still agreeing.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -216,7 +216,7 @@ const errors = lines.filter((l) => !/^(NET|DESYNC)/.test(l)).length; // a game's
 const seats = Object.keys(last).length;
 const stages = lines.map((l) => l.match(/^NET seat \d stage (\w+)/)).filter(Boolean).map((m) => m[1]);
 const picks = lines.map((l) => l.match(/^NET seat \d stage \w+ fighters (\S+)/)).filter(Boolean).map((m) => m[1]);
-const want = Array.from({ length: n }, (_, i) => fighter(i)).toSpliced(1, 0, ...Array(friends).fill("knight")).join(",");
+const want = Array.from({ length: n }, (_, i) => fighter(i)).toSpliced(1, 0, ...["huscarl", "shinobi", "medjay", "monk", "chief", "jaguar"].slice(0, friends)).join(",");
 const picksOk = picks.length >= n && picks.every((p) => p === want);
 console.log(`fighters: ${picks[0]}${picksOk ? "" : "  WRONG, wanted " + want}`);
 const stageOk = !process.env.STAGE || (stages.length >= n && stages.every((s) => s === process.env.STAGE));
