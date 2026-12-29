@@ -45,6 +45,7 @@ uniform float outline = 0.0;              // dark maps: a faint line of the ligh
 uniform float reach = 0.0;                // 1: the bands follow his outline (full); 0: they go by his middle, no extra reads (simple); -1: none
 uniform vec4 region = vec4(0.0);          // the drawing shown, texels of the whole texture: beyond it is empty, not the next drawing on the sheet
 uniform vec4 flash = vec4(0.0);           // a hit's light: its colour, and how strong now
+uniform float flash_gain = 1.0;           // 1 a hit's short light, 2 the lasting light of a burning attack
 uniform vec3 flash_at = vec3(0.0);        // where, game px from his ground point as seen on screen; z how far it reaches
 
 bool inside(ivec2 at) {
@@ -170,7 +171,7 @@ void fragment() {
 				}
 			}
 			float w = flash.a * close * face;
-			col = min(col * (1.0 + 0.45 * w) + flash.rgb * 0.2 * w, c.rgb * 1.25 + 0.05);  // his own colours brighter, never over 125 %
+			col = min(col * (1.0 + 0.45 * w * flash_gain) + flash.rgb * 0.2 * w * flash_gain, c.rgb * (1.0 + 0.25 * flash_gain) + 0.05 * flash_gain);  // his own colours brighter, never over 125 % (a fire: 150 %)
 		}
 		c.rgb = mix(col, haze.rgb, haze.a);
 	} else if (c.a > 0.0) {

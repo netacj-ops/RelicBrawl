@@ -15,7 +15,7 @@ const BASE := {"dir": [0.5, -0.87], "key": "#ffffff", "key_strength": 1.0, "rim_
 	"cast": {"lean": 0.4, "fall": 0.28, "alpha": 0.5, "contact": 0.65}, "haze": ["#ffffff", 0.0], "edges": 0.4, "front": 0.3, "pool": 0.14,
 	"mute": 0.0, "contrast": 0.0, "sink": 0.0, "wet": 0.0}  # the last four: 0 = as update 15 was
 ## What keeps the fight readable (tests/view/test_lighting.gd): [least, most].
-const LIMITS := {"exposure": [0.55, 1.0], "shade": [0.0, 0.6], "rim_px": [1, 3], "edges": [0.0, 0.7], "front": [0.0, 0.5], "outline": [0.0, 0.7], "pool": [0.0, 0.3], "mute": [0.0, 0.4], "contrast": [0.0, 0.6], "sink": [0.0, 0.35], "wet": [0.0, 0.5]}
+const LIMITS := {"exposure": [0.55, 1.0], "shade": [0.0, 0.6], "rim_px": [1, 3], "edges": [0.0, 0.7], "front": [0.0, 0.5], "outline": [0.0, 0.7], "pool": [0.0, 0.3], "mute": [0.0, 0.4], "contrast": [0.0, 0.6], "sink": [0.0, 0.35], "wet": [0.0, 0.6]}
 const VIEW := 2.0  # view px a world px, as main.gd's VIEW_SCALE
 const QUAD := Vector2(400, 21)  # a shadow's piece of floor: 3 px over the floor line, 18 under it
 const WARM := Color(1.0, 0.72, 0.42)  # a spark's light, whatever the map's
@@ -226,9 +226,11 @@ func follow(frames: Array, sim: Sim) -> void:
 		if m != null:
 			if lit > 0.0 or _fire.is_empty():  # a hit's light before an attack's own: one light a fighter
 				m.set_shader_parameter("flash", Color(WARM, lit))
+				m.set_shader_parameter("flash_gain", 1.0)
 				m.set_shader_parameter("flash_at", Vector3(_flash.at.x - drawn.position.x, _flash.at.y - drawn.position.y, FLASH_REACH) if lit > 0.0 else Vector3.ZERO)
 			else:
 				m.set_shader_parameter("flash", Color(_fire.colour, float(_fire.strength)))
+				m.set_shader_parameter("flash_gain", 2.0)
 				m.set_shader_parameter("flash_at", Vector3(_fire.at.x - drawn.position.x, _fire.at.y - drawn.position.y, float(_fire.reach)))
 		if _level != FULL or not drawn.visible or i >= sim.fighters.size() or drawn.body.texture == null:
 			continue

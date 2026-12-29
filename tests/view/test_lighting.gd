@@ -142,6 +142,7 @@ func test_the_knights_burning_sword_lights_the_other_fighter_the_floor_and_the_m
 		Lighting.mode = Lighting.SIMPLE
 		light._process(0.0)
 		light.follow(game.frames, game.sim)
+		foe = game.frames[1].body.material as ShaderMaterial  # a new level gives him a new material
 		assert_eq((foe.get_shader_parameter("flash") as Color).a, 0.0, "simple: none")
 	game.sim.fighter_names = names
 	assert_true(Lighting._glows.has("knight/nspecial"), "read while the map was set up")
