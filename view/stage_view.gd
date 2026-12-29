@@ -8,7 +8,8 @@ extends Node2D
 ## "ticks": t} shows cell (game frame / t) % n of a strip of n equal cells side by side, so a pause stops it; "back": true plays it there and back. `gust`: {"px", "period"} lets its scroll run ahead and fall back, as wind does.
 ## The gusts (gust()), one wind for the whole map: `wind`: {"push", "alpha"} adds that many px a frame and that much alpha at a
 ## gust's height; a strip's "hurry" plays it that much faster then, its "gust": k plays it once, k frames into each gust,
-## and "phase" starts it that many cells on; `wrap` is how far a small moving picture goes before it comes round.
+## and "phase" starts it that many cells on; `filled` lists the parts of a thin picture that are not empty
+## (tools/art/stages/filled.py), so only those are drawn; `wrap` is how far a small moving picture goes before it comes round.
 ## The fight's layout is core/stage.gd's for the id (Sim.new takes it), which each `geometry` must equal
 ## (tests/view/test_stages.gd).
 
@@ -199,6 +200,8 @@ class Layer extends Node2D:
 	var knots: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]  # StageView.stretch()
 	var _shift := Vector2.ZERO
 	var _cell := 0
+	var filled: Array
+	var _parts: ArrayMesh = null  # the `filled` parts as one mesh, made at the first draw
 
 	func _init(t: Texture2D, l: Dictionary, first: bool) -> void:
 		tex = t
@@ -224,6 +227,38 @@ class Layer extends Node2D:
 		push = float(wind.get("push", 0.0))
 		gale = float(wind.get("alpha", 0.0))
 		calm = modulate.a
+		filled = l.get("filled", [])
+
+	## The px rects `filled` (x, y, w, h, ...) of a picture `size` large, drawn as its `shown` pieces are (pieces()).
+	static func mesh_of(filled: Array, size: Vector2, shown: Array) -> ArrayMesh:
+		var at_px := PackedVector2Array()
+		var uv := PackedVector2Array()
+		var order := PackedInt32Array()
+		for piece: Array in shown:
+			var to: Rect2 = piece[0]
+			var of := Rect2(piece[1].position, piece[1].size.abs())
+			for k in range(0, filled.size(), 4):
+				var r: Rect2 = of.intersection(Rect2(filled[k], filled[k + 1], filled[k + 2], filled[k + 3]))
+				if not r.has_area():
+					continue
+				var n: int = at_px.size()
+				for p: Vector2 in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
+					var part: Vector2 = (p - of.position) / of.size
+					if piece[1].size.x < 0.0:  # mirrored, as draw_texture_rect_region() does it
+						part.x = 1.0 - part.x
+					if piece[1].size.y < 0.0:
+						part.y = 1.0 - part.y
+					at_px.append(to.position + part * to.size)
+					uv.append(p / size)
+				order.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
+		var all := []
+		all.resize(Mesh.ARRAY_MAX)
+		all[Mesh.ARRAY_VERTEX] = at_px
+		all[Mesh.ARRAY_TEX_UV] = uv
+		all[Mesh.ARRAY_INDEX] = order
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
+		return mesh
 
 	## One cell's size: the whole picture without `frames`.
 	func cell_size() -> Vector2:
@@ -265,7 +300,14 @@ class Layer extends Node2D:
 	func _draw() -> void:
 		if dark_strength > 0.0:
 			draw_texture(dark, dark_at - dark.get_size() / 2.0, Color(1, 1, 1, dark_strength))
-		if move == Vector2.ZERO and follow < 0:
+		var still: bool = move == Vector2.ZERO and follow < 0
+		if not filled.is_empty() and _parts == null:
+			var whole := Rect2(Vector2.ZERO, tex.get_size())
+			_parts = mesh_of(filled, whole.size, pieces() if still else [[whole, whole]])
+		if still:
+			if _parts != null:
+				draw_mesh(_parts, tex)
+				return
 			for piece: Array in pieces():
 				draw_texture_rect_region(tex, piece[0], piece[1])
 			return
@@ -279,6 +321,8 @@ class Layer extends Node2D:
 			for oy: float in ([-size.y, 0.0, size.y] if move.y != 0.0 else [0.0]):  # each side, so the shake finds no edge
 				if cells > 1:
 					draw_texture_rect_region(tex, Rect2(from + Vector2(ox, oy), size), Rect2(Vector2(_cell * size.x, 0), size))
+				elif _parts != null:
+					draw_mesh(_parts, tex, Transform2D(0.0, from + Vector2(ox, oy)))
 				else:
 					draw_texture(tex, from + Vector2(ox, oy))
 
