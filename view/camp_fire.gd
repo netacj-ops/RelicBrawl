@@ -36,12 +36,16 @@ void fragment() {
 	float x = (q.x + 0.5) / dots.x - 0.5 + (noise(vec2(t * 1.7 + up * 2.2, id * 7.0)) - 0.5) * 0.36 * up - bend * up * up;
 	float h = up / (0.18 + 0.6 * s * (back ? 1.12 : 0.92));
 	float d = abs(x) * 2.0 / (back ? 0.86 : 0.72) / (0.55 + 0.45 * min(s, 1.0));
-	d *= id > 2.5 && !back ? 2.4 : 1.0;  // the low ones before the wood are thin
+	bool lick = id > 2.5 && !back;  // the low ones before the wood: thin and torn, each comes and goes
+	if (lick) {
+		d = abs(x + (noise(vec2(q.y * 0.16 + t * 7.0, id * 3.0)) - 0.5) * 0.07) * 2.0 / 0.72 * (3.6 + 5.0 * up);
+		h *= 1.5 + 2.2 * noise(vec2(t * 2.3, id * 11.0));
+	}
 	float sp = t * (back ? 6.0 : 9.0);
 	float v = noise(vec2(g.x * 0.27 + id * 17.0, g.y * 0.065 + sp * 0.6)) * 0.6 + noise(vec2(g.x * 0.55 + id * 5.0, g.y * 0.14 + sp * 1.2)) * 0.4;
 	float f = 1.0 - h - d * d * (0.55 + 1.3 * h) + (v - 0.5) * (0.45 + 1.25 * h) - max(up - 0.8, 0.0) * 4.0 - (back ? 0.1 : 0.0);
 	f -= (0.42 + 0.5 * (v - 0.5)) * (1.0 - smoothstep(0.0, 0.13, up));  // redder and torn where it leaves the wood
-	int level = clamp(int(floor(f * (7.5 + 2.5 * hot))) - (back ? 1 : 0), 0, 6);
+	int level = clamp(int(floor(f * (7.5 + 2.5 * hot))) - (back || lick ? 1 : 0), 0, 6);
 	vec4 ramp[7] = {vec4(0.62, 0.27, 0.08, 0.38), vec4(0.83, 0.40, 0.12, 0.8), vec4(0.94, 0.55, 0.18, 1.0), vec4(0.98, 0.70, 0.30, 1.0), vec4(1.0, 0.83, 0.47, 1.0), vec4(1.0, 0.93, 0.68, 1.0), vec4(1.0, 0.98, 0.86, 1.0)};
 	vec4 c = ramp[level];
 	c.rgb = mix(c.rgb, COLOR.rgb * (0.5 + 0.5 * c.r), tint * (level < 3 ? 0.9 : 0.4));
@@ -199,7 +203,7 @@ func _draw_wood() -> void:
 
 
 func _draw_licks() -> void:
-	_burn_on(_licks, [[3.0, -27.0, 1.0, 0.2], [4.0, 23.0, 2.0, 0.24], [5.0, 1.0, 3.0, 0.12]])
+	_burn_on(_licks, [[3.0, -31.0, -3.0, 0.1], [4.0, 26.0, -1.0, 0.14], [5.0, -4.0, 2.0, 0.08], [6.0, -17.0, 0.0, 0.05], [7.0, 11.0, 1.0, 0.1]])
 
 
 ## Flames on a node: which (8 and up: the wide slow ones), how far beside, how far down, how high.
