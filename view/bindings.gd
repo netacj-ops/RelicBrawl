@@ -2,7 +2,7 @@ class_name Bindings
 extends RefCounted
 ## Every player's controls (MVP §2.2): which keys, mouse buttons, pad buttons or triggers do each action, and two
 ## switches per device. Static, like InputReader.seats. The controls screen (view/controls_screen.gd) changes them,
-## user://controls.json keeps them (IndexedDB in a browser) and view/input_reader.gd reads them. Local only: online
+## user://controls_2.json keeps them (IndexedDB in a browser) and view/input_reader.gd reads them. Local only: online
 ## play sends the same InputFrame whatever the keys.
 ## A code is "key:<physical keycode>", "mouse:<MouseButton>", "joy:<JoyButton>", "axis:<JoyAxis>" (a trigger, held
 ## past InputReader.TRIGGER) or "stick:<way>" (a stick pushed that way, as far: 0 to 3 the left one's left, right, up and
@@ -75,7 +75,8 @@ const FACE_NAMES: Array[Array] = [
 	[["playstation", "dualshock", "dualsense", "ps3", "ps4", "ps5", "sony", "054c"], "Cross", "Circle", "Square", "Triangle"],
 	[["nintendo", "switch", "pro controller", "joy-con", "057e"], "B", "A", "Y", "X"]]
 
-static var path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://controls.json"  # "": nothing read or kept; tests point it elsewhere
+static var path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://controls_2.json"  # "": nothing read or kept; tests point it elsewhere
+static var old_path: String = "" if path == "" else "user://controls.json"  # the versions before the sticks' switches keep theirs here and cannot read ours: read while `path` does not exist, never written, so one put back live finds its controls as they were
 static var web := OS.has_feature("web")  # a browser keeps Ctrl and Meta (reserved()); tests flip it
 static var _dropped := 0  # reserved codes the last load_file() left out
 static var players: Array[Dictionary] = defaults()  # per player {"keys": device (players 1 and 2), "pad": device}
@@ -143,17 +144,18 @@ static func rumble(player: int) -> bool:
 	return of_name(player).get("rumble", Rumble.on)
 
 
-## Reads `path` at start. No file: the defaults, quietly. A file that cannot be used whole (not JSON, another
+## Reads `path` at start, or `old_path` until something is saved. No file: the defaults, quietly. A file that cannot be used whole (not JSON, another
 ## version, a wrong shape, an unknown action, a bad code): the defaults and the message returned for the HUD. A
 ## reserved code (a file saved off the web with Ctrl, say) is left out alone, with a message. Else "".
 static func load_file() -> String:
 	players = defaults()
 	named = {}
 	_dropped = 0
-	if not FileAccess.file_exists(path):
+	var from: String = path if FileAccess.file_exists(path) else old_path
+	if not FileAccess.file_exists(from):
 		return ""
 	var json := JSON.new()
-	var got: Variant = _parse(json.data) if json.parse(FileAccess.get_file_as_string(path)) == OK else null
+	var got: Variant = _parse(json.data) if json.parse(FileAccess.get_file_as_string(from)) == OK else null
 	if got == null:
 		return "Could not read the saved controls: back to the defaults"
 	players = got

@@ -103,7 +103,7 @@ Keyboard 1 is the owner's own layout. These are the defaults: change them on the
 - **Smash up, down, left, right** and a **Pause** button of your own are on page 3. Start and Esc always pause too.
 - **Tap jump** (up jumps) and **Light attack** (Attack never smashes) are switches for the device shown.
 - **Reset to defaults** puts back that player's keyboard and gamepad. Back (or Esc, or a gamepad's Back or bottom face button) leaves the screen.
-- **Every change is saved at once**, in `user://controls.json`. On Windows that is `%APPDATA%\Godot\app_userdata\Relic Brawl\controls.json`; in a browser, the browser's storage for the page. To put every player back to the defaults, close the game and delete that file. If the file cannot be read (after a hand edit, say), the game says so for 5 seconds, plays with the defaults, and the next change saves a good file over it. F9 is saved there too.
+- **Every change is saved at once**, in `user://controls_2.json`. On Windows that is `%APPDATA%\Godot\app_userdata\Relic Brawl\controls_2.json`; in a browser, the browser's storage for the page. To put every player back to the defaults, close the game and delete that file and `controls.json` beside it (the older versions' file: read until the first change, never written). If the file cannot be read (after a hand edit, say), the game says so for 5 seconds, plays with the defaults, and the next change saves a good file over it. F9 is saved there too.
 - Online, the other player sees the same moves whatever keys you use: your controls stay on your machine.
 
 ## 4. Debug keys

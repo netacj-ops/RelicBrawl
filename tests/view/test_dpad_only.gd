@@ -376,6 +376,31 @@ func test_a_file_from_before_loads_unchanged() -> void:
 	assert_eq(Bindings.players, want, "his choices, both sticks on, the new actions empty")
 
 
+## A release taken back must find the player's controls: the old version's file is read once and never written.
+func test_the_old_file_is_read_until_the_first_save_and_never_changed() -> void:
+	var real := Bindings.old_path
+	Bindings.old_path = path + ".old"
+	var old: Array[Dictionary] = Bindings.defaults()
+	old[0].pad.binds.attack = ["joy:7"]
+	old[0].pad.erase("left_stick")
+	var text := JSON.stringify({"version": 2, "pc_keys": 1, "players": old, "names": {}})
+	var file := FileAccess.open(Bindings.old_path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+	assert_eq(Bindings.load_file(), "", "no new file yet: the old one")
+	assert_eq(_pad().binds.attack, ["joy:7"], "his choices come along")
+	assert_false(FileAccess.file_exists(path), "reading saves nothing")
+	Bindings.assign(_pad(), "attack", "joy:8")
+	Bindings.set_stick(_pad(), "left_stick", false)
+	assert_true(Bindings.save_file())
+	assert_eq(FileAccess.get_file_as_string(Bindings.old_path), text, "the old file as it was")
+	Bindings.players = Bindings.defaults()
+	assert_eq(Bindings.load_file(), "")
+	assert_eq([_pad().binds.attack, _pad().left_stick], [["joy:8"], false], "the new file from now on")
+	DirAccess.remove_absolute(Bindings.old_path)
+	Bindings.old_path = real
+
+
 func test_the_hints_name_the_d_pad() -> void:
 	InputReader.seats[0] = DEVICE
 	assert_eq(MovesList.keys(0, "move", 1), PackedStringArray(["L stick"]))
