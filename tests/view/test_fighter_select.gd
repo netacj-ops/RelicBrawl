@@ -419,6 +419,8 @@ func test_one_to_eight_sit_round_the_fire_and_clear() -> void:
 			assert_lte(screen._level_rect(p).end.y, 505.0, "the line under it clears the foot")
 			assert_true(screen._card(p).grow(1.0).encloses(screen._plaque(p)), "%d seats: a name stays in its own" % n)
 			assert_false(screen._remove_rect(p).intersects(screen._level_rect(p)), "the X is clear of the level")
+			if p == n - 1:
+				assert_true(Rect2(0, 0, 960, 540).encloses(screen._remove_rect(p).grow(-6.0)), "%d: his X is on the screen" % n)
 	assert_eq(screen.colours.size(), 8)
 	cpu.resize(4)
 	screen.room = 4

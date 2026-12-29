@@ -248,7 +248,7 @@ func test_the_results_wear_the_colours_they_fought_in() -> void:
 func test_the_colours_are_kept_in_the_last_file_and_an_old_file_still_loads() -> void:
 	Main.last_path = "user://test_players_last_%d.json" % OS.get_process_id()
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
-	FighterSelect.alts = PackedInt32Array([5, 4, 0, -1])
+	FighterSelect.alts = PackedInt32Array([5, 4, 0, -1, 7, -1, -1, -1])
 	StageSelect.random_out = PackedStringArray(["fjord"])
 	game._save_last()
 	FighterSelect.alts.fill(2)
@@ -256,7 +256,7 @@ func test_the_colours_are_kept_in_the_last_file_and_an_old_file_still_loads() ->
 	game._load_last()
 	assert_eq(StageSelect.random_out, PackedStringArray(["fjord"]), "and the stages Random leaves out")
 	StageSelect.random_out = PackedStringArray()
-	assert_eq(FighterSelect.alts.slice(0, 4), PackedInt32Array([5, 4, 0, -1]))
+	assert_eq(FighterSelect.alts, PackedInt32Array([5, 4, 0, -1, 7, -1, -1, -1]))
 	_write(Main.last_path, {"picks": ["huscarl", "huscarl", "knight", "knight"], "lives": 2, "stage": "fjord"})
 	game._load_last()
 	assert_eq(FighterSelect.alts, PackedInt32Array([-1, -1, -1, -1, -1, -1, -1, -1]), "a file from before the colours: dealt out")
@@ -300,7 +300,7 @@ func test_an_old_names_file_reads_as_the_presets_and_a_bad_list_is_cleaned() -> 
 		many.append("N%d" % n)
 	_write(PlayerNames.path, {"version": 2, "seats": ["<i>x</i>", 7], "names": ["ok", 5, "<i>x</i>", "ok", ""] + many})
 	PlayerNames.load_file()
-	assert_eq(PlayerNames.list, PackedStringArray(["ixi", "", "", ""]))
+	assert_eq(PlayerNames.list, PackedStringArray(["ixi", "", "", "", "", "", "", ""]))
 	assert_eq(PlayerNames.names.size(), PlayerNames.KEPT, "never more than sixteen")
 	assert_eq(Array(PlayerNames.names).slice(0, 3), ["ok", "ixi", "N0"], "cleaned, once each, none empty")
 

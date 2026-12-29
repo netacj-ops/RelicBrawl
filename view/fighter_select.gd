@@ -1229,7 +1229,7 @@ func _row(p: int) -> Array:
 func _remove_rect(p: int) -> Rect2:
 	if _cpu.size() > 4 and _side(p) < 0.0:  # on the outer side: the next one's words are near
 		return Rect2(_chip(p).position.x - 23.0, FEET_Y + 27, 22, 20)
-	return Rect2(minf(_level_rect(p).end.x + 1.0, 940.0), FEET_Y + 27, 22, 20)  # the eighth stands at the edge
+	return Rect2(_level_rect(p).end.x + 1.0, FEET_Y + 27, 22, 20)
 
 
 ## Seat p's CPU level, under his fighter's name: a click steps it.

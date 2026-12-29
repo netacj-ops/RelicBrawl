@@ -64,7 +64,7 @@ func test_a_bad_file_gives_the_defaults_and_its_names_are_cleaned() -> void:
 	file.store_string("not json")
 	file.close()
 	PlayerNames.load_file()
-	assert_eq(PlayerNames.list, PackedStringArray(["", "", "", ""]))
+	assert_eq(PlayerNames.list, PackedStringArray(["", "", "", "", "", "", "", ""]))
 
 
 func test_a_pad_cycles_the_presets() -> void:

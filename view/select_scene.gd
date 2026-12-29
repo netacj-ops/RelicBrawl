@@ -19,10 +19,10 @@ const GROUND := 442.0  # where the outermost sit; the inner ones a little farthe
 const ARC := 8.0  # so much farther back sit those by the fire
 const HEARTH := Vector2(481, 453)  # the flames' foot in the pit
 const MIDDLE := 480.0
+const BARE := [[376, 598, 110], [480, 236, 112]]  # [x of the blank, x of the earth to lay there, how wide]
 ## The owner: "when you join another fire should push everyone else to the side and make a new one": from the fifth on two fires, four
 ## round each, here for five and six, then for seven and eight. All of it is smaller then (size).
-const BARE := [[376, 598, 110], [480, 236, 112]]  # [x of the blank, x of the earth to lay there, how wide]
-const TWO := [[298.0, 766.0], [240.0, 720.0]]
+const TWO := [[298.0, 766.0], [240.0, 708.0]]
 const INNER: Array[float] = [178.0, 178.0, 165.0, 165.0, 122.0, 122.0, 100.0, 100.0]  # from their fire to the first on each side, by how many there are
 const SEAT_W: Array[float] = [214.0, 214.0, 152.0, 152.0, 108.0, 108.0, 88.0, 88.0]  # a seat's share of the ground
 const PIT_HALF := 97.0  # half the pit's width: no name comes nearer
