@@ -176,6 +176,7 @@ var stage_id: String = StageView.IDS[0]
 var picks := PackedStringArray(["knight", "huscarl", "shinobi", "medjay"])  # each player's fighter (view/fighter_select.gd)
 var _chosen := 0  # how many seats the fighter select has picked for: a CPU seat past them starts on Random
 var _told_code := false
+var _reads := 0  # pictures read so far by _warm_some: with Packs.came, how far this game is (NetGame.progress)
 const OWN_FX := {"medjay": ["res://art/fx/medjay/light.png", "res://art/fx/move/mdj_0.png"], "jaguar": ["res://art/fx/move/jag.png"], "celtic_champion": ["res://art/fx/move/hl.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
 var _ahead := {}  # path -> picture: a fighter's small pictures, read with his strips and held (_extras): few and small, kept
 var _stage_ahead := {}  # the same for the one stage the host has told (NetGame.room_stage): let go when he tells another
@@ -1267,11 +1268,14 @@ func _show_fighters() -> void:
 ## lobby waits for it (NetGame.loading): read in one block as the match began, the others heard nothing from this game
 ## for seconds and dropped it.
 func _warm_some() -> void:
+	if net != null:
+		net.progress = Packs.came + _reads
 	if _late():
 		return  # online `loading` stays set: this player is not ready, so no match starts without his files
 	var until: int = Time.get_ticks_usec() + (LOAD_USEC if loader != null or Transition.waits() else WARM_USEC)
 	Ahead.waits = false
 	while _warm_next():
+		_reads += int(not Ahead.waits)
 		if Ahead.waits or Time.get_ticks_usec() >= until:
 			return
 	if net != null:

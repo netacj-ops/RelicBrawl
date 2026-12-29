@@ -111,7 +111,7 @@ static func _unready(net: NetGame, others: PackedInt32Array) -> String:
 		return "Loading the fighters"
 	for seat in others:
 		if net._links.get(seat, -1) != others.size():
-			return "Player %d is connecting" % (seat + 1)
+			return "Player %d is %s" % [seat + 1, "loading" if net._parts.has(seat) else "connecting"]
 	for seat in others:
 		if not net._read_all(net._has.get(seat, [])):
 			return "Player %d is loading" % (seat + 1)
