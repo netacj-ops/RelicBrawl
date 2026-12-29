@@ -175,6 +175,10 @@ var stage := StageView.new()
 var stage_id: String = StageView.IDS[0]
 var picks := PackedStringArray(["knight", "huscarl", "shinobi", "medjay"])  # each player's fighter (view/fighter_select.gd)
 var _chosen := 0  # how many seats the fighter select has picked for: a CPU seat past them starts on Random
+var _together := false  # online every pad and keyboard at this computer is a player of its own (the fire's "invite online" and "more players here"); else all of them are one player's
+var _party := 1  # and how many of them play
+var invites := WebRtcTransport.works()  # the fire offers it; the tests turn it on, with a pretend network
+var _camp := false  # the room is open and the fire is its lobby (_invite), until the map is picked
 var _told_code := false
 const OWN_FX := {"medjay": ["res://art/fx/medjay/light.png", "res://art/fx/move/mdj_0.png"], "jaguar": ["res://art/fx/move/jag.png"], "celtic_champion": ["res://art/fx/move/hl.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
 var _ahead := {}  # path -> picture: a fighter's small pictures, read with his strips and held (_extras): few and small, kept
@@ -435,6 +439,7 @@ func _open_title() -> void:
 
 func _open_menu(line := Menu.left) -> void:
 	_close_menu()
+	_together = false
 	_want = 0  # seats picked and then backed out of: not for the next restart
 	_solo_leave()
 	if Training.on:
@@ -604,7 +609,7 @@ func _solo_heard(events: Array[Dictionary]) -> void:
 ## match_over's listener: the records count the match (online this PC's own player only), and the results get their
 ## lines, after those of any other listener, and in solo Next for Again.
 func _solo_over(summary: Dictionary) -> void:
-	Records.on_match_over(summary, net.session.local if net != null and net.session != null else -1)
+	Records.on_match_over(summary, net.session.local if net != null and net.session != null else -1, _party)
 	ResultsScreen.notes = ResultsScreen.notes + Records.notes
 	if SoloScreen.kind() != "":
 		ResultsScreen.next_label = SoloScreen.next_label()
@@ -678,7 +683,13 @@ func _stage_chosen(id: String, hosting: bool) -> void:
 	paused = false
 	_set_stage(id)
 	_save_last()
-	if hosting:
+	if _camp:
+		_camp = false
+		net.stage_id = id
+		net.rules = _match_rules()
+		_show_room()  # it says who is still loading, or that nobody has come yet
+		net.confirm()
+	elif hosting:
 		_go_online("")
 		net.set("rules", _match_rules())  # the room's rules go out in the host's start message (net/net_game.gd)
 	else:
@@ -830,7 +841,12 @@ func _pick_fighters(then: Callable, online := false, back := Callable()) -> void
 	_unplugged.clear()  # a pad pulled in the last fight must not leave a seat that nobody can pick for
 	# the seats wanted, a pad seated mid-fight too; count follows only on chosen, as the sim behind has count fighters
 	var want: Array[int] = [maxi(_want if _want > 0 else count, _joining)]
+	var after: bool = net != null and net.session != null  # a match was played: its players, nobody else
 	var who := func() -> Array[bool]:
+		if _together and not (after and _party == 1):
+			var people: Array[bool] = []
+			people.resize(_party if after else mini(_people_here(), NetGame.MOST - (chooser.away.size() if chooser != null else 0)))
+			return people  # no CPU goes online
 		for s in MAX_PLAYERS:  # a pad that joined while the select is up has a seat on it, and a fighter in the fight
 			if not online and InputReader.has_pad(s):
 				want[0] = maxi(want[0], s + 1)
@@ -841,10 +857,20 @@ func _pick_fighters(then: Callable, online := false, back := Callable()) -> void
 		return cpu
 	chooser = FighterSelect.new(_start_picks(), who)
 	chooser.colours = PLAYER_COLOURS
-	chooser.online = online
+	chooser.together = _together and not (after and _party == 1)
+	chooser.online = online and not chooser.together
+	chooser.invites = invites and solo == "" and not Training.on and not after
+	chooser.invite.connect(_invite)
 	chooser.seats.connect(func(n: int) -> void: want[0] = n)  # a CPU seat added or taken away (decision 150)
 	chooser.chosen.connect(func(chose: PackedStringArray) -> void:
-		if not online:
+		_party = chooser.own if _together else 1
+		if _together:
+			chose = chose.slice(0, _party)  # the friends online choose for themselves
+			for s in range(_party, FighterSelect.alts.size()):
+				FighterSelect.alts[s] = -1
+		if _camp:
+			_want = maxi(_party, 2)  # should the room be lost, they fight here
+		elif not online:
 			if want[0] != count:
 				_end_set()
 			elif range(chose.size()).any(func(i: int) -> bool: return chose[i] != picks[i]):
@@ -855,10 +881,26 @@ func _pick_fighters(then: Callable, online := false, back := Callable()) -> void
 		_chosen = maxi(_chosen, chose.size())
 		if solo == "" and net == null:  # solo's foes are not Local play's picks, nor a room's stage his own
 			_save_last()
+		if _camp:
+			_take_pick()
 		_warming = chose  # read while the next screen (the stage select, the lobby) is up
 		_close_menu()
-		then.call())
+		(_pick_stage if _camp else then).call())
 	chooser.back.connect(func() -> void:
+		if _camp:  # a friend may be on his way: asked first, and nobody here loses his seat
+			if _leave_asked == 0:
+				_leave_asked = ASK_FRAMES
+				chooser.tell("Once more closes the room")
+				return
+			_leave_asked = 0
+			_break_camp()
+			chooser.tell("The room is closed")
+			return
+		if online and _together and not after:  # everything here is one player's again
+			_together = false
+			chooser.online = true
+			chooser.together = false
+			return
 		if back.is_valid():
 			for s in pulled:  # the same fight goes on: his seat stands idle, not the CPU's (audit #34), unless his pad is back
 				if not InputReader.has_pad(s) and not s in _unplugged:
@@ -984,6 +1026,11 @@ func _close_menu() -> void:
 ## `link` is a test's pretend network; without one, the rooms server.
 func _go_online(code: String, link: Transport = null) -> void:
 	_close_menu()
+	_open_net(code, link)
+	_show_room()
+
+
+func _open_net(code: String, link: Transport = null) -> void:
 	panel.visible = false
 	paused = false  # online F2 is off: nothing could undo it
 	if link == null:
@@ -995,9 +1042,7 @@ func _go_online(code: String, link: Transport = null) -> void:
 	var files := Tuning.from_file()
 	InputReader.tuning = files  # light attack's memory keeps a click as long as this sim's buffer (_leave() reloads the panel's)
 	net = NetGame.new(files, Moves.from_file(), link, Bot.think.bind(Bot.Mode.FIGHT))
-	net.fighter = picks[0]  # this player's pick: the host's start message carries everyone's
-	net.player_name = PlayerNames.list[0]  # and his name, the same way
-	net.alt = FighterSelect.alts[0]  # and his colour
+	_take_pick()  # the host's start message carries everyone's
 	net.has.clear()
 	_read_picks()
 	if code == "":
@@ -1006,19 +1051,107 @@ func _go_online(code: String, link: Transport = null) -> void:
 		net.time_frames = MatchClock.frames(MatchClock.minutes)
 	_asked = code
 	_told_code = false
-	_show_room()
 
 
-## Online, after a match: the fighter select was confirmed (_open_results). NetGame tells the others.
+## The fire's "invite online" (view/fighter_select.gd): the first press opens a room, which nobody leaves his seat for; the
+## next ones copy its link. At a fire that goes online anyway: from here on everybody at this computer has a seat of his own.
+func _invite() -> void:
+	if net != null:
+		if net.session == null and net.net.code != "" and OS.has_feature("web"):
+			_copy_link()
+			chooser.tell("Link copied: send it to your friend")
+		return
+	if chooser.online:
+		_together = true
+		chooser.online = false
+		chooser.together = true
+		return
+	_party = _people_here()
+	if _party >= NetGame.MOST:
+		chooser.tell("The fire is full: nobody can join")
+		return
+	_open_camp()
+
+
+func _open_camp(link: Transport = null) -> void:
+	_open_net("", link)
+	net.rules = _match_rules()
+	_camp = true
+	_together = true
+	chooser.together = true
+
+
+## The people at this computer, side by side from seat 1 on: a pad beside an empty seat moves up, his pick with him.
+func _people_here() -> int:
+	var n := 1
+	for s in range(1, InputReader.seats.size()):
+		if InputReader.has_pad(s) or (s < Bindings.KEYBOARDS and s in human_seats):
+			if s > n:
+				InputReader.move(s, n)
+				if chooser != null:
+					chooser.shift(s, n)
+			n += 1
+	return n
+
+
+## A tick of the room whose lobby is the fire: who has come sits down there, the code stands over it.
+func _tick_camp() -> void:
+	if net.over != "":
+		var why: String = net.over
+		_break_camp()
+		if chooser != null:
+			chooser.tell(why.get_slice("\n", 0))
+		return
+	if net.notice != "" and chooser != null:
+		chooser.tell(net.notice)
+	net.notice = ""
+	if chooser == null:
+		return
+	net.more.clear()  # the host counts them, or too many come in; their fighters are told once they are picked (_take_pick)
+	for s in range(1, chooser.own):
+		net.more.append({"fighter": net.fighter, "name": PlayerNames.list[s], "alt": -1})
+	var guests: Array[Dictionary] = []
+	for seat in net.net.peers():
+		if net._links.has(seat):
+			guests.append({"fighter": net._picks.get(seat, "knight"), "name": net._names.get(seat, ""), "alt": net._alts.get(seat, -1)})
+			guests.append_array(net._more_of(seat))
+	chooser.away = guests
+	chooser.code = net.net.code
+	var said: Dictionary = RoomScreen.of(net, true)
+	chooser.wait = said.wait if not guests.is_empty() or net.net.me < 0 or not net.net.joining().is_empty() else "Waiting for a friend"
+
+
+## The room is closed, and everybody here goes on sitting at the fire, for a local fight.
+func _break_camp() -> void:
+	net.leave()
+	net = null
+	_camp = false
+	_together = false
+	_party = 1
+	InputReader.tuning = tuning
+	hud.lobby = false
+	hud.banner = ""
+	hud.corner = ""
+	if chooser != null:
+		chooser.together = false
+		chooser.away = []
+		chooser.code = ""
+		chooser.wait = ""
+
+
+## This computer's fighters, names and colours, as picked: before the first match and after each (_open_results). NetGame tells the others.
 func _take_pick() -> void:
 	net.fighter = picks[0]
 	net.player_name = PlayerNames.list[0]
 	net.alt = FighterSelect.alts[0]
+	net.more.clear()
+	for s in range(1, _party):
+		net.more.append({"fighter": picks[s], "name": PlayerNames.list[s], "alt": FighterSelect.alts[s]})
 
 
 ## Reads the art of every fighter picked in the room that is not read yet: his own at once, the others' as the host tells.
 func _read_picks() -> void:
-	for id: String in PackedStringArray([net.fighter]) + net.room_picks:
+	for id: String in PackedStringArray([net.fighter] + net.more.map(func(one: Dictionary) -> String: return one.fighter)) + net.room_picks:
 		if not id in net.has and not id in _warming:
 			_warming.append(id)
 			net.loading = net.session == null
@@ -1030,10 +1163,17 @@ func _net_tick() -> void:
 	net.choose(chooser != null)
 	var memory: Dictionary = InputReader._attack.duplicate()
 	var played: bool = net.session != null
-	var stepped: bool = net.tick(InputFrame.NEUTRAL if controls != null or chooser != null else  # F8's screen: its keys are not the fighter's
-			InputReader.read_online(net.session != null and net.session.sim.fighters[net.session.local].hitlag > 0))
+	var away: bool = controls != null or chooser != null  # F8's screen: its keys are not the fighter's
+	var mine := PackedInt32Array()
+	for k in 1 + net.more.size():
+		var frozen: bool = net.session != null and net.session.sim.fighters[net.session.local + k].hitlag > 0
+		mine.append(InputFrame.NEUTRAL if away else (InputReader.read_online(frozen) if net.more.is_empty() else InputReader.read(k, frozen)))
+	var stepped: bool = net.tick(mine[0], mine.slice(1))
 	if not stepped:  # the session dropped this read (the lobby, a stall): light attack's memory ages only with the frames the sim gets
 		InputReader._attack = memory
+	if _camp:
+		_tick_camp()
+		return
 	if chooser != null and (net.over != "" or net.session == null):
 		_close_menu()  # the room ended or is a lobby again: that is what he must read now
 	if played and net.session == null and net.over == "":  # the last friend left: the host is back in his lobby (NetGame._to_lobby)
@@ -1066,7 +1206,7 @@ func _net_tick() -> void:
 		effects.withdraw(gone)
 		stats.withdraw(gone)
 	if results != null and results.line != null:
-		results.line.text = net.choice_line() if net.session != null and net.over == "" else ""
+		results.line.text = net.choice_line() if net.session != null and net.over == "" else "\n".join(PixelLetters.wrap(net.over, 570.0))  # why it ended: clear of the winner
 		results.wait.say("Rematch" if net.session != null and net.over == "" and net.hurry() != 0 else "")
 		results.line.position.x = CloseView.X + (Ticker.ROOM if results.wait.visible else 0.0)
 	if chooser != null:
@@ -1441,7 +1581,7 @@ func _on_pad(device: int, connected: bool) -> void:
 	if not connected:
 		var s: int = InputReader.leave(device)
 		if s >= 0:
-			hud.show_message("P%d's gamepad unplugged: plug it in and press a button" % (s + 1), 300)
+			hud.show_message("P%d's gamepad unplugged: plug it in and press a button" % ((net.me if net != null and net.session != null and _party > 1 else 0) + s + 1), 300)
 			if net == null and s < count and (sim.winner() == -1 or _ties()):  # as on Ultimate: the fight pauses (audit #34)
 				if solo == "" and not s in _unplugged:  # alone, every pad is his: the seat's fighter is the CPU's
 					_unplugged.append(s)
@@ -1777,6 +1917,9 @@ func _state_of(k: int) -> PackedInt64Array:
 ## online every seated pad, for this player's own fighter only. None for a CPU.
 func _pads_of(i: int) -> Array:
 	if net != null:
+		if net.session != null and _party > 1:
+			var s: int = i - net.session.local
+			return [InputReader.seats[s]] if s >= 0 and s < _party and InputReader.has_pad(s) and Bindings.rumble(s) else []
 		var mine: bool = net.session != null and i == net.session.local and Bindings.rumble(0)  # his name's own switch, or everybody's
 		return InputReader.seats.filter(func(device: int) -> bool: return device >= 0) if mine else []
 	if solo != "" and i == 0:
@@ -2485,7 +2628,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					_back()
 				_:
 					room.turn()
-		elif net != null and net.net.me == 0 and net.session == null and controls == null and button.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
+		elif net != null and net.net.me == 0 and net.session == null and controls == null and not _screen_open() and button.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
 			net.delay_choice = clampi(net.delay_choice + (1 if button.button_index == JOY_BUTTON_DPAD_RIGHT else -1), -1, 4)  # the lobby's Left/Right on a pad
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
@@ -2564,7 +2707,7 @@ func _confirm() -> void:
 	elif sim.winner() != -1 and results == null and _won_at >= 0 and not paused and not _screen_open():
 		_skip = _skip or sim.frame - _won_at >= SKIP_FROM
 	elif net != null:
-		if controls == null and chooser == null and not (net.session != null and _ties()):  # F8's screen is open: a pad's Start starts no match under it; nor a plain rematch in place of a decider
+		if controls == null and chooser == null and picker == null and not (net.session != null and _ties()):  # F8's screen is open: a pad's Start starts no match under it; nor a plain rematch in place of a decider
 			net.confirm()
 	elif sim.winner() != -1 and not _screen_open():
 		_next_match()
@@ -2574,7 +2717,7 @@ func _confirm() -> void:
 ## (the GAME beat is not skipped, decision 46) or in F2's freeze, where they never come.
 func _back() -> void:
 	if net != null:
-		if chooser == null:  # its question would be hidden behind the fighter select
+		if chooser == null and picker == null:  # its question would be hidden behind the fighter select
 			_ask_leave()
 	elif Replays.watching(sim) and sim.winner() != -1:
 		Replays.leave(self)

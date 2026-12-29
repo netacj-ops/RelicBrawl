@@ -93,6 +93,7 @@ var _open_until := 0  # in charge only: the rematch was asked for, and until whe
 var _until := 0  # and until when it waits for people, later if somebody opened it in time
 var _done: Dictionary = {}  # seat -> true: he pressed Again, or was choosing after it was pressed
 var _given: Dictionary = {}  # seat -> true: he has had his CHOOSE_MS
+var _unready: Dictionary = {}  # in charge only: seat linked but not ready -> since when a start waits for him, ms
 var _hurry := 0  # the others: hurry(), as whoever is in charge last told
 var _their_pings: Dictionary = {}  # seat -> the worst round trip he reported, ms: the input delay covers guest-to-guest links
 var _room_start := PackedInt32Array()  # the host's: rules.start and rules.teams as picked, for the next lobby; _reseat() cuts them to who plays
@@ -162,7 +163,7 @@ func tick(local_input: int, others_input := PackedInt32Array()) -> bool:
 		for seat: int in _heard.keys():
 			if not seat in others and (session == null or not seat in _seats or _gone.has(seat)):
 				_heard.erase(seat)
-				for told: Dictionary in [_links, _picks, _names, _has, _alts, _more, _choosing, _pings, _ping_log]:  # nor is he ready by what they said, or as near
+				for told: Dictionary in [_links, _picks, _names, _has, _alts, _more, _choosing, _pings, _ping_log, _unready]:  # nor is he ready by what they said, or as near
 					told.erase(seat)
 	if _ticks % 30 == 1:
 		for seat in others:
@@ -181,10 +182,22 @@ func can_start() -> bool:
 	var others: PackedInt32Array = net.peers()
 	if net.me != 0 or loading or session != null or others.is_empty() or not net.joining().is_empty():
 		return false
-	for seat in others:
-		if _links.get(seat, -1) != others.size() or not _read_all(_has.get(seat, [])):
-			return false
-	return _read_all(has)
+	return Array(others).all(_is_ready) and _read_all(has)
+
+
+## The player on `seat` has reached everyone and read every fighter picked. Only the host is told what he has read.
+func _is_ready(seat: int) -> bool:
+	return _links.get(seat, -1) == net.peers().size() and (net.me != 0 or _read_all(_has.get(seat, [])))
+
+
+## Asked each tick once a start is wanted: does it still wait for the player on `seat`? Not for ever: one whose art
+## never comes in has as long as a rematch gives, from when it was asked for or he linked, whichever is later.
+func _waits_for(seat: int) -> bool:
+	if _is_ready(seat):
+		_unready.erase(seat)
+		return false
+	var now: int = Time.get_ticks_msec()
+	return now - _unready.get_or_add(seat, now) <= OPEN_MS + READ_MS
 
 
 ## True when `read` holds every fighter picked in the room.
@@ -397,8 +410,11 @@ func _lobby(others: PackedInt32Array) -> void:
 			print("NET lobby %d players ready" % _said_ready)
 		if others.is_empty() and net.joining().is_empty():
 			_start_wanted = false  # the friend he waited for is gone
-		elif _start_wanted and can_start():
-			_start(others)
+		elif _start_wanted and not loading and net.joining().is_empty() and _read_all(has):
+			var waited: Array = Array(others).filter(_waits_for)
+			var ready: Array = Array(others).filter(_is_ready)
+			if waited.is_empty() and not ready.is_empty():  # with nobody ready there is no match to start: it waits on
+				_start(PackedInt32Array(ready))
 		return
 	if 0 in others:
 		_host_seen = true
@@ -484,12 +500,12 @@ func _reopen() -> void:
 func _rematch() -> PackedInt32Array:
 	var out: PackedInt32Array = _live()
 	for seat in net.peers():
-		if _reopened and not seat in out and _links.get(seat, -1) == net.peers().size():
+		if _reopened and not seat in out and _is_ready(seat):
 			out.append(seat)
 	return out
 
 
-## Starts the rematch, unless someone who joined the reopened room is still connecting: he would be left out. It also
+## Starts the rematch, unless someone who joined the reopened room is still connecting or reading (_waits_for): he would be left out. It also
 ## waits until everyone pressed Again (`from`: the seat that did, -1: the tick asks), OPEN_MS at most; for who opened the
 ## fighter select by then, CHOOSE_MS; and for the new fighters' art, READ_MS more. Then it starts by itself with the
 ## fighters last confirmed. A decider changes no fighter, so it waits for none of this.
@@ -511,8 +527,8 @@ func _again(from := -1) -> void:
 			_tell_myself()
 	var ready: bool = net.joining().is_empty()
 	for seat in net.peers():
-		ready = ready and (seat in _live() or not _reopened or (_links.get(seat, -1) == net.peers().size()
-			and (net.me != 0 or (_read_all(has) and _read_all(_has.get(seat, []))))))
+		if _reopened and not seat in _live():
+			ready = not _waits_for(seat) and ready  # each one is asked: his time runs from the first tick
 	if ready and (rules.sudden or (_people_ready() and (_all_read() or now >= _until + READ_MS))):
 		_start(_rematch())
 	elif not ready:
@@ -593,6 +609,7 @@ func _forget_choice() -> void:
 	_until = 0
 	_done.clear()
 	_given.clear()
+	_unready.clear()
 	_hurry = 0
 
 
@@ -784,6 +801,10 @@ func _start(others: PackedInt32Array) -> void:
 		"rules": rules.to_dict()}
 	for seat in others:
 		_tell(seat, start)
+	for seat in net.peers():
+		if not seat in others:  # waited for long enough (_waits_for): told, or he goes on waiting
+			_tell(seat, {"started": 1})
+			notice = "%s not ready in time: the match starts without him" % who_is(seat, true).replace(" is", " was").replace(" are", " were")
 	_begin(start.start, start.delay, start.match, PackedInt32Array(seats), picks, called)
 
 

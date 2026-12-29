@@ -6,7 +6,6 @@ extends Transport
 ## The web export uses the browser's WebRTC. Desktop needs the webrtc-native extension, which is not installed.
 
 var _ws := WebSocketPeer.new()
-var pages := NetGame.MOST  ## a host's: the most computers his room takes, his own too (view/main.gd: friends beside him leave room for fewer)
 var _build := ""
 var _hello := false
 var _locked := false  # the match started: the room server is no longer needed, the players' own links say who left
@@ -164,7 +163,7 @@ func _poll_room() -> void:
 		_heard = now
 	if state == WebSocketPeer.STATE_OPEN and not _hello:
 		_hello = true
-		_ws.send_text(JSON.stringify({"hello": _build, "seats": pages}))
+		_ws.send_text(JSON.stringify({"hello": _build, "seats": NetGame.MOST}))
 	if state == WebSocketPeer.STATE_OPEN and me >= 0 and not _locked and now - _pinged >= PING_MS:
 		_pinged = now
 		_ws.send_text("ping")
