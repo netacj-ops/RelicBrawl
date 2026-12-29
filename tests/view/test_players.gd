@@ -150,6 +150,51 @@ func test_his_figure_on_the_select_wears_it() -> void:
 	assert_eq(m.get_shader_parameter("alt_cloth"), 0.0, "back to the first: as drawn")
 
 
+## The owner: "the colors on the campfire menu do not work": the seated pictures' cloth was marked in the wrong places or hardly
+## at all, so a colour picked was not to be seen. Each has as much of it as was marked when they were put right.
+func test_every_seated_picture_has_cloth_to_dye() -> void:
+	_select()
+	var least := {"knight": 900, "chief": 1800, "huscarl": 800, "monk": 1600, "shinobi": 3000, "medjay": 250, "jaguar": 250, "celtic_champion": 1300}
+	for id: String in Seated.pictures:
+		var who := id.trim_suffix("_pick")
+		if not Main.ALTS.has(who):
+			continue
+		var data := (Seated.pictures[id] as Texture2D).get_image()
+		data.convert(Image.FORMAT_RGBA8)
+		var bytes := data.get_data()
+		var cloth := 0
+		var second := 0
+		for k in range(3, bytes.size(), 4):
+			cloth += int(bytes[k] == 254)
+			second += int(bytes[k] == 253)
+		assert_gt(cloth, int(least.get(who, 250)), id + ": his cloth is marked")
+		if Main.alt_look(who, 1).to.size() > 1:
+			assert_gt(second, 0, id + ": and what takes his second colour")
+
+
+## Every colour of every fighter who sits there: the man on the log and the man in the fight wear the same one.
+func test_the_man_at_the_fire_wears_what_the_fight_will_show() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	for id: String in ["knight", "chief", "huscarl", "monk", "shinobi", "medjay", "jaguar", "celtic_champion"]:
+		FighterSelect.alts.fill(-1)
+		_select([id, id, "knight", "knight"])
+		_tap(0, ATTACK)
+		_tap(1, ATTACK)
+		game.sim = Sim.new(2, 1, 3)
+		game.sim.fighter_names = PackedStringArray([id, id])
+		for k in Main.alt_count(id):
+			for p in 2:
+				var m := screen._previews[p].body.material as ShaderMaterial
+				assert_eq(m.get_shader_parameter("alt_to"), game.alt_swap(p).to, "%s, seat %d, colour %d" % [id, p, FighterSelect.alts[p]])
+				assert_eq(m.get_shader_parameter("alt_cloth") > 0.0, FighterSelect.alts[p] > 0)
+			assert_ne(FighterSelect.alts[0], FighterSelect.alts[1], "two of one fighter: two colours")
+			_tap(0, InputFrame.pack(0, RIGHT, 0))
+		var wore: int = FighterSelect.alts[0]
+		_tap(0, InputFrame.NEUTRAL | InputFrame.SPECIAL)
+		_tap(0, ATTACK)
+		assert_eq(FighterSelect.alts[0], wore, "lifted and put down again: kept")
+
+
 func test_the_shinobi_has_six_colours_and_his_steel_turns_to_gold() -> void:
 	assert_eq([Main.alt_count("shinobi"), Main.alt_count("medjay"), Main.alt_count("jaguar"), Main.alt_count("gladiator"), Main.alt_count("nobody")], [6, 6, 6, 4, 4])
 	assert_eq(Main.alt_look("gladiator", 4), {}, "no white for him")

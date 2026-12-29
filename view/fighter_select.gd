@@ -1093,14 +1093,17 @@ func _show() -> void:
 			var wear: int = alts[p] if picked[p] or _cpu[p] else -1  # in the hand he is as drawn
 			if wear != _worn[p]:
 				_worn[p] = wear
-				_previews[p].set_alt(_main().alt_look(want, wear))
+				var look: Dictionary = _main().alt_look(want, wear)
+				if sits and look.has("cloth"):
+					look.cloth = Seated.CLOTH.get(want, look.cloth)
+				_previews[p].set_alt(look)
 			var since: int = _t - _picked_at[p] if picked[p] and _picked_at[p] >= 0 else -1
 			if not Seated.play(_previews[p], maxi(since, 99) if _cpu[p] and _is_down(p) else since, _t - _swapped[p]):
 				Poses.answer(_previews[p], since, _t)
 			_previews[p].modulate = (Color(0.17, 0.2, 0.25) if gone else Color(0.88, 0.86, 0.86)).lerp(Color.WHITE, 0.0 if gone else clampf(_lit[p] + 0.6 * maxf(_scene.hearth.surge(), 0.0), 0.0, 1.0)) * Color(1, 1, 1, _scene.here[p])  # in the dusk until his chip is down
 			var lit := _previews[p].body.material as ShaderMaterial
 			lit.set_shader_parameter("rim_dir", Vector2(0.9 if _place[p] < 480.0 else -0.9, -0.3))  # the fire is between them
-			lit.set_shader_parameter("moon", Color(0.60, 0.78, 1.0, 0.42))
+			lit.set_shader_parameter("moon", Color(0.60, 0.78, 1.0, 0.24))
 			lit.set_shader_parameter("shade", 0.22)
 			lit.set_shader_parameter("rim_strength", clampf(_scene.hearth.fire() * (0.9 + 0.4 * _lit[p]) * (1.1 - absf(_place[p] - 480.0) / 1200.0), 0.0, 1.0))
 	_say_names()
@@ -1336,7 +1339,7 @@ func _draw_faces() -> void:
 		_faces.draw_texture_rect(art, Rect2(at + Vector2(_lean(n, at.y + size.y / 2.0), roundf(_dip[n] - 3.0 * _warm[n])), size), false, Color(_hue[n], near) if _id_at(n) >= 0 else Color(0, 0, 0, 0))
 
 
-## The light over the fighters: his colour pooled at each one's feet, the hands' on the faces, a landing's ring and sparks.
+## The light over the fighters: a little of his colour at each one's feet, the hands' on the faces, a landing's ring and sparks.
 func _draw_near() -> void:
 	for n in _warm.size():
 		MenuFx.glow(_scene.near, _slot(n).position + Vector2(SLOT.x / 2.0, _slot(n).size.y / 2.0 + 6.0), Vector2(120, 116), _hue[n], (0.12 if _id_at(n) >= 0 else 0.06) * _warm[n])
@@ -1344,7 +1347,7 @@ func _draw_near() -> void:
 		var ink := Color(_light(p), 1.0)
 		var since: int = _t - _dropped[p]
 		var bloom: float = clampf(1.0 - since / 26.0, 0.0, 1.0) if picked[p] else 0.0
-		var much: float = (0.3 + 0.45 * _lit[p] + 0.35 * bloom) * (0.75 + 0.25 * _scene.hearth.fire())
+		var much: float = (0.04 + 0.12 * _lit[p] + 0.35 * bloom) * (0.75 + 0.25 * _scene.hearth.fire())  # little: it lay on the ground like fog and lifted him off it
 		var k: float = _size()
 		much *= _scene.here[p]
 		MenuFx.glow(_scene.near, _feet(p) + Vector2(0, 2), Vector2(230 + 60 * bloom, 46) * k, ink, much)

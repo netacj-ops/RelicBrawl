@@ -4,12 +4,12 @@ extends Node2D
 ## multi-layered"). The flames' foot is this node's place. `want` is its heat, 0 low embers to 1 a roaring pit; hotter it is taller, whiter
 ## at heart, throws more sparks and lights farther (fire()). It answers: whoosh() when somebody joins (the flames duck, shoot up, a
 ## wave of light runs out), puff() for a chip put down, in the player's colour for a moment, gust() for a pointer passing fast.
-## Back to front: light on the ground, the pit, the wide slow flames, the main ones, tongues, the stones before them, sparks,
-## smoke. The flames stay in the gap between the two inner fighters. All of it eases and may be started again any time.
+## Back to front: light on the ground, the pit, the flames, the burning wood, low flames licking round it, the stones before them,
+## sparks and tongues, smoke. The flames stay in the gap between the two inner fighters. All of it eases and may be started again any time.
 ## It breathes, slowly (breath()), and everything it lights with it. Reduced motion: a still flame that hardly swells. A slow PC: no smoke, fewer sparks.
 
 const ROOM := Vector2(176, 264)  # the flames', px
-const DOTS := Vector2(117, 176)  # and how many dots that is
+const DOTS := ROOM  # as fine as the picture round it
 const COALS := 2.0  # the flames' lowest row over their foot
 const DUCK := 6  # ticks the flames draw in before they shoot up
 const TONGUES: Texture2D = preload("res://art/fx/kn_fire_1.png")  # the Knight's small fire: a tongue tears off now and then
@@ -39,6 +39,7 @@ void fragment() {
 	float sp = t * (back ? 6.0 : 9.0);
 	float v = noise(vec2(g.x * 0.27 + id * 17.0, g.y * 0.065 + sp * 0.6)) * 0.6 + noise(vec2(g.x * 0.55 + id * 5.0, g.y * 0.14 + sp * 1.2)) * 0.4;
 	float f = 1.0 - h - d * d * (0.55 + 1.3 * h) + (v - 0.5) * (0.45 + 1.25 * h) - max(up - 0.8, 0.0) * 4.0 - (back ? 0.1 : 0.0);
+	f -= (0.42 + 0.5 * (v - 0.5)) * (1.0 - smoothstep(0.0, 0.13, up));  // redder and torn where it leaves the wood
 	int level = clamp(int(floor(f * (7.5 + 2.5 * hot))) - (back ? 1 : 0), 0, 6);
 	vec4 ramp[7] = {vec4(0.62, 0.27, 0.08, 0.38), vec4(0.83, 0.40, 0.12, 0.8), vec4(0.94, 0.55, 0.18, 1.0), vec4(0.98, 0.70, 0.30, 1.0), vec4(1.0, 0.83, 0.47, 1.0), vec4(1.0, 0.93, 0.68, 1.0), vec4(1.0, 0.98, 0.86, 1.0)};
 	vec4 c = ramp[level];
@@ -47,6 +48,7 @@ void fragment() {
 }"""
 
 var pit: Texture2D
+var wood: Texture2D
 var want := 0.3
 var heat := 0.1
 var hush := 0  # ticks it holds its breath
@@ -62,16 +64,19 @@ var _calm := Transition.reduced
 var ground := Node2D.new()  # its light on the ground: SelectScene puts it under the logs and the fighters
 var _bed := Node2D.new()
 var _flames := Node2D.new()
+var _wood := Node2D.new()
+var _licks := Node2D.new()
 var _front := Node2D.new()
 var _light := Node2D.new()
 var _smoke := Node2D.new()
 
 
-func _init(picture: Texture2D) -> void:
+func _init(picture: Texture2D, logs: Texture2D = null) -> void:
 	pit = picture
+	wood = logs
 	for n: Node2D in [ground, _light]:
 		n.material = MenuFx.additive()
-	for n: Node2D in [_bed, _front]:
+	for n: Node2D in [_bed, _wood, _front]:
 		var sharp := ShaderMaterial.new()
 		sharp.shader = CloseView.SHARP
 		n.material = sharp
@@ -79,14 +84,17 @@ func _init(picture: Texture2D) -> void:
 	burning.shader = Transition.shader(FLAMES)
 	burning.set_shader_parameter("dots", DOTS)
 	_flames.material = burning
+	_licks.material = burning
 	ground.draw.connect(_draw_ground)
 	_bed.draw.connect(_draw_pit.bind(_bed, false))
 	_flames.draw.connect(_draw_flames)
+	_wood.draw.connect(_draw_wood)
+	_licks.draw.connect(_draw_licks)
 	_front.draw.connect(_draw_pit.bind(_front, true))
 	_light.draw.connect(_draw_light)
 	_smoke.draw.connect(_draw_smoke)
 	ground.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	for n: Node2D in [_bed, _flames, _front, _light, _smoke]:
+	for n: Node2D in [_bed, _flames, _wood, _licks, _front, _light, _smoke]:
 		n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		add_child(n)
 
@@ -138,7 +146,7 @@ func tick() -> void:
 	_tinted *= 0.94
 	_bend_by = (_bend_by - _bend * 0.09) * 0.86
 	_bend += _bend_by
-	for n: Node2D in [ground, _bed, _flames, _front, _light, _smoke]:
+	for n: Node2D in [ground, _bed, _flames, _wood, _licks, _front, _light, _smoke]:
 		n.queue_redraw()
 
 
@@ -179,11 +187,26 @@ func _draw_flames() -> void:
 	m.set_shader_parameter("bend", _bend)
 	m.set_shader_parameter("hot", clampf(fire() - 0.35, 0.0, 1.0))
 	m.set_shader_parameter("tint", 0.4 * _tinted)
-	# which (8 and up: the wide slow ones), how far beside, how far down, how high
-	for f: Array in [[8.0, 0.0, 0.0, 1.0], [0.0, 0.0, 0.0, 1.0], [1.0, -17.0, 2.0, 0.5], [2.0, 18.0, 2.0, 0.44], [3.0, -8.0, 4.0, 0.26], [4.0, 10.0, 4.0, 0.22]]:
+	_burn_on(_flames, [[8.0, 0.0, -6.0, 1.0], [0.0, 0.0, -8.0, 1.0], [1.0, -17.0, -4.0, 0.5], [2.0, 18.0, -4.0, 0.44]])
+
+
+## The wood, dark against the flames; it glows as the fire breathes.
+func _draw_wood() -> void:
+	if wood != null:
+		var lit: float = 0.8 + 0.3 * fire()
+		_wood.draw_texture(wood, SelectScene.place("camp_wood") - SelectScene.HEARTH, Color(lit * 1.1, lit, lit * 0.95))
+
+
+func _draw_licks() -> void:
+	_burn_on(_licks, [[3.0, -24.0, 4.0, 0.24], [4.0, 21.0, 4.0, 0.2], [5.0, -2.0, 5.0, 0.13]])
+
+
+## Flames on a node: which (8 and up: the wide slow ones), how far beside, how far down, how high.
+func _burn_on(on: Node2D, flames: Array) -> void:
+	for f: Array in flames:
 		var r := Rect2(Vector2(f[1] - ROOM.x / 2.0, f[2] - COALS - ROOM.y), ROOM)
 		var ink := Color(MenuFx.EMBER.lerp(tint, 0.7 * _tinted), clampf((_high() / ROOM.y - 0.18) / 0.55 * f[3] / 1.6, 0.0, 1.0))
-		_flames.draw_polygon([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)], [ink, ink, ink, ink],
+		on.draw_polygon([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)], [ink, ink, ink, ink],
 				[Vector2(f[0], 0), Vector2(f[0] + 0.999, 0), Vector2(f[0] + 0.999, 1), Vector2(f[0], 1)])
 
 
@@ -209,7 +232,7 @@ func _draw_light() -> void:
 			MenuFx.speck(_light, Vector2(cos(turn) * far, sin(turn) * far * 0.2 - 10.0 - (k * 7) % 5 * 3.0 * sin(PI * out)), Color(MenuFx.PALE if k % 3 == 0 else MenuFx.EMBER, 1.0 - out))
 	var cell: int = (_t / 5) % 13  # six drawings of a tongue, then a rest
 	if cell < 6 and f > 0.4:
-		_light.draw_texture_rect_region(TONGUES, Rect2(Vector2([-22, 14, 2, -8][(_t / 65) % 4] - 35.0 + _bend * 90.0, -COALS - _high() * 0.62 - 134.0 * 0.7), TONGUE * 2.0), Rect2(Vector2(cell * TONGUE.x, 0), TONGUE), Color(1, 1, 1, 0.6 * clampf(f, 0.0, 1.0)))
+		_light.draw_texture_rect_region(TONGUES, Rect2(Vector2([-22, 14, 2, -8][(_t / 65) % 4] - 17.0 + _bend * 90.0, -COALS - _high() * 0.62 - 27.0).round(), TONGUE), Rect2(Vector2(cell * TONGUE.x, 0), TONGUE), Color(1, 1, 1, 0.6 * clampf(f, 0.0, 1.0)))
 
 
 func _draw_smoke() -> void:

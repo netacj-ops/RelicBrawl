@@ -10,7 +10,7 @@ extends Node2D
 ## the near mist, leaves and fireflies go.
 
 const DIR := "res://art/ui/select/"
-const PARTS := ["camp_far", "camp_ground", "camp_middle", "camp_big_trunks", "camp_log_left", "camp_log_right", "camp_pit", "camp_gear", "camp_front", "grass_1", "grass_2", "grass_3", "grass_4", "grass_5", "grass_6", "mist_1", "mist_2", "mist_3", "coin", "hand"]
+const PARTS := ["camp_far", "camp_ground", "camp_middle", "camp_big_trunks", "camp_log_left", "camp_log_right", "camp_pit", "camp_wood", "camp_gear", "camp_front", "grass_1", "grass_2", "grass_3", "grass_4", "grass_5", "grass_6", "mist_1", "mist_2", "mist_3", "coin", "hand"]
 const CELLS := {"coin": 7, "hand": 3}  # drawings side by side in a strip
 const FIRE := MenuFx.EMBER
 const MOST := 8  # FighterSelect.MOST
@@ -43,22 +43,23 @@ const BEAMS := [[440, 60, -110], [500, 70, -20], [560, 60, 80]]  # moonlight bet
 const MIST := [["mist_1", 128, 200, 0.06, 0.13], ["mist_2", 144, 268, -0.09, 0.11]]
 const NEAR_MIST := ["mist_3", 120, 398, 0.14, 0.07]
 const MIST_W := 1280.0
-## The night over the camp, and the fire's pool in it: five steps of light with ragged edges, warm by the fire, blue-black at the
+## The night over the camp, and the fire's pool in it, from one of five lights into the next without an edge: warm by the fire, blue-black at the
 ## picture's edges; the moon keeps the sky in the middle open. It only takes light away: how bright the pool is, _in_light says.
 const POOL := """shader_type canvas_item;
 render_mode blend_mul;
 uniform vec2 fire = vec2(481.0, 445.0);
-uniform float lift = 0.0;  // how far each step goes to the next brighter: the steps' edges themselves stand still
+uniform float lift = 0.0;  // how much farther it reaches, steps
 varying vec2 at;
 void vertex() { at = VERTEX; }
 void fragment() {
 	vec2 q = floor(at * 0.5);
 	vec2 d = (q * 2.0 - fire) / (vec2(560.0, q.y * 2.0 < fire.y ? 330.0 : 210.0));
 	float grain = mod(q.x + 2.0 * mod(q.x + q.y, 2.0), 4.0) * 0.25 - 0.375;
-	int level = clamp(int(floor(length(d) * 4.0 + grain * 0.28)), 0, 4);
+	float far = clamp(length(d) * 4.0 - 0.5 - lift + grain * 0.05, 0.0, 4.0);
+	int level = int(min(far, 3.0));
 	vec3 steps[5] = {vec3(1.0, 0.90, 0.72), vec3(0.94, 0.81, 0.66), vec3(0.66, 0.67, 0.70), vec3(0.42, 0.52, 0.65), vec3(0.29, 0.39, 0.54)};
 	float sky = (1.0 - smoothstep(60.0, 150.0, abs(at.x - 490.0))) * (1.0 - smoothstep(180.0, 330.0, at.y));
-	COLOR = vec4(max(mix(steps[level], steps[max(level - 1, 0)], lift), vec3(0.74, 0.86, 0.96) * sky), 1.0);
+	COLOR = vec4(max(mix(steps[level], steps[level + 1], far - float(level)), vec3(0.74, 0.86, 0.96) * sky), 1.0);
 }"""
 ## A fire: noise pulled upward, cut to dots (dots: how many across and up) and six steps of colour. UV.x's whole part tells one from
 ## the other, 8 and up the slower, wider one behind; COLOR is the colour on its edges alone, and in the alpha its strength (of 1.6).
@@ -137,7 +138,7 @@ static func thread(n: int) -> Array:
 
 func _init(pictures: Dictionary) -> void:
 	tex = pictures
-	hearth = CampFire.new(tex.camp_pit)
+	hearth = CampFire.new(tex.camp_pit, tex.get("camp_wood"))
 	hearth.position = HEARTH
 	hearth.ground.position = HEARTH
 	var sharp := ShaderMaterial.new()
@@ -150,7 +151,7 @@ func _init(pictures: Dictionary) -> void:
 		n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var burning := ShaderMaterial.new()
 	burning.shader = Transition.shader(FIRE_CODE)
-	burning.set_shader_parameter("dots", Vector2(9, 15))
+	burning.set_shader_parameter("dots", Vector2(18, 30))
 	_fires.material = burning
 	_fires.draw.connect(_draw_fires)
 	var dark := ShaderMaterial.new()
@@ -257,6 +258,7 @@ func _draw_logs() -> void:
 	for p in MOST:
 		if here[p] > 0.01:
 			var side: float = signf(feet_x[p] - MIDDLE)
+			_draw_contact(p)
 			MenuFx.glow(_logs, Vector2(feet_x[p] + side * 74.0 * long * size, ground(feet_x[p]) - 5.0), Vector2(270.0 * long, 34) * size, Color("04070e"), 0.72 * here[p])
 	if many != _laid:
 		_laid = many
@@ -267,7 +269,28 @@ func _draw_logs() -> void:
 			var x: float = MIDDLE + side * (INNER[many - 1] + SEAT_W[many - 1] * (0.5 + 2.0 * pair))
 			var t: Texture2D = tex.camp_log_left if side < 0.0 else tex.camp_log_right
 			var wide := Vector2(t.get_size()) * size
+			MenuFx.glow(_logs, Vector2(x + side * 8.0, ground(x) - 9.0 * size), Vector2(wide.x * 1.15, 46.0 * size), Color("04070e"), 0.75 * _log_in)  # it lies heavy
 			_logs.draw_texture_rect(t, Rect2(Vector2(roundf(x - wide.x / 2.0), roundf(ground(x) - wide.y - 3.0 * size)), wide), false, _in_light(0.7, _log_in))
+
+
+## What presses on the ground is dark under it: his boots, one on each side of his middle.
+func _draw_contact(p: int) -> void:
+	var foot := Vector2(feet_x[p], ground(feet_x[p]))
+	MenuFx.glow(_logs, foot + Vector2(0, -1), Vector2(190, 30) * size, Color("04070e"), 0.8 * here[p])
+	for side: float in [-1.0, 1.0]:
+		MenuFx.glow(_logs, foot + Vector2(side * 34.0 * size, 0), Vector2(74, 15) * size, Color("04070e"), 0.95 * here[p])
+
+
+## The grass he has his feet in: short blades before his soles, always the same ones at a place.
+func _draw_blades(p: int) -> void:
+	for k in 34:
+		var x: float = roundf(feet_x[p] + (fposmod(k * 47.0 + p * 13.0, 124.0) - 62.0) * size)
+		var high: float = 2.0 + (k * 7 + p * 3) % 5
+		var foot: float = ground(x) + 2.0 + (k * 5) % 4
+		var ink: Color = [Color("39411f"), Color("4d5226"), Color("2a3320"), Color("6a6630")][(k * 3 + p) % 4]
+		fog.draw_rect(Rect2(x, foot - high, 1, high), ink * _in_light(0.7, here[p]))
+		if k % 3 == 0:  # a bent one
+			fog.draw_rect(Rect2(x + (1.0 if k % 2 == 0 else -1.0), foot - high, 1, 1), ink * _in_light(0.7, here[p]))
 
 
 func _draw_glow() -> void:
@@ -357,6 +380,9 @@ func _draw_grass() -> void:
 
 
 func _draw_fog() -> void:
+	for p in MOST:
+		if here[p] > 0.01:
+			_draw_blades(p)
 	for name: String in ["camp_gear", "camp_front"]:
 		_lay(fog, name, 0.5, NEAREST)
 	if DrawSize.low:
