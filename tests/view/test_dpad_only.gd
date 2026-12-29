@@ -219,7 +219,7 @@ func test_every_attack_comes_out_with_the_d_pad_alone() -> void:
 	_hold([RIGHT], 25)
 	_hold([RIGHT, ATTACK], 2)
 	assert_eq(_move(), "dash_attack")
-	var air := {"nair": [ATTACK], "fair": [RIGHT, ATTACK], "bair": [LEFT, ATTACK], "uair": [WALK, UP, ATTACK], "dair": [WALK, DOWN, ATTACK]}
+	var air := {"nair": [ATTACK], "fair": [RIGHT, ATTACK], "bair": [LEFT, ATTACK], "uair": [WALK, UP, ATTACK], "dair": [SMASH, DOWN]}  # down and Attack is a down air too, falling fast
 	for want: String in air:
 		_fight(true)
 		_hold([], 2)

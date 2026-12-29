@@ -96,7 +96,7 @@ func _choices(id: String) -> Array:
 		"device":
 			return [KINDS.values(), KINDS.keys().find(kind)] if player < Bindings.KEYBOARDS else [[KINDS.pad], 0]
 		"tap_jump", "light_attack", "left_stick":
-			return [["On", "Off"], int(not dev[id])]
+			return [["On", "Off"], int(not dev.get(id, true))]  # a keyboard has no left stick
 		"right_stick":
 			return [Array(Bindings.RIGHT_STICK_MODES).map(func(m: String) -> String: return m.capitalize()), Bindings.RIGHT_STICK_MODES.find(dev.get("right_stick", "smash"))]
 		"whose":
@@ -333,6 +333,8 @@ func _set_stick(id: String, to: Variant) -> void:
 		text = "The D-pad moves" + ("" if dev.binds.mod.is_empty() else ", hold %s to walk" % Bindings.codes_name(dev.binds.mod, " / ", _joy()))
 	elif not was and id == "right_stick" and to == "off":
 		text = "The right stick is off" + ("" if dev.binds.smash.is_empty() else ": %s and a direction smashes" % Bindings.codes_name(dev.binds.smash, " / ", _joy()))
+	for action: String in ["jump", "attack", "special", "shield", "grab"]:  # the D-pad was his button for it
+		text += _lost(action)
 	_end(text)
 	_save()
 
