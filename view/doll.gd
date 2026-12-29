@@ -13,6 +13,13 @@ const WARRIORS_PATH := "res://art/warriors.json"
 const Z_PER_BONE := 8  # room for the slot layers on one bone (rig "layers": body, hair, legs, body armour, helmet, weapon, off-hand)
 const SHADE_BLUE := 1.12  # a shaded part keeps a little more of its blue (tools/art/doll.py)
 const Z_SPAN := 800  # z range one doll uses; give each doll its own band so overlapping dolls never interleave
+const Z_CROWD := 100  # from the fifth fighter on they stand this close over the fourth: the engine's layers end at 4096
+
+
+## Fighter i's layer. Everything over all fighters lies from Z_SPAN * 5 - 2 up.
+static func layer(i: int) -> int:
+	return Z_SPAN * (i + 1) if i < 4 else Z_SPAN * 4 + Z_CROWD * (i - 3)
+
 
 static var _rig: Dictionary = {}
 static var _warriors: Dictionary = {}

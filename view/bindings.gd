@@ -73,7 +73,7 @@ static var joy_names := {}  # tests name a pad here: device -> the name Input.ge
 
 static func defaults() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for p in 4:
+	for p in MatchRules.SEATS:
 		var player := {}
 		if p < KEYBOARDS:
 			player["keys"] = {"binds": KEYS_DEFAULT[p].duplicate(true), "tap_jump": p == 0 or not KEYS2_LETTERS.is_empty(), "light_attack": p == 0}
@@ -178,9 +178,9 @@ static func _parse(data: Variant) -> Variant:
 	if typeof(data.get("version")) != TYPE_FLOAT or not data.version in [1.0, float(VERSION)]:  # JSON hands every number over as a float
 		return null
 	var out := defaults()
-	if data.players.size() != out.size():
+	if data.players.size() != out.size() and data.players.size() != 4:  # four seats, till there were eight: the others keep the defaults
 		return null
-	for p in out.size():
+	for p in data.players.size():
 		var saved: Variant = data.players[p]
 		if typeof(saved) != TYPE_DICTIONARY or saved.size() != out[p].size():
 			return null
@@ -236,7 +236,7 @@ static func _read_device(saved: Variant, into: Dictionary, kind: String) -> bool
 			if not fits(code, kind):
 				if code.get_slice(":", 1).length() > 10 or not reserved(code):  # length first: more digits overflow int()
 					return false
-				_dropped += 1  # only this code goes: one old key must not cost all four players their controls
+				_dropped += 1  # only this code goes: one old key must not cost all players their controls
 				continue
 			kept.append(code)
 		into.binds[action] = kept

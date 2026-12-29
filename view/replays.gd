@@ -174,7 +174,7 @@ static func read(path: String, inputs := true) -> Dictionary:
 			return d
 	var n: int = d.fighters.size()
 	var known: PackedStringArray = Sim.fighter_list()
-	if n < 2 or n > 4 or d.names.size() != n or d.cpus.size() != n or not d.stage in StageView.IDS or d.frames <= 0 or d.frames > MAX_FRAMES or d.start < 0 or d.lives < 1 or d.time < 0:
+	if n < 2 or n > MatchRules.SEATS or d.names.size() != n or d.cpus.size() != n or not d.stage in StageView.IDS or d.frames <= 0 or d.frames > MAX_FRAMES or d.start < 0 or d.lives < 1 or d.time < 0:
 		return d
 	for i in n:
 		if not d.fighters[i] is String or not d.fighters[i] in known or not d.names[i] is String or not d.cpus[i] is bool:

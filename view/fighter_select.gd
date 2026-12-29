@@ -114,8 +114,8 @@ var _cpu: Array[bool] = []
 var _focus: Array[int] = [-1, -1, -1, -1, -1, -1, -1, -1]  # the CPU seat each player edits by pad or keys (Shield steps it), -1 none
 var _held: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO]  # the way each player pushes, stick, d-pad or keys
 var _held_for := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0])  # and for how many frames
-static var levels: Array[int] = [9, 9, 9, 9]  # each seat's CPU level, 1-9 (Bot.think's level); a click on it steps it
-static var alts := PackedInt32Array([-1, -1, -1, -1])  # each seat's colour, 0 = as drawn; -1 = none picked, dealt out in the fight (main.gd alt_of)
+static var levels: Array[int] = [9, 9, 9, 9, 9, 9, 9, 9]  # each seat's CPU level, 1-9 (Bot.think's level); a click on it steps it
+static var alts := PackedInt32Array([-1, -1, -1, -1, -1, -1, -1, -1])  # each seat's colour, 0 = as drawn; -1 = none picked, dealt out in the fight (main.gd alt_of)
 static var _game: Variant = null  # view/main.gd, for its alt_look() and alt_count(); loaded when first needed, as main.gd names this class
 var _worn := PackedInt32Array([-2, -2, -2, -2, -2, -2, -2, -2])  # the colour each seat's figure wears now
 var _last := PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL])
