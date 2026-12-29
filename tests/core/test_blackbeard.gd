@@ -302,20 +302,22 @@ func test_a_state_taken_back_in_the_middle_of_it_all_goes_the_same_way() -> void
 func test_the_cpu_uses_every_special_and_stays_on_the_stage() -> void:
 	var used := {}
 	var lit := 0
+	var wet := 0
 	for n in 4:
 		var sim := Sim.new(2, n + 1, 3, Tuning.from_file(), null, PackedStringArray([WHO, FOE]))
 		sim.start_left = 0
 		var alone := 0
 		for k in 3600:
-			sim.step(PackedInt32Array([Bot.think(sim, 0, Bot.Mode.FIGHT), Bot.think(sim, 1, Bot.Mode.FIGHT)]))
+			sim.step(PackedInt32Array([Bot.think(sim, 0, Bot.Mode.FIGHT), Bot.think(sim, 1, Bot.Mode.FIGHT, 1)]))
 			if sim.fighters[0].move >= 0 and sim.fighters[0].attacking():
 				used[_doing(sim.fighters[0])] = true
 			lit += _of(sim.events, "ignite").size()
+			wet += _of(sim.events, "soaked").size()
 			alone += sim.events.filter(func(e: Dictionary) -> bool: return e.type == "ko" and e.player == 0 and e.attacker < 0).size()
 		assert_lte(alone, 1, "falls nobody dealt, seed %d" % n)
 	for move: String in ["nspecial", "sspecial", "uspecial", "dspecial", "dspecial_air"]:
 		assert_true(used.has(move), move)
-	assert_gt(lit, 0, "the rum and then the blast")
+	assert_gt(lit, 0, "the rum and then the blast, %d soaked" % wet)
 
 
 func test_the_cpu_brings_him_home() -> void:
