@@ -195,6 +195,7 @@ var stats := MatchStats.new()  # the match's numbers, for the results and match_
 var wins := PackedInt32Array([0, 0, 0, 0])  # the set's wins by seat, with teams by team (rules.first_to)
 var solo := ""  # "ladder", "horde", "trial" or "replay" while such a match runs (its own module sets it): no decider, no set
 var pause_down: Callable = _pause_down  # tests put their own in: no key can be held headless
+var _pausing := {}  # seat, or PausePanel.KEYBOARD -> its bound Pause was held last tick
 var _hold := 0  # the rules' Pause off: counts the presses of Start or Esc, so only the one still held opens the pause
 var _deciders := 0  # sudden deaths played for this match so far
 var _decide := PackedInt32Array()  # the seats of the decider the next _restart makes; empty: a match as picked
@@ -1463,6 +1464,11 @@ func _pad_hint() -> String:
 func _physics_process(_delta: float) -> void:
 	Input.flush_buffered_events()  # Godot's web loop reads the pad after emptying its buffer: without this every press waits a page frame
 	InputReader.wake()
+	for by: int in [PausePanel.KEYBOARD] + range(InputReader.seats.size()):  # Pause on an input of the player's own; Start and Esc are _unhandled_input's
+		var held: bool = InputReader.pausing(by)
+		if held and not _pausing.get(by, false):
+			_try_pause(by)
+		_pausing[by] = held
 	_leave_asked = maxi(_leave_asked - 1, 0)
 	if net != null:
 		_net_tick()
@@ -2623,8 +2629,10 @@ func _held_pause(press: int, by: int) -> void:
 		_open_pause(by)
 
 
-## True while the button that pauses is down: `by`'s Start if he has a pad, else Esc.
+## True while the button that pauses is down: `by`'s Start if he has a pad, else Esc, or the one he bound to it.
 func _pause_down(by: int) -> bool:
+	if by != -1 and InputReader.pausing(by):
+		return true
 	if by >= 0 and InputReader.has_pad(by):
 		return Input.is_joy_button_pressed(InputReader.seats[by], JOY_BUTTON_START)
 	return Input.is_physical_key_pressed(KEY_ESCAPE)

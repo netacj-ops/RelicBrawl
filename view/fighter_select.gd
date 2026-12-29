@@ -518,9 +518,9 @@ static func painted_fault(name: String, paint: Texture2D, twin: Texture2D) -> St
 	return ""
 
 
-## True if seat p's chip steps tile to tile (the keys); a pad's stick moves it freely.
+## True if seat p's chip steps tile to tile (the keys, a pad with its stick off); a pad's stick moves it freely.
 func snaps(p: int) -> bool:
-	return not InputReader.has_pad(p)
+	return not InputReader.has_pad(p) or InputReader.stick_off(InputReader.seats[p], JOY_AXIS_LEFT_X)
 
 
 ## Player p's input now. With one seat (online, solo) every pad is his, as in the fight: a pad may sit in seat 2 (decision 156).
@@ -536,14 +536,15 @@ func feed(p: int, input: int) -> void:
 		_show()
 		return
 	var free: bool = _focus[p] < 0 and not picked[p] and not snaps(p)  # his stick carries his chip
-	var push := Vector2i.ZERO if free else _pushed(input)
+	var dpad: Vector2i = _dpad(p)  # _input took its press: bound to the directions too, it is no second step
+	var push := Vector2i.ZERO if free or dpad != Vector2i.ZERO else _pushed(input)
 	if push != Vector2i.ZERO and push != _pushed(was):
 		_nudge(p, push)
-	if free:
+	if free and dpad == Vector2i.ZERO:
 		var to := Vector2(InputFrame.stick_x(input), InputFrame.stick_y(input))
 		if maxf(absf(to.x), absf(to.y)) > DEAD:
 			hold(p, (_free[p] + (to / 127.0).limit_length(1.0) * SPEED).clamp(WALL.position, WALL.end))
-	_repeat(p, push if push != Vector2i.ZERO else _dpad(p))
+	_repeat(p, push if push != Vector2i.ZERO else dpad)
 	if _focus[p] >= 0:
 		_show()
 		return  # Attack and Special were the CPU's (_edit_cpu)
@@ -1496,7 +1497,7 @@ func hint_rows() -> Array:
 	var attack: String = _first(b.attack, not pad, joy)
 	var special: String = _back_key()
 	var sides: String = "Left, right" if pad else Bindings.codes_name(b.left + b.right, " ")
-	var rows: Array = [["Stick" if pad else Bindings.codes_name(b.up + b.left + b.down + b.right, " "), "choose"], [attack if pad else "Enter", "drop"], [special, "back"]]
+	var rows: Array = [["D-pad" if pad and InputReader.stick_off(joy, JOY_AXIS_LEFT_X) else "Stick" if pad else Bindings.codes_name(b.up + b.left + b.down + b.right, " "), "choose"], [attack if pad else "Enter", "drop"], [special, "back"]]
 	if _focus[me] >= 0:
 		rows = [[sides, "fighter"], ["Up, down" if pad else Bindings.codes_name(b.up + b.down, " "), "level"], [attack, "colour"], [special, "done"]]
 	elif me < _cpu.size() and not _cpu[me] and picked[me]:

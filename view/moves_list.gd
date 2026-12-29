@@ -147,11 +147,13 @@ static func keys(p: int, action: String, most: int) -> PackedStringArray:
 		action = "up"  # up jumps
 	var said := PackedStringArray()
 	if action == "move":
-		if pad:
+		if pad and dev.left_stick:
 			return PackedStringArray(["L stick"])
+		if pad and Bindings.move_name(dev) == "D-pad":
+			return PackedStringArray(["D-pad"])
 		for side: Array in [binds.left, binds.right]:
 			if not side.is_empty():
-				said.append(Bindings.code_name(side[0]))
+				said.append(Bindings.code_name(side[0], InputReader.seats[p] if pad else -1))
 	elif not binds.get(action, []).is_empty():
 		said = Bindings.codes_name(binds[action], " / ", InputReader.seats[p] if pad else -1).split(" / ").slice(0, most)
 	elif pad and action == {"smash": "smash", "tilt": "attack", "special": "special"}.get(dev.right_stick, ""):
