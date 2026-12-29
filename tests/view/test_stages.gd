@@ -586,3 +586,27 @@ func test_random_draws_only_from_its_pool() -> void:
 	assert_true(StageSelect.draw("castle") in all, "still a stage")
 	StageSelect.random_out = PackedStringArray()
 	StageSelect.random_pick = ""
+
+
+## A thin layer draws only its `filled` parts: no pixel of the picture lies outside them.
+func test_the_filled_parts_hold_the_whole_picture() -> void:
+	var seen := 0
+	for id in StageView.IDS:
+		for l: Dictionary in StageView.info(id).layers:
+			if not l.has("filled"):
+				continue
+			seen += 1
+			var img := Image.load_from_file(ProjectSettings.globalize_path(StageView.DIR % id + String(l.file)))
+			img.convert(Image.FORMAT_RGBA8)
+			for k in range(0, l.filled.size(), 4):
+				img.fill_rect(Rect2i(l.filled[k], l.filled[k + 1], l.filled[k + 2], l.filled[k + 3]), Color(0, 0, 0, 0))
+			assert_true(img.is_invisible(), "%s/%s changed: run tools/art/stages/filled.py" % [id, l.file])
+	assert_gt(seen, 10)
+
+
+func test_filled_parts_lie_where_the_whole_picture_would() -> void:
+	var to := [[Rect2(-34, 0, 14, 40), Rect2(0, 0, -14, 40)], [Rect2(-20, 0, 40, 40), Rect2(0, 0, 20, 40)]]  # a mirrored edge, a stretched band
+	var got: Array = StageView.Layer.mesh_of([4, 8, 6, 16], Vector2(100, 40), to).surface_get_arrays(0)
+	assert_eq(Array(got[Mesh.ARRAY_VERTEX]).map(func(p: Variant) -> Vector2: return Vector2(p.x, p.y)), [Vector2(-24, 8), Vector2(-30, 8), Vector2(-30, 24), Vector2(-24, 24),
+		Vector2(-12, 8), Vector2(0, 8), Vector2(0, 24), Vector2(-12, 24)])
+	assert_almost_eq(got[Mesh.ARRAY_TEX_UV][0], Vector2(0.04, 0.2), Vector2(0.001, 0.001))

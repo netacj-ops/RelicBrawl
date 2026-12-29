@@ -44,6 +44,8 @@ static func entries(d: Dictionary) -> Array[Array]:
 		var p: Dictionary = d["players"][name]
 		var most := ""
 		for id: String in p["fighters"]:
+			if not id in Sim.fighter_list():
+				continue
 			if most == "" or int(p["fighters"][id]["matches"]) > int(p["fighters"][most]["matches"]):
 				most = id
 		var cells: Array = ["matches", "wins", "kos", "falls", "sds"].map(func(of: String) -> String: return str(int(p[of])))

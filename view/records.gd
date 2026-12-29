@@ -78,7 +78,10 @@ static func clean(raw: Variant) -> Dictionary:
 	var out: Dictionary = blank()
 	if typeof(raw) != TYPE_DICTIONARY:
 		return out
-	var known: PackedStringArray = Sim.fighter_list()
+	var known := PackedStringArray()  # one off the roster keeps his too: he comes back
+	for file in DirAccess.get_files_at(Sim.FIGHTERS_DIR):
+		if file.ends_with(".json"):
+			known.append(file.get_basename())
 	var players: Variant = raw.get("players")
 	if typeof(players) == TYPE_DICTIONARY:
 		for key: Variant in players:

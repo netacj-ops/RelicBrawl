@@ -14,8 +14,10 @@ out) rm -rf "$TO" ;;
 in)
 	rm -rf "$TO"
 	n=0
+	out=$(grep -lE '"draft": *true' content/fighters/*.json | xargs -r -n1 basename -s .json | paste -sd'|')  # off the roster: theirs stay out
 	for f in "$FROM"/*.wav; do
 		[[ "$(basename "$f")" =~ ^[a-z]+(_[a-z0-9]+)*_[0-4]\.wav$ ]] && [ -s "$f" ] || continue
+		[[ -z "$out" || ! "$(basename "$f")" =~ ^($out)_ ]] || continue
 		mkdir -p "$TO"
 		cp "$f" "$TO/"
 		n=$((n + 1))

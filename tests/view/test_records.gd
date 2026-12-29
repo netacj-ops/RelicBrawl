@@ -99,13 +99,13 @@ func test_every_value_of_the_file_is_checked() -> void:
 	assert_eq(Records.clean({"players": [], "ladder": 3, "horde": "x", "trials": {}, "feats": null}), Records.blank())
 	var got: Dictionary = Records.clean({
 		"players": {"<b>ACE!": {"matches": 3.0, "wins": "many", "kos": 1e40, "falls": -2, "sds": 1.5, "frames": 60.0,
-				"fighters": {"nobody": {"matches": 1.0}, "huscarl": {"matches": 2.0}, "knight": 7}},
+				"fighters": {"nobody": {"matches": 1.0}, "huscarl": {"matches": 2.0}, "knight": 7, "ronin": {"matches": 4.0, "wins": 1.0}}},
 			"P1": {"matches": 9.0}, "": {"matches": 9.0}, "VIPER": "no row"},
 		"ladder": {"huscarl": {"stocks_lost": 1.0, "frames": 5000.0}, "ghost": {"stocks_lost": 0.0, "frames": 9.0}, "knight": {"stocks_lost": 0.0}},
 		"horde": {"three": 12.0, "hundred": -5, "nonsense": 4.0},
 		"trials": ["glass", "glass", "nope", 3.0], "feats": ["play_1", "zzz", ["play_10"]], "more": true})
 	assert_eq(got["players"], {"bACE": {"matches": 3, "wins": 0, "kos": Records.TOP, "falls": 0, "sds": 0, "frames": 60,
-			"fighters": {"huscarl": {"matches": 2, "wins": 0}}}}, "a name is cleaned, a wrong value is 0, an unknown fighter is dropped")
+			"fighters": {"huscarl": {"matches": 2, "wins": 0}, "ronin": {"matches": 4, "wins": 1}}}}, "one off the roster keeps his; a name is cleaned, a wrong value is 0, an unknown fighter is dropped")
 	assert_eq(got["ladder"], {"huscarl": {"stocks_lost": 1, "frames": 5000}})
 	assert_eq(got["horde"], {"hundred": 0, "three": 12, "endless": 0, "merciless": 0})
 	assert_eq(got["trials"], ["glass"])
@@ -205,7 +205,7 @@ func test_the_records_page_and_the_archive() -> void:
 	Records.data["trials"] = ["glass"]
 	var three: Array[Array] = RecordsScreen.entries(Records.data)
 	assert_eq(three[0], [{name = "WOLF", cells = ["40", "1", "3", "80", "0"], who = "", time = "0:10"},
-			{name = "ACE", cells = ["12", "5", "30", "20", "2"], who = "ronin", time = "1:23:45"}], "the most matches first")
+			{name = "ACE", cells = ["12", "5", "30", "20", "2"], who = "huscarl", time = "1:23:45"}], "the most matches first, and his most played of those on the roster")
 	assert_eq(three[1].map(func(e: Dictionary) -> String: return e.who), Array(Ladder.roster()), "a line a fighter")
 	for e: Dictionary in three[1]:
 		assert_eq(e.cells, ["2", "4:12"] if e.who == "chief" else ["-", "-"])
