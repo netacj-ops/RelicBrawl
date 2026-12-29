@@ -9,7 +9,8 @@ extends Node2D
 
 const DIR := "res://art/fx/knight/"
 const HIT := Effects.BURN_FLOOR
-const SMALL := 62  # the flames have caught at 45 and stand full from here
+const SMALL := 54  # caught at 45 with gaps, closed from here
+const FULL := 64  # and standing full
 const GAP := 30  # ticks he was not drawn
 const JUMP := 160.0  # view px in a tick: he was put somewhere else
 const TILT := -2.4517  # the angle of the blade the flames are drawn on
@@ -245,7 +246,8 @@ func _draw_on(canvas: Node2D, behind: bool) -> void:
 		if behind:
 			_put(canvas, "smoke_%d" % m.step, m.age / 2, m.at, m.face, 0.34)
 			if m.step >= 2 and m.age < BURST[-1]:
-				_put(canvas, "burst", _cell(BURST, m.age), m.at, m.face, 1.0)
+				var big: float = 0.8 if m.step == 2 else 1.0
+				_put_on(canvas, "burst", _cell(BURST, m.age), Transform2D(Vector2(m.face * big, 0), Vector2(0, big), m.at), 1.0)
 		else:
 			_put(canvas, "strike_%d" % m.step, m.age / 2, m.at, m.face, 1.0)
 	for m in _motes:
@@ -269,12 +271,12 @@ func _on_blade(canvas: Node2D, behind: bool) -> void:
 	var turn := wrapf((_blade[1] - _blade[0]).angle() - TILT, -PI, PI)
 	var middle: Vector2 = _at + (_blade[0] + _blade[1]) / 2.0 * Vector2(_face, 1)
 	var there := Transform2D(Vector2(_face, 0), Vector2(_lean * _face, 1), middle) * Transform2D(turn, Vector2.ZERO)
-	var part: String = "small" if _charge < SMALL else ("full" if _step == 2 else "hot")
+	var part: String = "catch" if _charge < SMALL else "small" if _charge < FULL else "full" if _step == 2 else "hot"
 	if not behind:
-		if part != "small":
-			_put_on(canvas, "small", (beat + 3) % 6, there, 0.85)
+		if _charge >= FULL:
+			_put_on(canvas, "catch" if _step == 2 else "small", (beat + 1) % 3, there, 0.85)
 		return
-	_put_on(canvas, part, beat % 6, there, 1.0)
+	_put_on(canvas, part, beat % _parts[part].rects.size(), there, 1.0)
 	for k in 3:  # the air wavers over it
 		var line := PackedVector2Array()
 		var x: float = lerpf(_blade[0].x, _blade[1].x, 0.2 + 0.3 * k)

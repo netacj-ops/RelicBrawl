@@ -161,22 +161,22 @@
       "hitboxes": [
         {"id": 0, "from": 23, "to": 23, "x": 25, "y": -31, "x2": 40, "y2": -48, "r": 7, "damage": 150, "angle": 43, "bkb": 54, "kbg": 62, "hitlag": 48, "flip": "F", "tags": [], "held": {"from": 0, "to": 17}},
         {"id": 0, "from": 23, "to": 23, "x": 25, "y": -31, "x2": 40, "y2": -48, "r": 7, "damage": 210, "angle": 41, "bkb": 54, "kbg": 50, "hitlag": 55, "flip": "F", "tags": [], "held": {"from": 18, "to": 44}},
-        {"id": 0, "from": 23, "to": 23, "x": 25, "y": -31, "x2": 40, "y2": -48, "r": 7, "damage": 260, "angle": 38, "bkb": 50, "kbg": 56, "hitlag": 62, "over": 25, "flip": "F", "tags": [], "held": {"from": 45, "to": 89}},
-        {"id": 0, "from": 23, "to": 23, "x": 25, "y": -31, "x2": 40, "y2": -48, "r": 7, "damage": 300, "angle": 40, "bkb": 42, "kbg": 58, "hitlag": 70, "over": 25, "flip": "F", "tags": [], "held": {"from": 90}},
+        {"id": 0, "from": 23, "to": 23, "x": 25, "y": -31, "x2": 40, "y2": -48, "r": 7, "damage": 260, "angle": 50, "bkb": 50, "kbg": 56, "hitlag": 62, "over": 25, "flip": "F", "tags": [], "held": {"from": 45, "to": 89}},
+        {"id": 0, "from": 23, "to": 23, "x": 25, "y": -31, "x2": 40, "y2": -48, "r": 7, "damage": 300, "angle": 66, "bkb": 50, "kbg": 58, "hitlag": 70, "over": 25, "flip": "F", "tags": [], "held": {"from": 90}},
         {"id": 0, "from": 24, "to": 24, "x": 26, "y": -28, "x2": 43, "y2": -28, "r": 8, "damage": 150, "angle": 43, "bkb": 54, "kbg": 62, "hitlag": 48, "flip": "F", "tags": [], "held": {"from": 0, "to": 17}},
         {"id": 0, "from": 24, "to": 24, "x": 26, "y": -28, "x2": 43, "y2": -28, "r": 8, "damage": 210, "angle": 41, "bkb": 54, "kbg": 50, "hitlag": 55, "flip": "F", "tags": [], "held": {"from": 18, "to": 44}},
-        {"id": 0, "from": 24, "to": 24, "x": 26, "y": -28, "x2": 43, "y2": -28, "r": 8, "damage": 260, "angle": 38, "bkb": 50, "kbg": 56, "hitlag": 62, "over": 25, "flip": "F", "tags": [], "held": {"from": 45, "to": 89}},
-        {"id": 0, "from": 24, "to": 24, "x": 26, "y": -28, "x2": 43, "y2": -28, "r": 8, "damage": 300, "angle": 40, "bkb": 42, "kbg": 58, "hitlag": 70, "over": 25, "flip": "F", "tags": [], "held": {"from": 90}},
+        {"id": 0, "from": 24, "to": 24, "x": 26, "y": -28, "x2": 43, "y2": -28, "r": 8, "damage": 260, "angle": 50, "bkb": 50, "kbg": 56, "hitlag": 62, "over": 25, "flip": "F", "tags": [], "held": {"from": 45, "to": 89}},
+        {"id": 0, "from": 24, "to": 24, "x": 26, "y": -28, "x2": 43, "y2": -28, "r": 8, "damage": 300, "angle": 66, "bkb": 50, "kbg": 58, "hitlag": 70, "over": 25, "flip": "F", "tags": [], "held": {"from": 90}},
         {"id": 0, "from": 25, "to": 25, "x": 22, "y": -15, "x2": 41, "y2": -3, "r": 7, "damage": 150, "angle": 43, "bkb": 54, "kbg": 62, "hitlag": 48, "flip": "F", "tags": [], "held": {"from": 0, "to": 17}},
         {"id": 0, "from": 25, "to": 25, "x": 22, "y": -15, "x2": 41, "y2": -3, "r": 7, "damage": 210, "angle": 41, "bkb": 54, "kbg": 50, "hitlag": 55, "flip": "F", "tags": [], "held": {"from": 18, "to": 44}},
-        {"id": 0, "from": 25, "to": 25, "x": 22, "y": -15, "x2": 41, "y2": -3, "r": 7, "damage": 260, "angle": 38, "bkb": 50, "kbg": 56, "hitlag": 62, "over": 25, "flip": "F", "tags": [], "held": {"from": 45, "to": 89}},
-        {"id": 0, "from": 25, "to": 25, "x": 22, "y": -15, "x2": 41, "y2": -3, "r": 7, "damage": 300, "angle": 40, "bkb": 42, "kbg": 58, "hitlag": 70, "over": 25, "flip": "F", "tags": [], "held": {"from": 90}},
+        {"id": 0, "from": 25, "to": 25, "x": 22, "y": -15, "x2": 41, "y2": -3, "r": 7, "damage": 260, "angle": 50, "bkb": 50, "kbg": 56, "hitlag": 62, "over": 25, "flip": "F", "tags": [], "held": {"from": 45, "to": 89}},
+        {"id": 0, "from": 25, "to": 25, "x": 22, "y": -15, "x2": 41, "y2": -3, "r": 7, "damage": 300, "angle": 66, "bkb": 50, "kbg": 58, "hitlag": 70, "over": 25, "flip": "F", "tags": [], "held": {"from": 90}},
         {"id": 0, "from": 26, "to": 27, "x": 24, "y": -7, "x2": 50, "y2": -5, "r": 7, "damage": 150, "angle": 43, "bkb": 54, "kbg": 62, "hitlag": 48, "flip": "F", "tags": [], "held": {"from": 0, "to": 17}},
         {"id": 0, "from": 26, "to": 27, "x": 24, "y": -7, "x2": 50, "y2": -5, "r": 7, "damage": 210, "angle": 41, "bkb": 54, "kbg": 50, "hitlag": 55, "flip": "F", "tags": [], "held": {"from": 18, "to": 44}},
-        {"id": 0, "from": 26, "to": 27, "x": 24, "y": -7, "x2": 50, "y2": -5, "r": 7, "damage": 260, "angle": 38, "bkb": 50, "kbg": 56, "hitlag": 62, "over": 25, "flip": "F", "tags": [], "held": {"from": 45, "to": 89}},
-        {"id": 0, "from": 26, "to": 27, "x": 24, "y": -7, "x2": 50, "y2": -5, "r": 7, "damage": 300, "angle": 40, "bkb": 42, "kbg": 58, "hitlag": 70, "over": 25, "flip": "F", "tags": [], "held": {"from": 90}},
-        {"id": 1, "from": 26, "to": 28, "x": 28, "y": -6, "x2": 60, "y2": -6, "r": 6, "damage": 260, "angle": 38, "bkb": 50, "kbg": 56, "hitlag": 62, "over": 25, "flip": "F", "tags": [], "in": "ground", "held": {"from": 45, "to": 89}},
-        {"id": 1, "from": 26, "to": 28, "x": 28, "y": -6, "x2": 66, "y2": -6, "r": 6, "damage": 300, "angle": 40, "bkb": 42, "kbg": 58, "hitlag": 70, "over": 25, "flip": "F", "tags": [], "in": "ground", "held": {"from": 90}}
+        {"id": 0, "from": 26, "to": 27, "x": 24, "y": -7, "x2": 50, "y2": -5, "r": 7, "damage": 260, "angle": 50, "bkb": 50, "kbg": 56, "hitlag": 62, "over": 25, "flip": "F", "tags": [], "held": {"from": 45, "to": 89}},
+        {"id": 0, "from": 26, "to": 27, "x": 24, "y": -7, "x2": 50, "y2": -5, "r": 7, "damage": 300, "angle": 66, "bkb": 50, "kbg": 58, "hitlag": 70, "over": 25, "flip": "F", "tags": [], "held": {"from": 90}},
+        {"id": 1, "from": 26, "to": 28, "x": 28, "y": -6, "x2": 60, "y2": -6, "r": 6, "damage": 260, "angle": 50, "bkb": 50, "kbg": 56, "hitlag": 62, "over": 25, "flip": "F", "tags": [], "in": "ground", "held": {"from": 45, "to": 89}},
+        {"id": 1, "from": 26, "to": 28, "x": 28, "y": -6, "x2": 66, "y2": -6, "r": 6, "damage": 300, "angle": 66, "bkb": 50, "kbg": 58, "hitlag": 70, "over": 25, "flip": "F", "tags": [], "in": "ground", "held": {"from": 90}}
       ]
     },
     "uspecial": {

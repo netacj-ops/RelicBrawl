@@ -133,7 +133,7 @@ func _finishes(who: String, at: int, percent: int, held := 130) -> bool:
 
 
 func test_when_the_longest_hold_finishes() -> void:
-	for c: Array in [["huscarl", 240, 65, 105, 130], ["huscarl", 350, 40, 75, 130], ["monk", 240, 55, 95, 130], ["monk", 350, 30, 65, 130], ["huscarl", 240, 80, 130, 80]]:
+	for c: Array in [["huscarl", 240, 60, 130, 130], ["huscarl", 350, 35, 110, 130], ["monk", 240, 45, 100, 130], ["monk", 350, 30, 90, 130], ["huscarl", 240, 70, 140, 80]]:
 		var from := -1
 		for p in range(0, 200, 5):
 			if _finishes(c[0], c[1], p, c[4]):

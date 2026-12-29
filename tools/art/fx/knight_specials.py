@@ -286,7 +286,7 @@ def main_floor():
             cells.append(np.pad(a, ((1, 1), (1, 1), (0, 0))))
         cell, (x, y) = row_sheet([cells], ROOT / f"art/fx/kn_crack_{step}.png")
         out[f"kn_crack_{step}"] = dict(cell=cell, frames=62, ticks=2, anchor=[half + 1 - x, 1 - y], use="the Knight's burning sword: the crack where it meets the floor, by its heat", source="pixelfx impacts/ground-slam")
-    for step, (m, life, last) in enumerate(((0, 0, 0), (2, 12, 40))):
+    for step, (m, life, last) in enumerate(((0, 0, 0), (2, 12, 40), (5, 26, 40))):
         cells = []
         for b in range(0, last, 2):
             c = np.zeros((H, W, 4), np.uint8)

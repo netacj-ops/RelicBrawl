@@ -3,7 +3,7 @@
   python -B tools/art/fx/knight_fire.py <folder of the drawn sheets>
 
 Drawn by an image model (docs/ai_assets.md): NBF_small, NBF_full, NBF_hot (the flames on the blade), NBT (the trail on the way
-down) and NBB (the burst on the floor), six cells each on black. Each is read back on its own grid, black taken out, and its
+down) and NBB_b (the burst on the floor), six cells each on black. Each is read back on its own grid, black taken out, and its
 steps halved (Scale2x). From pixelfx's core (MIT, art/fx/CREDITS_pixelfx.txt), by dyn/fx/burn.js: strike, smoke, lick, puff.
 `rects`: [x, y, w, h, left, top] a picture, left and top from its point, in sheet px; `zoom`: view px a sheet px.
 """
@@ -23,9 +23,11 @@ import pack  # noqa: E402
 
 OUT = ROOT / "art/fx/knight"
 CELL = (1376 / 3, 384)
-# the sheet, px of the drawing a view px, its point in a cell (the blade's middle; his ground point; the floor under the blade)
-DRAWN = {"small": ("NBF_small", 4.4, (229, 252)), "full": ("NBF_full", 4.4, (229, 252)), "hot": ("NBF_hot", 4.4, (229, 252)),
-         "trail": ("NBT", 2.6, (229 - 104, 344)), "burst": ("NBB", 3.2, (229, 324))}
+# the sheet, which of its cells, px of the drawing a view px, its point in a cell (the blade's middle; his ground point; the
+# floor under the blade). NBF_small is two loops of three, with gaps and closed; of NBF_hot only the pale three
+ON = (4.4, (229, 252))
+DRAWN = {"catch": ("NBF_small", range(3, 6), *ON), "small": ("NBF_small", range(3), *ON), "full": ("NBF_full", range(6), *ON),
+         "hot": ("NBF_hot", range(3, 6), *ON), "trail": ("NBT", range(6), 2.6, (229 - 104, 344)), "burst": ("NBB_b", range(6), 3.2, (229, 324))}
 FX = {"strike": (1, 2, 3), "smoke": (1, 2, 3), "lick": (1, 2, 3), "puff": (1, 2)}
 
 
@@ -40,7 +42,7 @@ def grid(a):
     return out
 
 
-def drawn(name, scale, point):
+def drawn(name, which, scale, point):
     a = np.asarray(Image.open(Path(sys.argv[1]) / f"{name}.png").convert("RGB"))
     (sx, ox), (sy, oy) = grid(a)
     xs = np.arange(ox + sx / 2, a.shape[1], sx)
@@ -52,7 +54,7 @@ def drawn(name, scale, point):
     big = doubled(small)
     print(name, "drawn px", round(sx, 2), round(sy, 2), "a sheet px is", round(sx / 2 / scale, 3), "view px")
     cells = []
-    for k in range(6):
+    for k in which:
         x0, y0 = k % 3 * CELL[0], k // 3 * CELL[1]
         i, j = [int(np.searchsorted(xs, x)) * 2 for x in (x0, x0 + CELL[0])], [int(np.searchsorted(ys, y)) * 2 for y in (y0, y0 + CELL[1])]
         px, py = (x0 + point[0] - ox) / sx * 2, (y0 + point[1] - oy) / sy * 2
