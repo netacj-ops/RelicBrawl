@@ -40,7 +40,7 @@ const REACH_SPARE := 5  # px: his reach is his jab's and side tilt's less this, 
 const SHOT_NEAR := Vector2i(75, 115)  # px: a thrown axe bites here on a tap,
 const SHOT_FAR := Vector2i(145, 185)  # and here held (he comes a little nearer in the wind-up); between the two its handle hits
 const BLAST := Vector2i(18, 56)  # px: the pistol's blast finds its man here,
-const BOTTLE := Vector2i(60, 125)  # the rum bottle here,
+const BOTTLE := Vector2i(45, 115)  # the rum bottle here,
 const MONKEY := Vector2i(50, 130)  # the thrown monkey here,
 const MONKEY_DROP := Vector2i(30, 130)  # and thrown down out of the air at one so far under him
 const SHOT_SEEN := 90  # px: a shot this near and coming is shielded or jumped
@@ -1282,11 +1282,13 @@ static func _crew_fight(f: Fighter, t: Fighter, wet: int, st: Stage, dx: int, dy
 	var way: int = signi(dx) if dx != 0 else f.facing
 	if d >= BLAST.x and d <= BLAST.y and dice < (80 if wet > 0 else 8):
 		return _tap(press, InputFrame.SPECIAL, 127 * way, 0)
+	if wet > 60 and d > BLAST.y:  # before it dries
+		return InputFrame.pack(0, 127 * way, 0)
 	if f.shot != 0:
 		return -1
-	if wet == 0 and d >= BOTTLE.x and d <= BOTTLE.y and dice < 16:
+	if wet == 0 and d >= BOTTLE.x and d <= BOTTLE.y and dice < 24:
 		return _tap(press, InputFrame.SPECIAL, 40 * way, 127)
-	if d >= MONKEY.x and d <= MONKEY.y and dice >= 16 and dice < 30:
+	if d >= MONKEY.x and d <= MONKEY.y and dice >= 24 and dice < 38:
 		return _tap(press, InputFrame.SPECIAL, 40 * way, 0)
 	return -1
 

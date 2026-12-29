@@ -132,6 +132,7 @@ class Move:
 	var chain := NONE            # specials: thrown up ahead on these frames, it bites a ledge in front of him within chain_reach px of his hand
 	var chain_reach := 0         # (all of it after chain_out frames) and he goes on to chain_go. Whom it catches is a "seize" (Fighter._chain_bites)
 	var chain_out := 1
+	var chain_over := 24         # px his feet may be over the floor then
 	var chain_go := -1
 	var pull := NONE             # with a climb: still until the first frame, drawn in under the ledge by the second
 	var wait := -1               # what the chain drew in from afar: he stands on this frame for Fighter.charge more
@@ -721,6 +722,8 @@ static func _read_parts(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 		var c: Dictionary = d["chain"]
 		mv.chain_go = _special_id(c, "go", at + ", chain", errors, all)
 		mv.chain_reach = _num(c, "reach", 1, 200, at + ", chain", errors)
+		if c.has("over"):
+			mv.chain_over = _num(c, "over", 0, 100, at + ", chain", errors)
 		mv.chain_out = _num(c, "out", 1, 60, at + ", chain", errors)
 
 
