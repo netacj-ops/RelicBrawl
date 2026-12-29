@@ -2408,3 +2408,5 @@ His effects, `art/fx/celtic_champion/` (`on_0.png` to `on_7.png`, `slash.json`) 
 - `bowl.png` (the menus' fire bowl), `coin.png` (the players' coins), `mist_1.png` to `mist_3.png`, `hand.png`, `army.png` (the host behind the menus): drawn for the first look of this screen, now used by the menus too; keyed and sized by script, the mist laid over itself so it has no seam and coloured, the host turned into one flat shadow.
 
 Not made by an image model: `ribbon.png` and `light.png` there (`tools/art/ui/select_pack.py`), and `art/ui/menu/{cloth,cloth_long,letters,stock}.png` (`tools/art/ui/menu_kit.py`), all drawn by our own scripts, which were written with an AI assistant; the fires, sparks, rain and light in the menus are drawn by the game's code.
+
+`art/frames/knight/sheet_0.png` and `art/frames/medjay/sheet_0.png`, the idle's two drawings of a breath each (half in, full in; 2026-12-25): **AI art**, Gemini 3.1 (Nano Banana 2) in Adobe Firefly, 1K, 0 credits, each from his own standing drawing; keyed and sized by script, feet, shins, the Medjay's cloth and every pixel that did not move kept from that drawing. They replace drawings that slid his upper body.
