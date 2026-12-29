@@ -152,7 +152,7 @@ func _special(stage: Stage) -> void:
 		if go >= 0:
 			_start_special(go)
 			return
-	if mv.chain_go >= 0 and _within(mv.chain) and _chain_bites(stage, mv):
+	if mv.chain_go >= 0 and _within(mv.chain) and pet_home() and _chain_bites(stage, mv):
 		return
 	if mv.drop != Moves.NONE:
 		_roll_on(stage, mv)
