@@ -31,6 +31,7 @@ const FIGURE_STEPS := [  # how far each figure steps on, large (40 px) and small
 	[13, 8, 13, 11, 13, 11, 13, 11, 13, 13, 5, 15, 9, 8, 8, 16, 13, 17, 16, 14, 14, 11, 18, 16]]
 const CROWN := 31.0  # view px his head and name stand over his card
 const NAME_SIZE := 14
+const NAME_EDGE := 5  # the dark edge about a card's name, as the numbers have (the letters' own is 3)
 const NAME_X := 70.0  # where his name starts on the card; it ends before the next card's head
 const BLOODY := 100000  # his percent from which he bleeds
 const SHAKE_FRAMES := 12
@@ -800,7 +801,9 @@ func _meter(i: int) -> void:
 		if i < tags.size() and letters.get_string_size(who_label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
 			who_label = tags[i].to_upper()  # his face tells the fighter
 	var ink: Color = his.lightened(0.4)
-	_text(box.position + Vector2(NAME_X, -1), _clip(who_label, size, room, letters), size, _a(ink.lerp(Tempest.INK, 0.45) if out else ink), Tempest.INK, letters)
+	who_label = _clip(who_label, size, room, letters)
+	_edge(box.position + Vector2(NAME_X, -1), who_label, size, letters)
+	_text(box.position + Vector2(NAME_X, -1), who_label, size, _a(ink.lerp(Tempest.INK, 0.45) if out else ink), Tempest.INK, letters)
 	var at: Vector2 = box.position + Vector2(69, 32) + jolt
 	if out:  # the place he went out in, "4TH", and a small OUT after it
 		var grey := _a(Color(0.6, 0.56, 0.62))
@@ -898,6 +901,12 @@ func _span(s: String, big: bool) -> float:
 	for ch in s:
 		wide += FIGURE_STEPS[0 if big else 1][FIGURES.find(ch)]
 	return wide
+
+
+## The dark edge and low shadow the numbers have, under a card's name: on a bright map its light colour alone is lost.
+func _edge(at: Vector2, s: String, size: int, font: Font) -> void:
+	for by: Vector2 in [Vector2(1, 1), Vector2.ZERO]:
+		_canvas.draw_string_outline(font, at + by, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, NAME_EDGE, _a(Tempest.INK))
 
 
 ## A colour in the card being drawn, at its alpha.
