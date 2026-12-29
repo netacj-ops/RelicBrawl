@@ -41,6 +41,7 @@ var _zoom := 1.0
 var _came: Array = ["", 0]  # the animation before this one, and its last tick
 var _t := 0
 var _left: Dictionary = {}  # a slash that stays where it was from its tick "stay" on: {anim, t, at}
+var _drawings: Drawings = null  # his drawings one by one, in place of the textures of _sheets and _slashes; null: whole sheets
 var _sheets: Array = []  # file names; their textures are in _strips too, by file name
 var _slashes: Dictionary = {}  # move -> {file, cell, anchor, frames, ticks, start, cols?, tex}
 ## The fight sets it: his modulate (main.gd's alternate-player tint and invincibility blink) is undone on his slash, so
@@ -76,6 +77,7 @@ func _init(warrior: String, bare := false) -> void:
 	anims = man.anims
 	_strips = c.strips
 	_slashes = c.slashes
+	_drawings = c.drawings
 	if man.has("sheets"):
 		_sheets = man.sheets
 		_zoom = float(man.zoom)
@@ -131,7 +133,7 @@ static func _read(folder: String, path: String) -> Dictionary:
 	if FileAccess.file_exists(slash_path):
 		slashes = JSON.parse_string(FileAccess.get_file_as_string(slash_path)).slash
 		loads += 1
-	var out := {man = man, strips = {}, slashes = slashes}
+	var out := {man = man, strips = {}, slashes = slashes, drawings = Drawings.of(folder) if man.has("sheets") else null}
 	if FileAccess.file_exists(PATH % [folder, "stripes.json"]):
 		out.stripes = JSON.parse_string(FileAccess.get_file_as_string(PATH % [folder, "stripes.json"]))
 		loads += 1
@@ -162,7 +164,7 @@ static func warm_next(warrior: String) -> bool:
 		return true
 	var f := FramePlayer.new(warrior)
 	var found := false
-	for anim: String in (f._sheets if not f._sheets.is_empty() else f.anims.keys()):
+	for anim: String in f._files():
 		if not f._strips.has(anim):
 			found = true
 			var sheeted: bool = not f._sheets.is_empty()
@@ -175,7 +177,7 @@ static func warm_next(warrior: String) -> bool:
 			break
 	if not found:
 		for move: String in f._slashes:
-			if not f._slashes[move].has("tex"):
+			if not f._slashes[move].has("tex") and f._drawings == null:
 				found = true
 				if Ahead.come(SLASH_PATH % [warrior, f._slashes[move].file]):
 					f._slash_tex(f._slashes[move])
@@ -195,7 +197,7 @@ static func warm_idle(warrior: String) -> bool:
 		return false
 	var f := FramePlayer.new(warrior)
 	var file: String = "" if not f.anims.has("idle") else String(f.anims.idle.png) if f._sheets.is_empty() else String(f._sheets[int(f.anims.idle.rects[0][0])])
-	var here: bool = file == "" or f._strips.has(file if not f._sheets.is_empty() else "idle") or Ahead.come(PATH % [warrior, file])
+	var here: bool = file == "" or f._drawings != null or f._strips.has(file if not f._sheets.is_empty() else "idle") or Ahead.come(PATH % [warrior, file])
 	if here:
 		f.strip("idle")
 	f.free()
@@ -206,19 +208,60 @@ static func warm_idle(warrior: String) -> bool:
 static func left(warrior: String) -> int:
 	var f := FramePlayer.new(warrior)
 	var n := 0
-	for anim: String in (f._sheets if not f._sheets.is_empty() else f.anims.keys()):
+	for anim: String in f._files():
 		if not f._strips.has(anim):
 			n += 1
 	for move: String in f._slashes:
-		if not f._slashes[move].has("tex"):
+		if not f._slashes[move].has("tex") and f._drawings == null:
 			n += 1
 	f.free()
 	return n
 
 
+## What warm_next() reads of him: his sheets, or his strips; nothing when his drawings come one by one.
+func _files() -> Array:
+	if _drawings != null:
+		return []
+	return _sheets if not _sheets.is_empty() else anims.keys()
+
+
+## Cuts his sheets and trails into their drawings (tools/art/atlas/drawings.gd).
+static func pack(who: String) -> void:
+	var f := FramePlayer.new(who)
+	if f._sheets.is_empty() or f._folder != who:
+		f.free()
+		return
+	var parts := {}
+	for anim: String in f.anims:
+		for r: Array in f.anims[anim].rects:
+			_add_part(parts, f._sheets[int(r[0])], Rect2i(r[1], r[2], r[3], r[4]))
+	for move: String in f._slashes:
+		for n in int(f._slashes[move].frames):
+			_add_part(parts, "fx/" + String(f._slashes[move].file), _slash_part(f._slashes[move], n))
+	Drawings.pack(who, parts, func(sheet: String) -> Image:
+		return (load(SLASH_PATH % [who, sheet.trim_prefix("fx/")] if sheet.begins_with("fx/") else PATH % [who, sheet]) as Texture2D).get_image())
+	f.free()
+
+
+static func _add_part(parts: Dictionary, sheet: String, part: Rect2i) -> void:
+	if not parts.has(sheet):
+		parts[sheet] = []
+	parts[sheet].append(part)
+
+
+## Picture n of a slash on its sheet.
+static func _slash_part(s: Dictionary, n: int) -> Rect2i:
+	if s.has("rects"):  # each picture its own box, as his drawings (tools/art/fx/knight_specials.py)
+		return Rect2i(s.rects[n][0], s.rects[n][1], s.rects[n][2], s.rects[n][3])
+	var cols := int(s.get("cols", 1 << 30))  # a sheet over 4096 px is wrapped in rows (tools/art/fx/wrap_slash.py)
+	return Rect2i(n % cols * int(s.cell[0]), n / cols * int(s.cell[1]), int(s.cell[0]), int(s.cell[1]))
+
+
 ## The texture of one of his strips, loaded and checked on first use and kept in the cache; null (and the anim
 ## dropped, with an error) when it is broken.
 func strip(anim: String) -> Texture2D:
+	if _drawings != null:
+		return _drawing(anims[anim].rects[0]) if anims.has(anim) else null
 	if not _sheets.is_empty():
 		return _sheet(_sheets[int(anims[anim].rects[0][0])]) if anims.has(anim) else null
 	if not _strips.has(anim) and anims.has(anim):
@@ -229,6 +272,10 @@ func strip(anim: String) -> Texture2D:
 		else:
 			_strips[anim] = got
 	return _strips.get(anim)
+
+
+func _drawing(r: Array) -> Texture2D:
+	return _drawings.picture(_sheets[int(r[0])], Rect2i(r[1], r[2], r[3], r[4]))
 
 
 func _sheet(file: String) -> Texture2D:
@@ -395,7 +442,7 @@ static func walk_on(ground: Variant, phase: float, px: float) -> float:
 ## `slash_t`: the slash's own frame where it runs on while the drawing waits (a second blow held back); -1 = t.
 ## `slash_key`: the slash of this name, if he has it, in place of the animation's own (the Truce's, by how long he leaned).
 func play(anim: String, t: int, charging := false, with_slash := true, clock := -1, slash_t := -1, slash_key := "") -> bool:
-	if strip(anim) == null:
+	if not anims.has(anim) if _drawings != null else strip(anim) == null:
 		return false
 	var entry: Dictionary = anims[anim]
 	var i := frame_at(entry, t)
@@ -410,8 +457,8 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 		region_rect = Rect2(i % _cols * _cell.x, i / _cols * _cell.y, _cell.x, _cell.y)
 	else:
 		var r: Array = entry.rects[i]
-		body.texture = _sheet(_sheets[int(r[0])])
-		body.region_rect = Rect2(r[1], r[2], r[3], r[4])
+		body.texture = _drawing(r) if _drawings != null else _sheet(_sheets[int(r[0])])
+		body.region_rect = Rect2(Drawings.EDGE, Drawings.EDGE, r[3], r[4]) if _drawings != null else Rect2(r[1], r[2], r[3], r[4])
 		body.offset = Vector2(r[5], r[6])
 		if stripes != null:
 			stripes.show_on(entry.cuts[i] if entry.has("cuts") else "")
@@ -439,20 +486,19 @@ func _show_slash(node: Sprite2D, s: Dictionary, anim: String, st: int, charging:
 		_left.t = st
 		node.position = (_left.at - position) * Vector2(signf(scale.x), 1.0)
 	if node.visible:
-		node.texture = _slash_tex(s)
+		if _drawings == null:
+			node.texture = _slash_tex(s)
 		node.scale = Vector2.ONE * float(s.get("zoom", 1.0))  # view px a sheet px
 		var n := k / int(s.ticks)
 		if n >= int(s.frames):
 			n = int(s.frames) - int(s.loop) + (n - int(s.frames)) % int(s.loop)
 		node.self_modulate.a = slash_fade
-		if s.has("rects"):  # each picture its own box, as his drawings (tools/art/fx/knight_specials.py)
-			var r: Array = s.rects[n]
-			node.region_rect = Rect2(r[0], r[1], r[2], r[3])
-			node.offset = Vector2(r[4], r[5])
-			return
-		node.offset = -Vector2(float(s.anchor[0]), float(s.anchor[1]))
-		var cols := int(s.get("cols", 1 << 30))  # a sheet over 4096 px is wrapped in rows (tools/art/fx/wrap_slash.py)
-		node.region_rect = Rect2(n % cols * float(s.cell[0]), n / cols * float(s.cell[1]), float(s.cell[0]), float(s.cell[1]))
+		var part: Rect2i = _slash_part(s, n)
+		node.region_rect = Rect2(part)
+		if _drawings != null:
+			node.texture = _drawings.picture("fx/" + String(s.file), part)
+			node.region_rect.position = Vector2.ONE * Drawings.EDGE
+		node.offset = Vector2(s.rects[n][4], s.rects[n][5]) if s.has("rects") else -Vector2(float(s.anchor[0]), float(s.anchor[1]))
 
 
 ## The charge tremble: 1 px right for two frames, then left for two. DollPlayer uses the same.
