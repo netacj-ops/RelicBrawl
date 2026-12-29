@@ -195,3 +195,22 @@ func test_a_start_that_does_not_fit_this_page_is_refused() -> void:
 		start.seats = seats
 		g._take_start(start)
 	assert_not_null(g.session, "the last one fits")
+
+
+## The wait for a page that loads is one wait, however many play at it; and both of them are in once it is done.
+func test_a_loading_page_of_two_is_waited_for_once() -> void:
+	_open([2, 1, 2])
+	_games[2].loading = true
+	_run(90)
+	var host: NetGame = _games[0]
+	host.confirm()
+	_run(40)
+	assert_null(host.session)
+	assert_eq(host._unready.keys(), [2])
+	var asked: int = Time.get_ticks_msec()
+	_games[2].progress += 1
+	_run(40)
+	assert_gte(host._unready[2][1], asked, "his time runs again from here")
+	_games[2].loading = false
+	_run(60)
+	assert_eq(host._seats, PackedInt32Array([0, 0, 1, 2, 2]))
