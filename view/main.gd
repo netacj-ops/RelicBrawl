@@ -903,8 +903,10 @@ func _load_last() -> void:
 	var got: Dictionary = json.data
 	var known: PackedStringArray = Sim.fighter_list()
 	var saved: Variant = got.get("picks")
-	if typeof(saved) == TYPE_ARRAY and saved.size() == MAX_PLAYERS and saved.all(func(id: Variant) -> bool: return typeof(id) == TYPE_STRING and id in known):
-		picks = PackedStringArray(saved)
+	if typeof(saved) == TYPE_ARRAY and saved.size() == MAX_PLAYERS:
+		for i in MAX_PLAYERS:  # each for himself: one who has left the roster takes no other along
+			if typeof(saved[i]) == TYPE_STRING and saved[i] in known:
+				picks[i] = saved[i]
 	var where: Variant = got.get("stage")
 	if typeof(where) == TYPE_STRING and where in StageView.IDS:
 		stage_id = where
