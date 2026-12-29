@@ -1,0 +1,4 @@
+{
+ "_note": "The light a move throws on the fighters, the floor and the map behind it (view/lighting.gd). View only: the sim never reads this. fighter/move: `colour`; `at`: world px from his ground point, facing right; `reach`: view px; `held`: [frames the special has been held, how strong 0 to 1], the last step reached counts; left out: full strength for the whole move.",
+ "knight/nspecial": {"colour": "#ff8a34", "at": [16, -58], "reach": 150, "held": [[18, 0.35], [45, 0.7], [90, 1.0]]}
+}

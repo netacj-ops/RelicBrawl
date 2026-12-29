@@ -41,6 +41,7 @@ const KNOWN: Array[String] = [
 	"hud.gd:_fx",
 	"ko_show.gd:warm",
 	"lighting.gd:load_file",  # the Lighting setting, read once at the start and written from its settings row
+	"lighting.gd:load_glows",  # which moves throw light, read once while a map is set up
 	"lighting.gd:set_mode",
 	"main.gd:(top)",
 	"main.gd:_load_last",

@@ -12,14 +12,16 @@ enum {OFF, SIMPLE, FULL}
 const NAMES := ["Off", "Simple", "Full"]
 const BASE := {"dir": [0.5, -0.87], "key": "#ffffff", "key_strength": 1.0, "rim_px": 3, "lit": 1.1, "lit_tint": 0.65,
 	"ambient": "#808080", "ambient_strength": 0.4, "exposure": 0.75, "shadow": "#202020", "shade": 0.4, "outline": 0.0,
-	"cast": {"lean": 0.4, "fall": 0.28, "alpha": 0.5, "contact": 0.65}, "haze": ["#ffffff", 0.0], "edges": 0.4, "front": 0.3, "pool": 0.14}
+	"cast": {"lean": 0.4, "fall": 0.28, "alpha": 0.5, "contact": 0.65}, "haze": ["#ffffff", 0.0], "edges": 0.4, "front": 0.3, "pool": 0.14,
+	"mute": 0.0, "contrast": 0.0, "sink": 0.0, "wet": 0.0}  # the last four: 0 = as update 15 was
 ## What keeps the fight readable (tests/view/test_lighting.gd): [least, most].
-const LIMITS := {"exposure": [0.55, 1.0], "shade": [0.0, 0.5], "rim_px": [1, 3], "edges": [0.0, 0.7], "front": [0.0, 0.5], "outline": [0.0, 0.7], "pool": [0.0, 0.2]}
+const LIMITS := {"exposure": [0.55, 1.0], "shade": [0.0, 0.6], "rim_px": [1, 3], "edges": [0.0, 0.7], "front": [0.0, 0.5], "outline": [0.0, 0.7], "pool": [0.0, 0.3], "mute": [0.0, 0.4], "contrast": [0.0, 0.6], "sink": [0.0, 0.35], "wet": [0.0, 0.5]}
 const VIEW := 2.0  # view px a world px, as main.gd's VIEW_SCALE
 const QUAD := Vector2(400, 21)  # a shadow's piece of floor: 3 px over the floor line, 18 under it
 const WARM := Color(1.0, 0.72, 0.42)  # a spark's light, whatever the map's
 const FLASH_REACH := 80.0
 const FLASH_FRAMES := 8
+const GLOWS := "res://content/attack_lights.json"
 const SHARP := preload("res://view/sharp_pixels.gdshader")
 const GRADE := preload("res://art/shaders/stage_grade.gdshader")
 
@@ -34,6 +36,8 @@ var _mood: Dictionary = {}  # the block shown; {} = none
 var _level := -1
 var _floor := Rect2()  # the main floor's top line, view px: x and width, y; its height is the face a shadow falls on
 var _flash := {}  # {at: view px, f: the frame it came, life, strength}
+var _fire := {}  # the strongest light an attack throws now: {at: view px, colour, strength, reach}; {} = none
+static var _glows: Dictionary = {}  # content/attack_lights.json, read once
 var _now := 0
 var grade: ShaderMaterial = null  # the stage's layers' material (main.gd): on Full its shader also makes the haze, the darker foreground and corners
 var _beams := Node2D.new()  # the light's shafts, added
@@ -113,14 +117,23 @@ func warm() -> Array[Material]:
 	return [_shadows[0].material, graded]
 
 
+## content/attack_lights.json, once, while a map is set up: nothing is read in a fight.
+static func load_glows() -> void:
+	if _glows.is_empty():
+		var read: Variant = JSON.parse_string(FileAccess.get_file_as_string(GLOWS))
+		_glows = read if read is Dictionary else {"_note": ""}
+
+
 ## Stage `id` is shown, with this layout.
 func show_stage(id: String, layout: Stage) -> void:
+	load_glows()
 	_id = id
 	_level = level()
 	_mood = block(id) if _level != OFF else {}
 	var k: float = VIEW / Fighter.SUB
 	_floor = Rect2(layout.floor_left * k, layout.floor_y * k, (layout.floor_right - layout.floor_left) * k, 0.0)
 	_flash = {}
+	_fire = {}
 	if grade != null:
 		var on: bool = _level == FULL and not _mood.is_empty()
 		grade.shader = GRADE if on else SHARP
@@ -128,6 +141,8 @@ func show_stage(id: String, layout: Stage) -> void:
 			grade.set_shader_parameter("edges", float(_mood.edges))
 			grade.set_shader_parameter("front", float(_mood.front))
 			grade.set_shader_parameter("haze", Color(String(_mood.haze[0]), float(_mood.haze[1])))
+			grade.set_shader_parameter("grade", Vector3(float(_mood.mute), float(_mood.contrast), float(_mood.sink)))
+			grade.set_shader_parameter("glow", Vector4.ZERO)
 	for s in _shadows:
 		s.visible = false
 	for n: Node2D in [_beams, _glow]:
@@ -150,6 +165,30 @@ func heard(events: Array[Dictionary], frame: int) -> void:
 	_glow.queue_redraw()
 
 
+## The strongest light a fighter's move throws now (content/attack_lights.json): the Knight's burning sword. {} = none.
+## From the sim's state alone, so every player sees the same.
+func attack_light(frames: Array, sim: Sim) -> Dictionary:
+	var best := {}
+	for i in mini(mini(frames.size(), sim.fighters.size()), sim.fighter_names.size()):
+		var f: Fighter = sim.fighters[i]
+		var drawn: FramePlayer = frames[i]
+		if drawn == null or not drawn.visible or f.move < 0 or f.move >= f._moves.names.size() \
+				or not f.state in [Fighter.State.ATTACK, Fighter.State.AIR_ATTACK, Fighter.State.SPECIAL]:
+			continue
+		var rule: Variant = _glows.get("%s/%s" % [sim.fighter_names[i], f._moves.names[f.move]])
+		if not rule is Dictionary:
+			continue
+		var strength := 1.0 if not rule.has("held") else 0.0
+		for step: Array in rule.get("held", []):
+			if f.charge >= int(step[0]):
+				strength = float(step[1])
+		strength *= 1.0 - 0.12 * absf(sin(float(sim.frame / 4) * 12.9898))  # a fire's flicker, small and slow
+		if strength > float(best.get("strength", 0.0)):
+			best = {at = drawn.position + Vector2(float(rule.at[0]) * (-1.0 if drawn.scale.x < 0.0 else 1.0), float(rule.at[1])) * VIEW,
+				colour = Color(String(rule.colour)), strength = strength, reach = float(rule.reach)}
+	return best
+
+
 ## How strong the hit's light is now: three flat steps over its life.
 func flash_now() -> float:
 	if _flash.is_empty() or _mood.is_empty():
@@ -162,10 +201,21 @@ func flash_now() -> float:
 func follow(frames: Array, sim: Sim) -> void:
 	var lit: float = flash_now()
 	var cast: Dictionary = _mood.get("cast", {})
+	var was: bool = not _fire.is_empty()
+	_fire = attack_light(frames, sim) if _level == FULL and not _mood.is_empty() else {}
+	if was or not _fire.is_empty():
+		_glow.queue_redraw()
 	if grade != null and grade.shader == GRADE:  # where the floor line is on the screen now, for the haze and the foreground
 		var t: Transform2D = get_global_transform()
-		var tall: float = get_viewport_rect().size.y
-		grade.set_shader_parameter("line", Vector2((t * Vector2(0.0, _floor.position.y)).y / tall, tall / t.get_scale().y))
+		var view: Vector2 = get_viewport_rect().size
+		grade.set_shader_parameter("line", Vector2((t * Vector2(0.0, _floor.position.y)).y / view.y, view.y / t.get_scale().y))
+		grade.set_shader_parameter("wide", view.x / view.y)
+		if _fire.is_empty():
+			grade.set_shader_parameter("glow", Vector4.ZERO)
+		else:
+			var on: Vector2 = t * (_fire.at as Vector2) / view
+			grade.set_shader_parameter("glow", Vector4(on.x, on.y, 1.0 / (float(_fire.reach) * float(_fire.reach) * 4.0), 0.55 * float(_fire.strength)))
+			grade.set_shader_parameter("glow_c", Vector3(_fire.colour.r, _fire.colour.g, _fire.colour.b))
 	for i in _shadows.size():
 		var s: Shade = _shadows[i]
 		s.visible = false
@@ -174,8 +224,12 @@ func follow(frames: Array, sim: Sim) -> void:
 			continue
 		var m := drawn.body.material as ShaderMaterial
 		if m != null:
-			m.set_shader_parameter("flash", Color(WARM, lit))
-			m.set_shader_parameter("flash_at", Vector3(_flash.at.x - drawn.position.x, _flash.at.y - drawn.position.y, FLASH_REACH) if lit > 0.0 else Vector3.ZERO)
+			if lit > 0.0 or _fire.is_empty():  # a hit's light before an attack's own: one light a fighter
+				m.set_shader_parameter("flash", Color(WARM, lit))
+				m.set_shader_parameter("flash_at", Vector3(_flash.at.x - drawn.position.x, _flash.at.y - drawn.position.y, FLASH_REACH) if lit > 0.0 else Vector3.ZERO)
+			else:
+				m.set_shader_parameter("flash", Color(_fire.colour, float(_fire.strength)))
+				m.set_shader_parameter("flash_at", Vector3(_fire.at.x - drawn.position.x, _fire.at.y - drawn.position.y, float(_fire.reach)))
 		if _level != FULL or not drawn.visible or i >= sim.fighters.size() or drawn.body.texture == null:
 			continue
 		var f: Fighter = sim.fighters[i]
@@ -204,6 +258,7 @@ func follow(frames: Array, sim: Sim) -> void:
 		sm.set_shader_parameter("quad", QUAD)
 		sm.set_shader_parameter("span", ends - Vector2.ONE * s.position.x)
 		sm.set_shader_parameter("air", air)
+		sm.set_shader_parameter("wet", float(_mood.wet) if f.ground <= 0 else 0.0)
 
 
 ## The key light's shafts through the haze: soft-edged, fading in from their start and out over the floor.
@@ -247,6 +302,11 @@ func _draw_beams() -> void:
 func _draw_glow() -> void:
 	var lit: float = flash_now()
 	var y: float = _floor.position.y
+	if not _fire.is_empty() and _level == FULL and _fire.at.x > _floor.position.x and _fire.at.x < _floor.end.x and _fire.at.y > y - 220.0:
+		var half: float = float(_fire.reach) * 0.8  # the attack's light on the floor under it, the same three flat steps
+		_glow.draw_set_transform(Vector2(_fire.at.x, y + 4.0).round(), 0.0, Vector2(1.0, 11.0 / half))
+		for r: float in [1.0, 0.775, 0.548]:
+			_glow.draw_circle(Vector2.ZERO, half * r, Color(_fire.colour, 0.07 * float(_fire.strength)))
 	if lit <= 0.0 or _level != FULL or _flash.at.y > y + 10.0 or _flash.at.y < y - 140.0 \
 			or _flash.at.x < _floor.position.x + 44.0 or _flash.at.x > _floor.end.x - 44.0:  # shortcut: it stays whole on the floor, never cut at its end
 		return

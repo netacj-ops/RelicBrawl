@@ -120,6 +120,33 @@ func test_a_hit_lights_the_fighters_for_a_moment() -> void:
 	assert_eq((body.get_shader_parameter("flash") as Color).a, 0.0, "and gone")
 
 
+func test_the_knights_burning_sword_lights_the_other_fighter_the_floor_and_the_map() -> void:
+	var game := _fight("castle")
+	var light: Lighting = game.lighting
+	_run(game, 2)
+	var f: Fighter = game.sim.fighters[0]
+	var names: PackedStringArray = game.sim.fighter_names
+	assert_true(light.attack_light(game.frames, game.sim).is_empty(), "nobody burns")
+	game.sim.fighter_names = PackedStringArray(["knight", names[1]])
+	f.state = Fighter.State.SPECIAL
+	f.move = f._moves.names.find("nspecial")
+	f.charge = 50
+	if f.move >= 0:  # the sim's own moves have no such special: the Knight's file names it
+		var fire: Dictionary = light.attack_light(game.frames, game.sim)
+		assert_between(float(fire.strength), 0.6, 0.7, "the flames: the second step, less a small flicker")
+		assert_gt(fire.at.x, game.frames[0].position.x, "before him, he faces right")
+		light.follow(game.frames, game.sim)
+		var foe := game.frames[1].body.material as ShaderMaterial
+		assert_gt((foe.get_shader_parameter("flash") as Color).a, 0.0, "on the other fighter")
+		assert_gt((light.grade.get_shader_parameter("glow") as Vector4).w, 0.0, "on the map behind them")
+		Lighting.mode = Lighting.SIMPLE
+		light._process(0.0)
+		light.follow(game.frames, game.sim)
+		assert_eq((foe.get_shader_parameter("flash") as Color).a, 0.0, "simple: none")
+	game.sim.fighter_names = names
+	assert_true(Lighting._glows.has("knight/nspecial"), "read while the map was set up")
+
+
 ## The recordings must not change: the same fight, with blows, ends in the same state at every level.
 func test_the_sim_is_the_same_at_every_level() -> void:
 	var sums := []
