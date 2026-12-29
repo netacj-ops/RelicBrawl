@@ -383,7 +383,7 @@ func _refresh() -> void:
 	var now: Array[bool] = players.call()
 	var were: int = own
 	own = now.size()
-	for p in range(were, mini(own, _cpu.size())):  # one more own, where a friend online sat: that one moves on
+	for p in range(were, mini(own, _cpu.size())):  # one more here, where a friend online sat: that one moves on
 		picked[p] = false
 		_last[p] = InputReader.read(p)
 	for k in away.size():
@@ -1703,8 +1703,8 @@ func _says(p: int) -> Array:
 		return ["Pick a fighter" if _cpu.size() <= 4 else "Pick one", Tempest.GOLD]
 	if _t - _no_pad[p] < 150:  # a click on a seat with no device for it: how to join instead
 		return ["Press a gamepad" if _cpu.size() <= 4 else "Use a pad", Tempest.CREAM]
-	if p >= here:
-		return [away[p - here].name if away[p - here].get("name", "") != "" else "Online", Tempest.CREAM]
+	if p >= own:
+		return [away[p - own].name if away[p - own].get("name", "") != "" else "Online", Tempest.CREAM]
 	if _cpu[p]:
 		return [("Level %d" if _cpu.size() <= 4 else "Lv %d") % levels[p], CloseView.QUIET]
 	if _soon(p) != "":
@@ -1716,7 +1716,7 @@ func _says(p: int) -> Array:
 
 ## The button that writes the name of the player at the controls, said beside his P1 while he has none; else "".
 func _writes(p: int) -> String:
-	if _cpu[p] or p >= here or not picked[p] or p != _me() or p == _edit_for or PlayerNames.list[p] != "" or _cpu.size() > 4 or _t - _no_pad[p] < 150:
+	if _cpu[p] or p >= own or not picked[p] or p != _me() or p == _edit_for or PlayerNames.list[p] != "" or _cpu.size() > 4 or _t - _no_pad[p] < 150:
 		return ""
 	return _first(Bindings.device(p, "pad").binds.jump, false, InputReader.seats[p]) if Menu.on_pad else _first(Bindings.device(p, "keys").binds.taunt, true)
 
