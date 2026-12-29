@@ -70,7 +70,8 @@ void fragment() {
 		c.rgb = alt_to[1] * max(texel.r, max(texel.g, texel.b)) * modulate_c.rgb;
 	}
 	vec2 d = normalize(vec2(rim_dir.x * facing, rim_dir.y));
-	vec2 lp = (floor(uv) + 0.5 - ground) * zoom;  // game px from his ground point
+	vec2 kept = round(size * TEXTURE_PIXEL_SIZE * 2.0) / 2.0;  // 1, or 0.5 where the sheet is read at half size (FramePlayer.fit)
+	vec2 lp = ((floor(uv) + 0.5) / kept - ground) * zoom;  // game px from his ground point
 	if (blood > 0.0 && zoom > 0.0 && lp.y < 0.0) {
 		ivec2 at = ivec2(floor(lp / 0.4432)) + ivec2(24, 234);
 		ivec2 most = textureSize(worn, 0);

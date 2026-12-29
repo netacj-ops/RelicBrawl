@@ -235,6 +235,8 @@ static func row_words(r: Dictionary, named := true) -> PackedStringArray:
 	for i in r.fighters.size():
 		who.append(FighterSelect.shown(r.fighters[i]) + (" (%s)" % r.names[i] if named else ""))
 	var stage: Dictionary = StageView.info(r.stage)
+	if who.size() > 4:  # a line holds no more
+		who = PackedStringArray([" v ".join(who.slice(0, 3)) + " and %d more" % (who.size() - 3)])
 	return PackedStringArray([" v ".join(who), "%s, %s, %d:%02d" % [date, stage.get("short", stage.get("name", r.stage)), r.frames / 3600, r.frames / 60 % 60]])
 
 

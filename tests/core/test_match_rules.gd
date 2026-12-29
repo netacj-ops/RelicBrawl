@@ -535,3 +535,26 @@ func test_a_fight_under_every_rule_re_steps_to_the_same_checksum() -> void:
 				kept = b.save_state()
 		assert_eq(b.checksum(), a.checksum(), "%s" % [d])
 		assert_eq(Array(b.score), Array(a.score))
+
+
+func test_a_fight_of_eight_re_steps_to_the_same_checksum() -> void:
+	var who := PackedStringArray(["knight", "huscarl", "shinobi", "medjay", "monk", "chief", "jaguar", "celtic_champion"])
+	var a := Sim.new(8, 7, 2, Tuning.from_file(), Moves.from_file(), who, "citadel", 0, _rules({"teams": [0, 1, 0, 1, 0, 1, 0, 1]}))
+	var b := Sim.new(8, 7, 2, Tuning.from_file(), Moves.from_file(), who, "citadel", 0, _rules({"teams": [0, 1, 0, 1, 0, 1, 0, 1]}))
+	var kept: PackedInt64Array = b.save_state()
+	var rows: Array[PackedInt32Array] = []
+	for k in 900:
+		var row := PackedInt32Array()
+		for i in 8:
+			row.append(Bot.think(a, i, Bot.Mode.FIGHT))
+		rows.append(row)
+		a.step(row)
+		b.step(row)
+		if k % 50 == 49:
+			b.load_state(kept)
+			for j in range(k - 7, k + 1):
+				b.step(rows[j])
+		if k % 50 == 41:
+			kept = b.save_state()
+	assert_eq(b.checksum(), a.checksum())
+	assert_true(a.fighters.any(func(f: Fighter) -> bool: return f.percent > 0 or f.lives < 2), "they fought")

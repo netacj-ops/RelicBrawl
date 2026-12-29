@@ -651,11 +651,13 @@ func _screen_open() -> bool:
 func _pick_stage(hosting := false, ask := false) -> void:
 	_close_menu()
 	var pick: int = MatchRules.StagePick.PLAYERS if Training.on else rules.stage_pick
+	var many: int = _want if _want > 0 else count
+	var maps := PackedStringArray(Array(StageView.IDS).filter(func(id: String) -> bool: return Stage.holds(id, many)))
 	if pick == MatchRules.StagePick.RANDOM and not ask:  # the rules' stage choice: no screen, a stage is drawn
-		_stage_chosen(StageSelect.draw(stage_id), hosting)
+		_stage_chosen(StageSelect.draw(stage_id, maps), hosting)
 		return
 	var by_score: bool = rules.mode == MatchRules.Mode.TIME and not Training.on
-	picker = StageSelect.new(stage_id, lives_arg if lives_arg > 0 else tuning.lives, MatchClock.minutes, by_score)
+	picker = StageSelect.new(stage_id, lives_arg if lives_arg > 0 else tuning.lives, MatchClock.minutes, by_score, maps)
 	picker.online = Training.on  # training has no rules to pick; a host picks the room's, which his start message carries
 	picker.picker_seat = _picker_seat(pick)
 	var keep := func() -> void:
@@ -701,7 +703,7 @@ func _pick_rules(hosting := false) -> void:
 	var shown := MatchRules.from_dict(rules.to_dict())
 	shown.lives = lives_arg
 	shown.time = MatchClock.minutes * 3600
-	ruler = RulesScreen.new(shown, tuning.lives, picks.slice(0, 2))
+	ruler = RulesScreen.new(shown, tuning.lives, picks.slice(0, 2), count)
 	ruler.online = hosting
 	ruler.done.connect(func() -> void:
 		var picked: MatchRules = ruler.rules
@@ -856,6 +858,7 @@ func _pick_fighters(then: Callable, online := false, back := Callable()) -> void
 		_chosen = maxi(_chosen, chose.size())
 		if solo == "" and net == null:  # solo's foes are not Local play's picks, nor a room's stage his own
 			_save_last()
+		FramePlayer.fit(chose)
 		_warming = chose  # read while the next screen (the stage select, the lobby) is up
 		_close_menu()
 		then.call())
@@ -915,7 +918,7 @@ func _load_last() -> void:
 	if typeof(lives) == TYPE_FLOAT and lives >= 1 and lives <= StageSelect.STOCKS_MAX and lives == floorf(lives):  # JSON hands every number over as a float
 		lives_arg = int(lives)
 	var cloth: Variant = got.get("alts")  # absent in a file from before the colour pick
-	if typeof(cloth) == TYPE_ARRAY and cloth.size() in [4, MAX_PLAYERS] and cloth.all(func(c: Variant) -> bool: return typeof(c) == TYPE_FLOAT and int(c) == c and c >= -1 and c < ALT_PICKS.size()):
+	if typeof(cloth) == TYPE_ARRAY and cloth.size() in [4, MAX_PLAYERS] and cloth.all(func(c: Variant) -> bool: return typeof(c) == TYPE_FLOAT and int(c) == c and c >= -1 and c < MAX_PLAYERS):
 		for i in cloth.size():
 			FighterSelect.alts[i] = cloth[i]
 	var out: Variant = got.get("random_out")  # the stages taken out of Random (part 4)
@@ -1020,7 +1023,10 @@ func _take_pick() -> void:
 
 ## Reads the art of every fighter picked in the room that is not read yet: his own at once, the others' as the host tells.
 func _read_picks() -> void:
-	for id: String in PackedStringArray([net.fighter]) + net.room_picks:
+	var all: PackedStringArray = PackedStringArray([net.fighter]) + net.room_picks
+	if FramePlayer.fit(all):
+		net.has.clear()  # to be read again, in the other size
+	for id: String in all:
 		if not id in net.has and not id in _warming:
 			_warming.append(id)
 			net.loading = net.session == null
@@ -1255,6 +1261,8 @@ func _show_fighters() -> void:
 			dolls[i].doll.queue_free()
 			dolls[i] = doll
 			_doll_who[i] = fighter
+	if net == null or net.session != null:
+		FramePlayer.fit(sim.fighter_names + _warming)
 	FramePlayer.keep(sim.fighter_names + _warming)
 	effects.moving.keep(sim.fighter_names)
 	for id: String in OWN_FX:

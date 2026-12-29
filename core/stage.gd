@@ -55,6 +55,7 @@ const CROWD_X := {"citadel": [105, 129, 153, 177, 201, 225, 249, 273], "cloudste
 const CROWD_GAP := 44  # px between two of five to eight fighters at the start, closer where the floor is short,
 const CROWD_IN := 20   # whose outer ones stand this far from its ends
 const CROWD_BACK := 26
+const CROWD_ROOM := 45  # px of floor and platforms each of them needs: a map with less is not offered (holds())
 ## The one moving platform a stage may have: its number in `platforms`. It rides from MOVE_ENDS.x to MOVE_ENDS.y (its
 ## left end, px) and back in MOVE_ROUND frames, MOVE_STEP sub-pixels a frame, resting MOVE_REST frames at each end.
 const MOVING := {"quay": 0}
@@ -81,6 +82,15 @@ func _init(id := "") -> void:
 		respawns_px[i] = Vector2i(rx[i], respawns_px[i].y)
 	# the Drowned Causeway: one floor from screen edge to screen edge (MVP §1.3); its painted ends lie off screen
 	walk_off = id == "causeway"
+
+
+## Whether stage `id` has the room for `n` fighters: always for up to four.
+static func holds(id: String, n: int) -> bool:
+	var d: Array = DECKS.get(id, [90, 390])
+	var room: int = d[1] - d[0]
+	for p: Array in THIN.get(id, []):
+		room += p[1] - p[0]
+	return n <= 4 or room >= CROWD_ROOM * n
 
 
 ## Places for `n` fighters, five to eight: a row on the floor and one over it, the seats dealt from the outside in and

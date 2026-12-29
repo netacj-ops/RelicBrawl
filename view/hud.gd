@@ -30,6 +30,12 @@ const FIGURE_STEPS := [  # how far each figure steps on, large (40 px) and small
 	[26, 16, 24, 22, 25, 21, 25, 22, 25, 25, 10, 30, 20, 15, 16, 35, 26, 34, 33, 30, 27, 23, 35, 33],
 	[13, 8, 13, 11, 13, 11, 13, 11, 13, 13, 5, 15, 9, 8, 8, 16, 13, 17, 16, 14, 14, 11, 18, 16]]
 const CROWN := 31.0  # view px his head and name stand over his card
+## From six fighters on the cards are narrow: the name over the whole of it, his head at its edge, the number beside it.
+const TIGHT := 5  # the most the wide cards have room for
+const TIGHT_CROWN := 47.0
+const TIGHT_HEAD := -24.0
+const TIGHT_NUMBER := 46.0  # where the number starts; "100%" shrinks into what is left
+const TIGHT_NAME := 13
 const NAME_SIZE := 14
 const NAME_X := 70.0  # where his name starts on the card; it ends before the next card's head
 const BLOODY := 100000  # his percent from which he bleeds
@@ -298,8 +304,20 @@ func middle(i: int) -> Vector2:
 
 ## Card i's plate in view px, along the bottom.
 func card(i: int) -> Rect2:
-	var centre := Vector2(VIEW.x * (i + 1) / (sim.fighters.size() + 1), VIEW.y - METER.y / 2 - 8)
-	return Rect2(centre - METER / 2, METER)
+	var n: int = sim.fighters.size()
+	var size := Vector2(_pitch() - 8.0, METER.y) if tight() else METER
+	var centre := Vector2(VIEW.x * (i + 1) / (n + 1) if n < TIGHT else VIEW.x * (i + 0.5) / n, VIEW.y - METER.y / 2 - 8)
+	return Rect2((centre - size / 2).round() if tight() else centre - size / 2, size)
+
+
+func tight() -> bool:
+	return sim.fighters.size() > TIGHT
+
+
+## From one card to the next.
+func _pitch() -> float:
+	var n: int = sim.fighters.size()
+	return VIEW.x / (n + 1 if n < TIGHT else n)
 
 
 ## Frames of meter i's shake still to play, SHAKE_FRAMES as the hit lands, then down to 0.
@@ -500,7 +518,7 @@ func _over_cards(i: int, at: Vector2, r: float) -> Vector2:
 	var wide: float = maxf(r, _font.get_string_size(tags[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE).x / 2.0 if i < tags.size() else 0.0)
 	var foot: float = r + LENS_TAG
 	for k in sim.fighters.size():
-		var c: Rect2 = card(k).grow_side(SIDE_TOP, CROWN)
+		var c: Rect2 = card(k).grow_side(SIDE_TOP, TIGHT_CROWN if tight() else CROWN)
 		if c.intersects(Rect2(at.x - wide, at.y - r, wide * 2.0, r + foot)):
 			return Vector2(at.x, c.position.y - foot)  # all cards stand at one height
 	return at
@@ -775,6 +793,7 @@ func _meter(i: int) -> void:
 	if i == 0:  # under all of them the screen's foot goes softly dark
 		var foot := Color(Tempest.INK, 0.5 * cards_left())
 		_canvas.draw_polygon(PackedVector2Array([Vector2(0, 460), Vector2(VIEW.x, 460), VIEW, Vector2(0, VIEW.y)]), PackedColorArray([Color(foot, 0.0), Color(foot, 0.0), foot, foot]))
+	var narrow: bool = tight()
 	var out: bool = f.state == Fighter.State.OUT
 	var hit: float = float(shake_left(i)) / SHAKE_FRAMES  # 1 as a hit lands, then 0
 	var jolt: Vector2 = jiggle(i).round()
@@ -782,39 +801,44 @@ func _meter(i: int) -> void:
 	if art[0] != null:  # he stands behind the blade: a hit jolts him sideways and down, so his foot never shows
 		var seen := Rect2(Vector2.ZERO, BUST_SIZE - Vector2(0, absf(jolt.y)))
 		for cell: int in ([2] if out else [0, 1] if f.percent >= BLOODY else [0]):
-			_canvas.draw_texture_rect_region(art[0], Rect2(box.position + Vector2(jolt.x - 6, absf(jolt.y) - CROWN), seen.size), Rect2(Vector2(cell * BUST_SIZE.x, 0), seen.size), _a(Color.WHITE))
+			_canvas.draw_texture_rect_region(art[0], Rect2(box.position + Vector2(jolt.x + (TIGHT_HEAD if narrow else -6.0), absf(jolt.y) - CROWN), seen.size), Rect2(Vector2(cell * BUST_SIZE.x, 0), seen.size), _a(Color.WHITE))
 	var his: Color = seat_colour(i)  # his colour, or his team's
 	var line: Color = his.lightened(0.25).lerp(Tempest.INK, 0.5) if out else his.lightened(0.25).lerp(Color.WHITE, 0.6 * last_pulse(i))
-	_canvas.draw_texture(BLADE, box.position + Vector2(0, 34), _a(line))
+	_canvas.draw_texture_rect(BLADE, Rect2(box.position + Vector2(0, 34), Vector2(box.size.x, BLADE.get_height())), false, _a(line))
 	var who_label: String = labels[i] if i < labels.size() else "P%d" % (i + 1)
 	var letters: Font = Tempest.crisp()
 	who_label = who_label.replace("  ", " ").to_upper()
-	var room: float = VIEW.x / (sim.fighters.size() + 1) - NAME_X - 2.0
-	var size := NAME_SIZE
+	var room: float = box.size.x if narrow else _pitch() - NAME_X - 2.0
+	var size := TIGHT_NAME if narrow else NAME_SIZE
 	if letters.get_string_size(who_label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
 		size -= 1
 		if i < tags.size() and letters.get_string_size(who_label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
 			who_label = tags[i].to_upper()  # his face tells the fighter
 	var ink: Color = his.lightened(0.4)
-	_text(box.position + Vector2(NAME_X, -1), _clip(who_label, size, room, letters), size, _a(ink.lerp(Tempest.INK, 0.45) if out else ink), Tempest.INK, letters)
-	var at: Vector2 = box.position + Vector2(69, 32) + jolt
+	_text(box.position + (Vector2(0, 14.0 - TIGHT_CROWN) if narrow else Vector2(NAME_X, -1)), _clip(who_label, size, room, letters), size, _a(ink.lerp(Tempest.INK, 0.45) if out else ink), Tempest.INK, letters)
+	var at: Vector2 = box.position + Vector2(TIGHT_NUMBER if narrow else 69.0, 32) + jolt
 	if out:  # the place he went out in, "4TH", and a small OUT after it
 		var grey := _a(Color(0.6, 0.56, 0.62))
 		var place: String = placing(i).to_upper()
 		_figures(at, place.left(1), true, grey)
 		at.x += _span(place.left(1), true)
 		_figures(at, place.substr(1), false, grey)
-		_figures(at + Vector2(_span(place.substr(1), false) + 6, 0), "OUT", false, grey)
+		if not narrow:  # his grey face says it
+			_figures(at + Vector2(_span(place.substr(1), false) + 6, 0), "OUT", false, grey)
 	else:
 		var c: Color = percent_colour(f.percent)
 		c = c.lerp(Color.WHITE, 0.22 * clampf((f.percent - 160000) / 100000.0, 0.0, 1.0))  # maroon alone is lost on a dark stage
 		c = _a(c.lerp(Color.WHITE, 0.6 * hit))  # a flash as it rises
 		var hp: int = hp_left(i)  # a stamina match: what he has left, in place of the %
 		var parts: PackedStringArray = percent_parts(f.percent) if hp < 0 else PackedStringArray([str(hp), "HP"])
+		if narrow and hp < 0:
+			parts[1] = "%"  # no room for the tenths
 		var big: float = _span(parts[0], true)
 		var k: float = percent_scale(i) if hp < 0 else 1.0  # popping about the number's middle
 		var mid := at + Vector2(big / 2, -14)
-		_canvas.draw_set_transform(mid * (1.0 - k), 0.0, Vector2(k, k))
+		var fit: float = minf(1.0, (box.size.x - TIGHT_NUMBER) / (big + 1.0 + _span(parts[1], false))) if narrow else 1.0
+		k *= fit
+		_canvas.draw_set_transform(at.lerp(mid, fit) - mid * k, 0.0, Vector2(k, k))
 		_figures(at, parts[0], true, c)
 		_figures(at + Vector2(big + 1, 0), parts[1], false, c)
 		_canvas.draw_set_transform(Vector2.ZERO)
@@ -824,7 +848,7 @@ func _meter(i: int) -> void:
 	else:
 		_lives(f.lives, box.position + Vector2(0, 47), line, art[1], lost)
 	for k in (Fighter.CHARGES if art[2] and not out else 0):  # the whirls he has left in this life, right of the signs
-		_canvas.draw_texture_rect_region(WHIRL, Rect2(box.position + Vector2(130 + k * 8, 41), Vector2(7, 12)), Rect2(0 if k < f.charges else 7, 0, 7, 12), _a(Color.WHITE))
+		_canvas.draw_texture_rect_region(WHIRL, Rect2(box.position + (Vector2(box.size.x - 8 * Fighter.CHARGES + k * 8, -14) if narrow else Vector2(130 + k * 8, 41)), Vector2(7, 12)), Rect2(0 if k < f.charges else 7, 0, 7, 12), _a(Color.WHITE))
 	for k in (set_wins(i) if WIN_DOTS else 0):  # a set's wins: small gold dots under the card
 		_dot(Vector2(box.position.x + 9 + k * 7, box.end.y + 4))
 	_alpha = 1.0
