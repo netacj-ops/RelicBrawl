@@ -205,7 +205,7 @@ func test_the_records_page_and_the_archive() -> void:
 	Records.data["trials"] = ["glass"]
 	var three: Array[Array] = RecordsScreen.entries(Records.data)
 	assert_eq(three[0], [{name = "WOLF", cells = ["40", "1", "3", "80", "0"], who = "", time = "0:10"},
-			{name = "ACE", cells = ["12", "5", "30", "20", "2"], who = "ronin", time = "1:23:45"}], "the most matches first")
+			{name = "ACE", cells = ["12", "5", "30", "20", "2"], who = "huscarl", time = "1:23:45"}], "the most matches first, and his most played of those on the roster")
 	assert_eq(three[1].map(func(e: Dictionary) -> String: return e.who), Array(Ladder.roster()), "a line a fighter")
 	for e: Dictionary in three[1]:
 		assert_eq(e.cells, ["2", "4:12"] if e.who == "chief" else ["-", "-"])
