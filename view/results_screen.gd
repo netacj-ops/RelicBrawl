@@ -303,6 +303,7 @@ func _table(root: Control, rows: Array, colours: Array[Color], score: Variant, l
 	if many:
 		y0 = 180.0 + low * 0.8
 		pitch = minf(floorf((434.0 - y0) / (rows.size() - 1)), 50.0)
+	var close: bool = pitch < 50.0  # seven or eight: his name and who plays him nearer together, clear of the next row
 	var heads: Control = _part(root)
 	for page: Control in _pages:
 		page.size = StageView.SCREEN
@@ -321,11 +322,11 @@ func _table(root: Control, rows: Array, colours: Array[Color], score: Variant, l
 		var part: Control = _part(root)
 		part.add_child(CloseView.word(str(row[0]), 28 if many else 46 if first else 38, "metal" if first else "stone", CloseView.X, y))
 		var who: String = FighterSelect.shown(_sim_names[i]) if i < _sim_names.size() and _sim_names[i] != "" else "Player %d" % (i + 1)
-		var z: int = 20 if many else 27 if first else 24
+		var z: int = 16 if close else 20 if many else 27 if first else 24
 		while CloseView.wide(who.to_upper(), z) > NAME_ROOM:
 			z -= 1
-		part.add_child(CloseView.word(who.to_upper(), z, plain, CloseView.X + 44.0, y - 6.0))
-		part.add_child(CloseView.Small.new(_tag(i), colours[i].lightened(0.25), Vector2(CloseView.X + 45.0, y + 3.0)))
+		part.add_child(CloseView.word(who.to_upper(), z, plain, CloseView.X + 44.0, y - (9.0 if close else 6.0)))
+		part.add_child(CloseView.Small.new(_tag(i), colours[i].lightened(0.25), Vector2(CloseView.X + 45.0, y + (-5.0 if close else 3.0))))
 		var all: Array = _numbers(row, score)
 		for n in all.size():
 			if all[n][1] == "":

@@ -72,6 +72,16 @@ func test_the_results_place_all_eight() -> void:
 	assert_eq(words.size(), 8, "eight rows")
 	for l: Label in words:
 		assert_lt(l.position.y + CloseView.face().get_ascent(28), 440.0, "over the choices")
+	var labels: Array = s.find_children("*", "Label", true, false)
+	var names: Array = labels.filter(func(l: Label) -> bool: return l.position.x == CloseView.X + 44.0 and not l is CloseView.Small)
+	var tags: Array = labels.filter(func(l: Label) -> bool: return l.position.x == CloseView.X + 45.0 and l is CloseView.Small and l.is_visible_in_tree())
+	assert_eq([names.size(), tags.size()], [8, 8])
+	for k in 8:
+		var z: int = names[k].get_theme_font_size("font_size")
+		var base: float = names[k].position.y + roundf(CloseView.face().get_ascent(z))
+		assert_gt(tags[k].position.y, base, "row %d: who plays him stands under his name" % k)
+		if k > 0:
+			assert_gte(base - 0.75 * z, tags[k - 1].position.y + 13.0, "row %d: his name is clear of the row over it" % k)
 
 
 func test_the_rules_have_a_third_page_for_more_than_four() -> void:
