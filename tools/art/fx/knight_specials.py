@@ -38,9 +38,9 @@ SHEETS = [Image.open(HIS / f).convert("RGBA") for f in MAN["sheets"]]
 W, H, AX, AY = 256, 230, 112, 213  # the canvas, art px, and his ground point on it (the cells' own is 70 higher)
 RED, FIRE, HOT, MAX = 15, 60, 105, 150  # ticks held, as nb.py
 UP = 15  # ticks he lifts it; held = UP + charge
-CUT_AT = [("hold", 3), ("push", 7), ("top", 1), ("over", 1), ("level", 1), ("low", 1)]
+CUT_AT = [("hold", 2), ("push", 5), ("top", 1), ("over", 1), ("level", 1), ("low", 1)]
 REST = [("hit", 16), ("heave", 14), ("up2", 8), ("up3", 5), ("up4", 5), ("up5", 6)]
-HIT = UP + 14
+HIT = UP + 11
 TRAILS = {"warm": 12, "red": 30, "kindled": 49, "flames": 75, "hot": 118}  # the charge each trail is drawn for (Effects.BURN_TRAILS)
 HEAT = [(0, None), (.25, (96, 44, 40)), (.5, (158, 42, 28)), (.75, (214, 74, 30)), (1., (246, 132, 48)), (1.4, (255, 196, 96)), (1.8, (255, 236, 176))]
 
@@ -196,7 +196,7 @@ def fall_pose(frame):
         if t < d:
             break
         t -= d
-    if name == "hold" or (name == "push" and frame - UP > 5) :
+    if name == "hold" or (name == "push" and frame - UP > 3) :
         return name, (-1, 1)
     return name, (1, 1) if name == "hit" and t < 4 else (0, 0)
 
