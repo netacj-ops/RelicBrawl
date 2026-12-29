@@ -71,13 +71,13 @@ static func of(net: NetGame, host: bool, typed := "") -> Dictionary:
 		out.big = true
 		out.friend = not others.is_empty()
 		for seat in others:
-			lines.append("Player %d is in   %s" % [seat + 1, NetGame.quality(net._pings.get(seat, -1))])
+			lines.append("%s in   %s" % [net.who_is(seat, true), NetGame.quality(net._pings.get(seat, -1))])
 		out.lines = lines
 		if others.is_empty() and coming.is_empty():
 			out.wait = "Waiting for a friend"
 			out.note = "Send it to your friend. The room waits 10 minutes"  # NetGame.ALONE
 		elif not coming.is_empty():
-			out.wait = "Player %d is connecting" % (coming[0] + 1)
+			out.wait = "%s connecting" % net.who_is(coming[0], true)
 			out.note = LONG
 		elif net.can_start():
 			out.begin = true
@@ -89,7 +89,7 @@ static func of(net: NetGame, host: bool, typed := "") -> Dictionary:
 	elif 0 in others:
 		out.head = "You are in"
 		out.friend = true
-		lines.append("%d players   %s" % [others.size() + 1, NetGame.quality(net.ping_ms)])
+		lines.append("%d players   %s" % [maxi(net._people, others.size() + 1), NetGame.quality(net.ping_ms)])
 		if net.room_delay != "":
 			lines.append(delay(net.room_delay))
 		out.lines = lines
@@ -108,10 +108,10 @@ static func _unready(net: NetGame, others: PackedInt32Array) -> String:
 		return "Loading the fighters"
 	for seat in others:
 		if net._links.get(seat, -1) != others.size():
-			return "Player %d is connecting" % (seat + 1)
+			return "%s connecting" % net.who_is(seat, true)
 	for seat in others:
 		if not net._read_all(net._has.get(seat, [])):
-			return "Player %d is loading" % (seat + 1)
+			return "%s loading" % net.who_is(seat, true)
 	return "Getting ready"
 
 

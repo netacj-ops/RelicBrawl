@@ -6,6 +6,7 @@ extends Transport
 ## The web export uses the browser's WebRTC. Desktop needs the webrtc-native extension, which is not installed.
 
 var _ws := WebSocketPeer.new()
+var pages := NetGame.MOST  ## a host's: the most computers his room takes, his own too (view/main.gd: friends beside him leave room for fewer)
 var _build := ""
 var _hello := false
 var _locked := false  # the match started: the room server is no longer needed, the players' own links say who left
@@ -163,7 +164,7 @@ func _poll_room() -> void:
 		_heard = now
 	if state == WebSocketPeer.STATE_OPEN and not _hello:
 		_hello = true
-		_ws.send_text(JSON.stringify({"hello": _build, "seats": 4}))
+		_ws.send_text(JSON.stringify({"hello": _build, "seats": pages}))
 	if state == WebSocketPeer.STATE_OPEN and me >= 0 and not _locked and now - _pinged >= PING_MS:
 		_pinged = now
 		_ws.send_text("ping")
@@ -206,7 +207,7 @@ func _on_room(msg: Dictionary) -> void:
 		error = msg.error + ("\n" + LATER if msg.error == "That match has already started" else "")
 	elif msg.get("you") is float and msg.get("code") is String and msg.get("ice") is Array:
 		# The code goes on screen, into the join link and into the page's script: only a real one is kept.
-		if me >= 0 or int(msg.you) < 0 or int(msg.you) > 3 or RegEx.create_from_string("^[A-Z0-9]{3,8}$").search(msg.code) == null:
+		if me >= 0 or int(msg.you) < 0 or int(msg.you) >= NetGame.MOST or RegEx.create_from_string("^[A-Z0-9]{3,8}$").search(msg.code) == null:
 			return
 		me = int(msg.you)
 		code = msg.code
@@ -290,7 +291,7 @@ func _check_links() -> void:
 
 func _link(seat: int, offer: bool) -> Array:
 	var pc := WebRTCPeerConnection.new()
-	if seat < 0 or seat > 3 or pc.initialize({"iceServers": _ice}) != OK:
+	if seat < 0 or seat >= NetGame.MOST or pc.initialize({"iceServers": _ice}) != OK:
 		error = "Online play works in the browser version only"
 		return []
 	var fast: WebRTCDataChannel = pc.create_data_channel("inputs", {"negotiated": true, "id": 1, "ordered": false, "maxRetransmits": 0})
