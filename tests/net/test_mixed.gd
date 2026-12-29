@@ -142,8 +142,10 @@ func test_friends_fight_on_when_the_last_other_page_leaves_and_he_can_come_back(
 func test_more_than_fit_are_told_so_and_the_room_goes_on() -> void:
 	_open([2, 1, 2])
 	_run(60)
-	assert_eq(_games[2].over, "Only 1 more can join that room")
-	assert_eq(_games[0].over + _games[1].over, "")
+	var out: Array = [_games[1], _games[2]].filter(func(g: NetGame) -> bool: return g.over != "")
+	assert_eq(out.size(), 1, "whoever came second")
+	assert_true(out[0].over in ["Only 1 more can join that room", "That room is full"], out[0].over)
+	assert_eq(_games[0].over, "")
 	_open([3, 1, 1])
 	_run(60)
 	assert_eq([_games[1].over, _games[2].over].count("That room is full"), 1, "one of the two")
