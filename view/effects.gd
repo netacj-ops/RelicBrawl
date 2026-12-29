@@ -293,6 +293,7 @@ const CHI := {30: [["metal_ring", -16.0, 0.6]], 60: [["metal_ring", -15.0, 0.7]]
 const BURN_TRAILS := {90: "nspecial_hot", 54: "nspecial_flames", 45: "nspecial_kindled", 18: "nspecial_red", 6: "nspecial_warm", 0: ""}
 const BURN_STEPS: PackedInt32Array = [18, 45, 90]
 const BURN_AT := 45.0
+const BURN_DOWN := 21  # and starts down
 const BURN_FLOOR := 26  # the frame it meets the floor on
 const BURN_LOADS := {18: [["metal_tick", -14.0, 0.7]], 45: [["whiff_light", -7.0, 0.6]], 90: [["metal_ring", -10.0, 0.5], ["whiff_light", -5.0, 0.5]]}
 const THRUST_GLINT := 17  # ticks his thrust has been held
@@ -1329,6 +1330,8 @@ func _knight(i: int, f: Fighter, doing: String, from: int, frame: int) -> void:
 					_fx[-1].row = k
 				layers.piece("KNB", feet, k, f.facing)
 		return
+	if doing == "nspecial" and f.charge >= BURN_STEPS[1] and _own(i, "fire") != "" and _passed(BURN_DOWN, from, f) and not _again(["burn", i], frame):
+		_play(_own(i, "fire"), -3.0 if f.charge < BURN_STEPS[2] else 0.0, i, feet, 1.25)  # the flames on the way down
 	var ahead: float = BURN_AT if doing == "nspecial" else (34.0 if doing == "cleave_land" else 0.0)
 	if not doing in ["nspecial", "cleave_land", "crash"] or not _passed(BURN_FLOOR if doing == "nspecial" else 0, from, f) or f.ground < 0 \
 			or (stage != null and not stage.on_surface(f.ground, f.x + int(ahead) * f.facing * Fighter.SUB)) or _again([doing, i], frame):
@@ -1341,9 +1344,11 @@ func _knight(i: int, f: Fighter, doing: String, from: int, frame: int) -> void:
 	var step: int = Array(BURN_STEPS).filter(func(at: int) -> bool: return f.charge >= at).size()
 	_sheet("kn_crack_%d" % step, feet, Color.WHITE, 0.0, f.facing)
 	_shake([mini(step, 1), step, 6 + 2 * step], Vector2.DOWN, -1)  # the fire itself: view/sword_fire.gd
-	_play(_own(i, "slam") if _own(i, "slam") != "" else "thump", -2.0 + step, i, feet, 1.0 - 0.06 * step)
-	if step >= 2 and _own(i, "fire") != "":  # the flames of the blade burst on the floor
-		_play(_own(i, "fire"), 2.0 * (step - 2), i, feet)
+	_play(_own(i, "slam") if _own(i, "slam") != "" else "thump", -2.0 + 2.0 * step, i, feet, 1.0 - 0.07 * step)  # heavier by step
+	if step >= 1 and _own(i, "fire") != "":  # the red steel hisses on the floor, the flames of the blade burst on it
+		_play(_own(i, "fire"), [-9.0, 0.0, 3.0][step - 1], i, feet, [1.5, 1.0, 0.85][step - 1])
+	if step >= 2 and _own(i, "slam") != "":  # and under them the ground
+		_play("thump", -4.0 + 3.0 * (step - 2), i, feet, 0.7)
 
 
 ## Dust, the fast-fall glint and the ledge catch for changes the sim sends no event for: behind the back foot when a dash

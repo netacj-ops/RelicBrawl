@@ -152,6 +152,10 @@ func test_the_knights_specials_have_his_swings_fire_and_slam() -> void:
 		for row: Array in _through(fx, "knight", move).values():
 			for h: Array in row:
 				assert_false(String(h[0]).begins_with("whiff"), "%s: %s" % [move, h])
+	var floor_of := func(charge: int) -> Array: return _through(fx, "knight", "nspecial", charge).get(26, []).map(func(h: Array) -> Array: return [h[0], h[1]])
+	assert_eq([10, 30, 60, 100].map(floor_of), [[["knight_slam", -2.0]], [["knight_slam", 0.0], ["knight_fire", -9.0]],
+			[["knight_slam", 2.0], ["knight_fire", 0.0], ["thump", -4.0]], [["knight_slam", 4.0], ["knight_fire", 3.0], ["thump", -1.0]]], "heavier by step")
+	assert_has(_through(fx, "knight", "nspecial", 100)[21], ["knight_fire", 0.0, 0.0], "the flames on the way down")
 	assert_eq(fx._own_cue("knight/crash", 0, [0, "thump", 3.0, 0.85])[1], "knight_slam")
 	assert_eq(fx._own_cue("knight/nspecial", 0, [0, "whiff_light", -7.0, 0.6])[1], "knight_fire")
 	var jarl := _effects("huscarl", ["draw", "slam"])

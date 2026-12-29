@@ -141,7 +141,7 @@ func test_when_the_longest_hold_finishes() -> void:
 				break
 		gut.p("held %d, %s at %d: finishes from %d %%" % [c[4], c[0], c[1], from])
 		assert_between(from, c[2] + 5, c[3], "held %d, %s at %d" % [c[4], c[0], c[1]])
-	for who: String in ["ronin", "chief", "gladiator", "knight"]:
+	for who: String in ["chief", "knight"]:
 		assert_false(_finishes(who, 350, 0), who + " at 0 % near the edge")
 
 
@@ -176,7 +176,7 @@ func _charges_to_finish(who: String, at: int, up := 0, held := 130) -> int:
 
 ## The owner, 23 December: two full charges from 0 % never knock out, three may.
 func test_two_full_charges_do_not_finish() -> void:
-	for who: String in ["huscarl", "knight", "gladiator", "ronin", "chief", "monk"]:
+	for who: String in ["huscarl", "knight", "chief", "monk", "shinobi", "medjay", "jaguar", "celtic_champion"]:  # all on the roster
 		var at_n: Array = [[240, 0], [350, 0], [385, 0], [385, 25]].map(func(c: Array) -> int: return _charges_to_finish(who, c[0], c[1]))
 		gut.p("%s: centre, 40 px, 5 px from the edge, there in the air: full charge %s" % [who, at_n])
 		assert_gte(at_n.min(), 3, who)
