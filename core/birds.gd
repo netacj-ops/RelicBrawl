@@ -31,10 +31,10 @@ const KINDS := {
 	"cloudstep": ["magpie", 21, 700, -15, -11, 1],
 	"oldstones": ["lapwing", 19, 680, -22, -18, 1],
 	"quay": ["pelican", 23, 640, -24, -20, 1],
-	"harlech": ["gull", 22, 680, -46, -36, 1, 46],
-	"hohenwerfen": ["raven", 20, 700, -24, -18, 2, 46],
-	"malbork": ["owl", 20, 560, -44, -34, 1, 46],
-	"grove": ["magpie", 21, 640, -46, -38, 1, 46],
+	"harlech": ["gull", 22, 680, -46, -36, 1, 50],
+	"hohenwerfen": ["raven", 20, 700, -29, -23, 2, 50],
+	"malbork": ["owl", 20, 560, -44, -34, 1, 50],
+	"grove": ["magpie", 21, 640, -46, -38, 1, 50],
 }
 
 
