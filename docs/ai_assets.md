@@ -2445,3 +2445,7 @@ Their mist, rain, snow, leaves, motes and sparks, and the moving flames (`blaze*
 ## Moving clouds on nine maps (2026-12-29)
 
 `art/stages/{steppe,hotgates,colosseum,temple,castle,citadel,cloudstep,fjord,oldstones}/`: `sky.png` and `clouds.png`. **AI art**: Google's Nano Banana 2.1 painted each map's own sky once more without its clouds, and the clouds as pictures of their own; put together by script, in the colours of the map's own sky. The Castle's and the Citadel's clean skies were given the painting's light and dark again by script. `moves.png` is a mask, drawn by script.
+
+## A new sphinx for the Temple, and moving grounds (2026-12-30)
+
+`art/stages/temple/`: only the sphinx in `far.png`, `sky.png`, `thumb.png` and `art/ui/close/temple.png` is new. **AI art**: the whole painting was given to Google's Nano Banana 2.1 once more with the order to change the sphinx alone; only its part was taken over, in the map's own colours. `ground_*.png` of all maps that have them (sand, dust, leaves, petals, snow, mist on the ground) are **not** AI art: particles worked out by script (`tools/art/stages/grounds.py`).
