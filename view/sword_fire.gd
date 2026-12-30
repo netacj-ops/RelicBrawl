@@ -405,7 +405,7 @@ func _draw_on(canvas: Node2D, behind: bool) -> void:
 ## Where the blade was on its swing `r`, `u` from 0 to 1 along it.
 func _way_of(r: Dictionary, u: float) -> Vector2:
 	var high: float = 0.32 if String(r.part).ends_with("flat") else 1.0
-	var p := Vector2(float(r.from) * cos(PI * u), sin(PI * u) * high * (-1.0 if String(r.part).begins_with("far") else 1.0)) * r.half
+	var p: Vector2 = Vector2(float(r.from) * cos(PI * u), sin(PI * u) * high * (-1.0 if String(r.part).begins_with("far") else 1.0)) * r.half
 	return r.at + p.rotated(r.turn) * Vector2(r.face, 1)
 
 
