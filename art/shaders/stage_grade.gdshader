@@ -23,6 +23,8 @@ uniform float offing = 0.0;         // on water: this many art px over the floor
 uniform float wide = 1.7778;        // the screen's width over its height
 uniform vec2 line = vec2(2.0, 1.0);  // the floor line on the screen (SCREEN_UV) and how many art px the screen is tall there
 
+uniform float fade = 1.0;            // a layer coming in or going out (view/stage_view.gd show_stage `soft`): on what is drawn only, not on what it counts as above
+
 varying vec4 tint;
 
 void vertex() {
@@ -75,5 +77,5 @@ void fragment() {
 		}
 		c.rgb *= day;
 	}
-	COLOR = c;
+	COLOR = vec4(c.rgb, c.a * fade);
 }
