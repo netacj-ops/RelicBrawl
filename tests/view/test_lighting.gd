@@ -311,11 +311,40 @@ func test_what_lives_of_a_map_comes_in_without_a_jump_of_the_light() -> void:
 			await wait_frames(1)
 	game._warming.clear()
 	assert_false(game._still, "read")
-	assert_eq(game.stage.get_child_count(), whole, "all of it is there")
+	assert_eq(game.stage.get_children().filter(func(l: Node2D) -> bool: return not l.leaving).size(), whole, "all of it is there")
 	assert_eq(game.lighting.grade.get_shader_parameter("line"), line, "the floor line of the haze stays")
 	assert_same(game.lighting._lights, sources, "the light was not set anew")
 	assert_eq(game.stage.get_children().map(func(l: Node) -> int: return l._f).max(), game.sim.frame, "the layers stand at the game's frame")
 	assert_false(game._come_alive(), "once")
+
+
+## What lives of a map came in under a fight that is seen: only the far painting is kept twice, the still one fading out over the
+## living one; a glow or a mist kept twice gave twice its light. The loops fade in, and the painting stays whole under them.
+func test_what_lives_of_a_map_comes_in_softly() -> void:
+	var game := _fight("fleet")
+	var whole: int = game.stage.get_child_count()
+	game.stage.show_stage("fleet", game.stage.platforms, true)
+	var loops: int = whole - game.stage.get_child_count()
+	assert_gt(loops, 0, "it stands still without its loops")
+	game.stage.show_stage("fleet", game.stage.platforms, false, true)
+	var layers: Array = game.stage.get_children()
+	assert_eq(layers.size(), whole + 1, "one layer is there twice")
+	var twice: Array = layers.filter(func(l: Node2D) -> bool: return l.leaving)
+	assert_eq(twice.size(), 1)
+	assert_eq(twice[0].tex.resource_path.get_file(), "far.png", "the still far painting")
+	assert_eq(twice[0].get_index(), 1, "over the living one")
+	assert_eq(float(twice[0].material.get_shader_parameter("fade")), 1.0, "in full at first")
+	assert_eq(layers.filter(func(l: Node2D) -> bool: return not l.loop.is_empty() and float(l.material.get_shader_parameter("fade")) == 0.0).size(), loops, "the loops start unseen")
+	assert_true(layers.all(func(l: Node2D) -> bool: return l.self_modulate.a == 1.0 and (l.leaving or not l.loop.is_empty() or l.material == null or l.material.get_shader_parameter("fade") == null)), "every other layer once, in full")
+	game.stage._process(0.0)
+	assert_false(layers[0]._seen, "nothing of the living painting is left out while the loops come in")
+	assert_eq(twice[0].material.shader, game.stage.material.shader, "it is lit as the map is")
+	await wait_seconds(StageView.SOFT + 0.3)
+	layers = game.stage.get_children()
+	assert_eq(layers.size(), whole, "the still one is gone")
+	assert_true(layers.all(func(l: Node2D) -> bool: return l.loop.is_empty() or float(l.material.get_shader_parameter("fade")) == 1.0), "the loops are there in full")
+	game.stage.show_stage("fleet", game.stage.platforms)
+	assert_eq(game.stage.get_child_count(), whole, "under a screen: complete at once")
 
 
 ## The recordings must not change: the same fight, with blows, ends in the same state at every level.
