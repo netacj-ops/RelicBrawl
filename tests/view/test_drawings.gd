@@ -100,7 +100,7 @@ func test_every_drawing_and_trail_is_the_sheets_own(of: Array = use_parameters(_
 
 
 func test_every_fighter_was_compared() -> void:
-	var men := ["celtic_champion", "chief", "huscarl", "jaguar", "knight", "medjay", "monk", "pirate", "shinobi"]
+	var men := ["celtic_champion", "chief", "huscarl", "jaguar", "knight", "medjay", "monk", "pirate", "ronin", "shinobi"]
 	for id: String in men:
 		assert_gt(int(_compared.get(id, 0)), 300, id)
 
