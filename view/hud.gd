@@ -813,17 +813,19 @@ func _meter(i: int) -> void:
 	var who_label: String = labels[i] if i < labels.size() else "P%d" % (i + 1)
 	var letters: Font = Tempest.crisp()
 	who_label = who_label.replace("  ", " ").to_upper()
-	var room: float = box.size.x if narrow else _pitch() - NAME_X - 2.0
+	var room: float = box.size.x if narrow else minf(_pitch() - 6.0, VIEW.x - 4.0 - box.position.x) - NAME_X  # the fifth's ends at the screen's edge
 	var size := NAME_SIZE
 	if narrow:  # one size for all of them, so the longest fits
 		size = TIGHT_NAME if sim.fighters.size() == 6 else TIGHT_NAME - 1
 		if sim.fighters.size() > 7:
 			who_label = who_label.replace(" CPU ", " ")
 	var too_wide := func(s: String, px: int) -> bool: return letters.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room
-	while size > (TIGHT_NAME - 2 if narrow else TIGHT_NAME - 1) and too_wide.call(who_label, size):
+	if too_wide.call(who_label, size):
 		size -= 1
 	if too_wide.call(who_label, size):
 		who_label = who_label.replace(" CPU ", " ")  # "HIGHLANDER 4"
+	if too_wide.call(who_label, size) and not narrow:
+		size -= 1
 	if too_wide.call(who_label, size) and i < tags.size() and not (i < bots.size() and bots[i]):
 		who_label = tags[i].to_upper()  # a player's own long name: his face tells the fighter
 	var ink: Color = his.lightened(0.4)

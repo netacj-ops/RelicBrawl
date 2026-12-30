@@ -81,6 +81,8 @@ func test_every_fighters_name_stays_on_his_wide_card() -> void:
 				var his: String = FighterSelect.shown(who).to_upper()
 				for i in n:
 					assert_true(hud.said.any(func(c: Array) -> bool: return String(c[1]).begins_with(his) and String(c[1]).ends_with(str(i + 1))), "%d fighters: %s as %s" % [n, his, hud.tags[i]])
+				for c: Array in hud.said:
+					assert_lte(c[0].x + c[3].get_string_size(c[1], HORIZONTAL_ALIGNMENT_LEFT, -1, c[2]).x, Hud.VIEW.x, "%d fighters: %s on the screen" % [n, c[1]])
 
 
 func test_up_to_four_cards_stand_where_they_stood() -> void:
