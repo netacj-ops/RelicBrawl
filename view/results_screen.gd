@@ -222,7 +222,12 @@ func _place(root: Control) -> void:
 	Lighting.dress(sharp, Lighting.block(_stage))
 	var s := Sprite2D.new()
 	var own: String = _stage + "_bare" if _bare and ResourceLoader.exists(CloseView.DIR + _stage + "_bare.png") else _stage
-	s.texture = load(CloseView.DIR + (own if ResourceLoader.exists(CloseView.DIR + own + ".png") else "causeway") + ".png")
+	var close: String = CloseView.DIR + (own if ResourceLoader.exists(CloseView.DIR + own + ".png") else "causeway") + ".png"
+	if Packs.coming("map/" + _stage):  # a slow line: his map's far painting till then
+		s.texture = load(StageView.DIR % _stage + "far.png")
+		s.scale = Vector2.ONE * maxf(DrawSize.VIEW.x / s.texture.get_width(), DrawSize.VIEW.y / s.texture.get_height())
+	else:
+		s.texture = load(close)
 	s.centered = false
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	s.material = sharp

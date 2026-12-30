@@ -23,6 +23,18 @@ varying float seen;  // the node's modulate
 
 void vertex() {
 	seen = COLOR.a;
+	// Only as much floor as this drawing's shadow can reach, and some px round it: the rest of the quad stayed empty dot by dot.
+	float tall = (ground.y - region.y) * zoom;
+	float down = min(deep, tall * fall * size * deep / (quad.y - 3.0));
+	float high = max(min(tall, down * (quad.y - 3.0) / deep / size / fall), 0.0) + 15.0;
+	vec2 wide = (vec2(0.0, region.z) + region.x - ground.x) * zoom * facing;
+	float left = min(wide.x, wide.y) + min(lean * high, 0.0) - 4.0;
+	float right = max(wide.x, wide.y) + max(lean * high, 0.0) + 4.0;
+	vec2 on = UV * quad - vec2(quad.x * 0.5, 3.0);
+	vec2 near = vec2(clamp(on.x, max(min(left, left * size), span.x), min(max(right, right * size), span.y)), min(on.y, max(down, 1.0) + 1.0));
+	near.x = clamp(near.x, -quad.x * 0.5, quad.x * 0.5);
+	VERTEX += near - on;
+	UV = (near + vec2(quad.x * 0.5, 3.0)) / quad;
 }
 
 // The texel whose shadow falls on floor point p; x < 0: none.

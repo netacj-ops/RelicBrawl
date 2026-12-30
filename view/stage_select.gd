@@ -136,19 +136,23 @@ func _physics_process(_delta: float) -> void:
 	_frame += 1
 	if _rest > 0:
 		_rest -= 1
-	elif _rest == 0 and not _read_next() and (Transition.fresh.is_empty() or not Transition.touching):
+	elif _rest == 0 and not _read_next(false) and (Transition.fresh.is_empty() or not Transition.touching):
 		_rest = -1
 		_preview.show_stage(_ids[cursor], platforms)
 		_clip.show()
+	elif _rest < 0 and _clip.visible:
+		_read_next(true)
 	if _clip.visible:
 		_preview.at_frame(_frame)
 
 
-## Reads one more picture of the preview; false once all are in.
-func _read_next() -> bool:
+## Reads one more picture of the preview, or once that stands (`fight`) of what only the fight shows: at the press they came
+## all in one frame, and a sea's sheets would hold the preview up. False once all are in.
+func _read_next(fight: bool) -> bool:
 	var id: String = _ids[cursor]
-	var paths: Array = StageView.layers(id, StageView.TRIAL_LOOKS, platforms).map(func(l: Dictionary) -> String: return StageView.DIR % id + String(l.file))
-	for path: String in paths + Array(StageView.living_files(id, platforms)):  # and what only the fight shows: at the press they came all in one frame
+	var paths: Array = StageView.layers(id, StageView.TRIAL_LOOKS, platforms).filter(func(l: Dictionary) -> bool: return (l.has("bits") or l.has("loop")) == fight) \
+			.map(func(l: Dictionary) -> String: return StageView.DIR % id + String(l.file))
+	for path: String in paths + (Array(StageView.living_files(id, platforms)) if fight else []):
 		if not _read.has(path):
 			if Ahead.come(path):
 				_read[path] = load(path)
@@ -347,6 +351,8 @@ func _show() -> void:
 	_slid = 0
 	_read.clear()
 	_rest = -1 if random else REST
+	if not random:
+		Packs.hurry("map/" + _ids[cursor])
 	_canvas.queue_redraw()
 
 

@@ -162,7 +162,9 @@ func warm(meshes := false) -> Array[Material]:
 	graded.shader = GRADE
 	var all: Array[Material] = []
 	if not meshes:
-		all.assign([_shadows[0].material, graded])
+		var loop := ShaderMaterial.new()
+		loop.shader = StageView.Layer.PICTURE
+		all.assign([_shadows[0].material, graded, loop])
 	for of: Array in [[GRADE, false], [SHARP, false]] if meshes else [[GRADE, false], [SHARP, false], [GRADE, true]]:  # the maps' paintings, both, as a slow PC goes from Full to Simple in the fight; and the loops, in Full alone
 		var living := ShaderMaterial.new()
 		living.shader = StageView._alive(of[0], of[1])
@@ -501,6 +503,11 @@ func _picture(t: Transform2D, view: Vector2, lit: float, ticks: int) -> void:
 			spots.append([t * (_flash.at as Vector2) * k, FLASH_REACH * 2.0 * wide, (_flash.get("colour", WARM) as Color) * (1.0 * lit)])
 	grade.set_shader_parameter("lights", _buf.get_texture())
 	grade.set_shader_parameter("any_light", 0.0 if spots.is_empty() else 1.0)
+	var lit_part := Rect2()
+	for s: Array in spots:
+		var pool := Rect2(s[0], Vector2.ZERO).grow(float(s[1]) + 1.0)  # 1 px more: the picture is read smoothly
+		lit_part = lit_part.merge(pool) if lit_part.has_area() else pool
+	grade.set_shader_parameter("lit", Vector4(lit_part.position.x / BUF.x, lit_part.position.y / BUF.y, lit_part.end.x / BUF.x, lit_part.end.y / BUF.y))
 	var near: Vector2 = back_of(_mood, _id) if moving else Vector2.ONE
 	grade.set_shader_parameter("back", near.x)
 	grade.set_shader_parameter("under", near.y)
