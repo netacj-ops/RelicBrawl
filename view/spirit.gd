@@ -109,7 +109,7 @@ static func _bits(how: Dictionary, seed_value: int) -> Array:
 			var life := dice.randf_range(16.0, 30.0)
 			var spot: Vector3  # on the animal: art px from its point, and how far from its tail
 			if kind == MIST:
-				born = lerpf(how.come[1], how.go[1], way)
+				born = lerpf(how.come[1], how.go[0], way)
 				life = dice.randf_range(26.0, 40.0)
 			elif comes:  # these it is made of
 				life = dice.randf_range(7.0, 12.0)
