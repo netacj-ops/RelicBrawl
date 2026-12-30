@@ -5,9 +5,9 @@
 
   python tools/art/knight_side_b.py sheet    then their drawings, cut as fine.py does it, on sheets of their own: side_b_N.png
 
-Then tools/art/boxes/bodies.py knight --only <the moves>. A new cut of all his sheets by fine.py takes these in too.
+Then tools/art/atlas/cloth.py knight and tools/art/boxes/bodies.py knight --only <the moves>. A new cut of all his sheets by fine.py takes these in too.
 Whole drawings only. A drawing is set down by the heel of the foot that stands, so no foot slides: how far he steps is what is
-drawn, and the sim moves him by it on the tick the drawing changes. The fourth slash's first four drawings are the same for
+drawn, and the sim moves him by it on the tick the drawing changes. Only after a blow his weight goes on a little (GOES). The fourth slash's first four drawings are the same for
 every way it goes. The slash back is drawn to the right; he turns round on its 14th tick, and the game mirrors him.
 """
 import json
@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SIZE = 1.13          # how he is shown: cut at 1.09 (tools/art/atlas/knight_fine.json), and his manifest's zoom does the rest
 K = 7.01             # big px an art px in a drawing whose helm is 122 px
 HEEL = 9.0           # his front heel ahead of his ground point as he stands, game px
+GOES = [256, 256, 256, 192, 192, 128, 128, 128]  # after a blow that has a next one, 256ths of a game px a tick
 BELT = 7.3           # and his buckle, in a step
 WIDE = 6             # half as thick as a blow
 HIGH = 9             # those at the height of his helm, that the Warchief and the Shaolin do not stand under them
@@ -185,11 +186,21 @@ def main():
             go, was = round(g[5] * 256) - round(was * 256), g[5]
             if go:
                 moved.append({"from": g[0], "to": g[0], "vx": go * (-1 if turn is not None and g[0] >= turn else 1)})
-        stands, t = [], 0
+        by = [0] * length
         for m in moved:
-            stands += [{"from": t, "to": m["from"] - 1, "vx": 0}] * (m["from"] > t) + [m]
-            t = m["to"] + 1
-        stands.append({"from": t, "to": length - 1, "vx": 0})
+            by[m["from"]] = m["vx"]
+        if name in START:                                              # his weight went on after the last blow, and so much less is left to go
+            less = 1 - (sum(GOES) + GOES[-1] * 2) / sum(abs(v) for v in by)
+            by = [round(v * less) for v in by]
+            by[0:2] = GOES[-1:] * 2
+        if not name.startswith("slash_4"):
+            by[window[0] + 1:window[0] + 1 + len(GOES)] = GOES
+        stands = []
+        for t, v in enumerate(by):
+            if stands and stands[-1]["vx"] == v:
+                stands[-1]["to"] = t
+            else:
+                stands.append({"from": t, "to": t, "vx": v})
         for i in out:
             hx, hy, tx, ty = [v / 2 for v in got[i][6]]
             long = ((tx - hx) ** 2 + (ty - hy) ** 2) ** .5

@@ -130,8 +130,9 @@ Numbers: `content/moves/longsword.json`, "specials". Damage is by the ticks he h
   hits on 12, 11, 12 and 12 (15 for the one behind him). The next press counts from two ticks earlier if the slash struck. The first
   three push a foe just as far at any %, so the next step reaches him. The last goes where the stick is held: ahead (also with the
   stick at rest), behind him, up (7 %) or down (7 %). From the step to the blow a small hit does not stop him (`armour`). He goes
-  38, 38, 26 and 26 px, by the drawn steps, and stops at the edge of the floor. Light flames and sparks follow the blade, a little
-  more with each slash (`view/sword_fire.gd`).
+  126 px in all, by the drawn steps; after each of the first three blows his weight carries him 6 of them on, slower and slower. He
+  stops at the edge of the floor. The blade burns from the first slash to the end and leaves its swing in flames, each larger than the last
+  (`view/sword_fire.gd`).
 - **Side special in the air, the rising thrust:** draws the sword back 12 frames, held up to 30 more, then thrusts low and flies up
   behind the blade for 9: 37 forward and 32 up on a short press, 54 and 46 at the longest hold; the point (last fifth of the blade) 11 % to 17 %, the rest 6 % to 10 %, one blow
   at 45 degrees. Helpless until he lands, and 16 frames after it. In the air he sinks slowly while he holds it, once until

@@ -24,7 +24,7 @@ BLOCK = np.ones((3, 3))
 # hue from, to, fullness from, to, brightness from, to
 WORN = {
     "gladiator": dict(seed=(5, 24, .4, .68, .27, .46), body=(0, 24, .38, .75, .22, .47), thick=4, grow=6, least=95, rim=(24, 38, .6, .75, .5, .9, 22)),  # his shield's face
-    "knight": dict(seed=(18, 60, .105, .5, .42, 1.01), body=(10, 60, .105, .55, .40, 1.01), thick=3, grow=5, least=6),  # his surcoat
+    "knight": dict(seed=(18, 60, .105, .5, .42, 1.01), body=(10, 60, .105, .55, .40, 1.01), thick=3, grow=5, least=6, stray=(70, .32)),  # his surcoat; the brown cross-guard of his sword is none
     "chief": dict(learnt="chief_cloth.npz"),  # his vest, flaps and leggings; his boots are the same buckskin, so no rule of colour parts them
     "huscarl": dict(learnt="huscarl_cloth.npz", may=(-181, 181, -1, .62, .055, .34)),  # his cloak, near black
     "shinobi": dict(learnt="shinobi_cloth.npz", may=(-181, 181, -1, .75, .045, .34), trim=True,  # his suit
@@ -120,6 +120,10 @@ def cloth(drawing, w):
         share = np.bincount(ring.ravel(), (within(h, s, v, w["rim"]) & solid).ravel(), n + 1) / np.maximum(np.bincount(ring.ravel(), minlength=n + 1), 1)
         share[0] = 0
         return at_least(m, w["least"]) | at_least(m & (share[lab] > .3), w["rim"][6])
+    if "stray" in w:  # a small patch of fuller colour
+        lab, n = nd.label(m, BLOCK)
+        full = np.r_[0, nd.median(s, lab, np.arange(1, n + 1))] if n else np.zeros(1)
+        m &= ~((np.bincount(lab.ravel(), minlength=n + 1) < w["stray"][0]) & (full > w["stray"][1]))[lab]
     return at_least(m, w["least"])
 
 
