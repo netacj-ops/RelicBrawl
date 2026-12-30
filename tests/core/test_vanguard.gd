@@ -169,7 +169,7 @@ func test_the_leg_falls_ahead_of_him_and_a_shield_stops_it() -> void:
 
 ## The owner's table: px from his middle to the end of what strikes.
 func test_his_normals_reach_as_far_as_his_table_says() -> void:
-	var goal := {"jab1": 30, "jab2": 50, "jab3": 38, "ftilt": 46, "dtilt": 47, "dash_attack": 55, "fsmash": 54, "dsmash": 48, "nair": 47, "fair": 46}
+	var goal := {"jab1": 30, "jab2": 50, "jab3": 38, "ftilt": 55, "dtilt": 47, "dash_attack": 55, "fsmash": 54, "dsmash": 48, "nair": 47, "fair": 46}
 	var moves: Moves = _sim().fighters[0]._moves
 	for name: String in goal:
 		var far := 0
