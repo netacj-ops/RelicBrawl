@@ -617,15 +617,15 @@ func test_the_shake_kicks_waits_for_the_freeze_then_fades_along_the_launch() -> 
 	for k in 3:
 		assert_eq(_tick(fx, pair), Vector2.ZERO, "frozen: still")
 	var main: Array = []
-	for k in 8:
+	for k in 12:
 		main.append(_tick(fx, pair))
-	for k in 8:
+	for k in 12:
 		var v: Vector2 = main[k]
 		assert_almost_eq(absf(v.cross(dir)), 0.0, 0.001, "along the launch")
-		assert_almost_eq(v.length(), 3.0 * (8 - k) / 8.0, 0.001, "3 px from the frame the freeze ends, fading: frame %d" % k)
+		assert_almost_eq(v.length(), 3.0 * pow((12 - k) / 12.0, 2.0), 0.001, "3 px from the frame the freeze ends, dying down softly: frame %d" % k)
 		if k > 0:
 			assert_lt(v.dot(main[k - 1]), 0.0, "the sign turns every frame")
-	assert_eq(_tick(fx, pair), Vector2.ZERO, "zero after its 8 frames")
+	assert_eq(_tick(fx, pair), Vector2.ZERO, "zero after its 12 frames")
 	# the solid tier: the kick alone
 	pair = _pair(2)
 	assert_almost_eq(fx.step(_one(_hit_e(80)), pair).length(), 1.0, 0.001)
