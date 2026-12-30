@@ -45,8 +45,8 @@
       "kind": "tilt", "len": 34, "iasa": 30,
       "movement": [{"from": 4, "to": 7, "vx": 300}],
       "hitboxes": [
-        {"id": 0, "from": 8, "to": 9, "x": 16, "y": -19, "x2": 29, "y2": -20, "r": 7, "damage": 80, "angle": 361, "bkb": 45, "kbg": 40, "hitlag": 100, "flip": "F", "tags": []},
-        {"id": 1, "from": 8, "to": 9, "x": 38, "y": -24, "r": 8, "damage": 115, "angle": 361, "bkb": 40, "kbg": 58, "hitlag": 125, "flip": "F", "tags": ["sweetspot"]}
+        {"id": 0, "from": 8, "to": 9, "x": 12, "y": -23, "x2": 29, "y2": -24, "r": 7, "damage": 80, "angle": 361, "bkb": 45, "kbg": 40, "hitlag": 100, "flip": "F", "tags": []},
+        {"id": 1, "from": 8, "to": 9, "x": 38, "y": -25, "r": 8, "damage": 115, "angle": 361, "bkb": 40, "kbg": 58, "hitlag": 125, "flip": "F", "tags": ["sweetspot"]}
       ]
     },
     "utilt": {
@@ -241,6 +241,12 @@
     "dspecial_land": {
       "kind": "special", "len": 34, "iasa": 32, "movement": [{"from": 0, "to": 31, "vx": 0}],
       "hitboxes": []
+    },
+    "ledge_attack": {
+      "kind": "special", "len": 45, "iasa": 45, "climb": 7, "safe": {"from": 0, "to": 12}, "movement": [{"from": 8, "to": 14, "vx": 256}],
+      "hitboxes": [
+        {"id": 0, "from": 17, "to": 20, "x": 6, "y": -9, "x2": 27, "y2": -9, "r": 6, "damage": 80, "angle": 45, "bkb": 70, "kbg": 50, "hitlag": 100, "flip": "POS", "tags": []}
+      ]
     }
   }
 }

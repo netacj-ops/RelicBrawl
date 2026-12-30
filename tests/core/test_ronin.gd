@@ -321,6 +321,24 @@ func test_the_serpents_head_finishes_nobody_from_the_middle_before_140() -> void
 	assert_gte(least, 140)
 
 
+func test_the_ledge_attack_brings_him_up_and_strikes_once() -> void:
+	var sim := _sim()
+	var me: Fighter = sim.fighters[0]
+	me.ground = -1
+	me.x = sim.stage.ledge_x(1)
+	me.y = sim.stage.floor_y + 30 * SUB
+	me.facing = -1
+	me.ledge = 1
+	me._enter(S.LEDGE_HANG)
+	_put(sim, 1, sim.stage.floor_right / SUB - 40, 0)
+	_step(sim, N, 40)
+	var seen := _step(sim, _in(InputFrame.ATTACK), 2)
+	assert_eq(_doing(me), "ledge_attack")
+	seen.append_array(_step(sim, N, 60))
+	assert_eq(_hits(seen).size(), 1)
+	assert_eq([me.ground, me.state], [0, S.IDLE])
+
+
 func test_a_rollback_in_the_middle_of_each_special_changes_nothing() -> void:
 	for way: Vector2i in [Vector2i.ZERO, Vector2i(127, 0), Vector2i(0, -127), Vector2i(0, 127)]:
 		for up: int in [0, 80]:
