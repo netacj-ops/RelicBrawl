@@ -267,8 +267,8 @@ func _slash(drawn: FramePlayer, f: Fighter, sim: Sim, i: int, anim: String, t: i
 			for k in 6 + 4 * _cut:
 				_spark(at, cut[1] * _dice.randf_range(0.6, 3.4) + Vector2(0, _dice.randf_range(-1.6, 1.0)))
 			for k in 7 if _cut == 4 else 0:  # the last one blows them out through him
-				var way: Vector2 = (cut[1] * Vector2(_face, 1)).rotated((k - 3) * 0.3)
-				_flames.append({at = at + way * 12.0, v = way * 2.6, way = way.angle(), long = 24.0 - 3.0 * absi(k - 3), shape = k, age = 0.0, life = _dice.randf_range(9.0, 14.0), front = true})
+				var way: Vector2 = (cut[1] * Vector2(_face, 1)).normalized().rotated(_dice.randf_range(-0.45, 0.45))
+				_flames.append({at = at + way * _dice.randf_range(4.0, 22.0) + way.orthogonal() * _dice.randf_range(-12.0, 12.0), v = way * _dice.randf_range(1.6, 3.2), way = way.angle(), long = _dice.randf_range(11.0, 25.0), shape = k, age = 0.0, life = _dice.randf_range(9.0, 14.0), front = true})
 	var b: Array = drawn.anims[anim].blades[FramePlayer.frame_at(drawn.anims[anim], t)]
 	_steel = [Vector2(b[0], b[1]), Vector2(b[2], b[3])]
 	_burns = _burning_down(f)
@@ -276,7 +276,7 @@ func _slash(drawn: FramePlayer, f: Fighter, sim: Sim, i: int, anim: String, t: i
 	if f.hitlag > 0 and still and not _steel_was.is_empty():  # he trembles, his fire does not
 		now = _steel_was
 	elif not _steel_was.is_empty() and _steel_was[1].distance_to(now[1]) > SWUNG and _steel_was[1].distance_to(now[1]) < JUMP * 2.0:
-		var how: Array = cut[2].get(f.state_frame, [0.0, 0.45])
+		var how: Array = cut[2].get(f.state_frame, [0.0, 0.0])  # back over his head: embers alone
 		_swing(_steel_was[0], _steel_was[1] - _steel_was[0], now[0], now[1] - now[0], how[0], how[1])
 	_burn(now)
 	_steel_was = now
@@ -328,7 +328,7 @@ func _swing(hilt: Vector2, off: Vector2, hilt_to: Vector2, off_to: Vector2, bend
 		far += Vector2(b[0] + b[1]).distance_to(was[0] + was[1])
 		was = b
 	var n: int = maxi(3, int(far / 8.0))
-	var from: float = 0.15 if bend != 0.0 else 0.3 if strong >= 0.8 else 0.6  # how far on it begins to burn
+	var from: float = 0.15 if bend != 0.0 else 0.3  # how far on it begins to burn
 	for k in n:
 		var u: float = (k + 0.4 + _dice.randf() * 0.6) / n
 		if u < from:
@@ -338,13 +338,13 @@ func _swing(hilt: Vector2, off: Vector2, hilt_to: Vector2, off_to: Vector2, bend
 		var after: Array = blade.call(minf(1.0, u + 0.04))
 		var way: Vector2 = ((after[0] + after[1]) - (before[0] + before[1])).normalized()
 		var out: Vector2 = (b[1] as Vector2).normalized()
-		for along: float in ([0.99, 0.86, 0.72] if strong >= 0.8 else [0.95, 0.8]):
+		for along: float in ([0.99, 0.86, 0.72] if strong > 0.0 else []):
 			if along < 0.9 and u < (1.15 - along) * 0.9 + 0.05:  # broad at the blade, thin at the tail
 				continue
 			_flames.append({at = b[0] + b[1] * along, v = way * 1.4 * strong, way = (out * 0.22 - way - Vector2(0, 0.15)).angle() + _dice.randf_range(-0.38, 0.38),
-				long = (10.0 + 26.0 * u * u) * big * (1.05 if along > 0.9 else 0.85) * _dice.randf_range(0.65, 1.25) * lerpf(0.5, 1.0, strong), shape = _dice.randi() % 3,
-				age = (1.0 - u) * 4.5, life = (4.8 + 1.2 * _cut) * lerpf(0.15, 1.0, strong) * _dice.randf_range(0.7, 1.45), front = strong >= 0.8 and bend >= 0.0 and (bend == 0.0 or u > 0.15)})
-		if _dice.randf() < 0.5 * strong * big:  # embers thrown outward
+				long = (10.0 + 26.0 * u * u) * big * (1.05 if along > 0.9 else 0.85) * _dice.randf_range(0.65, 1.25) * strong, shape = _dice.randi() % 3,
+				age = (1.0 - u) * 4.5, life = (4.8 + 1.2 * _cut) * strong * _dice.randf_range(0.7, 1.45), front = bend >= 0.0 and (bend == 0.0 or u > 0.15)})
+		if _dice.randf() < 0.5 * big:  # embers thrown outward
 			_motes.append({at = b[0] + b[1], v = way * _dice.randf_range(0.6, 3.0) + out * _dice.randf_range(0.2, 1.4) + Vector2(0, _dice.randf_range(-1.2, 0.3)), part = "",
 				age = 0, ticks = 0, front = true, fall = 0.06, life = _dice.randi_range(12, 26)})
 		if _dice.randf() < 0.1 * strong * _cut:  # and thin smoke where it went
