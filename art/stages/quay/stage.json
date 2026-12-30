@@ -202,8 +202,7 @@
   "outline": 0.55,
   "cast": {
    "lean": -0.6,
-   "alpha": 0.62,
-   "contact": 0.76
+   "alpha": 0.62
   },
   "haze": [
    "#5a5a54",

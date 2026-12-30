@@ -119,6 +119,7 @@ func test_the_struck_ones_stuff_and_the_strength_choose() -> void:
 		assert_eq(l.choice(who, "knight/fair", 0), FxLayers.TODAY, "the tick stays as it is")
 		assert_eq([l.choice(who, "", 4), l.choice(who, "gladiator/dash_attack", 4)], ["G4", "G4"], "blunt: the air")
 	assert_eq([l.choice("knight", "knight/fair", 5, true), l.choice("knight", "knight/fair", 5, true, true)], ["S2", "S3"], "a crowd: less, but for a KO")
+	assert_eq([l.choice("knight", "celtic_champion/nspecial", 4), l.choice("gladiator", "celtic_champion/nspecial", 4)], [FxLayers.TODAY, "B2"], "the ghost bear: no orange sparks off mail")
 	assert_eq(l.choice("someone", "knight/fair", 4), FxLayers.TODAY, "a fighter nobody has described")
 
 
