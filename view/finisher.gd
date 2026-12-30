@@ -110,6 +110,7 @@ var boss: Finisher  # whose `others` this one is among; null: the match's own
 var floor_blood: FloorBlood  # the boss's
 var _under := Node2D.new()  # the blood on the floor, under every fighter
 var _top := Node2D.new()  # what flies, over them
+var _pale := Color.WHITE  # the light on bones
 var _rush := GoreRush.new()  # and what comes at the camera
 
 
@@ -751,6 +752,7 @@ func _part(sim: Sim) -> void:
 	_rush.sheets = fx.sheets
 	_rush.few = _few()
 	_rush.tint = _light()
+	_pale = _light(true)
 	var weapon: Array = own.get("weapon", [-1, 0.0])
 	for k: int in own.chunks.size():
 		var c: Array = own.chunks[k]
@@ -796,7 +798,7 @@ func _part(sim: Sim) -> void:
 	for k in FEW_NEAR if _few() else NEAR:  # some near and quick, some far and slower
 		var c: Array = GUTS[(k * 3 + first) % GUTS.size()] if k % 2 else bits[(k * 5 + first) % bits.size()] if not bits.is_empty() else GUTS[k % GUTS.size()]
 		var half := Vector2(c[3], c[4]) * TEXEL / 4.0
-		_rush.throw({half = half, turn = dice.randf() * 360.0, spin = dice.randf_range(18.0, 40.0) * (1 - 2 * (k % 2)), sheds = k % 2, drawn = false, tex = _art.get(c[0]), cell = Rect2(c[1], c[2], c[3], c[4]), zoom = TEXEL, flip = 1.0},
+		_rush.throw({half = half, turn = dice.randf() * 360.0, spin = dice.randf_range(18.0, 40.0) * (1 - 2 * (k % 2)), sheds = k % 2, drawn = false, tint = _tint(c), tex = _art.get(c[0]), cell = Rect2(c[1], c[2], c[3], c[4]), zoom = TEXEL, flip = 1.0},
 			mid + Vector2(dice.randf_range(-12, 12), dice.randf_range(-20, 20)), free.rotated((fposmod(k * 0.618, 1.0) - 0.5) * 5.2), 11.0 + 9.0 * fposmod(k * 0.382, 1.0), GoreRush.most(half, fx.view, lerpf(8.0, 2.5, fposmod(k * 0.382, 1.0))), fx.view)
 	_rush.burst(mid, _show.way, 14 if _few() else 46, clampf(_show.power, 0.8, 1.5), dice)
 	for k in 1 if _few() else 4:  # what still holds the parts together, until it snaps
@@ -822,14 +824,23 @@ func _part(sim: Sim) -> void:
 	_spray("gore_mist", mid, 0.0, 1.0)
 
 
-## The map's light on what is not drawn as a fighter: its colour a little, and how dark it is there.
-func _light() -> Color:
+## The light on a loose bit: bone, by far the palest, takes all of a dark map's; blood and cloth would no longer be seen in it.
+func _tint(c: Array) -> Color:
+	return _pale if c[0] == "bones.png" else _rush.tint
+
+
+## The map's light on what is not drawn as a fighter: its colour a little, and how dark it is there. `pale`: as on a fighter's shaded side.
+func _light(pale := false) -> Color:
 	var m: ShaderMaterial = (_show.node.get_child(0) as FramePlayer).body.material as ShaderMaterial if _show.has("node") else null
 	if m == null:
 		return Color.WHITE
 	var key: Variant = m.get_shader_parameter("key")
 	var level: Variant = m.get_shader_parameter("exposure")
-	var c: Color = Color.WHITE.lerp(Color(key.x, key.y, key.z) if key is Vector3 else key if key is Color else Color.WHITE, 0.35) * (float(level) if level != null else 1.0)
+	var c: Color = Color.WHITE.lerp(Color(key.x, key.y, key.z) if key is Vector3 else key if key is Color else Color.WHITE, 0.55 if pale else 0.35) * (float(level) if level != null else 1.0)
+	var round_him: Variant = m.get_shader_parameter("ambient")
+	if pale and round_him != null:
+		var dim: Color = round_him if round_him is Color else Color(round_him.x, round_him.y, round_him.z)
+		c = c * lerpf(0.62, 1.0, smoothstep(0.28, 0.6, dim.get_luminance()))
 	return Color(c, 1.0)
 
 
@@ -1109,7 +1120,7 @@ func _draw_air() -> void:
 		var c: Array = b.cell
 		var size := Vector2(c[3], c[4])
 		_top.draw_set_transform((b.at * 2.0).round(), deg_to_rad(snappedf(b.turn, 30.0)), Vector2(TEXEL, TEXEL))
-		_top.draw_texture_rect_region(_art[c[0]], Rect2(-(size / 2.0).round(), size), Rect2(Vector2(c[1], c[2]), size), _rush.tint if b.get("wet", false) else Color.WHITE)
+		_top.draw_texture_rect_region(_art[c[0]], Rect2(-(size / 2.0).round(), size), Rect2(Vector2(c[1], c[2]), size), _tint(c))
 	for spray: Dictionary in _show.sprays:
 		one = spray
 		var s: Dictionary = fx.sheets[one.sheet]
