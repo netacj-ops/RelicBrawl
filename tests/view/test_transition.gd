@@ -165,7 +165,7 @@ func test_the_start_of_a_run_warms_every_shader() -> void:
 		assert_eq(dot.size, Vector2.ONE)
 		drawn[(dot.material as ShaderMaterial).shader] = true
 	assert_true(drawn.has(StageView._sharp_add()), "the swamp's adding light too")
-	for made: Shader in [FramePlayer.LIGHT, FramePlayer.SHARP, MoveFx.GRID, Aura.EDGE, Stripes.SPEND, game.BUBBLE]:
+	for made: Shader in [FramePlayer.LIGHT, FramePlayer.SHARP, MoveFx.GRID, Aura.EDGE, Stripes.SPEND, game.BUBBLE, preload("res://art/shaders/liquid.gdshader"), preload("res://art/shaders/puddles.gdshader")]:
 		assert_true(drawn.has(made), "and the fight's: %s" % made.resource_path)
 	RenderingServer.frame_post_draw.emit()  # headless draws nothing, so never says so
 	await wait_process_frames(3)
