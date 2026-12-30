@@ -441,3 +441,29 @@ func test_the_displays_read_the_sims_own_rules() -> void:
 		hud._canvas.queue_redraw()
 	await wait_process_frames(2)
 	assert_engine_error_count(0)
+
+
+## The kill lines went out on every map, the view only on those painted that far: whoever is off the picture and still
+## alive has his lens, on every map, at any distance, on all four sides.
+func test_nobody_is_lost_between_the_picture_and_the_kill_lines() -> void:
+	var drawing: Array = _drawing()
+	for id: String in StageView.IDS:
+		var hud := _hud()
+		hud.sim = Sim.new(2, 1, 3, Tuning.from_file(), null, PackedStringArray(), id)
+		hud.lens_of = func(_i: int) -> Array: return drawing
+		var cam := FightCamera.new()
+		cam.span = StageView.span(id)
+		var st: Stage = hud.sim.stage
+		var lines := Rect2(Vector2(st.blast_left, st.blast_top) / SUB, Vector2(st.blast_right - st.blast_left, st.blast_bottom - st.blast_top) / SUB)
+		_put(hud.sim.fighters[0], Vector2(240, 150))
+		for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			for far in range(0, 480, 20):
+				var feet := Vector2(240, 150) + way * far
+				if not lines.has_point(feet):
+					break
+				_put(hud.sim.fighters[1], feet)
+				cam.reset(hud.sim)
+				hud.world = cam.transform()
+				var at_mid := feet - Vector2(0, Fighter.HEIGHT_PX / 2.0)
+				if not cam.view.has_point(at_mid):
+					assert_false(hud.lens(1).is_empty(), "%s: no lens at %s" % [id, feet])

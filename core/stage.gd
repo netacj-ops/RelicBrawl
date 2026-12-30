@@ -18,10 +18,10 @@ var floor_bottom: int = 240 * SUB
 ## (MVP §1.3); the platform tests add the old three (tests/core/stage_fixture.gd).
 var platforms: Array[Vector3i] = []  # products in plain int, never inside a Vector3i (MVP §13)
 # The M2 KO % test tunes these so side and top KOs come at similar % (PLAN §3.4).
-var blast_left: int = -100 * SUB
-var blast_right: int = 580 * SUB
-var blast_top: int = -100 * SUB
-var blast_bottom: int = 360 * SUB
+var blast_left: int = -150 * SUB
+var blast_right: int = 630 * SUB
+var blast_top: int = -150 * SUB
+var blast_bottom: int = 410 * SUB
 var spawns_px: Array[Vector2i] = [Vector2i(150, 200), Vector2i(330, 200), Vector2i(210, 200), Vector2i(270, 200)]
 var respawns_px: Array[Vector2i] = [Vector2i(150, 76), Vector2i(330, 76), Vector2i(215, 76), Vector2i(265, 76)]  # 76: his head, tag and a margin fit under the top (the visual audit)
 ## The main platform's ends are no ledges: a walk goes off them, none is grabbed, and the side blast lines move out
