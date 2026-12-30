@@ -55,11 +55,18 @@ def area(polys):
     return np.asarray(im)[Y0:Y1:B, ::B] > 0
 
 
-ground = area(M["ground"]) & ~area(M.get("stones", []))
+def faded(mask, s):  # 0 at its edge, full about 2 s cells inside: no dust ends at a line. The picture's own border is no edge.
+    return np.clip(2 * gaussian_filter(mask.astype(float), s, mode="nearest") - 1, 0, 1)
+
+
+ground = field = area(M["ground"]) & ~area(M.get("stones", []))
 if "tone" in M:  # what is as bright as sand is sand; the rest are stones
     lo, hi = M["tone"]
-    ground &= binary_opening((gaussian_filter(lum, .8) > lo) & (gaussian_filter(lum, .8) < hi), iterations=2)
-soft = np.clip(gaussian_filter(ground.astype(float), 1.) * 2 - .8, 0, 1)
+    sand = binary_opening((gaussian_filter(lum, .8) > lo) & (gaussian_filter(lum, .8) < hi), iterations=2)
+    ground = ground & sand
+    sand = np.clip(gaussian_filter(sand.astype(float), 1.) * 2 - .8, 0, 1)
+else:
+    sand = 1.
 near = .28 + .72 * np.clip((np.arange(h) * B + Y0 - M["horizon"]) / (Y1 - M["horizon"]), 0, 1)  # 0 at the horizon, 1 in front
 
 DECK = np.zeros((H, W), bool)
@@ -144,7 +151,7 @@ class Grains:
         g = t / z[:, 3]
         m = z[:, 5] * (np.minimum(1, t / 3) * np.minimum(1, (z[:, 3] - t) / 4) if tone == 2 else np.minimum(1, g / .18) * np.minimum(1, (1 - g) / .45))
         gx, gy, y = p[:, 0], p[:, 1], p[:, 1] - p[:, 2]
-        ok = (gx >= 0) & (gx < w - 1) & (y >= 0) & (y < h - 1) & (gy >= 0) & (gy < h - 1)
+        ok = (gx >= 0) & (gx < w) & (y >= 0) & (y < h) & (gy >= 0) & (gy < h)
         gx, gy, y, m = gx[ok], gy[ok], y[ok], m[ok]
         d = np.zeros((h, w), np.float32)
         np.add.at(d, (y.astype(int), gx.astype(int)), m)
@@ -301,22 +308,26 @@ def picture(g, f):
 def behind(g, f):
     a, b = g.field(f, 0), g.field(f, 1)
     d = a * .35 + gaussian_filter(a, (.55, 1.1)) * 1.5
-    free = np.maximum(soft, OPEN) * ~SHUT
+    free = np.maximum(sand * wide, OPEN) * SHUT
     n = np.digitize(d * free, M["cut"])
-    dark = np.digitize((b * .5 + gaussian_filter(b, (.4, .9)) * 1.3) * soft * ~SHUT, (.55, 1.3))
-    under = np.roll(gaussian_filter(a, (.7, 1.6)) * 1.9, (2, -1), (0, 1)) * soft * ~SHUT * M.get("under", 0)  # a wisp's own shade beside it: bright sand on bright sand is not seen without
+    dark = np.digitize((b * .5 + gaussian_filter(b, (.4, .9)) * 1.3) * soft * SHUT, (.55, 1.3))
+    under = np.roll(gaussian_filter(a, (.7, 1.6)) * 1.9, (2, -1), (0, 1)) * soft * SHUT * M.get("under", 0)  # a wisp's own shade beside it: bright sand on bright sand is not seen without
     dark = np.maximum(dark, np.digitize(under, (.9, 2.4)))
     out = np.where(dark > 0, 1 + GROUPS * STEPS + group * 2 + dark - 1, 0)
     return np.where(n > 0, 1 + group * STEPS + n - 1, out).astype(np.uint8)
 
 
-SHUT = area(M.get("shut", []))  # what stands before the dust: it passes behind
-OPEN = area(M.get("open", [])).astype(float)  # where dust may stand before what is painted behind
+SHUT = 1 - np.clip(2 * gaussian_filter(area(M.get("shut", [])).astype(float), 3), 0, 1)  # what stands before the dust: it passes behind
+OPEN = area(M.get("open", []))  # where dust may stand before what is painted behind
+soft = sand * faded(field | DECK, 6)  # beside the deck it runs on behind it
+wide = faded((field | OPEN & ~area(M.get("stones", []))) | DECK, 6)
+OPEN = faded(OPEN | DECK, 10)
 if "head" in M:  # and below the small platforms, which stand higher
-    OPEN = OPEN * np.clip((np.arange(h) * B + Y0 - M["head"][0]) / (M["head"][1] - M["head"][0]), 0, 1)[:, None]
+    HEAD = np.clip((np.arange(h) * B + Y0 - M["head"][0]) / (M["head"][1] - M["head"][0]), 0, 1)[:, None]
+    wide, OPEN = wide * HEAD, OPEN * HEAD
 if "foot" in M:  # thins out below what a fight shows: nothing to draw there
     FADE = np.clip((M["foot"][1] - np.arange(h) * B - Y0) / (M["foot"][1] - M["foot"][0]), 0, 1)[:, None]
-    soft, OPEN = soft * FADE, OPEN * FADE
+    soft, wide, OPEN = soft * FADE, wide * FADE, OPEN * FADE
 up = lambda a: a.repeat(B, 0).repeat(B, 1)
 
 
@@ -366,7 +377,7 @@ if __name__ == "__main__":
         across, down = SHEET // W, SHEET // hh
         all_of = np.stack([picture(G, f) for f in range(N)])
         cells = np.add.reduceat(np.add.reduceat((all_of > 0).mean(0), np.arange(0, h, 8), 0), np.arange(0, w, 8), 1) / 64
-        keep = binary_dilation(cells > .04)  # a few lone grains are not worth the drawing there
+        keep = binary_dilation(cells > .004, np.ones((3, 3)))  # a few lone grains are not worth the drawing there
         all_of *= keep.repeat(8, 0).repeat(8, 1)[:h, :w]
         print(sid, "drawn on %.0f %% of the cell" % (keep.mean() * 100))
         for first in range(0, N, across * down):
