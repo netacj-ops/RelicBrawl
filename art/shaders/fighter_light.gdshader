@@ -45,6 +45,7 @@ uniform float outline = 0.0;              // dark maps: a faint line of the ligh
 uniform sampler2D form_map : filter_linear, hint_default_black;  // his light map of the sheet shown (FramePlayer): a quarter of the sheet
 uniform vec2 form_at = vec2(0.0);         // where the shown texture's texel (0, 0) lies in that map, in sheet texels: 0 for a whole sheet
 uniform vec2 form_size = vec2(0.0);       // its size; 0: he has none, and is lit flat
+uniform float key_near = 1.0;             // how much of the map's sources reaches him now (view/lighting.gd light_at): 0 none, 1 the map's own level
 uniform float drama = 0.6;                // how strong the light by form is: 0 calm, 1 dramatic (view/lighting.gd DRAMA)
 uniform vec4 body_glow = vec4(0.0);       // a sign on his whole body, its colour and how strong (0 to 1): super armour, a dodge. Whoever shows one sets it and takes it away
 uniform float reach = 0.0;                // -1: no light by his form, he is lit flat (a figure whose light is painted in, a chain); else unused
@@ -123,7 +124,7 @@ void fragment() {
 		float l = dot(c.rgb, lum);
 		vec3 n = normalize(vec3(slope * level, 1.0));
 		vec3 sun = normalize(vec3(d * level, 0.8333));
-		float turn = (dot(n, sun) - sun.z) * 2.1 * mix(1.0, 1.7, drama) * (1.0 - 0.75 * calm);
+		float turn = (dot(n, sun) - sun.z) * 2.1 * mix(1.0, 1.7, drama) * (1.0 - 0.75 * calm) * key_near;
 		float q = max(clamp(0.6 + turn / 1.5, 0.0, 1.0), mix(0.55, 0.5, drama) * calm);  // 0 shade, 0.5 the map's level, 1 light; a face never under a light shade
 		float grey = clamp(1.0 - (max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b))) / 0.12, 0.0, 1.0);
 		vec3 base = mix(c.rgb, c.rgb * tint, ambient_strength * (1.0 - 0.45 * calm) * (1.0 - 0.6 * drama * grey));  // steel keeps its grey in the middle tones
@@ -143,7 +144,7 @@ void fragment() {
 		float toward = clamp(dot(way, d) * 1.4 - 0.2, 0.0, 1.0);
 		vec3 lift = clamp(clamp(c.rgb * mix(1.3, 1.6, drama) + 0.08, 0.0, 1.0) * ktint + 0.22 * drama * key, 0.0, 1.0);
 		float pale = 1.0 - 0.85 * smoothstep(0.45, 0.75, l);  // what is drawn pale has its light already
-		col = mix(col, lift, band * own * pale * max(toward * key_strength * mix(0.8, 1.0, drama), 0.3 * outline * (1.0 - toward)));
+		col = mix(col, lift, band * own * pale * max(toward * key_strength * mix(0.8, 1.0, drama) * min(key_near, 1.0), 0.3 * outline * (1.0 - toward)));
 		if (flash.a > 0.0 && zoom > 0.0) {  // a hit's light, a glowing move's: the parts that face it, fading with the way to it
 			vec2 to = vec2(flash_at.x * facing, flash_at.y) - lp;
 			float near_it = clamp(1.0 - length(to) / max(flash_at.z, 1.0), 0.0, 1.0);
