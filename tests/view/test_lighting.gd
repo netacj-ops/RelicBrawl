@@ -17,6 +17,7 @@ func after_each() -> void:
 	Lighting.mode = _mode
 	Lighting.path = _path
 	DrawSize.low = false
+	Lighting.moving = true
 
 
 func test_every_block_is_whole_and_keeps_the_fight_readable() -> void:
@@ -43,6 +44,22 @@ func test_off_is_the_light_as_it_was() -> void:
 		assert_eq(lit.rim_dir, Lighting.block(id).dir, id + ": from the side the shadows fall away from")
 	Lighting.mode = Lighting.OFF
 	assert_eq(Lighting.of("colosseum"), StageView.info("colosseum").get("light", {}), "off")
+
+
+func test_a_maps_own_source_breathes_without_a_jump() -> void:
+	for id: String in StageView.IDS:
+		for l: Dictionary in Lighting.sources(Lighting.block(id)):
+			var last: float = Lighting.level_of(l, 0)
+			for tick in range(1, 1200):
+				var now: float = Lighting.level_of(l, tick)
+				assert_between(now, 0.0, 1.0, id + ": a level")
+				if absf(now - last) > 0.03:
+					fail_test("%s: its light jumps at frame %d (%f to %f)" % [id, tick, last, now])
+					return
+				last = now
+	var fire: Dictionary = Lighting.sources({"key": "#ffffff", "lights": [{"kind": "fire", "at": [10, 20], "reach": 100, "strength": 0.8, "wave": [0.5, 1.0, 1.0]}]})[0]
+	assert_eq([fire.at, fire.far, fire.fire], [Vector2(20, 40), false, true], "a fire stands where it is drawn, in view px")
+	assert_between(Lighting.level_of(fire, 17), 0.4, 0.8, "between its least and its most")
 
 
 func test_simple_looks_at_no_outline_and_a_slow_pc_gets_it() -> void:
@@ -186,7 +203,10 @@ func test_a_move_that_gives_light_lights_the_other_fighter_the_floor_and_the_map
 	assert_gt(last, 0.45, "in full after its rise")
 	var foe := game.frames[1].body.material as ShaderMaterial
 	assert_gt((foe.get_shader_parameter("flash") as Color).a, 0.0, "on the other fighter")
-	assert_gt((light.grade.get_shader_parameter("glow") as Vector4).w, 0.0, "on the map behind them")
+	# on the map behind them: his light is a spot in the light picture, which every near map layer reads (stage_grade.gdshader)
+	assert_eq(float(light.grade.get_shader_parameter("any_light")), 1.0, "the map's layers are told to read the light picture")
+	assert_eq(light.grade.get_shader_parameter("lights"), light._buf.get_texture(), "and it is the one they read")
+	assert_true(light._lamps.spots.any(func(spot: Array) -> bool: return (spot[2] as Color).b > (spot[2] as Color).r and (spot[0] as Vector2).x > 0.0), "his own blue light is in it, on the screen")
 	f.state_frame = 30
 	assert_true(light.attack_light(game.frames, game.sim).is_empty(), "the move gives none any more")
 	light.follow(game.frames, game.sim)
@@ -194,6 +214,17 @@ func test_a_move_that_gives_light_lights_the_other_fighter_the_floor_and_the_map
 	for n in 45:
 		light.follow(game.frames, game.sim)
 	assert_true(light._fire.is_empty(), "gone")
+	assert_false(light._lamps.spots.any(func(spot: Array) -> bool: return (spot[2] as Color).b > (spot[2] as Color).r), "and out of the picture: nothing lit, nothing there")
+	Lighting.moving = false  # the light picture switched off: the same move, and the promise above does not hold
+	light.show_stage("castle", game.sim.stage)
+	f.state_frame = 12
+	for n in 13:
+		light.follow(game.frames, game.sim)
+	assert_eq(float(light.grade.get_shader_parameter("any_light")), 0.0, "no light picture: the layers read nothing")
+	assert_true(light._lamps.spots.is_empty(), "and nothing is in it")
+	Lighting.moving = true
+	light.show_stage("castle", game.sim.stage)
+	light.forget()
 	f.state_frame = 12
 	light.follow(game.frames, game.sim)
 	Lighting.mode = Lighting.SIMPLE
