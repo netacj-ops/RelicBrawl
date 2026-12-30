@@ -779,6 +779,7 @@ func _cues(sim: Sim) -> void:
 		var aside: bool = s.flat < 0 and not s.has("line") and s.across and absf(s.way.x) > 0.3  # heard on the side he is thrown to
 		_sound("finish_poosh", {"ko": 0.0, "thump": 2.0}, Vector2(fx.view.position.x if s.way.x < 0.0 else fx.view.end.x, at.y) if aside else at)
 		_sound("finish_wave", {}, Vector2.INF)
+		_sound("finish_boom", {}, Vector2.INF)
 		if part >= TEAR:
 			_jolt(Effects.SHAKE_FINISH, s.way)
 	while s.done == 2 and s.flown < t - part:
@@ -868,7 +869,7 @@ func _sound(slot: String, instead: Dictionary, at: Vector2, who := -1) -> void:
 	if who < 0:
 		who = _show.who
 	if fx.sound.takes.has(slot):
-		fx._play(slot, LOUD.get("finish_rip" if slot.begins_with("finish_rip") else slot, 4.0) - (6.0 if slot == "finish_wave" and boss != null else 0.0), who, at)
+		fx._play(slot, LOUD.get("finish_rip" if slot.begins_with("finish_rip") else slot, 4.0) - (6.0 if slot in ["finish_wave", "finish_boom"] and boss != null else 0.0), who, at)
 		return
 	for other: String in instead:
 		fx._play(other, instead[other], who, at)

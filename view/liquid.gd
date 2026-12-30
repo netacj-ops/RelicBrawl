@@ -299,17 +299,20 @@ static func _film(a: Vector2, b: Vector2) -> float:
 	return 0.3 * clampf(2.2 - a.distance_to(b) * 0.06, 0.0, 1.5)
 
 
-## A drop: round, and drawn out behind the faster it is.
+## A drop: the faster, the longer and narrower, no two alike, and drawn out behind.
 func _one(here: Vector2, with: Vector2, thick: float, points: PackedVector2Array, much: PackedColorArray, uvs: PackedVector2Array) -> void:
 	var wide: float = thick * SOFT
-	points.append_array(PackedVector2Array([here + Vector2(-wide, -wide), here + Vector2(wide, -wide), here + Vector2(wide, wide), here + Vector2(-wide, wide)]))
+	var fast: float = with.length()
+	var way: Vector2 = with / fast if fast > 0.01 else Vector2.RIGHT
+	var long: float = minf(fast * 0.05, 0.7) * (0.4 + fposmod(thick * 37.0, 1.0))
+	var ahead: Vector2 = way * wide * (1.0 + long)
+	var side: Vector2 = way.orthogonal() * wide / (1.0 + 0.7 * long)
+	points.append_array(PackedVector2Array([here - ahead - side, here + ahead - side, here + ahead + side, here - ahead + side]))
 	much.append_array(PackedColorArray([STRONG, STRONG, STRONG, STRONG]))
 	uvs.append_array(PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]))
-	var fast: float = with.length()
 	if fast < 2.0:
 		return
-	var way: Vector2 = with / fast
-	var out: Vector2 = way.orthogonal() * wide * 0.8
+	var out: Vector2 = side * 0.8
 	var tail: Vector2 = here - way * (thick + minf(fast * 0.8, thick * 3.4))
 	points.append_array(PackedVector2Array([here - out, here + out, tail + out * 0.3, tail - out * 0.3]))
 	much.append_array(PackedColorArray([TAIL, TAIL, TAIL, TAIL]))

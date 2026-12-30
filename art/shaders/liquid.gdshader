@@ -36,7 +36,7 @@ void fragment() {
 	float faces = slope > 0.008 ? dot(up_it / slope, vec2(0.47, 0.88)) : 0.0;  // 1: this side looks up to the light
 	vec3 c = mix(blood, deep, smoothstep(-0.25, -0.85, faces));
 	if (min(min(right, left), min(under, over)) < need) {
-		c = faces > 0.55 && here > need + 0.1 ? deep : rim;
+		c = faces > 0.55 && here > need + 0.1 ? deep : mix(rim, deep, 0.45);
 	} else if (faces > 0.55 && here < 0.95) {
 		c = faces > 0.86 && here > need + 0.12 && some((UV / px + from) / 3.0) > 0.45 ? glint : lit;
 	}
