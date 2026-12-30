@@ -42,22 +42,22 @@
   {
    "file": "wisps.png",
    "at": [0, 150],
-   "parallax": 0.3,
-   "scroll": 0.1,
+   "parallax": 1.0,
+   "scroll": -0.1,
    "alpha": 0.4,
    "wind": {
-    "push": -1.0,
+    "push": -0.4,
     "alpha": 0.2
    }
   },
   {
    "file": "mist.png",
    "at": [0, 330],
-   "parallax": 0.4,
-   "scroll": 0.2,
+   "parallax": 1.0,
+   "scroll": -0.2,
    "alpha": 0.6,
    "wind": {
-    "push": -1.4,
+    "push": -0.4,
     "alpha": 0.15
    }
   },
@@ -120,10 +120,10 @@
    "file": "foot.png",
    "at": [0, 452],
    "parallax": 1.0,
-   "scroll": 0.15,
+   "scroll": -0.15,
    "alpha": 0.5,
    "wind": {
-    "push": -1.0,
+    "push": -0.4,
     "alpha": 0.2
    }
   }

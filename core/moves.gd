@@ -226,6 +226,7 @@ class Hitbox:
 	var aim := -1                # it is out only with this Fighter.aim; -1 = always
 	var set_kb := 0              # Ultimate's set knockback (Combat.hit_knockback); 0 = none
 	var steady := false          # its base knockback and no more, whatever the match's launch rate: it is there to hold him
+	var stun := 0                # frames he cannot act at least, however small the push: a chain's slow next blow finds him; 0 = by the push alone
 	var plain := true            # no aim, place, hold or ancestor decides whether it is out: Fighter.box_on() is not asked
 	var gain := false            # landing on a body it earns the coup
 	var ghost := false           # it is out only in a smash the ancestor repeats
@@ -884,6 +885,8 @@ static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedSt
 			if d["held"].has("to"):
 				h.held.y = _num(d["held"], "to", h.held.x, 999, at + ", held", errors)
 	h.steady = d.get("steady", false) == true
+	if d.has("stun"):
+		h.stun = _num(d, "stun", 1, 60, at, errors)
 	if d.has("set_kb"):
 		h.set_kb = _num(d, "set_kb", 1, 300, at, errors)
 	if d.has("sdi"):

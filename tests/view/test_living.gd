@@ -1,5 +1,5 @@
 extends GutTest
-## Living maps (view/stage_view.gd): everything from the game frame alone, and the wind travels.
+## Living maps (view/stage_view.gd): everything from the game frame alone.
 
 
 func _stage(id: String) -> StageView:
@@ -11,18 +11,6 @@ func _stage(id: String) -> StageView:
 	add_child_autofree(view)
 	view.show_stage(id)
 	return view
-
-
-func test_a_gust_travels_over_the_map() -> void:
-	for way: float in [1.0, -1.0]:
-		var best := []
-		for k: int in [4, 28]:
-			var top := 0
-			for f in range(StageView.GUST_FIRST, StageView.GUST_FIRST + 600):
-				if StageView.blow(f, way)[k] > StageView.blow(top, way)[k]:
-					top = f
-			best.append(top)
-		assert_true((best[1] - best[0]) * way > 90, "it reaches the far side later: %s" % [best])
 
 
 func test_what_flies_goes_by_the_frame_alone() -> void:
@@ -80,33 +68,19 @@ func test_a_loop_shows_picture_after_picture_and_closes() -> void:
 	assert_true(layer.full, "Simple shows the still painting")
 	var seen := []
 	for f in [0, 4, 5, 10, 15, 20, 25]:
-		layer.live(f, PackedFloat32Array(), 1.0, [] as Array[Vector4], [] as Array[Vector3])
+		layer.live(f, 1.0, [] as Array[Vector4])
 		seen.append([[sheet, more].find(m.get_shader_parameter("sheet")), m.get_shader_parameter("corner")])
 	assert_eq(seen, [[0, Vector2(0, 0)], [0, Vector2(0, 0)], [0, Vector2(20, 0)], [0, Vector2(0, 10)], [0, Vector2(20, 10)], [1, Vector2(0, 0)], [0, Vector2(0, 0)]])
 
 
-## The owner: "The grass looks bad". No tuft stands still, not in calm air nor in a gust, and neighbours do not move as one.
-func test_the_tufts_never_stand_still() -> void:
-	var none: Array[Vector3] = []
-	for from: int in [0, 200, 920]:  # calm, and two gusts
-		var paths := []
-		for own: float in [0.13, 0.48, 0.81]:
-			var path := []
-			for f in range(from, from + 200, StageView.BEAT):
-				path.append(roundi(StageView.bend_of(f, StageView.blow(f, 1.0), 1.0, 480.0, own, none)))
-			paths.append(path)
-			for n in path.size() - 13:
-				assert_gt(path.slice(n, n + 14).max(), path.slice(n, n + 14).min(), "never still for much over a second, from %d: %s" % [from, path])
-		assert_ne(paths[0], paths[1], "neighbours apart")
-		assert_ne(paths[1], paths[2], "neighbours apart")
-
-
-func test_a_landing_shakes_the_tufts_near_it() -> void:
-	var winds: PackedFloat32Array = StageView.blow(40, 1.0)
-	var stirs: Array[Vector3] = [Vector3(400, 36, 1.0)]
-	var none: Array[Vector3] = []
-	assert_gt(StageView.bend_of(40, winds, 1.0, 420.0, 0.3, stirs), StageView.bend_of(40, winds, 1.0, 420.0, 0.3, none) + 0.5, "near")
-	assert_eq(StageView.bend_of(40, winds, 1.0, 700.0, 0.3, stirs), StageView.bend_of(40, winds, 1.0, 700.0, 0.3, none), "far off")
+## The owner: "Those little animated grass things you added look bad. I said to get rid of those a long time ago."
+func test_no_map_has_little_grass_pieces() -> void:
+	for id in StageView.IDS:
+		for l: Dictionary in StageView.layers(id):
+			assert_ne(String(l.get("bits", {}).get("does", "")), "bend", "%s %s" % [id, l.file])
+		for file in DirAccess.get_files_at(StageView.DIR % id):
+			for grass: String in ["tuft", "reed", "blades", "fern"]:
+				assert_false(file.begins_with(grass), "%s: %s" % [id, file])
 
 
 func test_the_menus_maps_stand_without_it() -> void:

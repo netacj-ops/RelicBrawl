@@ -4,6 +4,7 @@ extends GutTest
 
 const MAPS: PackedStringArray = ["cloudstep", "hotgates", "steppe", "citadel", "oldstones", "quay", "montsaintmichel",
 	"harlech", "hohenwerfen", "malbork", "grove", "fleet"]
+const NO_GRASS := {"montsaintmichel": 0, "steppe": 1, "oldstones": 1}  # depths of weather left since the blown grass is out
 const TOL := 4  # art px, 2 a world px
 
 
@@ -215,11 +216,24 @@ func test_every_map_has_its_light_and_effects() -> void:
 					depths[float(l.parallax)] = true
 			if adds and not l.has("wind"):  # a gust swells and dies in 5 s: no flash either
 				assert_gte(int(l.pulse.period), 120, "%s %s: a slow pulse, no flash" % [id, l.file])
-		assert_gte(depths.size(), 2 if fresh else 1, "%s: weather, how many depths" % id)
+		assert_gte(depths.size(), int(NO_GRASS.get(id, 2 if fresh else 1)), "%s: weather, how many depths" % id)
 		if fresh:
 			assert_has(files, "mist.png", id)
 			if files.has("glow.png"):  # where clouds pass, the painted light swells instead
 				assert_eq(String(all[files.find("glow.png")].get("blend", "")), "add", "%s: its glow" % id)
+
+
+## The owner, 2026-12-30: "Some of the mist effects move around with the screen when they shouldn't." A bank of mist goes with the map
+## (its painting moves at 1.0 whatever far.png's own number says), drifts one way, and no gust drives it off.
+func test_the_mist_stays_on_the_map() -> void:
+	for id: String in StageView.IDS:
+		for l: Dictionary in StageView.layers(id):
+			var bank: bool = ["mist", "wisps", "gust_wisps", "haze", "foot"].any(func(s: String) -> bool: return String(l.file).begins_with(s))
+			if not bank or not l.has("scroll"):
+				continue
+			var push: float = l.get("wind", {}).get("push", 0.0)
+			assert_eq(float(l.parallax), 1.0, "%s %s: it goes with the map" % [id, l.file])
+			assert_true(absf(push) <= 0.4 and push * float(l.scroll) >= 0.0, "%s %s: a gust only hurries it a little" % [id, l.file])
 
 
 ## The owner: "the mont saint Michael one has grass that makes the bottom of the stage better I want more stuff like that".
@@ -256,7 +270,7 @@ func test_the_wind_on_mont_saint_michel_blows_one_way() -> void:
 		assert_gt(l.move.x - float(l.gust.px) * TAU / float(l.gust.period), 0.0, "never backwards")
 		l.at_frame(135)
 		assert_almost_eq(l._shift.x, fposmod(l.move.x * 135 + float(l.gust.px), l.cell_size().x), 0.01, "the gust carries it ahead")
-	assert_gte(blown, 4, "blades in two depths, seeds and mist")
+	assert_gte(blown, 2, "mist in two depths")
 
 
 ## The quay's grating is a layer of its own that goes where the sim's platform goes.

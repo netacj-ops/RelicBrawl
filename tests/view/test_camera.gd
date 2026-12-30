@@ -103,7 +103,8 @@ func test_it_eases_yet_keeps_every_fighter_in_view() -> void:
 	for k in 240:
 		cam.follow(sim)
 		narrowest = minf(narrowest, cam.view.size.x)
-	assert_lt(_moved(cam.view, goal), 0.5, "then it is there")
+	assert_lte(_moved(cam.view, goal), FightCamera.QUIET.x + 0.5, "then it is there, but for the quiet zone")
+	assert_almost_eq(cam.view.size.x, goal.size.x, 0.5, "as near as it should be")
 	assert_gte(narrowest, goal.size.x - 0.01, "and never went past")
 	# a launch: fighter 2 flies 10 px a frame right and 6 up, past the screen's corner, faster than the ease
 	var always := true
@@ -117,6 +118,23 @@ func test_it_eases_yet_keeps_every_fighter_in_view() -> void:
 			always = always and cam.view.grow(0.001).encloses(_body(f))
 	assert_true(always, "both fighters in view every frame")
 	assert_lt(most, 25.0, "the view moves with him, never in a jump (most %.1f px a frame)" % most)
+
+
+## The owner, 2026-12-30: "the screen is a little too jumpy ... a little too active".
+func test_small_moves_leave_the_picture_alone() -> void:
+	var cam := FightCamera.new()
+	var sim := _sim([Vector2(220, 200), Vector2(260, 200)])
+	cam.reset(sim)
+	var before := cam.view
+	_put(sim.fighters[0], Vector2(230, 192))
+	_put(sim.fighters[1], Vector2(270, 192))
+	for k in 60:
+		cam.follow(sim)
+	assert_lt(_moved(before, cam.view), 0.01, "10 px aside and 8 up: it does not pan")
+	_put(sim.fighters[0], Vector2(260, 200))
+	_put(sim.fighters[1], Vector2(300, 200))
+	cam.follow(sim)
+	assert_between(_moved(before, cam.view), 0.01, 1.0, "further: it sets off softly")
 
 
 func test_a_launch_too_fast_to_follow_widens_without_a_cut() -> void:
@@ -288,7 +306,7 @@ func test_a_respawning_fighters_platform_is_framed() -> void:
 	assert_lte(_moved(alone, cam.view), FightCamera.MOST + 0.01, "it moves toward him, never a jump")
 	for k in Fighter.RESPAWN_WAIT - Fighter.RESPAWN_GONE:  # the platform's descent
 		cam.follow(sim)
-	assert_true(cam.view.grow(1.0).encloses(_room(spot)), "framed by the time it lands")
+	assert_true(cam.view.grow(FightCamera.QUIET.x + 1.0).encloses(_room(spot)), "framed by the time it lands")
 	back.state_frame = 0  # just KO'd, and now the other loses his last life: the fight stops
 	sim.fighters[0].lives = 1
 	sim.fighters[0].ko(sim.stage.respawns_px[0])

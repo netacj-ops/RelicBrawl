@@ -1,19 +1,17 @@
 class_name StatusCues
 extends RefCounted
-## The short sparks and sounds of a fighter's states: a blow his armour takes, a dodge's start and a blow that passed it, a full
-## charge, a tech, a shield about to give, a daze, a double jump, a spike, a sweet spot. Real pixelfx sheets of view/effects.gd,
+## The short sparks and sounds of a fighter's states: a blow his armour takes, a blow that passed his dodge, a shield about
+## to give, a daze, a double jump, a spike, a sweet spot; a full charge is heard only. No circle on a body that no blow has struck (the owner). Real pixelfx sheets of view/effects.gd,
 ## each from the drawing past its star (FROM). What lasts is on his body: view/status_glow.gd. View only.
 
 const FROM := {"shield_ring": 3, "ledge_catch": 2, "shield_break": 4}
 const STAY := 9  # frames a ring lives
 const HOT := Color(1.0, 0.80, 0.55)  # the armour's ring: its orange, lighter
-const LIME := Color(0.62, 0.95, 0.35)
 const CREAM := Color(1.0, 0.95, 0.82)
 const DAZED := Color(0.46, 0.36, 0.12)  # old gold
 const SWEET_KB := 105  # most clean blows are a sweet spot: only the strong ones get the sign
 const DAZE_EVERY := 7  # frames between two twinkles round a dazed head
 const DAZE_LAP := 56.0
-const CHEST := Vector2(0.0, -22.0)  # world px from his feet
 
 var fx: Effects
 var struck: Dictionary = {}  # fighter -> {frame, key}: the last blow his armour took
@@ -66,10 +64,7 @@ func heard(events: Array[Dictionary], sim: Sim) -> void:
 	for e in events:
 		fx._key = e.get("key")
 		var at := Vector2(float(e.get("x", 0)), float(e.get("y", 0))) / Fighter.SUB
-		if e.type == "tech":
-			if not fx._again(["tech_ring", int(e.player)], int(e.get("f", frame))):
-				_ring("ledge_catch", at + (Vector2(0.0, -4.0) if int(e.get("kind", 0)) == 0 else CHEST), Color(LIME, 0.45), 0.5)
-		elif e.type == "hit" and int(e.damage) > 0 and int(e.kb) > 0:
+		if e.type == "hit" and int(e.damage) > 0 and int(e.kb) > 0:
 			var tags: PackedStringArray = e.get("tags", PackedStringArray())
 			if tags.has("meteor"):
 				_ring("shield_break", at, Color(StatusGlow.DODGE, 0.5), 0.45, PI / 2.0)
@@ -96,8 +91,6 @@ func _state(i: int, f: Fighter, sim: Sim, frame: int) -> void:
 	var safe: bool = alive and f._dodging() and f.intangible()
 	if safe and not _dodged[i]:
 		_passed[i] = false
-		if not fx._again(["dodge", i], frame):
-			_ring("ledge_catch", feet + CHEST, Color(StatusGlow.DODGE, 0.35 * StatusGlow.tired(f)), 0.45)
 	if safe and not _passed[i]:
 		var at := _through(i, f, sim)
 		if at != Vector2.INF:
@@ -109,7 +102,6 @@ func _state(i: int, f: Fighter, sim: Sim, frame: int) -> void:
 	_dodged[i] = safe
 	var full: bool = alive and StatusGlow.charged(f, full_at(i, f)) >= 1.0
 	if full and not _full[i] and not fx._again(["full", i], frame):
-		_ring("ledge_catch", feet + CHEST, Color(StatusGlow.CHARGE, 0.45), 0.6)
 		fx._play("metal_ring", -13.0, i, feet, 1.25)
 	_full[i] = full
 	var weak: bool = f.shielding() and f.shield_hp * 3 < f._t.shield_max

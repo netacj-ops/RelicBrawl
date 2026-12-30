@@ -402,6 +402,7 @@ func set_fire(to: Vector2, strong: float) -> void:
 	if body.material is ShaderMaterial and (strong > 0.0 or _lit):
 		_lit = strong > 0.0
 		(body.material as ShaderMaterial).set_shader_parameter("fire", strong)
+		(body.material as ShaderMaterial).set_shader_parameter("fire_near", 1.0 if Lighting.moving else 0.0)
 		(body.material as ShaderMaterial).set_shader_parameter("fire_dir", to)
 
 

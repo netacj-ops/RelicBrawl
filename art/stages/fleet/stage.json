@@ -88,11 +88,11 @@
   {
    "file": "mist.png",
    "at": [0, 330],
-   "parallax": 0.4,
+   "parallax": 1.0,
    "scroll": -0.15,
    "alpha": 0.45,
    "wind": {
-    "push": -1.0,
+    "push": -0.4,
     "alpha": 0.15
    }
   },
@@ -172,10 +172,10 @@
    "file": "foot.png",
    "at": [0, 503],
    "parallax": 1.0,
-   "scroll": 0.15,
+   "scroll": -0.15,
    "alpha": 0.3,
    "wind": {
-    "push": -1.2,
+    "push": -0.4,
     "alpha": 0.2
    }
   }

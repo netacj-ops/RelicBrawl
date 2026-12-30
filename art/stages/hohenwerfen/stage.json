@@ -51,11 +51,11 @@
   {
    "file": "mist.png",
    "at": [0, 40],
-   "parallax": 0.25,
+   "parallax": 1.0,
    "scroll": -0.2,
    "alpha": 0.1,
    "wind": {
-    "push": -1.5,
+    "push": -0.4,
     "alpha": 0.12
    }
   },
@@ -94,11 +94,11 @@
   {
    "file": "mist.png",
    "at": [0, 330],
-   "parallax": 0.4,
+   "parallax": 1.0,
    "scroll": -0.15,
    "alpha": 0.6,
    "wind": {
-    "push": -1.6,
+    "push": -0.4,
     "alpha": 0.2
    }
   },
@@ -127,23 +127,6 @@
    }
   },
   {
-   "file": "powder.png",
-   "at": [0, 0],
-   "parallax": 1.0,
-   "alpha": 0.45,
-   "frames": {
-    "cells": 10,
-    "ticks": 6
-   },
-   "bits": {
-    "does": "once",
-    "count": 3,
-    "area": [-160, 470, 1280, 40],
-    "speed": [1.1, 0],
-    "rest": 260
-   }
-  },
-  {
    "file": "main.png",
    "at": [101, 293],
    "parallax": 1.0,
@@ -154,24 +137,6 @@
    "at": [101, 382],
    "parallax": 1.0,
    "platforms": false
-  },
-  {
-   "file": "powder.png",
-   "at": [0, 0],
-   "parallax": 1.0,
-   "alpha": 0.6,
-   "frames": {
-    "cells": 10,
-    "ticks": 6
-   },
-   "bits": {
-    "does": "once",
-    "count": 3,
-    "area": [-160, 540, 1280, 60],
-    "speed": [1.3, 0],
-    "rest": 200
-   },
-   "full": true
   },
   {
    "file": "flakes.png",
@@ -195,10 +160,10 @@
    "file": "foot.png",
    "at": [0, 479],
    "parallax": 1.0,
-   "scroll": 0.15,
+   "scroll": -0.15,
    "alpha": 0.3,
    "wind": {
-    "push": -2.0,
+    "push": -0.4,
     "alpha": 0.35
    }
   }
