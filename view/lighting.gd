@@ -165,7 +165,7 @@ func warm(meshes := false) -> Array[Material]:
 		var loop := ShaderMaterial.new()
 		loop.shader = StageView.Layer.PICTURE
 		all.assign([_shadows[0].material, graded, loop])
-	for of: Array in [[GRADE, false], [SHARP, false]] if meshes else [[GRADE, false], [SHARP, false], [GRADE, true], [SHARP, true]]:  # the maps' paintings and the loops, both, as a slow PC goes from Full to Simple in the fight
+	for of: Array in [[GRADE, false], [SHARP, false], [GRADE, true], [SHARP, true]]:  # the maps' paintings and the loops, both, as a slow PC goes from Full to Simple in the fight
 		var living := ShaderMaterial.new()
 		living.shader = StageView._alive(of[0], of[1])
 		all.append(living)

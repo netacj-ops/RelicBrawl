@@ -326,6 +326,12 @@ func test_the_preview_does_not_wait_for_a_sea() -> void:
 	for k in 60:
 		sel._physics_process(1.0 / 60.0)
 	assert_true(sel._read.has(sea), "and is there at the press")
+	Ahead.alone = true
+	sel._read.erase(sea)
+	for k in 60:
+		sel._physics_process(1.0 / 60.0)
+	assert_false(sel._read.has(sea), "in the browser no big sheet is read here")
+	Ahead.alone = OS.has_feature("web")
 
 
 func test_the_game_goes_menu_select_fight_rematch_and_back() -> void:

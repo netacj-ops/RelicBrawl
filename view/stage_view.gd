@@ -74,10 +74,11 @@ static func info(id: String) -> Dictionary:
 
 
 ## Stage `id`'s layers as drawn: one with "trial" only when the trial looks are on (true) or off (false), "platforms" the same.
-static func layers(id: String, trial: bool = TRIAL_LOOKS, thin := true) -> Array:
+## `still`: without what lives of it, as while that is on its way.
+static func layers(id: String, trial: bool = TRIAL_LOOKS, thin := true, still := false) -> Array:
 	var all: Array = info(id).get("layers", [])
 	all = all.filter(func(l: Dictionary) -> bool: return bool(l.get("trial", trial)) == trial and bool(l.get("platforms", thin)) == thin)
-	if not Packs.coming("map/" + id):
+	if not still and not Packs.coming("map/" + id):
 		return all
 	return all.filter(func(l: Dictionary) -> bool: return not l.has("loop")).map(func(l: Dictionary) -> Dictionary:  # what lives of it is still on its way (tools/net/cut_pck.py): it stands still
 		var still: Dictionary = l.duplicate()
@@ -146,8 +147,8 @@ static func _full() -> bool:
 	return Lighting.level() == Lighting.FULL and not Transition.reduced
 
 
-## Replaces the layers with stage `id`'s, with or without its platforms (`thin`).
-func show_stage(id: String, thin := true) -> void:
+## Replaces the layers with stage `id`'s, with or without its platforms (`thin`), or as it stands `still` (layers()).
+func show_stage(id: String, thin := true, still := false) -> void:
 	platforms = thin
 	for c in get_children():
 		remove_child(c)
@@ -156,7 +157,7 @@ func show_stage(id: String, thin := true) -> void:
 	_way = float(info(id).get("way", 1.0))
 	_falls.clear()
 	_under.clear()
-	var drawn: Array = layers(id, TRIAL_LOOKS, thin)
+	var drawn: Array = layers(id, TRIAL_LOOKS, thin, still)
 	var knots: Array[PackedVector2Array] = stretch(id)
 	for n in drawn.size():
 		var l: Dictionary = drawn[n]

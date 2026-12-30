@@ -233,6 +233,8 @@ func test_an_online_match_waits_for_the_art_and_reads_none_at_its_start() -> voi
 		game._process(0.0)
 		frames += 1
 	assert_gt(frames, 1, "spread over frames, so his packets keep going out")
+	assert_ne(game.net.room_stage, "")
+	assert_false(game._read_stage_ahead(), "the host's map is read too")
 	for i in 90:
 		tick.call()
 	assert_true(host.can_start(), "ready once it is all in")
