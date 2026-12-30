@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://x3jgtsqlfpje"
-path="res://.godot/imported/gust_rain.png-1a4a4a5dcfeaa21cb8dfd8eb4db8fba5.ctex"
+uid="uid://bd18d2ymhgw2e"
+path="res://.godot/imported/weather_far.png-8677a1ddfb29af1a52fc7e3829d99f14.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/quay/gust_rain.png"
-dest_files=["res://.godot/imported/gust_rain.png-1a4a4a5dcfeaa21cb8dfd8eb4db8fba5.ctex"]
+source_file="res://art/stages/pyramid/weather_far.png"
+dest_files=["res://.godot/imported/weather_far.png-8677a1ddfb29af1a52fc7e3829d99f14.ctex"]
 
 [params]
 

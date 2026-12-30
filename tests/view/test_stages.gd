@@ -206,7 +206,7 @@ func test_pulse_and_scroll_follow_the_game_frame() -> void:
 	var mist: StageView.Layer = view.get_child(2)  # 0.15 px a frame sideways only
 	assert_almost_eq(mist._shift.x, 15.0, 0.001)
 	assert_eq(mist._shift.y, 0.0)
-	view.show_stage("pyramid")  # far, rain, main (docs/handoff/stages-v2.md)
+	view.show_stage("causeway")  # far, rain and more (docs/handoff/stages-v2.md)
 	view.at_frame(1)
 	var rain: StageView.Layer = view.get_child(1)  # 0.6 px left and 9 down a frame, on a 960 x 540 tile
 	assert_almost_eq(rain._shift.x, 959.4, 0.001)
@@ -519,7 +519,7 @@ func test_the_layout_tag_says_ledges_or_walk_off() -> void:
 	assert_string_contains(StageSelect.layout_tag("colosseum"), "Ledges")
 	assert_string_contains(StageSelect.layout_tag(StageSelect.RANDOM), "just played")
 	for id in StageView.IDS:
-		assert_eq(StageSelect.layout_tag(id).contains("Walk-off"), Stage.new(id).walk_off, id)
+		assert_eq(StageSelect.layout_tag(id).contains("Walk-off"), Stage.new(id).walk_off or Stage.OPEN_LEFT.has(id), id)
 
 
 ## Smash plan 4.2: from 9 tiles the grid is three across, 15 places; the cursor wraps by the real count. A made-up

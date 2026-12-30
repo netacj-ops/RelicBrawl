@@ -29,7 +29,7 @@ const SPARK_HOLD := true  # decision 4: in the freeze the spark rests on its hol
 const DARK_EDGE := 0.4  # an effect with `edge`: Tempest.INK at this alpha, 1 art px round the drawn cell
 ## Screen shake by spark tier, [kick px on the impact frame, main px, main frames], world px; the main shake starts as the
 ## freeze ends. No row is over SHAKE_MAX.
-const SHAKES: Array = [[0, 0, 0], [0, 0, 0], [1, 0, 0], [2, 3, 8], [2, 4, 12]]
+const SHAKES: Array = [[0, 0, 0], [0, 0, 0], [1, 0, 0], [2, 3, 12], [2, 4, 18]]
 const SHAKE_KO: Array = [0, 3, 14]  # half the finish's: the owner's rule is subtle (Fable look review #5, option B)
 const SHAKE_FINISH: Array = [3, 5, 14]
 const SHAKE_MAX := 5.0
@@ -275,10 +275,10 @@ const TRAIL_SLOW := 2.5
 const TRAIL_GAPS: PackedFloat32Array = [10.0, 13.0, 16.0]  # world px of travel between puffs, by puff size
 ## What each stage's floor is and its dust's colour: [the ground sheets' shape, the tint on their near-white].
 const GROUNDS := {"colosseum": ["billow", Color("ecbe8c")], "temple": ["billow", Color("e6cba0")], "fjord": ["powder", Color("eef4fc")],
-	"castle": ["grit", Color("b4b8d4")], "pyramid": ["splash", Color("bfe0da")], "causeway": ["splash", Color("d8c4c8")],
+	"castle": ["grit", Color("b4b8d4")], "pyramid": ["billow", Color("d2c8a6")], "causeway": ["splash", Color("d8c4c8")],
 	"swamp": ["soft", Color("9cb488")],
 	"cloudstep": ["grit", Color("c6d6ca")], "hotgates": ["billow", Color("dca37c")], "steppe": ["billow", Color("d6c08c")],
-	"citadel": ["grit", Color("b2a8da")], "oldstones": ["splash", Color("c0bcc8")], "quay": ["splash", Color("b0d4dc")],
+	"citadel": ["grit", Color("b2a8da")], "oldstones": ["splash", Color("c0bcc8")], "quay": ["grit", Color("b08c68")],
 	"montsaintmichel": ["soft", Color("c4d6b0")],
 	"harlech": ["splash", Color("bcc2ba")], "hohenwerfen": ["powder", Color("eceef4")], "malbork": ["grit", Color("c8a490")], "grove": ["soft", Color("b2c48e")],
 	"fleet": ["grit", Color("b0a498")]}
@@ -327,6 +327,7 @@ var stage: Stage  # set by main.gd: no dust where there is no floor
 var ground := ""  # the stage's id, set by main.gd: what its floor raises (GROUNDS); "" or unknown: the old tan dust
 var dust_tint := Color.WHITE  # the stage's "dust" (its stage.json, dust_of()), set by main.gd: white is the sheets as drawn
 var feedback := Feedback.new(self)  # the small answers to the fight (view/feedback.gd); main.gd feeds it each step
+var status := StatusCues.new(self)  # the sparks of armour, dodges, charges, techs (view/status_cues.gd)
 var moments := Moments.new()  # and the big ones' own sounds (view/moments.gd)
 var view := SCREEN:  # the camera's view in world px (main.gd): a KO bursts on its edge and stays there as it moves
 	set(v):
@@ -628,7 +629,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 		if s.age == 0 and s.kick > 0:  # the impact's one frame
 			v = s.dir * s.kick
 		elif s.left > 0 and not _frozen(int(s.target), fighters):  # the main shake, as the freeze ends: fading, the sign strictly alternating
-			v = s.dir * s.px * (float(s.left) / s.total) * (1.0 if s.left & 1 else -1.0)
+			v = s.dir * s.px * pow(float(s.left) / s.total, 2.0) * (1.0 if s.left & 1 else -1.0)
 			s.left -= 1
 		s.age += 1
 		if v.length_squared() > out.length_squared():
@@ -713,6 +714,9 @@ func _blade(i: int) -> String:
 
 ## A hit's (or a throw's) sounds, its spark by tier, its shake and, behind a heavy launch, its smoke.
 func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
+	if StatusCues.on_armour(e, fighters):  # it does not move him: a mark and a sound of its own
+		status.armour_hit(e, at)
+		return
 	var kb: int = int(e.kb)
 	var who: int = int(e.get("attacker", -1))
 	var drop := 6.0 if int(e.damage) == 0 else 0.0
@@ -1180,6 +1184,8 @@ func _own_swings(key: String, from: int, i: int, f: Fighter, frame: int) -> bool
 	if own == "":
 		return false
 	if OWN_ONLY.has(key) and f.state == Fighter.State.SPECIAL:  # his blows there have their own sounds
+		if kind == "swing_big" and _passed(17, from, f):  # the full bear rings too: its blow at 24, less the lead
+			_play_once(own, float(swing[1]), i, f, frame, 17)
 		return true
 	var mv: Moves.Move = f._moves.get_move(f.move)
 	var blows := _blows(key, mv)
@@ -1334,18 +1340,20 @@ static func bear_step(charge: int) -> int:
 	return 3 if charge >= BURN_STEPS[2] else 2 if charge >= BURN_STEPS[1] else 1 if charge >= BURN_STEPS[0] else 0
 
 
-static func bear_trail(anim: String, f: Fighter) -> String:
+static func bear_trail(anim: String, f: Fighter, stage: Stage = null) -> String:
 	var step := bear_step(f.charge)
 	if anim == "nspecial_hold":
 		return "nspecial_hold_%d" % step if step >= 2 else ""
 	if anim != "nspecial" or step == 0:
 		return ""
-	return "nspecial_%d%s" % [step, "_air" if step == 3 and f.ground < 0 else ""]  # no wisps along a floor he is not on
+	var floor_ahead: bool = f.ground >= 0 and (stage == null or stage.on_surface(f.ground, f.x + 48 * f.facing * Fighter.SUB))  # as its boxes' "floor"
+	return "nspecial_%d%s" % [step, "_air" if step == 3 and not floor_ahead else ""]  # no wisps along a floor that is not there
 
 
 ## Its full charge comes down on both paws: the floor's thud, deep, and a short shake.
 func _bear(i: int, f: Fighter, from: int, frame: int) -> void:
-	if f.charge < BURN_STEPS[2] or f.ground < 0 or not _passed(BEAR_DOWN, from, f) or _again(["bear", i], frame):
+	if f.charge < BURN_STEPS[2] or f.ground < 0 or not _passed(BEAR_DOWN, from, f) \
+			or (stage != null and not stage.on_surface(f.ground, f.x + 38 * f.facing * Fighter.SUB)) or _again(["bear", i], frame):
 		return
 	var feet := Vector2(f.x + 38 * f.facing * Fighter.SUB, f.y) / Fighter.SUB
 	_shake([1, 3, 10], Vector2.DOWN, -1)
@@ -1491,6 +1499,7 @@ func withdraw(keys: Array) -> void:
 		return
 	feedback.withdraw(keys)
 	moments.withdraw(keys)
+	status.withdraw(keys)
 	var keep := func(x: Dictionary) -> bool: return x.age >= WITHDRAW_AGE or x.key == null or not keys.has(x.key)
 	_fx = _fx.filter(keep)
 	_shakes = _shakes.filter(func(x: Dictionary) -> bool: return x.key == null or not keys.has(x.key) or (x.age >= WITHDRAW_AGE and x.left < x.total))
@@ -1517,6 +1526,7 @@ func calm() -> bool:
 func clear() -> void:
 	feedback.clear()
 	moments.clear()
+	status.clear()
 	_fx.clear()
 	shield_hits.clear()
 	shimmer.fill(0)

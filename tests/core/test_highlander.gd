@@ -150,6 +150,41 @@ func test_the_fuller_the_bear_the_further_it_reaches() -> void:
 	assert_eq(_of(_step(up, N, 12), "hit").size(), 0)
 
 
+## Past the end of the floor there is none for the wisps to run along: only the paws strike there.
+func test_the_full_bears_wisps_stop_where_the_floor_ends() -> void:
+	var far := []
+	for at: int in [150, _sim().stage.floor_right / SUB - 10]:
+		var most := 0
+		for gap in range(40, 110):
+			var sim := _sim(gap, "gladiator", at)
+			_step(sim, _in(SP), 1)
+			sim.fighters[0].state_frame = 13
+			sim.fighters[0].charge = 100
+			for k in 18:
+				_put(sim, 1, at + gap, 2)
+				if not _of(_step(sim, N, 1), "hit").is_empty():
+					most = gap
+					break
+		far.append(most)
+	gut.p("reach on the floor and over its end: %s" % [far])
+	assert_gt(far[1], 40)
+	assert_gt(far[0], far[1])
+
+
+func test_the_bear_held_in_the_air_is_no_glide_home() -> void:
+	var sim := _sim()
+	_put(sim, 0, 200, 300)
+	var f: Fighter = sim.fighters[0]
+	var slow := 0
+	while f.charge < 20 and f.state_frame < 30:
+		_step(sim, _in(SP), 1)
+		slow = maxi(slow, f.vy)
+	assert_lte(slow, 300)
+	_step(sim, _in(SP), 25)
+	assert_gt(f.charge, 40, "he holds it still")
+	assert_gt(f.vy, 600, "and falls")
+
+
 ## The number of the full bear, one after the other from 0 % at the same place, that finishes him.
 func _bears_to_finish(who: String, at: int, up: int) -> int:
 	var percent := 0
@@ -285,7 +320,7 @@ func test_the_steps_take_nobody_beside_or_under_him() -> void:
 ## At `out` px beside ledge `side`, `down` px under the floor, no jump left; the up special at once, the stick held to the stage.
 func test_he_gets_home_from_afar_and_from_below() -> void:
 	for stage: String in Stage.DECKS.keys() + [""]:
-		for side in 2:
+		for side in range(1 if Stage.OPEN_LEFT.has(stage) else 0, 2):
 			for from: Array in [[110, 0], [90, 60], [60, 100], [10, 110], [10, 30], [20, -20]]:
 				var sim := Sim.new(2, 1, 9, Tuning.from_file(), null, PackedStringArray([WHO, "gladiator"]), stage)
 				sim.start_left = 0

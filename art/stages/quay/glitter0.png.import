@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bnkhnxrhe06ko"
-path="res://.godot/imported/gust_wisps.png-66c3d92e52697edce82964b44d415643.ctex"
+uid="uid://dxxpgqtj48l1"
+path="res://.godot/imported/glitter0.png-a797a74e8b8512c2e5f62d26de2d1a75.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/pyramid/gust_wisps.png"
-dest_files=["res://.godot/imported/gust_wisps.png-66c3d92e52697edce82964b44d415643.ctex"]
+source_file="res://art/stages/quay/glitter0.png"
+dest_files=["res://.godot/imported/glitter0.png-a797a74e8b8512c2e5f62d26de2d1a75.ctex"]
 
 [params]
 

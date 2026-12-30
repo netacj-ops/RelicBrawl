@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cp4w8rfmqs8e1"
-path="res://.godot/imported/crests.png-02d3e5978b2990799b86f95c95688ea4.ctex"
+uid="uid://baj23yqgyvjrd"
+path="res://.godot/imported/glitter1.png-2be580e9b5f47ea2cf453ce8e639709a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/quay/crests.png"
-dest_files=["res://.godot/imported/crests.png-02d3e5978b2990799b86f95c95688ea4.ctex"]
+source_file="res://art/stages/quay/glitter1.png"
+dest_files=["res://.godot/imported/glitter1.png-2be580e9b5f47ea2cf453ce8e639709a.ctex"]
 
 [params]
 
