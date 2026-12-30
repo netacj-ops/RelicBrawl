@@ -200,9 +200,9 @@ func test_the_late_down_air_spikes() -> void:
 	for foe: String in [WHO, "knight", "huscarl"]:
 		for beside: int in [8, 14, 20]:  # the light blow draws him in under the blade
 			var sim := _sim(beside, foe)
-			_put(sim, 0, 200, 60)
+			_put(sim, 0, 200, 45)
 			sim.fighters[0].facing = 1
-			sim.fighters[0]._start_attack(Moves.id_of("dair"), 1)
+			sim.fighters[0]._start_aerial(Moves.id_of("dair"))
 			assert_eq(_hits(_step(sim, N, 45)).size(), 2, "%s, %d px beside him" % [foe, beside])
 
 
