@@ -14,7 +14,8 @@ rm -rf "$OUT" && mkdir -p "$OUT"
 [ "$OUT" != build/online/web ] || echo '{"name":"relic-brawl-online","private":true}' > build/online/package.json
 # The fighters' own sounds are licensed recordings and never in git: in for this export only, gone after it. None made yet: as before.
 trap 'bash tools/art/sfx/own_sounds.sh out; rm -f art/frames/*/*.drawings' EXIT
-if bash tools/art/sfx/own_sounds.sh in; then "$G" --headless --path . --import; fi
+bash tools/art/sfx/own_sounds.sh in || true
+"$G" --headless --path . --import  # also for the pack tool below: a picture not imported yet would be missing in it without a word
 # The fighters' drawings one by one, in place of their whole sheets, which the preset leaves out (view/drawings.gd):
 # a quarter of the picture memory. For this export only; every fighter must have his, or he would be drawn as nothing.
 "$G" --headless --path . -s tools/art/atlas/drawings.gd

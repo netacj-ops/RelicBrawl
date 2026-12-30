@@ -40,7 +40,7 @@ func _init(stage_id: String, seats: Array[Dictionary]) -> void:
 	add_child(storm)
 	for i in seats.size():
 		seats[i].x = 290.0 + 380.0 * i if seats.size() == 2 else StageView.SCREEN.x * (i + 0.5) / seats.size()
-		var f := MenuStorm.man(self, seats[i].fighter, seats[i].x, seats[i].x > StageView.SCREEN.x / 2.0)  # they face each other
+		var f := MenuStorm.man(self, seats[i].fighter, seats[i].x, seats[i].x > StageView.SCREEN.x / 2.0, seats[i].x > StageView.SCREEN.x / 2.0)  # they face each other, the fire between them
 		f.set_alt(seats[i].get("alt", {}))
 		_fighters.append(f)
 	add_child(storm.front)

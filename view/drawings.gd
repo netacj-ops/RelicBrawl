@@ -59,6 +59,11 @@ static func light_cut(part: Rect2i) -> Rect2i:
 	return Rect2i(from_texel, to - from_texel)
 
 
+## Where a drawing's picture begins in that cut, in the sheet's texels.
+static func light_at(part: Rect2i) -> Vector2:
+	return part.position - Vector2i.ONE * EDGE - light_cut(part).position * LIGHT
+
+
 func _unpacked(k: String, size: Vector2i) -> Texture2D:
 	var tex: Texture2D = _shown.get(k)
 	if tex != null:

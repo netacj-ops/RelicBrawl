@@ -57,7 +57,7 @@ func test_every_drawing_and_trail_is_the_sheets_own(of: Array = use_parameters(_
 						or (sheets[a.texture] as Image).get_region(Rect2i(a.region_rect)).get_data() != b.texture.get_image().get_region(Rect2i(b.region_rect)).get_data():
 					wrong.append("%s %d" % [anim, t])
 	var files := {}
-	for k: String in one._drawings._where:  # and all that is packed, shown in play() or not, with the clear border
+	for k: String in one._drawings._where.keys().filter(func(n: String) -> bool: return not n.begins_with("light|")):  # and all that is packed, shown in play() or not, with the clear border
 		var p: PackedStringArray = k.split("|")
 		if not files.has(p[0]):
 			var path: String = FramePlayer.SLASH_PATH % [who, p[0].trim_prefix("fx/")] if p[0].begins_with("fx/") else FramePlayer.PATH % [who, p[0]]
@@ -69,6 +69,20 @@ func test_every_drawing_and_trail_is_the_sheets_own(of: Array = use_parameters(_
 		clear.blit_rect(files[p[0]], part, Vector2i.ONE * Drawings.EDGE)
 		if clear.get_data() != alone.get_data():
 			wrong.append(k)
+		if p[0].begins_with("fx/"):
+			continue
+		if not files.has("light|" + p[0]):
+			files["light|" + p[0]] = (load(FramePlayer.PATH % [who, p[0].get_basename() + "_light.png"]) as Texture2D).get_image()
+			files["light|" + p[0]].convert(Image.FORMAT_RGBA8)
+		var map: Image = files["light|" + p[0]]
+		var cut: Image = one._drawings.light(p[0], part).get_image()
+		var at: Vector2i = Vector2i(Drawings.light_at(part))
+		for q: Vector2i in [Vector2i.ZERO, part.size / 2, part.size - Vector2i.ONE]:  # the light texels round three of his: the sheet's
+			var there: Vector2i = (part.position + q) / Drawings.LIGHT
+			var here: Vector2i = (at + Vector2i.ONE * Drawings.EDGE + q) / Drawings.LIGHT
+			for d: Vector2i in [Vector2i(-1, -1), Vector2i.ZERO, Vector2i(1, 1)]:
+				if Rect2i(Vector2i.ZERO, map.get_size()).has_point(there + d) and map.get_pixelv(there + d) != cut.get_pixelv(here + d):
+					wrong.append("light " + k)
 	_compared[who] = one._drawings._where.size()
 	assert_gt(seen, 500)
 	assert_eq(wrong, [])
