@@ -129,15 +129,20 @@ func _air_move() -> int:
 	return Moves.id_of("fair" if _sx * facing > 0 else "bair")
 
 
-## Starting an aerial ends a fast fall (MVP §4.3).
+## Starting an aerial ends a fast fall (MVP §4.3), and the down flick is the aerial's: only a new one, the stick back in
+## neutral first, falls fast in it. One that fell fast just before the press was the aerial's too: its speed goes again.
 func _start_aerial(id: int) -> void:
 	_enter(State.AIR_ATTACK)
 	move = id
 	hit_mask = 0
 	charge = 0
 	aim = 0
+	if fast_fall == 1 and top_fall <= DIVE_TAKEN_BACK:
+		vy = slow_vy + _t.gravity * top_fall
 	fast_fall = 0
 	vy = mini(vy, _t.fall_max)
+	if _left_y() > 0:
+		_spend_y()
 
 
 ## AIR_ATTACK (MVP §4.2, §4.3): AIR at len; from iasa the air order; before it, fast fall and drift only.
@@ -155,8 +160,6 @@ func _air_attack() -> void:
 			air_used |= HOPPED
 			vy = mini(vy, -mv.hop.y)
 			fast_fall = 0
-		if state_frame == mv.falls:
-			fast_fall = 1
 		if state_frame > mv.aim_frame and _fast_fall_starts():  # until then the stick aims the move
 			fast_fall = 1
 		_drift()
@@ -207,6 +210,7 @@ func _move_tick(mv: Moves.Move) -> void:
 func _fast_fall_starts() -> bool:
 	if fast_fall != 0 or vy <= 0 or vy >= _t.fast_fall:
 		return false
+	slow_vy = vy  # read only while fast_fall is 1
 	if ledge_drop > 0:
 		return _flick_y(1, LEDGE_DIVE_STICK, LEDGE_DIVE_FLICK)
 	return _flick_y(1, DIVE_STICK, DIVE_FLICK)

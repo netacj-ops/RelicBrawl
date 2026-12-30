@@ -125,7 +125,6 @@ class Move:
 	var throw_steer := false     # the tuning switch "steer": the stick tilts it, from throw_low to throw_high
 	var throw_low := 0
 	var throw_high := 0
-	var falls := -1              # an aerial: from this frame he falls fast by himself
 	var chain := NONE            # specials: thrown up ahead on these frames, it bites a ledge in front of him within chain_reach px of his hand
 	var chain_reach := 0         # (all of it after chain_out frames) and he goes on to chain_go. Whom it catches is a "seize" (Fighter._chain_bites)
 	var chain_out := 1
@@ -452,8 +451,6 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 		mv.landing_lag = _num(d, "landing_lag", 1, 60, at, errors)
 		mv.autocancel_before = _num(d, "autocancel_before", 0, mv.len, at, errors)
 		mv.autocancel_from = _num(d, "autocancel_from", 0, mv.len, at, errors)
-		if d.has("falls"):
-			mv.falls = _num(d, "falls", 1, mv.len - 1, at, errors)
 		if d.has("hop"):
 			var hop: Dictionary = d["hop"] if typeof(d["hop"]) == TYPE_DICTIONARY else {}
 			mv.hop = Vector2i(_num(hop, "at", 1, mv.len - 1, at + ", hop", errors), _num(hop, "vy", 1, 1500, at + ", hop", errors))
