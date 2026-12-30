@@ -7,7 +7,7 @@ const SP := InputFrame.SPECIAL
 const TICKS := 240
 ## name, the two places [px, px up], the hits that must be in it (move, how many at least)
 const SCENES := [["draw cut", [180, 0], [285, 0], "beam", 1], ["chain", [250, 0], [274, 0], "uspecial_chain", 3],
-	["dash", [180, 0], [270, 0], "sspecial", 1], ["plunge", [240, 150], [240, 0], "dspecial_air", 2]]
+	["dash", [180, 0], [270, 0], "sspecial", 1], ["plunge", [240, 150], [240, 0], "dspecial_air", 1]]
 
 
 static func _press(b: int, x := 0, y := 0) -> int:
@@ -73,8 +73,9 @@ func test_his_specials_are_the_same_on_both_machines() -> void:
 			assert_gt(last, 150, "%s: it ran" % at)
 			for r in peers:
 				assert_true(r.desync.is_empty(), "%s: %s" % [at, r.desync])
-				assert_gt(r.rollbacks, 0, "%s: it rolled back" % at)
+			assert_gt(peers[0].rollbacks + peers[1].rollbacks, 0, "%s: it rolled back" % at)  # he who sees a foe stand still has guessed right
 			var straight := _sim(scene, foe)
+			var again := false  # the weaker plunge after the bounce
 			var states: Array[PackedInt64Array] = [straight.save_state()]
 			var inputs: Array[PackedInt32Array] = []
 			var struck := 0
@@ -87,10 +88,12 @@ func test_his_specials_are_the_same_on_both_machines() -> void:
 				inputs.append(PackedInt32Array([peers[0]._inputs[0][f], peers[0]._inputs[1][f]]))
 				straight.step(inputs[f])
 				states.append(straight.save_state())
+				again = again or (straight.fighters[0].move >= 0 and straight.fighters[0]._moves.names[straight.fighters[0].move] == "dspecial_air" and straight.fighters[0].aim == Moves.Aim.DOWN)
 				for e in straight.events:
 					struck += int(e.type == "hit" and e.attacker == 0 and straight.fighters[0]._moves.names[e.move] == scene[3])
 			assert_gt(checks, 6, "%s: checks compared" % at)
 			assert_gte(struck, scene[4], "%s: %s strikes" % [at, scene[3]])
+			assert_true(again or scene[0] != "plunge", "%s: he dives a second time" % at)
 			var bad := -1
 			for f in range(0, last - 8, 2):
 				var fresh := _sim(SCENES[0], foe)
