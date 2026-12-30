@@ -538,6 +538,7 @@ func _open_pause(by := -1, sound := true) -> void:
 			_unplugged.sort()
 			_open_pause(by, false)
 		_pick_fighters(_pick_stage.bind(false, true, back), false, back)  # as the button there says; this fight's stage is marked, so one more press stays on it
+		chooser.again = true
 		_held = true)
 	pause.volume_changed.connect(Music.set_volume.bind(false))  # the bus at once, saved once the panel closes (decision 127)
 	pause.tree_exiting.connect(func() -> void:
@@ -737,6 +738,7 @@ func _pick_stage(hosting := false, ask := false, back := Callable()) -> void:
 	picker.back.connect(func() -> void:  # back a step, as on Ultimate (audit #33), keeping the stocks and the time picked
 		keep.call()
 		_pick_fighters(_pick_stage.bind(hosting, ask and back.is_valid(), back), hosting, back if back.is_valid() else _rules_back(hosting))
+		chooser.again = back.is_valid()
 		_held = back.is_valid())
 	add_child(picker)
 	_held = back.is_valid()  # from the pause: its fight still waits under this screen
