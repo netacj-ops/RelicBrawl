@@ -270,7 +270,9 @@ func test_the_down_tilts_serpent_shoots_past_the_blade_and_strikes_once() -> voi
 		got.append(int(hits[0].damage) if hits.size() == 1 else 0)
 	assert_gt(got[2], got[0], "the head bites harder than the blade: %s" % [got])
 	assert_gt(got[0], got[1], "and its body is weakest: %s" % [got])
-	assert_eq(_hits(_step(_sim(125), _in(InputFrame.ATTACK, 0, 60), 34)).size(), 0, "out of its reach")
+	var off := _sim(125)
+	var none := _hits(_step(off, _in(InputFrame.ATTACK, 0, 60), 34))
+	assert_eq(none.size(), 0, "out of its reach: %s, %d and %d px, %s" % [none, off.fighters[0].x / SUB, off.fighters[1].x / SUB, _doing(off.fighters[0])])
 	var over := _sim(80)
 	_put(over, 1, 380, 16)
 	over.fighters[1].vy = -3 * SUB
