@@ -127,23 +127,6 @@
    }
   },
   {
-   "file": "powder.png",
-   "at": [0, 0],
-   "parallax": 1.0,
-   "alpha": 0.45,
-   "frames": {
-    "cells": 10,
-    "ticks": 6
-   },
-   "bits": {
-    "does": "once",
-    "count": 3,
-    "area": [-160, 470, 1280, 40],
-    "speed": [1.1, 0],
-    "rest": 260
-   }
-  },
-  {
    "file": "main.png",
    "at": [101, 293],
    "parallax": 1.0,
@@ -154,24 +137,6 @@
    "at": [101, 382],
    "parallax": 1.0,
    "platforms": false
-  },
-  {
-   "file": "powder.png",
-   "at": [0, 0],
-   "parallax": 1.0,
-   "alpha": 0.6,
-   "frames": {
-    "cells": 10,
-    "ticks": 6
-   },
-   "bits": {
-    "does": "once",
-    "count": 3,
-    "area": [-160, 540, 1280, 60],
-    "speed": [1.3, 0],
-    "rest": 200
-   },
-   "full": true
   },
   {
    "file": "flakes.png",
