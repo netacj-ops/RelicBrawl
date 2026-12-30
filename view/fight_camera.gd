@@ -119,12 +119,12 @@ func follow(sim: Sim) -> void:
 		_settle()
 		return
 	var goal := framing(sim)
-	var was: Rect2 = _base if _weight > 0.0 else view
 	var shown: bool = look or (show != null and (show.middle() != Vector2.INF or show.stays()))  # the finishing blow keeps its own motion
 	if shown:
 		var rate: float = FINISH_OUT if look else FINISH_FOLLOW
 		view = Rect2(view.position.lerp(goal.position, rate), view.size.lerp(goal.size, rate))
-	else:
+	var before := _base
+	if not shown:
 		_glide(goal, _many(sim))
 		view = _base
 	var held := view
@@ -146,13 +146,19 @@ func follow(sim: Sim) -> void:
 	if shown:
 		_settle()
 	else:
-		var step: Vector2 = (view.position - was.position).abs().max((view.end - was.end).abs())
-		var k: float = minf(1.0, MOST / maxf(maxf(step.x, step.y), 0.001))
-		view = Rect2(was.position.lerp(view.position, k), was.size.lerp(view.size, k))
+		view = _near(before, view)
 		_base = view
 		_wide = maxf(_wide, minf(view.size.x, widest()))
 		_weigh(sim)
+		view = _near(_out, view)
 		_out = view
+
+
+## `to`, or as far on the way there as MOST lets the edges go in a frame.
+static func _near(from: Rect2, to: Rect2) -> Rect2:
+	var step: Vector2 = (to.position - from.position).abs().max((to.end - from.end).abs())
+	var k: float = minf(1.0, MOST / maxf(maxf(step.x, step.y), 0.001))
+	return Rect2(from.position.lerp(to.position, k), from.size.lerp(to.size, k))
 
 
 ## A step of the springs toward `goal`: out at once and fast, in slowly after a wait.
