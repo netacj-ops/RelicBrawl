@@ -49,7 +49,6 @@ var _t := 0
 var _left: Dictionary = {}  # a slash that stays where it was from its tick "stay" on: {anim, t, at}
 static var _maps: Dictionary = {}  # the sheets' light maps (tools/art/atlas/light_map.py), by the sheet's path: one for all who show that fighter
 var _map: Texture2D = null  # the one of the sheet shown
-var formed := true  # false before set_light(): no light by his form, he is lit flat (a painting that has his light in it)
 var _sheets: Array = []  # file names; their textures are in _strips too, by file name
 var _slashes: Dictionary = {}  # move -> {file, cell, anchor, frames, ticks, start, cols?, tex}
 ## The fight sets it: his modulate (main.gd's alternate-player tint and invincibility blink) is undone on his slash, so
@@ -282,7 +281,7 @@ func strip(anim: String) -> Texture2D:
 ## His light map of the sheet shown goes to his light (art/shaders/fighter_light.gdshader): how his parts are rounded.
 func _form(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("form_map", _map)
-	m.set_shader_parameter("form_size", _map.get_size() if _map != null and formed else Vector2.ZERO)
+	m.set_shader_parameter("form_size", _map.get_size() if _map != null else Vector2.ZERO)
 
 
 func _sheet(file: String) -> Texture2D:

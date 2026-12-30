@@ -46,7 +46,7 @@ uniform vec2 form_at = vec2(0.0);         // where the shown texture's texel (0,
 uniform vec2 form_size = vec2(0.0);       // its size; 0: he has none, and is lit flat
 uniform float drama = 0.6;                // how strong the light by form is: 0 calm, 1 dramatic (view/lighting.gd DRAMA)
 uniform vec4 body_glow = vec4(0.0);       // a sign on his whole body, its colour and how strong (0 to 1): super armour, a dodge. Whoever shows one sets it and takes it away
-uniform float reach = 0.0;                // 1: the bands follow his outline (full); 0: they go by his middle, no extra reads (simple); -1: none
+uniform float reach = 0.0;                // -1: no light by his form, he is lit flat (a figure whose light is painted in, a chain); else unused
 uniform vec4 region = vec4(0.0);          // the drawing shown, texels of the whole texture: beyond it is empty, not the next drawing on the sheet
 uniform vec4 flash = vec4(0.0);           // a hit's light: its colour, and how strong now
 uniform vec3 flash_at = vec3(0.0);        // where, game px from his ground point as seen on screen; z how far it reaches
@@ -106,7 +106,7 @@ void fragment() {
 		vec3 tint = clamp(ambient / max(dot(ambient, lum), 0.001), 0.0, 2.0);
 		vec3 ktint = clamp(key / max(dot(key, lum), 0.001), 0.0, 2.0);
 		// red, green: the surface's slope; blue: calm (a face, a thin part, a blade); alpha: the rim's band. No map: flat, no rim
-		vec4 f = form_size.x > 0.0 ? texture(form_map, ((floor(uv) + 0.5) / kept + form_at) / (4.0 * form_size)) : vec4(0.5, 0.5, 0.0, 0.0);
+		vec4 f = form_size.x > 0.0 && reach >= 0.0 ? texture(form_map, ((floor(uv) + 0.5) / kept + form_at) / (4.0 * form_size)) : vec4(0.5, 0.5, 0.0, 0.0);
 		vec2 slope = (f.rg * 2.0 - 1.0) * 2.0;
 		float calm = f.b;
 		float band = clamp((f.a - 0.02) / 0.98, 0.0, 1.0);
@@ -123,6 +123,7 @@ void fragment() {
 		vec3 mid = base * (exposure + mix(0.12, 0.2, drama));
 		float most = mix(1.15, 1.3, drama);
 		vec3 bright = min(mix(c.rgb, c.rgb * ktint, lit_tint * 0.6) * max(lit, most - 0.05), c.rgb * mix(most, 1.15, calm) + 0.02);
+		bright = min(bright, c.rgb + (1.0 - c.rgb) * 0.4);  // pale cloth goes up softly: never a flat of pure white
 		vec3 col = q < 0.5 ? mix(dark, mid, q * 2.0) : mix(mid, bright, q * 2.0 - 1.0);
 		// floors: dark cloth keeps its folds, bright steel (a blade, an axe head) stays near the drawing
 		float steel = 0.9 * max(clamp((l - 0.5) / 0.12, 0.0, 1.0), clamp(calm * 2.5, 0.0, 1.0)) * (1.0 - clamp((abs(c.r - c.g) + max(c.g - c.b, 0.0) - 0.12) / 0.1, 0.0, 1.0));
@@ -132,7 +133,7 @@ void fragment() {
 		float own = clamp((l - 0.10) / 0.12, 0.0, 1.0);
 		float toward = clamp(dot(way, d) * 1.4 - 0.2, 0.0, 1.0);
 		vec3 lift = clamp(clamp(c.rgb * mix(1.3, 1.6, drama) + 0.08, 0.0, 1.0) * ktint + 0.22 * drama * key, 0.0, 1.0);
-		float pale = 1.0 - 0.8 * clamp((dot(lift, lum) - 0.8) / 0.2, 0.0, 1.0);
+		float pale = 1.0 - 0.85 * smoothstep(0.45, 0.75, l);  // what is drawn pale has its light already
 		col = mix(col, lift, band * own * pale * max(toward * key_strength * mix(0.8, 1.0, drama), 0.3 * outline * (1.0 - toward)));
 		if (flash.a > 0.0 && zoom > 0.0) {  // a hit's light, a glowing move's: the parts that face it, fading with the way to it
 			vec2 to = vec2(flash_at.x * facing, flash_at.y) - lp;
@@ -167,6 +168,7 @@ void fragment() {
 		}
 		float edge = 1.0 - step(0.5, texture(TEXTURE, tc + step1 * thick * px).a);  // the next pixel toward the light is empty
 		edge = max(edge, 0.5 * (1.0 - step(0.5, texture(TEXTURE, tc + 2.0 * step1 * thick * px).a)));  // a 2 px rim, its inner px half
+		edge *= step(0.5, drawn.a);  // on his own pixels only: shown larger, the blended px round him took it on every side
 		float rim_lum = moon.a > 0.0 ? min(dot(c.rgb, lum) * 1.7 + 0.28, 1.1) : min(dot(c.rgb, lum) * 0.4 + 0.8, 1.1);  // by a fire the outline stays an outline
 		col = mix(col, rim * rim_lum, rim_strength * edge);  // near the sky's colour on the outline
 		if (fire > 0.0 && zoom > 0.0) {  // the side toward it warm, its edge in the fire's colour
