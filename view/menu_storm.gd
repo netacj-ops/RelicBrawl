@@ -153,22 +153,12 @@ func _draw_glow() -> void:
 			MenuFx.speck(_glow, bowl(k) + away, Color(MenuFx.EMBER.lerp(MenuFx.PALE, 0.5), sin(u * PI) * f))
 
 
-## A fighter on the wet stones at x, looking left or right, over his mirror image.
-static func man(on: Node, fighter: String, x: float, left: bool) -> FramePlayer:
+## A fighter on the wet stones at x, looking left or right. No mirror image under him: his feet stand at two heights, so a piece of it hung loose under one.
+static func man(on: Node, fighter: String, x: float, left: bool, fire_left := false) -> FramePlayer:
 	var f := FramePlayer.new(fighter)
-	f.set_light(LIGHT)
+	f.set_light(LIGHT.merged({"rim_dir": [-0.8, -0.6]}, true) if fire_left else LIGHT)  # his bright edge is on the fire's side
 	f.scale = Vector2(-2 if left else 2, 2)
 	f.position = Vector2(x, STAND)
-	var wet := Node2D.new()
-	wet.show_behind_parent = true
-	wet.scale = Vector2(0.5, 0.5)  # the mirror counts in the screen's px
-	wet.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var k: float = 2.0 * (f.body.scale.x if f.body != f else 1.0)
-	wet.draw.connect(func() -> void:
-		if f.body.texture != null:
-			CloseView.mirror(wet, f.body.texture, f.body.region_rect, f.body.offset, 5.0, CloseView.EDGE - STAND, k, 1.0))
-	f.add_child(wet)
-	f.set_meta("wet", wet)
 	Lighting.Shade.under(f, "dusk")
 	on.add_child(f)
 	return f
