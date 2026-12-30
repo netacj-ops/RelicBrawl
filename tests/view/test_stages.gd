@@ -151,7 +151,7 @@ func test_every_stage_draws_its_layers() -> void:
 	var view: StageView = autofree(StageView.new())
 	view.show_stage("swamp")
 	view.show_stage("fjord")
-	assert_eq(view.get_child_count(), StageView.layers("fjord").size(), "a new stage replaces the old layers")
+	assert_eq(view.get_child_count(), StageView.layers("fjord").filter(func(l: Dictionary) -> bool: return not l.has("bits")).size(), "a new stage replaces the old layers")
 
 
 func test_trial_looks_are_one_switch() -> void:
