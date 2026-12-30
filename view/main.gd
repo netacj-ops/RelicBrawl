@@ -1802,13 +1802,15 @@ func _physics_process(_delta: float) -> void:
 	# (it waits for a slower player) took no input at all, so the tap waits for the next that does, TAP_KEEP ticks at most
 	if not (net != null and net.session != null and _stalled > 0 and _stalled <= TAP_KEEP):
 		InputReader.taps.clear()
+	lighting.wave = finisher.wave(sim)
+	StageView.wave = lighting.wave
 	stage.at_frame(sim.frame)
 	for i in MAX_PLAYERS:
 		_place(i)
 	SwordFire.light(frames, sim)
 	lighting.follow(frames, sim)
 	ko_show.place(sim)
-	finisher.place(sim)
+	finisher.place(sim, frames)
 	decisive.place(sim)
 	var labels := PackedStringArray()
 	var tags := PackedStringArray()
@@ -2627,6 +2629,9 @@ func _place(i: int) -> void:
 	var a: Array = _anim(i, f)
 	if a[0] == "idle2" and int(a[1]) == Poses.SWISH.get(_who(i), -1):
 		effects._play_once("whiff_light", Poses.SWISH_DB, i, f, sim.frame, f.state_frame)
+	for c: Array in Poses.HEARD.get("%s/%s" % [_who(i), a[0]], []):
+		if int(a[1]) == c[0]:
+			effects._play_own(c[1], c[2], i, f, sim.frame, f.state_frame)
 	var carried := _carried(i, f)
 	if not carried.is_empty():
 		a = [carried.anim, carried.t, carried.face, false]

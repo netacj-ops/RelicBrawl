@@ -12,8 +12,12 @@ const DROP_MOST := 3.0  # no drop is seen bigger than this many times itself: no
 const GHOSTS: Array[float] = [0.45, 0.9, 1.4]  # frames back, each fainter
 const REDS: Array[Color] = [Color8(44, 2, 6), Color8(74, 3, 9), Color8(106, 6, 13), Color8(134, 16, 20)]
 const WET := Color8(214, 148, 138)
-const STRANDS := 4  # at most, between the parts
+const KINDS := 9  # of strands, between his halves while he is torn
 const WAVES := 1024  # places along a strand its waves are known at
+const ROPES := 2  # guts flung out whole
+const LINKS := 9  # points along one
+const BULGE := 3.4  # drawn px from one stamp of it to the next
+const GUT := [[[236, 52, 11, 11], [1, 88, 11, 11], [14, 88, 11, 11], [27, 88, 11, 11]], [[40, 88, 9, 9], [51, 88, 9, 9], [62, 88, 9, 9], [73, 88, 9, 9]]]  # a round slice of one in guts.png, two thicknesses: its rim, its skin, its inside, its wet edge (tools/art/fx/guts.py)
 const WHIP := 6.0  # frames a snapped strand takes to run back to its ends
 
 static var _waves := {}  # a strand's `some` -> _waves_of()
@@ -23,27 +27,44 @@ var tint := Color.WHITE  # the map's light on it
 var things: Array[Dictionary] = []  # {p, v, z, dz, at, size, turn, spin, half, age, gone, sheds, tex, cell, zoom, flip, drawn: by itself}
 var drops: Array[Dictionary] = []  # {p, v, z, dz, age, life, some, fine}
 var strands: Array[Dictionary] = []  # {a, b: whose `at` it hangs on, age, snap, some}
+var ropes: Array[Dictionary] = []  # {p, o: its points now and before, world px; link, thick, dt, age, rest}
+var guts: Texture2D
 var _wake := Node2D.new()  # under the pieces
+var _coils := Node2D.new()
+var _threads := Node2D.new()  # the strands
 var _front := Node2D.new()
 var _middle := Vector2.ZERO
 
 
 func _init() -> void:
-	for k in STRANDS:
+	for k in KINDS:
 		_waves_of(k * 1.7)  # now, not in the burst
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_wake.z_index = Doll.Z_SPAN * 5 - 3
 	_front.z_index = Doll.Z_SPAN * 5
+	_coils.draw.connect(_draw_ropes)
+	_threads.draw.connect(_draw_strands)
+	behind(false)
 	_wake.draw.connect(_draw_wake)
 	_front.draw.connect(_draw_front)
 	add_child(_wake)
+	add_child(_coils)
+	add_child(_threads)
 	add_child(_front)
+
+
+## Ropes and strands behind every fighter, so none lies over the winner's face; or, while he is torn, over them.
+func behind(yes: bool) -> void:
+	_coils.z_index = Doll.Z_SPAN - 2 if yes else Doll.Z_SPAN * 5 - 1
+	_threads.z_index = Doll.Z_SPAN - 1 if yes else Doll.Z_SPAN * 5
 
 
 func clear() -> void:
 	things.clear()
 	drops.clear()
 	strands.clear()
+	ropes.clear()
+	_coils.queue_redraw()
 
 
 ## `one` starts at `at` (world px) and is past the edge of `view`, toward `out`, after `frames`, then `last` times as big.
@@ -115,8 +136,59 @@ func step(view: Rect2) -> void:
 	strands = strands.filter(func(s: Dictionary) -> bool: return s.age < s.snap + WHIP)
 
 
+## A gut from `at`: one end flies with `v`, the other lags behind, so it is drawn long, whips round and falls in a heap.
+func fling(at: Vector2, v: Vector2, link: float, thick: int, some: int) -> void:
+	var p := PackedVector2Array()
+	var o := PackedVector2Array()
+	for k in LINKS:
+		var here: Vector2 = at + Vector2(sin(k * 1.9 + some), cos(k * 2.3 + some)) * 3.0
+		p.append(here)
+		o.append(here - v * lerpf(1.0, 0.1, k / float(LINKS - 1)) - Vector2.from_angle(k * 2.4 + some) * 2.6)
+	ropes.append({p = p, o = o, link = link, thick = thick, dt = 1.0, age = 0.0, rest = false})
+
+
+## dt of the ropes' fall: they stretch, but not for long, and lie where they come down.
+func whip(stage: Stage, dt: float) -> void:
+	for r: Dictionary in ropes:
+		if r.rest:
+			continue
+		var p: PackedVector2Array = r.p
+		var o: PackedVector2Array = r.o
+		var on: float = dt / float(r.dt) * pow(0.982, dt)
+		var most := 0.0
+		var high := INF
+		var link: float = r.link * lerpf(1.0, 0.5, smoothstep(5.0, 30.0, r.age))  # it draws itself together again
+		for k in LINKS:
+			var v: Vector2 = (p[k] - o[k]) * on + Vector2(0, 0.5 * dt * dt)
+			o[k] = p[k]
+			p[k] += v
+		for _n in 3:
+			for k in LINKS - 1:
+				var d: Vector2 = p[k + 1] - p[k]
+				var long: float = d.length()
+				if long > link:
+					d *= (1.0 - link / long) * 0.3
+					p[k] += d
+					p[k + 1] -= d
+		for k in LINKS:
+			if p[k].y > o[k].y:
+				var g: int = stage.landing(int(p[k].x * Fighter.SUB), int((o[k].y - 0.5) * Fighter.SUB), int(p[k].y * Fighter.SUB))
+				if g >= 0:
+					p[k] = Vector2(lerpf(o[k].x, p[k].x, 0.55), stage.surface_y(g) / float(Fighter.SUB) - 0.4)
+					o[k].y = p[k].y
+			most = maxf(most, p[k].distance_to(o[k]))
+			high = minf(high, p[k].y)
+		r.p = p
+		r.o = o
+		r.dt = dt
+		r.age += dt
+		r.rest = (r.age > 20.0 and most < 0.12 * dt) or high > stage.blast_bottom / float(Fighter.SUB)  # or it fell past the deck, out of sight
+		_coils.queue_redraw()
+
+
 func place() -> void:
 	_wake.queue_redraw()
+	_threads.queue_redraw()
 	_front.queue_redraw()
 
 
@@ -134,10 +206,35 @@ func _put(on: Node2D, t: Dictionary, at: Vector2, size: float, turn: float, shad
 	on.draw_texture_rect_region(t.tex, Rect2(-(t.cell.size / 2.0).round(), t.cell.size), t.cell, shade)
 
 
+## Round slices close together, all of one layer before the next, so it is one gut and not a string of beads; it bulges, never twice alike.
+func _draw_ropes() -> void:
+	for r: Dictionary in ropes:
+		var at := stamps(r)
+		for part in 4:
+			var c: Array = GUT[r.thick][part]
+			var cell := Rect2(c[0], c[1], c[2], c[3])
+			for k in range(0, at.size(), 1 + int(part == 3)):
+				var size: Vector2 = cell.size * Finisher.TEXEL * (1.0 + 0.24 * sin(k * 0.47 + float(r.link)) + 0.13 * sin(k * 1.31))
+				_coils.draw_texture_rect_region(guts, Rect2(at[k] - size / 2.0, size), cell, tint)
+
+
+## Where rope r's slices are, art px: along a smooth line through its points, in coils that open as it is drawn long.
+static func stamps(r: Dictionary) -> PackedVector2Array:
+	var p: PackedVector2Array = r.p
+	var out := PackedVector2Array()
+	for k in LINKS - 1:
+		var before: Vector2 = p[maxi(k - 1, 0)]
+		var after: Vector2 = p[mini(k + 2, LINKS - 1)]
+		var d: Vector2 = p[k + 1] - p[k]
+		var coil: Vector2 = d.orthogonal().normalized() * 4.4 * clampf(1.7 - d.length() / float(r.link), 0.3, 1.0)
+		var n: int = clampi(ceili((d.length() * 2.0 + coil.length() * 2.4) / Finisher.TEXEL / BULGE), 1, 24)
+		for j in n:
+			var u: float = k + float(j) / n  # its bends are never two alike, or it is a spring
+			out.append((p[k].cubic_interpolate(p[k + 1], before, after, float(j) / n) * 2.0 + coil * (0.55 + 0.45 * sin(u * 1.9 + float(r.link))) * sin(u * 4.1 + 1.6 * sin(u * 1.3))).snappedf(Finisher.TEXEL))
+	return out
+
+
 func _draw_front() -> void:
-	_front.draw_set_transform(Vector2.ZERO)
-	for s: Dictionary in strands:
-		_draw_strand(s)
 	for d: Dictionary in drops:
 		var v: Vector2 = (d.v + d.p * d.dz / d.z) / d.z  # as it is seen
 		var size: float = minf(1.0 / d.z, DROP_MOST)
@@ -146,70 +243,88 @@ func _draw_front() -> void:
 		var at: Vector2 = ((_middle + d.p / d.z) * 2.0).round()
 		if d.fine:
 			_front.draw_set_transform(at, snappedf(v.angle(), PI / 12.0), Vector2(px, px))
-			_front.draw_rect(Rect2(0, 0, clampf(roundf(v.length() * 0.5), 1.0, 7.0), 1 + int(d.some) % 2), Color(REDS[1 + int(d.some) % 3] * tint, dry))
+			_front.draw_rect(Rect2(0, 0, clampf(roundf(v.length() * 0.5), 1.0, 3.0), 1 + int(d.some) % 2), Color(REDS[1 + int(d.some) % 3] * tint, dry))
 		else:
 			var sheet: Dictionary = sheets.gore_drops
 			_front.draw_set_transform(at, snappedf(v.angle() + Finisher.LEAN, PI / 12.0), Vector2(px, px))
-			_front.draw_texture_rect_region(sheet.tex, Rect2(-sheet.anchor, sheet.cell), Rect2(Vector2(clampi(int(v.length() / 9.0 * 4.0) + int(d.some) % 3 - 1, 0, 4) * sheet.cell.x, 0), sheet.cell), Color(tint, dry))
+			_front.draw_texture_rect_region(sheet.tex, Rect2(-sheet.anchor, sheet.cell), Rect2(Vector2(clampi(int(v.length() / 9.0 * 4.0) + int(d.some) % 3 - 1, 0, 2) * sheet.cell.x, 0), sheet.cell), Color(tint, dry))
 	for t: Dictionary in things:
 		if not t.gone and not t.drawn:
 			_put(_front, t, t.at, t.size, t.turn, t.get("tint", tint))
 
 
-## Dark, in lumps and thin necks, thinner the longer it is drawn. It hangs lower and lower, and drawn far its necks part: long
-## drops are left between the ends; snapped in its middle, both ends whip back.
-func _draw_strand(s: Dictionary) -> void:
-	for one: Array in squares(s):
-		_front.draw_rect(one[0], one[1])
+func _draw_strands() -> void:
+	var made: Array = ribbons(strands)
+	var order := PackedInt32Array()
+	for k: int in range(0, made[0].size(), 4):
+		order.append_array(PackedInt32Array([k, k + 1, k + 2, k, k + 2, k + 3]))
+	if not order.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(_threads.get_canvas_item(), order, made[0], made[1])  # all of them in one draw
 
 
-## What it is drawn of, in this order: [where, its colour].
-func squares(s: Dictionary) -> Array:
+## All of these strands as four corners a stretch, and their colours: first every rim, then the dark middles, then the wet along
+## the side the light comes from.
+func ribbons(of: Array) -> Array:
+	var lines: Array = of.map(_line)
+	var points := PackedVector2Array()
+	var colours := PackedColorArray()
+	var px: float = Finisher.TEXEL
+	for layer in 3:
+		var n := 0
+		for line: Dictionary in lines:
+			var at: PackedVector2Array = line.at
+			var wide: PackedFloat32Array = line.wide
+			for k in range(1, at.size()):
+				if wide[k] < 0.0 or wide[k - 1] < 0.0 or (layer == 2 and wide[k] < 1.6 * px):
+					continue
+				var c: Color = [REDS[0], REDS[1] if wide[k] > 2.0 * px else REDS[2], REDS[3]][layer]
+				n += 1
+				if layer == 2 and n % 9 == 4:
+					c = WET
+				var ends: Array[Vector2] = []
+				for m: int in [k - 1, k]:
+					var side: Vector2 = (at[mini(m + 1, at.size() - 1)] - at[maxi(m - 1, 0)]).orthogonal().normalized()
+					side *= 1.0 if side.dot(Vector2(-0.5, -0.85)) > 0.0 else -1.0
+					var half: float = wide[m] / 2.0 + (px * 0.8 if layer == 0 else 0.0)
+					ends.append(at[m] + side * half)
+					ends.append(at[m] - side * half if layer < 2 else at[m] + side * half * 0.35)
+				points.append_array(PackedVector2Array([ends[0], ends[1], ends[3], ends[2]]))
+				c *= tint
+				colours.append_array(PackedColorArray([c, c, c, c]))
+	return [points, colours]
+
+
+## One strand's way and how wide it is there (under 0: it has parted), art px: in lumps and thin necks, thin in its middle, thinner the
+## longer it is drawn. It sags more and more, and drawn far its necks part; snapped in its middle, both ends whip back.
+func _line(s: Dictionary) -> Dictionary:
+	var at := PackedVector2Array()
+	var wide := PackedFloat32Array()
 	var a: Vector2 = s.a.at * 2.0
 	var b: Vector2 = s.b.at * 2.0
 	var far: float = a.distance_to(b)
 	if far < 4.0:
-		return []
-	var px: float = Finisher.TEXEL
-	var blunt: float = smoothstep(40.0, 90.0, far)  # a short one runs out to a torn end, less and less as it is drawn
-	var thick: float = minf(1.0 + far * 0.06, clampf(330.0 / (far + 40.0), 1.6, 5.0)) / px  # drawn px; a short one is thin too, never a bar
-	var torn: float = 0.5 * clampf((s.age - s.snap) / WHIP, 0.0, 1.0) + (0.03 if s.age >= s.snap else 0.0)
-	var bow: Vector2 = (b - a).orthogonal().normalized() * minf(far * 0.16, 16.0) * (1.0 if fposmod(s.some, 2.0) < 1.0 else -1.0)
+		return {at = at, wide = wide}
+	var thick: float = minf(1.0 + far * 0.06, clampf(330.0 / (far + 40.0), 1.6, 5.0)) * float(s.get("fat", 0.4))
+	var since: float = maxf(s.age - s.snap, 0.0)
+	var torn: float = 0.5 * clampf(since / WHIP, 0.0, 1.0) + (0.03 if s.age >= s.snap else 0.0)
+	var bow: Vector2 = (b - a).orthogonal().normalized() * minf(far * 0.16, 16.0) * float(s.get("side", 1.0 if fposmod(s.some, 2.0) < 1.0 else -1.0))
 	var hang: float = minf(far * 0.4, 10.0 + 7.0 * s.age)
-	var loose: float = 9.0 * maxf(s.age - s.snap, 0.0)  # its two free ends fall
-	var steps: int = clampi(int((far + 1.6 * (hang + loose)) / px), 8, 420)  # no gaps but the parted necks
-	var part: float = lerpf(-1.1, 0.3, clampf((far - 50.0) / 200.0, 0.0, 1.0))  # a neck thinner than this has parted
+	var loose: float = 9.0 * since  # its two free ends fall
+	var steps: int = clampi(int((far + 1.2 * (hang + loose)) / 4.0), 6, 44)
+	var part: float = lerpf(-1.1, 0.0, clampf((far - 80.0) / 220.0, 0.0, 1.0))  # a neck thinner than this has parted
 	var waves: PackedVector4Array = _waves_of(s.some)
-	var sway := Vector2.from_angle(s.age * 0.7) * (1.0 + 5.0 * torn)
-	var rim: Color = REDS[0] * tint
-	var dark: Color = REDS[1] * tint
-	var light: Color = REDS[2] * tint
-	var wet: Color = REDS[3] * tint
-	var glint: Color = WET * tint
-	var rims: Array = []
-	var cores: Array = []
-	var last := Rect2()  # the square before
-	var n := 0
+	var sway := Vector2.from_angle(s.age * 0.7) * (1.0 + 9.0 * torn)
 	for k in steps + 1:
 		var u: float = float(k) / steps
 		var wave: Vector4 = waves[int(u * WAVES)]
-		if (torn > 0.0 and absf(u - 0.5) < torn) or (wave.x < part and absf(u - 0.5) < 0.44):
-			continue
 		var mid: float = 4.0 * u * (1.0 - u)
-		var wide: float = maxf(roundf(thick * (0.85 + 0.9 * wave.x) * (0.7 + 0.6 * absf(u - 0.5)) * (1.0 - 1.2 * torn) * lerpf(minf(0.25 + (1.0 - u) * far / 16.0, 1.0), 1.0, blunt)), 1.0)
-		var at: Vector2 = a.lerp(b, u) + bow * mid + Vector2(wave.y, mid * hang + mid * mid * loose + wave.z * sway.x + wave.w * sway.y)
-		var one := Rect2(at.snappedf(px) - Vector2.ONE * px * wide / 2.0, Vector2.ONE * px * wide)
-		n += 1
-		if one == last:  # the same square again
-			continue
-		if last.size.x > 3.5 * px and not one.has_point(last.position + Vector2.ONE * px * 1.5):  # wet along its upper side, where it is thick and nothing covers it
-			cores.append([Rect2(last.position + Vector2.ONE * px, Vector2.ONE * px), glint if n % 17 == 7 else wet])
-		rims.append([one.grow(px), rim])
-		cores.append([one, dark if fposmod(u * 15.0 + s.some * 4.0 - 3.343, TAU) < 2.739 else light])
-		last = one
-	if last.size.x > 3.5 * px:
-		cores.append([Rect2(last.position + Vector2.ONE * px, Vector2.ONE * px), glint if n % 17 == 6 else wet])
-	return rims + cores
+		var to_middle: float = absf(u - 0.5)
+		at.append(a.lerp(b, u) + bow * mid + Vector2(wave.y * (1.0 + 0.6 * mid), mid * hang + mid * mid * loose + wave.z * sway.x + wave.w * sway.y))
+		if (torn > 0.0 and to_middle < torn) or (wave.x < part and to_middle < 0.44):
+			wide.append(-1.0)
+		else:
+			wide.append(maxf(thick * (0.85 + 0.7 * wave.x) * (0.3 + 1.4 * to_middle) * (2.0 if torn > 0.0 and to_middle < torn + 0.05 else 1.0), Finisher.TEXEL))  # a drop at its free end
+	return {at = at, wide = wide}
 
 
 ## Its necks (x), its sideways waves (y) and the sine and cosine of its sway, along it: worked out once for each strand's `some`.

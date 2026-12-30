@@ -305,7 +305,7 @@ func test_the_second_idle_plays_at_the_end_of_every_second_loop() -> void:
 	assert_eq(Poses.idle2_frame(732 - 72, 366, 72), 0, "it begins so that it ends with the loop")
 	assert_eq(Poses.idle2_frame(731, 366, 72), 71)
 	assert_eq(Poses.idle2_frame(732, 366, 72), -1, "and the idle picks up on its first drawing")
-	assert_eq(Poses.idle2_frame(100, 30, 72), -1, "longer than two loops: never")
+	assert_eq([Poses.idle2_frame(77, 30, 72), Poses.idle2_frame(78, 30, 72), Poses.idle2_frame(149, 30, 72)], [-1, 0, 71], "longer than two loops: once in five")
 	var game := _game()
 	game._entrance = false
 	var f: Fighter = game.sim.fighters[0]
