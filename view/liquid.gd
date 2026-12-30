@@ -56,6 +56,12 @@ static func _draws_with(quads: int) -> void:
 		_order.append_array(PackedInt32Array([k, k + 1, k + 2, k, k + 2, k + 3]))
 
 
+## The corners of the triangles of so many quads.
+static func corners(quads: int) -> PackedInt32Array:
+	_draws_with(quads)
+	return _order.slice(0, quads * 6)
+
+
 func clear() -> void:
 	p.clear()
 	v.clear()
@@ -176,8 +182,7 @@ func _draw() -> void:
 		var colours := PackedColorArray()
 		colours.resize(points.size())
 		colours.fill(GoreRush.REDS[2] * tint)
-		_draws_with(points.size() / 4)
-		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _order.slice(0, points.size() / 4 * 6), points, colours)
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), corners(points.size() / 4), points, colours)
 
 
 ## The picture it is added up in, there before the first blow; once for a match.
@@ -239,8 +244,7 @@ func _paint() -> void:
 			for k in 3:
 				made[k].append_array(its[k])
 	if not made[0].is_empty():
-		_draws_with(made[0].size() / 4)
-		RenderingServer.canvas_item_add_triangle_array(_brush.get_canvas_item(), _order.slice(0, made[0].size() / 4 * 6), made[0], made[1], made[2], PackedInt32Array(), PackedFloat32Array(), _drop.get_rid())
+		RenderingServer.canvas_item_add_triangle_array(_brush.get_canvas_item(), corners(made[0].size() / 4), made[0], made[1], made[2], PackedInt32Array(), PackedFloat32Array(), _drop.get_rid())
 
 
 func _show() -> void:
