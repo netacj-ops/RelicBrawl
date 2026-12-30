@@ -835,16 +835,10 @@ func _tint(c: Array) -> Color:
 
 ## The map's light on what is not drawn as a fighter: its colour a little, and how dark it is there. `pale`: as on a fighter's shaded side.
 func _light(pale := false) -> Color:
-	var m: ShaderMaterial = (_show.node.get_child(0) as FramePlayer).body.material as ShaderMaterial if _show.has("node") else null
-	if m == null:
-		return Color.WHITE
-	var key: Variant = m.get_shader_parameter("key")
-	var level: Variant = m.get_shader_parameter("exposure")
-	var c: Color = Color.WHITE.lerp(Color(key.x, key.y, key.z) if key is Vector3 else key if key is Color else Color.WHITE, 0.55 if pale else 0.35) * (float(level) if level != null else 1.0)
-	var round_him: Variant = m.get_shader_parameter("ambient")
-	if pale and round_him != null:
-		var dim: Color = round_him if round_him is Color else Color(round_him.x, round_him.y, round_him.z)
-		c = c * lerpf(0.62, 1.0, smoothstep(0.28, 0.6, dim.get_luminance()))
+	var light: Dictionary = Lighting.of(fx.ground)  # not read off his material: a chain or stripes on him turn its colours white
+	var c: Color = Color.WHITE.lerp(Color(String(light.get("key", "#ffffff"))), 0.55 if pale else 0.35) * float(light.get("exposure", 1.0))
+	if pale and light.has("ambient"):
+		c = c * lerpf(0.62, 1.0, smoothstep(0.28, 0.6, Color(String(light.ambient)).get_luminance()))
 	return Color(c, 1.0)
 
 
