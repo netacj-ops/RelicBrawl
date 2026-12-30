@@ -325,6 +325,7 @@ func _ready() -> void:
 	match_over.connect(Replays.on_match_over.bind(self))  # after _solo_over, which sets the notes anew
 	var pixels := ShaderMaterial.new()  # even pixels at any zoom of the camera, for the stage's art and the fighters
 	pixels.shader = preload("res://view/sharp_pixels.gdshader")
+	stage.living = true
 	stage.material = pixels  # its layers take it, but an additive light (view/stage_view.gd)
 	stage.texture_filter = TEXTURE_FILTER_LINEAR
 	stage.show_behind_parent = true  # under _draw's respawn plate and colour marks, and so under everything
@@ -1957,6 +1958,7 @@ func _after_step() -> void:
 	stage.darken(dark[0] if not dark.is_empty() else null, dark[1] * VIEW_SCALE if not dark.is_empty() else Vector2.ZERO, dark[2] if not dark.is_empty() else 0.0)
 	_heard(events)
 	Rumble.heard(events, _pads_of)
+	stage.feel(sim)
 	camera.follow(sim)  # once a frame from this screen's sim, so online a rollback's correction is eased too
 	decisive.frame(camera, sim)
 	_look(shake)

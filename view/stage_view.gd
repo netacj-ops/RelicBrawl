@@ -10,6 +10,19 @@ extends Node2D
 ## gust's height; a strip's "hurry" plays it that much faster then, its "gust": k plays it once, k frames into each gust,
 ## and "phase" starts it that many cells on; `filled` lists the parts of a thin picture that are not empty
 ## (tools/art/stages/filled.py), so only those are drawn; `wrap` is how far a small moving picture goes before it comes round.
+## Living maps (the owner, 2026-12-29: "the grass needs to blow high detailed in the wind ... waves that swash ... the clouds need
+## to move ... multi-layered VFX"), in a fight only (`living`): "way": -1 in the map's file turns its wind to the left. A gust
+## travels over the map (blow()), and all of this goes by it:
+## `alive`: the painted ground itself moves (view/living.gdshaderinc) where the map's mask says so: {"mask": file, "mask_at": [x, y],
+##   "grass": [far row, near row, a near tuft's height, px its tips go], "water": [far row, near row, px a near wave lifts, its length],
+##   "light": [least, most, period]}, rows and px in art px.
+## A cloud bank is a picture with `scroll` and `wrap`; "size" makes it smaller.
+## `bits`: many small drawings of one strip (`frames`), each on its own way, from the frame alone: {"count": n, "area": [x, y, w, h]}
+##   strews them, "spots": [[x, y], ...] puts them (a drawing's foot, its middle, is there). "does": "fly" drifts at "speed": [x, y] px a frame,
+##   a gust adds "push" and they flutter by "flutter": [px, period]; "bend" is a tuft, the wind there picks the cell; "loop" plays;
+##   "once" plays and starts again elsewhere after up to "rest" frames; "plunge" plays where a fighter falls through the row "row".
+##   "flip" mirrors, "sizes": [least, most].
+## "full": true is left out below full Lighting and with reduced motion.
 ## The fight's layout is core/stage.gd's for the id (Sim.new takes it), which each `geometry` must equal
 ## (tests/view/test_stages.gd).
 
@@ -34,6 +47,19 @@ const GUST_FIRST := 120  # game frames before the first gust, from one to the ne
 const GUST_EVERY := 600
 const GUST_LONG := 330
 const GUST_FORCE: Array[float] = [1.0, 0.6, 0.85]  # one after the other, so they are not all the same
+
+const ROLL := 8.0  # art px a frame a gust travels
+const BLOWS := 33  # places the wind is known at, BLOW_STEP art px apart from BLOW_FROM on (view/living.gdshaderinc)
+const BLOW_STEP := 48.0
+const BLOW_FROM := -288.0
+const STIR := 40  # frames the grass takes to calm after someone lands or dashes by it
+const PASSED: PackedStringArray = ["edges", "front", "haze", "sky", "grade", "glow", "glow_c", "wide", "line"]  # the map's mood, handed on to a living layer's own material
+
+var living := false  # the fight's, set by main.gd: the menus' maps stand still
+var _way := 1.0
+var _stirs: Array[Vector3] = []  # x art px, the frame, how much: who has just landed or dashed off
+var _falls: Array[Vector4] = []  # x, the rows it fell from and to (art px), the frame: a body on its way down
+var _under := {}  # fighter -> his feet's row last time, art px
 
 ## The view's own copy of the layout, for the layers that follow a platform: never the sim's, which only the sim
 ## moves. Its `hazards` is set as the sim's stage's is.
@@ -90,16 +116,41 @@ render_mode blend_add;")
 	return _add_shader
 
 
+static var _living := {}  # a shader -> the same with the ground moving
+
+
+## `of` (the stage's own shader, lit or plain) with view/living.gdshaderinc in it.
+static func _alive(of: Shader) -> Shader:
+	if not _living.has(of):
+		var s := Shader.new()
+		s.code = of.code.replace("shader_type canvas_item;", "shader_type canvas_item;\n#include \"res://view/living.gdshaderinc\"") \
+				.replace("vec2 fw = fwidth(uv);", "vec2 fw = fwidth(uv);\n\tfloat bright;\n\tuv = alive(uv, bright);") \
+				.replace("* tint;", "* tint * vec4(vec3(bright), 1.0);")
+		_living[of] = s
+	return _living[of]
+
+
+## Fewer layers for a slow PC, the Simple lighting and reduced motion.
+static func _full() -> bool:
+	return Lighting.level() == Lighting.FULL and not Transition.reduced
+
+
 ## Replaces the layers with stage `id`'s.
 func show_stage(id: String) -> void:
 	for c in get_children():
 		remove_child(c)
 		c.queue_free()
 	use_layout(id)
+	_way = float(info(id).get("way", 1.0))
+	_stirs.clear()
+	_falls.clear()
+	_under.clear()
 	var drawn: Array = layers(id)
 	var knots: Array[PackedVector2Array] = stretch(id)
 	for n in drawn.size():
 		var l: Dictionary = drawn[n]
+		if l.has("bits") and not living:
+			continue
 		var tex: Texture2D = load(DIR % id + String(l.file))
 		if tex == null:
 			continue  # Godot has printed which file; the rest of the stage still draws
@@ -109,10 +160,79 @@ func show_stage(id: String) -> void:
 			var add := ShaderMaterial.new()
 			add.shader = _sharp_add()
 			layer.material = add
+		elif living and l.has("alive"):
+			layer.material = _ground(l, DIR % id)
 		else:
 			layer.use_parent_material = true  # main.gd's even pixels under the camera's zoom; the stage select has none
 		add_child(layer)
 	at_frame(0)
+
+
+## The material of a layer whose painted ground moves: _process() keeps it like the stage's own.
+func _ground(l: Dictionary, dir: String) -> ShaderMaterial:
+	var a: Dictionary = l.alive
+	var m := ShaderMaterial.new()
+	m.shader = _alive((material as ShaderMaterial).shader)
+	m.set_shader_parameter("moves", load(dir + String(a.mask)))
+	m.set_shader_parameter("moves_at", Vector2(a.mask_at[0], a.mask_at[1]))
+	m.set_shader_parameter("place", Vector2(l.at[0], l.at[1]))
+	m.set_shader_parameter("way", _way)
+	for part: Array in [["grass", "field"], ["water", "sea"]]:
+		if a.has(part[0]):
+			var v: Array = a[part[0]]
+			m.set_shader_parameter(part[1], Vector4(v[0], v[1], v[2], v[3]))
+	return m
+
+
+## After main.gd has set the frame's light on the stage's material: the living layers take it over.
+func _process(_delta: float) -> void:
+	if not living:
+		return
+	var own := material as ShaderMaterial
+	for c in get_children():
+		var layer := c as Layer
+		if layer.full:
+			layer.show_part(_full())
+		if layer.alive.is_empty():
+			continue
+		var m := layer.material as ShaderMaterial
+		m.shader = _alive(own.shader)
+		for key in PASSED:
+			var v: Variant = own.get_shader_parameter(key)
+			if v != null:
+				m.set_shader_parameter(key, v)
+
+
+## Once a sim step: a landing or a dash stirs the grass there, and a body falling past the floor may splash (`bits`' "plunge").
+func feel(sim: Sim) -> void:
+	for i in sim.fighters.size():
+		var f: Fighter = sim.fighters[i]
+		var at := Vector2(f.x, f.y) * 2.0 / Fighter.SUB
+		if f.state_frame == 1 and f.state in [Fighter.State.LANDING, Fighter.State.DASH]:
+			_stirs.append(Vector3(at.x, sim.frame, 0.6 if f.state == Fighter.State.LANDING else 0.4))
+		if f.ground < 0 and at.y > float(_under.get(i, at.y)) and f.state != Fighter.State.RESPAWN:
+			_falls.append(Vector4(at.x, _under[i], at.y, sim.frame))
+		_under[i] = at.y
+	_stirs = _stirs.filter(func(s: Vector3) -> bool: return sim.frame - s.y < STIR and sim.frame >= s.y)
+	_falls = _falls.filter(func(s: Vector4) -> bool: return sim.frame - s.w < 90 and sim.frame >= s.w)
+
+
+## The wind along the map at game frame `f`, 0 to about 1.2 every BLOW_STEP art px: a light breeze in slow ripples, and the gusts, which travel.
+static func blow(f: int, way: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(BLOWS)
+	for k in BLOWS:
+		var x: float = BLOW_FROM + BLOW_STEP * k
+		var late: float = (x - BLOW_FROM if way > 0.0 else BLOW_FROM + BLOW_STEP * (BLOWS - 1) - x) / ROLL
+		var t: float = f - late
+		out[k] = 0.2 + 0.09 * sin(t * 0.043) + 0.06 * sin(t * 0.091 + 2.0) + 0.9 * gust(roundi(t)).x
+	return out
+
+
+## The wind of blow() at art px `x`.
+static func blow_at(winds: PackedFloat32Array, x: float) -> float:
+	var k: float = clampf((x - BLOW_FROM) / BLOW_STEP, 0.0, BLOWS - 1.01)
+	return lerpf(winds[int(k)], winds[int(k) + 1], k - int(k))
 
 
 ## The layout the following layers go by: stage `id`'s. The hazards setting stays.
@@ -142,10 +262,20 @@ static func gust(f: int) -> Vector3:
 ## Moves and fades the layers to game frame `f`: they follow the sim, so a pause stops them.
 func at_frame(f: int) -> void:
 	stage.at_frame(maxi(f - 1, 0))  # the sim's last step, the one that made frame f, had the platform there
-	var blow: Vector3 = gust(f)
+	var wind: Vector3 = gust(f)
+	var winds := PackedFloat32Array()
+	if living:
+		winds = blow(f, _way)
+		for s in _stirs:  # where someone has just landed: it swings and calms
+			var k: int = clampi(roundi((s.x - BLOW_FROM) / BLOW_STEP), 1, BLOWS - 2)
+			var now: float = s.z * (1.0 - (f - s.y) / STIR) * cos((f - s.y) * 0.35)
+			for n: int in [-1, 0, 1]:
+				winds[k + n] += now * (1.0 if n == 0 else 0.5)
 	for c in get_children():
 		var layer := c as Layer
-		layer.at_frame(f, blow)
+		layer.at_frame(f, wind)
+		if living:
+			layer.live(f, winds, _way, _falls)
 		if layer.follow >= 0 and layer.follow < _rest.size():
 			layer.carry((stage.platforms[layer.follow].x - _rest[layer.follow]) * 2.0 / Stage.SUB)  # 2 art px a world px
 
@@ -200,6 +330,14 @@ class Layer extends Node2D:
 	var calm: float  # its alpha without wind, and what a gust adds
 	var gale: float
 	var knots: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]  # StageView.stretch()
+	var size_of: float  # how large it is drawn
+	var alive: Dictionary
+	var bits: Dictionary
+	var full: bool
+	var _f := 0
+	var _winds := PackedFloat32Array()
+	var _way := 1.0
+	var _falls: Array[Vector4] = []
 	var _shift := Vector2.ZERO
 	var _cell := 0
 	var filled: Array
@@ -225,6 +363,10 @@ class Layer extends Node2D:
 		once = int(strip.get("gust", -1))
 		phase = int(strip.get("phase", 0))
 		wrap = float(l.get("wrap", 0.0))
+		size_of = float(l.get("size", 1.0))
+		alive = l.get("alive", {})
+		bits = l.get("bits", {})
+		full = l.get("full", false)
 		var wind: Dictionary = l.get("wind", {})
 		push = float(wind.get("push", 0.0))
 		gale = float(wind.get("alpha", 0.0))
@@ -296,10 +438,92 @@ class Layer extends Node2D:
 			var gone: float = move.x * f + push * blow.y + ahead
 			_shift = Vector2(fposmod(gone, cell_size().x), fposmod(move.y * f, cell_size().y))
 			if wrap > 0.0:  # it leaves past one side of the screen and comes back at the other
-				_shift.x = fposmod(at.x + cell_size().x + 80.0 + gone, wrap) - cell_size().x - 80.0 - at.x  # 80 px out: the wide maps' view reaches 62 past the edge
+				_shift.x = fposmod(at.x + cell_size().x * size_of + 80.0 + gone, wrap) - cell_size().x * size_of - 80.0 - at.x  # 80 px out: the wide maps' view reaches 62 past the edge
 			queue_redraw()
 
+	## A layer for full light only: not `visible`, which its own blinking sets.
+	func show_part(on: bool) -> void:
+		self_modulate.a = 1.0 if on else 0.0
+
+	## The wind of game frame `f` for what lives here (StageView.blow()), and who fell (StageView._falls).
+	func live(f: int, winds: PackedFloat32Array, way: float, falls: Array[Vector4]) -> void:
+		if not alive.is_empty():
+			var m := material as ShaderMaterial
+			m.set_shader_parameter("clock", float(f))
+			m.set_shader_parameter("blow", winds)
+			if alive.has("light"):
+				var l: Array = alive.light  # clouds go by: slow, never even
+				var t: float = TAU * f / float(l[2])
+				m.set_shader_parameter("swell", lerpf(l[0], l[1], clampf(0.5 + 0.35 * sin(t) + 0.25 * sin(t * 2.3 + 1.0), 0.0, 1.0)))
+		if not bits.is_empty():
+			_f = f
+			_winds = winds
+			_way = way
+			_falls = falls
+			if self_modulate.a > 0.0:
+				queue_redraw()
+
+	## A number from 0 to 1 for bit `k`, its `n`th.
+	static func _own(k: int, n: int) -> float:
+		var v: float = sin(k * 12.9898 + n * 78.233) * 43758.5453
+		return v - floorf(v)
+
+	## Each bit of the layer now: [where its foot's middle is, art px, its cell, its size, mirrored].
+	func bits_now() -> Array:
+		var out := []
+		var spots: Array = bits.get("spots", [])
+		var area: Array = bits.get("area", [0, 0, 0, 0])
+		var does: String = bits.get("does", "fly")
+		var sizes: Array = bits.get("sizes", [1.0, 1.0])
+		var flip: bool = bits.get("flip", false)
+		if does == "plunge":
+			for s in _falls:
+				var row: float = bits.row
+				if s.y < row and s.z >= row and int(_f - s.w) / ticks < cells:
+					out.append([Vector2(s.x, row).round(), int(_f - s.w) / ticks, sizes[1], flip])
+			return out
+		for k in (int(bits.count) if spots.is_empty() else spots.size()):
+			var where := Vector2(area[0] + area[2] * _own(k, 1), area[1] + area[3] * _own(k, 2)) if spots.is_empty() else Vector2(spots[k][0], spots[k][1])
+			var cell := int(_own(k, 3) * cells)
+			match does:
+				"fly":
+					var own: float = 0.7 + 0.6 * _own(k, 5)  # no two as fast
+					var speed: Array = bits.speed
+					var gone := Vector2(speed[0], speed[1]) * own * _f
+					gone.x += _way * float(bits.get("push", 0.0)) * own * StageView.gust(_f).y
+					var sway: Array = bits.get("flutter", [0.0, 60.0])
+					var turn: float = TAU * (_f / float(sway[1]) + _own(k, 6))
+					where = Vector2(area[0] + fposmod(where.x - area[0] + gone.x, area[2]), area[1] + fposmod(where.y - area[1] + gone.y, area[3]))
+					where += Vector2(cos(turn * 0.7), sin(turn)) * float(sway[0])
+					cell = (_f / ticks + cell) % cells
+				"loop":
+					cell = (_f / ticks + cell) % cells
+				"bend":
+					var now: float = StageView.blow_at(_winds, where.x) * (0.8 + 0.4 * _own(k, 5)) + 0.07 * sin(_f * 0.07 + TAU * _own(k, 6))
+					var before: float = StageView.blow_at(_winds, where.x - _way * 90.0)  # what comes next stands upwind
+					var half: int = cells / 2
+					var over: int = clampi(int(now * 1.1 * (half + 1)), 0, half)
+					cell = over if before >= now or over == 0 or over == half else cells - over
+				"once":
+					var long: int = cells * ticks + int(float(bits.get("rest", 0)) * _own(k, 5))
+					var t: int = _f + int(_own(k, 6) * long)
+					if spots.is_empty():
+						var turn: int = k + 97 * (t / long)
+						where = Vector2(area[0] + area[2] * _own(turn, 1), area[1] + area[3] * _own(turn, 2))
+					cell = t % long / ticks
+					if cell >= cells:
+						continue
+			out.append([where.round(), cell, lerpf(sizes[0], sizes[1], _own(k, 4)), flip])
+		return out
+
 	func _draw() -> void:
+		if not bits.is_empty():
+			var one: Vector2 = cell_size()
+			for b: Array in bits_now():
+				var big: Vector2 = (one * float(b[2])).round()
+				var of := Rect2(Vector2(int(b[1]) * one.x, 0.0), Vector2(-one.x if b[3] else one.x, one.y))
+				draw_texture_rect_region(tex, Rect2((b[0] as Vector2) - Vector2(roundf(big.x / 2.0), big.y), big), of)
+			return
 		if dark_strength > 0.0:
 			draw_texture(dark, dark_at - dark.get_size() / 2.0, Color(1, 1, 1, dark_strength))
 		var still: bool = move == Vector2.ZERO and follow < 0
@@ -325,6 +549,8 @@ class Layer extends Node2D:
 					draw_texture_rect_region(tex, Rect2(from + Vector2(ox, oy), size), Rect2(Vector2(_cell * size.x, 0), size))
 				elif _parts != null:
 					draw_mesh(_parts, tex, Transform2D(0.0, from + Vector2(ox, oy)))
+				elif size_of != 1.0:
+					draw_texture_rect(tex, Rect2(from + Vector2(ox, oy), tex.get_size() * size_of), false)
 				else:
 					draw_texture(tex, from + Vector2(ox, oy))
 
