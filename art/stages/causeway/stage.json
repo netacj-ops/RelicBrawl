@@ -236,6 +236,38 @@
     "rest": 60
    },
    "full": true
+  },
+  {
+   "file": "spray.png",
+   "at": [0, 0],
+   "parallax": 1.0,
+   "alpha": 0.85,
+   "frames": {
+    "cells": 8,
+    "ticks": 5
+   },
+   "bits": {
+    "does": "once",
+    "foot": 23,
+    "rest": 190,
+    "spots": [ [166, 512], [300, 500], [374, 488], [610, 486], [690, 512], [1066, 492], [52, 592], [232, 596] ]
+   }
+  },
+  {
+   "file": "plunge.png",
+   "at": [0, 0],
+   "parallax": 1.0,
+   "alpha": 1.0,
+   "frames": {
+    "cells": 8,
+    "ticks": 5
+   },
+   "bits": {
+    "does": "plunge",
+    "foot": 53,
+    "under": 22,
+    "row": 486
+   }
   }
  ],
  "lift": 10,
