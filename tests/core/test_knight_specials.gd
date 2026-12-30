@@ -668,6 +668,17 @@ func test_the_last_slash_goes_where_the_stick_is_held() -> void:
 		assert_eq(sim.fighters[0].facing, c[2], c[1])
 
 
+## The right stick as Special aims the last one too, the left stick at rest.
+func test_the_special_stick_aims_the_last_slash() -> void:
+	for c: Array in [[InputFrame.C_RIGHT, "slash_4"], [InputFrame.C_LEFT, "slash_4_back"], [InputFrame.C_UP, "slash_4_up"], [InputFrame.C_DOWN, "slash_4_down"]]:
+		var sim := _sim([200, 560])
+		var f: Fighter = sim.fighters[0]
+		f._start_special(f._moves.names.find("slash_3"))
+		_step(sim, [N], 25)
+		_step(sim, [InputFrame.pack(SP, 0, 0, c[0])])
+		assert_eq(_does(f), c[1])
+
+
 func test_small_blows_do_not_stop_a_slash() -> void:
 	var sim := _sim([200, 230])
 	var f: Fighter = sim.fighters[0]

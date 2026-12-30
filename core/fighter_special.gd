@@ -261,10 +261,10 @@ func _whirl(mv: Moves.Move) -> void:
 		state_frame = mv.whirl_to + 1
 
 
-## Which way the stick is held, straight ahead if it is not.
+## Which way the press is aimed (_sx, _sy: the stick, or the Special stick), straight ahead if it is not.
 func _way_held() -> int:
-	var ahead: int = _left_x() * facing
-	var down: int = _left_y()
+	var ahead: int = _sx * facing
+	var down: int = _sy
 	if maxi(absi(ahead), absi(down)) < TURN_STICK:
 		return Moves.Way.AHEAD
 	if absi(down) > absi(ahead):

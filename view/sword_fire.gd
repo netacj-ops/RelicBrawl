@@ -128,6 +128,8 @@ static func follow(drawn: FramePlayer, i: int, sim: Sim, anim: String, t: int, s
 		drawn.fire = SwordFire.new(drawn)
 	for n: Node2D in [drawn.fire, drawn.fire._back]:
 		n.visible = shown
+	if not shown:  # his victory has no blade to burn
+		return
 	drawn.fire._go(drawn, i, sim, anim, t, floor_there)
 
 
@@ -137,12 +139,13 @@ static var _shown: Dictionary = {}  # fighter number -> [how strong it is shown,
 
 
 static func light(frames: Array, sim: Sim) -> void:
+	var over: bool = sim.winner() != -1  # the winner stays in his last move: its fire goes out
 	for i in mini(frames.size(), sim.fighters.size()):
 		var g: Fighter = sim.fighters[i]
 		var most := 0.0
 		var to := Vector2.UP
 		for k in mini(sim.fighters.size(), sim.fighter_names.size()):
-			if sim.fighter_names[k] != "knight":  # others hold their neutral special too
+			if over or sim.fighter_names[k] != "knight":  # others hold their neutral special too
 				continue
 			var lamp := lamp_of(sim.fighters[k])
 			if lamp[1] <= 0.0:

@@ -112,6 +112,22 @@ func test_the_slashes_leave_light_flames_that_go_out() -> void:
 		assert_false(game.frames[0]._lit, move)
 
 
+## He wins in a slash: the sim leaves him in it, the pictures go on to his victory.
+func test_a_win_in_a_slash_puts_it_out() -> void:
+	var game := _game()
+	var f: Fighter = game.sim.fighters[0]
+	f._start_special(f._moves.names.find("slash_4"))
+	_go(game, N, 14)
+	assert_true(game.frames[0]._lit)
+	game.sim.fighters[1].lives = 0
+	assert_eq(game.sim.winner(), 0)
+	for k in 60:
+		SwordFire.follow(game.frames[0], 0, game.sim, "victory", 0, false, true)
+		SwordFire.light(game.frames, game.sim)
+	assert_false(_fire(game).visible)
+	assert_false(game.frames[0]._lit)
+
+
 func _fire(game: Node2D) -> SwordFire:
 	return game.frames[0].fire
 
