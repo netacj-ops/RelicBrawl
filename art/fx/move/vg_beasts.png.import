@@ -2,15 +2,15 @@
 
 importer="texture"
 type="CompressedTexture2D"
-path="res://.godot/imported/vg_tiger.png-fe2103c270002568047d182e13afa766.ctex"
+path="res://.godot/imported/vg_beasts.png-d0eed5efe86fcd3f1945389f65695c8f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/fx/move/vg_tiger.png"
-dest_files=["res://.godot/imported/vg_tiger.png-fe2103c270002568047d182e13afa766.ctex"]
+source_file="res://art/fx/move/vg_beasts.png"
+dest_files=["res://.godot/imported/vg_beasts.png-d0eed5efe86fcd3f1945389f65695c8f.ctex"]
 
 [params]
 
