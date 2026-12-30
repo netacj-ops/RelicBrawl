@@ -265,6 +265,9 @@ func test_a_picked_map_is_read_a_picture_a_call() -> void:
 		var sheets: Array = Array(StageView.living_files("fleet", true))
 		assert_false(sheets.all(func(path: String) -> bool: return ResourceLoader.has_cached(path)))
 		game.set_process(false)
+		game._still = true
+		game._warming = PackedStringArray(["knight"])
+		assert_false(game._come_alive(), "nothing is read for the old map under the select")
 		game.picker.chosen.emit("fleet")
 		var lives := func() -> bool: return game.stage.get_children().any(func(n: Node) -> bool: return n is StageView.Layer and not n.loop.is_empty())
 		assert_true(game._still)

@@ -1587,7 +1587,7 @@ func _spread() -> bool:
 ## What lives of the map is here: read, one picture a call, under the splash, the loading screen, the shut tempest or online the count,
 ## then shown. False: nothing to do.
 func _come_alive() -> bool:
-	var under: bool = versus != null or loader != null or (not _warming.is_empty() if net == null else net.session != null and sim.start_left > 0)
+	var under: bool = versus != null or loader != null or (sim.start_left > 0 and (not _warming.is_empty() and _top_screen() == "fight" if net == null else net.session != null))
 	if not under or not _alive_now():
 		return false
 	if not _read_one(stage_files(stage_id, stage.platforms) + StageView.living_files(stage_id, stage.platforms), _stage_ahead):
@@ -1647,7 +1647,7 @@ func _read_stage_ahead() -> bool:
 			_stage_files.append_array(StageView.living_files(told, net.rules.platforms))
 	var more: bool = net != null and (net.session == null or (net.session.decided() and (results != null or _screen_open()))) and _read_one(_stage_files, _stage_ahead)
 	if net != null and net.session == null and _warming.is_empty():
-		net.loading = more  # another map was told: no start before it is read
+		net.loading = more  # another map was told: this player is not ready before it is read. A host's pick at the fire starts at once: then it is read in the count (_come_alive)
 	return more
 
 

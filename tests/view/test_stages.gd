@@ -331,6 +331,10 @@ func test_the_preview_does_not_wait_for_a_sea() -> void:
 	for k in 60:
 		sel._physics_process(1.0 / 60.0)
 	assert_false(sel._read.has(sea), "in the browser no big sheet is read here")
+	sel.online = true
+	for k in 60:
+		sel._physics_process(1.0 / 60.0)
+	assert_true(sel._read.has(sea), "but for training, which has no splash")
 	Ahead.alone = OS.has_feature("web")
 
 
