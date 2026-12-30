@@ -95,6 +95,7 @@ const KNOWN: Array[String] = [
 	"tuning_panel.gd:_entries",
 	"tuning_panel.gd:_save_file",
 	"versus_screen.gd:tips",
+	"sword_fire.gd:warm",  # with Wisps.warm, in main.gd _warm_up: before any fight frame
 	"wisps.gd:warm",
 ]
 

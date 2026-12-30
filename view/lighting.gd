@@ -16,6 +16,11 @@ const BASE := {"dir": [0.5, -0.87], "key": "#ffffff", "key_strength": 1.0, "rim_
 	"mute": 0.0, "contrast": 0.0, "sink": 0.0, "wet": 0.0, "sky": 0.0}  # the last five: 0 = as update 15 was
 ## What keeps the fight readable (tests/view/test_lighting.gd): [least, most].
 const LIMITS := {"exposure": [0.55, 1.0], "shade": [0.0, 0.6], "rim_px": [1, 3], "edges": [0.0, 0.7], "front": [0.0, 0.5], "outline": [0.0, 0.7], "pool": [0.0, 0.4], "sky": [0.0, 0.5], "mute": [0.0, 0.4], "contrast": [0.0, 0.6], "sink": [0.0, 0.35], "wet": [0.0, 0.6]}
+# The screens outside a fight, one mood each: the painting sinks under the fighters and the words, which stay as they are
+const SCREENS := {
+	"title": {"contrast": 0.4, "sink": 0.12, "edges": 0.55},
+	"menu": {"mute": 0.05, "contrast": 0.4, "sink": 0.18, "edges": 0.55},
+	"storm": {"mute": 0.05, "contrast": 0.4, "sink": 0.22, "edges": 0.6}}  # behind the plain menu pages, the map select and the versus screen
 const VIEW := 2.0  # view px a world px, as main.gd's VIEW_SCALE
 const QUAD := Vector2(400, 21)  # a shadow's piece of floor: 3 px over the floor line, 18 under it
 const WARM := Color(1.0, 0.72, 0.42)  # a spark's light, whatever the map's
@@ -124,6 +129,37 @@ static func load_glows() -> void:
 		_glows = read if read is Dictionary else {"_note": ""}
 
 
+## A painted picture's material gets the mood in `values` (a map's block, or a screen's own: the keys of BASE it wants)
+## at the level set now: Full the grade, else the picture as it was. `line`: the floor line on the screen (SCREEN_UV) and
+## the art px the screen is tall there; left out, the fight sets it each frame (follow). False: shown as it was.
+static func dress(material: ShaderMaterial, values: Dictionary, line := Vector2(2.0, 1.0)) -> bool:
+	var on: bool = level() == FULL and not values.is_empty()
+	material.shader = GRADE if on else SHARP
+	if on:
+		var haze: Array = values.get("haze", BASE.haze)
+		material.set_shader_parameter("edges", clampf(float(values.get("edges", 0.0)), 0.0, LIMITS.edges[1]))
+		material.set_shader_parameter("front", clampf(float(values.get("front", 0.0)), 0.0, LIMITS.front[1]))
+		material.set_shader_parameter("haze", Color(String(haze[0]), float(haze[1])))
+		material.set_shader_parameter("grade", Vector3(float(values.get("mute", 0.0)), float(values.get("contrast", 0.0)), float(values.get("sink", 0.0))))
+		material.set_shader_parameter("sky", float(values.get("sky", 0.0)))
+		material.set_shader_parameter("glow", Vector4.ZERO)
+		material.set_shader_parameter("line", line)
+	return on
+
+
+## A material for a screen's painting in its mood (SCREENS); null below Full: the painting as it was.
+static func picture(screen: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	return m if dress(m, SCREENS.get(screen, {})) else null
+
+
+## A light on a dressed picture: `at` in SCREEN_UV, `reach` in art px, `wide` the screen's width over its height.
+static func glow_on(material: ShaderMaterial, at: Vector2, reach: float, colour: Color, strength: float, wide := 1.7778) -> void:
+	material.set_shader_parameter("wide", wide)
+	material.set_shader_parameter("glow", Vector4(at.x, at.y, 1.0 / maxf(reach * reach, 1.0), strength))
+	material.set_shader_parameter("glow_c", Vector3(colour.r, colour.g, colour.b))
+
+
 ## Stage `id` is shown, with this layout.
 func show_stage(id: String, layout: Stage) -> void:
 	load_glows()
@@ -135,15 +171,7 @@ func show_stage(id: String, layout: Stage) -> void:
 	_flash = {}
 	_fire = {}
 	if grade != null:
-		var on: bool = _level == FULL and not _mood.is_empty()
-		grade.shader = GRADE if on else SHARP
-		if on:
-			grade.set_shader_parameter("edges", float(_mood.edges))
-			grade.set_shader_parameter("front", float(_mood.front))
-			grade.set_shader_parameter("haze", Color(String(_mood.haze[0]), float(_mood.haze[1])))
-			grade.set_shader_parameter("grade", Vector3(float(_mood.mute), float(_mood.contrast), float(_mood.sink)))
-			grade.set_shader_parameter("sky", float(_mood.sky))
-			grade.set_shader_parameter("glow", Vector4.ZERO)
+		dress(grade, _mood)
 	for s in _shadows:
 		s.visible = false
 	for n: Node2D in [_beams, _glow]:
