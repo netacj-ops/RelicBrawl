@@ -130,6 +130,23 @@ func test_online_a_hit_waits_until_it_is_sure() -> void:
 	assert_eq(_step(m, sim, [], "swamp", 1002), "", "the guess was wrong")
 
 
+## Online a wrongly guessed hit gives nobody his aura, and does not use up the sound of the real one.
+func test_an_aura_sounds_once_it_is_confirmed() -> void:
+	var m := Moments.new()
+	var sim := _sim()
+	_step(m, sim, [])  # the map's own air is over
+	var f: Fighter = sim.fighters[0]
+	f._t.aura_from = 170
+	f.percent = 171000
+	assert_eq(_step(m, sim, [], "swamp", 995), "", "a guess")
+	f.percent = 160000
+	_step(m, sim, [], "swamp", 1010)
+	f.percent = 171000
+	assert_eq(_step(m, sim, [], "swamp", 1000), "")
+	assert_eq(_step(m, sim, [], "swamp", 1003), "aura", "the real one")
+	assert_eq(_step(m, sim, [], "swamp", 1010), "", "once a life")
+
+
 func test_every_moment_has_its_level_and_its_place() -> void:
 	for name in Moments.ORDER + Moments.DIPS:
 		assert_true(Moments.DB.has(name), name)

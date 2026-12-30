@@ -388,7 +388,7 @@ func _delete_set() -> void:
 	Bindings.named.erase(name)
 	_end("%s plays with P%d's controls again" % [name, player + 1])
 	_save()
-	lines[_ids.find("whose")].grab_focus()  # the line that had it is hidden now
+	lines[_ids.find("reset")].grab_focus()  # the line that had it is hidden now: the one over it, on the same page
 
 
 ## The rumble: this name's own switch if he has a set, else everybody's.

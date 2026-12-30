@@ -41,6 +41,7 @@ var _ko_who := -1
 var _worst := PackedInt32Array()  # each fighter's most stocks behind
 var _leader := -1
 var _auras := {}  # fighter -> the lives he had when his aura came: once a life
+var _aura_from := {}  # fighter -> the frame he was first seen with it: online it counts once that is confirmed, a rollback may take it back
 
 
 ## Reads every take once, with the fight's own sounds, so none stops the game at its first play.
@@ -110,6 +111,7 @@ func clear() -> void:
 	_at.clear()
 	_worst.clear()
 	_auras.clear()
+	_aura_from.clear()
 	_leader = -1
 	_ko_at = -1000
 
@@ -145,7 +147,9 @@ func heard(events: Array[Dictionary], sim: Sim, stage: String, confirmed := Figh
 		return
 	for i in sim.fighters.size():
 		var f: Fighter = sim.fighters[i]
-		if f.lives > 0 and Combat.aura(f.percent, f._t) and int(_auras.get(i, -1)) != f.lives:
+		if f.lives <= 0 or not Combat.aura(f.percent, f._t):
+			_aura_from.erase(i)
+		elif int(_auras.get(i, -1)) != f.lives and int(_aura_from.get_or_add(i, sim.frame)) <= confirmed:
 			_auras[i] = f.lives
 			found["aura"] = true
 	for name in ORDER:
