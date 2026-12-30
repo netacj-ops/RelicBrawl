@@ -356,6 +356,7 @@ class Layer extends Node2D:
 	var bits: Dictionary
 	var loop: Dictionary
 	var sheets: Array[Texture2D] = []  # the loop's
+	const PICTURE: Shader = preload("res://view/loop_picture.gdshader")
 	var now: SubViewport = null  # its picture now, drawn when it changes (view/loop_picture.gdshader)
 	var _paint: ShaderMaterial = null
 	var clouds: Texture2D = null
@@ -461,7 +462,7 @@ class Layer extends Node2D:
 		var all := ColorRect.new()
 		all.size = cell_size()
 		_paint = ShaderMaterial.new()
-		_paint.shader = preload("res://view/loop_picture.gdshader")
+		_paint.shader = PICTURE
 		_paint.set_shader_parameter("palette", palette)
 		_paint.set_shader_parameter("cell", cell_size())
 		all.material = _paint
