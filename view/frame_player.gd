@@ -176,6 +176,8 @@ static func keep(warriors: PackedStringArray) -> void:
 	for folder: String in _cache.keys():
 		if not folder in warriors:
 			_cache.erase(folder)
+		elif _cache[folder].get("drawings") != null:
+			_cache[folder].drawings.todo = null  # listed anew: with fewer fighters each has more room
 
 
 ## Before the fighters of a match are read: with more than FULL_MOST different ones a browser gets their sheets at half

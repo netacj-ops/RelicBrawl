@@ -187,3 +187,29 @@ func test_the_marks_differ() -> void:
 	for k in 12:
 		gore._land(at[0], {at = Vector2(200, 0), v = Vector2(0, 4), off = 0.0, some = 3 * k}, 0)
 	assert_eq([gore.marks.size(), gore.marks[0].cell], [1, 6])
+
+
+## Beside a post no pool of a middling blow lies: the blow leaves the other marks alone, and its drops wait for the freeze all the same.
+func test_a_blow_beside_a_post_changes_no_other_mark() -> void:
+	for lay: bool in [false, true]:
+		var at := _fight("celtic_champion")
+		var sim: Sim = at[0]
+		var gore: Gore = at[1]
+		sim.stage = Stage.new("quay")
+		_run(at, [], 1)
+		sim.fighters[1].x = 32 * S
+		sim.fighters[1].y = sim.stage.floor_y
+		if lay:
+			gore._lay({sheet = "gore_marks", cell = 2, on = 0, x = 30.0, off = 0.0, flip = 1.0, fine = false})
+		var was: Array = gore.marks.map(func(m: Dictionary) -> Array: return [m.cell, m.x, m.get("key")])
+		var e := {}
+		for kb in range(20, 300, 5):
+			var one := _blow(sim, kb).merged({"key": "a"})
+			if Effects.size(kb, 12, 8, PackedStringArray()) == 3:
+				e = one
+				break
+		assert_false(e.is_empty(), "a blow of size 3")
+		_run(at, [e], 1)
+		assert_eq(gore.marks.map(func(m: Dictionary) -> Array: return [m.cell, m.x, m.get("key")]), was)
+		assert_gt(gore._drops.size(), 0)
+		assert_true(gore._drops.all(func(d: Dictionary) -> bool: return d.get("key") == "a"), "to its last line")

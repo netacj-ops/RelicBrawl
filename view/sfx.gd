@@ -146,6 +146,7 @@ func _init() -> void:
 
 ## A fighter's own takes, once his pack has arrived (view/packs.gd): at _init they were not there yet.
 func read_own(who: String) -> void:
+	_ready_for.clear()
 	for slot: String in OWN if OWN_ON else {}:
 		if not takes.has(who + "_" + slot):
 			_load_takes(OWN_DIR, who + "_" + slot)
@@ -213,6 +214,7 @@ var _tried := {}  # each take once: a browser that never registers one must not 
 
 
 var _to_warm: Array[AudioStream] = []  # what warm_next() has still to do
+var _ready_for := PackedStringArray()  # the fighters for whom nothing was left: not listed again for each file of the map
 
 
 ## The next take that a fight of these fighters may play gets its Sample copy (web only: made on first play otherwise,
@@ -220,9 +222,10 @@ var _to_warm: Array[AudioStream] = []  # what warm_next() has still to do
 func warm_next(who: PackedStringArray) -> bool:
 	if not OS.has_feature("web"):
 		return false
-	if _to_warm.is_empty():
+	if _to_warm.is_empty() and who != _ready_for:
 		_to_warm = unwarmed(who)
 	if _to_warm.is_empty():
+		_ready_for = who.duplicate()
 		return false
 	var s: AudioStream = _to_warm.pop_back()
 	_tried[s] = true

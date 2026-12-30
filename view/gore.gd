@@ -247,10 +247,11 @@ func _struck(e: Dictionary, sim: Sim, held: Callable) -> void:
 	var g: Fighter = sim.fighters[t]
 	var ground: int = sim.stage.landing(g.x, g.y - Fighter.SUB, g.y + POOL_FROM * Fighter.SUB)
 	if kind != "blunt" and size >= 3 and full and ground >= 0:  # what runs out of him where he stood
-		_lay({sheet = "gore_marks", cell = (size + 1) if ground == 0 else 2, on = ground, x = (g.x - sim.stage.surface_end(ground, -1)) / float(Fighter.SUB) + 4.0 * signf(way.x),
-			off = float(sim.frame % 7) - 2.0 if ground == 0 else 0.0, flip = 1.0 if sim.frame % 2 else -1.0, fine = false})
-		var pool: Dictionary = marks[-1]
-		var had: Array = marks.filter(func(o: Dictionary) -> bool: return not is_same(o, pool) and o.sheet == "gore_marks" and o.cell < SMEAR and o.on == ground and absf(o.x - pool.x) <= HALF[pool.cell] and absf(o.off - pool.off) <= 5.0)
+		var pool := {sheet = "gore_marks", cell = (size + 1) if ground == 0 else 2, on = ground, x = (g.x - sim.stage.surface_end(ground, -1)) / float(Fighter.SUB) + 4.0 * signf(way.x),
+			off = float(sim.frame % 7) - 2.0 if ground == 0 else 0.0, flip = 1.0 if sim.frame % 2 else -1.0, fine = false}
+		_lay(pool)
+		var lies: bool = not marks.is_empty() and is_same(marks[-1], pool)  # none lies on a post
+		var had: Array = marks.filter(func(o: Dictionary) -> bool: return lies and not is_same(o, pool) and o.sheet == "gore_marks" and o.cell < SMEAR and o.on == ground and absf(o.x - pool.x) <= HALF[pool.cell] and absf(o.off - pool.off) <= 5.0)
 		if not had.is_empty():  # it runs together with what lay there
 			marks = marks.filter(func(o: Dictionary) -> bool: return not had.has(o))
 			if ground == 0:
