@@ -47,12 +47,8 @@ def driven(alpha):
 # foot's lightest strokes light up, (rows from the strip's top left dark, more of them at the deck, alpha); "birds": their colours; "tiles": a
 # moving tile of build_maps6.py, how much of it, its colour and how many rows; "sky": right over the painting; "near": before the deck, "front": over it (never over a fighter).
 GUSTS = {
-    "quay": {"wind": {"mist.png": (-1.6, 0.2), "spray.png": (-4.0, 0.4), "weather_far.png": (-0.9, 0.1), "weather.png": (-1.4, 0.1)},
-             "hurry": 1.2, "crests": (104, 140, 0.3), "birds": ((44, 84, 94), (240, 252, 250)),
-             "sky": [wisps("mist.png", 40, -0.3, -1.8, 0.1, 0.12), bird(330, 66, 0.22, -0.8, 0.75, 0), bird(385, 88, 0.2, -0.85, 0.7, 9),
-                     bird(820, 48, 0.26, -0.75, 0.65, 15)],
-             "near": [driven(0.4)],
-             "front": [wave(740, 432, 140, 1.0), wave(566, 446, 172, 0.85), wave(120, 434, 216, 0.95)]},
+    # sheltered: only the mist on the water and the dust in the light stir, no birds
+    "quay": {"wind": {"mist.png": (-0.8, 0.08), "weather_far.png": (-0.4, 0.1), "weather.png": (-0.5, 0.1)}},
     "harlech": {"wind": {"mist.png": (-1.6, 0.2), "foot.png": (-1.6, 0.2), "spray.png": (-4.0, 0.4), "weather_far.png": (-0.9, 0.1), "weather.png": (-1.4, 0.1)},
                 "birds": ((58, 64, 70), (222, 222, 208)), "surf": ((112, 130, 134), (212, 222, 220)),
                 "sky": [wisps("mist.png", 40, -0.3, -1.8, 0.08, 0.1), bird(560, 96, 0.22, -0.8, 0.75, 0), bird(612, 118, 0.2, -0.85, 0.7, 9), bird(900, 66, 0.26, -0.75, 0.65, 15)],
@@ -105,8 +101,9 @@ GUSTS = {
     "castle": {"wind": {"petals.png": (-1.2, 0)}, "tiles": {"gust_wisps.png": (b.MIST, 1, "#8890b8", 86), "foot_dust.png": (b.MIST, 1, "#6870a0", 86)},
                "near": [wisps("gust_wisps.png", 60, -0.2, -1.4, 0.12, 0.16), low("gust_wisps.png", 336, -0.25, -1.6, 0.12, 0.25, 0.4)],
                "front": [low("foot_dust.png", 452, -0.3, -1.6, 0.1, 0.25)]},
-    "pyramid": {"wind": {"rain.png": (-1.4, 0.1)}, "rain": ((96, 128, 122), (176, 206, 198)), "tiles": {"gust_wisps.png": (b.MIST, 1, "#7ea096", 86)},
-                "near": [wisps("gust_wisps.png", 40, -0.25, -1.6, 0.08, 0.12), low("gust_wisps.png", 330, -0.2, -1.6, 0.12, 0.25, 0.4), driven(0.4)]},
+    # a dry dawn over the lake: thin mist, a little dust, birds far off
+    "pyramid": {"wind": {"mist.png": (1.2, 0.15), "weather_far.png": (2.0, 0.25), "weather.png": (1.2, 0.1)}, "birds": ((62, 60, 56), (176, 166, 138)),
+                "sky": [wisps("mist.png", 150, 0.12, 0.8, 0.12, 0.1), bird(560, 90, 0.22, 0.6, 0.8, 0), bird(596, 108, 0.2, 0.6, 0.75, 9)]},
     # these three on their redrawn pictures (build_old3.py)
     "fjord": {"wind": {"snow.png": (-2.4, 0)}, "hurry": 1.2, "tiles": {"gust_wisps.png": (b.MIST, 1, "#e9ede3", 86), "foot_dust.png": (b.MIST, 1, "#f0f4f4", 86)},
               "near": [wisps("gust_wisps.png", 44, -0.25, -1.6, 0.1, 0.14), low("gust_wisps.png", 336, -0.3, -2.0, 0.14, 0.3, 0.4)],
@@ -203,7 +200,7 @@ def bare(man):
     """stage.json's layers without what a gust added."""
     seen, layers = set(), []
     for l in reversed(man["layers"]):  # the high wisps use a picture the map has: its own layer is the later one
-        key = (l["file"], l.get("trial"))
+        key = (l["file"], l.get("trial"), l.get("frames", {}).get("phase"))  # two fires of one strip
         if l["file"] in ADDED or key in seen:
             continue
         seen.add(key)

@@ -42,9 +42,13 @@ const DECKS := {"colosseum": [98, 382, 202], "fjord": [96, 386, 199], "temple": 
 	"castle": [94, 387, 201], "pyramid": [96, 385, 204], "causeway": [0, 480, 200],
 	# the seven maps of 22 December: their drawings are fitted to these numbers (tools/art/stages/build_maps6.py)
 	"cloudstep": [95, 385, 200], "hotgates": [120, 360, 200], "steppe": [60, 420, 200],
-	"citadel": [80, 400, 200], "oldstones": [90, 390, 200], "quay": [90, 390, 200], "montsaintmichel": [90, 390, 200],
+	"citadel": [80, 400, 200], "oldstones": [90, 390, 200], "quay": [-300, 450, 200], "montsaintmichel": [90, 390, 200],
 	# the five large maps of 29 December, by the same script
 	"harlech": [30, 450, 200], "hohenwerfen": [57, 423, 200], "malbork": [36, 444, 200], "grove": [32, 448, 200], "fleet": [75, 405, 200]}
+## A floor that runs on to the left past its kill line, with a ledge at the right only (the owner: "the bridge goes all the way
+## to the left"): the px where its left end counts to be, for the kill line, the starts and the way to face. 0 as the
+## causeway's: to be carried off there costs what it costs on the causeway.
+const OPEN_LEFT := {"quay": 0}
 ## Each stage's thin platforms, px: [left, right, top]. At most 46 px over the surface below (one full hop for every
 ## fighter) or 78 and more (two jumps for everybody), 10 px or more in from the ledges, none over a ledge.
 const THIN := {"cloudstep": [[125, 195, 156], [285, 355, 156], [205, 275, 112]], "citadel": [[96, 179, 157], [299, 374, 120]],
@@ -88,6 +92,11 @@ func _init(id := "") -> void:
 	walk_off = id == "causeway"
 
 
+## Where the floor's left end counts to be: its own, or OPEN_LEFT's.
+func deck_left() -> int:
+	return int(OPEN_LEFT[id]) * SUB if OPEN_LEFT.has(id) else floor_left
+
+
 ## Whether stage `id` has the room for `n` fighters: always for up to four.
 static func holds(id: String, n: int) -> bool:
 	var d: Array = DECKS.get(id, [90, 390])
@@ -100,8 +109,8 @@ static func holds(id: String, n: int) -> bool:
 ## Places for `n` fighters, five to eight: a row on the floor and one over it, the seats dealt from the outside in and
 ## left, right in turn, as the usual four are.
 func crowd(n: int) -> void:
-	var middle: int = (floor_left + floor_right) / SUB  # twice the middle: whole numbers
-	var gap: int = mini(CROWD_GAP, ((floor_right - floor_left) / SUB - 2 * CROWD_IN) / (n - 1)) / 2 * 2  # even: the row is its own mirror
+	var middle: int = (deck_left() + floor_right) / SUB  # twice the middle: whole numbers
+	var gap: int = mini(CROWD_GAP, ((floor_right - deck_left()) / SUB - 2 * CROWD_IN) / (n - 1)) / 2 * 2  # even: the row is its own mirror
 	var up: int = respawns_px[0].y
 	var back: Array = CROWD_X.get(id, [])
 	spawns_px.clear()

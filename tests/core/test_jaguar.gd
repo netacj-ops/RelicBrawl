@@ -185,7 +185,7 @@ func _comes_home(sim: Sim, side: int, out: int, down: int, facing := 1) -> bool:
 
 func test_he_gets_back_from_afar_and_from_below() -> void:
 	for stage: String in Stage.DECKS.keys() + [""]:
-		for side in 2:
+		for side in range(1 if Stage.OPEN_LEFT.has(stage) else 0, 2):
 			for from: Array in [[120, 0], [100, 60], [60, 90], [10, 110], [-12, 100], [10, 30], [20, -20]]:
 				for facing: int in [1, -1]:
 					var sim := Sim.new(2, 1, 9, Tuning.from_file(), null, PackedStringArray(["jaguar", "gladiator"]), stage)
@@ -200,7 +200,7 @@ func test_the_chain_draws_him_out_from_under_the_stage_before_up() -> void:
 		var me: Fighter = sim.fighters[0]
 		var st: Stage = sim.stage
 		var under := 0
-		for side in 2:
+		for side in range(1 if Stage.OPEN_LEFT.has(stage) else 0, 2):
 			for deep in [0, 8, 16, 23]:
 				for gap in 6:
 					_put(sim, 0, st.ledge_x(side) / SUB + st.ledge_side(side) * deep, -((st.floor_bottom - st.floor_y) / SUB + Fighter.HEIGHT_PX + gap))
