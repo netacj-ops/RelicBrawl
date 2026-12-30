@@ -25,7 +25,7 @@ MAPS = {
     fronts=dict(grains=8000, life=36, rise=.9, back=12000, feet=(494, 524), high=2.4), streams=dict(n=70, grains=420, life=46),
     leaves=dict(kind="big", n=620, wind=8., hop=3., deck=34, also=[[(0, 500), (1408, 500), (1408, 540), (0, 540)]], colours=[(158, 84, 40), (128, 60, 30), (176, 108, 52), (98, 56, 34)], lights=((34, 62), ((.42, .44, .50), (.72, .68, .66), (1.12, .98, .86)))),
     open=[[(0, 452), (1408, 452), (1408, 720), (0, 720)]]),
- "castle": dict(rows=(410, 720), horizon=470, wind=1.3, left=True, lit=(150, 166, 214), gain=1.8, least=92, alpha=(.18, .32, .46, .60), cut=(.5, 1.15, 2.2, 3.9),
+ "castle": dict(rows=(410, 684), foot=(610, 676), horizon=470, wind=1.3, left=True, lit=(150, 166, 214), gain=1.8, least=92, alpha=(.18, .32, .46, .60), cut=(.5, 1.15, 2.2, 3.9),
     deck=[(370, 494), (912, 494), (948, 528), (336, 528)], low=dict(n=8, grains=130, alpha=(.10, .18, .26)), veils=dict(n=90, grains=760, life=50, rise=1.3, feet=(505, 575)),
     ground=[[(0, 520), (336, 520), (336, 640), (948, 640), (948, 520), (1280, 520), (1280, 720), (0, 720)]],
     fronts=dict(grains=8000, life=36, rise=.9, back=15000, feet=(488, 520), high=2.4), streams=dict(n=60, grains=420, life=46),
