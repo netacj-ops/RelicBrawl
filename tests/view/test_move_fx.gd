@@ -349,3 +349,24 @@ func test_his_bottle_breaks_to_be_seen_without_its_sound() -> void:
 	f.shot = f._moves.names.find("bottle")
 	s[1].step([{"type": "shot_end", "player": 0, "x": 150 * Fighter.SUB, "y": 190 * Fighter.SUB}] as Array[Dictionary], s[0].fighters, 1)
 	assert_true(s[1].moving._bursts.any(func(b: Dictionary) -> bool: return b.rule.sheet == "bb_glass"))
+
+
+func test_the_monkeys_scratches_draw_no_blood_with_blood_off() -> void:
+	var was: Array = [Gore.mode, Finisher.on]
+	Finisher.on = true
+	for mode: int in [Gore.FULL, Gore.OFF]:
+		Gore.mode = mode
+		var s := _setup("pirate", {"pirate/monkey_on": _all()["pirate/monkey_on"].filter(func(r: Dictionary) -> bool: return r.get("skin", "") == "bare")})
+		var f: Fighter = s[0].fighters[0]
+		s[1].names = PackedStringArray(["pirate", "gladiator"])  # bare skin
+		f.shot = f._moves.names.find("monkey_on")
+		f.shot_left = 40
+		f.hook_x = 1
+		var most := 0
+		for t in 40:
+			f.shot_age = t
+			s[1].step(NONE, s[0].fighters, t)
+			most = maxi(most, s[1].moving._bursts.size())
+		assert_eq(most > 0, mode == Gore.FULL, "blood %s" % Gore.NAMES[mode])
+	Gore.mode = was[0]
+	Finisher.on = was[1]

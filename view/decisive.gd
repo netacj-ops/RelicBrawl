@@ -80,9 +80,10 @@ func _init() -> void:
 
 ## Whether fighter `who`'s last knockout is one if it ends the match over the top: whoever is left is on the last life too,
 ## and the match's own number says so. The same on every machine, at the blow (view/finisher.gd) and at the line.
+## A row of finish.json with "decisive": false (his body on the glass is still to be drawn) gets the normal end.
 static func due(sim: Sim, who: int) -> bool:
 	var kind: String = Finisher._name(sim, who)
-	if not Finisher.shows() or Training.on or sim.start_lives < 2 or sim.rules.mode != MatchRules.Mode.STOCK or not Finisher.drawn().has(kind) or not ResourceLoader.exists(Finisher.PATH + HIS % kind):
+	if not Finisher.shows() or Training.on or sim.start_lives < 2 or sim.rules.mode != MatchRules.Mode.STOCK or not Finisher.drawn().has(kind) or not Finisher.drawn()[kind].get("decisive", true) or not ResourceLoader.exists(Finisher.PATH + HIS % kind):
 		return false
 	for i in sim.fighters.size():
 		if i != who and sim.fighters[i].lives > 1:

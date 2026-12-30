@@ -11,6 +11,7 @@ enum {OFF, LIGHT, FULL}
 const NAMES := ["off", "light", "full"]
 const AXES := ["chief", "huscarl"]
 const SWORD := "huscarl/fsmash"  # the Jarl's own blade, not his axe
+const SHIP := "pirate/utilt"  # a ghost ship: it strikes as a ram, no blade
 ## By the blow's size, 1 to 5: how many drops, and the row of the long spray (-1: none).
 const DROPS := {"blade": [2, 4, 7, 11, 16], "axe": [2, 5, 7, 10, 14], "blunt": [0, 0, 1, 3, 6]}
 const JET := [-1, -1, 0, 1, 2]
@@ -121,7 +122,7 @@ func on_body(i: int, f: Fighter) -> Vector2:
 
 
 static func kind_of(who: String, move: String, blunt: Array) -> String:
-	return "blunt" if move == "" or blunt.has("%s/%s" % [who, move]) else "axe" if AXES.has(who) and "%s/%s" % [who, move] != SWORD else "blade"
+	return "blunt" if move == "" or blunt.has("%s/%s" % [who, move]) or "%s/%s" % [who, move] == SHIP else "axe" if AXES.has(who) and "%s/%s" % [who, move] != SWORD else "blade"
 
 
 ## Once a sim step, after Effects.step(). `shown`: each fighter's FramePlayer; `held(i)`: a finishing blow has him.
@@ -199,7 +200,7 @@ func _struck(e: Dictionary, sim: Sim, held: Callable) -> void:
 	var size: int = Effects.size(int(e.kb), int(e.damage), int(e.get("hitlag", 0)), e.get("tags", PackedStringArray()) as PackedStringArray)
 	if size == 0:
 		return
-	if size >= 2 and e.has("move") and "%s/%s" % [_fx._kind(who), move] != SWORD:
+	if size >= 2 and e.has("move") and "%s/%s" % [_fx._kind(who), move] != SWORD and not (kind == "blunt" and _fx._kind(who) == "pirate"):  # his cutlass is red by its own blows alone
 		var much: float = minf(REDDEN[kind] * (size - 1), 1.0 - _red[who])
 		_red[who] += much
 		if e.get("key") != null:

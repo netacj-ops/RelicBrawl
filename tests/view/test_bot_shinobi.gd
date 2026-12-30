@@ -63,3 +63,20 @@ func test_his_teleport_brings_him_home() -> void:
 					if f.lives < 3:
 						break
 	assert_gte(home, tries - 2, "%d of %d" % [home, tries])
+
+
+func test_a_cpu_sees_the_bomb_come_but_not_the_monkey_going_home() -> void:
+	for c: Array in [["shinobi", "pot", true], ["pirate", "monkey", true], ["pirate", "monkey_home", false]]:
+		var sim := Sim.new(2, 1, 3, Tuning.from_file(), null, PackedStringArray([c[0], "knight"]))
+		var o: Fighter = sim.fighters[0]
+		var f: Fighter = sim.fighters[1]
+		o.spawn(150, 200)
+		f.spawn(220, 200)
+		o.shot = o._moves.names.find(c[1])
+		assert_gt(o.shot, 0, c[1])
+		o.shot_x = f.x - 40 * SUB
+		o.shot_y = f.y - Fighter.HEIGHT / 2
+		o.shot_dir = 1
+		o.shot_left = 30
+		o.shot_age = 20
+		assert_eq(Bot._shot_comes(sim, 1, 6), c[2], c[1])

@@ -71,3 +71,19 @@ func test_it_plays_over_the_top_line_only() -> void:
 		show.place(sim)
 		assert_false(show.plays() or show._layer.visible, "taken back")
 	Decisive.force = false
+
+
+## finish.json's "decisive": false turns it off for the one who loses, not for the one who wins.
+func test_a_loser_without_his_picture_gets_the_normal_end() -> void:
+	Decisive.force = true
+	var row: Dictionary = Finisher.drawn().pirate
+	var was: bool = row.get("decisive", true)
+	for on: bool in [false, true]:
+		row.decisive = on
+		var sim := Sim.new(2, 5, 2, Tuning.new(), null, PackedStringArray(["pirate", "knight"]), "")
+		for i in 2:
+			sim.fighters[i].lives = 1
+		assert_eq(Decisive.due(sim, 0), on, "he loses")
+		assert_true(Decisive.due(sim, 1), "he wins")
+	row.decisive = was
+	Decisive.force = false

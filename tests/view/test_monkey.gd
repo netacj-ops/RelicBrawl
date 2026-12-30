@@ -1,6 +1,8 @@
 extends GutTest
 ## Blackbeard's monkey (view/monkey_props.gd): which of its strips shows, and that every drawing of his says how it holds on.
 
+const Main := preload("res://view/main.gd")
+
 
 func test_away_from_him_it_flies_clings_falls_and_runs() -> void:
 	assert_eq(MonkeyProps.away("monkey", 7, -1, "pet_miss"), ["pet_fly", 7])
@@ -59,3 +61,22 @@ func test_it_holds_the_ledge_as_long_as_the_pull_lasts() -> void:
 	var anims: Dictionary = who.anims
 	assert_eq(int(anims.pet_haul.len), pull.len)
 	assert_eq(int(anims.monkey_pull.len), pull.len)
+
+
+func test_outside_a_fight_he_holds_up_no_empty_fist() -> void:
+	var who: FramePlayer = autofree(FramePlayer.new("pirate"))
+	assert_eq(Poses.stand(who), "idle_away")
+	assert_eq(Poses.stand(autofree(FramePlayer.new("knight"))), "idle")
+
+
+func test_his_effects_are_read_ahead() -> void:
+	var fx := Effects.new()
+	add_child_autofree(fx)
+	fx.moving.keep(PackedStringArray(["pirate"]))
+	var used: Array = []
+	for s: Dictionary in fx.moving.sheets.values():
+		if s.who == "pirate":
+			assert_not_null(s.tex, s.path)
+			if not used.has(s.path):
+				used.append(s.path)
+	assert_eq(Main.OWN_FX.pirate, used)

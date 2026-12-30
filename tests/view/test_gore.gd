@@ -213,3 +213,15 @@ func test_a_blow_beside_a_post_changes_no_other_mark() -> void:
 		assert_eq(gore.marks.map(func(m: Dictionary) -> Array: return [m.cell, m.x, m.get("key")]), was)
 		assert_gt(gore._drops.size(), 0)
 		assert_true(gore._drops.all(func(d: Dictionary) -> bool: return d.get("key") == "a"), "to its last line")
+
+
+func test_the_bottle_and_the_ghost_ship_are_no_blade() -> void:
+	var blunt: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/fx_layers.json")).blunt
+	assert_eq(Gore.kind_of("pirate", "fsmash", blunt), "blade")
+	for move: String in ["bottle", "utilt"]:
+		assert_eq(Gore.kind_of("pirate", move, blunt), "blunt", move)
+		assert_has(Effects.PAWS, "pirate/" + move)
+	for c: Array in [["utilt", 0.0], ["bair", 0.0], ["fsmash", 0.1]]:
+		var at := _fight("pirate")
+		_run(at, [_blow(at[0], 200, c[0])], 1)
+		assert_true(at[1]._red[0] >= c[1] and (c[1] > 0.0 or at[1]._red[0] == 0.0), "his cutlass after %s: %s" % [c[0], at[1]._red[0]])
