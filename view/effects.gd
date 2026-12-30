@@ -46,7 +46,7 @@ const WITHDRAW_AGE := 8  # frames: a rollback's wrong guess is taken back sooner
 const HEAVY_SLASH: PackedStringArray = ["jab3", "dash_attack", "fsmash", "usmash", "dsmash", "fair", "bair", "dair",
 	"getup_attack"]
 ## The frame a blade (the dash attack's: his front foot) comes down on the floor and how far ahead of him, world px: a landing's dust there.
-const BLADE_DOWN := {"knight/dash_attack": [15, 14], "knight/fsmash": [28, 37], "knight/dsmash": [15, 30]}
+const BLADE_DOWN := {"knight/dash_attack": [15, 15], "knight/fsmash": [28, 38], "knight/dsmash": [15, 31]}
 ## The fighters with dust under every fast step, a gleam on a charged smash and smoke behind a heavy launch.
 const LIVELY: PackedStringArray = ["chief", "gladiator", "ronin", "knight", "huscarl", "monk", "shinobi", "medjay", "jaguar", "celtic_champion"]
 ## The fighters whose swings sound once a blow, the frame before it (_blows()); the others' swish comes with the trail.
@@ -169,13 +169,13 @@ const DUST_MAX := 4  # a lively fighter's live dust: his oldest goes, never a sp
 const SOFT := 6  # the cell a soft puff starts on, past the sheet's bright ring
 ## What a move kicks up: [its frame, world px ahead of him, sheet, first cell].
 const KICKS := {
-	"knight/sspecial": [[12, -11, "dash_dust", 0]], "knight/nspecial": [[26, 32, "dash_dust", SOFT], [26, 53, "dash_dust", SOFT]], "knight/uspecial": [[15, 7, "land_dust", 0]], "knight/dspecial": [[9, 0, "land_dust", SOFT]],
-	"knight/cleave_land": [[0, 44, "land_dust", SOFT]], "knight/crash": [[4, 0, "land_dust", SOFT]],
-	"chief/jab3": [[9, -14, "dash_dust", SOFT]], "chief/dtilt": [[7, 22, "land_dust", SOFT]],
+	"knight/sspecial": [[12, -11, "dash_dust", 0]], "knight/nspecial": [[26, 33, "dash_dust", SOFT], [26, 55, "dash_dust", SOFT]], "knight/uspecial": [[15, 7, "land_dust", 0]], "knight/dspecial": [[9, 0, "land_dust", SOFT]],
+	"knight/cleave_land": [[0, 46, "land_dust", SOFT]], "knight/crash": [[4, 0, "land_dust", SOFT]],
+	"chief/jab3": [[9, -15, "dash_dust", SOFT]], "chief/dtilt": [[7, 23, "land_dust", SOFT]],
 	"chief/dash_attack": [[2, 10, "dash_dust", SOFT], [7, 10, "dash_dust", SOFT], [12, 10, "dash_dust", SOFT], [17, 10, "dash_dust", SOFT]],
-	"chief/fsmash": [[15, 16, "land_dust", 0], [25, 30, "land_dust", 0]], "chief/usmash": [[9, 0, "land_dust", 0], [21, -3, "land_dust", 0]],
-	"chief/dsmash": [[9, 26, "land_dust", 0], [14, -10, "dash_dust", SOFT], [20, -26, "land_dust", SOFT]],
-	"chief/getup_attack": [[18, -8, "dash_dust", SOFT]], "chief/nspecial": [[15, 14, "dash_dust", SOFT]],
+	"chief/fsmash": [[15, 17, "land_dust", 0], [25, 31, "land_dust", 0]], "chief/usmash": [[9, 0, "land_dust", 0], [21, -3, "land_dust", 0]],
+	"chief/dsmash": [[9, 27, "land_dust", 0], [14, -10, "dash_dust", SOFT], [20, -27, "land_dust", SOFT]],
+	"chief/getup_attack": [[18, -8, "dash_dust", SOFT]], "chief/nspecial": [[15, 15, "dash_dust", SOFT]],
 	"chief/uspecial": [[15, 0, "launch_puff", 0]],
 	"chief/throw_f": [[12, -3, "dash_dust", SOFT]], "chief/throw_b": [[9, -6, "land_dust", SOFT]], "chief/throw_d": [[18, -5, "land_dust", SOFT]],
 	"chief/grab_dash": [[7, -4, "dash_dust", SOFT]], "chief/grab_pivot": [[7, 4, "dash_dust", SOFT]],
@@ -190,17 +190,17 @@ const KICKS := {
 	"huscarl/dspecial": [[15, 8, "dash_dust", SOFT]],
 	"huscarl/throw_f": [[16, 8, "dash_dust", SOFT]], "huscarl/throw_u": [[18, 6, "dash_dust", SOFT]], "huscarl/throw_b": [[20, -10, "dash_dust", SOFT]], "huscarl/throw_d": [[22, 13, "land_dust", SOFT]],
 	"huscarl/grab_dash": [[11, 6, "dash_dust", SOFT]], "huscarl/grab_pivot": [[8, 4, "dash_dust", SOFT]],
-	"monk/jab3": [[6, 12, "dash_dust", SOFT]], "monk/ftilt": [[9, 11, "dash_dust", SOFT]], "monk/ftilt2": [[6, 11, "dash_dust", SOFT]],
-	"monk/utilt2": [[6, 5, "dash_dust", SOFT]], "monk/dtilt": [[5, 18, "dash_dust", SOFT]], "monk/dtilt2": [[7, 21, "dash_dust", SOFT]],
+	"monk/jab3": [[6, 13, "dash_dust", SOFT]], "monk/ftilt": [[9, 12, "dash_dust", SOFT]], "monk/ftilt2": [[6, 12, "dash_dust", SOFT]],
+	"monk/utilt2": [[6, 5, "dash_dust", SOFT]], "monk/dtilt": [[5, 19, "dash_dust", SOFT]], "monk/dtilt2": [[7, 22, "dash_dust", SOFT]],
 	"monk/dash_attack": [[2, 7, "dash_dust", SOFT], [7, -4, "dash_dust", 0], [20, 7, "dash_dust", SOFT]],
-	"monk/fsmash": [[16, 12, "dash_dust", SOFT], [17, 32, "land_dust", 0]], "monk/usmash": [[10, 9, "dash_dust", SOFT], [34, 0, "land_dust", SOFT]],
-	"monk/dsmash": [[11, 18, "land_dust", SOFT], [15, -18, "dash_dust", SOFT]],
-	"monk/getup_attack": [[18, -16, "dash_dust", SOFT], [23, 16, "dash_dust", SOFT]],
+	"monk/fsmash": [[16, 13, "dash_dust", SOFT], [17, 33, "land_dust", 0]], "monk/usmash": [[10, 9, "dash_dust", SOFT], [34, 0, "land_dust", SOFT]],
+	"monk/dsmash": [[11, 19, "land_dust", SOFT], [15, -19, "dash_dust", SOFT]],
+	"monk/getup_attack": [[18, -17, "dash_dust", SOFT], [23, 17, "dash_dust", SOFT]],
 	"monk/nspecial": [[10, -8, "dash_dust", SOFT], [28, -8, "dash_dust", SOFT], [52, -8, "dash_dust", SOFT], [76, -8, "dash_dust", SOFT]], "monk/sspecial": [[15, -6, "dash_dust", SOFT]],
 	"monk/uspecial": [[8, 0, "land_dust", SOFT]], "monk/taunt": [[22, 0, "dash_dust", SOFT], [138, 0, "land_dust", 0]],
 	"monk/dspecial": [[5, -7, "dash_dust", 1], [12, -10, "dash_dust", SOFT], [19, -10, "dash_dust", SOFT]], "monk/slide_kick": [[1, -4, "dash_dust", 2]],
 	"monk/kick_land": [[0, 0, "land_dust", 2]], "monk/dive_land": [[0, 3, "land_dust", 1], [0, -4, "dash_dust", 3]],
-	"monk/throw_f": [[14, 5, "dash_dust", SOFT]], "monk/throw_b": [[18, -7, "dash_dust", SOFT]], "monk/throw_u": [[15, 5, "dash_dust", SOFT]], "monk/throw_d": [[18, 11, "land_dust", SOFT]],
+	"monk/throw_f": [[14, 5, "dash_dust", SOFT]], "monk/throw_b": [[18, -7, "dash_dust", SOFT]], "monk/throw_u": [[15, 5, "dash_dust", SOFT]], "monk/throw_d": [[18, 12, "land_dust", SOFT]],
 	"monk/grab_dash": [[9, 5, "dash_dust", SOFT]], "monk/grab_pivot": [[7, 4, "dash_dust", SOFT]],
 }
 ## Sounds on a move's own frames, beside its swishes (a lively fighter has one a blow: _blows()): [frame, slot, dB, and its pitch if not 1].
@@ -232,26 +232,26 @@ const SWINGS := {"knight/nspecial": ["whiff_heavy", 4.0], "knight/sspecial": ["w
 	"huscarl/nspecial": ["whiff_heavy", 4.0], "huscarl/sspecial": ["whiff_heavy", 4.0], "huscarl/airleap": ["whiff_heavy", 4.0], "huscarl/uspecial": ["whiff_heavy", 2.0],
 	"monk/nspecial": ["whiff_light", -6.0], "monk/sspecial": ["whiff_heavy", 2.0], "monk/dspecial": ["whiff_light", -2.0], "monk/slide_kick": ["whiff_light", 0.0], "monk/dive": ["whiff_light", 0.0]}
 ## Where a charged smash gleams, two places on his steel by turns: view px from his ground point.
-const GLEAMS := {"chief/fsmash": [Vector2(-32, -75), Vector2(-10, -90)], "chief/usmash": [Vector2(-33, -37), Vector2(-14, -28)],
-	"chief/dsmash": [Vector2(-33, -76), Vector2(-5, -89)],
+const GLEAMS := {"chief/fsmash": [Vector2(-33, -78), Vector2(-10, -94)], "chief/usmash": [Vector2(-34, -38), Vector2(-15, -29)],
+	"chief/dsmash": [Vector2(-34, -79), Vector2(-5, -93)],
 	"huscarl/fsmash": [Vector2(-8, -38), Vector2(-6, -67)], "huscarl/usmash": [Vector2(-8, -34), Vector2(-10, -67)],
 	"huscarl/dsmash": [Vector2(-8, -36), Vector2(-6, -64)],
-	"monk/fsmash": [Vector2(-56, -63), Vector2(16, -44)], "monk/usmash": [Vector2(18, -76), Vector2(18, -39)],
-	"monk/dsmash": [Vector2(-32, -18), Vector2(39, -18)],
+	"monk/fsmash": [Vector2(-59, -66), Vector2(17, -46)], "monk/usmash": [Vector2(19, -79), Vector2(19, -41)],
+	"monk/dsmash": [Vector2(-33, -19), Vector2(41, -19)],
 	"shinobi/fsmash": [Vector2(53, -128), Vector2(69, -111)], "shinobi/usmash": [Vector2(18, -64), Vector2(24, -44)],
 	"shinobi/dsmash": [Vector2(84, -87), Vector2(101, -51)],
 	"gladiator/fsmash": [Vector2(-35, -81), Vector2(-27, -77)], "gladiator/usmash": [Vector2(-31, -34), Vector2(-23, -36)],
 	"gladiator/dsmash": [Vector2(-18, -46), Vector2(-16, -53)],
 	"ronin/fsmash": [Vector2(-32, -106), Vector2(-18, -90)], "ronin/usmash": [Vector2(1, -92), Vector2(-1, -70)],
 	"ronin/dsmash": [Vector2(0, -18), Vector2(0, -40)],
-	"knight/fsmash": [Vector2(-28, -92), Vector2(-9, -85)], "knight/usmash": [Vector2(59, -9), Vector2(39, -15)],
-	"knight/dsmash": [Vector2(-37, -89), Vector2(-17, -81)],
-	"medjay/fsmash": [Vector2(-7, -93), Vector2(12, -101)], "medjay/usmash": [Vector2(4, -20), Vector2(20, -17)],
-	"medjay/dsmash": [Vector2(42, -11), Vector2(58, -13)],
-	"jaguar/fsmash": [Vector2(0, -17), Vector2(20, -7)], "jaguar/usmash": [Vector2(-78, -59), Vector2(-62, -61)],
-	"jaguar/dsmash": [Vector2(-62, -68), Vector2(-48, -83)],
-	"celtic_champion/fsmash": [Vector2(-37, -70), Vector2(-48, -59)], "celtic_champion/usmash": [Vector2(-19, -17), Vector2(-34, -16)],
-	"celtic_champion/dsmash": [Vector2(-41, -55), Vector2(-46, -40)]}
+	"knight/fsmash": [Vector2(-29, -95), Vector2(-9, -88)], "knight/usmash": [Vector2(61, -9), Vector2(40, -16)],
+	"knight/dsmash": [Vector2(-38, -92), Vector2(-18, -84)],
+	"medjay/fsmash": [Vector2(-7, -89), Vector2(12, -97)], "medjay/usmash": [Vector2(4, -19), Vector2(19, -16)],
+	"medjay/dsmash": [Vector2(40, -11), Vector2(56, -12)],
+	"jaguar/fsmash": [Vector2(0, -16), Vector2(19, -7)], "jaguar/usmash": [Vector2(-73, -55), Vector2(-58, -57)],
+	"jaguar/dsmash": [Vector2(-58, -64), Vector2(-45, -78)],
+	"celtic_champion/fsmash": [Vector2(-36, -67), Vector2(-46, -57)], "celtic_champion/usmash": [Vector2(-18, -16), Vector2(-33, -15)],
+	"celtic_champion/dsmash": [Vector2(-39, -53), Vector2(-44, -38)]}
 ## The dynamic effects: sheets in art/fx/dyn/, built by tools/art/fx/dyn/build_dyn.py; their rules are the constants here.
 const DYN_DIR := "res://art/fx/dyn/"
 ## A blow's size step, 0 to 5, by knockback: under SIZE_KB[0] the tick, then one step a threshold. Its mark, its spray
@@ -292,14 +292,14 @@ const CHI := {30: [["metal_ring", -16.0, 0.6]], 60: [["metal_ring", -15.0, 0.7]]
 ## red, flames and hot (his moves file's "held"), how far ahead of him it meets the floor, world px, and its sounds.
 const BURN_TRAILS := {90: "nspecial_hot", 54: "nspecial_flames", 45: "nspecial_kindled", 18: "nspecial_red", 6: "nspecial_warm", 0: ""}
 const BURN_STEPS: PackedInt32Array = [18, 45, 90]
-const BURN_AT := 45.0
+const BURN_AT := 47.0
 const BURN_DOWN := 21  # and starts down
 const BURN_FLOOR := 26  # the frame it meets the floor on
 const BURN_LOADS := {18: [["metal_tick", -14.0, 0.7]], 45: [["whiff_light", -7.0, 0.6]], 90: [["metal_ring", -10.0, 0.5], ["whiff_light", -5.0, 0.5]]}
 const THRUST_GLINT := 17  # ticks his thrust has been held
 const CORK_EVERY := 4  # frames of the Knight's climb one piece of its trail takes, and how many there are
 const CORK_PIECES := 6
-const CORK_UP := 41.0  # world px from his feet up to its sheet's anchor
+const CORK_UP := 42.5  # world px from his feet up to its sheet's anchor
 const LOADS := {"knight/nspecial": BURN_LOADS, "huscarl/nspecial": TRUCE_LOADS, "monk/nspecial": CHI}
 const TRUCE_SOUNDS := [["clank", 0.0, 0.33], ["metal_ring", 0.0, 0.55], ["thump", 2.0, 0.7], ["mat_steel", 0.0, 1.0]]
 ## A hit's sound by its knockback, four sizes (Smash's): the tick small and high, the tick, the ring and the thump,
@@ -311,7 +311,7 @@ const METEOR_PITCH := 0.84
 const DUSTY: PackedStringArray = ["edge_slip"]  # the sheets the stage's "dust" colours (dust_tint); GROUNDS colours the rest
 const STEEL := Color("c8d4e4")
 const PALE := Color("d8e4ec")  # the ancestors'
-const COUP_AT := Vector2(0, -44)  # his belt
+const COUP_AT := Vector2(0, -46)  # his belt
 const AXE_BITES: PackedInt32Array = [14, 30]  # the frames of a thrown axe's flight its edge comes round to the front
 const AXE_TURN := 16
 
@@ -1251,7 +1251,7 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 		if _kind(i) == "knight":
 			_knight(i, f, doing, from, frame)
 	if key == "knight/sspecial" and f.state_frame == f._now().hold_at and f.charge >= THRUST_GLINT and f.charge < THRUST_GLINT + 8 and not _again([key, "glint", i], frame):
-		var point := Vector2(f.x, f.y) / Fighter.SUB + Vector2(21.5 * f.facing, -40.5)  # a small gleam on the point: he is about full
+		var point := Vector2(f.x, f.y) / Fighter.SUB + Vector2(22.5 * f.facing, -42.0)  # a small gleam on the point: he is about full
 		_sheet("fastfall_glint", point, Color(1, 1, 1, 0.7))
 		_play("metal_tick", -10.0, i, point, 1.3)
 	if LOADS.has(key) and f.ground >= 0 and f.state_frame == f._now().hold_at:  # not once he has let go
@@ -1333,7 +1333,7 @@ func _knight(i: int, f: Fighter, doing: String, from: int, frame: int) -> void:
 		return
 	if doing == "nspecial" and f.charge >= BURN_STEPS[1] and _own(i, "fire") != "" and _passed(BURN_DOWN, from, f) and not _again(["burn", i], frame):
 		_play(_own(i, "fire"), -3.0 if f.charge < BURN_STEPS[2] else 0.0, i, feet, 1.25)  # the flames on the way down
-	var ahead: float = BURN_AT if doing == "nspecial" else (34.0 if doing == "cleave_land" else 0.0)
+	var ahead: float = BURN_AT if doing == "nspecial" else (35.0 if doing == "cleave_land" else 0.0)
 	if not doing in ["nspecial", "cleave_land", "crash"] or not _passed(BURN_FLOOR if doing == "nspecial" else 0, from, f) or f.ground < 0 \
 			or (stage != null and not stage.on_surface(f.ground, f.x + int(ahead) * f.facing * Fighter.SUB)) or _again([doing, i], frame):
 		return

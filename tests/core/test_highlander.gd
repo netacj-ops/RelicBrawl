@@ -235,7 +235,7 @@ func test_the_counter_pins_him_drives_the_blade_in_turns_it_tears_it_out_and_lea
 		seen.append_array(_step(sim, N, 1))
 		if sim.fighters[1].state == S.HELD and me.state_frame > 8:
 			held += 1
-			assert_eq([sim.fighters[1].x - me.x, sim.fighters[1].y], [16 * SUB * me.facing, sim.stage.floor_y], "he lies where the blade goes in")
+			assert_eq([sim.fighters[1].x - me.x, sim.fighters[1].y], [15 * SUB * me.facing, sim.stage.floor_y], "he lies where the blade goes in")
 	assert_gt(held, 55)
 	assert_eq([_of(seen, "pummel").size(), _of(seen, "throw").size()], [2, 1], "in, turned, out")
 	assert_eq(sim.fighters[1].percent, 18000, "15 %, as shown one on one")

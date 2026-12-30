@@ -8,13 +8,13 @@ extends Node2D
 const TURN := 16  # frames a turn of the axe
 const REST := Fighter.SHOT_REST
 const HAND_OVER := 12  # the last frames of the rest: the ancestor's arm gives it back
-const ARM := Vector2(-59, -54)  # the arm's middle from the ground point, its hand at his back hand
+const ARM := Vector2(-61, -56)  # the arm's middle from the ground point, its hand at his back hand
 const FADE_IN := [0.2, 0.4, 0.6, 0.75]  # the ancestor comes in hard steps, 2 frames each, and leaves over 10
 const STEP_OUT := 10
 ## His ancestor's drawing for a move, and the frame of the move his swing starts on (its blow then falls on the hit's frame).
 const REPEATS := {"fsmash": ["anc_fsmash", 19], "usmash": ["anc_usmash", 19], "dsmash": ["anc_dsmash", 17]}
 ## His answer to a counter is the larger ancestor, made whole before the Warchief: his ground point is so many view px ahead of him.
-const AHEAD := 60
+const AHEAD := 62
 const BLOW := [6, 10]  # the answer's frame his swing starts on, and that drawing's own; until then he takes shape, through the freeze too
 const ARC_FROM := 9  # the answer's frame his club comes over the top
 const SHAPING := [0.6, 0.75, 0.9, 0.95]  # how much he shows, 3 frames each
@@ -22,22 +22,22 @@ const STRIKES := 10  # the answer's frame his club lands: the sparks
 const PARTS := 21  # the answer's frame he begins to tear apart: the wisps leave him again
 const FINE := ["axe_flecks", "anc_wisps", "anc_sparks", "anc_sparks"]  # the last is his twin's
 const NOD_AT := 30  # of the taunt
-const NOD_X := -44  # view px: he nods from behind the Warchief's shoulder, not from inside him
+const NOD_X := -46  # view px: he nods from behind the Warchief's shoulder, not from inside him
 ## While his thrown axe is out he shows one axe: the drawings that stand for his own then. The short ways between them (a turn, the
 ## first steps, a landing) borrow the nearest. The rest of his moves keep both.
 const ONE_AXE := {"idle": "idle_one", "idle2": "idle_one", "turn": "idle_one", "walk": "walk_one", "run": "run_one", "dash": "run_one",
 	"jumpsquat": "land_one", "jump": "jump_one", "jump_back": "jump_one", "fall": "fall_one", "fastfall": "fall_one", "land": "land_one", "landing_lag": "land_one"}
 const AIR_THROW := 37  # from here on his throw in the air is drawn with both axes again
 ## The fine marks of the smaller ancestors: the frame of his swing his club strikes on, and where, view px from his ground point.
-const SMACKS := {"anc_fsmash": [11, Vector2(64, -56)], "anc_usmash": [8, Vector2(-10, -84)], "anc_dsmash": [9, Vector2(-58, -50)]}
-const ARM_HAND := Vector2(24, 2)  # the hand of the arm that gives the axe back, from its middle
+const SMACKS := {"anc_fsmash": [11, Vector2(67, -58)], "anc_usmash": [8, Vector2(-10, -87)], "anc_dsmash": [9, Vector2(-60, -52)]}
+const ARM_HAND := Vector2(25, 2)  # the hand of the arm that gives the axe back, from its middle
 const TOSS := [7, 17]  # the up air throws the axe over his head and catches it
-const TOSS_PATH: Array[Vector2] = [Vector2(37, -92), Vector2(30, -122), Vector2(12, -122), Vector2(8, -86)]
+const TOSS_PATH: Array[Vector2] = [Vector2(38, -96), Vector2(31, -127), Vector2(12, -127), Vector2(8, -89)]
 ## The vulture (redesigns/chief/up_b_vulture/clip.py is the clip the owner approved). Frames of the up special: it dives in from
 ## the first, its claws are over his hands from the second to the third, on which it lets go. Its two strips run on without a gap.
 const BIRD := [2, 13, 49]
-const FISTS := Vector2(9.5, -85.1)  # the middle of his two, from the ground point, in every drawing in which he hangs
-const CLAWS := Vector2(0, -17.7)  # the middle of its claws in its strips
+const FISTS := Vector2(9.9, -88.5)  # the middle of his two, from the ground point, in every drawing in which he hangs
+const CLAWS := Vector2(0, -18.4)  # the middle of its claws in its strips
 const DIVES := Vector3(150, 110, 1.6)  # from so far behind and above, and how steeply it levels out
 const FEATHERS := 66  # of its strip: the last few feathers, all that is left when he is hit in its claws
 const SEE_THROUGH := [[0, 0.45], [4, 0.62], [7, 0.78], [55, 0.7], [58, 0.62], [62, 0.55], [66, 0.5]]  # from this frame of its strip
@@ -45,7 +45,7 @@ const SEE_THROUGH := [[0, 0.45], [4, 0.62], [7, 0.78], [55, 0.7], [58, 0.62], [6
 ## place it is packed at, and played by the ball's clock (_roll_clock()): [strip, how much it shows, in the bounce too, the ball's frame it begins on].
 ## A new effect is a new strip and a line here.
 const ROLL := [["roll_wind", 0.85, false, 5], ["roll_wrap", 0.95, true, 0], ["roll_bird", 0.9, true, 0]]
-const ROLL_AT := 85.1
+const ROLL_AT := 88.5
 const HIT_STOP := 6  # the freeze of its hit
 const RING := "roll_ring"  # pressed out over the floor where the ball bounces; it stays there
 var front := Node2D.new()

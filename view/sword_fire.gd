@@ -134,7 +134,7 @@ static func lamp_of(f: Fighter) -> Array:
 		return [Vector2.ZERO, 0.0]
 	var step := step_of(f.charge)
 	var power: float = remap(f.charge, 18, 45, 0.12, 0.3) if step == 1 else (0.62 if step == 2 else 0.9)
-	var at := Vector2(0.0, -56.0)
+	var at := Vector2(0.0, -58.0)
 	if f.state_frame >= HIT:
 		power *= maxf(0.0, 1.0 - (f.state_frame - HIT) / 26.0)
 		at = Vector2(Effects.BURN_AT * f.facing, -6.0)
