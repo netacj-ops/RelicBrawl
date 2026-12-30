@@ -176,7 +176,7 @@ func _bears_to_finish(who: String, at: int, up: int) -> int:
 
 func test_two_full_bears_do_not_finish() -> void:
 	for who: String in ["huscarl", "knight", "chief", "monk", "shinobi", "medjay", "jaguar", "celtic_champion"]:
-		var n: Array = [[240, 0], [350, 0], [385, 0], [385, 16]].map(func(c: Array) -> int: return _bears_to_finish(who, c[0], c[1]))
+		var n: Array = [[240, 0], [350, 0], [385, 0], [385, 20]].map(func(c: Array) -> int: return _bears_to_finish(who, c[0], c[1]))
 		gut.p("%s: centre, 40 px, 5 px from the edge, there in the air: full bear %s" % [who, n])
 		assert_gte(n.min(), 3, who)
 
