@@ -378,7 +378,7 @@ func test_a_hard_blow_bursts_faster() -> void:
 	assert_eq(Finisher.power({kb = 170, angle = 4000}, true), spike)
 	assert_lt(Finisher._hold(soft, false), Finisher._hold(spike, false))
 	assert_eq([Finisher._hold(soft, true), Finisher._slow(spike)], [0, 0.0])
-	assert_gt(Finisher._slow(soft), 5.0)
+	assert_gt(Finisher._slow(soft), 2.0)
 	var sim := Sim.new(2, 5, 1, Tuning.new(), null, PackedStringArray(["knight", "huscarl"]), "")
 	var floor_y: float = sim.stage.floor_y / float(SUB)
 	var far: Array[float] = []
@@ -490,8 +490,8 @@ func test_most_blows_send_nothing_at_the_camera() -> void:
 			assert_true(rush or show._rush.drops.all(func(d: Dictionary) -> bool: return d.z == 1.0), "nothing comes nearer")
 			var blood: int = show._rush.drops.size() + show._show.drops.size()
 			red[rush] = maxi(red[rush], blood)
-			var hang: int = show._rush.strands.reduce(func(sum: int, s: Dictionary) -> int: return sum + show._rush.squares(s).size(), 0) \
-					+ show._rush.ropes.reduce(func(sum: int, r: Dictionary) -> int: return sum + 2 * GoreRush.stamps(r).size(), 0)
+			var hang: int = show._rush.strands.reduce(func(sum: int, s: Dictionary) -> int: return sum + show._rush.ribbons([s])[0].size() / 4, 0) \
+					+ show._rush.ropes.reduce(func(sum: int, r: Dictionary) -> int: return sum + 7 * GoreRush.stamps(r).size() / 2, 0)
 			strand[rush] = maxi(strand[rush], hang)
 			dear[rush] = maxi(dear[rush], hang + blood + show._show.bits.size() + show._rush.things.filter(func(t: Dictionary) -> bool: return not t.gone).size() * (1 + GoreRush.GHOSTS.size()))
 		for _n in 0 if rush else Finisher.BURST - 24:
@@ -509,7 +509,7 @@ func test_most_blows_send_nothing_at_the_camera() -> void:
 	Gore.mode = was
 
 
-## Before he bursts he is torn the way the blow goes: the flesh between his two parts is drawn longer every frame, faster and faster, and bleeds.
+## Before he bursts he is torn the way the blow goes: the flesh between his two parts is drawn longer every frame, and bleeds.
 func test_the_tear() -> void:
 	var far: Array[float] = []
 	var seen := {drops = 0}
@@ -517,13 +517,14 @@ func test_the_tear() -> void:
 		if show.has(1) and show._show.has("off") and show._show.chunks.is_empty():
 			far.append(show._show.off[0].dot(show._show.way))
 			seen.drops = maxi(seen.drops, show._show.drops.size())
-			assert_eq(show._rush.strands.size(), 5)
+			assert_eq(show._rush.strands.size(), Finisher.FAT.size())
 			assert_true(show._shown >= 0 and StageView.wave.is_empty())
 		elif show.has(1) and not show._show.chunks.is_empty() and not seen.has("wave"):
 			seen.wave = show.wave(_sim))
-	assert_between(far.size(), Finisher.QUICK, Finisher.TEAR)
-	for k in range(2, far.size()):
-		assert_gt(far[k] - far[k - 1], far[k - 1] - far[k - 2], "faster each frame")
+	assert_eq(far.size(), Finisher.TEAR)
+	assert_gt(far[0], 5.0, "at once")
+	for k in range(1, far.size()):
+		assert_gt(far[k] - far[k - 1], 2.0, "and on")
 	assert_gt(seen.drops, 10)
 	assert_between(int(seen.get("wave", {}).get("age", 99)), 0, 1, "the wave starts with the burst")
 
@@ -543,6 +544,25 @@ func test_nothing_of_his_clothes_is_left() -> void:
 	for c: Array in Finisher.GUTS + GoreRush.GUT.map(func(g: Array) -> Array: return g[0]) + GoreRush.GUT.map(func(g: Array) -> Array: return g[1]):
 		assert_true(Rect2i(Vector2i.ZERO, all.get_size()).encloses(Rect2i(c[0], c[1], c[2], c[3])))
 		assert_false(all.get_region(Rect2i(c[0], c[1], c[2], c[3])).is_invisible())
+
+
+## Three of four pieces go the way he was struck, and lie ahead of where he stood; from above they go out to both sides.
+func test_the_blow_flings_him() -> void:
+	var sim := Sim.new(2, 5, 1, Tuning.new(), null, PackedStringArray(["knight", "huscarl"]), "")
+	for way: Vector2 in [Vector2.from_angle(-0.5), Vector2.from_angle(PI + 0.5), Vector2.DOWN]:
+		var show := Finisher.new()
+		show.fx = autofree(Effects.new())
+		show.fx.sheets = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/fx.json")).fx
+		show._show = {who = 1, by = 0, at = Vector2(240, sim.stage.floor_y / SUB - 4.0), way = way, flat = -1, torn = false, across = true, power = 1.2, kb = 160.0, seed = 7, face = 1.0,
+			own = Finisher.drawn().huscarl, done = 2, clock = 0.0, flown = 0, chunks = [], bits = [], drops = [], sprays = [], marks = [], jets = []}
+		show._part(sim)
+		var right: int = show._show.bits.filter(func(b: Dictionary) -> bool: return b.v.x > 0.0).size()
+		var of: int = show._show.bits.size()
+		if way.y > 0.9:
+			assert_between(right, of / 4, of * 3 / 4, "both sides")
+		else:
+			assert_gt(right if way.x > 0.0 else of - right, of * 2 / 3, "ahead")
+		show.free()
 
 
 ## A flung gut is drawn long in the air, comes down on the deck and lies still.

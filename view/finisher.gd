@@ -25,14 +25,17 @@ const FLAT := 8  # frames until the crushed one bursts, fewer after a hard blow;
 const SQUASH: Array[Vector2] = [Vector2(0.75, 1.5), Vector2(1.15, 0.7), Vector2(1.05, 0.85)]  # his flat drawing's width and height
 const STEEP := 60.0  # degrees from level: from here on the cut goes down the middle
 
-const FREEZE := Vector2(4, 20)  # frames he is held where the sim itself does not stop for it: after the softest and the hardest blow
-const LONGER := 11.0  # and where it does: this much on top for each `power` over 1.2
+const FREEZE := Vector2(4, 12)  # frames he is held where the sim itself does not stop for it: after the softest and the hardest blow
+const LONGER := 0.0  # and where it does: this much on top for each `power` over 1.2
 const HELD := Rollback.MAX_ROLLBACK  # online the cut opens this long after the launch: its answer is there by then
-const TEAR := 14  # frames he is torn in two the way the blow goes, slow, then fast; after a hard blow QUICK. Then he bursts
-const QUICK := 12
-const TORN_FAR := 34.0  # world px the part the blow takes along is off by then
+const TEAR := 6  # frames he is torn in two the way the blow goes, from the first one at full speed. Then he bursts
+const TEETH := 22  # of the torn edge, in ROWS he bends
+const ROWS := 9
+const FAT: Array[float] = [0.5, 0.2, 0.32, 0.22, 0.55, 0.18, 0.36, 0.25, 0.42]  # the threads of flesh he hangs together by, how thick,
+const HOLDS: Array[int] = [99, 2, 4, 3, 99, 1, 5, 3, 99]  # and the frame each snaps; the last ones when he bursts
+const TORN_FAR := 46.0  # world px the part the blow takes along is off by then
 const SLOW_FROM := 5  # frames after the parting: the short slow beat, SLOW frames at PACE; the harder the blow the shorter, at last none (_slow())
-const SLOW := 10
+const SLOW := 5
 const PACE := 0.25
 const POOF := 3  # frames right after the parting that run RUSH faster after a hard blow: gone at once, and at rest where they would be anyway
 const RUSH := 0.5
@@ -41,7 +44,7 @@ const GRAVITY := 0.62  # world px a frame a frame
 const AIR := 0.0065  # the air's drag, by the speed squared: the first frame is the fastest, and they still land in the picture
 const BIG_AIR := 0.012  # the big pieces', the small ones', the bones' and scraps': these leave faster and are stopped sooner
 const SMALL_AIR := 0.016
-const BIT_AIR := 0.03
+const BIT_AIR := 0.014
 const SOFT := 2.5  # world px a frame: who comes down slower than this does not hop,
 const SKID := 1.0  # and who still goes along faster than this then skids on, leaving blood every SMEAR world px
 const SMEAR := 12.0
@@ -103,6 +106,7 @@ static var _man: Dictionary = {}  # fighter -> {file, zoom, across (if drawn), d
 
 static var _over_top := false  # flight()'s last answer goes over the top line
 const FLESH := 29  # of the GUTS; what comes after are bones
+const KO_UNDER := -8.0  # dB: the KO's boom, crowd, bell and horn leave the landings to be heard
 const LOUD := {"finish_smack": 9.0, "finish_poosh": 7.0, "finish_rip": 9.0, "finish_splat": 2.0, "finish_slap": 2.0, "finish_click": 2.0, "finish_drip": 2.0}  # dB; the others 4: the smack over all, the blow's own hit too
 const MOST_HEARD := 14  # landings of small ones; FEW_HEARD in the short version
 const FEW_HEARD := 6
@@ -122,9 +126,10 @@ var boss: Finisher  # whose `others` this one is among; null: the match's own
 var floor_blood: FloorBlood  # the boss's
 var _under := Node2D.new()  # the blood on the floor, under every fighter
 var _top := Node2D.new()  # what flies, over them
+var _behind := Node2D.new()  # and what has not come down yet, under them
 var _pale := Color.WHITE  # the light on bones
 var _rush := GoreRush.new()  # and what comes at the camera
-var _halves: Array[Sprite2D] = []  # of him as he was struck, while he is torn
+var _halves: Array[Polygon2D] = []  # of him as he was struck, while he is torn
 var _shock: ShockWave  # the boss's
 var _bare: Dictionary = {}  # the wave alone, with the blood off: {at, way, f}
 
@@ -133,8 +138,11 @@ func _init() -> void:
 	_top.z_index = Doll.Z_SPAN * 5
 	_under.draw.connect(_draw_floor)
 	_top.draw.connect(_draw_air)
+	_behind.z_index = Doll.Z_SPAN - 1
+	_behind.draw.connect(_draw_far)
 	add_child(_under)
 	add_child(_top)
+	add_child(_behind)
 	add_child(_rush)
 
 
@@ -587,7 +595,7 @@ func stained(i: int) -> float:
 
 ## The frame since the opening he bursts on.
 func _part_at() -> int:
-	return clampi(roundi(FLAT / pow(_show.power, 2.0)), 2, FLAT) if _show.flat >= 0 else 0 if _show.has("line") else TEAR if _show.power < 1.3 else QUICK
+	return clampi(roundi(FLAT / pow(_show.power, 2.0)), 2, FLAT) if _show.flat >= 0 else 0 if _show.has("line") else TEAR
 
 
 ## The show's own time, n frames after the parting of a blow this `hard`: the POOF first, then the slow beat.
@@ -662,9 +670,7 @@ func _begin(sim: Sim, open: int, t: int, dress: Callable) -> void:
 		parts.add_child(node)
 	_halves.clear()
 	for k in 2:
-		var half := Sprite2D.new()
-		half.centered = false
-		half.region_enabled = true
+		var half := Polygon2D.new()
 		half.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		half.z_index = Doll.Z_SPAN * 5 - 2
 		half.visible = false
@@ -747,9 +753,9 @@ func _cues(sim: Sim) -> void:
 			_crushed(sim)
 		if boss == null:  # it ducks every other sound
 			_sound("finish_smack", {"ko_hit": 2.0}, at)
-		_jolt(Effects.SHAKE_FINISH if part < QUICK else [1, 2, 6], s.way if s.flat < 0 else Vector2.DOWN)
+		_jolt(Effects.SHAKE_FINISH if part < TEAR else [1, 2, 6], s.way if s.flat < 0 else Vector2.DOWN)
 	if s.done == 1 and s.flat < 0 and t < part:
-		_tear(sim, t, float(t) / part)
+		_tear(sim, t, float(t + 1) / part)
 	if s.flat >= 0 and s.done == 1:
 		_drip(sim, 1.0)
 	if s.done == 1 and t >= part:
@@ -757,14 +763,14 @@ func _cues(sim: Sim) -> void:
 		_part(sim)
 		_sound("finish_poosh", {"ko": 0.0, "thump": 2.0}, at)
 		_sound("finish_wave", {}, Vector2.INF)
-		if part >= QUICK:
+		if part >= TEAR:
 			_jolt(Effects.SHAKE_FINISH, s.way)
 	while s.done == 2 and s.flown < t - part:
 		_fly(sim, clock(s.flown + 1, s.power) - clock(s.flown, s.power) if boss == null else 1.0)
 		s.flown += 1
 		if s.flown == 2 and Sfx.KO_HYPE and boss == null:
 			for layer: Array in Sfx.ko_layers(sim.fighters, s.who):
-				fx._play(layer[0], layer[1], s.who, at if layer[2] else Vector2.INF)
+				fx._play(layer[0], layer[1] + KO_UNDER, s.who, at if layer[2] else Vector2.INF)
 		if s.flown == 75 and s.burst_at.x > sim.stage.floor_left / float(Fighter.SUB) and s.burst_at.x < sim.stage.floor_right / float(Fighter.SUB):
 			_sound("finish_drip", {}, Vector2(s.burst_at.x, sim.stage.floor_y / float(Fighter.SUB)))
 
@@ -776,25 +782,30 @@ func _tear(sim: Sim, t: int, far: float) -> void:
 	if t == 0:
 		var along: Vector2 = Vector2.RIGHT if s.across else Vector2.DOWN  # the wound's length
 		s.rims = []
-		for k in 5:
-			var from: Vector2 = middle() + along * (k - 2) * (4.6 if s.across else 9.0)
-			s.rims.append([{at = from, from = from}, {at = from, from = from}])
-			_rush.strands.append({a = s.rims[k][0], b = s.rims[k][1], age = 0, snap = 99, some = [0, 1, 2, 3, 1][k] * 1.7})
-	s.off = [_torn_off(far), -_torn_off(far) * 0.16]
+		for k in FAT.size():
+			var ends: Array = [middle() + along * ((k - 4) * 2.3 + 0.9 * sin(k * 5.1)) * (1.0 if s.across else 1.9), middle() + along * ((k - 4) * 1.9 + 1.2 * sin(k * 3.3)) * (1.0 if s.across else 1.9)]
+			s.rims.append([{at = ends[0], from = ends[0]}, {at = ends[1], from = ends[1]}])
+			_rush.strands.append({a = s.rims[k][0], b = s.rims[k][1], age = 0, snap = HOLDS[k], some = k * 1.7, fat = FAT[k], side = 0.05 * (k - 4)})
+	s.off = [_torn_off(far), s.way * TORN_FAR * 0.3 * pow(far, 1.6)]  # the legs drag after it
+	var over: float = signf(s.way.x) if absf(s.way.x) > 0.05 else s.face
+	s.turns = [over * (0.2 + 1.0 * far), over * (0.1 + 0.6 * far)] if s.across else [over * 0.7 * far, over * 0.25 * far]
 	for pair: Array in s.rims:
 		for k in 2:
-			pair[k].at = pair[k].from + s.off[k]
-	for one: Dictionary in _rush.strands:
-		one.age = mini(t, 5)
+			pair[k].at = _bent(k, pair[k].from)
+	for k in _rush.strands.size():
+		var one: Dictionary = _rush.strands[k]
+		one.age = t
+		for n in 2 if t == HOLDS[k] else 0:  # this one snaps
+			_drop(one.a.at.lerp(one.b.at, 0.4 + 0.2 * n), s.way.rotated((n - 0.5) * 1.8) * (1.5 + n), k * 5 + n)
 	var mid: Vector2 = middle() + s.off[0] * 0.5
-	if t == _part_at() - QUICK:
+	if t == 0:
 		var way: String = "l" if s.way.x < 0.0 else "r"
 		_sound("finish_rip_" + ("short_" + way if _few() else "%s_%s" % ["crush" if s.torn else "axe" if s.axe else "blade", way if s.across else "d"]), {}, Vector2.INF)
-	if t in [1, 5, 9, 12] and (not _few() or t == 5):
-		_spray("gore_spray" if t < 9 else "gore_burst", mid, s.way.angle(), 0.0)
-	for k in 1 if _few() else 2 + t / 4:
+	if t in [0, 2, 4] and (not _few() or t == 2):
+		_spray("gore_spray" if t < 4 else "gore_burst", mid, s.way.angle(), 0.0)
+	for k in 1 if _few() else 4 + t / 2:
 		var some: int = t * 7 + k
-		_drop(s.rims[some % 5][k % 2].at, s.way.rotated((fposmod(some * 0.618, 1.0) - 0.5) * 1.6) * (2.0 + 7.0 * far * fposmod(some * 0.382, 1.0)) - Vector2(0, 1.0), some)
+		_drop(s.rims[some % s.rims.size()][k % 2].at, s.way.rotated((fposmod(some * 0.618, 1.0) - 0.5) * 1.6) * (2.0 + 7.0 * far * fposmod(some * 0.382, 1.0)) - Vector2(0, 1.0), some)
 	s.clock += 1.0
 	_drip(sim, 1.0)
 
@@ -802,7 +813,8 @@ func _tear(sim: Sim, t: int, far: float) -> void:
 ## How far off the part the blow takes along is, `far` through the tear, world px: along the blow, and always apart from the other.
 func _torn_off(far: float) -> Vector2:
 	var apart: Vector2 = Vector2.UP if _show.across else Vector2(signf(_show.way.x) if absf(_show.way.x) > 0.05 else _show.face, 0.0)
-	return (_show.way * 0.85 + apart * 0.45).normalized() * TORN_FAR * (0.1 * far + 0.9 * pow(far, 2.4))
+	var up: float = 9.0 * sin(far * PI * 0.5) if _show.way.y < 0.5 else 0.0  # in a curve
+	return (_show.way * 0.85 + apart * 0.45).normalized() * TORN_FAR * pow(far, 0.85) - Vector2(0, up)
 
 
 func _jolt(size: Array, way: Vector2) -> void:
@@ -857,14 +869,15 @@ func _part(sim: Sim) -> void:
 		here += _show.off[0] * 0.5
 	_show.burst_at = mid
 	var free: Vector2 = Vector2(_show.face, 0) if kind != "line" else _show.way  # away from the winner; from the line back into the picture
+	var floored: bool = sim.stage.landing(int(here.x * Fighter.SUB), int(here.y * Fighter.SUB) - 4, int((here.y + 60.0) * Fighter.SUB)) >= 0
 	var held: Array = _rush.strands.duplicate() if _show.has("off") else []  # by these he hung together: now they snap
 	_rush.clear()
-	for k in range(0, held.size(), 2):  # every other one: the guts take the others' place, and their cost
-		held[k].snap = held[k].age
+	for k in held.size():
+		held[k].snap = mini(held[k].snap, held[k].age + k % 3)
 		_rush.strands.append(held[k])
 	for k in _show.get("rims", []).size():  # their ends are flung apart, every one another way: left standing they were a row of bars
 		for j in 2:
-			_show.rims[k][j].v = Vector2.from_angle((-PI / 2.0 if j == 0 else PI / 2.0) + (k - 2) * 0.55 * (1 - 2 * j) + 0.3 * sin(k * 2.7 + j)) * (4.0 + 2.5 * fposmod(k * 0.618 + j * 0.4, 1.0)) + along_v * way[1] * 0.4
+			_show.rims[k][j].v = _show.way.rotated(0.9 * sin(k * 2.7 + j)) * (10.0 - 6.0 * j) * (0.7 + 0.5 * fposmod(k * 0.618, 1.0)) + Vector2(0, 1.5 * j)
 	_rush.sheets = fx.sheets
 	_rush.guts = _art.get("guts.png")
 	_rush.few = _few()
@@ -884,6 +897,9 @@ func _part(sim: Sim) -> void:
 		var with: float = 0.35 if kind == "across" and out.y > 0.2 else 1.0  # the legs stay behind
 		var big: bool = c[2] * c[3] > 700
 		var v: Vector2 = ((out * way[0] - Vector2(0, way[2])) * hard + along_v * way[1] * with) * dice.randf_range(0.8, 1.2) * (0.85 if big else 1.2) * snap
+		if k % 4 != 3 and kind in ["across", "down", "torn"]:  # three of four the way he was struck
+			var go: Vector2 = _goes(k, floored)
+			v += go * maxf(5.0 * snap - v.dot(go), 0.0)
 		v.y = maxf(v.y, -11.0 * clampf(hard, 1.0, 1.5) * snap)
 		var half := Vector2(c[2], c[3]) * float(own.zoom) / 4.0
 		var lie: float = 90.0 if half.y > half.x else 0.0
@@ -913,21 +929,23 @@ func _part(sim: Sim) -> void:
 		var c := _gut(k * 3 + dice.randi() % 3 if k % 3 else FLESH + k % 8)
 		var half: Vector2 = c.size * TEXEL / 4.0
 		_rush.throw({half = half, turn = dice.randf() * 360.0, spin = dice.randf_range(18.0, 40.0) * (1 - 2 * (k % 2)), sheds = k % 2, drawn = false, tint = _rush.tint if k % 3 else _pale, tex = _art.get("guts.png"), cell = c, zoom = TEXEL, flip = 1.0},
-			mid + Vector2(dice.randf_range(-12, 12), dice.randf_range(-20, 20)), free.rotated((fposmod(k * 0.618, 1.0) - 0.5) * 5.2), 11.0 + 9.0 * fposmod(k * 0.382, 1.0), GoreRush.most(half, fx.view, lerpf(8.0, 2.5, fposmod(k * 0.382, 1.0))), fx.view)
+			mid + Vector2(dice.randf_range(-12, 12), dice.randf_range(-20, 20)), free.rotated((fposmod(k * 0.618, 1.0) - 0.5) * 3.2), 11.0 + 9.0 * fposmod(k * 0.382, 1.0), GoreRush.most(half, fx.view, lerpf(8.0, 2.5, fposmod(k * 0.382, 1.0))), fx.view)
 	for k in n - close:
 		var bone: bool = k % 5 == 4
 		var c := _gut(FLESH + (k / 5 + int(first * 9.0)) % (GUTS.size() - FLESH) if bone else int(FLESH * pow(fposmod(k * 0.618 + first, 1.0), 0.88)))  # more of the small ones
 		var small: float = clampf(1.0 - maxf(c.size.x, c.size.y) / 34.0, 0.0, 1.0)
 		var v: Vector2 = Vector2.from_angle(dice.randf_range(-PI, 0.15)) * Vector2(1.5, 1.0) * dice.randf_range(3.0, 7.0) * lerpf(1.2, 2.5, small) * hard + along_v * way[1] * dice.randf_range(0.4, 1.0)
+		if k % 4 != 3 and kind != "crush":  # far the way he was struck, in long arcs
+			v = (_goes(k, floored).rotated(dice.randf_range(-0.5, 0.5)) * dice.randf_range(5.0, 15.0) * lerpf(0.8, 1.3, small) * sqrt(hard) + along_v - Vector2(0, dice.randf_range(0.0, 4.0))).limit_length(24.0 / snap)
 		if k % HEAP == 1:
-			v = Vector2(dice.randf_range(-1.6, 1.6), dice.randf_range(-3.5, -0.5)) + along_v * 0.6
+			v = _goes(k, floored) * dice.randf_range(1.0, 5.0) + Vector2(dice.randf_range(-1.2, 1.2), dice.randf_range(-3.5, -0.5))
 		v.y = maxf(v.y, -11.0 * clampf(hard, 1.0, 1.5))
 		v *= snap
 		_show.bits.append({at = mid + Vector2(dice.randf_range(-7.0, 7.0), dice.randf_range(-18.0, 18.0) if kind != "crush" else 2.0), v = v, air = BIT_AIR * sqrt(snap), turn = dice.randf() * 360.0, spin = signf(v.x) * dice.randf_range(14.0, 34.0),
 			half = c.size * TEXEL / 4.0, lie = 90.0 if c.size.y > c.size.x else 0.0, stick = INF, big = false, hops = 2 if bone else int(small > 0.5), hit = 0, rest = false, bleed = -99.0, near = -1.0, cell = c, bone = bone,
 			wet = not bone and c.get_area() > 60.0, clings = k % 3 == 0, sheds = int(not rush and k % 6 == 0)})
 	for k in 1 if _few() else GoreRush.ROPES:
-		_rush.fling(mid, (Vector2.from_angle([-0.5, -2.5, -1.4][k]) * Vector2(1.3, 1.0) * 6.0 * hard + along_v * way[1] * 0.8).limit_length(11.0), [8.5, 7.0, 5.5][k], k, _show.seed % 7 + k)
+		_rush.fling(mid, (_goes(k, floored).rotated([-0.55, 0.1][k]) * 12.0 * minf(hard, 1.2) - Vector2(0, 1.5)).limit_length(13.0), [8.0, 6.0][k], k, _show.seed % 7 + k)
 	_rush.burst(mid, _show.way, 14 if _few() else 46, clampf(_show.power, 0.8, 1.5), dice, rush)
 	for k in 1 if _few() else GoreRush.STRANDS:  # what still holds the parts together, until it snaps
 		var a: int = [0, 3][k]
@@ -937,7 +955,7 @@ func _part(sim: Sim) -> void:
 	for k: int in [0, -1, 1] if under >= 0 and not _few() else [0] if under >= 0 else []:  # these run together into one wide puddle
 		_mark(sim, Vector2(here.x + 13.0 * k, sim.stage.surface_y(under) / float(Fighter.SUB)), 2.0 * k, true, _show.seed + k)
 	for k in DROPS if rush or _few() else DROPS + MORE_DROPS:
-		_drop(mid, Vector2.from_angle(dice.randf_range(-PI, 0.3)) * dice.randf_range(2.0, 9.0) * float(_show.power) + along_v * way[1] * 0.4, k)
+		_drop(mid, (Vector2.from_angle(dice.randf_range(-PI, 0.3)) * dice.randf_range(2.0, 9.0) if k % 4 == 3 or kind == "crush" else _goes(k, floored).rotated(dice.randf_range(-0.6, 0.6)) * dice.randf_range(3.0, 14.0)) * float(_show.power) + along_v * way[1] * 0.4, k)
 	var gore: Array = own.get("gore", [4, 2]) if not _few() else [4, 2]
 	for k in mini(int(gore[0]), _show.chunks.size()):  # strands off the cut faces, back to where they were one
 		var c: Dictionary = _show.chunks[k]
@@ -955,11 +973,18 @@ func _part(sim: Sim) -> void:
 		_spray("gore_mist", mid - along * 14.0, 0.0, 3.0)
 		_spray("gore_fine", mid - Vector2(0, 14), 0.0, 1.0)
 		for k in 9:
-			var round_him: float = snappedf(TAU * k / 9.0 + 0.3, PI / 12.0)
+			var round_him: float = snappedf(along.angle() + PI * pow((k + 1) / 9.0, 1.7) * (1 - 2 * (k % 2)), PI / 12.0)  # densest the way he was struck
 			_spray("gore_burst" if k % 3 else "gore_spray", mid + Vector2.from_angle(round_him) * Vector2(8.0, 14.0), round_him, 0.4 * (k % 4))
 	for j: Dictionary in _show.jets:
 		j.from += _show.clock
 		j.to += _show.clock
+
+
+## The way piece k is flung: the blow's; with the floor under him one from above drives it out to the sides.
+func _goes(k: int, floored: bool) -> Vector2:
+	if not floored or _show.way.y < 0.3:
+		return _show.way
+	return Vector2(signf(_show.way.x) if absf(_show.way.x) > 0.5 else 1.0 - 2.0 * (k % 2), -0.25).normalized()
 
 
 static func _gut(k: int) -> Rect2:
@@ -1216,6 +1241,8 @@ func place(sim: Sim, frames: Array = []) -> void:
 		_shock.place(wave(sim), sim.stage, fx.ground)
 	_under.queue_redraw()
 	_top.queue_redraw()
+	_behind.queue_redraw()
+	_rush.behind(not _show.is_empty() and _show.done == 2)
 	_rush.place()
 	if _show.is_empty():
 		return
@@ -1227,6 +1254,7 @@ func place(sim: Sim, frames: Array = []) -> void:
 	var left: float = 1.0 if boss == null else clampf(float(FADE + 40 - _show.flown) / 40.0, 0.0, 1.0)
 	_show.node.modulate.a = left
 	_top.modulate.a = left
+	_behind.modulate.a = left
 	_rush.modulate.a = left
 	if boss != null and _show.flown > 45:
 		_top.z_index = 0
@@ -1245,12 +1273,17 @@ func place(sim: Sim, frames: Array = []) -> void:
 			var one: Dictionary = _show.chunks[k - 1]
 			var mid := Vector2(c[2], c[3]) / 2.0
 			node.visible = not one.get("gone", false)
-			if boss != null and one.rest:  # behind those who fight on
-				node.z_index = 0
+			node.z_index = 0 if boss != null and one.rest else Doll.Z_SPAN * 5 - 2 if one.hit > 0 or one.near >= 0.0 else Doll.Z_SPAN - 1  # in the air behind the winner; at rest behind those who fight on
 			_draw_part(node, c, mid, mid - Vector2(c[4], c[5]), one.at, snappedf(one.turn, 15.0), Vector2.ONE * float(one.get("size", 1.0)))  # steps keep the pixels crisp
 
 
-## Him as he was struck, in two: the same picture, cut at his middle, its raw edges under flesh (_draw_air()).
+## A point of him, world px, now that he is torn: his part k is flung and turned, and bends, its far end more than its wound.
+func _bent(k: int, from: Vector2) -> Vector2:
+	var q: Vector2 = from - middle()
+	return middle() + _show.off[k] + q.rotated(_show.turns[k] * (0.6 + 0.4 * minf(absf(q.y if _show.across else q.x) / 45.0, 1.0)))
+
+
+## Him as he was struck, in two: the same picture, torn at his middle, its edge another one each frame, under flesh (_draw_air()).
 func _place_halves(frames: Array) -> void:
 	var torn: bool = _show.has("off") and _show.chunks.is_empty() and _show.who < frames.size() and (frames[_show.who] as FramePlayer).body != null
 	for half in _halves:
@@ -1263,23 +1296,46 @@ func _place_halves(frames: Array) -> void:
 	var set_to: Transform2D = him.transform if body == him else him.transform * body.transform
 	var cut: Vector2 = set_to.affine_inverse() * (middle() * 2.0) - body.offset
 	var cell: Rect2 = body.region_rect
+	var down: int = 1 if _show.across else 0  # the axis from the wound to his ends
+	var long: float = cell.size[1 - down]
+	var at: float = clampf(cut[down], 1.0, cell.size[down] - 1.0)
 	for k in 2:
-		var part := Rect2(Vector2.ZERO, cell.size)
-		if _show.across:
-			part.size.y = clampf(roundf(cut.y), 1.0, cell.size.y - 1.0)
-			if k == 1:
-				part = Rect2(0, part.size.y, cell.size.x, cell.size.y - part.size.y)
-		else:
-			part.size.x = clampf(roundf(cut.x), 1.0, cell.size.x - 1.0)
-			if (k == 1) == (_torn_off(1.0).x * set_to.x.x < 0.0):  # the one the blow takes along is on its side
-				part = Rect2(part.size.x, 0, cell.size.x - part.size.x, cell.size.y)
-		var half: Sprite2D = _halves[k]
+		var after: bool = k == 1 if _show.across else (k == 1) == (_torn_off(1.0).x * set_to.x.x < 0.0)  # the one the blow takes along is on its side
+		var reach: float = cell.size[down] - at if after else -at
+		var points := PackedVector2Array()  # in his picture
+		for j in TEETH + 1:
+			var bite: float = (0.35 * _some(j + 40 * k) + 0.65 * _some(j + 40 * k + 97 * (_shown + 1))) * minf(7.0, absf(reach) * 0.8)
+			var place_to: float = 0.0 if j == 0 else long if j == TEETH else lerpf(maxf(cut[1 - down] - 45.0, 1.0), minf(cut[1 - down] + 45.0, long - 1.0), (j - 1.0) / (TEETH - 2))
+			points.append(_in_cell(down, place_to, at + bite * signf(reach)))
+		var parts: Array = [PackedInt32Array(range(TEETH + 1) + [TEETH + 2, TEETH + 1])]
+		for row in ROWS:
+			var deep: float = at + lerpf(minf(8.0, absf(reach)) * signf(reach), reach, float(row) / (ROWS - 1))
+			points.append(_in_cell(down, 0.0, deep))
+			points.append(_in_cell(down, long, deep))
+			if row > 0:
+				var n: int = TEETH + 1 + 2 * row
+				parts.append(PackedInt32Array([n - 2, n - 1, n + 1, n]))
+		var half: Polygon2D = _halves[k]
 		half.texture = body.texture
 		half.material = body.material
 		half.modulate = him.modulate
-		half.region_rect = Rect2(cell.position + part.position, part.size)
-		half.offset = body.offset + part.position
-		half.transform = set_to.translated(_show.off[k] * 2.0)
+		var out := PackedVector2Array()
+		var on_sheet := PackedVector2Array()
+		for p in points:
+			on_sheet.append(cell.position + p)
+			out.append(_bent(k, set_to * (body.offset + p) / 2.0) * 2.0)
+		half.polygon = out
+		half.uv = on_sheet
+		half.polygons = parts
+
+
+static func _in_cell(down: int, along: float, deep: float) -> Vector2:
+	return Vector2(along, deep) if down == 1 else Vector2(deep, along)
+
+
+## 0 to 1, always the same for k, never like its neighbours.
+static func _some(k: int) -> float:
+	return fposmod(sin(k * 12.9898) * 43758.5453, 1.0)
 
 
 ## Shows cell c of the fighter's sheet, its point `hold` on `at` (world px), turned; `ground`: his ground point from the
@@ -1313,6 +1369,13 @@ func _draw_floor() -> void:
 		_under.draw_texture_rect_region(s.tex, Rect2(-s.anchor, s.cell), Rect2(Vector2(m.k, FloorBlood.STEPS - 1) * s.cell, s.cell))
 
 
+## The small ones until they come down: behind the fighters, none over the winner's face.
+func _draw_far() -> void:
+	for b: Dictionary in _show.get("bits", []):
+		if b.hit == 0:
+			_piece(b.cell, b.at, b.turn, _pale if b.bone else _rush.tint, _behind)
+
+
 ## What flies: the small bones and scraps, the strands, the fine drops and the mist, the drops (their cells go from short to
 ## long: the faster the longer) along their flight, and where one lands its splash.
 func _draw_air() -> void:
@@ -1326,9 +1389,10 @@ func _draw_air() -> void:
 	if _show.is_empty():
 		return
 	for b: Dictionary in _show.bits:
-		_piece(b.cell, b.at, b.turn, _pale if b.bone else _rush.tint)
+		if b.hit > 0:
+			_piece(b.cell, b.at, b.turn, _pale if b.bone else _rush.tint)
 	for k in 10 if _show.has("off") and _show.chunks.is_empty() else 0:  # the raw edges of what he is torn into
-		_piece(_gut([5, 0, 15, 2, 11][k / 2]), _show.rims[k / 2][k % 2].at, k * 60.0, _rush.tint)
+		_piece(_gut([5, 16, 15, 17, 11][k / 2]), _show.rims[k / 2 * 2][k % 2].at, k * 60.0 + 90.0 * (_shown % 4), _rush.tint)
 	for spray: Dictionary in _show.sprays:
 		one = spray
 		var s: Dictionary = fx.sheets[one.sheet]
@@ -1342,9 +1406,9 @@ func _draw_air() -> void:
 		_blood(s, int(d.some) * 7 % s.frames if d.down else clampi(fast, 0, most), d.at + Vector2(0, d.off / 2.0 * minf(d.age / 20.0, 1.0)), 0.0 if d.down else snappedf(d.v.angle() + LEAN, PI / 12.0))
 
 
-func _piece(cell: Rect2, at: Vector2, turn: float, tint: Color) -> void:
-	_top.draw_set_transform((at * 2.0).round(), deg_to_rad(snappedf(turn, 30.0)), Vector2(TEXEL, TEXEL))
-	_top.draw_texture_rect_region(_art["guts.png"], Rect2(-(cell.size / 2.0).round(), cell.size), cell, tint)
+func _piece(cell: Rect2, at: Vector2, turn: float, tint: Color, on_to: Node2D = _top) -> void:
+	on_to.draw_set_transform((at * 2.0).round(), deg_to_rad(snappedf(turn, 30.0)), Vector2(TEXEL, TEXEL))
+	on_to.draw_texture_rect_region(_art["guts.png"], Rect2(-(cell.size / 2.0).round(), cell.size), cell, tint)
 
 
 func _blood(s: Dictionary, k: int, at: Vector2, angle: float, flip := 1.0, tint := Color.WHITE) -> void:

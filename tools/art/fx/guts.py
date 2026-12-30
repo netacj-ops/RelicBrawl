@@ -17,6 +17,7 @@ RAMP = np.array([[34, 1, 5], [54, 2, 8], [80, 4, 10], [108, 7, 13], [136, 18, 20
 LIVER = np.array([[28, 3, 5], [42, 6, 8], [60, 10, 11], [78, 15, 14], [98, 25, 20], [122, 42, 32]])
 FAT = np.array([[110, 66, 30], [140, 92, 44], [166, 120, 62], [186, 144, 80], [202, 166, 100], [214, 184, 120]])
 WET = (208, 146, 128)
+INSIDE = [(116, 50, 42), (144, 76, 62), (196, 140, 120)]  # of a gut, dull pinkish brown, and the wet along it
 BONE = np.array([[92, 66, 44], [128, 100, 68], [160, 132, 94], [188, 164, 124], [208, 190, 152], [224, 210, 178]])
 
 
@@ -177,18 +178,23 @@ def shell(rng, w, h):
     return out
 
 
-def ball(thick, rim):
-    """GoreRush stamps a flying gut out of these: first the rims, then the lit middles"""
+def ball(thick, layer):
+    """GoreRush stamps a flying gut out of these, layer over layer: its rim, its dark red skin, the paler inside, its wet edge"""
     n = 2 * int(np.ceil(thick)) + 3
     out = np.zeros((n, n, 4), np.uint8)
     y, x = np.mgrid[:n, :n] - n // 2
-    d = np.hypot(x, y)
-    if rim:
+    d, up = np.hypot(x, y), -(x * .5 + y * .85) / thick
+    if layer == 0:
         out[d < thick + .9] = (*RIM, 255)
-        return out
-    on = d < thick
-    lit = 2.7 - (x * .45 + y * .85) / thick * 2.4
-    out[on, :3], out[on, 3] = RAMP[np.clip(lit, 0, 5).round().astype(int)][on], 255
+    elif layer == 1:
+        out[d < thick] = (*RAMP[2], 255)
+        out[(d < thick) & (up > -.3)] = (*RAMP[3], 255)
+    elif layer == 2:
+        on = np.hypot(x + .5, y + .7) < thick * .62
+        out[on] = (*INSIDE[0], 255)
+        out[on & (up > .05)] = (*INSIDE[1], 255)
+    else:
+        out[(d < thick - .2) & (d >= thick - 1.3) & (up > .72)] = (*INSIDE[2], 255)
     return out
 
 
@@ -213,7 +219,7 @@ def trim(c):
 
 if __name__ == "__main__":
     made = [trim(c) for c in pieces()]
-    balls = [ball(t, rim) for t in (3.6, 2.9, 2.2) for rim in (True, False)]
+    balls = [ball(t, layer) for t in (3.4, 2.6) for layer in range(4)]
     width, x, y, row, cells = 256, 1, 1, 0, []
     sheet = np.zeros((256, width, 4), np.uint8)
     for c in made + balls:

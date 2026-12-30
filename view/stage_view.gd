@@ -525,7 +525,7 @@ class Layer extends Node2D:
 			modulate.a = float(pulse.min) + (float(pulse.max) - float(pulse.min)) * wave
 		if move != Vector2.ZERO:
 			var ahead: float = float(gust.px) * sin(TAU * f / float(gust.period)) if not gust.is_empty() else 0.0
-			var gone: float = move.x * f + push * blow.y + ahead + StageView.stirred(22.0) * signf(StageView.wave.get("way", Vector2.ZERO).x)
+			var gone: float = move.x * f + push * blow.y + ahead + StageView.stirred(34.0) * signf(StageView.wave.get("way", Vector2.ZERO).x)
 			_shift = Vector2(fposmod(gone, cell_size().x), fposmod(move.y * f, cell_size().y))
 			if wrap > 0.0:  # it leaves past one side of the screen and comes back at the other
 				_shift.x = fposmod(at.x + cell_size().x * size_of + 80.0 + gone, wrap) - cell_size().x * size_of - 80.0 - at.x  # 80 px out: the wide maps' view reaches 62 past the edge

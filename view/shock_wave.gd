@@ -4,10 +4,10 @@ extends MultiMeshInstance2D
 ## when): in front of the map, under the fighters. What the map has loose answers it (StageView.shoved(), stirred()), and a soft
 ## light goes with it (Lighting.wave). One draw call; its grains move in art/shaders/shock_wave.gdshader. View only.
 
-const GRAINS := 1500
+const GRAINS := 4200
 const REACH := 330.0  # art px, a whole one's
 const LIFE := 32.0
-const PACE := 0.15  # how soon it is spent: the way left shrinks by this share a frame
+const PACE := 0.12  # how soon it is spent: the way left shrinks by this share a frame
 const STIRS := 90  # frames until the map is still again
 
 static var _all: MultiMesh
@@ -25,7 +25,7 @@ func _init() -> void:
 		_all.custom_aabb = AABB(Vector3(-2000, -2000, -1), Vector3(4000, 4000, 2))
 		for k in GRAINS:
 			_all.set_instance_transform_2d(k, Transform2D.IDENTITY)
-			_all.set_instance_custom_data(k, Color(fposmod(k * 0.618034, 1.0), dice.randf(), dice.randf(), [0.0, 0.0, 1.0, 0.0, 0.5, 0.0, 1.0, 0.0, 0.0, 0.0, 0.25][k % 11]))
+			_all.set_instance_custom_data(k, Color(fposmod(k * 0.618034, 1.0), dice.randf(), dice.randf(), 0.25 if k % 41 == 0 else [0.0, 0.75, 0.0, 1.0, 0.0, 0.0, 0.75, 0.0, 1.0, 0.0, 0.5, 0.0, 0.0][k % 13]))
 	multimesh = _all
 	material = ShaderMaterial.new()
 	material.shader = preload("res://art/shaders/shock_wave.gdshader")
@@ -45,6 +45,7 @@ func place(wave: Dictionary, stage: Stage, ground: String) -> void:
 	var m := material as ShaderMaterial
 	m.set_shader_parameter("age", float(wave.age))
 	m.set_shader_parameter("way", wave.way)
+	m.set_shader_parameter("pace", PACE)
 	m.set_shader_parameter("reach", REACH * wave.size)
 	m.set_shader_parameter("life", LIFE * lerpf(0.5, 1.0, wave.size))
 	m.set_shader_parameter("deck", Vector2(stage.floor_left, stage.floor_right) * 2.0 / Stage.SUB - Vector2.ONE * wave.at.x)
