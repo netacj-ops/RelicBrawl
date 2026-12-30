@@ -1,0 +1,60 @@
+# What the web build's scripts cost, two versions on one machine. No sounds, no pictures, no upload, no deploy.
+name: firstpack
+on: {push: {branches: ['ci/probe']}}
+permissions: {contents: read}
+env: {GODOT: Godot_v4.7.2-stable_linux.x86_64, GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4}
+defaults: {run: {shell: bash}}
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with: {path: ci, persist-credentials: false}
+      - run: echo "SHA=$(cat ci/sha)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+        with:
+          ref: '${{ env.SHA }}'
+          path: game
+          filter: 'blob:none'
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/art/reference/
+            !/art/models/
+          persist-credentials: false
+      - uses: actions/cache/restore@v6
+        with: {path: game/.godot, key: 'import2-4.7.2-${{ env.SHA }}', restore-keys: import2-4.7.2-}
+      - name: Godot and the web template
+        run: |
+          B=https://github.com/godotengine/godot/releases/download/4.7.2-stable
+          curl -fsSL --retry 3 -o godot.zip "$B/$GODOT.zip"; echo "$GODOT_SHA256  godot.zip" | sha256sum -c; unzip -q godot.zip
+          time curl -fsSL --retry 3 -o t.tpz "$B/Godot_v4.7.2-stable_export_templates.tpz"
+          T=$HOME/.local/share/godot/export_templates/4.7.2.stable; mkdir -p $T
+          unzip -q -j t.tpz 'templates/web_release.zip' 'templates/web_debug.zip' 'templates/version.txt' -d $T; rm t.tpz; ls -l $T
+      - name: Exports
+        run: |
+          tar -C game --skip-old-files -xf game/.godot/imports.tar || true
+          export LOCALAPPDATA=$RUNNER_TEMP/la; P=$LOCALAPPDATA/Microsoft/WinGet/Packages/GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe; mkdir -p $P
+          ln -s "$PWD/$GODOT" "$P/Godot_v4.7.2-stable_win64_console.exe"
+          mkdir r
+          for v in game; do
+            cp ci/probe.gd $v/view/probe.gd
+            python3 - $v/project.godot <<'P'
+          import sys
+          p=sys.argv[1]; s=open(p,encoding="utf-8").read(); line='Probe="*res://view/probe.gd"\n'
+          s=s.replace("[autoload]\n","[autoload]\n"+line,1) if "[autoload]\n" in s else s+"\n[autoload]\n"+line
+          open(p,"w",encoding="utf-8").write(s)
+          P
+            (cd $v; "../$GODOT" --headless --path . --import > ../import.log 2>&1 || true; bash tools/net/export_web.sh out > ../export_$v.log 2>&1 || { tail -40 ../export_$v.log; exit 1; }; du -sh out)
+          done
+      - name: Measure
+        run: |
+          export PATH=$(ls -d /opt/hostedtoolcache/node/2[2-9]*/x64/bin | tail -1):$PATH
+          python3 game/tools/net/serve_web.py 8775 game/out > /dev/null 2>&1 & sleep 2
+          for n in count; do
+            timeout 420 node ci/run.mjs http://127.0.0.1:8775/index.html new $n 2>&1 | tee -a r/web.txt
+          done
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: {name: webcheck, path: r, retention-days: 1}
