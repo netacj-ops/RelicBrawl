@@ -264,6 +264,7 @@ static func unpack_next(warrior: String) -> bool:
 			found = true
 			f._drawings.picture(sheet, part)
 			f._drawings.light(sheet, part)
+			f._drawings.light(sheet, part, "blood")
 	f.free()
 	return found
 
