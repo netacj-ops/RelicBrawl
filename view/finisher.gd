@@ -390,7 +390,7 @@ func _stop() -> void:
 
 
 ## Once a sim step, before anyone else hears its events. `state_of`(k): the saved state frame k started from, [] if it
-## is gone; `confirmed`: the last final frame. dress(i, node) gives the node fighter i's light and colours.
+## is gone; `confirmed`: the last final frame. Online the hits and throws are net/rollback.gd take_blows()'s, so all roll alike. dress(i, node) gives the node fighter i's light and colours.
 func step(events: Array[Dictionary], sim: Sim, confirmed: int, state_of: Callable, dress: Callable) -> void:
 	if not shows():
 		if not _show.is_empty() or not others.is_empty() or (floor_blood != null and floor_blood._view != null) or _grip >= 0 or not _blow.is_empty():  # switched off in a fight, or in the freeze before the show
@@ -401,11 +401,12 @@ func step(events: Array[Dictionary], sim: Sim, confirmed: int, state_of: Callabl
 	for e in events:
 		if e.type == "ko":
 			_crossed(e, sim)
+			_due.erase(int(e.player))
 			continue
 		if not e.type in ["hit", "throw"] or int(e.kb) <= 0 or Training.on or sim.rules.mode == MatchRules.Mode.TIME:
 			continue
 		var t: int = int(e.target)
-		for one: Finisher in [self] + others.values():  # a new blow, or the same one as it really was
+		for one: Finisher in [self] + others.values():  # a new blow
 			if not one._blow.is_empty() and one._blow.who == t:
 				one._blow = {}
 				if not one._show.is_empty() and not one._show.sure:
@@ -480,7 +481,6 @@ func _crossed(e: Dictionary, sim: Sim) -> void:
 	var at: Vector2 = over.clamp(view.position, view.end)
 	_whose(t, sim)._blow = _due[t].merged({f = int(e.get("f", sim.frame - 1)), line = at + Vector2(0, Fighter.HEIGHT_PX / 2.0), torn = true, above = false,
 		way = (view.get_center() - at).normalized()}, true)
-	_due.erase(t)
 
 
 ## How hard the blow e was, 1 for one of KB: everything in its show goes by this.

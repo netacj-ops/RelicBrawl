@@ -7,6 +7,7 @@ const N := InputFrame.NEUTRAL
 
 var _taken: Array = []  # per peer: every event its take_events() handed out in the last _play
 var _withdrawn: Array = []  # per peer: every key its take_withdrawn() listed in the last _play
+var _sure: Array = []  # per peer: every blow its take_blows() handed out in the last _play
 
 
 func _session(local: int, delay: int, players := 2) -> Rollback:
@@ -21,10 +22,12 @@ func _play(peers: Array[Rollback], hub: Dictionary, ticks: int, late: PackedInt3
 	var nets: Array[LoopbackTransport] = []
 	_taken.clear()
 	_withdrawn.clear()
+	_sure.clear()
 	for r in peers:
 		nets.append(LoopbackTransport.new(hub, r.local))
 		_taken.append([])
 		_withdrawn.append([])
+		_sure.append([])
 	for t in ticks + 200:
 		LoopbackTransport.step(hub)
 		for k in peers.size():
@@ -37,6 +40,7 @@ func _play(peers: Array[Rollback], hub: Dictionary, ticks: int, late: PackedInt3
 				r._resim()
 				r._check()
 			_taken[k].append_array(r.take_events())
+			_sure[k].append_array(r.take_blows())
 			_withdrawn[k].append_array(Array(r.take_withdrawn()))
 			for other in nets[k].peers():
 				nets[k].send(other, r.make_packet(other))
@@ -278,6 +282,30 @@ func test_handed_out_less_withdrawn_is_the_true_match_and_kos_are_never_false() 
 				wrong.append([key, got.get(key, 0), want.get(key, 0)])
 		assert_eq(wrong, [], "peer %d: [key, handed out less withdrawn, true]" % k)
 	assert_gt(withdrawn, 0, "there were wrong guesses to withdraw")
+
+
+## The finishing blow is rolled from a blow's own numbers (view/finisher.gd), so every peer must roll from the same ones: those
+## of the match as it truly went, each blow once, in order, none that never was. take_events() hands out the first guess's.
+func test_every_peer_gets_the_same_blows_to_roll_from() -> void:
+	var numbers := func(e: Dictionary) -> Array: return [e.f, e.type, e.attacker, e.target, e.x, e.y, e.kb, e.angle, e.damage]
+	var guessed := 0  # blows first shown with other numbers than they truly had
+	for hub_seed: int in [11, 12, 13]:
+		var peers: Array[Rollback] = [_session(0, 1), _session(1, 1)]
+		_play(peers, LoopbackTransport.hub(hub_seed, 4, 3, 150), 1500, PackedInt32Array([0, 5]))
+		var last: int = mini(peers[0].confirmed(), peers[1].confirmed())
+		var straight := Sim.new(2, 5, 3, Tuning.new(), Fixture.moves())
+		var want: Array = []
+		for f in last + 1:
+			straight.step(PackedInt32Array([peers[0]._inputs[0][f], peers[0]._inputs[1][f]]))
+			for e in straight.events:
+				if e.type in ["hit", "throw"]:
+					want.append(numbers.call(e.merged({f = f})))
+		assert_gt(want.size(), 3, "the script really fights")
+		for k in 2:
+			var got: Array = _sure[k].filter(func(e: Dictionary) -> bool: return e.f <= last).map(numbers)
+			assert_eq(got, want, "network %d, peer %d" % [hub_seed, k])
+			guessed += _taken[k].filter(func(e: Dictionary) -> bool: return e.type in ["hit", "throw"] and e.f <= last and not numbers.call(e) in want).size()
+	assert_gt(guessed, 0, "and some were first guessed wrong")
 
 
 func test_a_hit_moved_by_a_pixel_or_a_knockback_point_keeps_its_key() -> void:

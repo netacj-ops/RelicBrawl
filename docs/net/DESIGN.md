@@ -58,6 +58,8 @@ device or the network, so the test harness can drive two of them exactly.
   default 8): a frame of 8 four-player rollback ticks starves the browser page. A late game is waited for.
 - **Effects:** `Rollback.take_events()` hands the view the events of every frame stepped since the last call,
   a rollback's re-steps included, each (frame, event) once. Effects of a wrong guess stay on screen.
+  `Rollback.take_blows()` hands out the hits and throws only once their frame is confirmed, with their true numbers:
+  for what must come out the same on every screen (the finishing blow's roll).
 - **Confirmed frame:** the newest frame for which every player's real input is known. State up to there is
   final and identical on all peers.
 - **Sync check:** every 30 frames, once that frame is confirmed, each peer sends `(frame, Sim.checksum())`. A
