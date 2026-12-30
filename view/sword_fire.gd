@@ -328,22 +328,25 @@ func _swing(hilt: Vector2, off: Vector2, hilt_to: Vector2, off_to: Vector2, bend
 		far += Vector2(b[0] + b[1]).distance_to(was[0] + was[1])
 		was = b
 	var n: int = maxi(3, int(far / 8.0))
-	var from: float = 0.15 if bend != 0.0 else 0.3  # how far on it begins to burn
+	var from: float = 0.45 if bend > 30.0 else (0.15 if bend != 0.0 else 0.3)  # how far on it begins to burn: the widest one not across his belt
 	for k in n:
 		var u: float = (k + 0.4 + _dice.randf() * 0.6) / n
 		if u < from:
 			continue
 		var b: Array = blade.call(u)
-		var before: Array = blade.call(maxf(0.0, u - 0.04))
+		var before: Array = blade.call(maxf(0.0, u - 0.2))
 		var after: Array = blade.call(minf(1.0, u + 0.04))
 		var way: Vector2 = ((after[0] + after[1]) - (before[0] + before[1])).normalized()
 		var out: Vector2 = (b[1] as Vector2).normalized()
 		for along: float in ([0.99, 0.86, 0.72] if strong > 0.0 else []):
 			if along < 0.9 and u < (1.15 - along) * 0.9 + 0.05:  # broad at the blade, thin at the tail
 				continue
-			_flames.append({at = b[0] + b[1] * along, v = way * 1.4 * strong, way = (out * 0.22 - way - Vector2(0, 0.15)).angle() + _dice.randf_range(-0.38, 0.38),
+			# no two begin, drift or die alike, or they go out together as one block
+			_flames.append({at = b[0] + b[1] * along + Vector2(_dice.randf_range(-6, 6), _dice.randf_range(-6, 6)) * big,
+				v = way * _dice.randf_range(0.2, 1.9) * strong + Vector2(_dice.randf_range(-0.5, 0.5), _dice.randf_range(-0.7, 0.3)),
+				way = (out * 0.22 - way - Vector2(0, 0.15)).angle() + _dice.randf_range(-0.6, 0.6),
 				long = (10.0 + 26.0 * u * u) * big * (1.05 if along > 0.9 else 0.85) * _dice.randf_range(0.65, 1.25) * strong, shape = _dice.randi() % 3,
-				age = (1.0 - u) * 4.5, life = (4.8 + 1.2 * _cut) * strong * _dice.randf_range(0.7, 1.45), front = bend >= 0.0 and (bend == 0.0 or u > 0.15)})
+				age = (1.0 - u) * 6.0, life = (3.6 + 1.1 * _cut) * strong * _dice.randf_range(0.55, 1.75), front = bend >= 0.0 and (bend == 0.0 or u > 0.15)})
 		if _dice.randf() < 0.5 * big:  # embers thrown outward
 			_motes.append({at = b[0] + b[1], v = way * _dice.randf_range(0.6, 3.0) + out * _dice.randf_range(0.2, 1.4) + Vector2(0, _dice.randf_range(-1.2, 0.3)), part = "",
 				age = 0, ticks = 0, front = true, fall = 0.06, life = _dice.randi_range(12, 26)})
@@ -362,6 +365,8 @@ func _age(f: Fighter, on: bool) -> void:
 		m.age += slow
 		m.at += m.v * slow
 		m.v = Vector2(m.v.x * 0.86, m.v.y * 0.9 - 0.1 * slow)
+		if m.age >= m.life and _dice.randf() < 0.3:  # the last of it is an ember
+			_loose("", m.at, m.v * 0.5 + Vector2(_dice.randf_range(-0.4, 0.4), -0.4), 0, m.front)
 	_flames = _flames.filter(func(m: Dictionary) -> bool: return m.age < m.life)
 	for m in _motes:
 		m.age += 1
@@ -468,7 +473,8 @@ func _lay(canvas: Node2D, behind: bool) -> void:
 	for m in _flames:
 		if m.front != behind:
 			var over: float = m.age / m.life
-			all.append([m.at, m.way, m.long * (1.0 - 0.65 * over * over), m.shape, over])
+			# it gets short and thin from its root on, so gaps open between them
+			all.append([m.at + Vector2.from_angle(m.way) * m.long * 0.5 * over * over, m.way, m.long * (1.0 - 0.85 * over), m.shape, over])
 	for j in _held.size():
 		var h: Array = _held[j]
 		if behind:
