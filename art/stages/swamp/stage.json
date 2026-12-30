@@ -117,6 +117,67 @@
     "push": 0.5,
     "flutter": [22, 260]
    }
+  },
+  {
+   "file": "tuft1.png",
+   "at": [0, 0],
+   "parallax": 1.0,
+   "alpha": 1.0,
+   "frames": {
+    "cells": 8,
+    "ticks": 6
+   },
+   "bits": {
+    "does": "bend",
+    "foot": 26,
+    "spots": [ [-110, 560], [60, 540], [150, 556], [870, 560], [960, 546] ]
+   }
+  },
+  {
+   "file": "tuft3.png",
+   "at": [0, 0],
+   "parallax": 1.0,
+   "alpha": 1.0,
+   "frames": {
+    "cells": 8,
+    "ticks": 6
+   },
+   "bits": {
+    "does": "bend",
+    "foot": 20,
+    "spots": [ [100, 500], [150, 512], [870, 506] ]
+   }
+  },
+  {
+   "file": "tuft2.png",
+   "at": [0, 0],
+   "parallax": 1.0,
+   "alpha": 1.0,
+   "frames": {
+    "cells": 8,
+    "ticks": 6
+   },
+   "bits": {
+    "does": "bend",
+    "foot": 29,
+    "spots": [ [190, 520], [300, 524], [640, 524], [740, 520], [250, 574], [560, 580], [700, 576] ]
+   }
+  },
+  {
+   "file": "reeds.png",
+   "at": [0, 0],
+   "parallax": 1.0,
+   "alpha": 1.0,
+   "frames": {
+    "cells": 8,
+    "ticks": 6
+   },
+   "bits": {
+    "does": "bend",
+    "foot": 37,
+    "spots": [ [-130, 630], [90, 636], [420, 642], [700, 640], [930, 634], [1090, 626] ]
+   },
+   "full": true
   }
  ],
  "lift": 21,

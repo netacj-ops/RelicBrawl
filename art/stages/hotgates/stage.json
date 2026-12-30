@@ -125,6 +125,23 @@
    }
   },
   {
+   "file": "waves_far.png",
+   "at": [0, 0],
+   "parallax": 1.0,
+   "alpha": 1.0,
+   "frames": {
+    "cells": 8,
+    "ticks": 11
+   },
+   "bits": {
+    "does": "once",
+    "count": 4,
+    "area": [800, 430, 280, 60],
+    "speed": [0.2, 0],
+    "rest": 130
+   }
+  },
+  {
    "file": "main.png",
    "at": [223, 381],
    "parallax": 1.0,
@@ -133,6 +150,23 @@
     "mask_at": [-160, -112],
     "water": [312, 608, 4, 110, 0.8],
     "grass": [380, 608, 80, 3]
+   }
+  },
+  {
+   "file": "waves.png",
+   "at": [0, 0],
+   "parallax": 1.0,
+   "alpha": 1.0,
+   "frames": {
+    "cells": 8,
+    "ticks": 9
+   },
+   "bits": {
+    "does": "once",
+    "count": 3,
+    "area": [640, 520, 420, 60],
+    "speed": [0.4, 0],
+    "rest": 120
    }
   }
  ],
@@ -186,5 +220,6 @@
   "art_px_each_side": 160,
   "art_px_top": 112,
   "art_px_bottom": 68
- }
+ },
+ "way": -1
 }
