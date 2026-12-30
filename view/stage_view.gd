@@ -3,7 +3,7 @@ extends Node2D
 ## A stage's art (MVP §11): art/stages/<id>/stage.json in `fable-refine`'s format (its `_note`), its layers in order, in
 ## view px, behind the fighters and the effects. A layer with `scroll` or `scroll_y` moves that many px a game frame and
 ## wraps; `alpha` fades it (the weather: QA style #14); `pulse` sets its alpha; `blend` "add" adds its light; `trial` true draws it only with
-## TRIAL_LOOKS on, false only with it off (layers()); `parallax` is its share of the camera's move and zoom
+## TRIAL_LOOKS on, false only with it off (layers()); `platforms` true draws it only with the stage's platforms on, false only with them off; `parallax` is its share of the camera's move and zoom
 ## (look()). `follow`: k draws it moved with thin platform k (the moving one: Stage.MOVING); `frames`: {"cells": n,
 ## "ticks": t} shows cell (game frame / t) % n of a strip of n equal cells side by side, so a pause stops it; "back": true plays it there and back. `gust`: {"px", "period"} lets its scroll run ahead and fall back, as wind does.
 ## The gusts (gust()), one wind for the whole map: `wind`: {"push", "alpha"} adds that many px a frame and that much alpha at a
@@ -38,6 +38,7 @@ const GUST_FORCE: Array[float] = [1.0, 0.6, 0.85]  # one after the other, so the
 ## The view's own copy of the layout, for the layers that follow a platform: never the sim's, which only the sim
 ## moves. Its `hazards` is set as the sim's stage's is.
 var stage := Stage.new()
+var platforms := true  # false: the stage is its main deck alone, and so are its pictures (show_stage)
 var _rest := PackedInt32Array()  # each thin platform's left end as built, sub-pixels
 
 
@@ -52,10 +53,10 @@ static func info(id: String) -> Dictionary:
 	return _infos[id]
 
 
-## Stage `id`'s layers as drawn: one with "trial" only when the trial looks are on (true) or off (false).
-static func layers(id: String, trial: bool = TRIAL_LOOKS) -> Array:
+## Stage `id`'s layers as drawn: one with "trial" only when the trial looks are on (true) or off (false), "platforms" the same.
+static func layers(id: String, trial: bool = TRIAL_LOOKS, thin := true) -> Array:
 	var all: Array = info(id).get("layers", [])
-	return all.filter(func(l: Dictionary) -> bool: return bool(l.get("trial", trial)) == trial)
+	return all.filter(func(l: Dictionary) -> bool: return bool(l.get("trial", trial)) == trial and bool(l.get("platforms", thin)) == thin)
 
 
 ## World px stage `id`'s camera may show: UNPAINTED, or its art's "wide" where that is more (art px, 2 a world px).
@@ -90,13 +91,14 @@ render_mode blend_add;")
 	return _add_shader
 
 
-## Replaces the layers with stage `id`'s.
-func show_stage(id: String) -> void:
+## Replaces the layers with stage `id`'s, with or without its platforms (`thin`).
+func show_stage(id: String, thin := true) -> void:
+	platforms = thin
 	for c in get_children():
 		remove_child(c)
 		c.queue_free()
 	use_layout(id)
-	var drawn: Array = layers(id)
+	var drawn: Array = layers(id, TRIAL_LOOKS, thin)
 	var knots: Array[PackedVector2Array] = stretch(id)
 	for n in drawn.size():
 		var l: Dictionary = drawn[n]
@@ -118,7 +120,7 @@ func show_stage(id: String) -> void:
 ## The layout the following layers go by: stage `id`'s. The hazards setting stays.
 func use_layout(id: String) -> void:
 	var hazards: bool = stage.hazards
-	stage = Stage.new(id)
+	stage = Stage.new(id, platforms)
 	stage.hazards = hazards
 	_rest.clear()
 	for p in stage.platforms:

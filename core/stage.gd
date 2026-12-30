@@ -73,8 +73,9 @@ const MOVE_REST := 100
 const MOVE_ROUND := 1800  # 400 out to the left end, the rest, 800 across, the rest, 400 back to the middle
 
 
-## Stage `id`'s layout (StageView.IDS); any other id, or none, is the usual one.
-func _init(id := "") -> void:
+## Stage `id`'s layout (StageView.IDS); any other id, or none, is the usual one. `thin` false (the rules' platforms): its
+## main deck alone, with the usual places to come back.
+func _init(id := "", thin := true) -> void:
 	var l: Array = DECKS.get(id, [])
 	if not l.is_empty():
 		floor_left = l[0] * SUB
@@ -83,9 +84,9 @@ func _init(id := "") -> void:
 		for i in spawns_px.size():
 			spawns_px[i] = Vector2i(spawns_px[i].x, l[2])
 	self.id = id
-	for p: Array in THIN.get(id, []):
+	for p: Array in (THIN.get(id, []) if thin else []):
 		platforms.append(Vector3i(p[0] * SUB, p[1] * SUB, p[2] * SUB))
-	var rx: Array = RESPAWN_X.get(id, [])
+	var rx: Array = RESPAWN_X.get(id, []) if thin else []
 	for i in rx.size():
 		respawns_px[i] = Vector2i(rx[i], respawns_px[i].y)
 	# the Drowned Causeway: one floor from screen edge to screen edge (MVP §1.3); its painted ends lie off screen
@@ -97,7 +98,7 @@ func deck_left() -> int:
 	return int(OPEN_LEFT[id]) * SUB if OPEN_LEFT.has(id) else floor_left
 
 
-## Whether stage `id` has the room for `n` fighters: always for up to four.
+## Whether stage `id` has the room for `n` fighters: always for up to four. Its platforms count, also for who plays without them.
 static func holds(id: String, n: int) -> bool:
 	var d: Array = DECKS.get(id, [90, 390])
 	var room: int = d[1] - d[0]
@@ -112,7 +113,7 @@ func crowd(n: int) -> void:
 	var middle: int = (deck_left() + floor_right) / SUB  # twice the middle: whole numbers
 	var gap: int = mini(CROWD_GAP, ((floor_right - deck_left()) / SUB - 2 * CROWD_IN) / (n - 1)) / 2 * 2  # even: the row is its own mirror
 	var up: int = respawns_px[0].y
-	var back: Array = CROWD_X.get(id, [])
+	var back: Array = CROWD_X.get(id, []) if not platforms.is_empty() else []
 	spawns_px.clear()
 	respawns_px.clear()
 	for i in n:
@@ -144,7 +145,7 @@ func moving_left(frame: int) -> int:
 
 ## Puts the moving platform where it is at `frame`; a stage without one, nothing. Sim.step calls it first, Sim.load_state last.
 func at_frame(frame: int) -> void:
-	if not MOVING.has(id):
+	if not MOVING.has(id) or platforms.is_empty():
 		return
 	var p: Vector3i = platforms[MOVING[id]]
 	var left: int = moving_left(frame)
