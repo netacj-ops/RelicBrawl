@@ -33,6 +33,7 @@ func test_a_slow_pc_steps_down_and_back_up_when_the_pace_is_good() -> void:
 	_play(d, 60, 2)
 	_play(d, 30, 2)
 	assert_false(DrawSize.low, "short hitches are borne")
+	_play(d, 60, 1)
 	for good: int in [10, 30, 90]:
 		_play(d, 40, 3)
 		assert_true(DrawSize.low, "stepped down")
