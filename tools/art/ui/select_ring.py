@@ -341,7 +341,8 @@ def seat_front(folder, m):
     for x in range(l0, r1): q[:, x] = np.roll(q[:, x], round((x - l0) * .114), 0)
     q = q[470:570]; one, two = q[:, l0:l1].copy(), q[:, r0:r1].copy(); mean = lambda c: (c[..., :3] * c[..., 3:]).sum((0, 1)) / c[..., 3:].sum(); u, v = mean(one[:, -12:]), mean(two[:, :12])
     for c, on, way in ((one, np.sqrt(v / u), 1), (two, np.sqrt(u / v), -1)): k = np.clip(np.linspace(-1.2, 1, c.shape[1]), 0, 1)[::way]; c[..., :3] *= (1 + (on - 1) * k[:, None])[None]  # no step where they meet
-    for name, c, sizes in (("seat_c", np.concatenate([one, two], 1), SIZES), ("seat_m", np.concatenate([two[:, ::-1][:, :SHORT], two[:, -SHORT:]], 1), SIZES[2:])):
+    over = np.linspace(0, 1, 24)[None, :, None]
+    for name, c, sizes in (("seat_c", np.concatenate([one[:, :-24], one[:, -24:] * (1 - over) + two[:, :24] * over, two[:, 24:]], 1), SIZES), ("seat_m", np.concatenate([two[:, ::-1][:, :SHORT], two[:, -SHORT:]], 1), SIZES[2:])):
         ys, xs = np.where(c[..., 3] > 6); c = c[ys.min():ys.max() + 1]; h, w = c.shape[:2]; big = .75 * sizes[0] / SIZES[2]; wide, high = int(np.ceil(w * big)), int(np.ceil(h * big)); cells = []
         for k in [.75 / SIZES[2] * k for k in sizes]:  # as large as painted for the smallest man
             full = np.zeros((int(np.ceil(high / k)), int(np.ceil(wide / k)), 4), "float32"); full[:h, :w] = c; o = np.dstack([np.asarray(Image.fromarray(full[..., i]).resize((wide, high), Image.BOX, box=(0, 0, wide / k, high / k))) for i in range(4)]); o[o[..., 3] < 6] = 0; cells.append(o)
@@ -369,7 +370,7 @@ def log(name, a, m, more, at):  # a log at the three sizes, with what makes it l
     print(name, wide, high, "his place", [round(v * SIZES[0] * more + LOG_AIR, 1) for v in at])
 
 
-FRONT_ENDS, SHORT, LOG_AIR = ((358, 447), (543, 640)), 60, 6
+FRONT_ENDS, SHORT, LOG_AIR = ((358, 471), (543, 640)), 60, 6
 DARK = 42
 EDGE = 9
 FIRE_SIDE, NIGHT_SIDE = np.array([.5, .27, .02]), np.array([-.5, -.4, -.27])

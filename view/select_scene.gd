@@ -339,7 +339,7 @@ func cast(p: int, f: FramePlayer) -> void:
 	s.offset = f.body.offset
 	s.modulate = Color(Color("04070e"), 0.5 * here[p])
 	var off := feet[p] - HEARTH
-	var on := Seated.ground(f, signf(off.x)) * Vector2(sizes[p], 1.0)  # how far under his place the line is there, and how steep
+	var on := Seated.ground(f, 0.0 if absf(feet[p].x - MIDDLE) < 12.0 else signf(off.x)) * Vector2(sizes[p], 1.0)  # how far under his place the line is there, and how steep
 	var lean: float = clampf(off.x / 60.0, -1.0, 1.0) * (0.8 - 0.25 * minf(hearth.fire(), 1.2))  # the lower it burns the longer
 	var fall: float = on.y * lean - clampf(on.y * lean - absf(lean) * off.y / maxf(absf(off.x), 60.0), 0.22, 0.6)
 	s.transform = Transform2D(Vector2(1.0 + lean * on.y, on.y * (1.0 + fall)), Vector2(-lean, -fall), feet[p] + Vector2(lean, 1.0 + fall) * on.x)

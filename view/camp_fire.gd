@@ -149,7 +149,7 @@ func tick() -> void:
 
 ## How high the flames stand, px.
 func _high() -> float:
-	return ROOM.y * minf(0.34 + 0.3 * fire() + (0.005 if _calm else 0.02 + 0.03 * heat) * breath(), 0.72) * (1.0 - 0.36 * _low)
+	return ROOM.y * minf(0.34 + 0.3 * fire() + (0.005 if _calm else 0.02 + 0.03 * heat) * breath(), 0.72) * (1.0 - 0.44 * _low)
 
 
 func _draw_ground() -> void:
@@ -212,7 +212,7 @@ func _draw_light() -> void:
 			var turn: float = TAU * k / 26.0 + 0.1 * sin(k * 9.0)
 			MenuFx.speck(_light, Vector2(cos(turn) * far, sin(turn) * far * 0.2 - 10.0 - (k * 7) % 5 * 3.0 * sin(PI * out)), Color(MenuFx.PALE if k % 3 == 0 else MenuFx.EMBER, 1.0 - out))
 	var cell: int = (_t / 5) % 13  # six drawings of a tongue, then a rest
-	if cell < 6 and f > 0.4:
+	if cell < 6 and f > 0.4 and _low < 0.5:  # none before a man's hands
 		_light.draw_texture_rect_region(TONGUES, Rect2(Vector2([-22, 14, 2, -8][(_t / 65) % 4] - 17.0 + _bend * 90.0, -COALS - _high() * 0.62 - 27.0).round(), TONGUE), Rect2(Vector2(cell * TONGUE.x, 0), TONGUE), Color(1, 1, 1, 0.6 * clampf(f, 0.0, 1.0)))
 
 
