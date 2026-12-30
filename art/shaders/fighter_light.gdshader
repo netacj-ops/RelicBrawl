@@ -88,9 +88,9 @@ void fragment() {
 	c *= modulate_c;
 	vec2 px = TEXTURE_PIXEL_SIZE;
 	vec2 tc = (floor(uv) + 0.5) / size;  // this texel's centre: the lighting is worked out per art pixel
-	vec4 drawn = texture(TEXTURE, tc);
+	vec4 drawn = c.a > 0.0 && (strong <= 0.0 || alt_count > 0 || alt_cloth > 0.0 || alt_gold) ? texture(TEXTURE, tc) : vec4(0.0);  // read only where it is used
 	vec3 texel = drawn.rgb;
-	for (int k = 0; k < alt_count; k++) {  // his cloth only, by exact colour: skin and metal stay as drawn
+	for (int k = 0; k < (c.a > 0.0 ? alt_count : 0); k++) {  // his cloth only, by exact colour: skin and metal stay as drawn
 		if (distance(texel, alt_from[k]) < 0.004) {
 			c.rgb = alt_to[k] * modulate_c.rgb;
 		}
