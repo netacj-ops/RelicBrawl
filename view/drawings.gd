@@ -9,7 +9,7 @@ const FILE := "res://art/frames/%s/%s.drawings"
 const EDGE := 5  # clear texels round each drawing: the light looks 4 texels past his outline (fighter_light.gdshader)
 const LIGHT := 4  # a light picture is a quarter of its sheet each way (tools/art/atlas/light_map.py)
 const UNLIT := Color(0.5, 0.5, 0.0, 0.02)  # flat, no rim: past the light picture's end
-const KEEP := 12 << 20  # bytes of unpacked drawings a fighter keeps: some fifty
+const KEEP := 40 << 20  # bytes of unpacked drawings a fighter keeps: some 170, more than the longest held move goes round in (37 MB); 320 MB with eight
 
 static var from := FILE  # the tests' own place
 static var in_memory := OS.has_feature("web")  # the browser holds the game's files in memory already: no second copy of them
@@ -19,6 +19,7 @@ var _bytes: PackedByteArray  # elsewhere they are read once, so that no fight wa
 var _where: Dictionary  # "<sheet>|x|y|w|h" -> [offset, packed size]
 var _shown: Dictionary = {}  # key -> texture, the longest unseen first
 var _held := 0
+static var _unpacks := -1  # the picture (Engine.get_process_frames()) in which one was last unpacked, whoever's
 
 
 ## Fighter `who`'s drawings, or null: he has no such file.
@@ -51,6 +52,19 @@ func light(sheet: String, part: Rect2i) -> Texture2D:
 	return _unpacked("light|" + key(sheet, part), light_cut(part).size)
 
 
+## A drawing soon to be shown is unpacked in a picture that has nothing else to unpack. False: not yet.
+func ahead(sheet: String, part: Rect2i) -> bool:
+	for k: String in [key(sheet, part), "light|" + key(sheet, part)]:
+		if _where.has(k) and not _shown.has(k):
+			if _unpacks == Engine.get_process_frames():
+				return false
+			if k.begins_with("light|"):
+				light(sheet, part)
+			else:
+				picture(sheet, part)
+	return true
+
+
 ## Which texels of a sheet's light picture a drawing takes: those under it and its clear edge, and one more all round,
 ## for the filter between them.
 static func light_cut(part: Rect2i) -> Rect2i:
@@ -71,14 +85,16 @@ func _unpacked(k: String, size: Vector2i) -> Texture2D:
 	else:
 		if not _where.has(k):
 			return null
+		_unpacks = Engine.get_process_frames()
 		var at: Array = _where[k]
 		var raw: PackedByteArray = _packed(at[0], at[1]).decompress(size.x * size.y * 4, FileAccess.COMPRESSION_ZSTD)
 		tex = ImageTexture.create_from_image(Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, raw))
 		_held += raw.size()
 		while _held > KEEP and not _shown.is_empty():
-			var old: Texture2D = _shown[_shown.keys()[0]]
-			_held -= old.get_width() * old.get_height() * 4
-			_shown.erase(_shown.keys()[0])
+			for longest: String in _shown:
+				_held -= _shown[longest].get_width() * _shown[longest].get_height() * 4
+				_shown.erase(longest)
+				break
 	_shown[k] = tex
 	return tex
 

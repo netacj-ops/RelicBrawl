@@ -1535,6 +1535,8 @@ func _warm_next() -> bool:
 		if FramePlayer.warm_next(fighter) or Finisher.warm_next(fighter) or Decisive.warm_next(fighter) or _read_one(_extras(fighter), _ahead) \
 				or (OWN_FX.has(fighter) and _read_one(PackedStringArray(OWN_FX[fighter]), _ahead)):
 			return true
+		if FramePlayer.unpack_next(fighter):
+			return true
 		if fighter == "knight" and SwordFire._tex == null:
 			SwordFire.warm()
 			return SwordFire._tex != null

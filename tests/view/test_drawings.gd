@@ -123,3 +123,35 @@ func test_the_web_export_leaves_out_the_packed_sheets_only() -> void:
 		for file in DirAccess.get_files_at("res://art/fx/" + id):
 			if file.ends_with(".png") and left_out.call("art/fx/%s/%s" % [id, file]):
 				assert_true(trails.has(file), "%s: %s is left out, so it must be packed" % [id, file])
+
+
+## His most used drawings are unpacked under the versus screen, the next one of a move before it is shown, and a held
+## move's loop stays unpacked.
+func test_nothing_common_is_unpacked_in_the_fight() -> void:
+	who = "shinobi"
+	FramePlayer._cache.erase(who)
+	Drawings.from = "user://%s_%s.drawings"
+	FramePlayer.pack(who)
+	FramePlayer._cache.erase(who)
+	var calls := 0
+	while FramePlayer.unpack_next(who) and calls < 500:
+		calls += 1
+	assert_between(calls, 1, 499)
+	var one: FramePlayer = autofree(FramePlayer.new(who))
+	var store: Drawings = one._drawings
+	assert_lte(store._held, Drawings.KEEP)
+	var before: int = Drawings._unpacks
+	await wait_process_frames(2)
+	for t in int(one.anims.idle.len):
+		one.play("idle", t)
+	assert_eq(Drawings._unpacks, before, "the idle was ready")
+	store._shown.clear()
+	store._held = 0
+	one.play("usmash", 0)
+	await wait_process_frames(2)
+	one.play("usmash", 0)
+	await wait_process_frames(2)
+	one.play("usmash", 0)
+	var r: Array = one.anims.usmash.rects[1]
+	assert_true(store._shown.has(Drawings.key(one._sheets[int(r[0])], Rect2i(r[1], r[2], r[3], r[4]))), "the next one waits")
+	DirAccess.remove_absolute(Drawings.from % [who, who])
