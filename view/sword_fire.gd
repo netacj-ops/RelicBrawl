@@ -107,14 +107,16 @@ static func light(frames: Array, sim: Sim) -> void:
 		var g: Fighter = sim.fighters[i]
 		var most := 0.0
 		var to := Vector2.UP
-		for f: Fighter in sim.fighters:
-			var lamp := lamp_of(f)
+		for k in mini(sim.fighters.size(), sim.fighter_names.size()):
+			if sim.fighter_names[k] != "knight":  # others hold their neutral special too
+				continue
+			var lamp := lamp_of(sim.fighters[k])
 			if lamp[1] <= 0.0:
 				continue
 			var way: Vector2 = lamp[0] - Vector2(g.x, g.y - Fighter.HEIGHT / 2) / Fighter.SUB
-			var k: float = lamp[1] * clampf(1.15 - way.length() / REACH, 0.0, 1.0) * (0.92 + 0.08 * sin(sim.frame * 0.7) * sin(sim.frame * 0.23))
-			if k > most:
-				most = k
+			var here: float = lamp[1] * clampf(1.15 - way.length() / REACH, 0.0, 1.0) * (0.92 + 0.08 * sin(sim.frame * 0.7) * sin(sim.frame * 0.23))
+			if here > most:
+				most = here
 				to = way.normalized()
 		var was: Array = _shown.get(i, [0.0, to])
 		var now: float = float(was[0]) + (most - float(was[0])) * (Lighting.RISE if most > float(was[0]) else Lighting.FALL)

@@ -74,6 +74,23 @@ func test_each_step_burns_more_and_leaves_nothing_burning() -> void:
 		assert_false(game.frames[0]._lit or game.frames[1]._lit)
 
 
+## Others hold their neutral special too: that is no burning sword. A new fight starts with no light left of the old one.
+func test_only_the_knights_sword_lights_anybody() -> void:
+	var game := _game()
+	_go(game, SP, 80)
+	assert_true(game.frames[0]._lit)
+	game.picks[0] = "medjay"
+	game._restart()
+	assert_true(SwordFire._shown.is_empty(), "forgotten with the old fight")
+	_stand(game.sim)
+	_go(game, SP, 110)
+	var f: Fighter = game.sim.fighters[0]
+	assert_true(SwordFire._doing(f) and f.charge >= 90, "he holds it")
+	for i in 2:
+		assert_eq(float(SwordFire._shown[i][0]), 0.0)
+		assert_false(game.frames[i]._lit)
+
+
 func test_a_hit_puts_it_out() -> void:
 	var game := _game()
 	_go(game, SP, 80)

@@ -1390,6 +1390,7 @@ func _reset_view() -> void:
 	ko_show.warm(sim.fighter_names)
 	birds.clear()
 	lighting.forget()  # a hit's light of the old fight would come back at its frame
+	SwordFire._shown.clear()
 	finisher.clear()
 	run_through.clear()
 	decisive.clear()

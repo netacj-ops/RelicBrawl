@@ -165,6 +165,19 @@ func test_his_own_smash_trigger_stays_past_off() -> void:
 	assert_eq([_pad().binds.smash, _pad().binds.shield, _pad().binds.special], [[SMASH], before.binds.shield, ["joy:8"]], "changed since")
 
 
+## With the stick off his pad can come to look like the default layout: his trigger is his own all the same.
+func test_his_own_smash_trigger_stays_when_the_rest_is_default_again() -> void:
+	var attack: String = _pad().binds.attack[0]
+	Bindings.assign(_pad(), "smash", SMASH)
+	Bindings.assign(_pad(), "attack", "joy:8")
+	Bindings.set_stick(_pad(), "right_stick", "off")
+	Bindings.assign(_pad(), "attack", attack)
+	assert_eq(_pad().binds, Bindings._layout(_pad()), "it looks untouched")
+	Bindings.set_stick(_pad(), "right_stick", "smash")
+	assert_eq(_pad().binds.smash, [SMASH])
+	assert_false(SMASH in _pad().binds.shield)
+
+
 func test_a_stick_that_is_off_does_nothing_in_a_fight() -> void:
 	_off()
 	var all := {JOY_AXIS_LEFT_X: 127, JOY_AXIS_LEFT_Y: -127, JOY_AXIS_RIGHT_X: -127, JOY_AXIS_RIGHT_Y: 127}
