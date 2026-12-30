@@ -449,7 +449,7 @@ func test_what_comes_at_the_camera() -> void:
 	Finisher.force_rush = false
 
 
-## Most blows send nothing at the camera: then every piece flies in the arena, and the blood stays.
+## Most blows send nothing at the camera: then as many pieces and as much blood fly in the arena, for no more drawing, and the two biggest pieces part.
 func test_most_blows_send_nothing_at_the_camera() -> void:
 	var was: int = Gore.mode
 	Gore.mode = Gore.FULL
@@ -459,6 +459,8 @@ func test_most_blows_send_nothing_at_the_camera() -> void:
 	assert_almost_eq(yes / 40.0, float(Finisher.drawn().chance.rush), 4.0, "as often as finish.json says")
 	var sim := Sim.new(2, 5, 1, Tuning.new(), null, PackedStringArray(["knight", "huscarl"]), "")
 	var seen := {}
+	var dear := {true: 0, false: 0}  # the most drawn in one picture
+	var red := {true: 0, false: 0}
 	for one_seed in 24:
 		var show := Finisher.new()
 		show.fx = autofree(Effects.new())
@@ -474,8 +476,23 @@ func test_most_blows_send_nothing_at_the_camera() -> void:
 		assert_eq(show._show.chunks.filter(func(c: Dictionary) -> bool: return c.near >= 0.0).size() > 0, rush)
 		assert_eq(show._rush.things.is_empty(), not rush)
 		assert_true(not show._rush.strands.is_empty() and not show._rush.drops.is_empty() and not show._show.bits.is_empty() and not show._show.drops.is_empty(), "blood, guts and strands")
+		assert_eq(show._show.bits.size() + show._rush.things.filter(func(t: Dictionary) -> bool: return not t.drawn).size(), Finisher.BITS + Finisher.INNARDS + Finisher.NEAR, "as many small ones")
+		if not rush:
+			var big: Array = show._show.chunks.duplicate()
+			big.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.half.x * a.half.y > b.half.x * b.half.y)
+			assert_lt(big[0].v.x * big[1].v.x, 0.0, "to different sides")
+		for _n in 24:
+			show._fly(sim, 1.0)
+			show._show.flown += 1
+			assert_true(rush or show._rush.drops.all(func(d: Dictionary) -> bool: return d.z == 1.0), "nothing comes nearer")
+			var blood: int = show._rush.drops.size() + show._show.drops.size()
+			red[rush] = maxi(red[rush], blood)
+			dear[rush] = maxi(dear[rush], blood + show._show.bits.size() + show._rush.things.filter(func(t: Dictionary) -> bool: return not t.gone).size() * (1 + GoreRush.GHOSTS.size()))
 		show.free()
 	assert_eq(seen.size(), 2, "both kinds")
+	gut.p("drawn %s, blood %s" % [dear, red])
+	assert_gte(red[false], red[true])
+	assert_lte(dear[false], dear[true])
 	Gore.mode = was
 
 
