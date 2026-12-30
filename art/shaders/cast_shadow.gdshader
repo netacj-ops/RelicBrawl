@@ -72,13 +72,10 @@ void fragment() {
 			float part = on.y / deep;  // fainter evenly down the piece of floor: in three flat steps it showed a straight line across
 			a = dark * cover * mix(1.0, 0.5, clamp(part, 0.0, 1.0));
 		}
-		if (planted && on.y < 1.0) {  // a sole drawn a little over the floor line: straight down to the line, in the shadow's own tone, no box under it
-			for (int k = 1; k <= 4; k++) {
-				vec2 at = ground + vec2(on.x * facing, on.y - float(k)) / zoom;
-				if (at.x >= region.x && at.y >= region.y && at.x < region.x + region.z && at.y < region.y + region.w && texelFetch(TEXTURE, ivec2(floor(at) * kept), 0).a >= 0.5) {
-					a = max(a, dark);
-					break;
-				}
+		if (planted && on.y < 1.0) {  // a sole drawn one px over the floor line still meets its shadow. No further up: a staff's end, a hem or feathers near the floor threw loose pieces
+			vec2 at = ground + vec2(on.x * facing, on.y - 1.0) / zoom;
+			if (at.x >= region.x && at.y >= region.y && at.x < region.x + region.z && at.y < region.y + region.w && texelFetch(TEXTURE, ivec2(floor(at) * kept), 0).a >= 0.5) {
+				a = max(a, dark);
 			}
 		}
 	}
