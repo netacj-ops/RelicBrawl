@@ -35,6 +35,7 @@ const SCREENS := {
 const VIEW := 2.0  # view px a world px, as main.gd's VIEW_SCALE
 const QUAD := Vector2(400, 21)  # a shadow's piece of floor: 3 px over the floor line, 18 under it
 const THIN := 7.0  # px of a thin platform's top before him
+const DARK := 0.6  # the least a shadow has at his feet: it alone ties him to the ground
 const HIGH := 300.0  # px over the floor where his shadow is at its smallest and faintest
 const WARM := Color(1.0, 0.72, 0.42)  # a spark's light, whatever the map's
 const FLASH_REACH := 80.0
@@ -435,7 +436,7 @@ class Shade extends Node2D:
 		if mood.is_empty():
 			mood = Lighting.BASE
 		lean = float(mood.cast.lean)
-		_dark = float(mood.cast.alpha)
+		_dark = maxf(float(mood.cast.alpha), Lighting.DARK)
 		var m := material as ShaderMaterial
 		m.set_shader_parameter("lean", lean)
 		m.set_shader_parameter("fall", float(mood.cast.fall))
