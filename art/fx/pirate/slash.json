@@ -1,0 +1,47 @@
+{
+ "_note": "His weapon trails from pixelfx's sword-slash frames (tools/art/fx/axe_trails.py); same format as native_slash.py's.",
+ "slash": {
+  "fsmash": {
+   "file": "fsmash.png",
+   "cell": [
+    142,
+    99
+   ],
+   "anchor": [
+    51,
+    100
+   ],
+   "frames": 9,
+   "ticks": 1,
+   "start": 18
+  },
+  "uair": {
+   "file": "uair.png",
+   "cell": [
+    170,
+    122
+   ],
+   "anchor": [
+    91,
+    139
+   ],
+   "frames": 8,
+   "ticks": 1,
+   "start": 8
+  },
+  "fair": {
+   "file": "fair.png",
+   "cell": [
+    144,
+    131
+   ],
+   "anchor": [
+    63,
+    132
+   ],
+   "frames": 16,
+   "ticks": 1,
+   "start": 6
+  }
+ }
+}

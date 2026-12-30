@@ -1,63 +1,179 @@
 class_name MonkeyProps
 extends FighterProps
-## Blackbeard's monkey, a layer of its own over his drawings: on his far fist (each of his drawings says where: "seat"), thrown,
-## on the one it scratches, and running home. From the sim's state alone; nothing is written back.
+## Blackbeard's monkey, a layer of its own over his drawings. Each of his drawings says how it holds on and where ("seat":
+## [how, x, y, side]); between two ways of holding it goes by drawings of its own. Thrown it flies, rides the one it struck,
+## runs home and climbs him. From the sim's state alone; nothing is written back.
 
-const CALM: PackedStringArray = ["idle", "walk", "turn", "crouch", "shield", "teeter"]  # it sits in these; in all others it holds on tight
 const CLINGS := 18.0  # view px: it hangs before the one it rides, not inside him
 const STRIPS := {"monkey": "pet_fly", "monkey_on": "pet_on", "monkey_ball": "pet_ball", "monkey_up": "pet_up"}
+const NECK: PackedStringArray = ["neck", "flat"]
+const COMES := 4  # ticks from where it ran to the foot it climbs from
+const FOOT := 42.0  # view px that foot is ahead of him
+const LEAD := Vector2(50, -15)  # view px: where his open hand is, from where the sim lets it go; it is made up over LEADS ticks
+const LEADS := 16.0
 var _who: FramePlayer  # his own drawing
 var _pet: FramePlayer
+var _tail: FramePlayer  # what of it is behind him
+var _over: FramePlayer  # his fist closed on it, his blade before it
 var _fell := false  # it was on somebody: it comes off on its back; one that struck nobody lands on its hands
+var _how := ""  # how it held on in the drawing before; "": it was away
+var _link := ""  # the strip it goes from one hold to the next by, "" none
+var _link_t := 0
+var _from := Vector2.ZERO  # where that began, px of his drawing from his ground point
+var _held := Vector2.ZERO
+var _climb := -1  # ticks it has climbed him, -1 not
+var _ran := Vector2.ZERO  # where it came from
+var _led := false
 
 
 func _init(who: FramePlayer) -> void:
 	super("")
 	_who = who
-	_pet = FramePlayer.new(who.warrior)
-	_pet.z_as_relative = false
-	add_child(_pet)
+	_tail = _player(-1)
+	_pet = _player(1)
+	_over = _player(2)
 	hide_all()
 
 
+func _player(above: int) -> FramePlayer:
+	var n := FramePlayer.new(_who.warrior)
+	n.z_as_relative = false
+	n.set_meta("above", above)
+	add_child(n)
+	return n
+
+
 func hide_all() -> void:
-	_pet.visible = false
+	for n: FramePlayer in [_tail, _pet, _over]:
+		n.visible = false
 
 
 func set_light(light: Dictionary) -> void:
-	_pet.set_light(light)
+	for n: FramePlayer in [_tail, _pet, _over]:
+		n.set_light(light)
 
 
 func in_hand(_f: Fighter, anim: String, t: int) -> Array:
 	return [anim, t]
 
 
-## [strip, frame] of the monkey away from him. `runs`: the frame of its way home it gets up on; `climbs`: it is at his feet.
-static func away(move: String, age: int, runs: int, climbs: bool, fell: bool) -> Array:
+## [strip, frame] of the monkey away from him. `runs`: the frame of its way home it gets up on.
+static func away(move: String, age: int, runs: int, fell: bool) -> Array:
 	if move != "monkey_home":
 		return [STRIPS[move], age]
-	if age < runs:
-		return ["pet_home" if fell else "pet_miss", age]
-	return ["pet_climb" if climbs else "pet_run", age - runs]
+	return ["pet_run", age - runs] if age >= runs else ["pet_home" if fell else "pet_miss", age]
+
+
+## The strip that joins two ways of holding on, "" for two at the same place.
+static func link(was: String, now: String) -> String:
+	if was == now or now == "throw":
+		return ""
+	if was == "":
+		return "pet_quick"  # just home, and he needs it: in his hand at once
+	if now == "coat":
+		return "pet_in"
+	if was == "coat":
+		return "pet_out"
+	if (was in NECK) == (now in NECK):
+		return ""
+	return "pet_to_neck" if now in NECK else "pet_to_arm"
 
 
 func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictionary, frame: int) -> void:
 	hide_all()
+	var steps: int = frame - _seen if _seen >= 0 else 0
+	var fresh: bool = _seen < 0 or steps < 0 or steps > 4  # a new match, or he was not drawn: it simply sits
+	_seen = frame
+	if fresh:
+		steps = 0
+		_climb = -1
+		_link = ""
+	if _who.shown.is_empty():
+		return
+	var stands: bool = _who.shown[0] == "idle"
 	if not f.pet_home():
+		_how = ""
 		var mv: Moves.Move = f._moves.get_move(f.shot)
 		if f.shot_left < 0:
 			return
 		_fell = mv.name == "monkey_on" or _fell and mv.name == "monkey_home"
-		var strip: Array = away(mv.name, f.shot_age, mv.runs.x, absi(f.x - f.shot_x) <= Sim.PET_NEAR, _fell)
 		var p := Vector2(f.shot_x, f.shot_y) / Fighter.SUB * 2.0
+		if mv.name == "monkey_home" and f.shot_age >= mv.runs.x and stands and absi(f.x - f.shot_x) <= Sim.PET_NEAR:
+			if _climb < 0:
+				_ran = p
+			_climb += maxi(steps, int(_climb < 0))
+			_climbs()
+			return
+		_climb = -1
+		var strip: Array = away(mv.name, f.shot_age, mv.runs.x, _fell)
+		if mv.name == "monkey":
+			if f.shot_age <= 1:
+				_led = _who.shown[0] == "nspecial"  # shortcut: only his throw on the floor has an open hand yet; the air's when it is drawn
+			if _led:
+				p += LEAD * Vector2(f.shot_dir, 1) * maxf(1.0 - f.shot_age / LEADS, 0.0)
 		p.x -= CLINGS * f.shot_dir if mv.name == "monkey_on" else 0.0
 		_pet.z_index = Doll.Z_SPAN * 5 - 1  # as every thrown thing: over the fighters
 		_put(_pet, strip[0], strip[1], p, f.shot_dir)
 		return
-	var e: Dictionary = _who.anims.get(_who.shown[0], {}) if not _who.shown.is_empty() else {}
+	if _climb >= 0:
+		_climb += steps
+		if stands and _climb < COMES + int(_pet.anims.pet_climb.len):
+			_climbs()
+			return
+		_how = "stand" if stands else ""
+		_climb = -1
+	var e: Dictionary = _who.anims.get(_who.shown[0], {})
 	if not e.has("seat"):
 		return
 	var seat: Array = e.seat[_who.shown[1]]
-	_pet.z_index = _who.z_index + 1
-	_put(_pet, "pet_sit" if _who.shown[0] in CALM else "pet_hug", frame, _who.position + Vector2(seat[0], seat[1]) * _who._zoom * _who.scale, int(signf(_who.scale.x)))
-	_pet.modulate.a = _who.modulate.a
+	var how: String = seat[0]
+	var to := Vector2(seat[1], seat[2])
+	if how != _how and not fresh:
+		_link = link(_how, how)
+		_link_t = 0
+		_from = _held if _how != "" else to
+	elif _link != "":
+		_link_t += steps
+	_how = how
+	_held = to
+	if _link != "" and _link_t < int(_pet.anims[_link].len):
+		var n: int = _pet.anims[_link].frames
+		var k: int = FramePlayer.frame_at(_pet.anims[_link], _link_t)
+		if _link != "pet_in" and _link != "pet_out":
+			_held = _from.lerp(to, float(k + 1) / n).round()  # one step a drawing
+		_on_him(_link, _link_t, _held, int(seat[3]))
+		return
+	_link = ""
+	if how == "coat":
+		return
+	if how == "throw":
+		_on_him("pet_throw", f.state_frame, to, int(seat[3]))
+		_overlay("nspecial", f.state_frame)
+	else:
+		_on_him("pet_" + how, frame, to, int(seat[3]))
+
+
+## Up him in one go, though the rules count it home sooner.
+func _climbs() -> void:
+	var side := int(signf(_who.scale.x))
+	if _climb < COMES:
+		var foot: Vector2 = _who.position + Vector2(FOOT * side, 0)
+		var p: Vector2 = Vector2(_ran.x, foot.y).lerp(foot, float(_climb + 1) / COMES)
+		_pet.z_index = _who.z_index + 1
+		_put(_pet, "pet_run", _climb, p.round(), -1 if foot.x < _ran.x else 1, _who.modulate.a)
+		return
+	_on_him("pet_climb", _climb - COMES, Vector2.ZERO, 1)
+	_overlay("idle", int(_who.anims.idle.at[_who.shown[1]]))
+
+
+## A strip laid on him at `p`, px of his drawing from his ground point.
+func _on_him(strip: String, t: int, p: Vector2, side: int) -> void:
+	var at: Vector2 = _who.position + p * _who._zoom * _who.scale
+	for n: FramePlayer in [_pet, _tail]:
+		n.z_index = _who.z_index + int(n.get_meta("above"))
+		_put(n, strip + ("_b" if n == _tail else ""), t, at, side * int(signf(_who.scale.x)), _who.modulate.a)
+
+
+func _overlay(anim: String, t: int) -> void:
+	_over.z_index = _who.z_index + 2
+	_put(_over, "pet_over_" + anim, t, _who.position, int(signf(_who.scale.x)), _who.modulate.a)

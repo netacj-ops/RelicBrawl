@@ -1,24 +1,40 @@
 extends GutTest
-## Blackbeard's monkey (view/monkey_props.gd): which of its strips shows, and that every drawing of his says where it sits.
+## Blackbeard's monkey (view/monkey_props.gd): which of its strips shows, and that every drawing of his says how it holds on.
 
 
-func test_away_from_him_it_flies_clings_falls_runs_and_climbs() -> void:
-	assert_eq(MonkeyProps.away("monkey", 7, -1, false, false), ["pet_fly", 7])
-	assert_eq(MonkeyProps.away("monkey_on", 10, -1, true, true), ["pet_on", 10])
-	assert_eq(MonkeyProps.away("monkey_home", 5, 46, true, true), ["pet_home", 5])
-	assert_eq(MonkeyProps.away("monkey_home", 5, 46, false, false), ["pet_miss", 5], "it struck nobody")
-	assert_eq(MonkeyProps.away("monkey_home", 50, 46, false, true), ["pet_run", 4])
-	assert_eq(MonkeyProps.away("monkey_home", 50, 46, true, true), ["pet_climb", 4])
+func test_away_from_him_it_flies_clings_falls_and_runs() -> void:
+	assert_eq(MonkeyProps.away("monkey", 7, -1, false), ["pet_fly", 7])
+	assert_eq(MonkeyProps.away("monkey_on", 10, -1, true), ["pet_on", 10])
+	assert_eq(MonkeyProps.away("monkey_home", 5, 46, true), ["pet_home", 5])
+	assert_eq(MonkeyProps.away("monkey_home", 5, 46, false), ["pet_miss", 5], "it struck nobody")
+	assert_eq(MonkeyProps.away("monkey_home", 50, 46, true), ["pet_run", 4])
 
 
-func test_every_strip_is_there_and_every_drawing_has_its_seat() -> void:
+func test_between_two_holds_it_goes_by_its_own_drawings() -> void:
+	assert_eq(MonkeyProps.link("stand", "ride"), "", "the same arm")
+	assert_eq(MonkeyProps.link("stand", "neck"), "pet_to_neck")
+	assert_eq(MonkeyProps.link("flat", "cling"), "pet_to_arm")
+	assert_eq(MonkeyProps.link("neck", "coat"), "pet_in")
+	assert_eq(MonkeyProps.link("coat", "neck"), "pet_out")
+	assert_eq(MonkeyProps.link("", "ride"), "pet_quick", "home, and he needs it")
+	assert_eq(MonkeyProps.link("stand", "throw"), "")
+
+
+func test_every_strip_is_there_and_every_drawing_has_its_hold() -> void:
 	var who := FramePlayer.new("pirate")
 	autofree(who)
-	for strip: String in MonkeyProps.STRIPS.values() + ["pet_sit", "pet_hug", "pet_home", "pet_miss", "pet_run", "pet_climb"]:
+	var strips: Array = MonkeyProps.STRIPS.values() + ["pet_home", "pet_miss", "pet_run", "pet_over_idle", "pet_over_nspecial"]
+	for how: String in ["quick", "in", "out", "to_neck", "to_arm", "climb", "throw", "stand", "ride", "cling", "neck", "flat"]:
+		strips += ["pet_" + how, "pet_" + how + "_b"]
+	for strip: String in strips:
 		assert_true(who.anims.has(strip), strip)
 	for anim: String in who.anims:
 		if not anim.begins_with("pet_"):
 			assert_eq(who.anims[anim].get("seat", []).size(), int(who.anims[anim].frames), anim)
+			for seat: Array in who.anims[anim].get("seat", []):
+				assert_true(seat[0] in ["throw", "coat"] or who.anims.has("pet_" + String(seat[0])), "%s: %s" % [anim, seat[0]])
 	var props := FighterProps.make(who)
 	autofree(props)
 	assert_true(props is MonkeyProps)
+	assert_lte(int(who.anims.pet_climb.len) + MonkeyProps.COMES, 20, "the climb may last 20 ticks")
+	assert_lte(int(who.anims.pet_quick.len), 10, "the catch 10")
