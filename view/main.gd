@@ -2313,6 +2313,8 @@ func _anim(i: int, f: Fighter) -> Array:
 			if holder != null and holder.state == S.GRAB_PUMMEL and holder.hit_mask != 0 and _has(i, "held_hit"):
 				return ["held_hit", minf(float(holder.state_frame), _len(i, "held_hit") - 1), face, false]
 			return ["held", t, face, false] if _has(i, "held") else ["idle", 0.0, face, false]
+		S.GETUP_ROLL_F, S.GETUP_ROLL_B:  # a tech's is longer than a getup's
+			return [ANIMS[f.state], t * _len(i, ANIMS[f.state]) / maxi(f.land_lag, 1), face, false]
 		S.STUCK:
 			var deep: Dictionary = CARRY.stuck.get(_who(i), {})
 			return ["stuck", float(effects.buried.strains(i)), face, true] if _has(i, "stuck") \

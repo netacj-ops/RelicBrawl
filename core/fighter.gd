@@ -837,6 +837,8 @@ func drawn() -> Array:
 			return ["knockdown", _body.length("knockdown") - 1, facing] if _body.has("knockdown") else []
 		State.GETUP:
 			return _paced("getup", _t.getup_frames)
+		State.GETUP_ROLL_F, State.GETUP_ROLL_B:
+			return _paced(PLAIN[state], land_lag)  # a tech's is longer than a getup's
 		State.GRAB:
 			var grab: String = ["grab", "grab_dash", "grab_pivot"][grab_kind]
 			return [grab, mini(t, _body.length(grab) - 1), -facing if grab_kind == 2 else facing] if _body.has(grab) else []

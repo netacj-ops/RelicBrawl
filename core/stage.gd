@@ -46,9 +46,9 @@ const DECKS := {"colosseum": [98, 382, 202], "fjord": [96, 386, 199], "temple": 
 	# the five large maps of 29 December, by the same script
 	"harlech": [30, 450, 200], "hohenwerfen": [57, 423, 200], "malbork": [36, 444, 200], "grove": [32, 448, 200], "fleet": [75, 405, 200]}
 ## A floor that runs on to the left past its kill line, with a ledge at the right only (the owner: "the bridge goes all the way
-## to the left"): the px where its left end counts to be, for the kill line, the starts and the way to face. 50: the
-## kill line lies at -190, near the picture's edge, but far enough that no plain throw kills early from there.
-const OPEN_LEFT := {"quay": 50}
+## to the left"): the px where its left end counts to be, for the kill line, the starts and the way to face. 30: the
+## kill line lies at -210, the nearest at which no throw from the picture's edge kills under 30 %.
+const OPEN_LEFT := {"quay": 30}
 ## Each stage's thin platforms, px: [left, right, top]. At most 46 px over the surface below (one full hop for every
 ## fighter) or 78 and more (two jumps for everybody), 10 px or more in from the ledges, none over a ledge.
 const THIN := {"cloudstep": [[125, 195, 156], [285, 355, 156], [205, 275, 112]], "citadel": [[96, 179, 157], [299, 374, 120]],

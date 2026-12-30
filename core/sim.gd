@@ -367,7 +367,8 @@ const DRAG_OUT := 16  # px past the floor's end: from here he takes nobody farth
 func _drag_along() -> void:
 	for a in fighters.size():
 		var f: Fighter = fighters[a]
-		if f.hitlag > 0 or not f.whirling() or f.x < stage.deck_left() - DRAG_OUT * Fighter.SUB or f.x > stage.floor_right + DRAG_OUT * Fighter.SUB:
+		var out_left: bool = f.x < stage.deck_left() - DRAG_OUT * Fighter.SUB and (f.x <= f._x0 or not Stage.OPEN_LEFT.has(stage.id))  # on a floor that runs on, back inward he takes them
+		if f.hitlag > 0 or not f.whirling() or out_left or f.x > stage.floor_right + DRAG_OUT * Fighter.SUB:
 			continue
 		for g in fighters:
 			if (g.state != Fighter.State.HITSTUN or g.kb_from != a + 1 or g.hitlag > 0 or g.ground >= 0

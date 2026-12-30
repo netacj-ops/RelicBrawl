@@ -201,11 +201,11 @@ func test_attack_on_the_ledge_starts_the_ledge_attack_of_a_fighter_who_has_one()
 func test_the_tech_lock_is_ultimates() -> void:
 	assert_eq(Fighter.TECH_LOCK, 28)
 	var v := _tumbling()
-	v.tech_wait = 1  # the last press that counted was 27 frames ago: this step is the 28th
+	v.tech_wait = 2  # the last press that counted was 26 frames ago: this step is the 27th after it
 	_step(InputFrame.pack(SHIELD, 0, 0))
 	assert_eq(v.state, S.KNOCKDOWN, "still locked")
 	v = _tumbling()
-	v.tech_wait = 0
+	v.tech_wait = 1  # the 28th
 	_step(InputFrame.pack(SHIELD, 0, 0))
 	assert_eq(v.state, S.GETUP, "free again: he techs")
 

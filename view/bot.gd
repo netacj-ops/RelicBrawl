@@ -277,7 +277,7 @@ static func _tech(sim: Sim, me: int, t: Fighter, fight: bool, level: int) -> int
 	var live: bool = f.tech_wait > Fighter.TECH_LOCK - Fighter.TECH_WINDOW  # his press still counts
 	var fall: int = f.vy - f.kb_speed * Fixed.isin(f.kb_angle) / 10000  # gravity only adds to it: never too early
 	var lands: bool = fall > 0 and sim.stage.landing(f.x, f.y, f.y + fall * Fighter.TECH_WINDOW) >= 0
-	if not live and (f.tech_wait > 0 or not (lands or _meets_wall(f, sim.stage, fall))):
+	if not live and (f.tech_wait > 1 or not (lands or _meets_wall(f, sim.stage, fall))):
 		return -1
 	var fell: int = sim.frame - f.state_frame  # the tumble's first frame: one roll a fall, not one a window
 	var dice: int = _dice(fell, me + 6, _salt(sim))

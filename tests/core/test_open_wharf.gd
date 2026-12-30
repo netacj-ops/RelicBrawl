@@ -28,7 +28,7 @@ func _on_floor(f: Fighter, x: int, facing: int) -> void:
 func test_the_left_line_lies_on_the_planks_and_only_the_right_end_is_a_ledge() -> void:
 	var sim := _sim(MAP, [])
 	var st: Stage = sim.stage
-	assert_eq([st.blast_left, st.blast_right], [-190 * SUB, 690 * SUB])
+	assert_eq([st.blast_left, st.blast_right], [-210 * SUB, 690 * SUB])
 	assert_lt(st.floor_left, st.blast_left - 40 * SUB)
 	for p in st.spawns_px + st.respawns_px:
 		assert_between(p.x, 100, 380, "a start or a respawn over the middle, not worked out from the long floor's")
@@ -117,6 +117,22 @@ func test_a_whirl_carries_nobody_over_the_left_line() -> void:
 		hits += sim.events.filter(func(e: Dictionary) -> bool: return e.type == "hit").size()
 	assert_gt(hits, 0)
 	assert_eq(sim.fighters[1].lives, 9, "a foe at 0 % stays in")
+
+
+## Steered back inward he carries whom he struck, from outside the counted end too.
+func test_a_whirl_back_inward_carries_its_foe() -> void:
+	var sim := _sim(MAP, ["monk", "gladiator"])
+	var me: Fighter = sim.fighters[0]
+	var foe: Fighter = sim.fighters[1]
+	var from: int = sim.stage.deck_left() - (Sim.DRAG_OUT + 40) * SUB
+	_on_floor(me, from / SUB, 1)
+	_on_floor(foe, from / SUB + 18, -1)
+	var carried := 0
+	for k in 60:
+		sim.step(PackedInt32Array([InputFrame.pack(InputFrame.SPECIAL, 0, 0) if k == 0 else InputFrame.pack(0, 127, 0), N]))
+		if me.whirling() and me.hitlag == 0 and me.x < sim.stage.deck_left() - Sim.DRAG_OUT * SUB and me.x > me._x0 and foe.state == S.HITSTUN and foe.kb_from == 1:
+			carried += int(foe.kb_speed == 0)
+	assert_gt(carried, 0, "drawn along, not launched")
 
 
 func test_the_cpu_comes_to_one_who_stands_near_the_left_line() -> void:
