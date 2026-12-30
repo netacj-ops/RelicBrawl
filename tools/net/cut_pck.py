@@ -31,6 +31,8 @@ LATER = re.compile(r"LATER = JSON\.parse\('(\[.*?\])'\)")
 FIRST_ALSO = {"art/fx/monk/aura.png", "art/fx/monk/aura.json", "art/frames/huscarl/carry.json"}
 # The title opens on the first of its recorded fights (PAIRS in view/title_screen.gd); these come behind it, each a pack of its own:
 TITLE_LATER = {"knight_chief", "shinobi_monk"}
+# Large sheets of one fighter lie among everybody's in art/fx/move/: by how their names begin (main.gd's _packs_in lists them anew)
+OWN_SHEETS = {"rn": "ronin", "vg": "han_vanguard", "mdj": "medjay", "bb": "pirate", "jag": "jaguar", "hl": "celtic_champion"}
 # In two packs: the fight above needs them, and so does the fighter, whichever arrives first. The same bytes are the same piece.
 TWICE = {"art/frames/shinobi/chain.png": "title/shinobi_monk", "art/frames/shinobi/chain.json": "title/shinobi_monk"}
 
@@ -166,8 +168,10 @@ def group_of(source: str, fighters: set, maps: dict = {}) -> str:
     fight = re.fullmatch(r"art/ui/title/([a-z0-9_]+)\.(?:png|json)", plain)
     if fight:
         return "title/" + fight.group(1) if fight.group(1) in TITLE_LATER else ""
-    if re.fullmatch(r"art/fx/move/rn(?:_[a-z0-9_]+)?\.png", plain):  # the Ronin's sheets lie among everybody's (main.gd's _packs_in lists them anew)
-        return "fighter/ronin" if "ronin" in fighters else ""
+    sheet = re.fullmatch(r"art/fx/move/([a-z]+)(?:_[a-z0-9_]+)?\.png", plain)
+    if sheet and sheet.group(1) in OWN_SHEETS:
+        who = OWN_SHEETS[sheet.group(1)]
+        return "fighter/" + who if who in fighters else ""
     found = re.match(r"art/(?:frames|fx)/([a-z0-9_]+)/", plain)
     if plain.startswith("art/sfx/own/"):  # <fighter>_<slot>_<n>: names have a "_" of their own
         own = [f for f in fighters if plain.startswith("art/sfx/own/%s_" % f)]
@@ -229,6 +233,10 @@ def check_sources(repo: pathlib.Path, pack: bytes) -> None:
     if title is None or title.group(1) in TITLE_LATER:
         sys.exit("cut_pck: the title's first fight must be in the first pack (TITLE_LATER)")
     bad = []
+    for e in json.loads((repo / "art/fx/move/fx.json").read_text(encoding="utf-8"))["fx"].values():
+        group = group_of("art/fx/move/" + e["file"], fighters)
+        if group and group != "fighter/" + e.get("who", ""):  # another's match would wait for nothing and draw nothing
+            sys.exit("cut_pck: art/fx/move/%s goes to %s, but fx.json gives it to \"%s\" (OWN_SHEETS)" % (e["file"], group, e.get("who", "")))
     for kind in ["*.gd", "*.tscn", "*.tres"]:
         for file in list(repo.glob("view/**/" + kind)) + list(repo.glob("core/**/" + kind)) + list(repo.glob("net/**/" + kind)) + list(repo.glob("art/ui/**/" + kind)):
             for line in file.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -355,7 +363,7 @@ def self_test() -> None:
     who = {"knight", "celtic_champion"}
     assert [group_of("art/sfx/own/%s_hit_1.wav" % n, who) for n in ("celtic_champion", "knight", "finish")] == ["fighter/celtic_champion", "fighter/knight", ""]
     assert [group_of("art/music/%s.ogg" % n, who) for n in ("quay/song", "main_theme/full")] == ["song/quay", ""]
-    assert [group_of("art/fx/move/%s.png.import" % n, who | {"ronin"}) for n in ("rn", "rn_upb", "jag")] == ["fighter/ronin", "fighter/ronin", ""]
+    assert [group_of("art/fx/move/%s.png.import" % n, who | {"ronin"}) for n in ("rn", "rn_upb", "hl", "jag", "tip")] == ["fighter/ronin", "fighter/ronin", "fighter/celtic_champion", "", ""]
     files = [content(k, 300 + 7 * k) for k in range(400)] + [content(1000, 300_000), content(1001, 9_000_000)]
     a = pack_of(files)
     b = pack_of(files[:200] + [content(5000, 500)] + files[200:])  # one small file more in the middle
