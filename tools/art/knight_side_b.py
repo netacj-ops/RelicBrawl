@@ -181,7 +181,9 @@ def main():
             hx, hy, tx, ty = [v / 2 for v in got[i][6]]
             long = ((tx - hx) ** 2 + (ty - hy) ** 2) ** .5
             hx, hy = hx - (tx - hx) / long * 5, hy - (ty - hy) / long * 5  # his hands with it: one who stands close is struck too
-            boxes.append({"id": 0, "from": steps[i][0], "to": until[i], "x": round(hx), "y": round(hy), "x2": round(tx), "y2": round(ty), "r": HIGH if name in ("slash_3", "slash_4", "slash_4_back") else WIDE, **does, "flip": "F",
+            wide = HIGH if name in ("slash_3", "slash_4", "slash_4_back") else WIDE
+            tx, ty = tx - (tx - hx) / long * (wide - WIDE), ty - (ty - hy) / long * (wide - WIDE) + 3 * (turn is not None)  # as far as the thin ones; the slash back slants up, so a little lower
+            boxes.append({"id": 0, "from": steps[i][0], "to": until[i], "x": round(hx), "y": round(hy), "x2": round(tx), "y2": round(ty), "r": wide, **does, "flip": "F",
                           "tags": ["sweetspot"] if name.startswith("slash_4") else []})
         if name == "slash_4_up":                                       # on its way up it goes through the one before him, where the slash before has put him
             boxes.append({**boxes[0], "id": 1, "x": 10, "y": -40, "x2": 38, "y2": -42, "r": HIGH, "to": boxes[0]["from"] + 3, "tags": []})

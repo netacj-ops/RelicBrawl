@@ -21,8 +21,9 @@ const RIM := 18
 const RIM_FIGHTERS: PackedStringArray = ["chief", "huscarl", "knight", "monk"]
 ## Meant to be wider than the drawing: the landing's 25 px to both sides, the turn of the neutral air and of the corkscrew, the
 ## cleave's first frames for the one still on his sword, the arm's side of the up tilt and of the forward smash. The Warchief's second up air blow stands above the drawn axe: lower it
-## misses the one his first blow has just lifted.
-const RIM_ALLOWED: PackedStringArray = ["chief uair 2", "knight utilt 0", "knight fsmash 1", "knight nair 1", "knight uspecial 0", "knight cleave 0", "knight crash 0", "knight nspecial 1", "knight slash_4_up 1"]
+## misses the one his first blow has just lifted. The Knight's slashes at the height of his helm reach a little under the blade, where their flames
+## hang: the Shaolin and the Warchief stood under them.
+const RIM_ALLOWED: PackedStringArray = ["chief uair 2", "knight utilt 0", "knight fsmash 1", "knight nair 1", "knight uspecial 0", "knight cleave 0", "knight crash 0", "knight nspecial 1", "knight slash_4_up 1", "knight slash_3 0", "knight slash_4 0", "knight slash_4_back 0"]
 ## "fighter move frame" where the blade may be bare: none.
 const BARE_ALLOWED: PackedStringArray = []
 
