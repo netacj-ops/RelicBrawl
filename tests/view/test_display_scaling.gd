@@ -25,7 +25,7 @@ func test_the_picture_has_the_windows_pixels_up_to_1080_lines() -> void:
 		assert_eq(DrawSize.fit(row[0], true), [1.0, 0], "stepped down, %s" % row[0])
 
 
-## A slow PC steps down after 3 slow seconds in a row, and goes back up after 10 at full pace, the next time after 30.
+## A slow PC steps down after 3 slow seconds in a row, and goes back up at the next fight after 10 at full pace, the next time after 30.
 func test_a_slow_pc_steps_down_and_back_up_when_the_pace_is_good() -> void:
 	var d: DrawSize = autofree(DrawSize.new())
 	_play(d, 60, 20)
@@ -43,7 +43,12 @@ func test_a_slow_pc_steps_down_and_back_up_when_the_pace_is_good() -> void:
 		_play(d, 60, good - 1)
 		assert_true(DrawSize.low, "not yet %d good seconds in a row" % good)
 		_play(d, 60, 1)
-		assert_false(DrawSize.low, "back up after %d" % good)
+		assert_true(DrawSize.low, "%d good seconds: the way up is due, not taken in the middle of the fight" % good)
+		_play(d, 60, 40)
+		assert_true(DrawSize.low, "however long it lasts")
+		d.new_fight()
+		assert_false(DrawSize.low, "back up as the next fight starts")
+		_play(d, 60, 4)
 
 
 ## The release's browser check: a fight's slow first seconds took the lighting away for good.
@@ -85,44 +90,55 @@ func test_a_slow_screen_is_not_a_slow_pc() -> void:
 	assert_true(DrawSize.low, "slower than its screen")
 
 
-## A browser does not tell its screen's rate: held at 50, its own pace is full pace, and one slow spell does not last.
-func test_a_page_held_at_50_comes_back_up_after_a_slow_spell() -> void:
+## A browser does not tell its screen's rate: held at 50, the smaller picture is tried once, and its own pace is full pace from then on.
+func test_a_page_held_at_50_is_tried_once_and_comes_back_up_after_a_slow_spell() -> void:
 	var d: DrawSize = autofree(DrawSize.new())
 	d.screen = 60.0
 	_play(d, 50, 6)
-	assert_false(DrawSize.low, "tried, no faster, taken back")
+	assert_eq([DrawSize.low, DrawSize._up], [true, true], "tried, no faster: sharp again with the next fight")
+	d.new_fight()
+	assert_false(DrawSize.low, "taken back")
+	_play(d, 50, 23)
+	assert_false(DrawSize.low, "not tried again at its own pace")
 	_play(d, 25, 3)
 	assert_true(DrawSize.low, "the slow spell")
 	_play(d, 50, 3)  # on trial: it helps
 	_play(d, 50, 30)
-	assert_false(DrawSize.low, "back up")
+	d.new_fight()
+	assert_false(DrawSize.low, "back up with the next fight")
 
 
-## The browser with four fighters is slow for the processor's sake: 540 lines would not help, so the detail stays.
-func test_a_step_down_that_does_not_help_is_taken_back() -> void:
+## The browser with four fighters is slow for the processor's sake: 540 lines would not help. The detail comes back with the next fight and stays.
+func test_a_step_down_that_does_not_help_is_taken_back_and_not_repeated() -> void:
 	var d: DrawSize = autofree(DrawSize.new())
 	_play(d, 30, 3)
 	assert_true(DrawSize.low, "on trial")
-	_play(d, 30, 3)
-	assert_false(DrawSize.low, "no faster: back up")
-	_play(d, 30, 20)
-	assert_false(DrawSize.low, "and no flicker")
+	_play(d, 30, 23)
+	assert_true(DrawSize.low, "no faster, but not sharp, soft, sharp in one fight: it waits")
+	for fight in 2:
+		d.new_fight()
+		assert_false(DrawSize.low, "back up with the next fight")
+		_play(d, 30, 23)
+		assert_false(DrawSize.low, "the size was not to blame: not tried again at that pace, fight after fight")
 	_play(d, 20, 3)
 	assert_true(DrawSize.low, "much slower than that: a new trial")
 	_play(d, 60, 5)
 	assert_true(DrawSize.low, "it helps: kept")
 
 
-## What a trial found does not outlast its fight: the next one, at 34 ms a picture, is tried anew.
-func test_a_failed_trial_ends_with_its_fight() -> void:
+## Sharp, soft, sharp in one fight read as a fault: whatever the pace does, the size changes once a fight at most.
+func test_the_size_changes_once_a_fight_at_most() -> void:
 	var d: DrawSize = autofree(DrawSize.new())
-	_play(d, 29, 6)
-	assert_false(DrawSize.low, "tried, no faster, taken back")
-	_play(d, 29, 6)
-	assert_false(DrawSize.low, "nor again in this fight")
-	d.new_fight()
-	_play(d, 29, 7)
-	assert_true(DrawSize.low, "a new fight: stepped down")
+	for fight in 3:
+		d.new_fight()
+		var was: bool = DrawSize.low
+		var steps := 0
+		for spell: Array in [[60, 5], [25, 4], [60, 12], [25, 4], [60, 40], [30, 7], [60, 100], [20, 9], [60, 35]]:
+			for k: int in spell[1]:
+				_play(d, spell[0], 1)
+				steps += int(DrawSize.low != was)
+				was = DrawSize.low
+		assert_lt(steps, 2, "fight %d" % fight)
 
 
 ## Slow seconds on a menu say nothing of the fight.
@@ -165,6 +181,7 @@ func _play(d: DrawSize, fps: int, secs: int) -> void:
 
 func after_each() -> void:
 	DrawSize.low = false
+	DrawSize._up = false
 	DrawSize._wait = DrawSize.GOOD
 	DrawSize._slow = DrawSize.SLOW
 	DrawSize._before = 0.0

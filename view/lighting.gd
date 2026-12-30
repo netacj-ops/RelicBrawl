@@ -34,6 +34,7 @@ const WARM := Color(1.0, 0.72, 0.42)  # a spark's light, whatever the map's
 const GHOST := Color(0.6, 0.86, 1.0)  # the light of the blow of the Highlander's ghost bear
 const FLASH_REACH := 80.0
 const FLASH_FRAMES := 8
+const CLOUD := 0.89  # a cloud before the sun takes the map to 95 % at the deepest (`day` in follow()): deeper read as a fault, the whole map going dark every 16 s
 const RISE := 0.26  # of what is missing, each frame
 const FALL := 0.11
 const GLOWS := "res://content/attack_lights.json"
@@ -96,11 +97,11 @@ static func set_mode(value: int) -> void:
 		file.store_string(JSON.stringify({"mode": NAMES[mode]}))
 
 
-## What is shown: the player's setting, and no more than Simple on a PC that turned out slow (view/draw_size.gd).
+## What is shown: the player's own setting (or the page's ?light=) and nothing else. A PC that turns out slow in a fight keeps
+## its light: the whole map changing by itself, in and out, was worse than the pace it won. A slow PC's player chooses Simple.
 static func level() -> int:
 	load_file()
-	var now: int = mode if only < 0 else only
-	return mini(now, SIMPLE) if DrawSize.low else now  # shortcut: the slow PC's step for the picture's size is reused; its own step before that one, once the cost is measured on a real graphics card
+	return mode if only < 0 else only
 
 
 ## Stage `id`'s block, whole; {} for a map that has none yet.
@@ -228,7 +229,7 @@ static func level_of(l: Dictionary, ticks: int) -> float:
 		return float(l.strength)
 	var t: float = ticks / 60.0 * TAU / maxf(float(w[2]), 0.1)
 	var part: float = 0.5 + 0.3 * sin(t) + 0.2 * sin(t * 2.7 + 1.7) if l.fire else 0.5 + 0.5 * cos(t)
-	return float(l.strength) * lerpf(float(w[0]), float(w[1]), part)
+	return float(l.strength) * lerpf(maxf(float(w[0]), CLOUD) if l.far else float(w[0]), float(w[1]), part)
 
 
 ## The map's sources as they reach a body at `chest` (view px) on frame `ticks`: {dir: where the light comes from, all of
@@ -295,7 +296,7 @@ func show_stage(id: String, layout: Stage) -> void:
 
 
 func _process(_delta: float) -> void:
-	if _id != "" and level() != _level:  # the setting, or the PC turned out slow
+	if _id != "" and level() != _level:  # the player changed the setting
 		_level = level()
 		relit.emit()
 
@@ -354,7 +355,7 @@ func attack_light(frames: Array, sim: Sim) -> Dictionary:
 					if f.charge >= int(step[0]):
 						strength = float(step[1])
 			if strength > float(best.get("strength", 0.0)):
-				best = {at = at, colour = Color(String(rule.colour)), strength = strength, reach = float(rule.reach), own = bool(rule.get("sword_fire", false)),
+				best = {src = "%d/%s" % [i, "shot" if d[2] else "body"], at = at, colour = Color(String(rule.colour)), strength = strength, reach = float(rule.reach), own = bool(rule.get("sword_fire", false)),
 					flicker = bool(rule.get("flicker", false))}
 	return best
 
@@ -364,6 +365,12 @@ func attack_light(frames: Array, sim: Sim) -> Dictionary:
 func _eased(have: Dictionary, want: Dictionary) -> Dictionary:
 	_ticks += 1
 	var base: float = float(have.get("base", 0.0))
+	if not have.is_empty() and not want.is_empty() and have.get("src") != want.get("src"):  # another fighter's light, or his shot's, is the strongest now
+		if base > 0.06:  # the old one goes out where it is, quickly, then the new one rises at its own place: one light sliding across the map between two fighters read as a fault
+			have.base = base * 0.6
+			have.strength = have.base
+			return have
+		have = want.duplicate()
 	var goal: float = float(want.get("strength", 0.0))
 	base += (goal - base) * (RISE if goal > base else FALL)
 	if base < 0.01 and goal <= 0.0:

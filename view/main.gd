@@ -1610,7 +1610,7 @@ func _come_alive() -> bool:
 		return false
 	if not _read_one(stage_files(stage_id, stage.platforms) + StageView.living_files(stage_id, stage.platforms), _stage_ahead):
 		_still = false
-		stage.show_stage(stage_id, stage.platforms)
+		stage.show_stage(stage_id, stage.platforms, false, versus == null and loader == null and not Transition.covering())  # seen: softly
 		stage.stage.hazards = sim.rules.hazards
 		lighting.show_stage(stage_id, stage.stage)
 		_look()  # the new layers take the camera's view

@@ -50,6 +50,7 @@ const GUST_FORCE: Array[float] = [1.0, 0.6, 0.85]  # one after the other, so the
 
 const PASSED: PackedStringArray = ["edges", "front", "haze", "sky", "grade", "glow", "glow_c", "wide", "line", "lights", "lit", "day", "back", "under", "any_light"]  # the map's mood, handed on to a living layer's own material
 
+const SOFT := 0.67  # seconds what lives of a map takes to come in under a fight that is seen: about 40 frames
 var living := false  # the fight's, set by main.gd: the menus' maps stand still
 var _way := 1.0
 var _falls: Array[Vector4] = []  # x, the rows it fell from and to (art px), the frame: a body on its way down
@@ -148,9 +149,12 @@ static func _full() -> bool:
 
 
 ## Replaces the layers with stage `id`'s, with or without its platforms (`thin`), or as it stands `still` (layers()).
-func show_stage(id: String, thin := true, still := false) -> void:
+## `soft`: what lives of the same map came in while the fight is seen (main.gd _come_alive). Nothing jumps: each still layer stays over
+## its living one and fades out in SOFT seconds, and a layer that was not there fades in.
+func show_stage(id: String, thin := true, still := false, soft := false) -> void:
 	platforms = thin
-	for c in get_children():
+	var old: Array = get_children() if soft else []  # the still ones, in the order of the new ones that are no loops (layers())
+	for c in get_children() if not soft else []:
 		remove_child(c)
 		c.queue_free()
 	use_layout(id)
@@ -179,6 +183,17 @@ func show_stage(id: String, thin := true, still := false) -> void:
 		else:
 			layer.use_parent_material = true  # main.gd's even pixels under the camera's zoom; the stage select has none
 		add_child(layer)
+		if soft and (l.has("loop") or old.is_empty()):
+			layer.self_modulate.a = 0.0
+			layer.create_tween().tween_property(layer, "self_modulate:a", 1.0, SOFT)
+		elif soft:
+			var was: Layer = old.pop_front()
+			move_child(was, -1)
+			var fade: Tween = was.create_tween()  # its own: it ends with it, if a new fight takes the map first
+			fade.tween_property(was, "self_modulate:a", 0.0, SOFT)
+			fade.tween_callback(was.queue_free)
+	for c: Node in old:
+		c.queue_free()
 	at_frame(0)
 
 
