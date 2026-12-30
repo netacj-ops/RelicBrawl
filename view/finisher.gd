@@ -674,7 +674,7 @@ func _begin(sim: Sim, open: int, t: int, dress: Callable) -> void:
 	for k in 2:
 		var half := Polygon2D.new()
 		half.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		half.z_index = Doll.Z_SPAN * 5 - 2
+		half.z_index = Doll.Z_SPAN * 5 - 2 if k == 0 else Doll.Z_SPAN - 1  # what the blow leaves swings by behind the winner, not over his face
 		half.visible = false
 		parts.add_child(half)
 		_halves.append(half)
