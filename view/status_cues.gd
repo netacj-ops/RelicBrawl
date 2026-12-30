@@ -5,6 +5,7 @@ extends RefCounted
 ## each from the drawing past its star (FROM). What lasts is on his body: view/status_glow.gd. View only.
 
 const FROM := {"shield_ring": 3, "ledge_catch": 2, "hit_meteor": 4}
+const HOT := Color(1.0, 0.70, 0.38)  # the armour's ring: its orange, lighter
 const LIME := Color(0.62, 0.95, 0.35)
 const CREAM := Color(1.0, 0.95, 0.82)
 const DAZED := Color(0.50, 0.28, 0.62)
@@ -39,7 +40,8 @@ static func on_armour(e: Dictionary, fighters: Array) -> bool:
 func armour_hit(e: Dictionary, at: Vector2) -> void:
 	var t: int = int(e.target)
 	struck[t] = {frame = int(e.get("f", fx._frame)), key = e.get("key")}
-	_ring("shield_ring", at, StatusGlow.ARMOUR, 0.55)
+	if _ring("shield_ring", at, HOT, 0.85):
+		fx._fx[-1].edge = true  # it must stand out from a sunset too
 	fx._play("thump", 3.0, t, at, 0.62)
 	fx._play("clank", -4.0, t, at, 0.55)
 	fx._shake(Effects.SHAKES[2], Vector2.DOWN, t)
@@ -138,11 +140,12 @@ func _through(i: int, f: Fighter, sim: Sim) -> Vector2:
 
 
 ## A sheet from its first drawing without a star, at `size` of its own.
-func _ring(sheet: String, at: Vector2, colour: Color, size: float, turn := 0.0) -> void:
+func _ring(sheet: String, at: Vector2, colour: Color, size: float, turn := 0.0) -> bool:
 	if not fx._sheet(sheet, at, colour, turn):
-		return
+		return false
 	var from: int = int(FROM[sheet]) * int(fx.sheets[sheet].ticks)
 	fx._fx[-1].merge({age = from, from = from, scale = size}, true)  # it starts old: withdraw() counts from here
+	return true
 
 
 ## Online: the keys of events a rollback showed but did not make again.
