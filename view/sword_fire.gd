@@ -328,7 +328,7 @@ func _swing(hilt: Vector2, off: Vector2, hilt_to: Vector2, off_to: Vector2, bend
 		far += Vector2(b[0] + b[1]).distance_to(was[0] + was[1])
 		was = b
 	var n: int = maxi(3, int(far / 8.0))
-	var from: float = 0.45 if bend > 30.0 else (0.15 if bend != 0.0 else 0.3)  # how far on it begins to burn: the widest one not across his belt
+	var from: float = 0.64 if bend >= 30.0 else 0.3  # how far on it begins to burn: the widest ones not across his belt
 	for k in n:
 		var u: float = (k + 0.4 + _dice.randf() * 0.6) / n
 		if u < from:
