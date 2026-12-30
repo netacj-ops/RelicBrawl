@@ -230,7 +230,7 @@ func _process(_delta: float) -> void:
 	if Packs.on and not player and Engine.get_process_frames() % Packs.EVERY == 0:
 		_packs_in(Packs.poll())
 	draw_size.busy = not _warming.is_empty()
-	draw_size.covered = versus != null or loader != null or Transition.covering()
+	draw_size.covered = _top_screen() != "fight" or (net != null and net.session == null) or Transition.covering()
 	if versus != null:
 		versus.wait.say("Loading the fighters" if draw_size.busy else "")
 	if not draw_size.busy:
@@ -333,9 +333,10 @@ func _ready() -> void:
 	Input.joy_connection_changed.connect(_on_pad)
 	match_over.connect(_solo_over)
 	match_over.connect(Replays.on_match_over.bind(self))  # after _solo_over, which sets the notes anew
+	_for_this_visit(_param("size"), _param("light"), _param("off"))
 	var pixels := ShaderMaterial.new()  # even pixels at any zoom of the camera, for the stage's art and the fighters
 	pixels.shader = preload("res://view/sharp_pixels.gdshader")
-	stage.living = true
+	stage.living = not Lighting.off.has("living")
 	stage.material = pixels  # its layers take it, but an additive light (view/stage_view.gd)
 	stage.texture_filter = TEXTURE_FILTER_LINEAR
 	stage.show_behind_parent = true  # under _draw's respawn plate and colour marks, and so under everything
@@ -414,7 +415,6 @@ func _ready() -> void:
 		RenderingServer.render_loop_enabled = false  # the headless test runs several games on one PC
 		visible = false  # and nothing is drawn either: the Compatibility renderer builds GL buffers for every circle and
 		hud.visible = false  # polygon as it is drawn, even with the render loop off, and in software GL that ate the frame
-	_for_this_visit(_param("size"), _param("light"))
 	match _opening(_param("join"), _param("host"), OS.get_cmdline_user_args(), _left):
 		"join":
 			_open_menu()
@@ -1048,8 +1048,12 @@ func _set_stage(id: String, thin: bool = rules.platforms) -> void:
 
 
 ## For measuring: ?size=full keeps the large picture, ?light=full, simple or off sets the light, both until the page is
-## closed. Nothing is saved or sent; any other word does nothing.
-static func _for_this_visit(size: String, light: String) -> void:
+## closed. ?off=pool,shadows leaves parts of the fight's picture out (Lighting.off). Nothing is saved or sent; any other word does nothing.
+static func _for_this_visit(size: String, light: String, off := "") -> void:
+	Lighting.off = off.split(",", false)
+	if Lighting.off.has("blood"):
+		Gore._loaded = true  # the kept choice is not read, and stays as it is
+		Gore.mode = Gore.OFF
 	DrawSize.held = size == "full"
 	Lighting.only = Lighting.NAMES.find(light.capitalize())
 
@@ -1539,6 +1543,8 @@ func _warm_next() -> bool:
 	for fighter in _warming:
 		if FramePlayer.warm_next(fighter) or Finisher.warm_next(fighter) or Decisive.warm_next(fighter) or _read_one(_extras(fighter), _ahead) \
 				or (OWN_FX.has(fighter) and _read_one(PackedStringArray(OWN_FX[fighter]), _ahead)):
+			return true
+		if FramePlayer.unpack_next(fighter):
 			return true
 		if fighter == "knight" and SwordFire._tex == null:
 			SwordFire.warm()

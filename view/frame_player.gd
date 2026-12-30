@@ -22,6 +22,8 @@ var _strips: Dictionary = {}  # anim -> texture, filled as he plays (strip()): s
 var _folder := ""
 static var _cache: Dictionary = {}  # folder -> {man, strips, slashes}: a second player of a fighter loads no file
 static var loads := 0  # files read for the cache, for the test
+const FIRST: PackedStringArray = ["idle", "walk", "walk_start", "run", "dash", "skid", "turn", "jumpsquat", "jump", "fall", "double_jump", "land", "landing_lag", "crouch",
+	"shield", "hit", "hurt_high", "hurt_low", "hurt_heavy", "hurt_air", "tumble", "jab1", "nair", "ftilt", "fair", "dash_attack", "roll_f", "roll_b", "spot_dodge", "air_dodge"]  # unpacked before the fight, as many as fit
 const FULL_MOST := 4  # different fighters a browser page has the memory for at full size: eight take 2 GB
 static var tight := OS.has_feature("web")  # a browser page; the game on a PC keeps every drawing whole
 var _whole := false  # his own sheets are at full size all the same (whole())
@@ -47,6 +49,7 @@ var _bloody := false  # set_blood() has put some on him
 var _zoom := 1.0
 var _came: Array = ["", 0]  # the animation before this one, and its last tick
 var _t := 0
+var _followed: Array = []  # the last `shown` whose next drawing is unpacked
 var _left: Dictionary = {}  # a slash that stays where it was from its tick "stay" on: {anim, t, at}
 var _drawings: Drawings = null  # his drawings one by one, in place of the textures of _sheets and _slashes; null: whole sheets
 static var _maps: Dictionary = {}  # the sheets' light maps (tools/art/atlas/light_map.py), by the sheet's path: one for all who show that fighter; and their blood maps, that path + "blood"
@@ -240,6 +243,27 @@ static func warm_next(warrior: String) -> bool:
 				if half or Ahead.come(SLASH_PATH % [warrior, f._slashes[move].file]):
 					f._slash_tex(f._slashes[move])
 				break
+	f.free()
+	return found
+
+
+## Unpacks the next of his most used drawings (FIRST) under the versus screen; false once they are in, or he has sheets.
+static func unpack_next(warrior: String) -> bool:
+	var f := FramePlayer.new(warrior)
+	var until: int = Time.get_ticks_usec() + 2000
+	var bytes := 0
+	var most: int = Drawings.share()
+	var found := false
+	for anim: String in FIRST if f._drawings != null else []:
+		for r: Array in f.anims[anim].rects if f.anims.has(anim) else []:
+			bytes += int(r[3]) * int(r[4]) * 5  # with his light picture and the clear edges
+			var sheet: String = f._sheets[int(r[0])]
+			var part := Rect2i(r[1], r[2], r[3], r[4])
+			if bytes > most or (found and Time.get_ticks_usec() > until) or f._drawings._shown.has(Drawings.key(sheet, part)):
+				continue
+			found = true
+			f._drawings.picture(sheet, part)
+			f._drawings.light(sheet, part)
 	f.free()
 	return found
 
@@ -589,6 +613,10 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 			_gore_map = bled
 			if body.material is ShaderMaterial:
 				_form(body.material)
+		if _drawings != null and _followed != shown:  # the next one, before it is wanted
+			var next: Array = entry.rects[i + 1 if i + 1 < entry.rects.size() else 0 if entry.loop else i]
+			if _drawings.ahead(_sheets[int(next[0])], Rect2i(next[1], next[2], next[3], next[4])):
+				_followed = shown
 		body.offset = Vector2(r[5], r[6])
 		tip = _worn.get("tip", Vector2.ZERO) if anim == "idle" else Vector2.ZERO
 		if stripes != null:
@@ -612,6 +640,9 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 func _show_slash(node: Sprite2D, s: Dictionary, anim: String, st: int, charging: bool, with_slash: bool) -> void:
 	var k: int = st - int(s.get("start", 0))
 	node.visible = (with_slash or s.get("any", false)) and not charging and not s.is_empty() and k >= 0 and k < int(s.get("len", int(s.get("frames", 0)) * int(s.get("ticks", 1))))
+	var soon: int = k / int(s.get("ticks", 1)) + 1 if k >= 0 else 0
+	if _drawings != null and with_slash and k >= -8 and soon < int(s.get("frames", 0)):
+		_drawings.ahead("fx/" + String(s.file), _slash_part(s, soon))
 	node.position = Vector2.ZERO
 	if node.visible and st >= int(s.get("stay", 1 << 30)):  # the blow is over: its sand and dust do not go on with him
 		if _left.get("anim", "") != anim or int(_left.t) > st:

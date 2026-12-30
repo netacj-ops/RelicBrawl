@@ -96,6 +96,7 @@ var _posed: Array[Vector2] = []  # the blade of the drawing a step ago
 var _cut := 0  # which slash of his side special is out, 0 none
 var _steel: Array[Vector2] = []  # and its blade, as _blade
 var _burns := 0.0  # how it burns
+var _drew := false  # something of it was there a step ago
 var _cut_was := Vector2i(-1, 0)  # the move and its frame a step ago
 
 
@@ -283,8 +284,11 @@ func _go(drawn: FramePlayer, i: int, sim: Sim, anim: String, t: int, floor_there
 	_glow(drawn, f, anim, t)
 	_was = f.state_frame if on else 0
 	_frame = maxi(sim.frame, _frame)
-	queue_redraw()
-	_back.queue_redraw()
+	var burns: bool = on or _cut > 0 or _power > 0.0 or _trail >= 0 or not (_motes.is_empty() and _marks.is_empty() and _flames.is_empty() and _tips.is_empty() and _drawn_back.is_empty() and _held.is_empty() and _licks.is_empty())
+	if burns or _drew:  # once more after the last of it, to clear it
+		queue_redraw()
+		_back.queue_redraw()
+	_drew = burns
 
 
 ## His blade as glowing iron on the drawing he is shown in. It heats quickly and cools with the fire, darker as it does.
@@ -665,13 +669,21 @@ func _sheet(canvas: Node2D, behind: bool) -> void:
 
 ## The line of the point: gold at the blade, orange, deep red and thin at its old end. The rims first.
 func _line(canvas: Node2D, behind: bool) -> void:
+	var tips := PackedVector2Array()
+	var fresh := PackedFloat64Array()
+	var full := PackedFloat64Array()  # how wide each is
+	for m in _tips:
+		if m.behind == behind:
+			tips.append(m.tip)
+			fresh.append(1.0 - m.age / TIP_LIFE)
+			full.append(fresh[-1] * (6.4 if _cut < 4 else 8.0) * m.thin)
 	for layer in 3:
-		for m in _tips:
-			var fresh: float = 1.0 - m.age / TIP_LIFE
-			var wide: int = ceili(fresh * (6.4 if _cut < 4 else 8.0) * m.thin * LINE[layer])
-			if m.behind != behind or layer > 0 and wide < 2:
+		for k in tips.size():
+			var wide: int = ceili(full[k] * LINE[layer])
+			if layer > 0 and wide < 2:
 				continue
-			canvas.draw_rect(Rect2(((m.tip as Vector2) - Vector2(wide, wide) / 2.0).round(), Vector2(wide, wide)), EMBERS[clampi(3 - layer + int((1.0 - fresh) * 3.0), 0, 4)])
+			var size := Vector2(wide, wide)
+			canvas.draw_rect(Rect2((tips[k] - size / 2.0).round(), size), EMBERS[clampi(3 - layer + int((1.0 - fresh[k]) * 3.0), 0, 4)])
 
 
 ## The trail of the blade drawn back, thin and dark; gone as the swing starts.
@@ -703,19 +715,25 @@ func _lay(canvas: Node2D, behind: bool) -> void:
 
 
 func _put_tongues(canvas: Node2D, all: Array) -> void:
+	var seen: Array = []  # [at, colours, its first cell]
+	for h: Array in all:
+		if h[2] >= 3.0:
+			seen.append([(h[0] as Vector2).round(), HEAT[clampi(int(h[4] * 5.0), 0, 4)], _tongue(h[2], h[3], h[1])])
+	var rects: Array = _tongues.rects if not seen.is_empty() else []
 	for layer in 4:
-		for h: Array in all:
-			var c: Color = HEAT[clampi(int(h[4] * 5.0), 0, 4)][layer]
-			if c.a > 0.0 and h[2] >= 3.0:
-				var r: Array = _tongues.rects[_tongue(h[2], h[3], h[1]) + layer]
-				canvas.draw_texture_rect_region(_tongue_tex, Rect2((h[0] as Vector2).round() + Vector2(r[4], r[5]), Vector2(r[2], r[3])), Rect2(r[0], r[1], r[2], r[3]), c)
+		for h: Array in seen:
+			var c: Color = h[1][layer]
+			if c.a > 0.0:
+				var r: Array = rects[h[2] + layer]
+				canvas.draw_texture_rect_region(_tongue_tex, Rect2(h[0] + Vector2(r[4], r[5]), Vector2(r[2], r[3])), Rect2(r[0], r[1], r[2], r[3]), c)
 
 
 ## The first cell of the tongue nearest to these: how long, which shape, lying which way.
 static func _tongue(long: float, shape: int, way: float) -> int:
 	var size := 0
-	for k in _tongues.long.size():
-		if absf(_tongues.long[k] - long) < absf(_tongues.long[size] - long):
+	var longs: Array = _tongues.long
+	for k in range(1, longs.size()):
+		if absf(longs[k] - long) < absf(longs[size] - long):
 			size = k
 	return ((size * int(_tongues.shapes) + shape % int(_tongues.shapes)) * int(_tongues.ways) + posmod(roundi(way / TAU * _tongues.ways), int(_tongues.ways))) * int(_tongues.layers)
 

@@ -70,6 +70,9 @@ const KEPT := 3.0  # the picture holds a third of each light (art/shaders/stage_
 const BUF := Vector2i(240, 135)
 
 
+## Parts left out for this visit, to measure what each costs (main.gd _for_this_visit): pool (and the shafts), moving (the
+## map's sources), living (the map stands still), picture (the light picture), fighters (the light on them), shadows, grade, blood.
+static var off := PackedStringArray()
 static var only := -1  # this visit's own, from the page's address (main.gd _for_this_visit): never saved, and the player's next choice ends it
 
 
@@ -113,7 +116,7 @@ static func block(id: String) -> Dictionary:
 ## The light on a fighter's drawing on stage `id`, for FramePlayer.set_light().
 static func of(id: String) -> Dictionary:
 	var m: Dictionary = block(id)
-	if m.is_empty() or level() == OFF:
+	if m.is_empty() or level() == OFF or off.has("fighters"):
 		return StageView.info(id).get("light", {})
 	return key_light(m, level() == FULL)
 
@@ -178,7 +181,7 @@ static func load_glows() -> void:
 ## at the level set now: Full the grade, else the picture as it was. `line`: the floor line on the screen (SCREEN_UV) and
 ## the art px the screen is tall there; left out, the fight sets it each frame (follow). False: shown as it was.
 static func dress(material: ShaderMaterial, values: Dictionary, line := Vector2(2.0, 1.0)) -> bool:
-	var on: bool = level() == FULL and not values.is_empty()
+	var on: bool = level() == FULL and not values.is_empty() and not off.has("grade")
 	material.shader = GRADE if on else SHARP
 	if on:
 		var haze: Array = values.get("haze", BASE.haze)
@@ -275,7 +278,7 @@ func show_stage(id: String, layout: Stage) -> void:
 	_floor = Rect2(layout.floor_left * k, layout.floor_y * k, (layout.floor_right - layout.floor_left) * k, 0.0)
 	_flash = {}
 	_fire = {}
-	_lights = sources(_mood) if _level == FULL and moving else []
+	_lights = sources(_mood) if _level == FULL and moving and not off.has("moving") else []
 	_seen = []
 	if grade != null:
 		dress(grade, _mood)
@@ -283,6 +286,8 @@ func show_stage(id: String, layout: Stage) -> void:
 		s.visible = false
 		s.tone(id, _level == FULL)
 	_breathe()
+	_pool.visible = not off.has("pool")
+	_beams.visible = _pool.visible
 	for n: Node2D in [_pool, _beams, _glow]:
 		n.queue_redraw()
 
@@ -413,7 +418,10 @@ func follow(frames: Array, sim: Sim) -> void:
 					break
 		if not _lights.is_empty():
 			_breathe()
-		_picture(t, view, lit, sim.frame)
+		if off.has("picture"):
+			grade.set_shader_parameter("any_light", 0.0)
+		else:
+			_picture(t, view, lit, sim.frame)
 		if _fire.is_empty() or not _lights.is_empty():  # with the map's own lights the attack's is in the picture
 			grade.set_shader_parameter("glow", Vector4.ZERO)
 		else:
@@ -426,7 +434,7 @@ func follow(frames: Array, sim: Sim) -> void:
 		var drawn: FramePlayer = frames[i] if i < frames.size() else null
 		if drawn == null:
 			continue
-		var m := drawn.body.material as ShaderMaterial
+		var m: ShaderMaterial = null if off.has("fighters") else drawn.body.material as ShaderMaterial
 		if m != null and not _mood.is_empty():
 			if lit > 0.0 or _fire.is_empty() or _fire.own:  # a hit's light before an attack's own: one light a fighter
 				m.set_shader_parameter("flash", Color(_flash.get("colour", WARM), lit))
@@ -454,7 +462,7 @@ func follow(frames: Array, sim: Sim) -> void:
 			m.set_shader_parameter("key_wash", want.wash)
 			m.set_shader_parameter("exposure", clampf(float(_mood.exposure) * (0.85 + 0.3 * minf(want.near, 1.0)), 0.55, 1.0))  # dimmer far from every light, never unreadable
 			lean = want.lean
-		if not drawn.visible or i >= sim.fighters.size() or drawn.body.texture == null:
+		if not drawn.visible or i >= sim.fighters.size() or drawn.body.texture == null or off.has("shadows"):
 			continue
 		var f: Fighter = sim.fighters[i]
 		# what lies under him: the floor or platform he stands on, else the first one below; none past the ledge

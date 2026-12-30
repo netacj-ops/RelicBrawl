@@ -113,6 +113,50 @@ func test_a_step_down_that_does_not_help_is_taken_back() -> void:
 	assert_true(DrawSize.low, "it helps: kept")
 
 
+## What a trial found does not outlast its fight: the next one, at 34 ms a picture, is tried anew.
+func test_a_failed_trial_ends_with_its_fight() -> void:
+	var d: DrawSize = autofree(DrawSize.new())
+	_play(d, 29, 6)
+	assert_false(DrawSize.low, "tried, no faster, taken back")
+	_play(d, 29, 6)
+	assert_false(DrawSize.low, "nor again in this fight")
+	d.new_fight()
+	_play(d, 29, 7)
+	assert_true(DrawSize.low, "a new fight: stepped down")
+
+
+## Slow seconds on a menu say nothing of the fight.
+func test_only_a_fight_is_judged() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game._process(0.0)
+	assert_ne(game._top_screen(), "fight")
+	_play(game.draw_size, 20, 10)
+	assert_eq([DrawSize.low, DrawSize._slow, DrawSize._before], [false, DrawSize.SLOW, 0.0], "a menu")
+	game._close_menu()
+	game._process(0.0)
+	assert_false(game.draw_size.covered, "the fight")
+
+
+## ?off= leaves parts of the picture out for that visit, several with commas; nothing is kept.
+func test_the_pages_address_leaves_parts_of_the_picture_out() -> void:
+	const Main := preload("res://view/main.gd")
+	var own: Dictionary = Lighting.of("malbork")
+	Main._for_this_visit("", "full", "pool,moving,living,picture,fighters,shadows,grade,blood")
+	assert_eq(Gore.mode, Gore.OFF)
+	assert_ne(Lighting.of("malbork"), own, "no light on the fighters")
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	Main._for_this_visit("", "full", "pool,moving,living,picture,fighters,shadows,grade,blood")
+	game._set_stage("malbork")
+	game._restart()
+	game._close_menu()
+	game.lighting.follow(game.frames, game.sim)
+	assert_eq([game.lighting._pool.visible, game.lighting._beams.visible, game.lighting._lights.size()], [false, false, 0])
+	assert_false(game.lighting._shadows.any(func(s: Node2D) -> bool: return s.visible), "no shadow")
+	assert_eq(game.lighting.grade.shader, Lighting.SHARP, "no grade")
+	Main._for_this_visit("", "", "")
+	assert_eq(Lighting.of("malbork"), own)
+
+
 func _play(d: DrawSize, fps: int, secs: int) -> void:
 	for k in secs:  # whole seconds, a hair over
 		for i in fps:
@@ -126,6 +170,8 @@ func after_each() -> void:
 	DrawSize._before = 0.0
 	DrawSize.held = false
 	Lighting.only = -1
+	Lighting.off.clear()
+	Gore.mode = Gore.FULL
 
 
 ## For the release's measuring in a browser: ?size=full&light=full. For that visit alone, and other words do nothing.
