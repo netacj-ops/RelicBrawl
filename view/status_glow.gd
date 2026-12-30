@@ -63,7 +63,7 @@ static func look(f: Fighter, full := 0) -> Dictionary:
 		return {what = "safe", colour = SAFE, edge = 0.24 + 0.22 * beat, fill = 0.01 + 0.03 * beat, band = -1.0}
 	var much: float = charged(f, full)
 	if much > 0.0:
-		return {what = "charge", colour = CHARGE, edge = 0.08 + 0.34 * much, fill = 0.03 * much, band = -1.0}
+		return {what = "charge", colour = CHARGE, edge = 0.0, fill = 0.02 + 0.07 * much, band = -1.0}  # no line round him: it read as armour
 	if f.state == S.HELPLESS:
 		return {what = "helpless", colour = HELPLESS, edge = 0.0, fill = 0.12, band = -1.0}
 	return {}

@@ -69,6 +69,42 @@ func test_armour_alone_does_not_glow() -> void:
 	assert_gt(lit, 5)
 
 
+func test_a_charge_draws_no_line_round_him() -> void:
+	var sim := _sim()
+	var f: Fighter = sim.fighters[0]
+	f.state = S.ATTACK
+	f.move = f._moves.names.find("fsmash")
+	f.state_frame = f._now().charge
+	f.charge = f._t.charge_max
+	var now: Dictionary = StatusGlow.look(f)
+	assert_eq(now.get("what", ""), "charge")
+	assert_eq(float(now.edge), 0.0, "a line is the armour's, when it is struck")
+	assert_gt(float(now.fill), 0.0, "but he does show it")
+
+
+func test_no_circle_on_a_body_no_blow_has_struck() -> void:
+	var fx := Effects.new()
+	fx.colours = [Color.RED, Color.BLUE] as Array[Color]
+	add_child_autofree(fx)
+	var sim := _sim()
+	var f: Fighter = sim.fighters[0]
+	fx.status.heard([] as Array[Dictionary], sim)
+	f.state = S.ATTACK
+	f.move = f._moves.names.find("fsmash")
+	f.state_frame = f._now().charge
+	f.charge = f._t.charge_max
+	fx.status.heard([] as Array[Dictionary], sim)
+	assert_true(fx.status._full[0], "he is full")
+	f.move = -1
+	f.charge = 0
+	f._enter(S.SPOT_DODGE)
+	while not f.intangible():
+		sim.step(PackedInt32Array([N, N]))
+	fx.status.heard([{"type": "tech", "player": 0, "kind": 0, "x": f.x, "y": f.y}] as Array[Dictionary], sim)
+	assert_true(fx.status._dodged[0], "he is safe in his dodge")
+	assert_eq(fx._fx.size(), 0, "a full charge, a dodge and a tech draw nothing round him")
+
+
 func test_a_blow_on_armour_has_its_own_mark() -> void:
 	var fx := Effects.new()
 	fx.colours = [Color.RED, Color.BLUE] as Array[Color]
