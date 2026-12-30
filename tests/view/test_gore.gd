@@ -65,6 +65,16 @@ func test_blood_stays_where_it_falls_up_to_a_limit_and_the_weapon_is_red_until_t
 	assert_eq(gore.on_body(0, sim.fighters[0]).y, 0.0, "washed off")
 
 
+func test_no_blood_lies_on_the_quays_posts() -> void:
+	var at := _fight("knight")
+	var gore: Gore = at[1]
+	gore._stage = Stage.new("quay")
+	var end: float = gore._stage.surface_end(0, -1) / float(S)
+	for x in range(20, 46):
+		gore._lay({on = 0, x = x - end, off = 0.0, fine = false})
+	assert_eq(gore.marks.filter(func(m: Dictionary) -> bool: return m.x + end > 24 and m.x + end < 41).size(), 0)
+
+
 func test_off_shows_none_and_takes_away_what_lay() -> void:
 	var at := _fight("celtic_champion")
 	_run(at, [_blow(at[0], 200)], 60)
