@@ -42,8 +42,8 @@ const SLOTS := 13  # tongues along the blade
 const FASTEST := 15.0  # view px a tick, what the flames stream by at most
 ## By how much of a tongue's life is over: its rim, orange, yellow and heart; clear: no more of it.
 const HEAT: Array = [[Color("#d8481c"), Color("#ff8a2a"), Color("#ffd257"), Color("#fff6d0")], [Color("#b5341a"), Color("#ff8a2a"), Color("#ffc23d"), Color("#ffe58a")],
-	[Color("#8a1f17"), Color("#e2601f"), Color("#ff9a30"), Color.TRANSPARENT], [Color("#6a1814"), Color("#b5341a"), Color.TRANSPARENT, Color.TRANSPARENT],
-	[Color("#4a1412"), Color.TRANSPARENT, Color.TRANSPARENT, Color.TRANSPARENT]]
+	[Color("#8a1f17"), Color("#e2601f"), Color("#ff9a30"), Color.TRANSPARENT], [Color("#8a1f17"), Color("#d8481c"), Color("#ff8a2a"), Color.TRANSPARENT],
+	[Color("#6a1814"), Color("#b5341a"), Color("#e2601f"), Color.TRANSPARENT]]
 
 static var _tex: Texture2D = null
 static var _tongue_tex: Texture2D = null
@@ -328,7 +328,7 @@ func _swing(hilt: Vector2, off: Vector2, hilt_to: Vector2, off_to: Vector2, bend
 		far += Vector2(b[0] + b[1]).distance_to(was[0] + was[1])
 		was = b
 	var n: int = maxi(3, int(far / 8.0))
-	var from: float = 0.64 if bend >= 30.0 else 0.3  # how far on it begins to burn: the widest ones not across his belt
+	var from: float = 0.4 if bend >= 30.0 else 0.3  # how far on it begins to burn
 	for k in n:
 		var u: float = (k + 0.4 + _dice.randf() * 0.6) / n
 		if u < from:
@@ -342,11 +342,11 @@ func _swing(hilt: Vector2, off: Vector2, hilt_to: Vector2, off_to: Vector2, bend
 			if along < 0.9 and u < (1.15 - along) * 0.9 + 0.05:  # broad at the blade, thin at the tail
 				continue
 			# no two begin, drift or die alike, or they go out together as one block
-			_flames.append({at = b[0] + b[1] * along + Vector2(_dice.randf_range(-6, 6), _dice.randf_range(-6, 6)) * big,
+			_flames.append({at = b[0] + b[1] * (along + _dice.randf_range(-0.2, 0.06)) + Vector2(_dice.randf_range(-7, 7), _dice.randf_range(-7, 7)) * big,
 				v = way * _dice.randf_range(0.2, 1.9) * strong + Vector2(_dice.randf_range(-0.5, 0.5), _dice.randf_range(-0.7, 0.3)),
-				way = (out * 0.22 - way - Vector2(0, 0.15)).angle() + _dice.randf_range(-0.6, 0.6),
-				long = (10.0 + 26.0 * u * u) * big * (1.05 if along > 0.9 else 0.85) * _dice.randf_range(0.65, 1.25) * strong, shape = _dice.randi() % 3,
-				age = (1.0 - u) * 6.0, life = (3.6 + 1.1 * _cut) * strong * _dice.randf_range(0.55, 1.75), front = bend >= 0.0 and (bend == 0.0 or u > 0.15)})
+				way = (out * 0.22 - way - Vector2(0, 0.15)).angle() + _dice.randf_range(-0.5, 0.5),
+				long = (10.0 + 27.0 * u * u) * big * _dice.randf_range(0.5, 1.3) * strong, shape = _dice.randi() % 3,
+				age = (1.0 - u) * 6.0, life = (3.6 + 1.1 * _cut) * strong * _dice.randf_range(0.55, 1.75), front = bend >= 0.0 and (bend < 30.0 or u > 0.64)})  # the widest ones pass behind him: no stripe across his belt
 		if _dice.randf() < 0.5 * big:  # embers thrown outward
 			_motes.append({at = b[0] + b[1], v = way * _dice.randf_range(0.6, 3.0) + out * _dice.randf_range(0.2, 1.4) + Vector2(0, _dice.randf_range(-1.2, 0.3)), part = "",
 				age = 0, ticks = 0, front = true, fall = 0.06, life = _dice.randi_range(12, 26)})
