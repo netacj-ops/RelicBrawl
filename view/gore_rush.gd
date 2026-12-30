@@ -94,7 +94,7 @@ func step(view: Rect2) -> void:
 	drops = drops.filter(func(d: Dictionary) -> bool: return d.age < d.life and d.z > 0.15)
 	for s: Dictionary in strands:
 		s.age += 1
-		if s.age < s.snap and s.a.at.distance_to(s.b.at) > 75.0:
+		if s.age < s.snap and s.a.at.distance_to(s.b.at) > 48.0 + 9.0 * fposmod(s.some, 3.0):
 			s.snap = s.age
 	strands = strands.filter(func(s: Dictionary) -> bool: return s.age < s.snap + WHIP)
 
@@ -110,7 +110,7 @@ func _draw_wake() -> void:
 			continue
 		for k in range(GHOSTS.size() - 1, -1, -1):
 			var z: float = t.z + t.dz * GHOSTS[k]
-			_put(_wake, t, _middle + (t.p - t.v * GHOSTS[k]) / z, 1.0 / z, t.turn - t.spin * GHOSTS[k], Color(tint * Color(0.6, 0.4, 0.4), 0.36 - 0.11 * k))
+			_put(_wake, t, _middle + (t.p - t.v * GHOSTS[k]) / z, 1.0 / z, t.turn - t.spin * GHOSTS[k], Color(tint * Color(0.95, 0.62, 0.6), 0.34 - 0.1 * k))
 
 
 func _put(on: Node2D, t: Dictionary, at: Vector2, size: float, turn: float, shade: Color) -> void:
@@ -119,6 +119,7 @@ func _put(on: Node2D, t: Dictionary, at: Vector2, size: float, turn: float, shad
 
 
 func _draw_front() -> void:
+	_front.draw_set_transform(Vector2.ZERO)
 	for s: Dictionary in strands:
 		_draw_strand(s)
 	for d: Dictionary in drops:
@@ -139,23 +140,31 @@ func _draw_front() -> void:
 			_put(_front, t, t.at, t.size, t.turn, tint)
 
 
-## Thick and dark, thinner the longer it is drawn; snapped in its middle, both ends whip back.
+## Dark, in lumps and thin necks, thinner the longer it is drawn; snapped in its middle, both ends whip back.
 func _draw_strand(s: Dictionary) -> void:
 	var a: Vector2 = s.a.at * 2.0
 	var b: Vector2 = s.b.at * 2.0
 	var far: float = a.distance_to(b)
 	if far < 4.0:
 		return
-	var thick: float = clampf(260.0 / (far + 40.0), 1.2, 4.5)
+	var px: float = Finisher.TEXEL
+	var thick: float = clampf(330.0 / (far + 40.0), 1.6, 5.0) / px  # drawn px
 	var torn: float = 0.5 * clampf((s.age - s.snap) / WHIP, 0.0, 1.0) + (0.03 if s.age >= s.snap else 0.0)
-	_front.draw_set_transform(Vector2.ZERO)
-	for part: Vector2 in ([Vector2(0.0, 0.5 - torn), Vector2(1.0, 0.5 + torn)] if torn > 0.0 else [Vector2(0, 1)]):
-		var line := PackedVector2Array()
-		for k in 11:
-			var u: float = lerpf(part.x, part.y, k / 10.0)
-			var hang: float = 4.0 * u * (1.0 - u) * minf(far * 0.12, 14.0) + sin(u * 11.0 + s.some + s.age * 0.5) * 2.2 * (1.0 + 2.0 * torn)
-			line.append((a.lerp(b, u) + Vector2(sin(u * 7.0 + s.some) * 2.0, hang)).snappedf(Finisher.TEXEL))
-		_front.draw_polyline(line, REDS[0] * tint, thick)
-		_front.draw_polyline(line, REDS[2] * tint, thick * 0.55)
-		for k in range(1, 9, 3):  # wet
-			_front.draw_line(line[k] - Vector2(0, thick * 0.2), line[k + 1] - Vector2(0, thick * 0.2), WET * tint, Finisher.TEXEL)
+	var bow: Vector2 = (b - a).orthogonal().normalized() * minf(far * 0.16, 16.0) * (1.0 if fposmod(s.some, 2.0) < 1.0 else -1.0)
+	var steps: int = clampi(int(far / (px * 2.0)), 8, 130)
+	for shade in 2:  # its dark rim first
+		for k in steps + 1:
+			var u: float = float(k) / steps
+			if torn > 0.0 and absf(u - 0.5) < torn:
+				continue
+			var mid: float = 4.0 * u * (1.0 - u)
+			var lump: float = 0.62 + 0.38 * sin(u * 23.0 + s.some * 5.0) * sin(u * 9.0 + s.some * 3.0 + s.age * 0.4)
+			var wide: float = maxf(roundf(thick * lump * (0.7 + 0.6 * absf(u - 0.5)) * (1.0 - 1.2 * torn)), 1.0)
+			var at: Vector2 = a.lerp(b, u) + bow * mid + Vector2(sin(u * 17.0 + s.some) * 1.6, mid * minf(far * 0.1, 12.0) + sin(u * 12.0 + s.age * 0.7) * (1.0 + 5.0 * torn))
+			at = at.snappedf(px) - Vector2.ONE * px * wide / 2.0
+			if shade == 0:
+				_front.draw_rect(Rect2(at - Vector2.ONE * px, Vector2.ONE * px * (wide + 2.0)), REDS[0] * tint)
+				continue
+			_front.draw_rect(Rect2(at, Vector2.ONE * px * wide), REDS[1 + (k * 7 + int(s.some * 3.0)) % 3] * tint)
+			if k % 11 == 4 and wide > 2.0:  # wet
+				_front.draw_rect(Rect2(at, Vector2.ONE * px), WET * tint)
