@@ -69,6 +69,19 @@ func test_armour_alone_does_not_glow() -> void:
 	assert_gt(lit, 5)
 
 
+func test_a_charge_draws_no_line_round_him() -> void:
+	var sim := _sim()
+	var f: Fighter = sim.fighters[0]
+	f.state = S.ATTACK
+	f.move = f._moves.names.find("fsmash")
+	f.state_frame = f._now().charge
+	f.charge = f._t.charge_max
+	var now: Dictionary = StatusGlow.look(f)
+	assert_eq(now.get("what", ""), "charge")
+	assert_eq(float(now.edge), 0.0, "a line is the armour's, when it is struck")
+	assert_gt(float(now.fill), 0.0, "but he does show it")
+
+
 func test_a_blow_on_armour_has_its_own_mark() -> void:
 	var fx := Effects.new()
 	fx.colours = [Color.RED, Color.BLUE] as Array[Color]

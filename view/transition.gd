@@ -218,11 +218,11 @@ static func warm(host: Node) -> void:
 	layer.layer = -100  # the fight, the menu and the title all cover it
 	# and the swamp's adding light (StageView._sharp_add), else compiled on the swamp's first draw
 	# and what a fight draws with: compiled at its first use, each stopped the first match for a moment (the fighters'
-	# light, the even pixels of slashes and effects, the move trails, the aura's edge, the spent stripe, the shield)
+	# light, the even pixels of slashes and effects, the move trails, the aura's edge, the glow of his state, the spent stripe, the shield)
 	for made: Shader in [shader(SHADER), shader(PULL), shader(CALM), shader(Tempest.DITHER), shader(Tempest.GILT_SHADER), StageView._sharp_add(),
-			FramePlayer.LIGHT, FramePlayer.SHARP, MoveFx.GRID, Aura.EDGE, Stripes.SPEND, BUBBLE,
+			FramePlayer.LIGHT, FramePlayer.SHARP, MoveFx.GRID, Aura.EDGE, StatusGlow.GLOW, Stripes.SPEND, BUBBLE,
 			shader(CloseView.LETTERS), shader(ResultsScreen.DARK), shader(TitleShine.LIGHT), shader(MapScreen.CARVED), shader(MenuStorm.FIRE_CODE),
-			shader(PausePanel.SHADE), shader(CreditsScreen.FADE), shader(CampFire.FLAMES), shader(SelectScene.FIRE_CODE), shader(SelectScene.POOL), shader(FighterSelect.FACES)]:
+			shader(PausePanel.SHADE), shader(CreditsScreen.FADE), shader(CampFire.FLAMES), shader(SelectScene.FIRE_CODE), shader(SelectScene.CAMP_LIGHT), shader(FighterSelect.FACES)]:
 		var dot := ColorRect.new()
 		dot.size = Vector2.ONE
 		dot.material = ShaderMaterial.new()

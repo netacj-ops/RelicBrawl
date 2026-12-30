@@ -65,7 +65,7 @@ TABLE = {
                       (19, "NB_push", -1, 1), (22, "NB_top"), (23, "NB_over"), (24, "NB_level"), (25, "NB_low"), (26, "NB_hit", 1, 1),
                       (30, "NB_hit"), (42, "NB_heave"), (56, "NB_up2"), (64, "NB_up3"), (69, "NB_up4"), (74, "NB_up5")),
     "nspecial_hold": runs(136, hold_pose),
-    "sspecial": still((0, "SB_draw"), (3, "SB_back"), (6, "SB_charge2"), (10, "SB_coil"), (12, "SB_thrust"), (15, "SB_push"), (17, "SB_fly"), (26, "SB_over"), (31, "SB_sink")),
+    "sspecial_air": still((0, "SB_draw"), (3, "SB_back"), (6, "SB_charge2"), (10, "SB_coil"), (12, "SB_thrust"), (15, "SB_push"), (17, "SB_fly"), (26, "SB_over"), (31, "SB_sink")),
     "uspecial": [*still((0, "UB_start1"), (5, "UB_start3")), (13, "UB_pushoff", 9, -5, 0, 0, 0), *runs(43, drill, 16), (43, "fall", 0, 0, 0, 0, 0)],
     "cleave": still((0, "UB_fair_k1"), (8, "UB_fair_k1b"), (10, "UB_fair_k1c"), (12, "UB_fair_k2"), (14, "UB_fair_k3")),
     "cleave_land": still((0, "NB_hit"), (16, "NB_heave"), (26, "NB_up1"), (31, "NB_up2"), (35, "NB_up3"), (39, "NB_up4"), (43, "NB_up5")),

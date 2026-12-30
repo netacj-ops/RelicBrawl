@@ -53,6 +53,10 @@ static func percent(tenths: int) -> String:
 ## goes on to), the frame it first hits on, "charge" for a smash that can be held, and whatever sets it apart.
 static func facts(m: Moves, mv: Moves.Move) -> String:
 	var parts: Array[Moves.Move] = [mv]
+	var on: Moves.Move = m.list[mv.next] if mv.kind == Moves.Kind.SPECIAL and mv.next >= 0 else null
+	while on != null and on.next >= 0 and not m.list[on.next] in parts:  # a chain, to its last blow
+		on = m.list[on.next]
+		parts.append(on)
 	for to: int in [mv.next, mv.seize_go, mv.on_land, mv.answer, mv.shot] + mv.branch:
 		if to >= 0 and to < m.list.size() and m.list[to] != null and not m.list[to] in parts:
 			parts.append(m.list[to])
@@ -113,7 +117,7 @@ static func facts(m: Moves, mv: Moves.Move) -> String:
 	if not then.is_empty():
 		said.append("then %s" % " or ".join(then))
 	elif mv.kind == Moves.Kind.SPECIAL and mv.next >= 0:
-		said.append("press again")
+		said.append("press again" if parts.all(func(part: Moves.Move) -> bool: return part.next_ways.is_empty()) else "press again, the last one any way")
 	if mv.air >= 0:  # another move in the air, told only if it strikes harder or softer
 		var there: int = m.list[mv.air].hitboxes.reduce(func(a: int, h: Moves.Hitbox) -> int: return maxi(a, h.damage), 0)
 		if there > 0 and there != most:

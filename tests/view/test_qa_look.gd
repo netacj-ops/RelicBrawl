@@ -2,6 +2,8 @@ extends GutTest
 ## The QA style audit's visual fixes (D:/RelicBrawl-work/overhaul/QA/style_audit_1.md and play_audit_1.md #16): each
 ## test fails on master addaed6.
 
+const Main := preload("res://view/main.gd")
+
 
 static func _lum(c: Color) -> float:
 	var l := func(v: float) -> float: return v / 12.92 if v <= 0.04045 else pow((v + 0.055) / 1.055, 2.4)
@@ -73,13 +75,13 @@ func test_a_mirror_swaps_cloth_not_skin() -> void:
 	assert_eq(game.alt_swap(2), {}, "the only Jarl as drawn")
 	var p2: Dictionary = game.alt_swap(1)
 	assert_gt(p2.cloth, 0.0, "his cloth as marked in his sheets")
-	var c := Color("4661cf")
-	assert_eq(p2.to[0], Vector3(c.r, c.g, c.b), "P2 takes indigo")
-	c = Color("4f9a45")
-	assert_eq(game.alt_swap(3).to[0], Vector3(c.r, c.g, c.b), "P4 takes olive")
+	var c := Color(Main.DYES.blue)
+	assert_eq(p2.to[0], Vector3(c.r, c.g, c.b), "P2 takes blue")
+	c = Color(Main.DYES.green)
+	assert_eq(game.alt_swap(3).to[0], Vector3(c.r, c.g, c.b), "P4 takes green")
 	game.sim.fighter_names = PackedStringArray(["knight", "huscarl", "knight", "knight"])
-	c = Color("cf3a33")
-	assert_eq(game.alt_swap(2).to[0], Vector3(c.r, c.g, c.b), "P3 (gold) takes the first ramp left")
+	c = Color(Main.DYES.red)
+	assert_eq(game.alt_swap(2).to[0], Vector3(c.r, c.g, c.b), "P3 (gold) takes the first colour left")
 	assert_true((load("res://art/shaders/fighter_light.gdshader") as Shader).code.contains("alt_from"))
 	game.sim.fighter_names = PackedStringArray(["chief", "chief", "huscarl", "knight"])
 	var two: Dictionary = game.alt_swap(1)
@@ -98,7 +100,7 @@ func test_every_fighters_cloth_is_marked_in_his_drawings() -> void:
 	var alts: Dictionary = preload("res://view/main.gd").ALTS
 	for who: String in alts:
 		var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/%s.json" % [who, who]))
-		for anim: String in ["idle", "run", "hit", "fsmash"]:
+		for anim: String in ["idle", "run", "hit", "fsmash", "sspecial"]:
 			var e: Dictionary = man.anims[anim]
 			var at := Rect2i(int(e.rects[0][1]), int(e.rects[0][2]), int(e.rects[0][3]), int(e.rects[0][4])) if e.has("rects") else Rect2i(0, 0, int(man.cell[0]), int(man.cell[1]))
 			var img := _image("res://art/frames/%s/%s" % [who, man.sheets[int(e.rects[0][0])] if e.has("rects") else e.png]).get_region(at)
@@ -109,8 +111,5 @@ func test_every_fighters_cloth_is_marked_in_his_drawings() -> void:
 					var a := img.get_pixel(x, y).a8
 					marked += int(a == 254)
 					drawn += int(a > 0)
-			if alts[who].has("cloth"):
-				assert_between(marked / float(drawn), 0.015 if who in ["medjay", "jaguar"] else 0.04, 0.6, "%s %s" % [who, anim])  # a kilt, a belt: small
-			else:
-				assert_eq(marked, 0, "%s %s" % [who, anim])
+			assert_between(marked / float(drawn), 0.015 if who == "medjay" else 0.04, 0.6, "%s %s" % [who, anim])  # a kilt: small
 

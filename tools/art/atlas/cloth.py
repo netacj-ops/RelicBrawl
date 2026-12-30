@@ -7,9 +7,9 @@ cloth and lies in a patch `thick` px across, from there the mark spreads `grow` 
 `skin` is the same for what must stay. `piece`: what dark lines close in goes whole or not at all.
 `learnt`: where no such rule holds, a small network taught on some 60 of his drawings, coloured in by hand, says it px by px
 from what lies around each (near()); it was taught turned to all four sides, for his rolls.
-`gold`: what turns to gold (his steel fittings) in the same way, alpha 253, the second colour of a line in ALTS.
+`gold`: his second cloth or trim in the same way, alpha 253, the second colour of a line in ALTS.
 A new fighter: measure his cloth, skin and leather (hue in degrees, fullness, brightness), write his line in WORN, look
-at all his drawings, then "cloth" and three colours in ALTS."""
+at all his drawings, then what colour it is in its lit folds ("base") and seven dyes in ALTS."""
 import json
 import sys
 from pathlib import Path
@@ -24,16 +24,17 @@ BLOCK = np.ones((3, 3))
 # hue from, to, fullness from, to, brightness from, to
 WORN = {
     "gladiator": dict(seed=(5, 24, .4, .68, .27, .46), body=(0, 24, .38, .75, .22, .47), thick=4, grow=6, least=95, rim=(24, 38, .6, .75, .5, .9, 22)),  # his shield's face
-    "knight": dict(seed=(18, 60, .105, .5, .42, 1.01), body=(10, 60, .105, .55, .40, 1.01), thick=3, grow=5, least=6),  # his surcoat
+    "knight": dict(seed=(18, 60, .105, .5, .42, 1.01), body=(10, 60, .105, .55, .40, 1.01), thick=3, grow=5, least=6, stray=(70, .32)),  # his surcoat; the brown cross-guard of his sword is none
     "chief": dict(learnt="chief_cloth.npz"),  # his vest, flaps and leggings; his boots are the same buckskin, so no rule of colour parts them
     "huscarl": dict(learnt="huscarl_cloth.npz", may=(-181, 181, -1, .62, .055, .34)),  # his cloak, near black
     "shinobi": dict(learnt="shinobi_cloth.npz", may=(-181, 181, -1, .75, .045, .34), trim=True,  # his suit
                     gold=dict(learnt="shinobi_gold.npz", may=(-181, 181, -1, .36, .27, 1.01), least=6)),
-    "medjay": dict(learnt="medjay_kilt.npz", may=(-181, 181, -1, .66, .075, .47), glass=2,  # his kilt; second colour: the red cloth before it; found on his drawings before they were brightened: never run it on his finished sheets
+    "medjay": dict(learnt="medjay_kilt.npz", may=(-181, 181, -1, .66, .075, .47), glass=2, kept=True,  # his kilt; second colour: the red cloth before it. Found on his drawings before they were brightened, so on his finished sheets the marks are kept and the red one only filled out (panel())
                    gold=dict(learnt="medjay_panel.npz", may=(-30, 24, .45, 1.01, .16, .85), least=12)),
-    "jaguar": dict(seed=(74, 160, .2, 1.01, .16, 1.01), body=(66, 166, .12, 1.01, .07, 1.01), thick=1, grow=3, least=4,  # nothing else on him is green: belt, cloth, feathers
-                   gold=dict(seed=(166, 222, .38, 1.01, .28, 1.01), body=(158, 232, .22, 1.01, .14, 1.01), thick=1, grow=3, least=5)),  # his blue feathers
-    "celtic_champion": dict(seed=(70, 165, .2, 1.01, .13, 1.01), body=(56, 248, .12, 1.01, .05, .3), thick=1.5, grow=12, least=40),  # his cloak
+    "jaguar": dict(quilt=True,  # his quilted cotton (quilt()); second colour: nothing else on him is green or blue: belt, its cloth, feathers
+                   gold=dict(seed=(74, 160, .2, 1.01, .16, 1.01), body=(66, 166, .12, 1.01, .07, 1.01), thick=1, grow=3, least=4),
+                   blue=dict(seed=(166, 222, .38, 1.01, .28, 1.01), body=(158, 232, .22, 1.01, .14, 1.01), thick=1, grow=3, least=5)),
+    "celtic_champion": dict(seed=(70, 165, .2, 1.01, .13, 1.01), body=(56, 248, .12, 1.01, .05, .3), thick=1.5, grow=12, least=40, whole=True),  # his cloak
     "monk": dict(seed=(9, 42, .555, .80, .20, .75), body=(-20, 44, .46, .95, .09, .80), skin=(5, 25, .35, .57, .56, .9), skin_body=(-5, 21.5, .35, .61, .3, .9),
                  skin_least=25, skin_grow=25, thick=3, grow=16, least=25, close=1, piece=.14, piece_hue=14, stick_hue=19, full=.518),  # his robe
 }
@@ -75,6 +76,8 @@ def cloth(drawing, w):
     h, s, v = hsv(rgb)
     if "learnt" in w:
         return learnt(solid, rgb, h, s, v, w)
+    if "quilt" in w:
+        return quilt(drawing, solid, h, s, v)
     if "full" in w:  # some drawings came out fuller of colour than the others: measured on his skin
         skin = solid & (h > 5) & (h < 26) & (s > .35) & (v > .62)
         if skin.sum() > 60:
@@ -105,13 +108,59 @@ def cloth(drawing, w):
         m |= nd.binary_closing(m, BLOCK) & may
     if "stick_hue" in w:
         m &= ~sticks(m, h, w["stick_hue"])
+    if "whole" in w:  # specks left in the cloak are of it; a cold grey patch is the pommel before it
+        lab, n = nd.label(solid & ~m)
+        size = np.bincount(lab.ravel())
+        size[0] = 99
+        m |= size[lab] < 14
+        m &= ~nd.binary_dilation(at_least(m & (rgb[..., 2] - rgb[..., 1] > .016) & (v > .16), 9), iterations=2, mask=rgb[..., 2] - rgb[..., 1] > 0)
     if "rim" in w:  # a sliver of the shield counts beside its bronze rim; his belt has none
         lab, n = nd.label(m, BLOCK)
         ring = nd.grey_dilation(lab, size=(5, 5)) * (lab == 0) * solid
         share = np.bincount(ring.ravel(), (within(h, s, v, w["rim"]) & solid).ravel(), n + 1) / np.maximum(np.bincount(ring.ravel(), minlength=n + 1), 1)
         share[0] = 0
         return at_least(m, w["least"]) | at_least(m & (share[lab] > .3), w["rim"][6])
+    if "stray" in w:  # a small patch of fuller colour
+        lab, n = nd.label(m, BLOCK)
+        full = np.r_[0, nd.median(s, lab, np.arange(1, n + 1))] if n else np.zeros(1)
+        m &= ~((np.bincount(lab.ravel(), minlength=n + 1) < w["stray"][0]) & (full > w["stray"][1]))[lab]
     return at_least(m, w["least"])
+
+
+def quilt(drawing, solid, h, s, v):
+    """The Jaguar's armour of quilted cotton: tan between his fur's gold, his fur's pale rim and his skin. Some drawings came
+    out redder than the others: measured on his fur."""
+    green = cloth(drawing, WORN["jaguar"]["gold"])
+    fur = nd.binary_opening(solid & (h > 12) & (h < 45) & (s > .62) & (v > .62), BLOCK)
+    middle = np.median(h[fur]) if fur.sum() > 40 else 33.
+    h = h - (np.clip(middle - 33., -3, 0) if middle > 28 else 0.)
+    fur = at_least(nd.binary_opening(solid & (h > 18) & (h < 48) & (s > .55) & (v > .6), BLOCK), 30)
+    pale = solid & (v > .72) & (s < .5)
+    seed = (within(h, s, v, (21, 40, .27, .50, .33, .73)) | within(h, s, v, (24.5, 38, .27, .57, .33, .6))) & solid & ~green
+    body = within(h, s, v, (4, 42, .22, .60, .12, .76)) & solid & ~green & ~fur
+    core = nd.binary_opening(nd.binary_opening(seed, disc(3)) & ~nd.binary_dilation(fur | pale, BLOCK), disc(3))
+    m = nd.binary_dilation(core, iterations=6, mask=body)
+    m |= nd.binary_closing(m, BLOCK, iterations=2) & solid & ~green & ~fur & (v < .76)
+    lab, n = nd.label(m, BLOCK)
+    if not n:
+        return m
+    count = lambda what: np.bincount(lab.ravel(), what.ravel(), n + 1)
+    size = np.maximum(count(m), 1)
+    belts, _ = nd.label(nd.binary_dilation(green, iterations=2))
+    belt = (belts == np.bincount(belts.ravel())[1:].argmax() + 1) if green.any() else green
+    by_fur = count(nd.binary_dilation(fur | pale, disc(5))) / size
+    broad = count(nd.binary_opening(m, disc(11))) > 0  # his sandals' straps are as tan, but narrow
+    keep = ((size >= 290) & broad & (by_fur < .75)) | ((count(nd.binary_dilation(belt, iterations=9)) > 0) & (size >= 25))
+    keep[0] = False
+    return keep[lab]
+
+
+def panel(drawing):
+    """The Medjay's red cloth from what is marked of it, its dark folds too."""
+    h, s, v = hsv(drawing[..., :3] / 255.)
+    on = drawing[..., 3] == GOLD
+    red = (drawing[..., 3] > 250) & (drawing[..., 3] != MARK) & within(h, s, v, (-16, 15, .64, 1.01, .17, .95))
+    return nd.binary_dilation(on, iterations=0, mask=red | on) if on.sum() > 11 else on
 
 
 def near(solid, rgb, h, s, v, may=None):
@@ -233,12 +282,18 @@ def mark(fighter, check=False):
         assert im.mode == "RGBA", file
         a = np.array(im)
         was = a.copy()
-        a[..., 3][(a[..., 3] == MARK) | ((a[..., 3] == GOLD) & ("gold" in worn))] = 255
+        if "kept" not in worn:
+            a[..., 3][(a[..., 3] == MARK) | ((a[..., 3] == GOLD) & ("gold" in worn))] = 255
         k = worn.get("glass", 1) if file.parent.name == "ko_glass" else 1
         for x, y, w, h in sorted(rects):
             cell = a[y:y + h, x:x + w]
+            if "kept" in worn:
+                cell[..., 3][panel(cell)] = GOLD
+                continue
             on = enlarged(cell, worn, k)
             gold = enlarged(cell, worn["gold"], k) if "gold" in worn else None
+            if "blue" in worn:
+                gold = gold | enlarged(cell, worn["blue"], k)
             cell[..., 3][on] = MARK
             if gold is not None:
                 cell[..., 3][gold] = GOLD
