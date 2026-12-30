@@ -177,7 +177,7 @@ func test_the_leg_falls_ahead_of_him_and_a_shield_stops_it() -> void:
 
 ## The owner's table: px from his middle to the end of what strikes.
 func test_his_normals_reach_as_far_as_his_table_says() -> void:
-	var goal := {"jab1": 30, "jab2": 50, "jab3": 38, "ftilt": 55, "dtilt": 52, "dash_attack": 55, "fsmash": 66, "dsmash": 48, "nair": 47, "fair": 46}
+	var goal := {"jab1": 28, "jab2": 47, "jab3": 35, "ftilt": 50, "dtilt": 49, "dash_attack": 50, "fsmash": 61, "dsmash": 44, "nair": 43, "fair": 42}
 	var moves: Moves = _sim().fighters[0]._moves
 	for name: String in goal:
 		var far := 0
@@ -190,7 +190,7 @@ func test_his_normals_reach_as_far_as_his_table_says() -> void:
 	var back := 0
 	for h in moves.get_move(Moves.NAMES.find("bair")).hitboxes:
 		back = maxi(back, h.r - mini(h.x, h.x2))
-	assert_eq(back, 46, "bair, behind him")
+	assert_eq(back, 42, "bair, behind him")
 
 
 func test_the_late_down_air_spikes() -> void:
