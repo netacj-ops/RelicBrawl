@@ -3,8 +3,8 @@ extends Node
 ## The size the game is drawn at. The layout is always 960 x 540; the picture has the window's own pixels, so finely
 ## drawn fighters keep their detail. At most LINES high: a taller window gets a whole fraction of its own size (1440
 ## lines: 720), which it enlarges evenly. A PC that stays slow gets the old way, 960 x 540 enlarged; a fight's first seconds
-## do not count, they load. After a stretch at full pace the size goes back up, each time after a longer one. If the smaller
-## picture turns out no faster, the size was not to blame and it goes back up too. A window under 960 x 540 always has the old way. Nothing here reads the sim.
+## do not count, they load. After a stretch at full pace the size goes back up at the next fight's start, each time after a longer one. If the smaller
+## picture turns out no faster, the size was not to blame and it goes back up too, also at the next fight's start: in a fight it changes once at most. A window under 960 x 540 always has the old way. Nothing here reads the sim.
 
 const VIEW := Vector2(960, 540)
 const LINES := 1080
@@ -18,8 +18,9 @@ const WORSE := 1.25  # where it did not: this much slower again before the next 
 
 static var held := false  # the picture stays large however slow: for measuring (main.gd _for_this_visit)
 static var low := false  # static, as the settings below: kept across main.gd's new scene after an online session
+static var _up := false  # the way back up is due: taken when the next fight starts, never in the middle of one (sharp, soft, sharp read as a fault)
 static var _wait := GOOD  # the seconds at full pace before the next way up
-static var _slow := SLOW
+static var _slow := SLOW  # kept for the visit: a size that was not to blame is not tried again each fight, which would leave every fight soft from its sixth second
 static var _before := 0.0  # a picture's time before the step down, while the smaller size is on trial
 var screen := DisplayServer.screen_get_refresh_rate() if DisplayServer.screen_get_refresh_rate() >= 24.0 else 60.0  # pictures a second; the browser does not say, and Windows may say 1
 var busy := false  # main.gd is reading art: these pictures do not count
@@ -77,10 +78,10 @@ func judge(delta: float) -> void:
 	var mean: float = _time / _pictures
 	_time = 0.0
 	_pictures = 0
-	if low and _before == 0.0:
+	if low and not _up and _before == 0.0:
 		_good = _good + 1 if mean <= maxf(_slow, 1.1 / screen) else 0  # this PC's own pace: a browser held at 50 never shows 54
 		if _good >= _wait:
-			low = false
+			_up = true
 			_wait *= LONGER
 			_good = 0
 	if _before == 0.0 and (low or mean <= maxf(_slow, 1.1 / screen)):
@@ -95,7 +96,7 @@ func judge(delta: float) -> void:
 		_before = _best
 	else:
 		if _best > _before * GAIN:
-			low = false
+			_up = true
 			_slow = _before * WORSE
 		_before = 0.0
 	_start_over()
@@ -103,11 +104,13 @@ func judge(delta: float) -> void:
 
 ## A new fight starts, or what covered its start has gone (main.gd).
 func new_fight() -> void:
+	if _up:
+		low = false
+		_up = false
 	_start_over()
 	_time = 0.0
 	_pictures = 0
 	_settle = SETTLE
-	_slow = SLOW  # what a trial found in another fight says nothing of this one
 	_before = 0.0
 
 
