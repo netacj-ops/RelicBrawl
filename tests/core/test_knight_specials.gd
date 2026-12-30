@@ -608,7 +608,7 @@ func _slashes(sim: Sim, presses: int, way := Vector2i(127, 0), foe := N) -> Arra
 			due = false
 		elif did.size() == 3 and presses == 4:
 			press = _in(0, way.x, way.y)
-		hits.append_array(_of(_step(sim, [press, foe]), "hit"))
+		hits.append_array(_of(_step(sim, [press, foe if not hits.is_empty() else N]), "hit"))
 		if _does(f) != "" and (did.is_empty() or did[-1] != _does(f)):
 			did.append(_does(f))
 		elif did.size() < presses and f.state_frame == 16 and f.hitlag == 0 and _does(f) != "":
@@ -624,7 +624,7 @@ func test_four_presses_four_slashes_from_hit_to_hit() -> void:
 			for percent: int in [0, 60]:
 				var sim := _sim([150, 150 + gap], ["knight", who])
 				sim.fighters[1].percent = percent * 1000
-				var got := _slashes(sim, 4, Vector2i(127, 0), _in(InputFrame.SHIELD))  # he shields as soon as he can
+				var got := _slashes(sim, 4, Vector2i(127, 0), _in(InputFrame.SHIELD))  # once struck he shields as soon as he can
 				gut.p("slashes: %s, %d px off, %d %%: %s, %d hits, %d, he went %d px" % [who, gap, percent, got[0], got[1].size(), got[2] - percent * 10, got[3]])
 				if gap == 60:
 					assert_eq(got[1].size(), 4, "%s at %d %%: every slash lands" % [who, percent])
@@ -676,7 +676,7 @@ func test_when_the_last_slash_finishes() -> void:
 				f._start_special(f._moves.names.find(way))
 				var out := false
 				for t in 300:
-					_step(sim, [N, Bot.think(sim, 1, Bot.Mode.STAND)])
+					_step(sim, [N, Bot.think(sim, 1, Bot.Mode.STAND) if t > 24 else N])
 					out = out or g.state == S.RESPAWN or g.state == S.OUT
 				if out:
 					from = p

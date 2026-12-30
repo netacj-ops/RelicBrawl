@@ -2231,7 +2231,7 @@ The loader checks, and names the move and field in each error:
 
 If `errors` is not empty, `list` is empty.
 
-It also keeps every number inside these limits, so no formula of §5 or §6 can overflow or divide by zero, whatever the owner types: `len` 1 to 300; `damage` 0 to 999; `bkb` 0 to 300; `kbg` 0 to 300; `hitlag` 0 to 300; `x`, `y`, `x2` and `y2` −200 to 200; `r` 1 to 100; `landing_lag` 1 to 60; `movement` `vx` −4000 to 4000.
+It also keeps every number inside these limits, so no formula of §5 or §6 can overflow or divide by zero, whatever the owner types: `len` 1 to 300; `damage` 0 to 999; `bkb` 0 to 300; `kbg` 0 to 300; `hitlag` 0 to 300; `x`, `y`, `x2` and `y2` −200 to 200; `r` 1 to 100; `landing_lag` 1 to 60; `movement` `vx` −5000 to 5000.
 
 A `Moves` object never changes after it is loaded. Several sims may share one.
 
