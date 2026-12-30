@@ -182,18 +182,18 @@
   "dir": [-0.86, -0.51],
   "key": "#f8cc84",
   "lit": 1.06,
-  "ambient": "#5a5278",
+  "ambient": "#4e5a74",
   "ambient_strength": 0.42,
-  "exposure": 0.73,
-  "shadow": "#16122a",
+  "exposure": 0.78,
+  "shadow": "#10162a",
   "shade": 0.52,
-  "outline": 0.6,
+  "outline": 0.68,
   "cast": {
    "lean": 0.55,
    "alpha": 0.62
   },
   "haze": [
-   "#7a6e9c",
+   "#6c7e9c",
    0.12
   ],
   "edges": 0.55,
@@ -215,8 +215,8 @@
    {
     "id": "moon",
     "kind": "moon",
-    "at": [153, 52],
-    "colour": "#a8a0c8",
+     "at": [153, 52],
+     "colour": "#a4b2cc",
     "reach": 420,
     "strength": 0.3
    }

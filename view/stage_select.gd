@@ -405,7 +405,7 @@ func hints(stocked: bool, timed: bool) -> Array:
 	if _has_platforms():
 		out.append([button(PLATFORM_BUTTONS[0]) if Menu.on_pad else "P", "platforms"])
 	out.append([button(JOY_BUTTON_X) if Menu.on_pad else "X", "random pool"])
-	out.append([button(JOY_BUTTON_B) if Menu.on_pad else "Enter", "confirm"])
+	out.append([button(JOY_BUTTON_B) if Menu.on_pad else "Enter", "pick"])
 	out.append([button(JOY_BUTTON_A) if Menu.on_pad else "Esc", "back"])
 	return out
 
