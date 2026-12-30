@@ -175,7 +175,7 @@ func place(sim: Sim) -> void:
 func frame(camera: FightCamera, sim: Sim) -> void:
 	if _f < 0 or sim.winner() < 0 or sim.frame - _f <= HITS:
 		return
-	var size: Vector2 = FightCamera.FRAME.size
+	var size: Vector2 = FightCamera.FRAME.size * camera.widest() / FightCamera.FRAME.size.x
 	var him: Vector2 = camera._centre(sim, sim.winner())
 	camera.view = Rect2(clampf(him.x - size.x / 2.0, camera.span.position.x, camera.span.end.x - size.x), him.y - size.y * 0.86, size.x, size.y)
 	_ink.set_shader_parameter("him", (him.x - camera.view.position.x) / size.x * 480.0)

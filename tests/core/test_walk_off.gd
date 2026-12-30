@@ -36,17 +36,17 @@ func test_each_stage_builds_its_layout() -> void:
 		var st: Stage = sim.stage
 		assert_eq([st.floor_left, st.floor_y, st.floor_right, st.floor_bottom, st.platforms.size(), st.walk_off],
 			[90 * SUB, 200 * SUB, 390 * SUB, 240 * SUB, 0, false], "'%s': the usual layout" % id)
-		assert_eq([st.blast_left, st.blast_right, st.blast_top, st.blast_bottom], [-100 * SUB, 580 * SUB, -100 * SUB, 360 * SUB])
+		assert_eq([st.blast_left, st.blast_right, st.blast_top, st.blast_bottom], [-150 * SUB, 630 * SUB, -150 * SUB, 410 * SUB])
 	_on("causeway")
 	var st: Stage = sim.stage
 	assert_eq([st.floor_left, st.floor_y, st.floor_right, st.floor_bottom, st.platforms.size(), st.walk_off],
 		[0, 200 * SUB, 480 * SUB, 240 * SUB, 0, true], "the causeway: edge to edge, mid-deck")
-	assert_eq([st.blast_left, st.blast_right, st.blast_top, st.blast_bottom], [-190 * SUB, 670 * SUB, -100 * SUB, 360 * SUB],
-		"190 px past each end, as the usual lines are past its ledges")
+	assert_eq([st.blast_left, st.blast_right, st.blast_top, st.blast_bottom], [-240 * SUB, 720 * SUB, -150 * SUB, 410 * SUB],
+		"240 px past each end, as the usual lines are past its ledges")
 	_on("colosseum")  # its painted deck (core/stage.gd DECKS; tests/core/test_ledges.gd)
 	st = sim.stage
 	assert_eq([st.floor_left, st.floor_y, st.floor_right, st.floor_bottom, st.walk_off], [98 * SUB, 202 * SUB, 382 * SUB, 240 * SUB, false])
-	assert_eq([st.blast_left, st.blast_right], [-92 * SUB, 572 * SUB], "the side lines keep their distance from the ledges")
+	assert_eq([st.blast_left, st.blast_right], [-142 * SUB, 622 * SUB], "the side lines keep their distance from the ledges")
 	assert_eq(f.ground, 0, "the spawn is on the floor")
 
 
