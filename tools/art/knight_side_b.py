@@ -182,6 +182,8 @@ def main():
             hx, hy = hx - (tx - hx) / long * 5, hy - (ty - hy) / long * 5  # his hands with it: one who stands close is struck too
             boxes.append({"id": 0, "from": steps[i][0], "to": until[i], "x": round(hx), "y": round(hy), "x2": round(tx), "y2": round(ty), "r": WIDE, **does, "flip": "F",
                           "tags": ["sweetspot"] if name.startswith("slash_4") else []})
+        if name == "slash_4_up":                                       # on its way up it goes through the one before him, where the slash before has put him
+            boxes.append({**boxes[0], "id": 1, "x": 10, "y": -40, "x2": 36, "y2": -46, "to": boxes[0]["from"] + 3, "tags": []})
         head = {"kind": "special", "len": length, "iasa": length}
         if name == "sspecial":
             head |= {"air": "sspecial_air"}

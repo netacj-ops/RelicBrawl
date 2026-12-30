@@ -355,7 +355,7 @@ func _ring(canvas: Node2D, r: Dictionary) -> void:
 	if k == 2 and r.slash < 2:
 		k = 1
 	var there := Transform2D(Vector2(r.face, 0), Vector2(0, 1), r.at) * Transform2D(r.turn, Vector2.ZERO) * Transform2D.IDENTITY.scaled(Vector2.ONE * r.half / 100.0)
-	_put_on(canvas, r.part, k, there, 0.7 + 0.075 * r.slash, 0.6 if r.age == 0 else 1.0, r.from)
+	_put_on(canvas, r.part, k, there, 0.84 + 0.04 * r.slash, 0.6 if r.age == 0 else 1.0, r.from)
 
 
 ## The flames on the blade: they stand on it as it is held, a little turned when it is, and lean away from where he goes.

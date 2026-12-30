@@ -634,6 +634,14 @@ func test_four_presses_four_slashes_from_hit_to_hit() -> void:
 	assert_eq(_slashes(_sim([150, 500]), 1)[0], ["sspecial"] as Array[String], "one press, one slash")
 
 
+## Whichever way the last one goes, up and down too, it strikes the foe the third one has put before him.
+func test_the_last_slash_up_and_down_follow_from_the_third() -> void:
+	for way: Vector2i in [Vector2i(0, -127), Vector2i(0, 127)]:
+		for who: String in ["huscarl", "monk", "shinobi"]:
+			for gap: int in [40, 60, 80]:
+				assert_eq(_slashes(_sim([150, 150 + gap], ["knight", who]), 4, way, _in(InputFrame.SHIELD))[1].size(), 4, "%s, %d px, %s" % [who, gap, way])
+
+
 func test_the_last_slash_goes_where_the_stick_is_held() -> void:
 	for c: Array in [[Vector2i(127, 0), "slash_4", 1], [Vector2i(0, 0), "slash_4", 1], [Vector2i(-127, 0), "slash_4_back", -1], [Vector2i(0, -127), "slash_4_up", 1], [Vector2i(0, 127), "slash_4_down", 1]]:
 		var sim := _sim([200, 560])
@@ -670,14 +678,18 @@ func test_when_the_last_slash_finishes() -> void:
 				var g: Fighter = sim.fighters[1]
 				g.percent = p * 1000
 				var f: Fighter = sim.fighters[0]
-				if way == "slash_4_back":
-					f.x = (c[1] + 5) * SUB
-					g.x = c[1] * SUB
+				if way == "slash_4_back":  # the foe is behind him, on the side of the near edge
+					f.x = (c[1] - 5) * SUB
+					f.facing = -1
+				if way == "slash_4_up":
+					f.x = (c[1] - 62) * SUB
 				f._start_special(f._moves.names.find(way))
 				var out := false
+				var struck := 0
 				for t in 300:
-					_step(sim, [N, Bot.think(sim, 1, Bot.Mode.STAND) if t > 24 else N])
+					struck += _of(_step(sim, [N, Bot.think(sim, 1, Bot.Mode.STAND) if t > 24 else N]), "hit").size()
 					out = out or g.state == S.RESPAWN or g.state == S.OUT
+				assert_gt(struck, 0, "%s strikes" % way)
 				if out:
 					from = p
 					break
