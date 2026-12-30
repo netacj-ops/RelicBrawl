@@ -18,3 +18,5 @@ build/
 build_id.json
 # Licensed recordings: never in git, put there for an export by tools/art/sfx/own_sounds.sh
 art/sfx/own/
+# Made from the sheets for an export by tools/art/atlas/drawings.gd
+*.drawings

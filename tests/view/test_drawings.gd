@@ -5,11 +5,13 @@ const WHO := "shinobi"
 
 
 func after_each() -> void:
+	Drawings.in_memory = false
 	Drawings.from = Drawings.FILE
 	FramePlayer._cache.erase(WHO)
 
 
-func test_every_drawing_and_trail_is_the_sheets_own() -> void:
+func test_every_drawing_and_trail_is_the_sheets_own(web: bool = use_parameters([false, true])) -> void:
+	Drawings.in_memory = web  # the browser's way of reading them
 	FramePlayer._cache.erase(WHO)
 	Drawings.from = "user://%s_%s.drawings"
 	DirAccess.remove_absolute(Drawings.from % [WHO, WHO])

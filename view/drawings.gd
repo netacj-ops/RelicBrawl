@@ -10,7 +10,10 @@ const EDGE := 5  # clear texels round each drawing: the light looks 4 texels pas
 const KEEP := 12 << 20  # bytes of unpacked drawings a fighter keeps: some fifty
 
 static var from := FILE  # the tests' own place
-var _bytes: PackedByteArray
+static var in_memory := OS.has_feature("web")  # the browser holds the game's files in memory already: no second copy of them
+var _file: FileAccess
+var _start := 0  # where the packed drawings begin in it
+var _bytes: PackedByteArray  # elsewhere they are read once, so that no fight waits for the disk
 var _where: Dictionary  # "<sheet>|x|y|w|h" -> [offset, packed size]
 var _shown: Dictionary = {}  # key -> texture, the longest unseen first
 var _held := 0
@@ -24,7 +27,11 @@ static func of(who: String) -> Drawings:
 	var file := FileAccess.open(path, FileAccess.READ)
 	var d := Drawings.new()
 	d._where = file.get_var()
-	d._bytes = file.get_buffer(file.get_length() - file.get_position())
+	d._start = file.get_position()
+	if in_memory:
+		d._file = file
+	else:
+		d._bytes = file.get_buffer(file.get_length() - d._start)
 	return d
 
 
@@ -43,7 +50,7 @@ func picture(sheet: String, part: Rect2i) -> Texture2D:
 			return null
 		var size: Vector2i = part.size + Vector2i.ONE * EDGE * 2
 		var at: Array = _where[k]
-		var raw: PackedByteArray = _bytes.slice(at[0], at[0] + at[1]).decompress(size.x * size.y * 4, FileAccess.COMPRESSION_ZSTD)
+		var raw: PackedByteArray = _packed(at[0], at[1]).decompress(size.x * size.y * 4, FileAccess.COMPRESSION_ZSTD)
 		tex = ImageTexture.create_from_image(Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, raw))
 		_held += raw.size()
 		while _held > KEEP and not _shown.is_empty():
@@ -52,6 +59,13 @@ func picture(sheet: String, part: Rect2i) -> Texture2D:
 			_shown.erase(_shown.keys()[0])
 	_shown[k] = tex
 	return tex
+
+
+func _packed(at: int, size: int) -> PackedByteArray:
+	if _file == null:
+		return _bytes.slice(at, at + size)
+	_file.seek(_start + at)
+	return _file.get_buffer(size)
 
 
 ## Cuts and packs: `parts` is sheet -> its rects, `picture_of` gives a sheet's image.
