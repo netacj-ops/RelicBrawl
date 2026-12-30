@@ -1,0 +1,25 @@
+name: probe
+on: {push: {branches: ['ci/probe']}}
+permissions: {contents: read}
+defaults: {run: {shell: bash}}
+jobs:
+  maps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 15
+      matrix:
+        who: [chief, shinobi, medjay, jaguar]
+        k: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v7
+        with: {filter: 'blob:none', sparse-checkout-cone-mode: false, sparse-checkout: "/tools/art/atlas/\n/art/frames/${{ matrix.who }}/", persist-credentials: false}
+      - run: pip install -q numpy scipy pillow
+      - env: {OMP_NUM_THREADS: 1, OPENBLAS_NUM_THREADS: 1}
+        run: |
+          pids=(); for j in 0 1 2 3; do
+            python -u tools/art/atlas/blood_map.py ${{ matrix.who }} --part $((${{ matrix.k }} * 4 + j))/12 --out out/$j & pids+=($!)
+          done; for p in "${pids[@]}"; do wait $p; done; free -m
+      - uses: actions/upload-artifact@v7
+        with: {name: 'maps-${{ matrix.who }}-${{ matrix.k }}', path: out, retention-days: 1}
