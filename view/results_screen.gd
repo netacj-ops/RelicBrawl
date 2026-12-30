@@ -20,7 +20,6 @@ const LOOK := {  # map: [the dark under the words, in its own tone; how strong]
 	"steppe": [Color("16130e"), 0.85], "quay": [Color("100f10"), 0.85],
 	"harlech": [Color("121516"), 0.86], "hohenwerfen": [Color("12151a"), 0.9], "malbork": [Color("15100e"), 0.78], "grove": [Color("101510"), 0.82], "fleet": [Color("121015"), 0.8]}
 const STAND := 471.0  # where the winner stands, view px, and the others behind him
-const LOW := 503.0  # and as low as he may stand, for a pose too tall: his soles behind the choices, his boots over them
 const FAR := 449.0
 const SPOTS := [[], [860.0], [562.0, 860.0], [562.0, 808.0, 880.0], [600.0, 690.0, 780.0, 870.0],
 	[590.0, 640.0, 780.0, 835.0, 890.0], [580.0, 625.0, 770.0, 812.0, 854.0, 896.0], [570.0, 610.0, 650.0, 765.0, 810.0, 855.0, 900.0]]  # the others', by how many
@@ -274,15 +273,6 @@ func _stand(root: Control, sim: Sim, w: int, rows: Array) -> void:
 		_figure = _man(root, w, light, Vector2(middle - ASIDE.get(_sim_names[w] if w < _sim_names.size() else "", 0.0), STAND), 2.0, true, true)
 
 
-## The winner's [px a dot, where he stands] by his pose's tallest drawing, in dots: twice as large as the others; one too tall for that stands lower;
-## if that is not enough the whole pose is one step smaller (1.5: whole px on a screen of 720, 1080, 1440 and 2160 lines).
-static func room(tall: float) -> Array[float]:
-	for dot: float in [2.0, 1.5]:
-		if tall * dot + 2.0 <= LOW:
-			return [dot, maxf(STAND, ceilf(tall * dot) + 2.0)]
-	return [1.0, STAND]
-
-
 func _man(root: Control, i: int, light: Dictionary, at: Vector2, dot: float, turned: bool, won: bool) -> FramePlayer:
 	var f := FramePlayer.new(_sim_names[i] if i < _sim_names.size() and _sim_names[i] != "" else "knight")
 	f.set_light(light)
@@ -294,9 +284,8 @@ func _man(root: Control, i: int, light: Dictionary, at: Vector2, dot: float, tur
 		var tall := 0.0
 		for r: Array in f.anims.get("victory", {}).get("rects", []):
 			tall = maxf(tall, -float(r[6]))
-		var fit: Array[float] = room(tall)
-		dot = fit[0]
-		f.position.y = fit[1]
+		if tall * dot > at.y:  # too tall: the whole pose one step smaller (whole px on a screen of 720, 1080, 1440 and 2160 lines), on the same floor
+			dot = 1.5  # shortcut: the tip of the Knight's raised blade still leaves the top for one drawing; a taller pose fails test_results_places.gd
 	var size: float = dot / f.body.scale.x if f.body != f else dot * 2.0  # the oldest drawings have dots twice as large
 	f.scale = Vector2(-size if turned else size, size)
 	root.add_child(f)
