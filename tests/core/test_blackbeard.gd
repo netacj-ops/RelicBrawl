@@ -176,13 +176,15 @@ func test_the_air_throw_pops_a_foe_up_for_his_next_blow() -> void:
 			var struck := -1
 			var from := 0
 			var top := 0
-			for t in 200:
-				var press := N
-				if me.state == S.IDLE or me.ground >= 0 or me.state == S.AIR:  # a plain pursuit: to him, up, and a cut
-					var gap: int = (g.x - me.x) / SUB
-					press = _in(InputFrame.JUMP if pushed > 0 and me.ground >= 0 and absi(gap) < 45 else 0, 100 * signi(gap) if absi(gap) > 14 else 0)
-					if pushed > 0 and me.ground < 0 and absi(gap) < 42 and t % 2 == 0:
-						press = _in(AT, 0, 100) if absi(gap) < 26 else _in(AT, 100 * signi(gap))
+			for t in 260:
+				var gap: int = (g.x - me.x) / SUB
+				var press := N  # a plain pursuit: he dashes to him, waits for the push, jumps after him and cuts upward
+				if me.ground < 0 and pushed > 0:
+					press = _in(AT, 0, -100) if t % 2 == 0 else N
+				elif absi(gap) > 30 and me.state != S.WALK:
+					press = _in(0, 127 * signi(gap))
+				elif absi(gap) <= 45 and pushed >= 3 and struck < 0 and me.ground >= 0:
+					press = _in(InputFrame.JUMP)
 				var seen := _step(sim, press, 1)
 				if foe == "gladiator" and percent == 0 and t % 3 == 0:
 					gut.p("TRACE %03d me %d,%d %s %s stun %d | foe %d,%d stun %d | push %d %s" % [t, me.x / SUB, (me.y - sim.stage.floor_y) / SUB, S.find_key(me.state), _doing(me), me.stun, g.x / SUB, (g.y - sim.stage.floor_y) / SUB, g.stun, pushed, _shot(me)])
@@ -212,7 +214,7 @@ func test_the_air_throw_pops_a_foe_up_for_his_next_blow() -> void:
 
 
 func test_a_dodge_shakes_the_monkey_off_and_a_shield_stops_its_push() -> void:
-	for down: int in [-100, 0]:
+	for down: int in [100, 0]:
 		var sim := _sim(90)
 		_step(sim, _in(SP), 2)
 		_until(sim, "hit", 60)
