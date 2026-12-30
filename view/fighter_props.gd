@@ -32,12 +32,12 @@ const AIR_THROW := 37  # from here on his throw in the air is drawn with both ax
 const SMACKS := {"anc_fsmash": [11, Vector2(67, -58)], "anc_usmash": [8, Vector2(-10, -87)], "anc_dsmash": [9, Vector2(-60, -52)]}
 const ARM_HAND := Vector2(25, 2)  # the hand of the arm that gives the axe back, from its middle
 const TOSS := [7, 17]  # the up air throws the axe over his head and catches it
-const TOSS_PATH: Array[Vector2] = [Vector2(38, -96), Vector2(31, -127), Vector2(12, -127), Vector2(8, -89)]
+const TOSS_PATH: Array[Vector2] = [Vector2(40, -100), Vector2(32, -132), Vector2(12, -132), Vector2(8, -93)]
 ## The vulture (redesigns/chief/up_b_vulture/clip.py is the clip the owner approved). Frames of the up special: it dives in from
 ## the first, its claws are over his hands from the second to the third, on which it lets go. Its two strips run on without a gap.
 const BIRD := [2, 13, 49]
-const FISTS := Vector2(9.9, -88.5)  # the middle of his two, from the ground point, in every drawing in which he hangs
-const CLAWS := Vector2(0, -18.4)  # the middle of its claws in its strips
+const FISTS := Vector2(10.3, -92.0)  # the middle of his two, from the ground point, in every drawing in which he hangs
+const CLAWS := Vector2(0, -19.1)  # the middle of its claws in its strips
 const DIVES := Vector3(150, 110, 1.6)  # from so far behind and above, and how steeply it levels out
 const FEATHERS := 66  # of its strip: the last few feathers, all that is left when he is hit in its claws
 const SEE_THROUGH := [[0, 0.45], [4, 0.62], [7, 0.78], [55, 0.7], [58, 0.62], [62, 0.55], [66, 0.5]]  # from this frame of its strip
@@ -45,7 +45,7 @@ const SEE_THROUGH := [[0, 0.45], [4, 0.62], [7, 0.78], [55, 0.7], [58, 0.62], [6
 ## place it is packed at, and played by the ball's clock (_roll_clock()): [strip, how much it shows, in the bounce too, the ball's frame it begins on].
 ## A new effect is a new strip and a line here.
 const ROLL := [["roll_wind", 0.85, false, 5], ["roll_wrap", 0.95, true, 0], ["roll_bird", 0.9, true, 0]]
-const ROLL_AT := 88.5
+const ROLL_AT := 92.0
 const HIT_STOP := 6  # the freeze of its hit
 const RING := "roll_ring"  # pressed out over the floor where the ball bounces; it stays there
 var front := Node2D.new()
