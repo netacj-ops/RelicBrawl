@@ -5,14 +5,15 @@ extends Node2D
 ## (in the stage layers' own shader, art/shaders/stage_grade.gdshader),
 ## and a hit's light on the two fighters and the floor. One block a map: stage.json "mood"; what it leaves out comes
 ## from BASE. A map without one keeps the light it had. The player's setting: Full, Simple (the fighters' light without
-## a look at their outline, no cast shadows, no corners: about the old cost) or Off (the light as it was).
+## a look at their outline, the shadows by one read a px, no corners: about the old cost) or Off (the light as it was, and
+## those shadows).
 ## View only: it reads the sim and never writes it.
 
 enum {OFF, SIMPLE, FULL}
 const NAMES := ["Off", "Simple", "Full"]
 const BASE := {"dir": [0.5, -0.87], "key": "#ffffff", "key_strength": 1.0, "rim_px": 3, "lit": 1.1, "lit_tint": 0.65,
 	"ambient": "#808080", "ambient_strength": 0.4, "exposure": 0.75, "shadow": "#202020", "shade": 0.4, "outline": 0.0,
-	"cast": {"lean": 0.4, "fall": 0.28, "alpha": 0.5, "contact": 0.65}, "haze": ["#ffffff", 0.0], "edges": 0.4, "front": 0.3, "pool": 0.14,
+	"cast": {"lean": 0.4, "fall": 0.28, "alpha": 0.5}, "haze": ["#ffffff", 0.0], "edges": 0.4, "front": 0.3, "pool": 0.14,
 	"mute": 0.0, "contrast": 0.0, "sink": 0.0, "sky": 0.0}  # the last four: 0 = as update 15 was
 ## A fighter's own share of the map's light, times its tint, its shade and its bright edge: bare faces and dark skin
 ## stay true under a strong map, white cloth and hide do not burn out. Who is not here takes the map's light whole.
@@ -33,6 +34,9 @@ const SCREENS := {
 	"storm": {"mute": 0.05, "contrast": 0.4, "sink": 0.22, "edges": 0.6}}  # behind the plain menu pages, the map select and the versus screen
 const VIEW := 2.0  # view px a world px, as main.gd's VIEW_SCALE
 const QUAD := Vector2(400, 21)  # a shadow's piece of floor: 3 px over the floor line, 18 under it
+const THIN := 7.0  # px of a thin platform's top before him
+const DARK := 0.6  # the least a shadow has at his feet: it alone ties him to the ground
+const HIGH := 300.0  # px over the floor where his shadow is at its smallest and faintest
 const WARM := Color(1.0, 0.72, 0.42)  # a spark's light, whatever the map's
 const FLASH_REACH := 80.0
 const FLASH_FRAMES := 8
@@ -105,17 +109,15 @@ static func of(id: String) -> Dictionary:
 	var m: Dictionary = block(id)
 	if m.is_empty() or level() == OFF:
 		return StageView.info(id).get("light", {})
-	return key_light(m, level() == FULL) if BANDS else soft_light(id, m, level() == FULL)
+	return key_light(m, level() == FULL) if BANDS else soft_light(id, m)
 
 
 ## The soft light, from the side the map's light comes from, as the cast shadows. No light of a hit is on him: it has none.
-static func soft_light(id: String, m: Dictionary, full: bool) -> Dictionary:
+static func soft_light(id: String, m: Dictionary) -> Dictionary:
 	var out: Dictionary = StageView.info(id).get("light", {}).duplicate()
 	if out.has("rim_dir"):
 		out.rim_dir = [absf(out.rim_dir[0]) * signf(m.dir[0]), out.rim_dir[1]]
 	out.strong = 0.0
-	if full:
-		out.contact = 0.0  # the cast shadow has the oval
 	return out
 
 
@@ -123,7 +125,7 @@ static func key_light(m: Dictionary, full: bool) -> Dictionary:
 	return {"strong": 1.0, "reach": 1.0 if full else 0.0, "ambient": m.ambient, "ambient_strength": m.ambient_strength,
 		"exposure": m.exposure, "rim_dir": m.dir, "key": m.key, "key_strength": m.key_strength, "lit": m.lit,
 		"lit_tint": m.lit_tint, "shadow_c": m.shadow, "shade": m.shade, "rim_px": int(m.rim_px),
-		"outline": m.outline if full else 0.0, "contact": 0.0 if full else float(m.cast.contact) * 0.7}  # full: the cast shadow has the oval
+		"outline": m.outline if full else 0.0}
 
 
 ## The map's light `light` as fighter `who` takes it (FramePlayer.set_light()); another light, a menu's, stays as it is.
@@ -144,8 +146,6 @@ func _init() -> void:
 	add_child(_beams)
 	for i in MatchRules.SEATS:
 		var s := Shade.new()
-		s.material = ShaderMaterial.new()
-		(s.material as ShaderMaterial).shader = preload("res://art/shaders/cast_shadow.gdshader")
 		s.visible = false
 		add_child(s)
 		_shadows.append(s)
@@ -213,6 +213,7 @@ func show_stage(id: String, layout: Stage) -> void:
 		dress(grade, _mood)
 	for s in _shadows:
 		s.visible = false
+		s.tone(id, _level == FULL)
 	for n: Node2D in [_beams, _glow]:
 		n.queue_redraw()
 
@@ -315,7 +316,6 @@ func flash_now() -> float:
 ## After the fighters are placed: each one's shadow under him, and the hit's light on him.
 func follow(frames: Array, sim: Sim) -> void:
 	var lit: float = flash_now()
-	var cast: Dictionary = _mood.get("cast", {})
 	var was: bool = not _fire.is_empty()
 	_fire = _eased(_fire, attack_light(frames, sim)) if _level == FULL and not _mood.is_empty() else {}
 	if was or not _fire.is_empty():
@@ -335,44 +335,32 @@ func follow(frames: Array, sim: Sim) -> void:
 		var s: Shade = _shadows[i]
 		s.visible = false
 		var drawn: FramePlayer = frames[i] if i < frames.size() else null
-		if _mood.is_empty() or drawn == null:
+		if drawn == null:
 			continue
 		var m := drawn.body.material as ShaderMaterial
-		if m != null:
+		if m != null and not _mood.is_empty():
 			if lit > 0.0 or _fire.is_empty() or _fire.own:  # a hit's light before an attack's own: one light a fighter
 				m.set_shader_parameter("flash", Color(WARM, lit))
 				m.set_shader_parameter("flash_at", Vector3(_flash.at.x - drawn.position.x, _flash.at.y - drawn.position.y, FLASH_REACH) if lit > 0.0 else Vector3.ZERO)
 			else:
 				m.set_shader_parameter("flash", Color(_fire.colour, float(_fire.strength)))
 				m.set_shader_parameter("flash_at", Vector3(_fire.at.x - drawn.position.x, _fire.at.y - drawn.position.y, float(_fire.reach)))
-		if _level != FULL or not drawn.visible or i >= sim.fighters.size() or drawn.body.texture == null:
+		if not drawn.visible or i >= sim.fighters.size() or drawn.body.texture == null:
 			continue
 		var f: Fighter = sim.fighters[i]
-		# shortcut: in the air only the main floor takes his shadow; a thin platform's once a lit map has one
-		var top: float = sim.stage.surface_y(maxi(f.ground, 0)) / float(Fighter.SUB) * VIEW
-		var air: float = 0.0 if f.ground >= 0 else top - drawn.position.y
-		if air < 0.0 or air > 150.0:
+		# what lies under him: the floor or platform he stands on, else the first one below; none past the ledge
+		var at := Vector2i(drawn.position / VIEW * Fighter.SUB)
+		var on: int = f.ground if f.ground >= 0 else sim.stage.landing(at.x, mini(f.y, at.y), sim.stage.blast_bottom)
+		if on < 0:
 			continue
-		var ends := Vector2(sim.stage.surface_end(maxi(f.ground, 0), -1), sim.stage.surface_end(maxi(f.ground, 0), 1)) / float(Fighter.SUB) * VIEW
+		var k: float = VIEW / Fighter.SUB
+		var top: float = sim.stage.surface_y(on) * k
 		s.position = Vector2(drawn.position.x, top).round()
 		s.visible = true
-		if s.tex != drawn.body.texture:
-			s.tex = drawn.body.texture
-			s.queue_redraw()
-		var r: Rect2 = drawn.body.region_rect
+		s.show_of(drawn.body.texture, drawn.body.region_rect, drawn.body.offset, drawn._zoom, drawn.scale.x < 0.0, drawn.position.y - top)
 		var sm := s.material as ShaderMaterial
-		sm.set_shader_parameter("ground", r.position - drawn.body.offset)
-		sm.set_shader_parameter("region", Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
-		sm.set_shader_parameter("zoom", drawn._zoom)
-		sm.set_shader_parameter("facing", -1.0 if drawn.scale.x < 0.0 else 1.0)
-		sm.set_shader_parameter("lean", float(cast.lean))
-		sm.set_shader_parameter("fall", float(cast.fall))
-		sm.set_shader_parameter("dark", float(cast.alpha) if f.ground <= 0 else 0.0)  # shortcut: on a thin platform only the oval at his feet, his shape would hang under it
-		sm.set_shader_parameter("contact", float(cast.contact))
-		sm.set_shader_parameter("colour", Color(String(_mood.shadow)) * 0.4)
-		sm.set_shader_parameter("quad", QUAD)
-		sm.set_shader_parameter("span", ends - Vector2.ONE * s.position.x)
-		sm.set_shader_parameter("air", air)
+		sm.set_shader_parameter("deep", THIN if on > 0 else QUAD.y - 3.0)
+		sm.set_shader_parameter("span", Vector2(sim.stage.surface_end(on, -1), sim.stage.surface_end(on, 1)) * k - Vector2.ONE * s.position.x)
 
 
 ## The key light's shafts through the haze: soft-edged, fading in from their start and out over the floor.
@@ -432,6 +420,57 @@ func _draw_glow() -> void:
 ## A fighter's piece of floor with his texture on it: art/shaders/cast_shadow.gdshader finds his shape.
 class Shade extends Node2D:
 	var tex: Texture2D = null
+	var lean := 0.0
+	var _dark := 0.0
+	var _of: FramePlayer = null
+
+	func _init() -> void:
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://art/shaders/cast_shadow.gdshader")
+		m.set_shader_parameter("quad", Lighting.QUAD)
+		material = m
+
+	## As the light of stage `id` throws it.
+	func tone(id: String, fine: bool) -> void:
+		var mood: Dictionary = Lighting.block(id)
+		if mood.is_empty():
+			mood = Lighting.BASE
+		lean = float(mood.cast.lean)
+		_dark = maxf(float(mood.cast.alpha), Lighting.DARK)
+		var m := material as ShaderMaterial
+		m.set_shader_parameter("lean", lean)
+		m.set_shader_parameter("fall", float(mood.cast.fall))
+		m.set_shader_parameter("colour", Color(String(mood.shadow)) * 0.4)
+		m.set_shader_parameter("fine", fine)
+
+	## The shadow of drawing `r` of `t`, whose ground point is `low` px under the floor line. Below 0 he is in the air: it is
+	## smaller and fainter. Above 0 he is stuck in the floor: only what is over it throws one.
+	func show_of(t: Texture2D, r: Rect2, offset: Vector2, zoom: float, left: bool, low := 0.0) -> void:
+		if tex != t:
+			tex = t
+			queue_redraw()
+		var high: float = clampf(-low / Lighting.HIGH, 0.0, 1.0)
+		var m := material as ShaderMaterial
+		m.set_shader_parameter("ground", r.position - offset - Vector2(0.0, maxf(low, 0.0) / zoom))
+		m.set_shader_parameter("region", Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
+		m.set_shader_parameter("zoom", zoom)
+		m.set_shader_parameter("facing", -1.0 if left else 1.0)
+		m.set_shader_parameter("size", lerpf(1.0, 0.5, high))
+		m.set_shader_parameter("dark", _dark * lerpf(1.0, 0.35, high))
+
+	## Under `f`, who stands on a screen outside a fight in the light of stage `id`; it goes with him.
+	static func under(f: FramePlayer, id: String) -> void:
+		var s := Shade.new()
+		s.tone(id, Lighting.level() == Lighting.FULL)
+		s._of = f
+		s.show_behind_parent = true
+		f.add_child(s)
+
+	func _process(_delta: float) -> void:
+		if _of == null or _of.body.texture == null:
+			return
+		show_of(_of.body.texture, _of.body.region_rect, _of.body.offset, _of._zoom, false)
+		(material as ShaderMaterial).set_shader_parameter("lean", lean * signf(_of.scale.x))  # it is mirrored with him, the light is not
 
 	func _draw() -> void:
 		if tex != null:

@@ -1390,6 +1390,7 @@ func _reset_view() -> void:
 	ko_show.warm(sim.fighter_names)
 	birds.clear()
 	lighting.forget()  # a hit's light of the old fight would come back at its frame
+	SwordFire._shown.clear()
 	finisher.clear()
 	run_through.clear()
 	decisive.clear()
@@ -2539,7 +2540,6 @@ func _place(i: int) -> void:
 		var held: Array = props[i].in_hand(f, anim, int(a[1])) if props[i] != null else [anim, int(a[1])]
 		drawn.play(held[0], held[1], f.charging() and not won, f.attacking() and trail != -2, sim.frame, trail,  # the sim's clock: no tremble while paused
 				Effects.burn_trail(f.charge) if anim == "nspecial" and _who(i) == "knight" else ("nspecial_full" if f.charge >= Effects.TRUCE_FULL else "nspecial_half" if f.charge >= 7 else "") if anim == "nspecial" else "")
-		drawn.set_grounded(f.ground >= 0)
 		drawn.set_sunk(maxf(deep * VIEW_SCALE - (OWN_HOLE if effects.buried.own[i] else HOLE), 0.0))
 		drawn.set_blood(finisher.stained(i))
 	else:
@@ -2898,7 +2898,8 @@ func _draw() -> void:
 		if f.state == S.RESPAWN:
 			feet.y -= 0.0 if won else Hud.respawn_lift(f)
 			draw_rect(Rect2(feet.x - 12, feet.y, 24, 3), Color("d8d8d8"))
-		draw_rect(Rect2(feet.x - 6, feet.y - 1, 12, 1), hud.seat_colour(i))  # who is who, under the feet
+		if f.ground >= 0 or f.state == S.RESPAWN:  # in the air it would float under him
+			draw_rect(Rect2(feet.x - 6, feet.y - 1, 12, 1), hud.seat_colour(i))  # who is who, under the feet
 
 
 ## Sample S0 (decisions 63, 64): with F1, the boxes baked from the drawings (content/boxes/, core/boxes.gd) are drawn

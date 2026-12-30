@@ -428,7 +428,7 @@ static func set_stick(dev: Dictionary, field: String, value: Variant) -> void:
 		if last[1] == dev.binds:  # before `untouched`: his own trigger on Smash looks like the default layout's stand-in
 			dev.binds = his
 			return
-	if untouched:
+	if untouched and his.is_empty():
 		dev.binds = _layout(dev)
 		return
 	if on_again:
