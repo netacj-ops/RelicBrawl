@@ -6,6 +6,8 @@ Pictures in the raw folder, 16:9, n the map's place in MAPS:
   G<n>_<id>.png  the deck with its platforms on flat magenta or green; until it is there plain slabs stand in ("stand_in")
   W<n>_<id>.png  or, in place of both, one painting with its deck in it, as the seven have; WHOLE says where its deck is
   W<n>_<id>_2.png, _3.png  the same painting with only its grass, water or cloud drawn further on: the deck's foot then moves
+  W<n>_<id>_clean.png  the same painting without the platforms that are painted into it, for a match without them; SPEC's "bare" says where
+                 they are: polygons round each with its legs and shadow, in the px of WHOLE. Only those spots are taken from it
   L_blades.png   loose grass blades on flat magenta, for Mont-Saint-Michel's wind; until then small pixelfx petals in green
   pfx/           pixelfx frames, from pfx_frames.mjs
 Drop one in and run this again. All of it goes through pixel(), so backdrop, deck and platforms have one pixel grid.
@@ -424,20 +426,27 @@ def backdrop(im, side, up):
     return flat(a)
 
 
+def onto(spec, box):
+    """How a W picture lies on the screen: px of the screen a px of it at 960 wide, and the screen's corner in those."""
+    row, outline = box
+    shape = Image.new("L", (W, H))
+    ImageDraw.Draw(shape).polygon(outline, fill=1)
+    left, right = run(np.asarray(shape)[row])
+    l, r = spec["main"][0] * 2, spec["main"][1] * 2
+    k = (r - l) / (right - left)
+    return k, round((left + right) / 2 * k - (l + r) / 2), round(row * k) - spec.get("floor", FLOOR)
+
+
 def whole(im, spec, box, side, up, pad=0, low=0):
     """A painting with its deck in it, as the seven have: scaled evenly and moved so that the deck lies on the layout, what that
     uncovers mirrored on; main.png is the deck cut from it, so weather passes behind it. `pad`: px at 960 wide that
     the picture itself reaches past each side of the screen. (far, main, lift)."""
     row, outline = box
     floor = spec.get("floor", FLOOR)
-    shape = Image.new("L", (W, H))
-    ImageDraw.Draw(shape).polygon(outline, fill=1)
-    left, right = run(np.asarray(shape)[row])
     l, r = spec["main"][0] * 2, spec["main"][1] * 2
-    k = (r - l) / (right - left)  # px of the screen a px of the picture at 960 wide
+    k, x, y = onto(spec, box)
     wide = (W + 2 * pad) * k
     im = im.resize((round(wide), round(wide * im.height / im.width)), Image.LANCZOS)
-    x, y = round((left + right) / 2 * k - (l + r) / 2), round(row * k) - floor
     a = np.asarray(im)
     turn = lambda v, n: np.where((v := np.abs(v)) >= n, 2 * (n - 1) - v, v)
     rows = np.arange(-up, H + low) + y
@@ -454,6 +463,34 @@ def whole(im, spec, box, side, up, pad=0, low=0):
     ImageDraw.Draw(shape).polygon([(px * k - x, py * k - y) for px, py in outline], fill=1)
     on = np.asarray(shape, float)[..., None]
     return far, np.dstack([np.asarray(far, float)[up:up + H, side:side + W] * on, on]), floor - int(np.where(on.sum(axis=(1, 2)) > (r - l) / 2)[0][0])  # what stands on it is narrower
+
+
+def bare(im, clean, spec, box, side, up, low, main, lift, out):
+    """The painting without its platforms: bare.png, their spots from the clean picture with a soft edge, for over far.png, and
+    main_bare.png, the deck without what stands on it. Their two layers."""
+    if spec["main"][0] * 2 < -side:  # placed()
+        k, x, y, size, corner = 1, 0, 0, im.size, (0, 0)
+    else:
+        k, x, y = onto(spec, box)
+        size, corner = (W + 2 * side, H + up + low), (side, up)
+    clean = clean.convert("RGB").resize(im.size, Image.LANCZOS)
+    far, deck, _ = placed(clean, spec, box) if corner == (0, 0) and k == 1 else whole(clean, spec, box, side, up, low=low)
+    spot = Image.new("L", size)
+    for one in spec["bare"]:
+        ImageDraw.Draw(spot).polygon([(px * k - x + corner[0], py * k - y + corner[1]) for px, py in one], fill=255)
+    soft = np.asarray(spot.filter(ImageFilter.GaussianBlur(2)), float)[..., None]
+    x, y = crop(np.dstack([np.asarray(far, float), soft]), 192, out / "bare.png")
+    if len(main) == H:
+        soft = soft[up:up + H, side:side + W]
+        corner = (0, 0)
+    else:
+        corner = (side, up)
+    deck[..., :3] = main[..., :3] * (1 - soft / 255) + deck[..., :3] * soft / 255
+    deck[..., 3] = main[..., 3]
+    deck[:spec.get("floor", FLOOR) - lift + corner[1], :, 3] = 0
+    dx, dy = crop(deck, 192, out / "main_bare.png")
+    return [{"file": "bare.png", "at": [x - side, y - up], "parallax": 1.0, "platforms": False},
+            {"file": "main_bare.png", "at": [dx - corner[0], dy - corner[1]], "parallax": 1.0, "platforms": False}]
 
 
 def glow(far, colour, up=None):
@@ -753,11 +790,14 @@ def build(folder, sid, art=ART):
         Image.fromarray(tile).save(out / (name + ".png"), optimize=True)
         layers.append({"file": name + ".png", "at": [0, one_of["y"]], **{k: v for k, v in one_of["layer"].items() if v != 0}})
     if "hung" in spec and "sling" not in spec:
-        layers.append({"file": "hung.png", "at": hung(Image.open(path(folder, "S", sid)).convert("RGB"), spec, up, out / "hung.png"), "parallax": 1.0})
+        layers.append({"file": "hung.png", "at": hung(Image.open(path(folder, "S", sid)).convert("RGB"), spec, up, out / "hung.png"), "parallax": 1.0, "platforms": True})
+    clean = one.with_name(one.stem + "_clean.png") if one else None
+    off = bare(im, Image.open(clean), spec, box, side, up, low, main, lift, out) if "bare" in spec and clean.exists() else []
+    layers[1:1] = off[:1]
     x, y = crop(main, 192 if low else 64, out / "main.png")
     if len(main) > H:  # placed()
         x, y, main = x - side, y - up, main[up:up + H, side:side + W]
-    layers.append({"file": "main.png", "at": [x, y], "parallax": 1.0})
+    layers += [{"file": "main.png", "at": [x, y], "parallax": 1.0, **({"platforms": True} if off else {})}, *off[1:]]
     if "foot" in spec and len(sisters) < 2:
         for name, y, speed, alpha in drifting(spec["foot"], main):
             weather(folder, MIST, 1, "rim", 999, lit).save(out / (name + ".png"), optimize=True)
@@ -766,10 +806,10 @@ def build(folder, sid, art=ART):
         sling[..., 3] *= 255
         tall = np.concatenate([np.repeat(sling[:1], 110, axis=0), sling])  # its ropes run on above the screen, where the camera can go
         x, y = crop(tall, 32, out / "sling.png")
-        layers.append({"file": "sling.png", "at": [x, y - 110], "parallax": 1.0, "follow": spec["sling"]})
+        layers.append({"file": "sling.png", "at": [x, y - 110], "parallax": 1.0, "platforms": True, "follow": spec["sling"]})
     elif "sling" in spec:
         at = hung(Image.open(path(folder, "S", sid)).convert("RGB"), spec, up, out / "sling.png")
-        layers.append({"file": "sling.png", "at": at, "parallax": 1.0, "follow": spec["sling"]})
+        layers.append({"file": "sling.png", "at": at, "parallax": 1.0, "platforms": True, "follow": spec["sling"]})
     man = {"_note": "Made by tools/art/stages/build_maps6.py; run it again when a picture is added. Same format as the other "
                     "stages; geometry.platforms are core/stage.gd's thin platforms, [left, right, top]. stand_in: the deck is "
                     "not drawn yet, plain slabs on the layout stand in.",
