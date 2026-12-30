@@ -126,6 +126,48 @@ func test_four_peers_stay_identical() -> void:
 	_assert_in_sync(peers)
 
 
+## Blackbeard twice among eight, everybody soaked and four of them burning at the start, over a bad network: the rum goes back and forth with
+## each correction, and every peer has it as a plain Sim does.
+func test_eight_peers_have_the_same_rum() -> void:
+	var fresh := func() -> Sim:
+		var sim := Sim.new(8, 5, 9, Tuning.from_file(), null, PackedStringArray(["pirate", "knight", "shinobi", "medjay", "jaguar", "monk", "chief", "pirate"]), "causeway")
+		sim.start_left = 0
+		for t in 8:
+			for i: int in [0, 7]:
+				if t != i:
+					sim.fighters[i].set_wet(t, -120 if t in [1, 2, 5, 6] else 480)
+		return sim
+	var peers: Array[Rollback] = []
+	for k in 8:
+		var r := Rollback.new(fresh.call(), k, 2)
+		r.bot = Bot.think.bind(Bot.Mode.FIGHT)
+		peers.append(r)
+	_play(peers, LoopbackTransport.hub(7, 3, 2, 100), 700, PackedInt32Array([0, 2, 0, 3, 0, 1, 0, 2]))
+	var last: int = 1 << 30
+	for r in peers:
+		assert_true(r.desync.is_empty(), "peer %d: no desync reported: %s" % [r.local, r.desync])
+		assert_gt(r.rollbacks, 20, "peer %d rolled back" % r.local)
+		last = mini(last, mini(r.confirmed(), r.sim.frame - 1))
+	assert_gt(last, 500, "the match really ran")
+	var straight: Sim = fresh.call()
+	var checks := 0
+	var burning := 0  # frames with two or more alight at once
+	var lit := 0
+	for f in last + 1:
+		if f > 0 and f % Rollback.CHECK_EVERY == 0:
+			for r in peers:
+				if r.sums.has(f):
+					checks += 1
+					assert_eq(r.sums[f], straight.checksum(), "peer %d at frame %d" % [r.local, f])
+		straight.step(PackedInt32Array(range(8).map(func(p: int) -> int: return peers[0]._inputs[p][f])))
+		burning += int(range(8).filter(func(t: int) -> bool: return straight.fighters[0].wet(t) < 0 or straight.fighters[7].wet(t) < 0).size() >= 2)
+		lit += straight.events.filter(func(e: Dictionary) -> bool: return e.type == "ignite").size()
+	assert_gt(checks, 60, "sync checks were compared")
+	assert_gt(burning, 100, "several burn at once")
+	assert_gt(lit, 0, "and one is lit in the fight")
+	gut.p("RUM %d checks, %d frames with two or more alight, %d lit, rollbacks %s" % [checks, burning, lit, peers.map(func(r: Rollback) -> int: return r.rollbacks)])
+
+
 func test_it_waits_at_eight_frames_instead_of_running_on() -> void:
 	var r := _session(0, 0)
 	var stepped := 0
