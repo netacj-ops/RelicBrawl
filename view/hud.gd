@@ -974,20 +974,25 @@ func _tag(i: int) -> void:
 ## His tag's plate in view px: over the point, nudged up past a lower player's plate it would overlap, as Ultimate
 ## stacks tags that meet. Only for a fighter whose tag_tip is finite.
 func tag_plate(i: int) -> Rect2:
-	var tip: Vector2 = tag_tip(i)
-	var w: float = _font.get_string_size(tags[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE).x + 8.0
-	var plate := Rect2(Vector2(clampf(tip.x - w / 2.0, 2.0, VIEW.x - w - 2.0), tip.y - 19.0), Vector2(w, 14))
-	var moved := true
-	var down := false  # once up would leave the top, stack below instead: each way only moves on, so it ends
-	while moved:
-		moved = false
-		for j in i:
-			if j < tags.size() and tag_tip(j).is_finite() and plate.intersects(tag_plate(j)):
-				var other: Rect2 = tag_plate(j)
-				down = down or other.position.y - plate.size.y - 1.0 < 2.0
-				plate.position.y = other.end.y + 1.0 if down else other.position.y - plate.size.y - 1.0
-				moved = true
-	return plate
+	var plates: Array[Rect2] = []  # the lower players' first, each once: asking itself for them took 80 ms with eight in a crowd
+	for k in i + 1:
+		var tip: Vector2 = tag_tip(k) if k < tags.size() else Vector2.INF
+		if not tip.is_finite():
+			plates.append(Rect2(-1e6, 0, 0, 0))  # none: it meets nobody's
+			continue
+		var w: float = _font.get_string_size(tags[k], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE).x + 8.0
+		var plate := Rect2(Vector2(clampf(tip.x - w / 2.0, 2.0, VIEW.x - w - 2.0), tip.y - 19.0), Vector2(w, 14))
+		var moved := true
+		var down := false  # once up would leave the top, stack below instead: each way only moves on, so it ends
+		while moved:
+			moved = false
+			for other in plates:
+				if plate.intersects(other):
+					down = down or other.position.y - plate.size.y - 1.0 < 2.0
+					plate.position.y = other.end.y + 1.0 if down else other.position.y - plate.size.y - 1.0
+					moved = true
+		plates.append(plate)
+	return plates[i]
 
 
 ## Where his tag points, in view px; INF = no tag. Exactly when he has no arrow (his body's middle on screen), held
