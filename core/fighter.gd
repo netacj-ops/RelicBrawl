@@ -161,7 +161,7 @@ const CANCEL_ATTACK_SPEED := 1071 # under this launch speed (2.0 u)
 const DOWN_BOUND := 25            # a knockdown's bound; a lock ends lying here
 const TECH_WINDOW := 11           # the tech: Shield pressed this many frames or fewer before a tumble meets the floor (Ultimate's 11); 0 = no teching
 const TECH_LOCK := 28             # a Shield press in a tumble counts for the tech only this long after the last one that did: mashing techs nothing (no_rapid_frame_value; 40 is Melee's and Brawl's)
-const TECH_SPEED_MAX := 0         # a launch this fast or faster cannot be teched on a wall or the underside; 0 = no limit (Ultimate's 6 u would be 3212: a wiki figure, unsure)
+const TECH_SPEED_MAX := 3212      # a launch this fast or faster cannot be teched on a wall or the underside: Ultimate's 6 u (invalid_passive_speed); 0 = no limit
 const TECH_WALL_INTANGIBLE := 20  # a wall tech's intangible frames (Ultimate's 1-20),
 const TECH_CEIL_INTANGIBLE := 17  # and a tech under the stage's (1-17)
 const TECH_FRAMES := 26           # a floor tech in place,
