@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://4wla3as8spmh"
-path="res://.godot/imported/weather_far.png-b2611fa29946c37e61ffdf245418d341.ctex"
+uid="uid://dk1b8kgpw7qh"
+path="res://.godot/imported/clouds.png-5f306db5b437fa65cb2e95d99588a0fb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/montsaintmichel/weather_far.png"
-dest_files=["res://.godot/imported/weather_far.png-b2611fa29946c37e61ffdf245418d341.ctex"]
+source_file="res://art/stages/fjord/clouds.png"
+dest_files=["res://.godot/imported/clouds.png-5f306db5b437fa65cb2e95d99588a0fb.ctex"]
 
 [params]
 

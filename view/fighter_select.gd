@@ -54,7 +54,7 @@ const SEAT_H := 250.0
 const FOOT_X := 24.0  # the foot's line: where it starts, where it ends, its middle
 const FOOT_END := 936.0
 const FOOT_Y := 530.0
-const BANNER := Rect2(0, 191, 960, 42)  # READY TO FIGHT's ribbon: covers no face and no seat
+const BANNER := Rect2(0, 189, 960, 42)  # READY TO FIGHT's ribbon: covers no face and no seat
 ## The colours of seats five to eight, after the game's own four: apart in lightness too, for eyes that see no red or green.
 const MORE: Array[Color] = [Color("f0ece4"), Color("7fdcf0"), Color("e8843a"), Color("8a97a8")]
 const ART := "res://art/ui/arena/%s.png"
@@ -1459,15 +1459,16 @@ func _word_of(p: int) -> String:
 	return (shown(_grid[_at[p]]) if soon else _name(cursor[p])).to_upper()
 
 
-## The names under the fighters, in the menu's letters: stone while he chooses, metal once his chip is down.
+## The names under the fighters, in the menu's letters: stone while he chooses, metal once his chip is down. From five on they would be
+## so small that their thin strokes break up: the bold pixel letters then (_draw_seat).
 func _say_names() -> void:
-	var z: int = [16, 16, 16, 16, 14, 14, 13, 13][_cpu.size() - 1]  # one size for all: the longest name's
+	var z := 16  # one size for all: the longest name's
 	for p in _cpu.size():
 		while z > 10 and CloseView.wide(_word_of(p), z) > _plaque(p).size.x:
 			z -= 1
 	for p in room:
 		var say: Array = []
-		if p < _cpu.size():
+		if p < _cpu.size() and _cpu.size() <= 4:
 			var word := _word_of(p)
 			say = [word, "metal" if picked[p] else "stone", z]
 		if say != _said[p]:
@@ -1678,6 +1679,11 @@ func _draw_seat(p: int) -> void:
 	var ink: Color = colours[p].lerp(Color.WHITE, 0.18) if not _cpu[p] else Color("a8b0be")
 	var from: float = row[0] + row[1] + 8.0
 	var said := _says(p)
+	if _cpu.size() > 4:
+		var word := _word_of(p)
+		_top.draw_set_transform(Vector2(roundf(_words_x(p) - PixelLetters.wide(word) / PixelLetters.DOT / 2.0), _feet(p).y + 21.0), 0.0, Vector2.ONE / PixelLetters.DOT)
+		PixelLetters.say(_top, 0.0, 0.0, word, Color(Tempest.GOLD if picked[p] else CloseView.QUIET, _scene.here[p]))
+		_top.draw_set_transform(Vector2.ZERO)
 	if row[3]:
 		_pixels(_top, Vector2(row[0] + row[1] / 2.0, y), _tag(p), ink, CloseView.UNDER)
 		_pixels(_top, Vector2(from + row[2] / 2.0, y), String(said[0]).to_upper(), said[1], CloseView.UNDER)

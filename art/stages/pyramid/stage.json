@@ -177,24 +177,6 @@
    "file": "main.png",
    "at": [169, 387],
    "parallax": 1.0
-  },
-  {
-   "file": "near.png",
-   "at": [0, 0],
-   "parallax": 1.0,
-   "alpha": 0.85,
-   "frames": {
-    "cells": 8,
-    "ticks": 5
-   },
-   "bits": {
-    "does": "fly",
-    "count": 8,
-    "area": [-200, 60, 1360, 480],
-    "speed": [0.9, 0.12],
-    "push": 2.6,
-    "flutter": [14, 140]
-   }
   }
  ],
  "lift": 21,

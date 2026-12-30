@@ -65,8 +65,8 @@ GUSTS = {
               "sky": [{**bird(300, 128, 0.3, 0.2, 0.7, 5), "wrap": 3600}]},
     # the smoke's own way, to the left
     "fleet": {"wind": {"mist.png": (-1.0, 0.15), "foot.png": (-1.2, 0.2), "weather_far.png": (-1.4, 0.2), "weather.png": (-2.0, 0.1)}},
-    # it blows to the right, as the wind there does already. No birds: among the blown blades they would be lost
-    "montsaintmichel": {"wind": {"mist.png": (1.4, 0.2), "weather_far.png": (1.6, 0.15), "seeds.png": (2.2, 0.15), "weather.png": (2.8, 0.1)},
+    # it blows to the right, as the wind there does already
+    "montsaintmichel": {"wind": {"mist.png": (1.4, 0.2)},
                         "sky": [{**wisps("mist.png", 36, 0.3, 1.8, 0.14, 0.16), "gust": {"px": 14, "period": 540}}]},
     # warm dust off the arena's floor
     "colosseum": {"wind": {"mist.png": (1.2, 0.15), "weather_far.png": (2.4, 0.2), "weather.png": (2.4, 0.1)},
@@ -77,7 +77,7 @@ GUSTS = {
                            {"file": "gust_dust.png", "at": [0, 300], "parallax": 0.7, "scroll": 1.2, "alpha": 0.0,
                             "wind": {"push": 3.5, "alpha": 0.9}}],
                   "front": [low("foot_dust.png", 446, 0.5, 3.0, 0.12, 0.6)]},
-    "steppe": {"wind": {"mist.png": (1.4, 0.2), "weather_far.png": (2.0, 0.2), "weather.png": (2.8, 0.1)}, "sky": [wisps("mist.png", 30, 0.25, 1.8, 0.08, 0.12)]},
+    "steppe": {"wind": {"mist.png": (1.4, 0.2), "weather_far.png": (2.0, 0.2)}, "sky": [wisps("mist.png", 30, 0.25, 1.8, 0.08, 0.12)]},
     # the surf runs up faster; no breaking wave: the sea lies on the side the wind blows to
     "hotgates": {"wind": {"mist.png": (1.2, 0.2), "weather_far.png": (2.2, 0.3), "weather.png": (1.8, 0)}, "sky": [wisps("mist.png", 40, 0.2, 1.5, 0.1, 0.12)]},
     # a night breeze: mist, thin cloud over the moon, sparks off the lamps
@@ -87,7 +87,7 @@ GUSTS = {
                           "wind": {"push": 1.6, "alpha": 0.8}}]},
     "cloudstep": {"wind": {"wisps.png": (-1.0, 0.2), "mist.png": (-1.4, 0.15), "weather_far.png": (-1.3, 0.2), "weather.png": (-1.2, 0),
                            "foot.png": (-1.0, 0.2)}},
-    "oldstones": {"wind": {"mist.png": (-1.4, 0.15), "weather_far.png": (-0.9, 0.12), "weather.png": (-1.8, 0.1), "foot.png": (-1.0, 0.2)},
+    "oldstones": {"wind": {"mist.png": (-1.4, 0.15), "weather_far.png": (-0.9, 0.12), "foot.png": (-1.0, 0.2)},
                   "sky": [wisps("mist.png", 36, -0.25, -1.6, 0.1, 0.12)]},
     "temple": {"wind": {"sand.png": (3.0, 0.4)}, "tiles": {"gust_wisps.png": (b.MIST, 1, "#fff0d0", 86), "foot_dust.png": (b.MIST, 1, "#fff0d0", 86)},
                "sky": [wisps("gust_wisps.png", 40, 0.25, 1.6, 0.1, 0.14)],

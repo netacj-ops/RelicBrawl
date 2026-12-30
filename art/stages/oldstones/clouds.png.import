@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dv1dfh1p4klyn"
-path="res://.godot/imported/weather.png-3ea132b0caeff9def2768d3d148a58d6.ctex"
+uid="uid://bwjhnywttmja8"
+path="res://.godot/imported/clouds.png-3ab16f4049424f98446bc1b1bd17199f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/steppe/weather.png"
-dest_files=["res://.godot/imported/weather.png-3ea132b0caeff9def2768d3d148a58d6.ctex"]
+source_file="res://art/stages/oldstones/clouds.png"
+dest_files=["res://.godot/imported/clouds.png-3ab16f4049424f98446bc1b1bd17199f.ctex"]
 
 [params]
 

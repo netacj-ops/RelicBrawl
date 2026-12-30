@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cbl7ci8jyvad5"
-path="res://.godot/imported/seeds.png-9e8ef04fdb02c656b7442ebb621245ac.ctex"
+uid="uid://bra13sj2x3cu2"
+path="res://.godot/imported/sky.png-31b8da64ff0c75e82e55ac46cb34deec.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/montsaintmichel/seeds.png"
-dest_files=["res://.godot/imported/seeds.png-9e8ef04fdb02c656b7442ebb621245ac.ctex"]
+source_file="res://art/stages/fjord/sky.png"
+dest_files=["res://.godot/imported/sky.png-31b8da64ff0c75e82e55ac46cb34deec.ctex"]
 
 [params]
 

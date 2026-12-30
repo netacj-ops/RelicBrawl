@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c24mbdngfj6k3"
-path="res://.godot/imported/weather.png-a7373626aed91f41924bb88e1a314dfe.ctex"
+uid="uid://d44to3wrgwry"
+path="res://.godot/imported/sky.png-306c986ab6bd1472b5ecf1bbe6acc109.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/oldstones/weather.png"
-dest_files=["res://.godot/imported/weather.png-a7373626aed91f41924bb88e1a314dfe.ctex"]
+source_file="res://art/stages/oldstones/sky.png"
+dest_files=["res://.godot/imported/sky.png-306c986ab6bd1472b5ecf1bbe6acc109.ctex"]
 
 [params]
 
