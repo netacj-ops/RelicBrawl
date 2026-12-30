@@ -38,7 +38,7 @@ func test_a_dodge_glows_exactly_while_nothing_can_hit_him() -> void:
 				assert_eq(_what(f) == "dodge", f.intangible(), "state %d stale %d frame %d" % [state, stale, f.state_frame])
 				lit += int(f.intangible())
 				if f.intangible():
-					assert_almost_eq(float(StatusGlow.look(f).fill), 0.46 * (1.0 if stale == 0 else StatusGlow.TIRED), 0.001, "a tired one is weaker")
+					assert_almost_eq(float(StatusGlow.look(f).fill), StatusGlow.PALE * (1.0 if stale == 0 else StatusGlow.TIRED), 0.001, "a tired one is weaker")
 				sim.step(PackedInt32Array([N, N]))
 				if f.state != state:
 					break
