@@ -96,7 +96,7 @@ const CHAIN_FAR := Vector2i(130, 80)  # px past the edge and under the floor: pa
 const CHAIN_LOW := 190  # px under the floor: no chain gets there
 const OPEN_ROOM := 150  # px, to a little inside the picture: he keeps so far from the kill line that lies on a floor (Stage.OPEN_LEFT)
 const OPEN_WALK := 70  # px: on his feet he comes, and strikes, so near it, to one who stands there; a roll (66 px) still ends inside
-const OPEN_DASH := 100  # px: no dash attack toward it from nearer; the longest goes 75
+const OPEN_DASH := 100  # px: no dash attack toward it from nearer, the longest goes 75; no further blow of a chain either, the Jaguar's three jabs go 60
 const BOUNDS_LONG := 180  # px: the run and the bounds of the leaping grab, which nothing stops there
 const JUMP_EVERY := 60  # frames: the JUMP dummy's full hops
 const WALK_STICK := 80  # the stick of a walk, never a dash
@@ -112,7 +112,7 @@ static func think(sim: Sim, me: int, mode: int, level := 9) -> int:
 		return input
 	var c: int = InputFrame.c_dir(input)
 	var left: bool = c == InputFrame.C_LEFT or (c != InputFrame.C_RIGHT and (InputFrame.stick_x(input) < 0 or (InputFrame.stick_x(input) == 0 and f.facing < 0)))
-	var least: int = OPEN_DASH if f.state in [S.DASH, S.TURN_DASH, S.RUN, S.SKID] else OPEN_WALK
+	var least: int = OPEN_DASH if f.state in [S.DASH, S.TURN_DASH, S.RUN, S.SKID, S.ATTACK] else OPEN_WALK
 	if left and f.ground >= 0 and f.x < sim.stage.blast_left + least * SUB:
 		input &= ~(InputFrame.ATTACK | InputFrame.SMASH)  # a dash attack, or blow after blow with a step in each, would carry him over it
 	if InputFrame.stick_x(input) >= 0:
