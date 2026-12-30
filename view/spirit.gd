@@ -177,7 +177,7 @@ static func _loose(out: Array, s: Dictionary, how: Dictionary, b: Dictionary, fo
 		else:
 			c.a *= 1.0 - u * u
 		var box: Array = s.rects[bit[5]]
-		var half := Vector2(box[2], box[3]) * s.px / 2.0
+		var half: Vector2 = Vector2(box[2], box[3]) * s.px / 2.0
 		var turn: float = bit[6] + bit[7] * age
 		var n: int = out[1].size()
 		out[0].append_array([n, n + 1, n + 2, n, n + 2, n + 3])
