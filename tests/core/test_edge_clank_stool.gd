@@ -352,3 +352,16 @@ func test_edge_slip_effect_once_and_tread_fall_air_friction() -> void:
 		_step()
 	assert_lt(t.vx, 1000, "air friction")
 
+
+
+func test_no_footstool_for_16_frames_after_an_attack() -> void:
+	for wait: int in [Fighter.STOOL_AFTER_ATTACK, 1]:  # the press comes on this frame before the end, and on it
+		var t := _setup()
+		var a := _over(t, 44)
+		a.state = S.AIR_ATTACK
+		a.move = Moves.id_of("nair")
+		a._enter(S.AIR)
+		assert_eq(a.stool_wait, -Fighter.STOOL_AFTER_ATTACK)
+		a.stool_wait = -wait
+		_step(InputFrame.NEUTRAL | InputFrame.JUMP)
+		assert_eq(_seen("footstool"), wait == 1, "%d frames to go" % wait)

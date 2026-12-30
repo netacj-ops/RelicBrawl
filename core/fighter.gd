@@ -211,7 +211,8 @@ const EDGE_SLIP_FRAMES := 26   # [06]: a weak hit carries him off an edge with h
 const EDGE_SLIP_DRIFT := 8     # he drifts from this frame of the slip
 const REBOUND_MAX := 58        # [09] N1: a clank's rebound, floor((d + 4) x 15/8) frames, at most 58
 const CLANK_RANGE := 9000      # two grounded hits within 9 % of each other both lose
-const STOOL_WAIT := 8          # tread_jump_disable_frame: no footstool for 8 frames after one
+const STOOL_WAIT := 8          # tread_jump_disable_frame: no footstool for 8 frames after one,
+const STOOL_AFTER_ATTACK := 16 # and for 16 after an attack ends (tread_jump_disable_frame_after_attack)
 const STOOL_GROUND := 20       # shortcut: "frozen briefly" (W); its length was not found, tune it in playtests
 const TREAD_FALL_FRAMES := 36  # tread_fall_recovery_frame median: the stepped-on fighter acts from here
 const STOOL_W := 12            # px either side of his head a jumper's feet may be (tread_range_w 7 + add 2, scaled)
@@ -371,7 +372,7 @@ var no_grab_from := 0  # player number + 1 of the attacker who may not grab him 
 var no_grab_wait := 0
 var hold_armour := 0   # HELD: damage others dealt him in this hold, thousandths of a %
 var catch_wait := 0    # SHIELD: frames before a shield grab, after shieldstun
-var stool_wait := 0    # frames before he may footstool again
+var stool_wait := 0    # frames before he may footstool again: over 0 after a footstool, under 0 after an attack
 var _stool := -1       # set by the Sim before each step: the fighter under his feet he may footstool, or -1
 var _stooled := -1     # this step's footstool: whom he stepped on, or -1
 var rebound := 0       # the attacker's shield pushback, signed
@@ -958,6 +959,8 @@ func _enter(s: int) -> void:
 		dodge_rest = DODGE_STALE_REST
 	if state == State.STUCK:
 		stuck_wait = STUCK_WAIT  # whichever way he came out
+	if attacking():
+		stool_wait = -STOOL_AFTER_ATTACK
 	if s == State.LANDING:
 		came = move if state == State.AIR_ATTACK or state == State.SPECIAL else (FELL if state == State.HELPLESS else -1)
 	state = s
