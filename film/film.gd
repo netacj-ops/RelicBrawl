@@ -1,0 +1,107 @@
+extends SceneTree
+## The new Ronin's effects. Nothing is written on the picture.
+const S := Fighter.SUB
+const N := InputFrame.NEUTRAL
+const A := InputFrame.ATTACK
+const B := InputFrame.SPECIAL
+const Z := InputFrame.SMASH
+## name, stage, gap to the foe, height, ticks, presses [from, to, buttons, x, y, right stick], move, stills at these frames of it
+const SCENES := [
+	["beam", "castle", 190, 0, 130, [[10, 72, B, 0, 0, 0]], "nspecial", [19, 21, 23, 26, 29, 32, 36, 40]],
+	["beam_hit", "fjord", 90, 0, 120, [[10, 72, B, 0, 0, 0]], "nspecial", [22, 24, 28, 32]],
+	["side", "castle", 230, 0, 110, [[10, 50, B, 127, 0, 0]], "sspecial", [16, 20, 24, 28, 30, 33]],
+	["side_hit", "fjord", 60, 0, 100, [[10, 14, B, 127, 0, 0]], "sspecial", [24, 28, 30, 33]],
+	["up_tap", "castle", 200, 0, 90, [[10, 12, B, 90, -90, 0]], "uspecial", [10, 13, 16]],
+	["up_hold", "castle", 200, 0, 110, [[10, 40, B, 0, -127, 0]], "uspecial_chain", [4, 10, 16, 23, 27]],
+	["down_g", "castle", 200, 0, 90, [[10, 12, B, 0, 127, 0]], "dspecial", [9, 11, 14, 18]],
+	["down_a", "castle", 200, 130, 100, [[4, 6, B, 0, 127, 0]], "dspecial_air", [15, 20]],
+	["land", "castle", 200, 130, 60, [[4, 6, B, 0, 127, 0]], "dspecial_land", [1, 4, 9]],
+	["jab", "castle", 200, 0, 90, [[10, 12, A, 0, 0, 0], [22, 24, A, 0, 0, 0], [34, 36, A, 0, 0, 0]], "jab1", [6, 9]],
+	["ftilt", "castle", 200, 0, 50, [[10, 12, A, 60, 0, 0]], "ftilt", [9, 12]],
+	["utilt", "castle", 200, 0, 50, [[10, 12, A, 0, -60, 0]], "utilt", [7, 9, 12]],
+	["dtilt", "castle", 200, 0, 50, [[8, 14, A, 0, 60, 0]], "dtilt", [7, 9, 12]],
+	["fsmash", "castle", 200, 0, 70, [[10, 12, Z, 0, 0, 4]], "fsmash", [14, 16, 19]],
+	["usmash", "castle", 200, 0, 70, [[10, 12, Z, 0, 0, 1]], "usmash", [14, 17]],
+	["dsmash", "castle", 200, 0, 70, [[10, 12, Z, 0, 0, 2]], "dsmash", [14, 17]],
+	["nair", "castle", 200, 90, 60, [[4, 6, A, 0, 0, 0]], "nair", [9, 13, 17]],
+	["fair", "castle", 200, 90, 60, [[4, 6, A, 127, 0, 0]], "fair", [7, 9, 12]],
+	["bair", "castle", 200, 90, 60, [[4, 6, A, -127, 0, 0]], "bair", [13, 16]],
+	["uair", "castle", 200, 90, 60, [[4, 6, A, 0, -127, 0]], "uair", [7, 9]],
+	["dair", "castle", 200, 90, 60, [[4, 6, A, 0, 127, 0]], "dair", [13, 16]],
+]
+var game: Node
+
+func _init() -> void:
+	_run()
+
+func _run() -> void:
+	seed(3)
+	game = load("res://view/main.tscn").instantiate()
+	game.last_path = ""
+	root.add_child(game)
+	game.set_process_input(false)
+	game.set_process_unhandled_input(false)
+	game.set_process_unhandled_key_input(false)
+	for k in 3:
+		await process_frame
+	game._close_menu()
+	DirAccess.make_dir_recursive_absolute("res://_film/out/stills")
+	for sc: Array in SCENES:
+		if not sc[0] in ["land", "side_hit", "side", "down_a", "down_g"]:
+			continue
+		game._set_stage(sc[1])
+		game._seed_given = true
+		game.seed_value = 3
+		game.count = 2
+		game.picks[0] = "ronin"
+		game.picks[1] = "knight"
+		root.size = Vector2i(1920, 1080)
+		game._restart()
+		var sim: Sim = game.sim
+		sim.start_left = 0
+		var middle: int = (sim.stage.floor_left + sim.stage.floor_right) / 2
+		for i in 2:
+			var f: Fighter = sim.fighters[i]
+			f.spawn(0, 0)
+			var up: int = sc[3] if i == 0 else 0
+			f.x = middle + (-int(sc[2]) / 2 + i * int(sc[2])) * S
+			f.x = clampi(f.x, sim.stage.floor_left + 15 * S, sim.stage.floor_right - 15 * S)
+			f.y = sim.stage.floor_y - up * S
+			f.ground = -1 if up > 0 else 0
+			f.state = Fighter.State.AIR if up > 0 else Fighter.State.IDLE
+			f.facing = 1 - 2 * i
+			f.percent = 0
+		var me: Fighter = sim.fighters[0]
+		game.camera.reset(sim)
+		game.hud.muted = true
+		game._ticks = 99999
+		Replays.play = {"fighters": ["ronin", "knight"], "names": ["P1", "P2"], "cpus": [false, false], "inputs": PackedInt32Array()}
+		Replays.play_sim = sim
+		Replays.at = 0
+		var done := {}
+		var last := ""
+		var lens: Transform2D
+		for n in int(sc[4]):
+			var all: PackedInt32Array = Replays.play.inputs
+			while all.size() / 2 <= Replays.at:
+				var t: int = all.size() / 2
+				var press := N
+				for p: Array in sc[5]:
+					if t >= p[0] and t < p[1]:
+						press = InputFrame.pack(p[2], p[3], p[4], p[5])
+				all.append(press)
+				all.append(N)
+			Replays.play.inputs = all
+			await process_frame
+			var move: String = me._moves.names[me.move] if me.move >= 0 and me.move < me._moves.names.size() and me.state in [Fighter.State.ATTACK, Fighter.State.AIR_ATTACK, Fighter.State.SPECIAL] else ""
+			if move != last:
+				print("FILM ", sc[0], " ", n, " ", Fighter.State.keys()[me.state], " ", move, " x ", me.x / S, " y ", (me.y - sim.stage.floor_y) / S)
+				last = move
+			for at: int in sc[7]:
+				if move == sc[6] and me.state_frame >= at and not done.has(at):
+					done[at] = true
+					var im := root.get_texture().get_image()
+					var on: Vector2 = game.effects.get_global_transform_with_canvas() * (Vector2(me.x, me.y) / S) if "effects" in game else Vector2(im.get_size()) / 2.0
+					print("STILL ", sc[0], " ", at, " ", on, " ", im.get_size())
+					im.save_png("res://_film/out/stills/%s_%02d.png" % [sc[0], at])
+	quit()
