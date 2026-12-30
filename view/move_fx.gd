@@ -20,6 +20,7 @@ const CROWD := 0.65  # with three or more alive: this much of a wake's length
 
 var sheets: Dictionary = {}
 var rules: Dictionary = {}  # "fighter/move" -> its entries
+var grains: Dictionary = {}  # name -> how loose bits fly (_grains): content/move_fx.json, "grains"
 var back := Node2D.new()  # under every fighter
 var rain := Callable()  # Sim.rain_balls, set by the fight: the Medjay's six fire balls are one shot
 var _fx: Effects
@@ -45,6 +46,7 @@ func _init(fx: Effects) -> void:  # null: the title's, which is told what to dra
 	sheets = Effects.load_sheets(DIR)
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(RULES))
 	take(data.moves if data is Dictionary else {})
+	grains = data.get("grains", {}) if data is Dictionary else {}
 	var grid := ShaderMaterial.new()
 	grid.shader = GRID
 	for n: Node2D in [self, back]:
@@ -135,6 +137,8 @@ func follow(fighters: Array) -> void:
 			elif f.state_frame >= int(r.from) and f.state_frame <= int(r.to):
 				_wake(i, f, r, id, _fx._frozen(i, fighters))
 		_shot(i, f)
+		if f._moves != null and f._moves.soaks:
+			_wet(i, f, fighters)
 	for c in _chases:
 		_wake(c.target, fighters[c.target], c.rule, c.id, false)
 		if not _fx._frozen(c.target, fighters):
@@ -291,9 +295,40 @@ func _state(f: Fighter) -> String:
 
 ## The bursts of something that is no state of its own, where he is now.
 func _mark(i: int, f: Fighter, what: String) -> void:
+	pop(i, what, Vector2(f.x, f.y) / Fighter.SUB, f.facing)
+
+
+## The same at world point `at`; a rollback that takes its event (`key`) back takes it too.
+func pop(i: int, what: String, at: Vector2, side: int, key: Variant = null) -> void:
 	for r: Dictionary in rules.get("%s/%s" % [_fx._kind(i), what], []):
 		if sheets.has(r.sheet):
-			_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, 0, f.facing), side = f.facing, age = 0, who = i, id = "%d/%s" % [i, what], colour = Color.WHITE})
+			_bursts.append({rule = r, at = at + _spot(r.at, 0, side), side = side, age = 0, who = i if key == null else -1, id = "%d/%s" % [i, what], colour = Color.WHITE, key = key})
+
+
+## His rum on each foe (Fighter.wet): "soaked" or "alight", at the foe's feet. `every`: bits so often; `ride`: the `last` frames of it;
+## any other goes round until then.
+func _wet(i: int, f: Fighter, fighters: Array) -> void:
+	for t in fighters.size():
+		var left: int = f.wet(t)
+		if left == 0:
+			continue
+		var g: Fighter = fighters[t]
+		for r: Dictionary in rules.get("%s/%s" % [_fx._kind(i), "soaked" if left > 0 else "alight"], []):
+			var last: int = int(r.get("last", 0))
+			var b := {rule = r, at = Vector2(g.x, g.y) / Fighter.SUB + _spot(r.at, 0, g.facing), side = g.facing, age = 0, who = -1, id = "wet/%d/%d" % [t, absi(left)], colour = Color.WHITE}
+			if r.has("every"):
+				if left % int(r.every) != 0:
+					continue
+				_bursts = _bursts.filter(func(o: Dictionary) -> bool: return o.id != b.id or o.rule != r)  # a rollback lets them go again
+			elif r.get("ride", false):
+				if absi(left) >= last:
+					continue
+				b.age = last - absi(left)
+			elif absi(left) < last:
+				continue
+			else:
+				b.age = _clock % int(r.ticks[-1])
+			_bursts.append(b)
 
 
 ## A burst starts on its frame and stays where he was. `past`: this step is further on in the same move.
@@ -479,10 +514,81 @@ static func _smooth(points: Array) -> Array[Vector3]:
 	return out
 
 
+## Loose bits, each on its own path, worked out from its age alone: a rollback or a freeze needs no memory of them. The recipe
+## (art px, ticks, texels): n; box, where they begin; aim (degrees up from ahead), spread; v, drag, fall (less than 0: they rise);
+## life, wait; cols, from birth to death; pic [first, how many, "life"/"turn"/"one"] of the sheet, or size [at birth, at death] of a
+## square one; rest: so far down is the floor, there they hop once and lie.
+func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
+	var g: Dictionary = grains[b.rule.grains]
+	if not b.has("bits"):  # once a burst
+		var dice := RandomNumberGenerator.new()
+		dice.seed = hash([b.id, b.rule.grains, roundi(b.at.x)])
+		b.bits = []
+		for k in ceili(int(g.n) * (CROWD if _fx != null and _fx._alive >= 3 else 1.0)):
+			var way := deg_to_rad(float(g.get("aim", 0)) + dice.randf_range(-1, 1) * float(g.get("spread", 0)))
+			var from := Vector2(dice.randf_range(-1, 1) * g.box[0], dice.randf_range(-1, 1) * g.box[1]) / 2.0 if g.has("box") else Vector2.ZERO
+			var v := Vector2(cos(way), -sin(way)) * dice.randf_range(g.v[0], g.v[1])
+			if g.get("both", false) and k % 2 == 1:
+				v.x = -v.x
+			b.bits.append([from, v, dice.randf_range(g.life[0], g.life[1]), dice.randi_range(g.wait[0], g.wait[1]) if g.has("wait") else 0, dice.randi()])
+	var big: float = float(b.rule.get("scale", 1.0)) * float(b.get("big", 1.0))
+	var drag: float = float(g.get("drag", 1.0))
+	var fall: float = float(g.get("fall", 0.0))
+	var texel: float = s.px * ART
+	for bit: Array in b.bits:
+		var age: float = b.age - bit[3]
+		if age < 0.0 or age >= bit[2]:
+			continue
+		var u: float = age / bit[2]
+		var lies := false
+		var p := _flight(bit[0], bit[1], age, drag, fall)
+		if g.has("rest"):
+			var down: float = sqrt(2.0 * maxf(float(g.rest) - bit[0].y, 0.0) / fall)  # near enough for a throw that is all but level
+			if age >= down:
+				var hop: float = minf((age - down) / 9.0, 1.0)
+				p = Vector2(_flight(bit[0], bit[1], down, drag, fall).x + bit[1].x * 3.0 * hop, float(g.rest) - 14.0 * hop * (1.0 - hop))
+				lies = hop >= 1.0
+		var pic := 0
+		var size: Vector2
+		if g.has("pic"):
+			var many := int(g.pic[1])
+			pic = int(g.pic[0]) + (mini(int(u * many), many - 1) if g.pic[2] == "life" else bit[4] % many if g.pic[2] == "one" or lies else (int(age) / 3 + bit[4]) % many)
+			size = Vector2(s.rects[pic][2], s.rects[pic][3])
+		else:
+			size = Vector2.ONE * maxf(1.0, roundf(lerpf(g.size[0], g.size[1], u)))
+		var c: Color = Color(String(g.cols[mini(int(u * g.cols.size()), g.cols.size() - 1)])) * b.colour
+		c.a = float(g.get("strength", 1.0)) * (1.0 if u < 0.6 else 0.7 if u < 0.8 else 0.4)
+		var mid: Vector2 = b.at + Vector2(p.x * b.side, p.y) * big * ART
+		_quad(canvas, s, pic, (mid / texel - size / 2.0).round() * texel, size * texel, c)
+
+
+static func _flight(from: Vector2, v: Vector2, age: float, drag: float, fall: float) -> Vector2:
+	return from + v * (age if drag >= 1.0 else (1.0 - pow(drag, age)) / (1.0 - drag)) + Vector2(0.0, fall * age * age / 2.0)
+
+
+## Drawing `pic` of a sheet with boxes, upright on the art grid.
+func _quad(canvas: Node2D, s: Dictionary, pic: int, at: Vector2, size: Vector2, c: Color) -> void:
+	if _run != s.tex:
+		_flush(canvas)
+		_run = s.tex
+	var box: Array = s.rects[pic]
+	var all: Vector2 = s.tex.get_size()
+	var uv := Rect2(Vector2(box[0], box[1]) / all, Vector2(box[2], box[3]) / all)
+	uv.position.x += _grid(s)
+	var n := _run_verts.size()
+	_run_idx.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
+	_run_verts.append_array([at, at + Vector2(size.x, 0), at + size, at + Vector2(0, size.y)])
+	_run_cols.append_array([c, c, c, c])
+	_run_uvs.append_array([uv.position, uv.position + Vector2(uv.size.x, 0), uv.end, uv.position + Vector2(0, uv.size.y)])
+
+
 func _picture(canvas: Node2D, b: Dictionary) -> void:
 	var s: Dictionary = sheets[b.rule.sheet]
 	if s.tex == null:
 		return  # keep()
+	if b.rule.has("grains"):
+		_grains(canvas, b, s)
+		return
 	var k := 0
 	while k < b.rule.ticks.size() - 2 and b.age >= int(b.rule.ticks[k + 1]):
 		k += 1

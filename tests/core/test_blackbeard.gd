@@ -423,14 +423,13 @@ func test_the_side_special_hits_hard_in_the_core_and_weaker_at_the_rim() -> void
 		for gap: int in [16, 46, 64, 84]:
 			var sim := _sim(gap, 200)
 			for i in 2:
-				_put(sim, i, 200 + i * gap, up)
+				_put(sim, i, 200 + i * gap, up + (25 * i if up > 0 else 0))  # he falls slower than the other: level by the shot
 			var me: Fighter = sim.fighters[0]
 			me._start_special(_id(me, "sspecial"))
 			var hits := _of(_step(sim, N, 24), "hit")
 			hurt[gap] = 0 if hits.is_empty() else int(hits[0].damage)
 		assert_gt(hurt[46], hurt[64], "%d px up" % up)
-		if up == 0:  # in the air he falls slower: by the shot somebody that close is under his arm
-			assert_gt(hurt[16], 0, "against him")
+		assert_gt(hurt[16], 0, "against him")
 		assert_gt(hurt[64], 0, "the outer fire")
 		assert_eq(hurt[84], 0, "outside it")
 

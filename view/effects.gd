@@ -548,6 +548,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				if his != null and his._moves.names[his.shot] == "bottle" and (stage == null or int(e.y) <= stage.floor_y):  # not one that fell off the world
 					_play(_own(int(e.player), "rum_glass"), 0.0, int(e.player), at)
 					_play(_own(int(e.player), "rum_splash"), 0.0, int(e.player), at)
+					moving.pop(int(e.player), "bottle_break", at, his.shot_dir, _key)
 			"shot_back" when _own(int(e.player), "monkey_catch") != "":  # it is up on him again; a broken bottle's rest makes no sound
 				if int(e.player) < fighters.size() and fighters[int(e.player)].shot_left > 0:
 					_play(_own(int(e.player), "monkey_catch"), 0.0, int(e.player), at)

@@ -37,12 +37,14 @@ func test_every_entry_names_a_sheet_and_a_move_he_has() -> void:
 	for m: String in _all():
 		var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray([m.get_slice("/", 0), "knight"]))
 		var what := m.get_slice("/", 1).replace("air_land", "air").replace("helpless_land", "helpless")
-		var state: bool = what in ["hit", "double_jump", "throw_f", "throw_b", "throw_u", "throw_d"] or Fighter.State.has(what.to_upper())
+		var state: bool = what in ["hit", "bottle_break", "soaked", "alight", "double_jump", "throw_f", "throw_b", "throw_u", "throw_d"] or Fighter.State.has(what.to_upper())
 		if sim.fighters[0]._moves.names.has("nspecial"):  # one whose specials are not in yet may have his entry before them
 			assert_true(state or sim.fighters[0]._moves.names.has(what), m)
 		for r: Dictionary in _all()[m]:
 			assert_has(fx.moving.sheets, r.sheet, m)
-			if r.has("ticks") and not r.has("roll"):
+			if r.has("grains"):
+				assert_has(fx.moving.grains, r.grains, m)
+			elif r.has("ticks") and not r.has("roll"):
 				assert_eq(r.ticks.size() - 1, int(fx.moving.sheets[r.sheet].frames), "%s: a tick for each drawing" % m)
 
 
@@ -290,3 +292,42 @@ func test_a_bomb_turns_as_it_rolls_and_goes_off_once() -> void:
 	for k in 30:
 		s[1].step(NONE, s[0].fighters, 20 + k)
 	assert_eq(move._bursts.size(), 0)
+
+
+## The pistol's loose bits: the same ones however often a rollback asks, never past the ball of fire that hits, one draw call.
+func test_the_pistols_bits_stay_in_the_blast_and_end() -> void:
+	var s := _setup("pirate", {"pirate/dsmash": _all()["pirate/dsmash"]})
+	var f: Fighter = s[0].fighters[0]
+	var move: MoveFx = s[1].moving
+	move.keep(PackedStringArray(["pirate"]))
+	for name: String in ["powder", "embers", "gunsmoke"]:
+		var g: Dictionary = move.grains[name]
+		assert_lte(float(g.v[1]) / (1.0 - float(g.drag)), 48.0, "%s: the ball is 48 art px wide" % name)
+	var seen: Array = []
+	for again in 2:
+		for k in 6:
+			f.state = Fighter.State.ATTACK
+			f.move = f._moves.names.find("dsmash")
+			f.state_frame = 12 + k
+			s[1].step(NONE, s[0].fighters, k)
+		var before: int = MoveFx.calls
+		move._draw_on(move, false)
+		assert_eq(MoveFx.calls - before, 1, "core and bits lie on one sheet")
+		seen.append(move._bursts.map(func(b: Dictionary) -> Array: return b.get("bits", [])))
+	assert_gt(seen[0][-1].size(), 20)
+	assert_eq(seen[0], seen[1])
+	f.state = Fighter.State.IDLE
+	for k in 70:
+		s[1].step(NONE, s[0].fighters, 20 + k)
+	assert_eq(move._bursts.size(), 0)
+
+
+func test_his_rum_drips_and_burns_on_the_foe() -> void:
+	var s := _setup("pirate", _all())
+	var f: Fighter = s[0].fighters[0]
+	var move: MoveFx = s[1].moving
+	for row: Array in [[100, []], [98, ["bb_grain"]], [-40, ["bb_flames"]], [-5, ["bb_flames_end"]]]:
+		move._bursts.clear()
+		f.set_wet(1, row[0])
+		s[1].step(NONE, s[0].fighters, 1)
+		assert_eq(move._bursts.map(func(b: Dictionary) -> String: return b.rule.sheet), row[1], "%d left" % row[0])
