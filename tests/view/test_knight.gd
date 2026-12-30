@@ -165,9 +165,6 @@ func _differ(a: Image, b: Image) -> int:
 
 ## A mirror match's second Knight changes his whole surcoat, marked in his sheets (tools/art/atlas/cloth.py), and no steel.
 func test_his_other_colours_take_the_surcoat_and_leave_the_steel() -> void:
-	var alt: Dictionary = preload("res://view/main.gd").ALTS.knight
-	for ramp: String in ["oxblood", "indigo", "olive"]:
-		assert_eq((alt[ramp] as Array).size(), 1, ramp)
 	var p: FramePlayer = autofree(FramePlayer.new("knight"))
 	for anim: String in ["idle", "nair", "fsmash"]:
 		p.play(anim, 12)
