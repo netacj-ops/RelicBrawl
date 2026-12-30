@@ -55,6 +55,8 @@ void fragment() {
 
 var want := 0.3
 var heat := 0.1
+var low := 0.0  # 1: a man sits behind it, so it burns broad and low before him
+var _low := 0.0
 var hush := 0  # ticks it holds its breath
 var tint := MenuFx.EMBER  # a player's colour, for a moment
 var _tinted := 0.0
@@ -137,6 +139,7 @@ func tick() -> void:
 	hush = maxi(hush - 1, 0)
 	_burn += int(hush == 0)
 	heat = lerpf(heat, want, 0.05)
+	_low = lerpf(_low, low, 0.05)
 	_tinted *= 0.94
 	_bend_by = (_bend_by - _bend * 0.09) * 0.86
 	_bend += _bend_by
@@ -146,7 +149,7 @@ func tick() -> void:
 
 ## How high the flames stand, px.
 func _high() -> float:
-	return ROOM.y * minf(0.34 + 0.3 * fire() + (0.005 if _calm else 0.02 + 0.03 * heat) * breath(), 0.72)
+	return ROOM.y * minf(0.34 + 0.3 * fire() + (0.005 if _calm else 0.02 + 0.03 * heat) * breath(), 0.72) * (1.0 - 0.36 * _low)
 
 
 func _draw_ground() -> void:

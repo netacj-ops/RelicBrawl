@@ -1,4 +1,4 @@
-"""The fighter select's camp and the men round its fire -> art/ui/select/camp.png, seat.png, sit_<fighter>_<l|r>[_pick].png, sit.json (view/select_scene.gd, view/seated.gd).
+"""The fighter select's camp and the men round its fire -> art/ui/select/camp.png, seat.png, seat_c.png, sit_<fighter>_<l|r|c>[_pick].png, sit.json (view/select_scene.gd, view/seated.gd).
 python -B tools/art/ui/select_ring.py <folder> [names]    the names: only these men; the folder: camp.png, the empty camp, and man_<fighter>_<l|r>[_pick].png, the same picture with one man drawn into it.
 Each is brought down once, here, to the three sizes the ring shows him in, side by side, his place in the ring at the middle of
 the foot of each cell: nothing is scaled in the game. Cloth marks for his other colours: alpha 254, and 253 for the second one (tools/art/atlas/cloth.py)."""
@@ -52,6 +52,9 @@ MEN = {
     "jaguar_r": [[(990, 341), (1062, 339), (1062, 360), (1069, 385), (1112, 400), (1127, 445), (1142, 535), (1158, 546), (1176, 529), (1197, 535), (1227, 560), (1247, 620), (1244, 656), (1206, 656), (1178, 642), (1174, 671), (1163, 679), (1150, 655), (1160, 620), (1157, 571), (1130, 566), (1111, 571), (1079, 590), (1067, 645), (1064, 682), (1056, 690), (1016, 687), (1012, 670), (1030, 645), (1027, 600), (997, 666), (967, 663), (970, 640), (931, 646), (892, 648), (890, 637), (925, 615), (920, 535), (945, 517), (937, 495), (947, 445), (962, 425), (965, 410), (985, 395), (982, 375), (990, 365)], (1040, 687), 0.855, (1008, 428)],
     "jaguar_r_pick": [[(990, 340), (1059, 338), (1060, 357), (1073, 386), (1112, 399), (1128, 430), (1133, 520), (1156, 548), (1166, 533), (1196, 528), (1223, 549), (1245, 600), (1243, 652), (1186, 657), (1171, 679), (1149, 665), (1159, 620), (1154, 573), (1136, 572), (1111, 571), (1083, 591), (1073, 650), (1059, 686), (1015, 691), (1011, 675), (1029, 650), (1026, 587), (1016, 592), (1001, 570), (1001, 552), (965, 557), (962, 637), (896, 652), (889, 642), (924, 615), (919, 535), (945, 514), (934, 490), (941, 467), (881, 408), (860, 392), (855, 380), (858, 367), (886, 373), (955, 445), (964, 415), (987, 389), (981, 375), (990, 357)], (1040, 687), 0.855, (1012, 418)],
 }
+# the front views, front_<fighter>[_pick].png: how much larger than drawn, the mouth from the picture's middle and top
+FRONT = {f"{who}_c{pick}": (more, at) for who, more, at in [("knight", .509, (-4, 130)), ("medjay", .509, (0, 109)), ("huscarl", .509, (0, 98)), ("celtic_champion", .495, (-3, 150)),
+    ("chief", .5, (1, 168)), ("monk", .48, (10, 168)), ("jaguar", .509, (-2, 128)), ("shinobi", .5, (0, 130)), ("pirate", .509, (-3, 120))] for pick in ("", "_pick")}
 # his other colours' cloth, as in the fight (tools/art/atlas/cloth.py): [mark; a hue, or None: every shade of the garment, its edge found on the drawing's own lines; outlines; what lies over them]
 CLOTH = {
     "knight_l": [
@@ -247,28 +250,70 @@ def shorter(q, x0, x1, y0, y1, none=0):  # what is over the rows y0 to y1 comes 
     q = q.copy(); n = y1 - y0; q[n:y1, x0:x1] = q[:y0, x0:x1].copy(); q[:n, x0:x1] = none; return q
 
 
+def three(name, a, m, marks, fx, fy, more, mouth):  # his picture at the three sizes; gives what sit.json has of him
+    ys, xs = np.where(m); ks = [k * more for k in SIZES]
+    half = int(np.ceil(max(fx - xs.min(), xs.max() - fx) * ks[0])) + 4; high = int(np.ceil((fy - ys.min()) * ks[0])) + 4
+    marks_of = {t: (marks == t).astype("float32") for t in (MARK, GOLD)}; cells = []
+    for k in ks:
+        w, t = 2 * half, high + UNDER; at = (fx - half / k, fy - high / k, fx + half / k, fy + UNDER / k)
+        down = lambda q: np.asarray(Image.fromarray(q.astype("float32")).resize((w, t), Image.BOX, box=(at[0] + PAD, at[1] + PAD, at[2] + PAD, at[3] + PAD)))
+        wide = lambda q: np.pad(q, PAD); alpha = down(wide(m.astype(float)))
+        rgb = np.dstack([down(wide(a[..., i] * m)) for i in range(3)]) / np.maximum(alpha, .01)[..., None]
+        c = np.dstack([rgb, np.where(alpha > .5, 255, 0)]); c[alpha <= .5] = 0
+        for t2, q in marks_of.items(): c[at_least((down(wide(q)) > .5) & (alpha > .5), 5), 3] = t2
+        cells.append(c)
+    Image.fromarray(np.clip(np.concatenate(cells, 1), 0, 255).astype("uint8")).save(OUT / f"sit_{name}.png", optimize=True)
+    (low, slope) = floor(m, fx, fy); put = [round((mouth[0] - fx) * ks[0]), round((mouth[1] - fy) * ks[0]), round(low * ks[0], 1), round(slope, 3)]; print(name, put, 2 * half, high, [int((c[..., 3] == MARK).sum()) for c in cells], [int((c[..., 3] == GOLD).sum()) for c in cells])
+    return put
+
+
 def pack(folder, only):
-    camp = load(folder / "camp.png"); small = Image.open(folder / "camp.png").convert("RGB").crop(CUT).resize((960, 540), Image.LANCZOS)
-    small.save(OUT / "camp.png", optimize=True); mouths = json.loads((OUT / "sit.json").read_text())
+    camp = load(folder / "camp.png"); mouths = json.loads((OUT / "sit.json").read_text())
     for name, (outline, (fx, fy), more, mouth) in MEN.items():
         if only and name not in only: continue
         a = load(folder / f"man_{name}.png"); m = man(a, camp, outline, GAPS.get(name, [])) | inside(WHOLE.get(name, []))
         if name in SHORTER: a, m = shorter(a, *SHORTER[name]), shorter(m, *SHORTER[name], False)
-        ys, xs = np.where(m); ks = [k * more for k in SIZES]
-        half = int(np.ceil(max(fx - xs.min(), xs.max() - fx) * ks[0])) + 4; high = int(np.ceil((fy - ys.min()) * ks[0])) + 4
-        marks = cloths(a, name); a = by_fire(a, m, 1. if name.replace("_pick", "").endswith("_l") else -1.)
-        marks_of = {t: (marks == t).astype("float32") for t in (MARK, GOLD)}; cells = []
-        for k in ks:
-            w, t = 2 * half, high + UNDER; at = (fx - half / k, fy - high / k, fx + half / k, fy + UNDER / k)
-            down = lambda q: np.asarray(Image.fromarray(q.astype("float32")).resize((w, t), Image.BOX, box=(at[0] + PAD, at[1] + PAD, at[2] + PAD, at[3] + PAD)))
-            wide = lambda q: np.pad(q, PAD); alpha = down(wide(m.astype(float)))
-            rgb = np.dstack([down(wide(a[..., i] * m)) for i in range(3)]) / np.maximum(alpha, .01)[..., None]
-            c = np.dstack([rgb, np.where(alpha > .5, 255, 0)]); c[alpha <= .5] = 0
-            for t2, q in marks_of.items(): c[at_least((down(wide(q)) > .5) & (alpha > .5), 5), 3] = t2
-            cells.append(c)
-        Image.fromarray(np.clip(np.concatenate(cells, 1), 0, 255).astype("uint8")).save(OUT / f"sit_{name}.png", optimize=True)
-        (low, slope) = floor(m, fx, fy); mouths[name] = [round((mouth[0] - fx) * ks[0]), round((mouth[1] - fy) * ks[0]), round(low * ks[0], 1), round(slope, 3)]; print(name, mouths[name], 2 * half, high, [int((c[..., 3] == MARK).sum()) for c in cells], [int((c[..., 3] == GOLD).sum()) for c in cells])
+        way = 1. if name.replace("_pick", "").endswith("_l") else -1.
+        mouths[name] = three(name, by_fire(a, m, way), m, cloths(a, name), fx, fy, more, mouth)
+    for name, (more, mouth) in FRONT.items():  # who sits behind the fire and faces us: already cut, his marks in the alpha, the fire's light from below in the drawing
+        if only and name not in only: continue
+        drawn = folder / f"front_{name[:-7] + '_pick' if name.endswith('_c_pick') else name[:-2]}.png"
+        if not drawn.exists(): continue
+        q = np.pad(np.asarray(Image.open(drawn)), ((0, 60), (0, 0), (0, 0)))
+        a, m = q[..., :3].astype(float), q[..., 3] > 0; m = nd.binary_opening(m, np.ones((5, 1))) & nd.binary_opening(m, np.ones((1, 3))); fx, fy = m.shape[1] // 2, np.where(m.any(1))[0].max() - 6
+        mouths[name] = three(name, a, m, np.where(m, q[..., 3], 255), fx, fy, more, (mouth[0] + fx, mouth[1]))[:2] + [round(6 * SIZES[0] * more, 1), 0]
     (OUT / "sit.json").write_text(json.dumps(mouths, separators=(",", ":")) + "\n", newline="\n")
+
+
+# the camp as painted has four logs and its fire where a man behind it would be hidden. So the ground is the same picture without them
+# (camp_empty.png), with the painted firelight laid on it again round the fire's new place, the pit stands farther down on it, and each log
+# is a picture of its own that comes with its man: log_0 to log_3, where they were painted.
+LOGS = [(168, 500, 345, 698), (1040, 500, 1212, 698), (352, 458, 646, 552), (740, 458, 1036, 552)]
+LOG_ENDS = [(1128, 596, 1198, 668), (1009, 495, 1037, 545)]
+PIT = [(604, 590), (612, 574), (632, 564), (664, 562), (668, 542), (690, 512), (720, 542), (724, 562), (752, 564), (772, 574), (780, 592), (772, 608), (740, 621), (690, 626), (645, 621), (612, 608)]
+LOWER = 44  # rows of the painting; view/select_scene.gd HEARTH
+
+
+def grounds(folder):
+    old, bare = load(folder / "camp.png"), load(folder / "camp_empty.png"); d = nd.uniform_filter(np.abs(old - bare).max(-1), 5); things = nd.binary_dilation(inside([PIT]), iterations=14); masks = []
+    for x0, y0, x1, y1 in LOGS: things[y0:y1, x0:x1] = True
+    ends = Image.new("1", (1376, 768)); [ImageDraw.Draw(ends).ellipse(e, fill=1) for e in LOG_ENDS]; ends = np.array(ends)  # as dark as the ground behind them
+    y, x = np.mgrid[:768, :1376]; w = (~things).astype(float); soft = lambda q: nd.gaussian_filter(q, 26)
+    lit = np.dstack([(soft(old[..., i] * w) + .5) / (soft(bare[..., i] * w) + .5) for i in range(3)])  # how much brighter the painted fire made it
+    here = bare * lit; near = nd.shift(lit, (LOWER, 0, 0), order=1, mode="nearest"); k = np.clip((y - 455) / 40., 0, 1)[..., None]; a = bare * (lit * (1 - k) + near * k)
+    d = nd.uniform_filter(np.abs(old - here).max(-1), 3)
+    for x0, y0, x1, y1 in LOGS:
+        m = np.zeros(d.shape, bool); m[y0:y1, x0:x1] = (d[y0:y1, x0:x1] > 13) | ends[y0:y1, x0:x1]
+        m = nd.binary_fill_holes(nd.binary_closing(m, iterations=5)); m = nd.binary_opening(m, iterations=5); l, c = nd.label(m); masks.append(l == 1 + np.argmax(nd.sum(m, l, range(1, c + 1))))
+    pit = np.clip(nd.gaussian_filter(nd.binary_dilation(inside([PIT]), iterations=3).astype(float), 2.5), 0, 1)
+    a = a * (1 - nd.shift(pit, (LOWER, 0), order=0))[..., None] + nd.shift(old * pit[..., None], (LOWER, 0, 0), order=0)
+    small = lambda q: np.dstack([np.asarray(Image.fromarray(q[..., i].astype("float32")).crop(CUT).resize((960, 540), Image.LANCZOS)) for i in range(q.shape[-1])])
+    Image.fromarray(np.clip(small(a), 0, 255).astype("uint8")).save(OUT / "camp.png", optimize=True); at = json.loads((OUT / "camp.json").read_text())
+    for n, m in enumerate(masks):
+        q = small(np.dstack([old, np.clip(nd.gaussian_filter(nd.binary_dilation(m, iterations=1).astype(float), 1.) * 255, 0, 255)])); q[q[..., 3] < 6] = 0; ys, xs = np.where(q[..., 3] > 0); at[f"log_{n}"] = [int(xs.min()), int(ys.min())]
+        Image.fromarray(np.clip(q[ys.min():ys.max() + 1, xs.min():xs.max() + 1], 0, 255).astype("uint8")).save(OUT / f"log_{n}.png", optimize=True); print("log", n, at[f"log_{n}"], xs.max(), ys.max())
+    seat_front(folder, masks[2])
+    (OUT / "camp.json").write_text(json.dumps(at, separators=(",", ":")) + "\n", newline="\n")
 
 
 # the short log under who sits where none is painted (seat.png): from the Shinobi's picture, its end and the bark up to his knee, the bark
@@ -284,19 +329,50 @@ def seat(folder):
         ups, low = np.interp(x, (b0 - 1, b1), (543, 540)), np.interp(x, (b0 - 1, b1), (668, 652)); rows = np.clip(np.round(ups + (np.arange(768) - 543) * (low - ups) / 125.), 0, 767).astype(int); a[:, x], m[:, x] = a[rows, x], m[rows, x]
     a, m = a[y0:LOG_AT[1] + 4, take], m[y0:LOG_AT[1] + 4, take]; ys, xs = np.mgrid[0:m.shape[0], 0:m.shape[1]]
     m *= ((xs - (LOG_END - x0 - 14)) / 14.) ** 2 * (xs > LOG_END - x0 - 14) + ((ys - 72) / 62.) ** 2 < 1  # the far end is round
-    a[m.astype(bool) & ~nd.binary_erosion(m > 0, iterations=3)] *= .3; cells = []  # its dark outline
-    wide = int(np.ceil(m.shape[1] * SIZES[0] * LOG_MORE)); high = int(np.ceil(m.shape[0] * SIZES[0] * LOG_MORE))
-    for k in [k * LOG_MORE for k in SIZES]:
-        q = np.dstack([a * m[..., None], m * 255]).astype("float32"); full = np.zeros((int(np.ceil(high / k)) + 1, int(np.ceil(wide / k)) + 1, 4), "float32"); full[:q.shape[0], :q.shape[1]] = q
+    a[m.astype(bool) & ~nd.binary_erosion(m > 0, iterations=3)] *= .3  # its dark outline
+    a *= (.72 + .5 * np.clip((xs - 40) / 200., 0, 1))[..., None] * np.array([1.06, 1., .9])  # lit from the fire's side
+    log("seat", a, m, LOG_MORE, (LOG_AT[0] - x0, LOG_AT[1] - y0))
+
+
+# the log of who faces us: the two ends of the painted one behind the fire, laid level and put together, in the light it has there (seat_c.png).
+# Between the two painted ones there is less room: its right end alone and that turned over (seat_m.png, only the smallest size)
+def seat_front(folder, m):
+    a = load(folder / "camp.png"); q = np.dstack([a, nd.gaussian_filter(nd.binary_dilation(m, iterations=1).astype(float), 1.) * 255]); (l0, l1), (r0, r1) = FRONT_ENDS
+    for x in range(l0, r1): q[:, x] = np.roll(q[:, x], round((x - l0) * .114), 0)
+    q = q[470:570]; one, two = q[:, l0:l1].copy(), q[:, r0:r1].copy(); mean = lambda c: (c[..., :3] * c[..., 3:]).sum((0, 1)) / c[..., 3:].sum(); u, v = mean(one[:, -12:]), mean(two[:, :12])
+    for c, on, way in ((one, np.sqrt(v / u), 1), (two, np.sqrt(u / v), -1)): k = np.clip(np.linspace(-1.2, 1, c.shape[1]), 0, 1)[::way]; c[..., :3] *= (1 + (on - 1) * k[:, None])[None]  # no step where they meet
+    for name, c, sizes in (("seat_c", np.concatenate([one, two], 1), SIZES), ("seat_m", np.concatenate([two[:, ::-1][:, :SHORT], two[:, -SHORT:]], 1), SIZES[2:])):
+        ys, xs = np.where(c[..., 3] > 6); c = c[ys.min():ys.max() + 1]; h, w = c.shape[:2]; big = .75 * sizes[0] / SIZES[2]; wide, high = int(np.ceil(w * big)), int(np.ceil(h * big)); cells = []
+        for k in [.75 / SIZES[2] * k for k in sizes]:  # as large as painted for the smallest man
+            full = np.zeros((int(np.ceil(high / k)), int(np.ceil(wide / k)), 4), "float32"); full[:h, :w] = c; o = np.dstack([np.asarray(Image.fromarray(full[..., i]).resize((wide, high), Image.BOX, box=(0, 0, wide / k, high / k))) for i in range(4)]); o[o[..., 3] < 6] = 0; cells.append(o)
+        Image.fromarray(np.clip(np.concatenate(cells, 1), 0, 255).astype("uint8")).save(OUT / f"{name}.png", optimize=True); print(name, wide, high)
+
+
+def log(name, a, m, more, at):  # a log at the three sizes, with what makes it lie there: its shadow on the earth and the grass at its foot, both in the picture
+    wide = int(np.ceil(m.shape[1] * SIZES[0] * more)) + 2 * LOG_AIR; high = int(np.ceil(m.shape[0] * SIZES[0] * more)) + 2 * LOG_AIR; cells = []
+    for k in [k * more for k in SIZES]:
+        q = np.dstack([a * m[..., None], m * 255]).astype("float32"); full = np.zeros((int(np.ceil(high / k)) + 1, int(np.ceil(wide / k)) + 1, 4), "float32"); air = int(round(LOG_AIR / k)); full[air:air + q.shape[0], air:air + q.shape[1]] = q
         c = np.dstack([np.asarray(Image.fromarray(full[..., i]).resize((wide, high), Image.BOX, box=(0, 0, wide / k, high / k))) for i in range(4)])
-        c[..., :3] /= np.maximum(c[..., 3:] / 255, .01); c[c[..., 3] <= 127] = 0; c[c[..., 3] > 127, 3] = 255; cells.append(c)
-    Image.fromarray(np.clip(np.concatenate(cells, 1), 0, 255).astype("uint8")).save(OUT / "seat.png", optimize=True)
-    print("seat", wide, high, "SEAT_FOOT", round((LOG_AT[0] - x0) * SIZES[0] * LOG_MORE, 1), round((LOG_AT[1] - y0) * SIZES[0] * LOG_MORE, 1))
+        c[..., :3] /= np.maximum(c[..., 3:] / 255, .01); on = c[..., 3] > 127; c[~on] = 0; c[on, 3] = 255
+        low = np.where(on.any(0), high - 1 - on[::-1].argmax(0), 0); dark = np.zeros((high, wide))
+        for x in np.where(on.any(0))[0]: dark[max(low[x] - 5, 0):low[x] + 3, x] = 1  # under it, only as long as it is
+        dark = nd.gaussian_filter(dark, (1.6, 2.4)) * .85; c[~on, 3] = np.clip(dark[~on], 0, 1) * 255; c[~on, :3] = (6, 7, 9)
+        dice = np.random.default_rng(5)
+        for x in np.where(on.any(0))[0]:
+            if dice.random() > .55: continue
+            tall = int(dice.integers(2, 6)); foot = low[x] + int(dice.integers(0, 3)); ink = [(74, 84, 39), (50, 61, 34), (102, 105, 47), (60, 70, 32)][int(dice.integers(4))]
+            for j in range(tall):
+                y, xx = foot - j, min(x + (j > 2) * int(dice.integers(-1, 2)), wide - 1)
+                if 0 <= y < high: c[y, xx] = (*(np.array(ink) * (.7 + .12 * j)), 255)
+        cells.append(c)
+    Image.fromarray(np.clip(np.concatenate(cells, 1), 0, 255).astype("uint8")).save(OUT / f"{name}.png", optimize=True)
+    print(name, wide, high, "his place", [round(v * SIZES[0] * more + LOG_AIR, 1) for v in at])
 
 
+FRONT_ENDS, SHORT, LOG_AIR = ((358, 447), (543, 640)), 60, 6
 DARK = 42
 EDGE = 9
 FIRE_SIDE, NIGHT_SIDE = np.array([.5, .27, .02]), np.array([-.5, -.4, -.27])
 PAD = 400  # a cell may reach over the painting's edge
 if __name__ == "__main__":
-    pack(pathlib.Path(sys.argv[1]), sys.argv[2:]); seat(pathlib.Path(sys.argv[1]))
+    pack(pathlib.Path(sys.argv[1]), sys.argv[2:]); grounds(pathlib.Path(sys.argv[1])); seat(pathlib.Path(sys.argv[1]));

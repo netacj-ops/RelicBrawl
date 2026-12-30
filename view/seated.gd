@@ -1,7 +1,7 @@
 class_name Seated
 extends RefCounted
 ## How a fighter sits at the select's camp fire (the owner: "sitting on the stump ... as he sits there chilling out"; "make them look
-## natural as they sit there"): art/ui/select/sit_<fighter>_<l|r>.png, drawn into the painted camp for that side of the fire and packed
+## natural as they sit there"): art/ui/select/sit_<fighter>_<l|r|c>.png, drawn for that side of the fire (c: behind it, facing us) and packed
 ## at the ring's three sizes side by side (tools/art/ui/select_ring.py), dot for dot, his place at the middle of a cell's foot. Picked,
 ## he answers and stays so: ..._pick.png. Without a picture for his side he stands, as before (Poses.answer).
 ## The drawing is never scaled: that doubled and dropped rows of it (the owner: "it breaks there art"). His breath in the cold air shows that he breathes.
@@ -21,10 +21,12 @@ static var _mouths: Dictionary = {}  # sit.json: from his place to his mouth, ho
 
 
 static func _name(warrior: String, side: float) -> String:
-	return warrior + ("_l" if side < 0.0 else "_r")
+	if side == 0.0 and (pictures.has(warrior + "_c") or not pictures.has(warrior + "_l")):
+		return warrior + "_c"
+	return warrior + ("_l" if side <= 0.0 else "_r")
 
 
-## True if he has a picture for this side of the fire (-1 left, 1 right).
+## True if he has a picture for this side of the fire (-1 left, 1 right, 0 behind it).
 static func has(warrior: String, side: float) -> bool:
 	return pictures.has(_name(warrior, side))
 

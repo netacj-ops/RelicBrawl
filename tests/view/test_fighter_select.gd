@@ -409,12 +409,18 @@ func test_one_to_eight_sit_round_the_fire_and_clear() -> void:
 		screen._refresh()
 		for p in n:
 			var words: Rect2 = screen._plaque(p)
-			assert_eq(signf(screen._feet(p).x - SelectScene.HEARTH.x), 1.0 if p % 2 else -1.0, "left and right in turn")
-			assert_true(words.end.x <= SelectScene.PIT_LEFT or words.position.x >= 960.0 - SelectScene.PIT_LEFT, "%d of %d: no name over the pit" % [p, n])
+			var behind: bool = SelectScene.behind(p, n)  # with an odd number the last faces us over the fire, his words beside his boots
+			assert_eq(behind, n % 2 == 1 and p == n - 1)
+			assert_eq(screen._side(p), 0.0 if behind else (1.0 if p % 2 else -1.0), "left and right in turn")
+			if behind:
+				assert_eq(screen._feet(p).x, SelectScene.MIDDLE)
+				assert_gte(words.position.x, SelectScene.MIDDLE + FighterSelect.BESIDE, "%d: beside the flames" % n)
+			else:
+				assert_true(words.end.x <= SelectScene.PIT_LEFT or words.position.x >= 960.0 - SelectScene.PIT_LEFT, "%d of %d: no name over the pit" % [p, n])
+				assert_almost_eq(words.get_center().x, screen._feet(p).x, 20.0, "his name is under him")
 			assert_true(Rect2(0, 0, 960, 540).encloses(screen._card(p)), "%d fit across" % n)
 			for q in p:
-				assert_false(screen._card(p).grow(-1.0).intersects(screen._card(q)), "%d seats: apart" % n)
-			assert_almost_eq(words.get_center().x, screen._feet(p).x, 20.0, "his name is under him")
+				assert_false((words if behind else screen._card(p).grow(-1.0)).intersects(screen._plaque(q) if behind else screen._card(q)), "%d seats: apart" % n)
 			assert_almost_eq(words.position.y, screen._feet(p).y + 6.0, 1.0)
 			assert_lte(screen._level_rect(p).end.y, 505.0, "the line under it clears the foot")
 			assert_true(screen._card(p).grow(1.0).encloses(screen._plaque(p)), "%d seats: a name stays in its own" % n)
@@ -863,7 +869,7 @@ func test_who_has_a_seated_picture_sits() -> void:
 	for id: String in Seated.pictures:
 		var t: Texture2D = Seated.pictures[id]
 		assert_eq(t.get_width() % 6, 0, id + ": three even cells")
-		var side: float = -1.0 if "_l" in id.right(7) else 1.0
+		var side: float = {"_l": -1.0, "_c": 0.0, "_r": 1.0}[id.trim_suffix("_pick").right(2)]
 		var mouth := Seated.mouth(id.trim_suffix("_pick").left(-2), side, id.ends_with("_pick"))
 		assert_between(mouth.y, 20.0 - t.get_height(), -90.0, id + " breathes at his head")
 	assert_eq(Seated.breath(0, 0), 0.0)
@@ -924,7 +930,7 @@ func test_the_fire_covers_nobody_and_the_names_are_clear_of_the_pit() -> void:
 		for k in 60:
 			screen._seat()
 		for p in n:
-			assert_gte(absf(screen._plaque(p).get_center().x - SelectScene.MIDDLE) - screen._plaque(p).size.x / 2.0, SelectScene.MIDDLE - SelectScene.PIT_LEFT, "%d of %d" % [p, n])
+			assert_gte(absf(screen._plaque(p).get_center().x - SelectScene.MIDDLE) - screen._plaque(p).size.x / 2.0, FighterSelect.BESIDE if SelectScene.behind(p, n) else SelectScene.MIDDLE - SelectScene.PIT_LEFT, "%d of %d" % [p, n])
 	var fire := screen._scene.hearth
 	fire.want = 1.1
 	for k in 200:
@@ -933,6 +939,11 @@ func test_the_fire_covers_nobody_and_the_names_are_clear_of_the_pit() -> void:
 	for k in 14:
 		fire.tick()
 		assert_gt(SelectScene.HEARTH.y - fire._high(), FighterSelect.BANNER.end.y - 4.0)
+	fire.low = 1.0  # a man behind it: his hands, chest and head stay free
+	for k in 200:
+		fire.tick()
+	for at: Array in SelectScene.BEHIND:
+		assert_gt(SelectScene.HEARTH.y - fire._high(), at[1] - 85.0 * SelectScene.SIZE[at[2]], "the flames end under his hands")
 
 
 ## The fireflies come and go in the dark, never with a jump, and stay off the faces, the names and the fire.
