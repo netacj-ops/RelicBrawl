@@ -8,6 +8,9 @@ uniform vec3 drift = vec3(0.0);  // how far the clouds have gone, a second, slow
 uniform float behind = 0.0;      // how strong that second bank is; 0 = one bank (Simple)
 uniform float swell = 0.0;       // how much brighter the light is now
 
+uniform sampler2D covered : filter_nearest, repeat_disable;  // red where the deck and a sea hide the painting: a px for 8 x 8 art px (StageView.BLOCK), clear all round
+uniform vec4 to_cover = vec4(0.0);  // from the painting's place to that picture's px: a step, then how large; 0 = nothing hides it now
+varying vec2 behind_px;
 varying flat float idle;  // 1 where nothing of the painting moves (stage.json "still"): no look at `moves` there
 
 vec4 bank(vec2 at, vec2 fw) {
@@ -15,6 +18,10 @@ vec4 bank(vec2 at, vec2 fw) {
 	vec2 seam = floor(at + 0.5);
 	at = seam + clamp((at - seam) / max(fw, vec2(1e-5)), -0.5, 0.5);
 	return textureLod(clouds, vec2(at.x, clamp(at.y, 0.5, size.y - 0.5)) / size, 0.0) * step(at.y, size.y);
+}
+
+bool hidden() {
+	return to_cover.z > 0.0 && texelFetch(covered, clamp(ivec2(floor(behind_px)), ivec2(0), textureSize(covered, 0) - 1), 0).r > 0.5;
 }
 
 vec4 over(vec4 c, vec2 uv, vec2 fw) {
@@ -51,12 +58,19 @@ vec4 looped(vec2 at) {  // numbers cannot be blended by the filter, so their col
 	vec2 s = at - 0.5;
 	ivec2 p = ivec2(floor(s));
 	vec2 t = fract(s);
-	vec2 near_it = step(vec2(0.5), t);
-	vec4 c;
-	if (all(lessThan(abs(t - near_it), vec2(0.004)))) {
-		c = one(p + ivec2(near_it));
-	} else {
-		c = mix(mix(one(p), one(p + ivec2(1, 0)), t.x), mix(one(p + ivec2(0, 1)), one(p + ivec2(1, 1)), t.x), t.y);
+	ivec2 near_it = p + ivec2(step(vec2(0.5), t));
+	ivec2 other = p * 2 + 1 - near_it;
+	vec2 much = min(t, 1.0 - t);  // of the other px, each way: read only where it shows
+	vec4 c = one(near_it);
+	if (much.x > 0.004) {
+		c = mix(c, one(ivec2(other.x, near_it.y)), much.x);
+	}
+	if (much.y > 0.004) {
+		vec4 k = one(ivec2(near_it.x, other.y));
+		if (much.x > 0.004) {
+			k = mix(k, one(other), much.x);
+		}
+		c = mix(c, k, much.y);
 	}
 	return vec4(c.rgb / max(c.a, 0.001), c.a);
 }
