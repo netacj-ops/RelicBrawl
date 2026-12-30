@@ -1,0 +1,20 @@
+# Blood maps of one fighter made on GitHub's machines (tools/art/atlas/blood_map.py), twelve parts side by side.
+name: blood maps
+on: {push: {branches: [ci/probe]}}
+permissions: {contents: read}
+jobs:
+  part:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy: {fail-fast: false, matrix: {part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]}}
+    steps:
+      - uses: actions/checkout@v7
+        with: {path: ask, persist-credentials: false}
+      - id: ask
+        run: sha=$(cat ask/sha); [[ $sha =~ ^[0-9a-f]{40}$ ]]; echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with: {ref: '${{ steps.ask.outputs.sha }}', path: game, filter: 'blob:none', sparse-checkout-cone-mode: false, sparse-checkout: "/tools/art/atlas/\n/art/frames/ronin/\n", persist-credentials: false}
+      - run: pip install -q numpy==2.5.5 scipy==1.18.1 pillow==13.0.0
+      - run: python game/tools/art/atlas/blood_map.py ronin --part ${{ matrix.part }}/12 --out out/${{ matrix.part }}
+      - uses: actions/upload-artifact@v7
+        with: {name: 'blood-${{ matrix.part }}', path: out, retention-days: 1}
