@@ -227,3 +227,63 @@ func test_the_count_is_silent_under_it() -> void:
 	assert_eq(Sfx.last_ui, "")
 	game._close_versus()
 	assert_false(game.hud.muted, "heard again once it is gone")
+
+
+## On the web what lives of a map comes behind the title: the map stands still without it, and lives as soon as it came in under the splash.
+func test_a_map_stands_still_until_what_lives_of_it_is_here() -> void:
+	Packs._looked = true
+	Packs.on = true
+	Packs._packs = {"map/fleet": [1000.0, 0.0, 0.0, ""]}
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game.menu.local.emit()
+	game.chooser.chosen.emit(PackedStringArray(["knight", "huscarl"]))
+	game.picker.chosen.emit("fleet")
+	var lives := func() -> bool: return game.stage.get_children().any(func(n: Node) -> bool: return n is StageView.Layer and (not n.loop.is_empty() or not n.alive.is_empty()))
+	assert_true(game._still)
+	assert_false(lives.call(), "still")
+	assert_false(StageView.living_files("fleet", true).size() > 0, "nothing missing is asked for")
+	Packs._here["map/fleet"] = true
+	for n in 1000:
+		if game._warm_next():
+			continue
+		break
+	assert_false(game._still)
+	assert_true(lives.call(), "it came in under the splash")
+	assert_eq(game.stage.stage.hazards, game.sim.rules.hazards)
+	Packs.on = false
+	Packs._packs = {}
+	Packs._here = {}
+
+
+## A pack that lands once the fighters are read: seen under the splash still up; after that, by the next match on the same map.
+func test_a_late_map_lives_under_the_splash_and_in_the_rematch() -> void:
+	for rematch: bool in [false, true]:
+		Packs._looked = true
+		Packs.on = true
+		Packs._packs = {"map/fleet": [1000.0, 0.0, 0.0, ""]}
+		Packs._here = {}
+		var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+		game.menu.local.emit()
+		game.chooser.chosen.emit(PackedStringArray(["knight", "huscarl"]))
+		game.picker.chosen.emit("fleet")
+		var lives := func() -> bool: return game.stage.get_children().any(func(n: Node) -> bool: return n is StageView.Layer and not n.loop.is_empty())
+		game._warm_all()
+		assert_true(game._still and game._warming.is_empty(), "the fighters are read, the map is not here")
+		if rematch:
+			game._close_versus()
+			game._restart()
+			assert_false(lives.call(), "still on its way")
+		Packs._here["map/fleet"] = true
+		if rematch:
+			game._restart()
+		else:
+			assert_not_null(game.versus)
+			for n in 1000:
+				if not game._come_alive():
+					break
+		assert_true(lives.call(), "the sea is there, rematch: %s" % rematch)
+		assert_false(game._still)
+		game.queue_free()
+	Packs.on = false
+	Packs._packs = {}
+	Packs._here = {}

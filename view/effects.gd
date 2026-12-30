@@ -452,10 +452,18 @@ static func load_sheets(dir: String) -> Dictionary:
 		if not ResourceLoader.exists(dir + String(e.file)):  # no picture yet, or not imported (a fresh clone run headless): it draws nothing
 			continue
 		var who := String(e.get("who", ""))  # one fighter's own, large: read with his art, for his matches only (MoveFx.keep)
-		var tex: Texture2D = load(dir + String(e.file)) if who == "" else null
+		var tex: Texture2D = null
+		if e.has("part") and ResourceLoader.exists(dir + "gore_all.png"):  # the blood's sheets lie in one picture: whatever is drawn of them in a row is one draw call
+			var part := AtlasTexture.new()
+			part.atlas = load(dir + "gore_all.png")
+			part.region = Rect2(e.part[0], e.part[1], e.part[2], e.part[3])
+			tex = part
+			Transition.read(part.atlas)
+		elif who == "":
+			tex = load(dir + String(e.file))
+			Transition.read(tex)
 		if tex == null and who == "":
 			continue
-		Transition.read(tex)
 		out[fx_name] = {tex = tex, path = dir + String(e.file), who = who, cell = Vector2(e.cell[0], e.cell[1]), frames = int(e.frames),
 			ticks = int(e.get("ticks", 1)), anchor = Vector2(e.anchor[0], e.anchor[1]), sizes = e.get("sizes", []),
 			hold_cell = int(e.get("hold_cell", int(e.frames) / 2)),  # shortcut: an old sheet rests on its middle cell, until VC's sheets name theirs

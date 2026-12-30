@@ -355,3 +355,15 @@ func test_the_win_screen_on_every_map() -> void:
 	assert_string_contains(_labels(screen), "Press Esc or Back again to leave")
 	assert_false(screen._menu.visible, "online Leave is the menu")
 	await wait_process_frames(3)
+
+
+## Before a map's own win picture is here its far painting stands in: it fills the screen, and its deck is under each of them.
+func test_the_stand_in_has_its_deck_under_everyone() -> void:
+	for id: String in StageView.IDS:
+		var size: Vector2 = (load(StageView.DIR % id + "far.png") as Texture2D).get_size() * 1.5
+		var at: Vector2 = ResultsScreen._stand_in(id, size.x / 1.5)
+		assert_true(Rect2(at, size).encloses(Rect2(Vector2.ZERO, DrawSize.VIEW)), "%s fills it" % id)
+		var from: Array = StageView.layers(id)[0].at
+		var deck: Array = StageView.info(id).geometry.main
+		assert_lte(at.x + (deck[0] * 2.0 - from[0]) * 1.5, 540.0, "%s: under the one farthest left" % id)
+		assert_gte(at.x + (deck[2] * 2.0 - from[0]) * 1.5, 900.0, "%s: and right" % id)

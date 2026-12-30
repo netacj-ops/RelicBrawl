@@ -24,6 +24,7 @@ var _seen: Dictionary = {}  # key -> when it was last shown, on _clock
 static var _clock := 0
 static var _stores: Array[WeakRef] = []  # every fighter's
 var _held := 0
+var todo: Variant = null  # [sheet, part] of what is to be unpacked before the fight, the first one last (FramePlayer.unpack_next); null: not listed
 static var _unpacks := -1  # the picture (Engine.get_process_frames()) in which one was last unpacked, whoever's
 
 
