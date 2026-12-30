@@ -112,6 +112,7 @@ var panel := TuningPanel.new()
 var hud := Hud.new()
 var effects := Effects.new()
 var run_through: RunThrough  # the blood of the Highlander's counter (view/run_through.gd)
+var gore: Gore  # and of every other hit, on them and on the floor (view/gore.gd)
 var finisher := Finisher.new()  # the heavy blow that ends the match (view/finisher.gd)
 var decisive := Decisive.new()  # the rare last knockout into the screen (view/decisive.gd)
 var ko_show := KoShow.new()  # the KOs into the distance and into the screen (view/ko_show.gd)
@@ -395,6 +396,8 @@ func _ready() -> void:
 	add_child(finisher)
 	run_through = RunThrough.new(effects, finisher.floor_blood)
 	add_child(run_through)
+	gore = Gore.new(effects)
+	add_child(gore)
 	decisive.fx = effects
 	add_child(decisive)
 	hud.colours = PLAYER_COLOURS
@@ -1281,6 +1284,7 @@ func _net_tick() -> void:
 		var gone: PackedStringArray = net.session.take_withdrawn()
 		effects.withdraw(gone)
 		stats.withdraw(gone)
+		gore.withdraw(gone)
 	if results != null and results.line != null:
 		results.line.text = net.choice_line() if net.session != null and net.over == "" else "\n".join(PixelLetters.wrap(net.over, 570.0))  # why it ended: clear of the winner
 		results.wait.say("Rematch" if net.session != null and net.over == "" and net.hurry() != 0 else "")
@@ -1433,6 +1437,7 @@ func _reset_view() -> void:
 	SwordFire._shown.clear()
 	finisher.clear()
 	run_through.clear()
+	gore.clear()
 	decisive.clear()
 	camera.reset(sim)
 	_look()
@@ -1984,6 +1989,7 @@ func _after_step() -> void:
 	effects.moving.rain = sim.rain_balls
 	var shake: Vector2 = effects.step(events, sim.fighters, sim.frame) * VIEW_SCALE
 	run_through.step(sim)
+	gore.bleed(events, sim, frames, finisher.has)
 	effects.sound.moves(events, sim.fighters, sim.frame, effects.view)  # the air jump, bounces, the ledge, rolls and dodges (view/sfx.gd)
 	effects.feedback.heard(events, sim, camera.confirmed)  # the tech, wall jumps, steam, the sky twinkle, the gasp (view/feedback.gd)
 	effects.status.heard(events, sim)  # armour, dodges, charges, techs (view/status_cues.gd)
@@ -2591,6 +2597,7 @@ func _place(i: int) -> void:
 				Effects.bear_trail(anim, f, sim.stage) if _who(i) == "celtic_champion" else Effects.burn_trail(f.charge) if anim == "nspecial" and _who(i) == "knight" else ("nspecial_full" if f.charge >= Effects.TRUCE_FULL else "nspecial_half" if f.charge >= 7 else "") if anim == "nspecial" else "")
 		drawn.set_sunk(maxf(deep * VIEW_SCALE - (OWN_HOLE if effects.buried.own[i] else HOLE), 0.0))
 		drawn.set_blood(finisher.stained(i))
+		drawn.set_gore(gore.on_body(i, f))
 	else:
 		doll.position = pos
 		dolls[i].show(anim, a[1], f.charging() and not won, sim.frame)

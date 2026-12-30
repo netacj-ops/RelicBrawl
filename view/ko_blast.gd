@@ -51,7 +51,7 @@ func _process(_delta: float) -> void:
 			(get_child(k) as Sprite2D).material = _blood()
 	for k in get_child_count():
 		var one: Sprite2D = get_child(k)
-		one.visible = k / 2 < live.size()
+		one.visible = k / 2 < live.size() and (k % 2 == 1 or Gore.mode != Gore.OFF)  # without the blood, the drops in his colour alone
 		if one.visible:
 			_place(one, live[k / 2], k % 2)
 

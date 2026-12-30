@@ -82,7 +82,7 @@ func _init() -> void:
 ## and the match's own number says so. The same on every machine, at the blow (view/finisher.gd) and at the line.
 static func due(sim: Sim, who: int) -> bool:
 	var kind: String = Finisher._name(sim, who)
-	if not Finisher.on or Training.on or sim.start_lives < 2 or sim.rules.mode != MatchRules.Mode.STOCK or not Finisher.drawn().has(kind) or not ResourceLoader.exists(Finisher.PATH + HIS % kind):
+	if not Finisher.shows() or Training.on or sim.start_lives < 2 or sim.rules.mode != MatchRules.Mode.STOCK or not Finisher.drawn().has(kind) or not ResourceLoader.exists(Finisher.PATH + HIS % kind):
 		return false
 	for i in sim.fighters.size():
 		if i != who and sim.fighters[i].lives > 1:

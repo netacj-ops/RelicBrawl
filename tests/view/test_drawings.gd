@@ -57,7 +57,7 @@ func test_every_drawing_and_trail_is_the_sheets_own(of: Array = use_parameters(_
 						or (sheets[a.texture] as Image).get_region(Rect2i(a.region_rect)).get_data() != b.texture.get_image().get_region(Rect2i(b.region_rect)).get_data():
 					wrong.append("%s %d" % [anim, t])
 	var files := {}
-	for k: String in one._drawings._where.keys().filter(func(n: String) -> bool: return not n.begins_with("light|")):  # and all that is packed, shown in play() or not, with the clear border
+	for k: String in one._drawings._where.keys().filter(func(n: String) -> bool: return not (n.begins_with("light|") or n.begins_with("blood|"))):  # and all that is packed, shown in play() or not, with the clear border
 		var p: PackedStringArray = k.split("|")
 		if not files.has(p[0]):
 			var path: String = FramePlayer.SLASH_PATH % [who, p[0].trim_prefix("fx/")] if p[0].begins_with("fx/") else FramePlayer.PATH % [who, p[0]]
@@ -71,19 +71,26 @@ func test_every_drawing_and_trail_is_the_sheets_own(of: Array = use_parameters(_
 			wrong.append(k)
 		if p[0].begins_with("fx/"):
 			continue
-		if not files.has("light|" + p[0]):
-			files["light|" + p[0]] = (load(FramePlayer.PATH % [who, p[0].get_basename() + "_light.png"]) as Texture2D).get_image()
-			files["light|" + p[0]].convert(Image.FORMAT_RGBA8)
-		var map: Image = files["light|" + p[0]]
-		var cut: Image = one._drawings.light(p[0], part).get_image()
-		var at: Vector2i = Vector2i(Drawings.light_at(part))
-		for q: Vector2i in [Vector2i.ZERO, part.size / 2, part.size - Vector2i.ONE]:  # the light texels round three of his: the sheet's
-			var there: Vector2i = (part.position + q) / Drawings.LIGHT
-			var here: Vector2i = (at + Vector2i.ONE * Drawings.EDGE + q) / Drawings.LIGHT
-			for d: Vector2i in [Vector2i(-1, -1), Vector2i.ZERO, Vector2i(1, 1)]:
-				if Rect2i(Vector2i.ZERO, map.get_size()).has_point(there + d) and map.get_pixelv(there + d) != cut.get_pixelv(here + d):
-					wrong.append("light " + k)
+		for what: String in ["light", "blood"]:  # his light's and his blood's
+			if not files.has(what + p[0]):
+				files[what + p[0]] = (load(FramePlayer.PATH % [who, p[0].get_basename() + "_%s.png" % what]) as Texture2D).get_image()
+				files[what + p[0]].convert(Image.FORMAT_RGBA8)
+			var map: Image = files[what + p[0]]
+			var cut: Image = one._drawings.light(p[0], part, what).get_image()
+			var at: Vector2i = Vector2i(Drawings.light_at(part))
+			for q: Vector2i in [Vector2i.ZERO, part.size / 2, part.size - Vector2i.ONE]:  # the texels round three of his: the sheet's
+				var there: Vector2i = (part.position + q) / Drawings.LIGHT
+				var here: Vector2i = (at + Vector2i.ONE * Drawings.EDGE + q) / Drawings.LIGHT
+				for d: Vector2i in [Vector2i(-1, -1), Vector2i.ZERO, Vector2i(1, 1)]:
+					if Rect2i(Vector2i.ZERO, map.get_size()).has_point(there + d) and map.get_pixelv(there + d) != cut.get_pixelv(here + d):
+						wrong.append(what + " " + k)
 	_compared[who] = one._drawings._where.size()
+	one.set_light({"dir": [1, 0]})  # and his light is given the drawing's blood map with its place on it
+	one.play("idle", 0)
+	var m: ShaderMaterial = one.body.material
+	assert_eq([m.get_shader_parameter("gore_map"), m.get_shader_parameter("gore_worn"), m.get_shader_parameter("form_at")], [one._gore_map, one._worn.tex, one._map_at])
+	assert_not_null(one._gore_map, "his blood")
+	assert_eq(one.tip, whole._worn.tip, "his weapon drips the same")
 	assert_gt(seen, 500)
 	assert_eq(wrong, [])
 	assert_lte(one._drawings._held, Drawings.KEEP)
@@ -116,7 +123,7 @@ func test_the_web_export_leaves_out_the_packed_sheets_only() -> void:
 			continue
 		for file in DirAccess.get_files_at("res://art/frames/" + id):
 			if file.ends_with(".png"):
-				assert_eq(left_out.call("art/frames/%s/%s" % [id, file]), file.replace("_light.png", ".png") in f._sheets, id + "/" + file)
+				assert_eq(left_out.call("art/frames/%s/%s" % [id, file]), file.replace("_light.png", ".png").replace("_blood.png", ".png") in f._sheets, id + "/" + file)
 		var trails := {}
 		for s: Dictionary in f._slashes.values():
 			trails[s.file] = true
