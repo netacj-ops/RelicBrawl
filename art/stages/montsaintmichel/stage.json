@@ -25,6 +25,17 @@
    }
   },
   {
+   "file": "grass_0.png",
+   "at": [-160, 330],
+   "parallax": 1.0,
+   "loop": {
+    "cell": [1280, 278],
+    "count": 48,
+    "ticks": 5,
+    "palette": "grass_palette.png"
+   }
+  },
+  {
    "file": "mist.png",
    "at": [0, 36],
    "parallax": 0.25,
@@ -110,6 +121,17 @@
    "file": "main.png",
    "at": [163, 385],
    "parallax": 1.0
+  },
+  {
+   "file": "foot_0.png",
+   "at": [170, 444],
+   "parallax": 1.0,
+   "loop": {
+    "cell": [621, 52],
+    "count": 48,
+    "ticks": 5,
+    "palette": "foot_palette.png"
+   }
   },
   {
    "file": "tuft3.png",

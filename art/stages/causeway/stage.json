@@ -25,6 +25,17 @@
    }
   },
   {
+   "file": "sea_0.png",
+   "at": [-224, 386],
+   "parallax": 1.0,
+   "loop": {
+    "cell": [1408, 222],
+    "count": 48,
+    "ticks": 5,
+    "palette": "sea_palette.png"
+   }
+  },
+  {
    "file": "glow.png",
    "at": [626, 44],
    "parallax": 1.0,
