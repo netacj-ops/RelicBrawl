@@ -8,8 +8,8 @@ extends Control
 ## words, hints and rain it shares with the win screen: view/close_view.gd.
 
 const DIR := "res://art/ui/menu/"
-const PLATE: Texture2D = preload(CloseView.DIR + "causeway.png")
-const SHINE: Texture2D = preload(CloseView.DIR + "causeway_shine.png")
+const PLATE: Texture2D = preload(CloseView.DIR + "dusk.png")
+const SHINE: Texture2D = preload(CloseView.DIR + "dusk_shine.png")
 const SHADE: Texture2D = preload(DIR + "shade.png")
 const WORDS: Texture2D = preload(DIR + "words.png")
 const MEN: Texture2D = preload(DIR + "men.png")
@@ -397,13 +397,13 @@ class Man:
 		_body.texture_filter = TEXTURE_FILTER_LINEAR
 		_body.centered = false
 		_body.region_enabled = true
-		var light: Dictionary = StageView.info("causeway").get("light", {}).duplicate()
+		var light: Dictionary = StageView.info("dusk").get("light", {}).duplicate()
 		if who[4] > 0.0:
 			light.rim_strength = 0.5
 		_body.material = FramePlayer.light_material(light)
 		var zoom: float = MenuScene.cut("men").zoom[who[0]]
 		_mat("zoom", zoom)
-		_shade.tone("causeway", Lighting.level() == Lighting.FULL)
+		_shade.tone("dusk", Lighting.level() == Lighting.FULL)
 		_shade.scale = Vector2.ONE / zoom  # it counts in game px
 		add_child(_shade)
 		add_child(_body)

@@ -112,7 +112,7 @@ func test_only_a_smash_and_a_full_charge_ring() -> void:
 		for move in Moves.NAMES:
 			assert_eq(rings.call(fx, who, move), move in ["fsmash", "usmash", "dsmash"], "%s %s" % [who, move])
 	var fx := _effects("knight", ["swing_light", "swing_heavy", "swing_big"])
-	for move: String in ["nspecial", "sspecial", "uspecial", "dspecial", "cleave", "plunge"]:
+	for move: String in ["nspecial", "sspecial", "sspecial_air", "slash_3", "slash_4", "uspecial", "dspecial", "cleave", "plunge"]:
 		assert_false(rings.call(fx, "knight", move, 89), move)
 		assert_eq(rings.call(fx, "knight", move, 90), move == "nspecial", move + ", full")
 
@@ -150,7 +150,7 @@ func test_the_knights_specials_have_his_swings_fire_and_slam() -> void:
 	var got := _through(fx, "knight", "nspecial")
 	assert_has(got[15], ["knight_swing_heavy", 4.0, 0.0], "its loudest point on 23, the blow")
 	assert_has(got[15], ["knight_voice", -2.0, 0.0])
-	for move: String in ["nspecial", "sspecial", "uspecial", "dspecial", "cleave", "plunge", "crash", "cleave_land"]:
+	for move: String in ["nspecial", "sspecial", "sspecial_air", "slash_2", "slash_3", "slash_4", "slash_4_back", "slash_4_up", "slash_4_down", "uspecial", "dspecial", "cleave", "plunge", "crash", "cleave_land"]:
 		for row: Array in _through(fx, "knight", move).values():
 			for h: Array in row:
 				assert_false(String(h[0]).begins_with("whiff"), "%s: %s" % [move, h])

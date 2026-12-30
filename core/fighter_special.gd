@@ -48,7 +48,7 @@ func _special_press(only_up: bool = false, side_too: bool = false) -> bool:
 			id = mv.sun
 			mv = _moves.get_move(id)
 	_use(InputFrame.SPECIAL)  # used up even when he has none to give: it must not come out as another once the stick moves
-	if mv == null or (mv.shot >= 0 and _shot_out()) or (mv.cooldown > 0 and sleeve > 0) or (ground < 0 and mv.air_once and (air_used >> (id - Moves.NAMES.size())) & 1 != 0):
+	if mv == null or (mv.shot >= 0 and _shot_out()) or (mv.cooldown > 0 and sleeve > 0) or (mv.rest > 0 and resting > 0) or (ground < 0 and mv.air_once and (air_used >> (id - Moves.NAMES.size())) & 1 != 0):
 		return false
 	if _sx * facing <= -TURN_STICK:
 		facing = -facing  # the turnaround special; a side special goes the stick's way
@@ -83,6 +83,8 @@ func _start_special(id: int) -> void:
 		_use(InputFrame.SHIELD)  # one held from before is no press to stop his run
 	if _moves.get_move(id).cooldown > 0:
 		sleeve = _moves.get_move(id).iasa + _moves.get_move(id).cooldown
+	if _moves.get_move(id).rest > 0:
+		resting = _moves.get_move(id).iasa + _moves.get_move(id).rest
 	if id == _moves.sun:
 		sleeve_blow = -SUN_POWER
 	fast_fall = 0
@@ -139,7 +141,7 @@ func _special(stage: Stage) -> void:
 		_whirl(mv)
 	if mv.next >= 0 and state_frame >= (mv.next_from if hit_mask != 0 else mv.next_from_whiff) and (_use(InputFrame.SPECIAL)
 			or (mv.next_attack and _use(InputFrame.ATTACK))):
-		_start_special(mv.next)
+		_start_special(mv.next if mv.next_ways.is_empty() else mv.next_ways[_way_held()])
 		return
 	if state_frame >= mv.branch_from and state_frame <= mv.branch_to:
 		for k in Moves.Branch.END:
@@ -260,6 +262,17 @@ func _whirl(mv: Moves.Move) -> void:
 		state_frame = mv.whirl_to + 1
 
 
+## Which way the press is aimed (_sx, _sy: the stick, or the Special stick), straight ahead if it is not.
+func _way_held() -> int:
+	var ahead: int = _sx * facing
+	var down: int = _sy
+	if maxi(absi(ahead), absi(down)) < TURN_STICK:
+		return Moves.Way.AHEAD
+	if absi(down) > absi(ahead):
+		return Moves.Way.UP if down < 0 else Moves.Way.DOWN
+	return Moves.Way.AHEAD if ahead > 0 else Moves.Way.BACK
+
+
 ## A bomb's speeds by the stick as he lets go: the file's four ways as they are, and between two of them a mix by how far the
 ## stick leans to each (the owner, 23 Dec 2026: "where I can throw it angled"). At rest as down, which he held to begin it.
 func _throw_way(ways: Array[Vector2i]) -> Vector2i:
@@ -377,7 +390,7 @@ func _special_path(mv: Moves.Move) -> void:
 	if whirling():
 		_whirl_path(mv)
 		return
-	if delay == 1 and ground < 0 and vy > mv.slow_fall and (mv.carry == Moves.NONE or state_frame <= mv.carry.y):  # one who holds a foe: only as long
+	if delay == 1 and charge <= mv.hold_glide and ground < 0 and vy > mv.slow_fall and (mv.carry == Moves.NONE or state_frame <= mv.carry.y):  # one who holds a foe: only as long
 		vy = mv.slow_fall
 	for k in mv.movement.size():
 		var m: Vector3i = mv.movement[k]
@@ -421,7 +434,8 @@ func _special_path(mv: Moves.Move) -> void:
 		vx = _approach(vx, 0, _t.traction)
 	elif mv.drift > 0:
 		var x: int = _left_x()
-		_drive(x * _pace(_t.air_speed) / 127 * mv.drift / 100, (_t.air_accel_base + _t.air_accel_add * absi(x) / 127) * mv.drift / 100,
+		var drift: int = mv.drift if charge <= mv.hold_glide else 100
+		_drive(x * _pace(_t.air_speed) / 127 * drift / 100, (_t.air_accel_base + _t.air_accel_add * absi(x) / 127) * drift / 100,
 			_t.air_friction if kb_speed == 0 else 0)
 	elif kb_speed == 0:
 		vx = _approach(vx, 0, _t.air_friction)

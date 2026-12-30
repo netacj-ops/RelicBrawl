@@ -84,7 +84,7 @@ func test_new_rules_are_the_game_as_it_was() -> void:
 	var r := MatchRules.new()
 	assert_eq([r.mode, r.lives, r.time, r.hp, r.launch, r.first_to, r.stage_pick], [MatchRules.Mode.STOCK, 0, 0, 150, 100, 1,
 		MatchRules.StagePick.PLAYERS])
-	assert_eq([r.team_attack, r.hazards, r.sudden_death, r.sudden, r.pause], [false, true, true, false, true])
+	assert_eq([r.team_attack, r.hazards, r.platforms, r.sudden_death, r.sudden, r.pause], [false, true, true, true, false, true])
 	assert_eq([r.start.size(), r.teams.size(), r.seats.size(), r.alts.size()], [0, 0, 0, 0])
 	assert_not_null(Sim.new(2).rules, "a sim always has rules")
 	var tuning := Tuning.new()
@@ -112,11 +112,11 @@ func test_a_dictionary_from_elsewhere_is_clamped_and_a_wrong_type_is_the_default
 
 func test_the_rules_go_through_json_whole() -> void:
 	var r := _rules({"mode": 1, "lives": 7, "time": 7200, "hp": 200, "start": [0, 150], "teams": [0, 1, 1, 0], "team_attack": true,
-		"launch": 150, "hazards": false, "sudden_death": false, "sudden": true, "seats": [1, 3], "alts": [2, -1],
+		"launch": 150, "hazards": false, "platforms": false, "sudden_death": false, "sudden": true, "seats": [1, 3], "alts": [2, -1],
 		"first_to": 3, "stage_pick": 3, "pause": false})
 	var back: Variant = JSON.parse_string(JSON.stringify(r.to_dict()))
 	assert_eq(MatchRules.from_dict(back).to_dict(), r.to_dict(), "JSON's floats read as the whole numbers they are")
-	assert_eq(r.to_dict().size(), 16, "every value is in it")
+	assert_eq(r.to_dict().size(), 17, "every value is in it")
 
 
 func test_the_sim_keeps_its_own_copy_of_the_rules() -> void:
@@ -180,18 +180,18 @@ func test_a_deciders_blast_lines_close_in_from_frame_1200() -> void:
 	_setup(2, {"sudden": true})
 	var st: Stage = sim.stage
 	var wide := [st.blast_left, st.blast_right, st.blast_top, st.blast_bottom]
-	_step([], Sim.SUDDEN_SHRINK_FROM + 3)
-	assert_eq(sim.frame, 1203)
-	assert_eq([st.blast_left, st.blast_right, st.blast_top, st.blast_bottom], wide, "not before 4 frames past 1200")
-	sim.frame = 1204
+	_step([], Sim.SUDDEN_SHRINK_FROM + 2)
+	assert_eq(sim.frame, 1202)
+	assert_eq([st.blast_left, st.blast_right, st.blast_top, st.blast_bottom], wide, "not before 3 frames past 1200")
+	sim.frame = 1203
 	_step()
 	assert_eq([st.blast_left, st.blast_right, st.blast_top, st.blast_bottom],
 		[wide[0] + SUB, wide[1] - SUB, wide[2] + SUB, wide[3] - SUB], "1 px each")
-	sim.frame = 1200 + 4 * 37
+	sim.frame = 1200 + 3 * 37
 	_step()
 	assert_eq(st.blast_left, wide[0] + 37 * SUB)
 	var kept: PackedInt64Array = sim.save_state()
-	sim.frame = 1200 + 4 * 1000
+	sim.frame = 1200 + 3 * 1000
 	_step()
 	assert_eq([st.blast_left, st.blast_right, st.blast_top, st.blast_bottom],
 		[st.floor_left - 20 * SUB, st.floor_right + 20 * SUB, 40 * SUB, st.floor_bottom + 30 * SUB], "and no further")
@@ -210,7 +210,7 @@ func test_a_deciders_blast_lines_close_in_from_frame_1200() -> void:
 
 func test_a_closed_in_line_knocks_out_a_fighter_off_the_stage() -> void:
 	_setup(2, {"sudden": true})
-	sim.frame = 1200 + 4 * 1000
+	sim.frame = 1200 + 3 * 1000
 	var f: Fighter = sim.fighters[1]
 	f.x = sim.stage.floor_right + 30 * SUB
 	f.ground = -1

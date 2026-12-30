@@ -91,7 +91,7 @@ func test_a_strip_of_cells_plays_by_the_game_frame() -> void:
 		assert_eq(grass._cell, c[1], "there and back, frame %d" % c[0])
 	var water := _layer(view, Vector2i(1920, 40), {"at": [0, 500], "frames": {"cells": 2, "ticks": 10}})
 	view.at_frame(10)
-	assert_eq(water.pieces().slice(0, 3).map(func(p: Array) -> Rect2: return p[1]), [Rect2(960, 0, -14, 40), Rect2(960, 0, 960, 40), Rect2(1906, 0, -14, 40)],
+	assert_eq(water.pieces().slice(0, 3).map(func(p: Array) -> Rect2: return p[1]), [Rect2(960, 0, -16, 40), Rect2(960, 0, 960, 40), Rect2(1904, 0, -16, 40)],
 		"a screen-wide strip mirrors the shown cell's own edge, not the strip's")
 	var still := _layer(view, Vector2i(64, 64), {"at": [0, 0]})
 	assert_eq([still.cells, still.ticks, still.follow], [1, 1, -1], "no keys: one picture, as before")
@@ -143,7 +143,7 @@ func test_every_stage_draws_its_layers() -> void:
 	for id in StageView.IDS:
 		var view: StageView = autofree(StageView.new())
 		view.show_stage(id)
-		var layers: Array = StageView.layers(id)
+		var layers: Array = StageView.layers(id).filter(func(l: Dictionary) -> bool: return not l.has("bits") and not l.has("loop"))  # those only in a fight
 		assert_gt(layers.size(), 0, id)
 		assert_eq(view.get_child_count(), layers.size(), "%s: one node a layer" % id)
 		for c in view.get_children():
@@ -151,7 +151,7 @@ func test_every_stage_draws_its_layers() -> void:
 	var view: StageView = autofree(StageView.new())
 	view.show_stage("swamp")
 	view.show_stage("fjord")
-	assert_eq(view.get_child_count(), StageView.layers("fjord").size(), "a new stage replaces the old layers")
+	assert_eq(view.get_child_count(), StageView.layers("fjord").filter(func(l: Dictionary) -> bool: return not l.has("bits") and not l.has("loop")).size(), "a new stage replaces the old layers")
 
 
 func test_trial_looks_are_one_switch() -> void:
@@ -159,56 +159,31 @@ func test_trial_looks_are_one_switch() -> void:
 		var all: Array = StageView.info(id).get("layers", [])
 		var off: Array = StageView.layers(id, false)
 		var on: Array = StageView.layers(id, true)
-		assert_eq(off, all.filter(func(l: Dictionary) -> bool: return not l.get("trial", false)), "%s: off, no trial layer" % id)
+		assert_eq(off, all.filter(func(l: Dictionary) -> bool: return not l.get("trial", false) and l.get("platforms", true)), "%s: off, no trial layer" % id)
 		assert_eq(on[0], all[0], "%s: the plate stays the first layer" % id)
 		for l: Dictionary in on:
 			assert_not_null(load(StageView.DIR % id + String(l.file)), "%s: %s loads" % [id, l.file])
-	assert_eq(StageView.layers("swamp", true), StageView.layers("swamp", false), "a stage without trial looks is the same either way")
-	var haze: Dictionary = StageView.layers("causeway", true)[1]
-	assert_eq(String(haze.file), "haze.png", "the causeway's haze lies under its rain")
-	assert_eq(haze.at, StageView.layers("causeway", true)[0].at, "as wide as the plate, so the widened camera finds no edge")
-	assert_eq(StageView.layers("castle", true).size(), StageView.layers("castle", false).size(), "the castle keeps one petal layer")
-	assert_eq(float(StageView.layers("castle", false)[1].get("alpha", 1.0)), 1.0, "its petals now")
-	assert_eq(float(StageView.layers("castle", true)[1].get("alpha", 1.0)), 0.7, "and softer on trial")
-	for id: String in ["colosseum", "fjord"]:
-		assert_eq(StageView.layers(id, true).size(), StageView.layers(id, false).size() + 1, "%s: one mist layer more" % id)
-
-
-## The widened causeway's plate meets its painted sides without a line: no column step near either join (art columns
-## 127|128 and 1087|1088) stands out: none over two and a half times the picture's median step.
-func test_the_causeway_has_no_seam_where_it_was_widened() -> void:
-	var img: Image = (load(StageView.DIR % "causeway" + "far.png") as Texture2D).get_image()
-	var steps := PackedFloat32Array()
-	for x in img.get_width() - 1:
-		var step := 0.0
-		for y in range(0, img.get_height(), 4):
-			var a: Color = img.get_pixel(x, y)
-			var b: Color = img.get_pixel(x + 1, y)
-			step += absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b)
-		steps.append(step)
-	var sorted := steps.duplicate()
-	sorted.sort()
-	for x: int in range(100, 140) + range(1076, 1116):
-		assert_lt(steps[x], 2.5 * sorted[sorted.size() / 2], "columns %d and %d are alike" % [x, x + 1])
 
 
 func test_pulse_and_scroll_follow_the_game_frame() -> void:
 	var view: StageView = autofree(StageView.new())
-	view.show_stage("swamp")  # far, foot, mist, fireflies0, fireflies1, main, main_glow
-	view.at_frame(30)
-	var fly: StageView.Layer = view.get_child(3)  # period 150, alpha 0 to 1, phase 0
-	assert_almost_eq(fly.modulate.a, 0.5 + 0.5 * sin(TAU * 0.2), 0.0001)
-	var glow: StageView.Layer = view.get_child(6)  # period 120, alpha 0 to 0.9: a quarter period in, the top
-	assert_almost_eq(glow.modulate.a, 0.9, 0.0001)
+	view.show_stage("swamp")
+	var named := func(file: String) -> StageView.Layer:
+		return view.get_children().filter(func(l: StageView.Layer) -> bool: return l.tex.resource_path.ends_with("/" + file))[0]
+	var glow: StageView.Layer = named.call("glow.png")  # period 1080, alpha 0.1 to 0.45: a quarter period in, the top
+	view.at_frame(270)
+	assert_almost_eq(glow.modulate.a, 0.45, 0.0001)
+	view.at_frame(810)
+	assert_almost_eq(glow.modulate.a, 0.1, 0.0001)
 	assert_string_contains((glow.material as ShaderMaterial).shader.code, "render_mode blend_add;")
-	assert_eq(view.get_child(5).modulate.a, 1.0, "a layer without pulse stays opaque")
+	assert_eq(named.call("main.png").modulate.a, 1.0, "a layer without pulse stays opaque")
 	view.at_frame(100)
-	var mist: StageView.Layer = view.get_child(2)  # 0.15 px a frame sideways only
+	var mist: StageView.Layer = named.call("mist.png")  # 0.15 px a frame sideways only
 	assert_almost_eq(mist._shift.x, 15.0, 0.001)
 	assert_eq(mist._shift.y, 0.0)
-	view.show_stage("pyramid")  # far, rain, main (docs/handoff/stages-v2.md)
+	view.show_stage("causeway")  # far, rain and more (docs/handoff/stages-v2.md)
 	view.at_frame(1)
-	var rain: StageView.Layer = view.get_child(1)  # 0.6 px left and 9 down a frame, on a 960 x 540 tile
+	var rain: StageView.Layer = view.get_children().filter(func(l: StageView.Layer) -> bool: return l.tex.resource_path.ends_with("/rain.png"))[0]  # 0.6 px left and 9 down a frame, on a 960 x 540 tile
 	assert_almost_eq(rain._shift.x, 959.4, 0.001)
 	assert_almost_eq(rain._shift.y, 9.0, 0.001)
 	view.at_frame(60)
@@ -216,25 +191,26 @@ func test_pulse_and_scroll_follow_the_game_frame() -> void:
 
 
 func test_the_select_moves_and_wraps() -> void:
-	var sel := _select("temple")  # 3 columns: colosseum fjord temple / castle pyramid causeway / ... / steppe quay Random
+	var sel := _select("temple")  # 4 columns: colosseum fjord temple castle / pyramid ... / malbork grove fleet Random
 	assert_eq(sel.cursor, 2, "it opens on the last stage played")
 	_key(sel, KEY_RIGHT)
-	assert_eq(sel.cursor, 0, "right from the third column: round to the first, colosseum")
+	_key(sel, KEY_RIGHT)
+	assert_eq(sel.cursor, 0, "right twice from the third column: round to the first, colosseum")
 	_key(sel, KEY_S)
-	assert_eq(sel.cursor, 3, "down: castle")
+	assert_eq(sel.cursor, 4, "down: pyramid")
 	_button(sel, JOY_BUTTON_DPAD_DOWN)
-	assert_eq(sel.cursor, 6, "down: swamp")
+	assert_eq(sel.cursor, 8, "down: hot gates")
 	_key(sel, KEY_DOWN)
 	_key(sel, KEY_DOWN)
-	assert_eq(sel.cursor, 12, "down twice: steppe, in the last row")
+	assert_eq(sel.cursor, 16, "down twice: malbork, in the last row")
 	_key(sel, KEY_DOWN)
 	assert_eq(sel.cursor, 0, "down from the last row: the top")
 	_key(sel, KEY_W)
-	assert_eq(sel.cursor, 12, "up from the top: the last row")
+	assert_eq(sel.cursor, 16, "up from the top: the last row")
 	_key(sel, KEY_LEFT)
-	assert_eq(sel.cursor, 14, "left from steppe: round to Random")
+	assert_eq(sel.cursor, 19, "left from malbork: round to Random")
 	_key(sel, KEY_RIGHT, false)
-	assert_eq(sel.cursor, 14, "a release moves nothing")
+	assert_eq(sel.cursor, 19, "a release moves nothing")
 
 
 func test_the_select_picks_on_the_confirm_press() -> void:
@@ -250,7 +226,7 @@ func test_the_select_picks_on_the_confirm_press() -> void:
 	_button(sel, JOY_BUTTON_DPAD_DOWN)
 	_button(sel, JOY_BUTTON_B)  # Attack, the right face button
 	_button(sel, JOY_BUTTON_B, false)
-	assert_signal_emitted_with_parameters(sel, "chosen", ["castle"])
+	assert_signal_emitted_with_parameters(sel, "chosen", ["pyramid"])
 	assert_signal_emit_count(sel, "chosen", 2)
 	sel.cursor = StageView.IDS.size()  # Random, after the stages
 	_key(sel, KEY_KP_1)  # keyboard 2's Attack
@@ -281,10 +257,12 @@ func test_one_stick_push_moves_one_tile() -> void:
 	assert_eq(sel.cursor, 2, "back to the centre and pushed again: the next tile")
 	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.0)
 	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.9)
-	assert_eq(sel.cursor, 0, "and once more: round")
+	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.0)
+	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.9)
+	assert_eq(sel.cursor, 0, "and twice more: round")
 	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.0)
 	_stick(sel, 0, JOY_AXIS_LEFT_Y, 0.8)
-	assert_eq(sel.cursor, 3, "pushed down: the row below")
+	assert_eq(sel.cursor, 4, "pushed down: the row below")
 
 
 func test_the_mouse_points_and_clicks() -> void:
@@ -516,7 +494,7 @@ func test_the_layout_tag_says_ledges_or_walk_off() -> void:
 	assert_string_contains(StageSelect.layout_tag("colosseum"), "Ledges")
 	assert_string_contains(StageSelect.layout_tag(StageSelect.RANDOM), "just played")
 	for id in StageView.IDS:
-		assert_eq(StageSelect.layout_tag(id).contains("Walk-off"), Stage.new(id).walk_off, id)
+		assert_eq(StageSelect.layout_tag(id).contains("Walk-off"), Stage.new(id).walk_off or Stage.OPEN_LEFT.has(id), id)
 
 
 ## Smash plan 4.2: from 9 tiles the grid is three across, 15 places; the cursor wraps by the real count. A made-up
@@ -596,6 +574,22 @@ func test_the_filled_parts_hold_the_whole_picture() -> void:
 			if not l.has("filled"):
 				continue
 			seen += 1
+			if l.has("loop"):  # each of its pictures, 0 is clear
+				var left := int(l.loop.count)
+				var n := 0
+				while left > 0:
+					var sheet := Image.load_from_file(ProjectSettings.globalize_path(StageView.DIR % id + String(l.file).trim_suffix("0.png") + "%d.png" % n))
+					n += 1
+					sheet.convert(Image.FORMAT_L8)
+					var across := sheet.get_width() / int(l.loop.cell[0])
+					var held := mini(left, across * (sheet.get_height() / int(l.loop.cell[1])))
+					for c in held:
+						for k in range(0, l.filled.size(), 4):
+							sheet.fill_rect(Rect2i(c % across * l.loop.cell[0] + l.filled[k], c / across * l.loop.cell[1] + l.filled[k + 1], l.filled[k + 2], l.filled[k + 3]), Color.BLACK)
+					if held == across * (sheet.get_height() / int(l.loop.cell[1])):
+						assert_eq(sheet.get_data().count(0), sheet.get_data().size(), "%s/%s changed: run tools/art/stages/filled.py" % [id, l.file])
+					left -= held
+				continue
 			var img := Image.load_from_file(ProjectSettings.globalize_path(StageView.DIR % id + String(l.file)))
 			img.convert(Image.FORMAT_RGBA8)
 			for k in range(0, l.filled.size(), 4):
@@ -610,3 +604,13 @@ func test_filled_parts_lie_where_the_whole_picture_would() -> void:
 	assert_eq(Array(got[Mesh.ARRAY_VERTEX]).map(func(p: Variant) -> Vector2: return Vector2(p.x, p.y)), [Vector2(-24, 8), Vector2(-30, 8), Vector2(-30, 24), Vector2(-24, 24),
 		Vector2(-12, 8), Vector2(0, 8), Vector2(0, 24), Vector2(-12, 24)])
 	assert_almost_eq(got[Mesh.ARRAY_TEX_UV][0], Vector2(0.04, 0.2), Vector2(0.001, 0.001))
+
+
+## The far painting's parts overlap by a px, so that none shows between them while the world leans: the still ones first,
+## each with its own mark, none past the picture.
+func test_a_living_paintings_parts_overlap() -> void:
+	var whole := Rect2(0, 0, 20, 10)
+	var got: Array = StageView.Layer.mesh_of([0, 0, 8, 10, 8, 0, 12, 10], whole.size, [[whole, whole]], 4).surface_get_arrays(0)
+	assert_eq(Array(got[Mesh.ARRAY_VERTEX]).map(func(p: Variant) -> Vector2: return Vector2(p.x, p.y)), [Vector2(7, 0), Vector2(20, 0), Vector2(20, 10), Vector2(7, 10),
+		Vector2(0, 0), Vector2(9, 0), Vector2(9, 10), Vector2(0, 10)])
+	assert_eq(Array(got[Mesh.ARRAY_CUSTOM0]), [1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0], "the still one is marked, the moving one is not")

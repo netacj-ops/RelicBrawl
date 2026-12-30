@@ -4,7 +4,7 @@ extends RefCounted
 ## match's seed and the frame alone, so nothing is saved, every peer sees the same bird and a rollback finds it again.
 ## Sim._hit_birds() tells who struck one as a "bird" event; nothing in core/ reads that back, so a bird never touches the match.
 
-const FROM := -100  # world px: a flight starts here, off the widest map's view (the causeway's ends at -64), and crosses ACROSS px to the other side
+const FROM := -100  # world px: a flight starts here, off the older maps' view, and crosses ACROSS px to the other side
 const ACROSS := 680
 const FIRST := Sim.START_COUNT  # none in the countdown
 ## Fast, some 4 seconds from side to side: a bird keeps its place in the world, as it is struck there on every PC, and the
@@ -15,22 +15,25 @@ const SWAY := 1  # world px it goes up and down in SWAY_FRAMES: hardly any, or i
 const SWAY_FRAMES := 300
 ## They fly over the picture of a fight on the ground, the widest (one fighter at each ledge) and one single jump
 ## included, and under the highest the camera goes (y -27, on a map with platforms -48): who goes up finds them there.
-## None on the steppe and the causeway: that picture reaches the camera's top itself (the owner: "No birds there at all").
+## None over the burning fleet, and none on the steppe and the causeway: that picture reaches the camera's top itself (the owner: "No birds there at all").
 ## stage: [the bird's sheet, its length in art px (2 a world px), speed in sub-pixels a frame, its height's highest and
-## lowest world y, how many fly together]
+## lowest world y, how many fly together, and where the view is wider how many world px further out a flight starts and ends]
 const KINDS := {
-	"montsaintmichel": ["gull", 22, 680, -7, -3, 1],
-	"colosseum": ["kite", 23, 640, -5, 3, 1],
-	"fjord": ["raven", 20, 700, -9, -7, 2],
-	"temple": ["ibis", 22, 720, -6, 0, 1],
-	"castle": ["crane", 23, 660, -6, 1, 1],
-	"pyramid": ["quetzal", 23, 760, -4, 3, 1],
-	"swamp": ["owl", 20, 560, -7, -3, 1],
-	"hotgates": ["hoopoe", 18, 660, 8, 15, 1],
-	"citadel": ["pigeon", 18, 920, -32, -29, 2],
-	"cloudstep": ["magpie", 21, 700, -15, -11, 1],
-	"oldstones": ["lapwing", 19, 680, -22, -18, 1],
-	"quay": ["pelican", 23, 640, -24, -20, 1],
+	"montsaintmichel": ["gull", 22, 680, -7, -3, 1, 18],
+	"colosseum": ["kite", 23, 640, -5, 3, 1, 18],
+	"fjord": ["raven", 20, 700, -9, -7, 2, 18],
+	"temple": ["ibis", 22, 720, -6, 0, 1, 18],
+	"castle": ["crane", 23, 660, -6, 1, 1, 18],
+	"pyramid": ["quetzal", 23, 760, -4, 3, 1, 18],
+	"swamp": ["owl", 20, 560, -7, -3, 1, 18],
+	"hotgates": ["hoopoe", 18, 660, 8, 15, 1, 18],
+	"citadel": ["pigeon", 18, 920, -32, -29, 2, 18],
+	"cloudstep": ["magpie", 21, 700, -15, -11, 1, 18],
+	"oldstones": ["lapwing", 19, 680, -22, -18, 1, 18],
+	"harlech": ["gull", 22, 680, -46, -36, 1, 50],
+	"hohenwerfen": ["raven", 20, 700, -29, -23, 2, 50],
+	"malbork": ["owl", 20, 560, -44, -34, 1, 50],
+	"grove": ["magpie", 21, 640, -46, -38, 1, 50],
 }
 
 
@@ -41,7 +44,10 @@ static func flying(id: String, seed_value: int, frame: int) -> Array[PackedInt32
 	var k: Array = KINDS.get(id, [])
 	if k.is_empty() or frame < FIRST:
 		return out
-	var long: int = ACROSS * Fighter.SUB / int(k[2])
+	var past: int = k[6] if k.size() > 6 else 0
+	var from: int = FROM - past
+	var across: int = ACROSS + 2 * past
+	var long: int = across * Fighter.SUB / int(k[2])
 	var each: int = long + PAUSE + LATE
 	var n: int = (frame - FIRST) / each
 	var dice: int = _dice(seed_value, n)
@@ -50,10 +56,10 @@ static func flying(id: String, seed_value: int, frame: int) -> Array[PackedInt32
 		var age: int = (frame - FIRST) % each - dice % LATE - mate * 11
 		if age < 0 or age > long:
 			continue
-		var x: int = FROM * Fighter.SUB + age * int(k[2])
+		var x: int = from * Fighter.SUB + age * int(k[2])
 		var y: int = (int(k[3]) + (dice >> 13) % (int(k[4]) - int(k[3]) + 1) + mate * 7) * Fighter.SUB
 		y += SWAY * Fighter.SUB * Fixed.isin(age * 36000 / SWAY_FRAMES) / 10000
-		out.append(PackedInt32Array([n * 2 + mate, x if dir > 0 else (2 * FROM + ACROSS) * Fighter.SUB - x, y, dir, age]))
+		out.append(PackedInt32Array([n * 2 + mate, x if dir > 0 else (2 * from + across) * Fighter.SUB - x, y, dir, age]))
 	return out
 
 

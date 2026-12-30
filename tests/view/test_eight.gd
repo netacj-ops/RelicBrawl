@@ -184,6 +184,13 @@ func test_a_browser_reads_more_than_four_fighters_at_half_size() -> void:
 	assert_eq(p.body.region_rect, rect)
 	assert_eq(small.get_width(), whole.get_width() + whole.get_width() % 2, "its full size, made even")
 	assert_eq((small as ImageTexture).get_image().get_width(), small.get_width() / 2, "half of it held")
+	var winner := FramePlayer.new("knight")
+	add_child_autofree(winner)
+	winner.whole("victory")
+	winner.play("victory", 0)
+	assert_false(winner.body.texture is ImageTexture, "the winner on the win screen: whole")
+	p.play("victory", 0)
+	assert_true(p.body.texture is ImageTexture, "the match's own stay at half")
 	FramePlayer.warm("knight")
 	assert_eq(FramePlayer.left("knight"), 0, "his slashes too")
 	assert_true(FramePlayer.fit(ALL.slice(0, 2)), "fewer again: whole")
@@ -192,21 +199,17 @@ func test_a_browser_reads_more_than_four_fighters_at_half_size() -> void:
 	FramePlayer._cache.clear()
 
 
-func test_the_second_fire_takes_the_fifth_to_the_eighth() -> void:
+## The owner: "maybe they should go into a larger ring": one fire, however many come.
+func test_eight_sit_in_one_ring() -> void:
 	var cpu: Array[bool] = [false, true, true, true]
 	var s := FighterSelect.new(ALL, func() -> Array[bool]: return cpu)
 	add_child_autofree(s)
 	s._refresh()
-	s._scene.tick()
-	assert_eq([s._scene.hearth.position, s._scene.other.visible], [SelectScene.HEARTH, false], "four: one fire where it was")
 	cpu.append_array([true, true, true, true])
 	s._refresh()
 	for k in 90:
 		s._physics_process(0.0)
-	assert_true(s._scene.other.visible)
-	assert_almost_eq(s._scene.hearth.position.x, SelectScene.fire_at(0, 8).x, 1.0)
-	assert_almost_eq(s._scene._other_at().x, SelectScene.fire_at(4, 8).x, 1.0)
+	assert_eq(s._scene.hearth.position, SelectScene.HEARTH, "the fire stays")
 	for p in 8:
-		var mine: float = absf(s._feet(p).x - SelectScene.fire_x(p, 8))
-		assert_lt(mine, absf(s._feet(p).x - SelectScene.fire_x((p + 4) % 8, 8)), "seat %d at its own fire" % p)
+		assert_eq(s._feet(p), SelectScene.seat(p, 8), "seat %d has glided to its place" % p)
 	assert_eq(range(8).map(s._colours), [8, 8, 8, 8, 8, 8, 8, 8])

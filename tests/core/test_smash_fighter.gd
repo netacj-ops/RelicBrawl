@@ -190,13 +190,16 @@ func test_the_lock_stops_mashing_on_a_wall_too() -> void:
 
 
 func test_a_launch_past_the_speed_limit_cannot_be_teched() -> void:
-	assert_true(Fighter.too_fast_to_tech(3300, 3212), "Ultimate's 6 u, were it switched on")
+	assert_true(Fighter.too_fast_to_tech(3300, 3212), "Ultimate's 6 u")
 	assert_false(Fighter.too_fast_to_tech(3211, 3212))
 	assert_false(Fighter.too_fast_to_tech(9999, 0), "0 = no limit")
-	assert_eq(Fighter.TECH_SPEED_MAX, 0, "shipped off")
-	var f := _launched_at(1, 6000)
-	_step(_in(SHIELD))
-	assert_eq(f.state, S.AIR, "so any speed techs")
+	for surface: int in [1, 2]:
+		var f := _launched_at(surface, 6000)
+		_step(_in(SHIELD))
+		assert_eq([f.state, _events("tech").size(), _events("bounce").size()], [S.TUMBLE, 0, 1], "too fast: he bounces off")
+		f = _launched_at(surface, 3000)
+		_step(_in(SHIELD))
+		assert_eq(f.state, S.AIR, "under it he techs")
 
 
 func test_a_wall_tech_with_jump_held_is_a_wall_jump_that_keeps_the_air_jump() -> void:

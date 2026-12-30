@@ -202,12 +202,12 @@ func _start_dodge(s: int) -> void:
 
 ## ROLL_F and ROLL_B: roll_distance, a forward roll fastest at once and slowing evenly to its end, a back roll steady
 ## for half its frames and slowing to a stop at three quarters; a forward roll ends turned around. The getup rolls
-## (MVP §6.6): evenly over two thirds of GETUP_ROLL_FRAMES, facing kept; a Smash press new in their first steps is used up.
+## (MVP §6.6): evenly over two thirds of land_lag, a tech's longer than a getup's, facing kept; a Smash press new in their first steps is used up.
 func _roll() -> void:
 	var getup: bool = state == State.GETUP_ROLL_F or state == State.GETUP_ROLL_B
 	if getup and state_frame <= GETUP_ROLL_SMASH_FRAMES and InputFrame.pressed(_input, prev_input, InputFrame.SMASH):
 		buffer |= NO_PRESS << _slot_shift(InputFrame.SMASH)  # RMB a step or two after A or D: no smash as the roll ends (§6.6)
-	var frames: int = GETUP_ROLL_FRAMES if getup else _dodge_frames()
+	var frames: int = land_lag if getup else _dodge_frames()
 	if state_frame >= frames:
 		if state == State.ROLL_F:
 			facing = -facing

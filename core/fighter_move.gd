@@ -123,6 +123,7 @@ func _down_option() -> bool:
 		_spend(true, true)  # one push, one action (MVP §4.5): no shield roll or spot dodge from it when the getup roll ends
 		_enter(State.GETUP_ROLL_F if _sx * facing > 0 else State.GETUP_ROLL_B)
 		invuln = GETUP_ROLL_F_INVULN if state == State.GETUP_ROLL_F else GETUP_ROLL_B_INVULN
+		land_lag = GETUP_ROLL_FRAMES
 		_roll()
 	elif _sy <= -GETUP_STICK:
 		_enter(State.GETUP)

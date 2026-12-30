@@ -36,7 +36,7 @@ enum Line { LEFT, RIGHT, TOP, BOTTOM }  # a "ko" event's `line`: the blast line 
 const TIME_DEFAULT := 10800       # a Time match with no time picked lasts this long (3 minutes)
 const SUDDEN_PERCENT := 300000    # a decider (rules.sudden): everybody starts at 300 %
 const SUDDEN_SHRINK_FROM := 1200  # a decider: from this frame every blast line comes in 1 px each SUDDEN_SHRINK_EVERY frames,
-const SUDDEN_SHRINK_EVERY := 4
+const SUDDEN_SHRINK_EVERY := 3  # so the side and top lines, farther out since the bigger maps, arrive about as soon as before (the bottom one 60 frames later)
 const SUDDEN_SIDE := 20 * Fighter.SUB    # until the side lines are this far outside the main platform's ends,
 const SUDDEN_TOP := 40 * Fighter.SUB     # the top line is at this y,
 const SUDDEN_BOTTOM := 30 * Fighter.SUB  # and the bottom line this far under the main platform's underside
@@ -105,11 +105,11 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 	self.moves = moves if moves != null else Moves.new()
 	fighter_names = names
 	rng = Rng.new(seed_value)
-	stage = Stage.new(stage_id)
+	stage = Stage.new(stage_id, r.platforms)
 	stage.set("hazards", r.hazards)  # a stage that has them (the moving platform) holds still without
 	if player_count == 3:  # 150, 240, 330 px: evenly spread, as 4 players' 150, 210, 270, 330 are
 		stage.spawns_px[2] = Vector2i(240, stage.floor_y / Fighter.SUB)
-		if not Stage.RESPAWN_X.has(stage_id):  # a stage with its own row: its third seat is clear of the platforms already
+		if stage.platforms.is_empty() or not Stage.RESPAWN_X.has(stage_id):  # a stage with its own row: its third seat is clear of the platforms already
 			stage.respawns_px[2] = Vector2i(240, 76)
 	elif player_count > 4:
 		stage.crowd(player_count)
@@ -125,7 +125,7 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 				push_error("Unknown fighter \"%s\": he uses the default moves" % names[i])
 			else:
 				if not loaded.has(def.moves):
-					loaded[def.moves] = Moves.from_file(MOVES_DIR + def.moves + ".json")
+					loaded[def.moves] = _read[def.moves] if _read.has(def.moves) else Moves.from_file(MOVES_DIR + def.moves + ".json")
 				f._moves = loaded[def.moves]
 				over = def.tuning
 				f._body = Boxes.of(names[i])
@@ -138,7 +138,7 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 		f.lives = lives
 		start_lives = lives
 		f.spawn(stage.spawns_px[i].x, stage.spawns_px[i].y)
-		f.facing = 1 if f.x < (stage.floor_left + stage.floor_right) / 2 else -1  # toward the middle: the start is its own mirror
+		f.facing = 1 if f.x < (stage.deck_left() + stage.floor_right) / 2 else -1  # toward the middle: the start is its own mirror
 		f.percent = _start_damage(i)
 		if r.sudden and not r.seats.is_empty() and not i in r.seats:  # not in the decider: out from the start, off the stage
 			f.ko(stage.respawns_px[i])
@@ -185,12 +185,12 @@ func apply_tuning() -> void:
 ## alone, so there is nothing to save: step() and load_state() call it.
 func _shrink_blast() -> void:
 	var by: int = maxi(frame - SUDDEN_SHRINK_FROM, 0) / SUDDEN_SHRINK_EVERY * Fighter.SUB if rules.sudden else 0
-	var left: int = tuning.blast_left * Fighter.SUB + stage.floor_left - Stage.FLOOR_LEFT
+	var left: int = tuning.blast_left * Fighter.SUB + stage.deck_left() - Stage.FLOOR_LEFT
 	var right: int = tuning.blast_right * Fighter.SUB + stage.floor_right - Stage.FLOOR_RIGHT
 	var top: int = tuning.blast_top * Fighter.SUB
 	var bottom: int = tuning.blast_bottom * Fighter.SUB
 	if by > 0:
-		left = maxi(left, mini(left + by, stage.floor_left - SUDDEN_SIDE))  # never out again: lines a tuning set tighter stay
+		left = maxi(left, mini(left + by, stage.deck_left() - SUDDEN_SIDE))  # never out again: lines a tuning set tighter stay
 		right = mini(right, maxi(right - by, stage.floor_right + SUDDEN_SIDE))
 		top = maxi(top, mini(top + by, SUDDEN_TOP))
 		bottom = mini(bottom, maxi(bottom - by, stage.floor_bottom + SUDDEN_BOTTOM))
@@ -204,6 +204,20 @@ func _shrink_blast() -> void:
 
 const FIGHTERS_DIR := "res://content/fighters/"
 const MOVES_DIR := "res://content/moves/"
+
+
+static var _read := {}  # moves file name -> Moves, read before the fight by read_ahead(); a sim never writes to one
+
+
+## Reads fighter `who`'s moves and boxes before his fight, so its start does not stop for them. False: they were read.
+static func read_ahead(who: String) -> bool:
+	var def: Dictionary = fighter_def(who)
+	if def.is_empty() or _read.has(def.moves):
+		return false
+	_read[def.moves] = Moves.from_file(MOVES_DIR + def.moves + ".json")
+	Boxes.of(who)
+	Boxes.of_taunt(who)
+	return true
 
 
 ## The fighters there are to pick, by file name, sorted: ["gladiator", "ronin"]. A file marked "draft": true is left
@@ -351,7 +365,7 @@ func step(inputs: PackedInt32Array) -> void:
 				"dx": f.x - f._x0, "dy": f.y - f._y0, "attacker": by})
 			f.ko(stage.respawns_px[i])  # lose a Life; Gold comes later (PLAN §3.1)
 			f.percent = _start_damage(i)
-			f.facing = 1 if f.x < (stage.floor_left + stage.floor_right) / 2 else -1  # toward the middle, as at the start
+			f.facing = 1 if f.x < (stage.deck_left() + stage.floor_right) / 2 else -1  # toward the middle, as at the start
 			if f.lives <= 0:
 				f.out_frame = frame
 	for i in fighters.size():  # view-only: the landing dust, keyed like any event so a rollback can take it back
@@ -375,7 +389,8 @@ const DRAG_OUT := 16  # px past the floor's end: from here he takes nobody farth
 func _drag_along() -> void:
 	for a in fighters.size():
 		var f: Fighter = fighters[a]
-		if f.hitlag > 0 or not f.whirling() or f.x < stage.floor_left - DRAG_OUT * Fighter.SUB or f.x > stage.floor_right + DRAG_OUT * Fighter.SUB:
+		var out_left: bool = f.x < stage.deck_left() - DRAG_OUT * Fighter.SUB and (f.x <= f._x0 or not Stage.OPEN_LEFT.has(stage.id))  # on a floor that runs on, back inward he takes them
+		if f.hitlag > 0 or not f.whirling() or out_left or f.x > stage.floor_right + DRAG_OUT * Fighter.SUB:
 			continue
 		for g in fighters:
 			if (g.state != Fighter.State.HITSTUN or g.kb_from != a + 1 or g.hitlag > 0 or g.ground >= 0
@@ -1337,7 +1352,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 				events.append({"type": "stuck", "attacker": best.a, "target": t, "x": target.x, "y": target.y})
 			else:
 				target.sdi_mult = best.h.sdi
-				target.take_hit(best.kb, best.angle, best.a + 1, toward, victim_lag[t])
+				target.take_hit(best.kb, best.angle, best.a + 1, toward, victim_lag[t], best.h.stun)
 			_struck(t, best.a)
 			took_hit[t] = true
 			# a new launch sets kb_from to this attacker; a stacked hit on someone else's launch leaves it
@@ -1476,7 +1491,7 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 			continue
 		var h: Moves.Hitbox = r.h
 		r.parry = target.parrying()  # every hit of this frame in the window is parried (he leaves it after the loop)
-		r.lag = Combat.hitlag(r.d, h.hitlag, true, n, false, true, tuning) + (Fighter.PARRY_LAG_DEFENDER if r.parry else 0)
+		r.lag = Combat.hitlag(r.d, h.hitlag, true, n, false, true, tuning) + ((Fighter.PARRY_LAG_THROWN if r.thrown else Fighter.PARRY_LAG_DEFENDER) if r.parry else 0)
 		victim_lag[t] = maxi(victim_lag[t], r.lag)
 		if not r.thrown:
 			attacker_lag[r.a] = maxi(attacker_lag[r.a], Combat.hitlag(r.d, h.hitlag, true, n, false, false, tuning)
@@ -1485,8 +1500,8 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 			var pside: int = signi(target.x - r.a_x)
 			if pside == 0:
 				pside = r.a_facing
-			r.stun = Combat.shieldstun(r.d, r.kind, tuning)
-			r.push = Combat.shield_push(r.d, r.kind, tuning) * pside
+			r.stun = Combat.shieldstun(r.d, r.kind, tuning, r.thrown)
+			r.push = Combat.shield_push(r.d, r.kind, tuning, r.thrown) * pside
 			r.rebound = -pside * Combat.shield_rebound(r.d, tuning)
 			target.no_grab_from = r.a + 1  # this attacker may not grab him for 0.8 x the shieldstun (research [04] 1.4)
 			target.no_grab_wait = Fighter.NO_GRAB_RATE * r.stun / 10
@@ -1501,7 +1516,7 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 		r.broke = target.shield_hp <= 0
 		if r.broke:
 			var bside: int = signi(target.x - r.a_x) if target.x != r.a_x else r.a_facing
-			target.break_shield(Combat.shield_push(r.d, r.kind, tuning) * bside)  # the breaking hit's push carries him (decision 90)
+			target.break_shield(Combat.shield_push(r.d, r.kind, tuning, r.thrown) * bside)  # the breaking hit's push carries him (decision 90)
 			_credit(t, r.a)  # a KO from that push is the breaker's
 			broken = true
 			continue
@@ -1509,8 +1524,8 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 		var side: int = signi(target.x - r.a_x)
 		if side == 0:
 			side = r.a_facing
-		r.stun = Combat.shieldstun(r.d, r.kind, tuning)
-		r.push = (h.push if h.push > 0 else Combat.shield_push(r.d, r.kind, tuning)) * side
+		r.stun = Combat.shieldstun(r.d, r.kind, tuning, r.thrown)
+		r.push = (h.push if h.push > 0 else Combat.shield_push(r.d, r.kind, tuning, r.thrown)) * side
 		target.no_grab_from = r.a + 1  # this attacker may not grab him for 0.8 x (shieldstun + the 11-frame drop)
 		target.no_grab_wait = Fighter.NO_GRAB_RATE * (r.stun + Fighter.SHIELD_DROP_FRAMES) / 10
 		r.rebound = -side * Combat.shield_rebound(r.d, tuning)

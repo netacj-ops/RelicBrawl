@@ -290,6 +290,22 @@ func test_a_long_meter_name_stops_before_the_portrait() -> void:
 	assert_gt(hud._font.get_string_size(wide, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, room, "the full name would run under it")
 
 
+## Eight in a crowd: each tag was worked out again for every one above it, 65 to 85 ms a frame.
+func test_a_crowd_of_eight_works_each_tag_out_once() -> void:
+	var hud := _hud(8)
+	hud.tags = PackedStringArray(["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"])
+	for i in 8:
+		hud.sim.fighters[i].spawn(240 + i * 2, 220)
+		hud.sim.fighters[i].state = Fighter.State.IDLE
+	var asked: Array[int] = []
+	hud.shown = func(i: int) -> Vector2:
+		asked.append(i)
+		return Vector2(240 + i * 2, 220)
+	var top: Rect2 = hud.tag_plate(7)
+	assert_eq(asked, [0, 1, 2, 3, 4, 5, 6, 7] as Array[int])
+	for j in 7:
+		assert_false(top.intersects(hud.tag_plate(j)), "tags %d and 7" % j)
+
 
 ## The review: a fighter whose box pokes off while his middle is 14+ px inside got a zero-area arrow, so no marker.
 func test_a_fighter_half_off_the_screen_gets_an_arrow_with_area() -> void:

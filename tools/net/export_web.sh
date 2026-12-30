@@ -13,8 +13,13 @@ rm -rf "$OUT" && mkdir -p "$OUT"
 # The folder above names the Worker: the preview's is written here, the main link's build/package.json is kept.
 [ "$OUT" != build/online/web ] || echo '{"name":"relic-brawl-online","private":true}' > build/online/package.json
 # The fighters' own sounds are licensed recordings and never in git: in for this export only, gone after it. None made yet: as before.
-trap 'bash tools/art/sfx/own_sounds.sh out' EXIT
-if bash tools/art/sfx/own_sounds.sh in; then "$G" --headless --path . --import; fi
+trap 'bash tools/art/sfx/own_sounds.sh out; rm -f art/frames/*/*.drawings' EXIT
+bash tools/art/sfx/own_sounds.sh in || true
+"$G" --headless --path . --import  # also for the pack tool below: a picture not imported yet would be missing in it without a word
+# The fighters' drawings one by one, in place of their whole sheets, which the preset leaves out (view/drawings.gd):
+# a quarter of the picture memory. For this export only; every fighter must have his, or he would be drawn as nothing.
+"$G" --headless --path . -s tools/art/atlas/drawings.gd
+for f in art/frames/*/sheet_0.png; do d=$(dirname "$f"); [ -s "$d/$(basename "$d").drawings" ] || { echo "export: no drawings for $d"; exit 1; }; done
 "$G" --headless --path . --export-release "Web" "$OUT/index.html"
 gzip -9 -n -f "$OUT/index.wasm"   # Cloudflare's 25 MiB file limit (web-release.md); -n: no date in it, so an update does not fetch it again
 # index.pck goes up in pieces, for the same limit; tools/net/web_shell.html joins them. tools/net/cut_pck.py cuts it

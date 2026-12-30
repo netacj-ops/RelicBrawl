@@ -147,12 +147,13 @@ const BUBBLE := preload("res://art/shaders/shield_bubble.gdshader")  # view/main
 
 
 ## Draws `mat` on one pixel for one frame, so it is compiled at a moment of our choosing (view/main.gd's shield
-## bubble). Give it parameters that draw nothing.
-static func prime(parent: Node, mat: Material) -> void:
-	var dot := ColorRect.new()
-	dot.size = Vector2.ONE
+## bubble). Give it parameters that draw nothing. `mesh`: for what is drawn as a mesh, which is built apart.
+static func prime(parent: Node, mat: Material, mesh := false) -> void:
+	var dot: CanvasItem = Tri.new() if mesh else ColorRect.new()
+	if dot is ColorRect:
+		dot.size = Vector2.ONE
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dot.material = mat
-	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(dot)
 	RenderingServer.frame_post_draw.connect(dot.queue_free, CONNECT_ONE_SHOT)
 
@@ -179,6 +180,8 @@ class Tri extends Node2D:
 		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), PackedInt32Array([0, 1, 2]),
 				PackedVector2Array([Vector2.ZERO, Vector2(1, 0), Vector2(0, 1)]), PackedColorArray([Color(1, 1, 1, 0.01), Color(1, 1, 1, 0.01), Color(1, 1, 1, 0.01)]),
 				PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]), PackedInt32Array(), PackedFloat32Array(), dot.get_rid())
+		if material == null:  # a line is a third kind, for the plain shader only: the pause's and the select's
+			draw_line(Vector2.ZERO, Vector2(1, 1), Color(1, 1, 1, 0.01))
 
 
 ## Draws each picture just read once, one faint pixel behind everything. A browser may hand a picture to the graphics
@@ -218,24 +221,34 @@ static func warm(host: Node) -> void:
 	layer.layer = -100  # the fight, the menu and the title all cover it
 	# and the swamp's adding light (StageView._sharp_add), else compiled on the swamp's first draw
 	# and what a fight draws with: compiled at its first use, each stopped the first match for a moment (the fighters'
-	# light, the even pixels of slashes and effects, the move trails, the aura's edge, the spent stripe, the shield)
+	# light, the even pixels of slashes and effects, the move trails, the aura's edge, the glow of his state, the spent stripe, the shield)
+	var speck := ImageTexture.create_from_image(Image.create(3, 3, false, Image.FORMAT_RGBA8))
 	for made: Shader in [shader(SHADER), shader(PULL), shader(CALM), shader(Tempest.DITHER), shader(Tempest.GILT_SHADER), StageView._sharp_add(),
-			FramePlayer.LIGHT, FramePlayer.SHARP, MoveFx.GRID, Aura.EDGE, Stripes.SPEND, BUBBLE,
+			FramePlayer.LIGHT, FramePlayer.SHARP, MoveFx.GRID, Aura.EDGE, StatusGlow.GLOW, Stripes.SPEND, BUBBLE,
 			shader(CloseView.LETTERS), shader(ResultsScreen.DARK), shader(TitleShine.LIGHT), shader(MapScreen.CARVED), shader(MenuStorm.FIRE_CODE),
-			shader(PausePanel.SHADE), shader(CreditsScreen.FADE), shader(CampFire.FLAMES), shader(SelectScene.FIRE_CODE), shader(SelectScene.POOL), shader(FighterSelect.FACES)]:
-		var dot := ColorRect.new()
+			shader(PausePanel.SHADE), shader(CreditsScreen.FADE), shader(CampFire.FLAMES), shader(SelectScene.FIRE_CODE), shader(SelectScene.CAMP_LIGHT), shader(FighterSelect.FACES)]:
+		var dot := TextureRect.new()  # a smoothed picture, as nearly every one of them draws: some drivers build once more for it
+		dot.texture = speck
+		dot.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		dot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		dot.size = Vector2.ONE
 		dot.material = ShaderMaterial.new()
 		(dot.material as ShaderMaterial).shader = made
 		layer.add_child(dot)
+	var plain := TextureRect.new()
+	plain.texture = speck
+	plain.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	plain.material = MenuFx.additive()
+	layer.add_child(plain)
 	host.add_child(layer)
 	RenderingServer.frame_post_draw.connect(layer.queue_free, CONNECT_ONE_SHOT)
 	# a shader is built once for rectangles and once more for triangle meshes: the move effects draw only meshes, so the
 	# dot above did not make theirs ready (a freeze at the Knight's first effect move), nor the plain one's (first HUD arrow)
+	# nor the fires' (the first rules screen and the first camp)
 	var meshes := CanvasLayer.new()
 	meshes.name = "MeshWarmUp"
 	meshes.layer = -100
-	for made: Shader in [MoveFx.GRID, null]:
+	for made: Shader in [MoveFx.GRID, null, shader(MenuStorm.FIRE_CODE), shader(SelectScene.FIRE_CODE), shader(CampFire.FLAMES)]:
 		var tri := Tri.new()
 		if made != null:
 			tri.material = ShaderMaterial.new()

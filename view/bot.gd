@@ -98,6 +98,10 @@ const CHAIN_AT := 10  # frames from the press until it leaves his hand; it runs 
 const CHAIN_TRY := 30  # frames a throw at the ledge is tried for on a copy of him
 const CHAIN_FAR := Vector2i(130, 80)  # px past the edge and under the floor: past the first when he is as low as the second, the chain is short
 const CHAIN_LOW := 190  # px under the floor: no chain gets there
+const OPEN_ROOM := 150  # px, to a little inside the picture: he keeps so far from the kill line that lies on a floor (Stage.OPEN_LEFT)
+const OPEN_WALK := 70  # px: on his feet he comes, and strikes, so near it, to one who stands there; a roll (66 px) still ends inside
+const OPEN_DASH := 100  # px: no dash attack toward it from nearer, the longest goes 75; no further blow of a chain either, the Jaguar's three jabs go 60
+const BOUNDS_LONG := 180  # px: the run and the bounds of the leaping grab, which nothing stops there
 const JUMP_EVERY := 60  # frames: the JUMP dummy's full hops
 const WALK_STICK := 80  # the stick of a walk, never a dash
 
@@ -106,6 +110,26 @@ const WALK_STICK := 80  # the stick of a walk, never a dash
 ## later, spaces worse, slips into busy but useless actions, and DIs, mashes, punishes, combos and edge-guards less
 ## often (_skill). Every level recovers. 9, the online CPU's, is the full bot.
 static func think(sim: Sim, me: int, mode: int, level := 9) -> int:
+	var input: int = _think(sim, me, mode, level)
+	var f: Fighter = sim.fighters[me]
+	if mode != Mode.FIGHT or not Stage.OPEN_LEFT.has(sim.stage.id) or f.x >= sim.stage.blast_left + OPEN_ROOM * SUB:
+		return input
+	var c: int = InputFrame.c_dir(input)
+	var left: bool = c == InputFrame.C_LEFT or (c != InputFrame.C_RIGHT and (InputFrame.stick_x(input) < 0 or (InputFrame.stick_x(input) == 0 and f.facing < 0)))
+	var least: int = OPEN_DASH if f.state in [S.DASH, S.TURN_DASH, S.RUN, S.SKID, S.ATTACK] else OPEN_WALK
+	if left and f.ground >= 0 and f.x < sim.stage.blast_left + least * SUB:
+		input &= ~(InputFrame.ATTACK | InputFrame.SMASH)  # a dash attack, or blow after blow with a step in each, would carry him over it
+	if InputFrame.stick_x(input) >= 0:
+		return input
+	if (f.hitlag > 0 or f.stun > 0 or f.state == S.HELD or f.state == S.GRAB_HOLD or (f.state == S.SPECIAL and f.ground >= 0 and not f.whirling())
+			or InputFrame.buttons(input) & (InputFrame.ATTACK | InputFrame.GRAB) != 0):
+		return input  # his DI, a throw, a held special, and a blow where he stands
+	if f.ground >= 0 and InputFrame.buttons(input) & InputFrame.SPECIAL == 0 and f.x >= sim.stage.blast_left + OPEN_WALK * SUB:
+		return input
+	return InputFrame.pack(InputFrame.buttons(input) & ~InputFrame.SPECIAL, 127, 0)  # the floor goes on past the kill line there: nothing else stops him
+
+
+static func _think(sim: Sim, me: int, mode: int, level: int) -> int:
 	var f: Fighter = sim.fighters[me]
 	var t: int = _target(sim, me)
 	if mode == Mode.OFF or f.state == S.OUT or t < 0:
@@ -223,8 +247,8 @@ static func _dummy(sim: Sim, me: int, t: Fighter, mode: int, press: bool) -> int
 		Mode.CROUCH:
 			return InputFrame.pack(0, 0, 127)
 		Mode.WALK:
-			var third: int = (st.floor_right - st.floor_left) / 3
-			var dir: int = 1 if f.x < st.floor_left + third else (-1 if f.x > st.floor_right - third else f.facing)
+			var third: int = (st.floor_right - st.deck_left()) / 3
+			var dir: int = 1 if f.x < st.deck_left() + third else (-1 if f.x > st.floor_right - third else f.facing)
 			# a platform wholly inside the middle third never turns him, and at its edge a walk only teeters: a full stick goes off it
 			return InputFrame.pack(0, (127 if f.ground > 0 and f.state == S.TEETER else WALK_STICK) * dir, 0)
 	return N
@@ -257,7 +281,7 @@ static func _tech(sim: Sim, me: int, t: Fighter, fight: bool, level: int) -> int
 	var live: bool = f.tech_wait > Fighter.TECH_LOCK - Fighter.TECH_WINDOW  # his press still counts
 	var fall: int = f.vy - f.kb_speed * Fixed.isin(f.kb_angle) / 10000  # gravity only adds to it: never too early
 	var lands: bool = fall > 0 and sim.stage.landing(f.x, f.y, f.y + fall * Fighter.TECH_WINDOW) >= 0
-	if not live and (f.tech_wait > 0 or not (lands or _meets_wall(f, sim.stage, fall))):
+	if not live and (f.tech_wait > 1 or not (lands or _meets_wall(f, sim.stage, fall))):
 		return -1
 	var fell: int = sim.frame - f.state_frame  # the tumble's first frame: one roll a fall, not one a window
 	var dice: int = _dice(fell, me + 6, _salt(sim))
@@ -266,6 +290,8 @@ static func _tech(sim: Sim, me: int, t: Fighter, fight: bool, level: int) -> int
 		if not live and _dice(fell, me + 8, _salt(sim)) >= _skill(level):
 			return -1
 		side = 0 if dice < 50 else signi(CENTRE_X * SUB - f.x) * (1 if dice < 80 else -1)
+		if Stage.OPEN_LEFT.has(sim.stage.id) and f.x < sim.stage.blast_left + GETUP_ROOM * SUB:
+			side = maxi(side, 0)  # no roll over the line
 	elif tech == 0:
 		return -1
 	else:
@@ -286,7 +312,7 @@ static func _press_techs(f: Fighter, st: Stage, sx: int) -> bool:
 		if g._bounce > 0:
 			return true  # a wall
 		if g.state != S.TUMBLE:
-			return g.state != S.AIR_DODGE and g.state != S.LANDING  # LANDING: the dodge met the floor on its first frame
+			return g.state != S.AIR_DODGE  # one that met the floor on its first frame was the tech
 		if g.stun == 0:
 			return false
 	return false
@@ -327,7 +353,7 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 	var toward: int = signi(dx) if dx != 0 else f.facing
 	var c_toward: int = InputFrame.C_RIGHT if toward > 0 else InputFrame.C_LEFT
 	var ground: bool = f.ground >= 0
-	var room: int = (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) / SUB  # to the edge it would drift to
+	var room: int = (st.floor_right - f.x if toward > 0 else f.x - maxi(st.floor_left, st.blast_left)) / SUB  # to the edge it would drift to
 	var reach: int = _reach(f)
 	var grab: int = _grab_reach(f)
 	if ground and (t.state == S.DIZZY or (t.state == S.STUCK and t.stun > 10 * _startup(f, "fsmash"))) and absi(dx) <= 40 and absi(dy) <= 30:
@@ -798,10 +824,11 @@ static func _reach(f: Fighter) -> int:
 
 
 ## The farthest a move's hitboxes reach a fighter in front of him, px between their centres.
-static func _far(mv: Moves.Move) -> int:
+static func _far(mv: Moves.Move, charge := -1) -> int:  # with a charge: only what strikes after that long a hold
 	var far := 0
 	for h in mv.hitboxes:
-		far = maxi(far, maxi(h.x, h.x2) + h.r)
+		if charge < 0 or (charge >= h.held.x and charge <= h.held.y):
+			far = maxi(far, maxi(h.x, h.x2) + h.r)
 	return far + Fighter.HALF_W / SUB - REACH_SPARE
 
 
@@ -905,7 +932,7 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 	if (runs != null and runs.on_land >= 0 and dice >= 35 and dice < 70 and f.ground >= 0 and not t.shielding() and t.state != S.STUCK
 			and d >= LEAP.x and d <= LEAP.y and room >= d + 26):
 		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
-	if _flies(runs) and dice >= 35 and dice < 55 and room >= RUN_ROOM and d >= THRUST_NEAR and d <= _far(runs) and t.ground >= 0 and not t.shielding():
+	if _chains_on(f, runs) and dice >= 35 and dice < 55 and room >= RUN_ROOM and d >= THRUST_NEAR and d <= _far(runs) + _steps(runs) and f.ground >= 0 and t.ground >= 0 and not t.shielding():
 		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
 	var cloak: Moves.Move = _special(f, 3)
 	if cloak != null and cloak.answer_stop > 0 and cloak.seize != Moves.NONE and f.ground >= 0 and d <= CLOAK and dice < (40 if t.shielding() else 12):
@@ -918,8 +945,8 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT if toward > 0 else InputFrame.C_LEFT)
 	if runs != null and runs.seize != Moves.NONE and runs.on_land < 0 and runs.movement.is_empty() and dice >= 35 and dice < 60 and d >= REEL.x and d <= REEL.y and not t.intangible():
 		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
-	if cloak != null and cloak.answer_stop > 0 and cloak.seize == Moves.NONE:  # the Highlander, the only one whose counter catches nobody by itself
-		if dice < 18 and d >= BEAR.x and d <= BEAR.y and not t.shielding():
+	if _has_bear(f):
+		if dice < (8 if t.shielding() else 18) and d >= BEAR.x and d <= BEAR.y:  # at a shield he charges (_in_special)
 			return _tap(press, InputFrame.SPECIAL, 40 * toward if f.facing != toward else 0, 0)
 		if dice >= 35 and dice < 55 and d >= CHARGE.x and d <= CHARGE.y and room >= d and t.ground >= 0 and not t.shielding():
 			return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
@@ -928,6 +955,12 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 	if throws != null and not throws.rehit.is_empty() and f.ground >= 0 and d <= RING and dice >= 60 and dice < (80 if t.attacking() else 66) and not t.shielding():
 		return _tap(press, InputFrame.SPECIAL, 0, 0)
 	return -1
+
+
+## The Highlander, the only one whose counter catches nobody by itself: his neutral special is the ghost bear.
+static func _has_bear(f: Fighter) -> bool:
+	var cloak: Moves.Move = _special(f, 3)
+	return cloak != null and cloak.answer_stop > 0 and cloak.seize == Moves.NONE
 
 
 ## A special that throws a bomb (Moves.Move.bomb).
@@ -965,6 +998,13 @@ static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int)
 			way = home
 		var up: bool = brink >= WHIRL_EDGE and t.y < f.y - 26 * SUB and absi(ahead) < 40 and f.vy >= 0 and f.state_frame % 2 == 0
 		return InputFrame.pack(InputFrame.SPECIAL if up else 0, 127 * way, 0)
+	if _chains_on(f, mv):  # his next slash once this one has struck, the last one after the foe
+		var up: int = (f.y - t.y) / SUB
+		var way := Vector2i.ZERO
+		if not mv.next_ways.is_empty():
+			way = Vector2i(0, -127) if up >= 34 and absi(ahead) < 34 else (Vector2i(-127 * f.facing, 0) if ahead < 0 else (Vector2i(0, 127) if t.state == S.KNOCKDOWN else way))
+		var go: bool = f.hit_mask != 0 and f.state_frame >= mv.next_from - 2 and f.state_frame % 2 == 0 and dice < 75 and not t.shielding() and not t.intangible()
+		return InputFrame.pack(InputFrame.SPECIAL if go else 0, way.x, way.y)
 	if mv.next >= 0 and not mv.helpless:  # the slide: the kick, if it finds him and comes down on the floor
 		var end: int = f.x + f.facing * SLIDE_KICK * SUB
 		var kick: bool = ahead > 0 and ahead <= SLIDE_KICK and not t.shielding() and not t.intangible() and end >= st.floor_left and end <= st.floor_right
@@ -979,6 +1019,10 @@ static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int)
 			return InputFrame.pack(InputFrame.SPECIAL | (InputFrame.SHIELD if (f.state_frame + f.charge) % 2 == 0 else 0), 0, 0)
 		var way: int = -f.facing if ahead < 0 and f._within(mv.turns) else f.facing  # behind him: he turns, if he can
 		var gap: int = ahead * way * f.facing + (t.vx - f.vx) * way * 6 / SUB
+		if _has_bear(f):  # the reach of what he has gathered, 12 frames after he lets go; before a shield until it falls or the bear is full
+			gap += (t.vx - f.vx) * way * 6 / SUB
+			var on: bool = gap > _far(mv, f.charge) or t.intangible() or (t.shielding() and f.charge < mv.hitboxes[-1].held.x)
+			return InputFrame.pack(InputFrame.SPECIAL if on else 0, 0 if way == f.facing else 127 * way, 0)
 		return InputFrame.pack(InputFrame.SPECIAL if gap > _far(mv) or t.intangible() else 0, 0 if way == f.facing else 127 * way, 0)
 	if ahead < 0 and f._within(mv.turns):  # his axe or his counter, and the foe is behind him
 		return InputFrame.pack(0, -127 * f.facing, 0)
@@ -1028,9 +1072,25 @@ static func _flies(mv: Moves.Move) -> bool:
 	return mv != null and mv.fuller.any(func(more: Vector2i) -> bool: return more != Vector2i.ZERO)
 
 
+## A blow of a chain of three or more, each on its own press (the Knight's slashes).
+static func _chains_on(f: Fighter, mv: Moves.Move) -> bool:
+	return mv != null and mv.kind == Moves.Kind.SPECIAL and mv.next >= 0 and not mv.helpless and (not mv.next_ways.is_empty() or f._moves.get_move(mv.next).next >= 0)
+
+
+## How far a move takes him before it strikes, px.
+static func _steps(mv: Moves.Move) -> int:
+	var x := 0
+	for m in mv.movement:
+		x += m.z * (mini(m.y, mv.hitboxes[0].first) - m.x + 1) if m.x <= mv.hitboxes[0].first else 0
+	return x / SUB
+
+
 ## Out past the climb's sure reach: the thrust, tried on a copy of him, gets him home.
 static func _flies_home(st: Stage, f: Fighter, home: int) -> bool:
-	if not _flies(_special(f, 1)) or (f.air_used >> 1) & 1 != 0 or (st.ledge_x(0 if home > 0 else 1) - f.x) * home / SUB <= THRUST_HOME:
+	var up: Moves.Move = _special(f, 1)
+	if up != null and up.air >= 0:
+		up = f._moves.get_move(up.air)
+	if not _flies(up) or (f.air_used >> (up.id - Moves.NAMES.size())) & 1 != 0 or (st.ledge_x(0 if home > 0 else 1) - f.x) * home / SUB <= THRUST_HOME:
 		return false
 	var g: Fighter = _copy(f)
 	for k in THRUST_TRY:
@@ -1197,7 +1257,7 @@ static func _sun_fight(sim: Sim, me: int, t: Fighter, safe: bool, threat: bool, 
 	var d: int = absi(dx)
 	var over: bool = t.x >= st.floor_left and t.x <= st.floor_right
 	var runs: Moves.Move = _special(f, 1)
-	var fist: bool = (not safe and runs != null and runs.shot >= 0 and f.shot == 0 and d > _reach(f) and d <= _fist_far(f, runs) and dy >= -30 and dy <= 16
+	var fist: bool = (not safe and runs != null and runs.shot >= 0 and f.shot == 0 and f.resting == 0 and d > _reach(f) and d <= _fist_far(f, runs) and dy >= -30 and dy <= 16
 			and not t.shielding() and not t.intangible() and t.state != S.KNOCKDOWN and t.state != S.DOWN_DAMAGE)
 	if f.state == S.AIR:
 		if safe:
@@ -1359,7 +1419,7 @@ static func _cat_fight(f: Fighter, t: Fighter, st: Stage, safe: bool, dice: int,
 	var dy: int = (t.y - f.y) / SUB
 	var d: int = absi(dx)
 	var toward: int = signi(dx) if dx != 0 else f.facing
-	var room: int = (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) / SUB
+	var room: int = (st.floor_right - f.x if toward > 0 else f.x - maxi(st.floor_left, st.blast_left)) / SUB
 	var lies: bool = t.state == S.KNOCKDOWN or t.state == S.DOWN_DAMAGE or t.state == S.STUCK
 	if (f.state in ACT_STATES or f.state == S.AIR) and sure and dice < (45 if t.stun > CHAIN_AT else 12) and _chain_meets(f, t, st):
 		return _tap(press, InputFrame.SPECIAL, 60 * toward, -127)
@@ -1375,7 +1435,7 @@ static func _cat_fight(f: Fighter, t: Fighter, st: Stage, safe: bool, dice: int,
 		return -1
 	if t.ground >= 0 and absi(dy) <= 16 and d >= SNAKE.x and d <= SNAKE.y and not t.shielding() and ((sure and _lag(t) > SNAKE_AT) or (dice >= 50 and dice < 62)):
 		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
-	if dy <= 16 and dy >= -BOUND_HIGH and d >= BOUND.x and d <= BOUND.y and room >= maxi(BOUND_ROOM, d) and dice >= 35 and dice < (65 if t.shielding() else 48):
+	if dy <= 16 and dy >= -BOUND_HIGH and d >= BOUND.x and d <= BOUND.y and room >= maxi(BOUNDS_LONG if toward < 0 and Stage.OPEN_LEFT.has(st.id) else BOUND_ROOM, d) and dice >= 35 and dice < (65 if t.shielding() else 48):
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 0)
 	return -1
 

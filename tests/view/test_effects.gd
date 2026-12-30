@@ -617,15 +617,15 @@ func test_the_shake_kicks_waits_for_the_freeze_then_fades_along_the_launch() -> 
 	for k in 3:
 		assert_eq(_tick(fx, pair), Vector2.ZERO, "frozen: still")
 	var main: Array = []
-	for k in 8:
+	for k in 10:
 		main.append(_tick(fx, pair))
-	for k in 8:
+	for k in 10:
 		var v: Vector2 = main[k]
 		assert_almost_eq(absf(v.cross(dir)), 0.0, 0.001, "along the launch")
-		assert_almost_eq(v.length(), 3.0 * (8 - k) / 8.0, 0.001, "3 px from the frame the freeze ends, fading: frame %d" % k)
+		assert_almost_eq(v.length(), 2.0 * pow((10 - k) / 10.0, 2.0), 0.001, "2 px from the frame the freeze ends, dying down softly: frame %d" % k)
 		if k > 0:
 			assert_lt(v.dot(main[k - 1]), 0.0, "the sign turns every frame")
-	assert_eq(_tick(fx, pair), Vector2.ZERO, "zero after its 8 frames")
+	assert_eq(_tick(fx, pair), Vector2.ZERO, "zero after its 10 frames")
 	# the solid tier: the kick alone
 	pair = _pair(2)
 	assert_almost_eq(fx.step(_one(_hit_e(80)), pair).length(), 1.0, 0.001)
@@ -636,7 +636,7 @@ func test_the_shake_kicks_waits_for_the_freeze_then_fades_along_the_launch() -> 
 		"angle": 9000, "tumble": true, "f": 5}
 	pair = _pair()
 	assert_true(fx.step(_one(e), pair).is_equal_approx(Vector2(0, -2)), "a tumbling throw kicks as a hit does")
-	assert_almost_eq(_tick(fx, pair).length(), 3.0, 0.001)
+	assert_almost_eq(_tick(fx, pair).length(), 2.0, 0.001)
 	fx.calm()
 	e.tumble = false
 	e.kb = 50
@@ -667,7 +667,7 @@ func test_the_shake_never_passes_5_px_and_halves_with_three_alive() -> void:
 	var four: Array = [Fighter.new(), pair[1], Fighter.new(), Fighter.new()]
 	four[3].lives = 0
 	assert_almost_eq(fx.step(_one(_hit_e(150, {"tumble": true})), four).length(), 1.0, 0.001, "3 alive: the 2 px kick is 1")
-	assert_almost_eq(_tick(fx, four).length(), 1.5, 0.001, "and the 3 px shake 1.5")
+	assert_almost_eq(_tick(fx, four).length(), 1.0, 0.001, "and the 2 px shake 1")
 	fx.calm()
 	four[2].lives = 0
 	assert_almost_eq(fx.step(_one(_hit_e(150, {"tumble": true})), four).length(), 2.0, 0.001, "2 alive of 4: whole again")

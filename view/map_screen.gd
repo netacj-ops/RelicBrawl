@@ -160,7 +160,6 @@ func _process(delta: float) -> void:
 		(_words.material as ShaderMaterial).set_shader_parameter("fire", Vector3(_storm.bowl(0).x, _storm.bowl(0).y - 20.0, _storm.fire(0) if _man != null else 0.0))
 	if _man != null:
 		_pose(int(_t))
-		_man.get_meta("wet").queue_redraw()
 
 
 ## His drawing at tick t.

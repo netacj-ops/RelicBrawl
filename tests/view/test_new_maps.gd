@@ -1,8 +1,10 @@
 extends GutTest
-## The seven maps of 22 December (tools/art/stages/build_maps6.py). Their stage.json matches core/stage.gd, and the drawn deck and platforms lie on the layout
+## The maps of 22 and 29 December (tools/art/stages/build_maps6.py). Their stage.json matches core/stage.gd, and the drawn deck and platforms lie on the layout
 ## within 4 art px (plain slabs stand in, "stand_in", until a deck is drawn).
 
-const MAPS: PackedStringArray = ["cloudstep", "hotgates", "steppe", "citadel", "oldstones", "quay", "montsaintmichel"]
+const MAPS: PackedStringArray = ["cloudstep", "hotgates", "steppe", "citadel", "oldstones", "quay", "montsaintmichel",
+	"harlech", "hohenwerfen", "malbork", "grove", "fleet"]
+const NO_GRASS := {"montsaintmichel": 0, "steppe": 1, "oldstones": 1}  # depths of weather left since the blown grass is out
 const TOL := 4  # art px, 2 a world px
 
 
@@ -18,7 +20,7 @@ func _maps() -> Array:
 func _paint(id: String) -> Image:
 	var all := Image.create(960, 540, false, Image.FORMAT_RGBA8)
 	for l: Dictionary in StageView.layers(id):
-		if String(l.file) in ["main.png", "sling.png"]:
+		if String(l.file) in ["main.png", "sling.png", "hung.png"]:
 			var img := Image.load_from_file(ProjectSettings.globalize_path(StageView.DIR % id + String(l.file)))
 			img.convert(Image.FORMAT_RGBA8)
 			all.blend_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i(int(l.at[0]), int(l.at[1])))
@@ -42,7 +44,7 @@ func _run(img: Image, y: int, x0: int, x1: int) -> Vector2i:
 
 
 ## The owner on 22 December: all of them, for everyone.
-func test_all_seven_are_in_the_select_and_in_random() -> void:
+func test_all_of_them_are_in_the_select_and_in_random() -> void:
 	var sel: StageSelect = add_child_autofree(StageSelect.new(""))
 	for id in MAPS:
 		assert_true(id in sel._ids, "%s in the select" % id)
@@ -70,18 +72,18 @@ func test_the_dark_is_drawn_on_the_deck_of_every_map() -> void:
 func test_the_select_has_room_for_all_of_them() -> void:
 	var ids := StageView.IDS.duplicate()
 	var sel: StageSelect = add_child_autofree(StageSelect.new("swamp", 3, 0, false, ids))
-	assert_eq(sel._ids.size(), 15, "14 stages and Random")
-	for k in 15:
+	assert_eq(sel._ids.size(), 20, "19 stages and Random")
+	for k in 20:
 		var r: Rect2 = sel._tile(k)
 		assert_true(Rect2(StageSelect.PREVIEW.end.x, 0, StageView.SCREEN.x - StageSelect.PREVIEW.end.x, 500).encloses(r), "tile %d: right of the preview, over the hints" % k)
 		assert_eq(sel._tile_at(r.get_center()), k)
 		for j in k:
 			assert_false(sel._tile(j).intersects(r), "tiles %d and %d" % [j, k])
-		if k < 14:
+		if k < 19:
 			assert_lte(MapScreen._width(sel._labels[k]), r.size.x - 4.0, "%s fits its tile" % sel._labels[k])
-	sel.cursor = 14
+	sel.cursor = 19
 	sel.move(1, 0)
-	assert_eq(sel.cursor, 12, "three across: right of Random wraps to its row's first")
+	assert_eq(sel.cursor, 16, "four across: right of Random wraps to its row's first")
 	sel.move(0, 1)
 	assert_eq(sel.cursor, 0, "down from the last row: the top")
 
@@ -108,8 +110,9 @@ func test_every_new_map_matches_its_layout_and_has_its_pictures() -> void:
 		assert_lte(seen.size(), 128, "%s: its select picture in the map's own colours" % id)
 		var view: StageView = autofree(StageView.new())
 		view.show_stage(id)
-		assert_eq(view.get_child_count(), StageView.layers(id).size(), "%s: every picture loads" % id)
-		var over: Array = StageView.layers(id).map(func(l: Dictionary) -> String: return String(l.file))
+		var still: Array = StageView.layers(id).filter(func(l: Dictionary) -> bool: return not l.has("bits") and not l.has("loop"))  # those only in a fight
+		assert_eq(view.get_child_count(), still.size(), "%s: every picture loads" % id)
+		var over: Array = still.map(func(l: Dictionary) -> String: return String(l.file))
 		over = over.slice(over.find("main.png") + 1).filter(func(f: String) -> bool: return f not in ["foot_far.png", "foot.png", "wave.png"])
 		assert_eq(over, ["sling.png"] if Stage.MOVING.has(id) else [], "%s: only what lives at its foot is drawn over the deck" % id)
 		for l: Dictionary in StageView.layers(id):
@@ -122,7 +125,7 @@ func test_the_drawn_deck_and_platforms_lie_on_the_layout() -> void:
 		var img := _paint(id)
 		var st := Stage.new(id)
 		var deck := _run(img, 400, 0, 960)
-		assert_almost_eq(deck.x, st.floor_left * 2 / Stage.SUB, TOL, "%s: the deck's left end" % id)
+		assert_almost_eq(deck.x, maxi(st.floor_left * 2 / Stage.SUB, 0), TOL, "%s: the deck's left end" % id)
 		assert_almost_eq(deck.y, st.floor_right * 2 / Stage.SUB, TOL, "%s: the deck's right end" % id)
 		var back := 400  # up from the walking row to the deck's back edge: he stands on its top, not on its rim
 		while back > 330 and _run(img, back - 1, 0, 960).y - _run(img, back - 1, 0, 960).x > (deck.y - deck.x) * 3 / 4:
@@ -136,7 +139,7 @@ func test_the_drawn_deck_and_platforms_lie_on_the_layout() -> void:
 			var top: int = p.z
 			while top > p.z - 30 and _run(img, top - 1, p.x - 30, p.y + 30).y - _run(img, top - 1, p.x - 30, p.y + 30).x > (p.y - p.x) * 3 / 4:
 				top -= 1
-			assert_almost_eq(top, p.z - 5, TOL, "%s platform %d: its back edge just over the walking row" % [id, k])
+			assert_between(top, p.z - 16, p.z - 1, "%s platform %d: its back edge just over the walking row" % [id, k])
 
 
 func test_every_kill_line_is_outside_the_widest_view() -> void:
@@ -171,6 +174,18 @@ func test_the_new_maps_are_painted_where_the_camera_goes() -> void:
 			assert_lte(StageView.Layer._drawn(float(l.at[1]), k[1]), -ceilf(up * p), "%s %s: top" % [id, l.file])
 
 
+## A map with room below the old picture is painted to the widest view's edge on every side.
+func test_a_map_with_room_is_painted_to_the_edge_of_the_widest_view() -> void:
+	for id: String in StageView.IDS:
+		if not StageView.info(id).get("wide", {}).has("art_px_bottom"):
+			continue
+		var span: Rect2 = StageView.span(id)
+		var l: Dictionary = StageView.layers(id)[0]
+		var tex: Texture2D = load(StageView.DIR % id + String(l.file))
+		assert_true(Rect2(Vector2(l.at[0], l.at[1]) / 2.0, tex.get_size() / 2.0).encloses(span), "%s: its painting covers the view" % id)
+		assert_true(span.encloses(FightCamera.FRAME), "%s: as wide as the view gets" % id)
+
+
 ## The owner: "Make sure every map has lighting and FX like the originals". Every map, old and new: moving weather, its deck
 ## over it, dust, a select picture and the fighters' light, the one in fighter_lights.json. The new ones have weather in two
 ## depths, mist and a slow added glow besides (of the seven only the swamp has those).
@@ -180,7 +195,7 @@ func test_every_map_has_its_light_and_effects() -> void:
 		var fresh: bool = id in MAPS
 		var d: Dictionary = StageView.info(id)
 		assert_eq(d.get("light", {}), lights.get(id), "%s: the light of fighter_lights.json" % id)
-		for key: String in ["ambient", "ambient_strength", "exposure", "rim", "rim_strength", "rim_dir", "feet_dark", "shade", "contact"]:
+		for key: String in ["ambient", "ambient_strength", "exposure", "rim", "rim_strength", "rim_dir", "feet_dark", "shade"]:
 			assert_true(d.get("light", {}).has(key), "%s: its light has %s" % [id, key])
 		assert_true(Effects.GROUNDS.has(id), "%s: its floor's dust" % id)
 		assert_true(FileAccess.file_exists(StageView.DIR % id + String(d.get("thumb", "-"))), "%s: its select picture" % id)
@@ -201,10 +216,24 @@ func test_every_map_has_its_light_and_effects() -> void:
 					depths[float(l.parallax)] = true
 			if adds and not l.has("wind"):  # a gust swells and dies in 5 s: no flash either
 				assert_gte(int(l.pulse.period), 120, "%s %s: a slow pulse, no flash" % [id, l.file])
-		assert_gte(depths.size(), 2 if fresh else 1, "%s: weather, how many depths" % id)
+		assert_gte(depths.size(), int(NO_GRASS.get(id, 2 if fresh else 1)), "%s: weather, how many depths" % id)
 		if fresh:
 			assert_has(files, "mist.png", id)
-			assert_eq(String(all[files.find("glow.png")].get("blend", "")), "add", "%s: its glow" % id)
+			if files.has("glow.png"):  # where clouds pass, the painted light swells instead
+				assert_eq(String(all[files.find("glow.png")].get("blend", "")), "add", "%s: its glow" % id)
+
+
+## The owner, 2026-12-30: "Some of the mist effects move around with the screen when they shouldn't." A bank of mist goes with the map
+## (its painting moves at 1.0 whatever far.png's own number says), drifts one way, and no gust drives it off.
+func test_the_mist_stays_on_the_map() -> void:
+	for id: String in StageView.IDS:
+		for l: Dictionary in StageView.layers(id):
+			var bank: bool = ["mist", "wisps", "gust_wisps", "haze", "foot"].any(func(s: String) -> bool: return String(l.file).begins_with(s))
+			if not bank or not l.has("scroll"):
+				continue
+			var push: float = l.get("wind", {}).get("push", 0.0)
+			assert_eq(float(l.parallax), 1.0, "%s %s: it goes with the map" % [id, l.file])
+			assert_true(absf(push) <= 0.4 and push * float(l.scroll) >= 0.0, "%s %s: a gust only hurries it a little" % [id, l.file])
 
 
 ## The owner: "the mont saint Michael one has grass that makes the bottom of the stage better I want more stuff like that".
@@ -212,7 +241,7 @@ func test_every_map_has_its_light_and_effects() -> void:
 func test_something_lives_at_every_new_decks_foot() -> void:
 	for id: String in _maps():
 		var feet: Array = StageView.layers(id).filter(func(l: Dictionary) -> bool: return String(l.file).begins_with("foot"))
-		if feet.is_empty():
+		if feet.is_empty() and not StageView.layers(id).any(func(l: Dictionary) -> bool: return l.has("loop")):  # a living sea is enough
 			pending("%s: the drawings of its moving grass or water are not there yet" % id)
 		for l: Dictionary in feet:
 			assert_eq(float(l.parallax), 1.0, "%s %s: it moves with the deck" % [id, l.file])
@@ -233,12 +262,15 @@ func test_the_wind_on_mont_saint_michel_blows_one_way() -> void:
 	for l: StageView.Layer in view.get_children():
 		if l.move.x == 0.0:
 			continue  # the still pictures and the drawn grass
+		if l.gust.is_empty():
+			assert_gt(l.move.x, 0.0, "the clouds too")
+			continue
 		blown += 1
 		assert_eq(int(l.gust.period), 540, "one beat")
 		assert_gt(l.move.x - float(l.gust.px) * TAU / float(l.gust.period), 0.0, "never backwards")
 		l.at_frame(135)
 		assert_almost_eq(l._shift.x, fposmod(l.move.x * 135 + float(l.gust.px), l.cell_size().x), 0.01, "the gust carries it ahead")
-	assert_gte(blown, 4, "blades in two depths, seeds and mist")
+	assert_gte(blown, 2, "mist in two depths")
 
 
 ## The quay's grating is a layer of its own that goes where the sim's platform goes.

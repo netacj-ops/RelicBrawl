@@ -326,7 +326,7 @@ func test_a_match_on_the_causeway_builds_it_on_every_peer_and_stays_in_sync() ->
 	for g in _games:
 		var st: Stage = g.session.sim.stage
 		assert_eq([g.stage_id, st.floor_left, st.floor_right, st.walk_off, st.blast_left], ["causeway", 0, 480 * Fighter.SUB,
-			true, -190 * Fighter.SUB], "seat %d" % g.net.me)
+			true, -240 * Fighter.SUB], "seat %d" % g.net.me)
 	_run(600)
 	_assert_same(_games, 10)
 
@@ -341,6 +341,19 @@ func test_a_match_on_a_map_with_platforms_builds_them_on_every_peer_and_stays_in
 	for g in _games:
 		assert_eq([g.stage_id, g.session.sim.stage.platforms.size()], ["citadel", 2], "seat %d" % g.net.me)
 	_run(600)
+	_assert_same(_games, 10)
+
+
+## The host's PLATFORMS OFF goes with his rules: no peer has a platform.
+func test_the_hosts_platforms_off_holds_on_every_peer() -> void:
+	_open(2)
+	_run(60)
+	_games[0].stage_id = "citadel"
+	_games[0].rules.platforms = false
+	_games[0].confirm()
+	_run(300)
+	for g in _games:
+		assert_eq([g.stage_id, g.rules.platforms, g.session.sim.stage.platforms.size()], ["citadel", false, 0], "seat %d" % g.net.me)
 	_assert_same(_games, 10)
 
 

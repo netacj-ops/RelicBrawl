@@ -16,7 +16,8 @@ const plume = ["#3f6b74", "#4a7780", "#54828a", "#648f96", "#87adb1", "#a5c6c8",
 // name, effect, options, how many frames (0: every one), frames a second, only what it draws in front (the storm without its sky)
 const JOBS = [["fog", "weather/fog", { palette: soft }, 1, 4], ["flies", "weather/fireflies", { grass: night }, 4, 4],
   ["gull", "critters/bird", { palette: plume, breast: plume.slice(2, 6) }, 0, 10], ["wave", "water/wave-crash", { palette: sea }, 0, 15],
-  ["storm", "weather/storm", {}, 0, 1, true]];
+  ["storm", "weather/storm", {}, 0, 1, true],
+  ["leaves", "weather/falling-leaves", {}, 6, 4], ["blaze", "fire/brazier", {}, 0, 12]];  // Malbork's blown leaves and the fire in its basket
 // the title's drops where they land: four crowns on stone, then four rings on water, one beside the other (weather/rain's crown, water/ripples' ring)
 const { clip, crown } = await lib("src/fx/weather/_lib.js"), { ring } = await lib("src/fx/water/_lib.js"), { hex } = await lib("src/core/index.js");
 const pale = Array(8).fill(hex("#d8d8d8")), lit = { white: hex("#ffffff"), hot: hex("#e8e8e8"), cool: hex("#b0b0b0") };

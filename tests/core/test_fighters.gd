@@ -164,7 +164,7 @@ func test_the_knights_data() -> void:
 	assert_eq(def.get("moves"), "longsword")
 	var moves := Moves.from_file(Sim.MOVES_DIR + "longsword.json")
 	assert_eq(moves.errors, PackedStringArray())
-	assert_eq(moves.list.size(), Moves.NAMES.size() + 8, "all 16 moves, four specials and what they go on to")
+	assert_eq(moves.list.size(), Moves.NAMES.size() + 15, "all 16 moves, four specials and what they go on to")
 	assert_eq(Array(moves.grab.boxes[0]).slice(0, 3), [8, 9, 37], "his standing grab: out on 8 and 9, 37 long")
 
 
@@ -422,3 +422,22 @@ func test_every_move_ends_by_itself() -> void:
 				if left == 0:
 					stuck.append("%s %s (%s)" % [who, f._moves.names[id], way])
 	assert_eq(stuck, PackedStringArray(), "moves that never end")
+
+
+## The stage select reads the picks' moves before the fight (Sim.read_ahead): the fight is the same to the last number.
+func test_moves_read_ahead_change_nothing() -> void:
+	var hashes := []
+	for ahead in [false, true]:
+		Sim._read.clear()
+		if ahead:
+			assert_true(Sim.read_ahead("knight"))
+			assert_false(Sim.read_ahead("knight"), "once")
+			assert_false(Sim.read_ahead("nobody"))
+		var sim := Sim.new(2, 7, 3, null, null, PackedStringArray(["knight", "monk"]), "temple")
+		sim.start_left = 0
+		for t in 600:
+			var stick: int = [128, 255, 255, 1][t / 40 % 4]
+			sim.step(PackedInt32Array([[0, InputFrame.ATTACK, InputFrame.SPECIAL][t / 25 % 3] | (stick << 8) | (128 << 16), N]))
+		hashes.append(sim.checksum())
+	assert_eq(hashes[0], hashes[1])
+	Sim._read.clear()

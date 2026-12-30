@@ -15,12 +15,12 @@ const POSE_AFTER_FADE := true  # decision 52: the winner's pose starts once the 
 const PLACES: PackedStringArray = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"]
 const LOOK := {  # map: [the dark under the words, in its own tone; how strong]
 	"colosseum": [Color("1a110c"), 0.81], "fjord": [Color("121415"), 0.9], "temple": [Color("16130f"), 0.9], "castle": [Color("11131c"), 0.78],
-	"pyramid": [Color("0f1615"), 0.77], "causeway": [Color("1b110f"), 0.78], "swamp": [Color("121511"), 0.83], "montsaintmichel": [Color("121411"), 0.9],
-	"hotgates": [Color("19120d"), 0.84], "citadel": [Color("14121a"), 0.81], "cloudstep": [Color("131412"), 0.9], "oldstones": [Color("141315"), 0.86],
-	"steppe": [Color("16130e"), 0.85], "quay": [Color("0f1516"), 0.85]}
+	"pyramid": [Color("15140f"), 0.82], "causeway": [Color("1b110f"), 0.78], "swamp": [Color("121511"), 0.83], "montsaintmichel": [Color("121411"), 0.9],
+	"hotgates": [Color("19120d"), 0.84], "citadel": [Color("11141b"), 0.81], "cloudstep": [Color("131412"), 0.9], "oldstones": [Color("141315"), 0.86],
+	"steppe": [Color("16130e"), 0.85], "quay": [Color("100f10"), 0.85],
+	"harlech": [Color("121516"), 0.86], "hohenwerfen": [Color("12151a"), 0.9], "malbork": [Color("15100e"), 0.78], "grove": [Color("101510"), 0.82], "fleet": [Color("121015"), 0.8]}
 const STAND := 471.0  # where the winner stands, view px, and the others behind him
 const FAR := 449.0
-const FAR_ON := {"swamp": 465.0}  # its deck shows no top
 const SPOTS := [[], [860.0], [562.0, 860.0], [562.0, 808.0, 880.0], [600.0, 690.0, 780.0, 870.0],
 	[590.0, 640.0, 780.0, 835.0, 890.0], [580.0, 625.0, 770.0, 812.0, 854.0, 896.0], [570.0, 610.0, 650.0, 765.0, 810.0, 855.0, 900.0]]  # the others', by how many
 ## A pose played to its end goes on breathing: over and over from this drawing on, that many times slower. The rest hold their last one.
@@ -62,6 +62,7 @@ var line: Label = null  # online: who is choosing a fighter, who has taken anoth
 var men := {}  # player -> his FramePlayer here; view/main.gd gives them the colours they fought in
 var _figure: FramePlayer  # the winner's
 var _stage := "causeway"
+var _bare := false  # it was fought without the stage's platforms
 var _stats: MatchStats = null  # the match's numbers (view/match_stats.gd), or null
 var _tally: Array = []  # [KOs scored, falls nobody caused] by player (the HUD's count), or empty
 var _hurt := PackedInt32Array()  # each player's damage when the clock ended the match (it decides between level stocks), or empty
@@ -94,6 +95,7 @@ var _weather: Array[Node2D] = []
 func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, names := PackedStringArray(), bots: Array[bool] = [],
 		tally: Array = [], extra := {}) -> void:
 	_stage = extra.get("stage", _stage)
+	_bare = not sim.rules.platforms
 	_stats = extra.get("stats")
 	_tally = tally if sim.fighters.size() > 2 and tally.size() == 2 else []
 	if sim.timed_out():
@@ -218,29 +220,17 @@ func _place(root: Control) -> void:
 	var sharp := ShaderMaterial.new()
 	sharp.shader = CloseView.SHARP
 	Lighting.dress(sharp, Lighting.block(_stage))
-	var files := [_stage if ResourceLoader.exists(CloseView.DIR + _stage + ".png") else "causeway"]
-	if _stage == "causeway":
-		files.append("causeway_shine")
-	for file: String in files:
-		var s := Sprite2D.new()
-		s.texture = load(CloseView.DIR + file + ".png")
-		s.centered = false
-		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		s.material = sharp
-		if file != _stage:
-			s.position.y = CloseView.EDGE - s.texture.get_height()
-			s.modulate.a = 0.75
-		root.add_child(s)
+	var s := Sprite2D.new()
+	var own: String = _stage + "_bare" if _bare and ResourceLoader.exists(CloseView.DIR + _stage + "_bare.png") else _stage
+	s.texture = load(CloseView.DIR + (own if ResourceLoader.exists(CloseView.DIR + own + ".png") else "causeway") + ".png")
+	s.centered = false
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	s.material = sharp
+	root.add_child(s)
 
 
-## The map's weather, what of it is far off or what is near: on the Causeway the title's rain, elsewhere the moving layers of the fight.
+## The map's weather, what of it is far off or what is near: the moving layers of the fight.
 func _weather_on(root: Control, near: bool) -> void:
-	if _stage == "causeway":
-		var rain := CloseView.Rain.new()
-		rain.depth = TitleRain.Depth.FRONT if near else TitleRain.Depth.FAR
-		root.add_child(rain)
-		_weather.append(rain)
-		return
 	var holder := Node2D.new()
 	holder.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	holder.material = ShaderMaterial.new()
@@ -277,7 +267,7 @@ func _stand(root: Control, sim: Sim, w: int, rows: Array) -> void:
 		var i: int = others[k]
 		var won: bool = w >= 0 and w < teams.size() and teams[i] == teams[w]
 		light.rim_strength = 0.5
-		_man(root, i, light, Vector2(at[k], FAR_ON.get(_stage, FAR)), 1.0, at[k] > middle, won).set_haze(air)
+		_man(root, i, light, Vector2(at[k], FAR), 1.0, at[k] > middle, won).set_haze(air)
 	if w >= 0:
 		light.rim_strength = 0.28 if bright else 0.45
 		_figure = _man(root, w, light, Vector2(middle - ASIDE.get(_sim_names[w] if w < _sim_names.size() else "", 0.0), STAND), 2.0, true, true)
@@ -291,17 +281,8 @@ func _man(root: Control, i: int, light: Dictionary, at: Vector2, dot: float, tur
 	var size: float = dot / f.body.scale.x if f.body != f else dot * 2.0  # the oldest drawings have dots twice as large
 	f.scale = Vector2(-size if turned else size, size)
 	f.set_meta("pose", "victory" if won else ("lose" if Poses.DEFEAT and f.anims.has("lose") else "dizzy"))
-	if _stage == "causeway":  # his mirror image on the wet stones
-		var wet := Node2D.new()
-		wet.position = at
-		wet.scale.x = signf(f.scale.x)
-		wet.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		var k: float = size * (f.body.scale.x if f.body != f else 1.0)
-		wet.draw.connect(func() -> void:
-			if f.body.texture != null:
-				CloseView.mirror(wet, f.body.texture, f.body.region_rect, f.body.offset, 5.0, 44.0 if dot > 1.0 else CloseView.EDGE - at.y, k, 1.0))
-		root.add_child(wet)
-		f.set_meta("wet", wet)
+	if dot > 1.0:
+		f.whole(f.get_meta("pose"))
 	root.add_child(f)
 	men[i] = f
 	return f
@@ -496,12 +477,10 @@ func _process(delta: float) -> void:
 	_t += delta
 	var t: int = pose_frame()
 	for f: FramePlayer in men.values():
-		var was: Array = f.shown
 		var pose: String = f.get_meta("pose")
 		if not f.anims.has(pose):
 			pose = "idle"
-		if f.play(pose, pose_tick(f.anims.get(pose, {}), "%s/%s" % [f.warrior, pose], t), false, false) and f.has_meta("wet") and f.shown != was:
-			(f.get_meta("wet") as Node2D).queue_redraw()
+		f.play(pose, pose_tick(f.anims.get(pose, {}), "%s/%s" % [f.warrior, pose], t), false, false)
 		if f.back != null:
 			f.back.hide()  # what stands behind him in the fight's win is wider than his side of this screen
 	var now: int = _from + int(_t * 60.0)

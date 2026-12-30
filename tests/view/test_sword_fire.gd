@@ -74,6 +74,100 @@ func test_each_step_burns_more_and_leaves_nothing_burning() -> void:
 		assert_false(game.frames[0]._lit or game.frames[1]._lit)
 
 
+func test_the_pictures_of_the_slashes_lie_in_their_sheet() -> void:
+	SwordFire.warm()
+	var all: Rect2 = Rect2(Vector2.ZERO, SwordFire._tongue_tex.get_size())
+	var t: Dictionary = SwordFire._tongues
+	assert_eq(t.rects.size(), t.long.size() * int(t.shapes * t.ways * t.layers))
+	assert_true(t.rects.all(func(r: Array) -> bool: return all.encloses(Rect2(r[0], r[1], r[2], r[3]))))
+	for way: float in [-7.0, -PI, 0.0, 3.0, 9.0]:
+		assert_between(SwordFire._tongue(99.0, 8, way), 0, t.rects.size() - 4)
+	assert_eq(SwordFire._tongue(0.0, 0, 0.0), 0)
+
+
+## His glowing blade: one for every drawing of the chain, on the floor and in the air.
+func test_every_drawing_has_its_hot_blade() -> void:
+	SwordFire.warm()
+	var all := Rect2(Vector2.ZERO, SwordFire._heat_tex.get_size())
+	var anims: Dictionary = FramePlayer._read("knight", FramePlayer.PATH % ["knight", "knight.json"]).man.anims
+	for anim: String in SwordFire.CUTS:
+		for r: Array in anims[anim].rects:
+			var c: Array = SwordFire._heats.get("%d,%d,%d" % [r[0], r[1], r[2]], [])
+			assert_true(not c.is_empty() and all.encloses(Rect2(c[0], c[1], c[2], c[3])), anim)
+
+
+## Every slash: its swing while the blade strikes, light on both, and nothing burning once he stands again.
+func test_the_slashes_burn_and_go_out() -> void:
+	for move: String in SwordFire.CUTS:
+		var game := _game()
+		var f: Fighter = game.sim.fighters[0]
+		var id: int = f._moves.names.find(move)
+		assert_gte(id, 0, move)
+		if move == "sspecial_air":
+			f.ground = -1
+			f.y -= 120 * SUB
+		f._start_special(id)
+		var struck: int = SwordFire._struck(SwordFire.CUTS[move])
+		var back := 0
+		var glow := 0.0
+		var flames := 0
+		var sparks := 0
+		var lit := false
+		var line := 0
+		var line_ticks := 0
+		var hot := false
+		for t in 80:  # his foe's freeze with it
+			_go(game, N, 1)
+			var fire: SwordFire = _fire(game)
+			if fire != null:
+				flames = maxi(flames, fire._flames.size())
+				sparks = maxi(sparks, fire._motes.size())
+				lit = lit or game.frames[0]._lit
+				line = maxi(line, fire._tips.size())
+				if f.state == Fighter.State.SPECIAL and f.state_frame < struck:
+					back = maxi(back, fire._drawn_back.size())
+					assert_eq(fire._tips.size(), 0, move + ": nothing on his front side before he swings")
+					if fire._cut > 1:
+						assert_gte(fire._grow, glow, move + ": it heats steadily")
+					glow = fire._grow
+				else:
+					assert_eq(fire._drawn_back.size(), 0, move + ": the trail of the wind-up is gone with the swing")
+				line_ticks += int(not fire._tips.is_empty() and f.hitlag == 0)
+				hot = hot or fire._heat.visible and fire._hot == 1.0
+			assert_true(f.state != Fighter.State.SPECIAL or fire != null and not fire._steel.is_empty() and fire._burns > 0.0, move + ": it burns on every frame")
+		assert_between(flames, 15, 120, move)
+		assert_gt(sparks, 4, move)
+		assert_true(lit and hot, move)
+		assert_gt(line, 40, move + ": the line of its point")
+		assert_gt(back, 5, move + ": the way back")
+		assert_between(line_ticks, 12, 28 if move == "sspecial_air" else 15, move + ": and it goes")
+		await wait_process_frames(2)  # it is drawn
+		_go(game, N, 110)
+		var fire: SwordFire = _fire(game)
+		assert_eq([fire._flames.size(), fire._held.size(), fire._cut, fire._steel.size(), fire._motes.size(), fire._tips.size(), fire._heat.visible], [0, 0, 0, 0, 0, 0, false], move)
+		assert_false(game.frames[0]._lit, move)
+
+
+## He wins in a slash: the sim leaves him in it, the pictures go on to his victory.
+func test_a_win_in_a_slash_puts_it_out() -> void:
+	var game := _game()
+	var f: Fighter = game.sim.fighters[0]
+	f._start_special(f._moves.names.find("slash_4"))
+	_go(game, N, 14)
+	assert_true(game.frames[0]._lit)
+	game.sim.fighters[1].lives = 0
+	assert_eq(game.sim.winner(), 0)
+	for k in 60:
+		SwordFire.follow(game.frames[0], 0, game.sim, "victory", 0, false, true)
+		SwordFire.light(game.frames, game.sim)
+	assert_false(_fire(game).visible)
+	assert_false(game.frames[0]._lit)
+
+
+func _fire(game: Node2D) -> SwordFire:
+	return game.frames[0].fire
+
+
 ## Others hold their neutral special too: that is no burning sword. A new fight starts with no light left of the old one.
 func test_only_the_knights_sword_lights_anybody() -> void:
 	var game := _game()

@@ -18,7 +18,8 @@
 		"temple": {"dir": "temple/", "stems": ["song"]}
 	},
 	"piece_fade_s": 2.0,
-	"stages": {"causeway": "main_theme", "castle": "castle", "citadel": "citadel", "cloudstep": "cloudstep", "colosseum": "colosseum", "fjord": "fjord", "hotgates": "hotgates", "oldstones": "oldstones", "pyramid": "pyramid", "quay": "quay", "steppe": "steppe", "swamp": "swamp", "temple": "temple"},
+	"stages": {"causeway": "main_theme", "castle": "castle", "citadel": "citadel", "cloudstep": "cloudstep", "colosseum": "colosseum", "fjord": "fjord", "hotgates": "hotgates", "oldstones": "oldstones", "pyramid": "pyramid", "quay": "quay", "steppe": "steppe", "swamp": "swamp", "temple": "temple",
+		"harlech": "oldstones", "hohenwerfen": "cloudstep", "malbork": "castle", "grove": "swamp", "fleet": "quay"},
 	"states": {
 		"menu": {"piece": "main_theme", "fade_s": 2.0, "levels": {"full": 3.2}},
 		"select": {"piece": "main_theme", "fade_s": 2.0, "levels": {"full": 3.2}},

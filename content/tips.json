@@ -20,7 +20,7 @@
 	"fighters": {
 		"knight": [
 			"Hold the Knight's neutral special: his sword turns red, then burns.",
-			"The point of the Knight's side special hits far harder than the rest.",
+			"Press the Knight's side special up to four times: slash after slash.",
 			"Special again near the top of the Knight's climb: the blade comes down.",
 			"The Knight's down special takes no ledge: use it over the floor."
 		],
@@ -61,9 +61,9 @@
 			"The Jaguar's slam sends a shock along the floor. Jump over it."
 		],
 		"celtic_champion": [
-			"The Highlander's wolf bites above him first, then in front.",
 			"Strike the Highlander as he waits and he pins you down.",
 			"The Highlander catches the ankles of those above his flame steps.",
+			"The longer the Highlander holds Special, the larger his bear.",
 			"Attack in the Highlander's charge swings his claymore."
 		]
 	},
@@ -117,12 +117,32 @@
 			"From this floor a full hop reaches either platform."
 		],
 		"steppe": [
-			"This floor is 360 across, the widest between two ledges.",
+			"This floor is 360 across, from ledge to ledge.",
 			"No platforms on the steppe: only room to run."
 		],
 		"quay": [
-			"One platform here, and it rides: left, right and back again.",
+			"One platform rides here. No ledge at the left: the wharf runs on.",
 			"With Hazards off in the rules, the platform stands still."
+		],
+		"harlech": [
+			"The widest floor between two ledges: 420 across.",
+			"No platforms on this sea wall: only the long floor."
+		],
+		"hohenwerfen": [
+			"One wide platform, right in the middle of the floor.",
+			"A full hop from the floor reaches the timber stage."
+		],
+		"malbork": [
+			"Two timber stages, one at each end of the floor.",
+			"Tap down on a timber stage to drop through it."
+		],
+		"grove": [
+			"One platform: the fallen trunk on the left half.",
+			"The right half of this floor has nothing over it."
+		],
+		"fleet": [
+			"This floor is 330 across, from ledge to ledge.",
+			"Two platforms hang on ropes: a yard and a cargo net."
 		]
 	}
 }

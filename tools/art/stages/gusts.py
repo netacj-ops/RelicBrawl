@@ -29,13 +29,13 @@ def wave(x, y, at, alpha):
 
 
 def wisps(file, y, scroll, push, alpha, more):
-    """Thin cloud high in the sky, far behind all."""
-    return {"file": file, "at": [0, y], "parallax": 0.25, "scroll": scroll, "alpha": alpha, "wind": {"push": push, "alpha": more}}
+    """Thin cloud high in the sky: 1.0 like every bank, as the painting behind it moves with the stage."""
+    return {"file": file, "at": [0, y], "parallax": 1.0, "scroll": scroll, "alpha": alpha, "wind": {"push": push, "alpha": more}}
 
 
-def low(file, y, scroll, push, alpha, more, parallax=1.0):
+def low(file, y, scroll, push, alpha, more):
     """Mist or dust near the ground."""
-    return {"file": file, "at": [0, y], "parallax": parallax, "scroll": scroll, "alpha": alpha, "wind": {"push": push, "alpha": more}}
+    return {"file": file, "at": [0, y], "parallax": 1.0, "scroll": scroll, "alpha": alpha, "wind": {"push": push, "alpha": more}}
 
 
 def driven(alpha):
@@ -47,59 +47,65 @@ def driven(alpha):
 # foot's lightest strokes light up, (rows from the strip's top left dark, more of them at the deck, alpha); "birds": their colours; "tiles": a
 # moving tile of build_maps6.py, how much of it, its colour and how many rows; "sky": right over the painting; "near": before the deck, "front": over it (never over a fighter).
 GUSTS = {
-    "quay": {"wind": {"mist.png": (-1.6, 0.2), "spray.png": (-4.0, 0.4), "weather_far.png": (-0.9, 0.1), "weather.png": (-1.4, 0.1)},
-             "hurry": 1.2, "crests": (104, 140, 0.3), "birds": ((44, 84, 94), (240, 252, 250)),
-             "sky": [wisps("mist.png", 40, -0.3, -1.8, 0.1, 0.12), bird(330, 66, 0.22, -0.8, 0.75, 0), bird(385, 88, 0.2, -0.85, 0.7, 9),
-                     bird(820, 48, 0.26, -0.75, 0.65, 15)],
-             "near": [driven(0.4)],
-             "front": [wave(740, 432, 140, 1.0), wave(566, 446, 172, 0.85), wave(120, 434, 216, 0.95)]},
-    # it blows to the right, as the wind there does already. No birds: among the blown blades they would be lost
-    "montsaintmichel": {"wind": {"mist.png": (1.4, 0.2), "weather_far.png": (1.6, 0.15), "seeds.png": (2.2, 0.15), "weather.png": (2.8, 0.1)},
-                        "hurry": 1.2, "crests": (40, 118, 0.16),
-                        "sky": [{**wisps("mist.png", 36, 0.3, 1.8, 0.14, 0.16), "gust": {"px": 14, "period": 540}}]},
+    # sheltered: only the mist on the water and the dust in the light stir, no birds
+    "quay": {"wind": {"mist.png": (-0.4, 0.08), "weather_far.png": (-0.4, 0.1), "weather.png": (-0.5, 0.1)}},
+    "harlech": {"wind": {"mist.png": (-0.4, 0.2), "foot.png": (-0.4, 0.2), "spray.png": (-4.0, 0.4), "weather_far.png": (-0.9, 0.1), "weather.png": (-1.4, 0.1)},
+                "birds": ((58, 64, 70), (222, 222, 208)), "surf": ((112, 130, 134), (212, 222, 220)),
+                "sky": [wisps("mist.png", 40, -0.3, -0.4, 0.08, 0.1), bird(560, 96, 0.22, -0.8, 0.75, 0), bird(612, 118, 0.2, -0.85, 0.7, 9), bird(900, 66, 0.26, -0.75, 0.65, 15)],
+                "front": [wave(-70, 432, 140, 0.9), wave(900, 440, 172, 0.9)]},
+    # snow dust off the rampart, two ravens far off
+    "hohenwerfen": {"wind": {"mist.png": (-0.4, 0.2), "weather_far.png": (-1.6, 0.2), "weather.png": (-2.6, 0.1), "foot.png": (-0.4, 0.35)},
+                    "birds": ((42, 46, 58), (112, 118, 130)),
+                    "sky": [wisps("mist.png", 40, -0.2, -0.4, 0.1, 0.12), bird(420, 70, 0.2, -0.7, 0.85, 0), bird(452, 84, 0.2, -0.7, 0.8, 11)]},
+    # a closed yard: the wind comes down into it now and then and takes some leaves along
+    "malbork": {"wind": {"mist.png": (0.4, 0.15), "foot.png": (0.4, 0.2), "weather_far.png": (1.6, 0.1), "weather.png": (2.6, 0.1)},
+                "sky": [wisps("mist.png", -60, 0.2, 0.4, 0.14, 0.14)]},
+    # no gust under the crowns, only the mist breathes; now and then a single bird far back
+    "grove": {"wind": {"mist.png": (0.4, 0.2), "foot.png": (0.4, 0.2)}, "birds": ((56, 76, 64), (150, 170, 146)),
+              "sky": [{**bird(300, 128, 0.3, 0.2, 0.7, 5), "wrap": 3600}]},
+    # the smoke's own way, to the left
+    "fleet": {"wind": {"mist.png": (-0.4, 0.15), "foot.png": (-0.4, 0.2), "weather_far.png": (-1.4, 0.2), "weather.png": (-2.0, 0.1)}},
+    # it blows to the right, as the wind there does already
+    "montsaintmichel": {"wind": {"mist.png": (0.4, 0.2)},
+                        "sky": [{**wisps("mist.png", 36, 0.3, 0.4, 0.14, 0.16), "gust": {"px": 14, "period": 540}}]},
     # warm dust off the arena's floor
-    "colosseum": {"wind": {"embers.png": (2.4, 0)}, "glow": "#f1b57f",
+    "colosseum": {"wind": {"mist.png": (0.4, 0.15), "weather_far.png": (2.4, 0.2), "weather.png": (2.4, 0.1)},
                   "tiles": {"gust_dust.png": (b.SAND, 1, "#ffd8a0", 230), "gust_wisps.png": (b.MIST, 1, "#f8a878", 86),
                             "foot_dust.png": (b.MIST, 1, "#f8a878", 86)},
-                  "sky": [wisps("gust_wisps.png", 30, 0.25, 1.6, 0.12, 0.14)],
-                  "near": [low("gust_wisps.png", 340, 0.3, 2.2, 0.15, 0.35, 0.4),
+                  "sky": [wisps("gust_wisps.png", 30, 0.25, 0.4, 0.12, 0.14)],
+                  "near": [low("gust_wisps.png", 340, 0.3, 0.4, 0.15, 0.35),
                            {"file": "gust_dust.png", "at": [0, 300], "parallax": 0.7, "scroll": 1.2, "alpha": 0.0,
                             "wind": {"push": 3.5, "alpha": 0.9}}],
-                  "front": [low("foot_dust.png", 446, 0.5, 3.0, 0.12, 0.6)]},
-    "steppe": {"wind": {"mist.png": (1.4, 0.2), "weather_far.png": (2.0, 0.2), "weather.png": (2.8, 0.1)}, "hurry": 1.2, "crests": (50, 118, 0.14),
-               "sky": [wisps("mist.png", 30, 0.25, 1.8, 0.08, 0.12)]},
+                  "front": [low("foot_dust.png", 446, 0.3, 0.4, 0.12, 0.6)]},
+    "steppe": {"wind": {"mist.png": (0.4, 0.2), "weather_far.png": (2.0, 0.2)}, "sky": [wisps("mist.png", 30, 0.25, 0.4, 0.08, 0.12)]},
     # the surf runs up faster; no breaking wave: the sea lies on the side the wind blows to
-    "hotgates": {"wind": {"mist.png": (1.2, 0.2), "weather_far.png": (2.2, 0.3), "weather.png": (1.8, 0)}, "hurry": 1.2, "crests": (50, 130, 0.17),
-                 "sky": [wisps("mist.png", 40, 0.2, 1.5, 0.1, 0.12)]},
+    "hotgates": {"wind": {"mist.png": (0.4, 0.2), "weather_far.png": (2.2, 0.3), "weather.png": (1.8, 0)}, "sky": [wisps("mist.png", 40, 0.2, 0.4, 0.1, 0.12)]},
     # a night breeze: mist, thin cloud over the moon, sparks off the lamps
-    "citadel": {"wind": {"mist.png": (1.0, 0.15), "foot.png": (1.0, 0.25)}, "tiles": {"gust_motes.png": (b.MOTES0, 0.6, "#f0a850", 540)},
-                "sky": [wisps("mist.png", 34, 0.2, 1.4, 0.16, 0.2)],
+    "citadel": {"wind": {"mist.png": (0.4, 0.15), "foot.png": (0.4, 0.25)}, "tiles": {"gust_motes.png": (b.MOTES0, 0.6, "#f0a850", 540)},
+                "sky": [wisps("mist.png", 34, 0.2, 0.4, 0.16, 0.2)],
                 "near": [{"file": "gust_motes.png", "at": [0, 0], "parallax": 0.7, "scroll": 0.25, "scroll_y": -0.25, "alpha": 0.0,
                           "wind": {"push": 1.6, "alpha": 0.8}}]},
-    "cloudstep": {"wind": {"wisps.png": (-1.0, 0.2), "mist.png": (-1.4, 0.15), "weather_far.png": (-1.3, 0.2), "weather.png": (-1.2, 0),
-                           "foot.png": (-1.0, 0.2)}},
-    "oldstones": {"wind": {"mist.png": (-1.4, 0.15), "weather_far.png": (-0.9, 0.12), "weather.png": (-1.4, 0.12), "foot.png": (-1.0, 0.2)},
-                  "rain": ((139, 137, 148), (212, 210, 221)),
-                  "sky": [wisps("mist.png", 36, -0.25, -1.6, 0.1, 0.12)],
-                  "near": [driven(0.3)]},
+    "cloudstep": {"wind": {"wisps.png": (-0.4, 0.2), "mist.png": (-0.4, 0.15), "weather_far.png": (-1.3, 0.2), "weather.png": (-1.2, 0),
+                           "foot.png": (-0.4, 0.2)}},
+    "oldstones": {"wind": {"mist.png": (-0.4, 0.15), "weather_far.png": (-0.9, 0.12), "foot.png": (-0.4, 0.2)},
+                  "sky": [wisps("mist.png", 36, -0.25, -0.4, 0.1, 0.12)]},
     "temple": {"wind": {"sand.png": (3.0, 0.4)}, "tiles": {"gust_wisps.png": (b.MIST, 1, "#fff0d0", 86), "foot_dust.png": (b.MIST, 1, "#fff0d0", 86)},
-               "sky": [wisps("gust_wisps.png", 40, 0.25, 1.6, 0.1, 0.14)],
-               "near": [low("gust_wisps.png", 340, 0.3, 2.2, 0.12, 0.35, 0.4)], "front": [low("foot_dust.png", 452, 0.5, 3.0, 0.1, 0.5)]},
+               "sky": [wisps("gust_wisps.png", 40, 0.25, 0.4, 0.1, 0.14)],
+               "near": [low("gust_wisps.png", 340, 0.3, 0.4, 0.12, 0.35)], "front": [low("foot_dust.png", 452, 0.3, 0.4, 0.1, 0.5)]},
     # here and on the maps below its own weather stays the first layer (test_stages.gd): all that is new lies over it
     "castle": {"wind": {"petals.png": (-1.2, 0)}, "tiles": {"gust_wisps.png": (b.MIST, 1, "#8890b8", 86), "foot_dust.png": (b.MIST, 1, "#6870a0", 86)},
-               "near": [wisps("gust_wisps.png", 60, -0.2, -1.4, 0.12, 0.16), low("gust_wisps.png", 336, -0.25, -1.6, 0.12, 0.25, 0.4)],
-               "front": [low("foot_dust.png", 452, -0.3, -1.6, 0.1, 0.25)]},
-    "pyramid": {"wind": {"rain.png": (-1.4, 0.1)}, "rain": ((96, 128, 122), (176, 206, 198)), "tiles": {"gust_wisps.png": (b.MIST, 1, "#7ea096", 86)},
-                "near": [wisps("gust_wisps.png", 40, -0.25, -1.6, 0.08, 0.12), low("gust_wisps.png", 330, -0.2, -1.6, 0.12, 0.25, 0.4), driven(0.4)]},
+               "near": [wisps("gust_wisps.png", 60, -0.2, -0.4, 0.12, 0.16), low("gust_wisps.png", 336, -0.25, -0.4, 0.12, 0.25)],
+               "front": [low("foot_dust.png", 452, -0.3, -0.4, 0.1, 0.25)]},
+    # a dry dawn over the lake: thin mist, a little dust, birds far off
+    "pyramid": {"wind": {"mist.png": (0.4, 0.15), "weather_far.png": (2.0, 0.25), "weather.png": (1.2, 0.1)}, "birds": ((62, 60, 56), (176, 166, 138)),
+                "sky": [wisps("mist.png", 150, 0.12, 0.4, 0.12, 0.1), bird(560, 90, 0.22, 0.6, 0.8, 0), bird(596, 108, 0.2, 0.6, 0.75, 9)]},
     # these three on their redrawn pictures (build_old3.py)
-    "fjord": {"wind": {"snow.png": (-2.4, 0)}, "hurry": 1.2, "tiles": {"gust_wisps.png": (b.MIST, 1, "#e9ede3", 86), "foot_dust.png": (b.MIST, 1, "#f0f4f4", 86)},
-              "near": [wisps("gust_wisps.png", 44, -0.25, -1.6, 0.1, 0.14), low("gust_wisps.png", 336, -0.3, -2.0, 0.14, 0.3, 0.4)],
-              "front": [low("foot_dust.png", 456, -0.5, -3.0, 0.08, 0.45)]},
+    "fjord": {"wind": {"snow.png": (-2.4, 0)}, "tiles": {"gust_wisps.png": (b.MIST, 1, "#e9ede3", 86), "foot_dust.png": (b.MIST, 1, "#f0f4f4", 86)},
+              "near": [wisps("gust_wisps.png", 44, -0.25, -0.4, 0.1, 0.14), low("gust_wisps.png", 336, -0.3, -0.4, 0.14, 0.3)],
+              "front": [low("foot_dust.png", 456, -0.3, -0.4, 0.08, 0.45)]},
     # no wind under these trees: the mist breathes and the water stirs, no more; it is full as it is
-    "swamp": {"wind": {"mist.png": (0.8, 0.3)}, "hurry": 0.8},
-    "causeway": {"wind": {"rain.png": (-1.4, 0.1)}, "hurry": 1.2, "rain": ((128, 92, 88), (214, 170, 160)),
-                 "tiles": {"gust_wisps.png": (b.MIST, 1, "#a07068", 86)},
-                 "near": [wisps("gust_wisps.png", 40, -0.25, -1.6, 0.08, 0.12), driven(0.35)]},
+    "swamp": {"wind": {"mist.png": (0.4, 0.3), "foot.png": (0.4, 0.1)}},
+    "causeway": {"wind": {"rain.png": (-1.4, 0.1), "mist.png": (-0.4, 0.15), "weather_far.png": (-0.4, 0.1)}, "rain": ((128, 92, 88), (214, 170, 160)), "near": [driven(0.25)]},
 }
 
 
@@ -132,14 +138,14 @@ def gull(folder, dark, pale):
     return np.concatenate(cells, axis=1)
 
 
-def breaking(folder):
+def breaking(folder, dark=(96, 150, 156), pale=(205, 243, 238)):
     """The wave from the moment it breaks, coming from the right, without the effect's own flat sea line."""
     cells = []
     for k in range(21, 35):
         a = frame(folder, "wave_%d" % k)[:, ::-1][8:92, 42:142].copy()
         a[77:] = 0
         a[74:, :22] = a[74:, 78:] = 0
-        cells.append(tint(a, (96, 150, 156), (205, 243, 238)))
+        cells.append(tint(a, dark, pale))
     return np.concatenate(cells, axis=1)
 
 
@@ -187,7 +193,7 @@ def bare(man):
     """stage.json's layers without what a gust added."""
     seen, layers = set(), []
     for l in reversed(man["layers"]):  # the high wisps use a picture the map has: its own layer is the later one
-        key = (l["file"], l.get("trial"))
+        key = (l["file"], l.get("trial"), l.get("frames", {}).get("phase"))  # two fires of one strip
         if l["file"] in ADDED or key in seen:
             continue
         seen.add(key)
@@ -205,8 +211,10 @@ def add(folder, sid, art=b.ART):
     layer = {l["file"]: l for l in man["layers"]}
     for name, (push, alpha) in g.get("wind", {}).items():
         for l in man["layers"]:
-            if l["file"] == name:  # the castle has its petals twice: now and on trial
+            if l["file"] == name:
                 l["wind"] = {"push": push, **({"alpha": alpha} if alpha else {})}
+                if name in ("mist.png", "wisps.png", "foot.png") and l["scroll"] * push < 0:  # a bank drifts the wind's way, never back and forth
+                    l["scroll"] = -l["scroll"]
     sky, near, front = (list(g.get(k, [])) for k in ("sky", "near", "front"))
     if "hurry" in g:
         layer["foot.png"]["frames"]["hurry"] = g["hurry"]
@@ -229,7 +237,7 @@ def add(folder, sid, art=b.ART):
     if "gust_rain.png" in used:
         save(driving_rain(folder, *g.get("rain", ((137, 178, 179), (199, 240, 236)))), "gust_rain.png")
     if "wave.png" in used:
-        save(breaking(folder), "wave.png")
+        save(breaking(folder, *g.get("surf", ())), "wave.png")
     files = [l["file"] for l in man["layers"]]
     first = max((files.index(f) + 1 for f in ("far.png", "glow.png", "foot.png") if f in files and files.index(f) < files.index("main.png")))
     deck = files.index("main.png")

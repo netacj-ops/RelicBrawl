@@ -172,6 +172,7 @@ func test_the_stage_select_reads_the_picked_fighters_strips() -> void:
 	game.menu.local.emit()
 	game.chooser.chosen.emit(game.picks.slice(0, game.count))
 	var before := _cached("huscarl")
+	game._moves_at = game.picks.size()  # their moves come first, a fighter a frame (Sim.read_ahead)
 	game._process(0.0)
 	assert_gt(FramePlayer._cache.knight.strips.size() + _cached("huscarl"), before, "some on each frame")
 	assert_lt(_cached("huscarl"), (FramePlayer._cache.huscarl.man.anims as Dictionary).size() if FramePlayer._cache.has("huscarl") else 1, "not all at once")

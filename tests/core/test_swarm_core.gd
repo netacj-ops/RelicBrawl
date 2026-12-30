@@ -119,7 +119,7 @@ func test_shield_just_before_the_floor_techs_in_place() -> void:
 		var v := _tumbling(speed)
 		_step(InputFrame.pack(SHIELD, 0, 0))
 		assert_eq([v.state, v.ground, v.kb_speed, v.stun], [S.GETUP, 0, 0, 0], "launch speed %d" % speed)
-		assert_true(v.intangible(), "with the getup's intangible frames")
+		assert_true(v.intangible(), "with the tech's intangible frames")
 		assert_false(v._waiting(SHIELD), "the press was the tech: no shield after it")
 		assert_eq(sim.events.filter(func(e: Dictionary) -> bool: return e.type == "land").size(), 1, "with the landing's dust")
 
@@ -129,7 +129,7 @@ func test_a_tech_with_the_stick_rolls_that_way() -> void:
 		var v := _tumbling()
 		_step(InputFrame.pack(SHIELD, 127 * dir, 0))
 		assert_eq(v.state, S.GETUP_ROLL_F if dir == 1 else S.GETUP_ROLL_B, "stick %d, facing right" % dir)
-		assert_eq(v.invuln, Fighter.GETUP_ROLL_F_INVULN if dir == 1 else Fighter.GETUP_ROLL_B_INVULN)
+		assert_eq(v.invuln, Fighter.TECH_FLOOR_INTANGIBLE)
 
 
 func test_no_tech_without_a_press_or_from_a_held_shield() -> void:
@@ -196,3 +196,58 @@ func test_attack_on_the_ledge_starts_the_ledge_attack_of_a_fighter_who_has_one()
 			_step()
 		assert_eq([f.ground, f.x, f.y], [0, sim.stage.floor_left + Fighter.LINE_INSIDE, sim.stage.floor_y], "on the stage on its climb frame")
 		assert_eq(f.state, S.SPECIAL, "the blow comes from there")
+
+
+func test_the_tech_lock_is_ultimates() -> void:
+	assert_eq(Fighter.TECH_LOCK, 28)
+	var v := _tumbling()
+	v.tech_wait = 2  # the last press that counted was 26 frames ago: this step is the 27th after it
+	_step(InputFrame.pack(SHIELD, 0, 0))
+	assert_eq(v.state, S.KNOCKDOWN, "still locked")
+	v = _tumbling()
+	v.tech_wait = 1  # the 28th
+	_step(InputFrame.pack(SHIELD, 0, 0))
+	assert_eq(v.state, S.GETUP, "free again: he techs")
+
+
+func test_a_floor_tech_has_its_own_length_and_safe_frames() -> void:
+	for dir: int in [0, 1, -1]:
+		var v := _tumbling()
+		_step(InputFrame.pack(SHIELD, 127 * dir, 0))
+		var tech: int = v.state
+		var frames := 0
+		var safe := 0
+		while v.state == tech and frames < 60:
+			frames += 1
+			if v.intangible():
+				assert_eq(safe, frames - 1, "safe from the first frame on, without a gap")
+				safe += 1
+			_step()
+		assert_eq([frames, safe], [Fighter.TECH_ROLL_FRAMES if dir != 0 else Fighter.TECH_FRAMES, 20], "stick %d" % dir)
+
+
+## Out of a tumble whose stun is over he dodges at every height: [state on landing, the dodge's frame then, from 0].
+func _dodge_down(from: int, up_px: int, hold: bool) -> Array:
+	var v := _tumbling(0)
+	v.state = from
+	v.stun = 0
+	v.y -= up_px * SUB
+	v.vy = 600
+	var n := 0
+	_step(InputFrame.pack(SHIELD, 0, 0))
+	while v.ground < 0 and n < 60:
+		n += 1
+		_step(InputFrame.pack(SHIELD, 0, 0) if hold else InputFrame.NEUTRAL)
+	return [v.state, n]
+
+
+func test_an_air_dodge_out_of_a_tumble_close_to_the_floor_techs() -> void:
+	for hold: bool in [false, true]:
+		var last := 14 if hold else 11  # the first 15 frames; a press alone is fresh for 12
+		var both := 0
+		for up in range(0, 70, 2):
+			var r: Array = _dodge_down(S.TUMBLE, up, hold)
+			both |= 1 if r[1] <= last else 2
+			assert_eq(r[0], S.GETUP if r[1] <= last else S.LANDING, "%d px up, frame %d, held %s" % [up, r[1], hold])
+			assert_eq(_dodge_down(S.AIR, up, hold)[0], S.LANDING, "not out of a plain fall")
+		assert_eq(both, 3, "landings on both sides of the limit")

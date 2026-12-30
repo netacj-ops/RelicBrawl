@@ -116,14 +116,17 @@ func test_lying_and_getting_up_show_their_drawings() -> void:
 	var f: Fighter = game.sim.fighters[0]
 	var S := Fighter.State
 	var getup_at: float = 7.0 * game._len(0, "getup") / game.sim.tuning.getup_frames  # the strip stretched to the getup
+	f.land_lag = Fighter.TECH_ROLL_FRAMES  # a tech's roll: the strip stretched to it, no standing still at its end
+	var rolled: float = 1.0 / f.land_lag
 	var cases := [[S.KNOCKDOWN, 10, "knockdown", 10.0], [S.KNOCKDOWN, 30, "down_wait", 5.0],
 		[S.DOWN_DAMAGE, 4, "knockdown", float(game._len(0, "knockdown") - 1)], [S.GETUP, 7, "getup", getup_at],
-		[S.GETUP_ROLL_F, 12, "getup_roll_f", 12.0], [S.GETUP_ROLL_B, 3, "getup_roll_b", 3.0]]
+		[S.GETUP_ROLL_F, 12, "getup_roll_f", 12.0 * game._len(0, "getup_roll_f") * rolled], [S.GETUP_ROLL_B, 3, "getup_roll_b", 3.0 * game._len(0, "getup_roll_b") * rolled]]
 	for c: Array in cases:
 		f.state = c[0]
 		f.state_frame = c[1]
 		var a: Array = game._anim(0, f)
-		assert_eq([a[0], a[1]], [c[2], c[3]], "state %d, frame %d" % [c[0], c[1]])
+		assert_eq(a[0], c[2], "state %d, frame %d" % [c[0], c[1]])
+		assert_almost_eq(float(a[1]), float(c[3]), 0.001, "state %d, frame %d" % [c[0], c[1]])
 	f.state = S.ATTACK
 	f.move = Moves.id_of("getup_attack")
 	f.state_frame = 18

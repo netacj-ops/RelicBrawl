@@ -386,10 +386,10 @@ func test_rollback_through_pushing() -> void:
 	assert_gt(shoved, 60, "they really pushed")
 
 
-## The Knight's forward tilt and forward smash step in close (`close_in`): at contact the weak inner hit lands, from 20 px the
-## strong one, facing either way. His up and down smash are weak at contact only.
+## The Knight's forward tilt and forward smash step in close (`close_in`): at contact the weak inner hit lands, from 20 to 23 px
+## the strong one, facing either way. His up and down smash are weak at contact only.
 func test_the_knight_is_weak_right_against_him() -> void:
-	for c: Array in [["ftilt", 80, 110, 22], ["fsmash", 135, 185, 22], ["usmash", 120, 160, 20], ["dsmash", 95, 135, 20]]:
+	for c: Array in [["ftilt", 80, 110, 22], ["fsmash", 135, 185, 23], ["usmash", 120, 160, 20], ["dsmash", 95, 135, 20]]:
 		for foe: String in ["gladiator", "ronin", "knight"]:
 			for way: int in [1, -1]:
 				for d: int in [16, c[3], 28]:

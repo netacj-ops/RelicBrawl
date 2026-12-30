@@ -1,14 +1,11 @@
 """The fighter select's pictures from the drawn parts -> art/ui/select/<name>.png (view/select_scene.gd, view/fighter_select.gd).
-Run from the repo root:  python -B tools/art/ui/select_pack.py <folder of the drawn parts> <folder of the camp's layers> <folder of the banners and faces>
-Everything is brought down once, here, to the dots it is shown with:
+Run from the repo root:  python -B tools/art/ui/select_pack.py <folder of the drawn parts> <folder of the grass> <folder of the banners and faces>
+The camp and the men round its fire: select_ring.py. Everything is brought down once, here, to the dots it is shown with:
 nothing is scaled softly or coloured in the game.
 """
 import json, pathlib, sys
 import numpy as np
 from PIL import Image
-from scipy import ndimage as nd
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "atlas"))
-from cloth import GOLD, MARK, at_least, hsv, within
 OUT = pathlib.Path(__file__).resolve().parents[3] / "art/ui/select"
 rng = np.random.default_rng(7)
 
@@ -38,50 +35,8 @@ def ribbon():  # READY TO FIGHT's: dark crimson cloth, thin gold edges, its ends
     save(o, "ribbon")
 
 
-CUT, Z, EDGE = (48, 22, 1328, 742), 0.75, 16  # the screen on the camp's canvas; its layers go EDGE px on at both sides, for the parallax
-MOVE = {"8_gear": (129, 24)}  # canvas px: clear of the seats, and of the names under them
-MIDDLE = 480
-
-
-def camp(folder):  # the painted camp, one canvas in layers (their list: its NAMES.txt), each cut to what it holds; camp.json: where each goes
-    f = pathlib.Path(folder); at = {}; box = (CUT[0] - EDGE / Z, CUT[1], CUT[2] + EDGE / Z, CUT[3])
-    def layer(n):
-        im = Image.open(f / f"{n}.png").convert("RGBA"); c = Image.new("RGBA", im.size); c.paste(im, MOVE.get(n, (0, 0)))
-        a = np.asarray(c.convert("RGBa").resize((960 + 2 * EDGE, 540), Image.LANCZOS, box=box).convert("RGBA")).copy(); a[..., 3] = (a[..., 3] > 127) * 255; a[a[..., 3] == 0] = 0; return a
-    def put(a, name):
-        ys, xs = np.where(a[..., 3] > 0); x, y = int(xs.min()), int(ys.min()); at[name] = [x - EDGE, y]; save(a[y:ys.max() + 1, x:xs.max() + 1], name)
-    def ground(a):  # round the logs and the fire it is only smeared along: the trodden earth from its right goes on there
-        y, x = np.mgrid[354:440, EDGE + 176:EDGE + 792]; wide = 200; k = (x - EDGE) % (2 * wide)
-        new = a[y + 72, EDGE + 636 + np.where(k < wide, k, 2 * wide - 1 - k), :3] * (0.72 + 0.28 * np.clip((y - 354) / 60, 0, 1))[..., None]
-        edge = np.minimum(np.minimum(y - 354, 439 - y) / 16, np.minimum(x - x[0, 0], x[0, -1] - x) / 30)  # grain by grain into what is round it
-        grain = np.kron(rng.random((43, 154)), np.ones((2, 4))); on = grain < edge; a[354:440, EDGE + 176:EDGE + 792, :3][on] = new[on]
-        return a
-    for n in ["1_far", "2_ground", "3_middle", "4_big_trunks", "6_pit", "8_gear", "9_front"]:
-        put(ground(layer(n)) if n == "2_ground" else layer(n), "camp_" + n[2:])
-    a = layer("5_logs"); left = a.copy(); left[:, MIDDLE + EDGE:] = 0; a[:, :MIDDLE + EDGE] = 0; put(left, "camp_log_left"); put(a, "camp_log_right")
-    for k in range(1, 7): save(np.asarray(Image.open(f / f"grass_{k}.png").convert("RGBA")), f"grass_{k}")  # clumps at their own size: SelectScene.GRASS
-    for n in ["flame", "flame_far"]:  # the painted fires go out: only where they stood
-        ys, xs = np.where(layer(n)[..., 3] > 0); low = xs[ys > ys.max() - 7]; at[n] = [int(low.mean()) - EDGE, int(ys.max())]
-    (OUT / "camp.json").write_text(json.dumps(at, separators=(",", ":")) + "\n", newline="\n"); print(at)
-
-
-# A seated fighter's cloth, for his other colours (view/main.gd ALTS; the marks: tools/art/atlas/cloth.py). [mark, hue, fullness and
-# brightness from, to; the part of the picture: x from its middle, y from its top], and the parts that stay as drawn
-WORN = {"celtic_champion": [[MARK, (66, 170, .14, 1.01, .05, 1.01), (-90, 90, 20, 130)]],
-    "huscarl": [[MARK, (48, 170, .14, 1.01, .05, 1.01), (-60, 60, 28, 150)]],
-    "chief": [[MARK, (21, 50, .3, .75, .25, 1.01), (-46, 46, 50, 104)], [MARK, (12, 52, .25, .8, .2, 1.01), (-39, 39, 104, 134)]]}  # the others: tools/art/ui/select_cloth.py
-STAYS = {"chief": [(-46, -20, 86, 104)]}
-
-
-def seated(folder):  # a fighter's main pose and his answer, turned to us, as tall as he is shown: view/seated.gd
-    for f in sorted(pathlib.Path(folder).glob("sit_*.png")):
-        a = np.asarray(Image.open(f).convert("RGBA")).copy(); who = f.stem[4:].removesuffix("_pick"); h, s, v = hsv(a[..., :3] / 255.0)
-        y, x = np.mgrid[:a.shape[0], :a.shape[1]]; x = x - a.shape[1] // 2; part = lambda p: (x >= p[0]) & (x < p[1]) & (y >= p[2]) & (y < p[3])
-        for mark, box, where in WORN.get(who, []):
-            free = (a[..., 3] == 255) & part(where)
-            for p in STAYS.get(who, []): free &= ~part(p)
-            m = at_least(within(h, s, v, box) & free, 10); m |= nd.binary_closing(m, np.ones((3, 3))) & free & (v < .3); a[m, 3] = mark
-        save(a, f.stem)
+def grass(folder):  # clumps at their own size: SelectScene.GRASS
+    for k in range(1, 7): save(np.asarray(Image.open(pathlib.Path(folder) / f"grass_{k}.png").convert("RGBA")), f"grass_{k}")
 
 
 def light():  # white, its shape in the alpha: a soft disc and a thin ring, half a level of noise against bands
@@ -123,5 +78,4 @@ def drawn(folder):
 
 
 OUT.mkdir(parents=True, exist_ok=True)
-drawn(sys.argv[1]); camp(sys.argv[2]); banners(sys.argv[3]); seated(sys.argv[1]); ribbon(); light()
-print("now select_cloth.py: the cloth of the men whose parts are outlined by hand")
+drawn(sys.argv[1]); grass(sys.argv[2]); banners(sys.argv[3]); ribbon(); light()
