@@ -148,9 +148,9 @@ func warm() -> Array[Material]:
 	var graded := ShaderMaterial.new()
 	graded.shader = GRADE
 	var all: Array[Material] = [_shadows[0].material, graded]
-	for of: Shader in [GRADE, SHARP]:  # the maps' paintings; both, as a slow PC goes from Full to Simple in the fight
+	for of: Array in [[GRADE, false], [SHARP, false], [GRADE, true]]:  # the maps' paintings, both, as a slow PC goes from Full to Simple in the fight; and the loops, in Full alone
 		var living := ShaderMaterial.new()
-		living.shader = StageView._alive(of, false)
+		living.shader = StageView._alive(of[0], of[1])
 		all.append(living)
 	return all
 
