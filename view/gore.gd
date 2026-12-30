@@ -315,7 +315,7 @@ func _land(_sim: Sim, d: Dictionary, on: int) -> void:
 	var big: bool = d.get("big", false)
 	var cell: int = 3 if big and on == 0 and d.some % 3 == 0 else int(d.some) % 3 + int(big and on == 0)
 	if absf(d.v.x) > 1.3 and d.some % 4 != 0:
-		cell = TAIL + (0 if on > 0 else int(d.some) % 2 + int(big and d.some % 3 == 0))
+		cell = TAIL + (0 if on > 0 else int(d.some) / 4 % 2 + int(big and d.some % 3 == 0))
 	_lay({sheet = "gore_marks", cell = cell, on = on, x = x, off = d.off, flip = signf(d.v.x) if d.v.x != 0.0 else 1.0, fine = false})
 
 
