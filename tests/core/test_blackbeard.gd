@@ -172,18 +172,18 @@ func test_the_air_throw_pops_a_foe_up_for_his_next_blow() -> void:
 			assert_eq(_shot(me), "monkey_on", "%s %d: it lands on him" % [foe, percent])
 			var pushed := 0  # ticks since the push, 0: not yet
 			var free := -1
-			var back := -1
+			var back := 999  # not within the test
 			var struck := -1
-			var from := 0
+			var from := Vector2i.ZERO
 			var top := 0
 			for t in 260:
 				var gap: int = (g.x - me.x) / SUB
-				var press := N  # a plain pursuit: he dashes to him, waits for the push, jumps after him and cuts upward
+				var press := N  # a plain pursuit: he dashes to him, waits for the push, a short hop and a cut upward
 				if me.ground < 0 and pushed > 0:
 					press = _in(AT, 0, -100) if t % 2 == 0 else N
 				elif absi(gap) > 30 and me.state != S.WALK:
 					press = _in(0, 127 * signi(gap))
-				elif absi(gap) <= 45 and pushed >= 3 and struck < 0 and me.ground >= 0:
+				elif absi(gap) <= 45 and pushed >= 6 and struck < 0 and me.state != S.JUMPSQUAT:
 					press = _in(InputFrame.JUMP)
 				var seen := _step(sim, press, 1)
 				if foe == "gladiator" and percent == 0 and t % 3 == 0:
@@ -191,17 +191,17 @@ func test_the_air_throw_pops_a_foe_up_for_his_next_blow() -> void:
 				for e in _of(seen, "hit"):
 					if pushed == 0:
 						pushed = 1
-						from = g.y
+						from = Vector2i(g.x, g.y)
 						pushes.append([e.kb, signi(g.x - me.x)])
 					elif struck < 0:
 						struck = pushed
-				if not _of(seen, "shot_back").is_empty() and back < 0:
+				if not _of(seen, "shot_back").is_empty() and back == 999:
 					back = pushed
 				if pushed > 0:
 					if pushed == 16:
-						assert_lt(g.vy, 1, "%s %d: up" % [foe, percent])
-						assert_eq(signi(g.vx), 1, "%s %d: away from him" % [foe, percent])
-					top = maxi(top, from - g.y) if struck < 0 else top
+						assert_gt(from.y - g.y, 15 * SUB, "%s %d: up" % [foe, percent])
+						assert_gt(g.x, from.x, "%s %d: away from him" % [foe, percent])
+					top = maxi(top, from.y - g.y) if struck < 0 else top
 					if free < 0 and pushed > 8 and g.stun == 0:
 						free = pushed
 					pushed += 1
