@@ -215,11 +215,16 @@ func _put(on: Node2D, t: Dictionary, at: Vector2, size: float, turn: float, shad
 func _draw_ropes() -> void:
 	for r: Dictionary in ropes:
 		var at := stamps(r)
+		var big := PackedFloat64Array()
+		big.resize(at.size())
+		for k in at.size():
+			big[k] = 1.0 + 0.24 * sin(k * 0.47 + float(r.link)) + 0.13 * sin(k * 1.31)
 		for part in 4:
 			var c: Array = GUT[r.thick][part]
 			var cell := Rect2(c[0], c[1], c[2], c[3])
+			var one: Vector2 = cell.size * Finisher.TEXEL
 			for k in range(0, at.size(), 1 + int(part == 3)):
-				var size: Vector2 = cell.size * Finisher.TEXEL * (1.0 + 0.24 * sin(k * 0.47 + float(r.link)) + 0.13 * sin(k * 1.31))
+				var size: Vector2 = one * big[k]
 				_coils.draw_texture_rect_region(guts, Rect2(at[k] - size / 2.0, size), cell, tint)
 
 

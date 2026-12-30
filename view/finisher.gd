@@ -74,6 +74,7 @@ const GONE := 250
 const PALE := 0.5  # what stays on the floor then: the fighters stay clear on it
 const TEXEL := 0.4432  # game px a drawn px of blood is: the fighters' own
 const LEAN := 0.51  # the drops are drawn flying up by this
+const THICK := [0.6, 0.85, 1.5]  # a drop in the air, art px
 const SPLASH := 5  # frames a landed drop's splash stands before only its spot is left
 const IN := 14.0  # world px inside the view's edge: the middle of one who bursts at the line
 const DARK := 0.72  # the stage's dim in the freeze
@@ -130,6 +131,7 @@ var others := {}  # fighter -> the Finisher of his KO while others fight on
 var boss: Finisher  # whose `others` this one is among; null: the match's own
 var floor_blood: FloorBlood  # the boss's
 var _stale := false  # placed anew, not drawn yet
+var _highest := -INF  # world px: the highest floor there is; nothing lands above it
 var _under := Node2D.new()  # the blood on the floor, under every fighter
 var _top := Node2D.new()  # what flies, over them
 var _behind := Node2D.new()  # and what has not come down yet, under them
@@ -1098,6 +1100,10 @@ func _dust(at: Vector2, side: float, late := 0.0) -> void:
 ## One frame of the flight, dt of it in the show's time.
 func _fly(sim: Sim, dt: float) -> void:
 	_show.clock += dt
+	_highest = sim.stage.floor_y / float(Fighter.SUB)
+	for p: Vector3i in sim.stage.platforms:
+		_highest = minf(_highest, p.z / float(Fighter.SUB))
+	_highest -= 1.0
 	_rush.step(fx.view)
 	for k in _show.chunks.size():
 		var c: Dictionary = _show.chunks[k]
@@ -1124,8 +1130,8 @@ func _fly(sim: Sim, dt: float) -> void:
 			for k in [1, GoreRush.LINKS - 2]:
 				_mark(sim, r.p[k] + Vector2(0, 0.4), 2.0, false, k + _show.flown)
 	for c: Dictionary in _show.chunks + _show.bits if _show.flown < TRAILS and _show.has("more") else []:
-		if c.hit == 0:
-			_rush.shed(c.at, c.v * dt, c.half, _show.flown, c.get("sheds", 0))
+		if c.hit == 0 and c.get("sheds", 0) > 0:
+			_rush.shed(c.at, c.v * dt, c.half, _show.flown, c.sheds)
 	for j: Dictionary in _show.jets:
 		if _show.clock < j.from or _show.clock > j.to:
 			continue
@@ -1233,7 +1239,8 @@ func _tumble(sim: Sim, c: Dictionary, dt: float) -> void:
 	var flat: float = minf(c.half.x, c.half.y)
 	var low: float = _deep(c)
 	var landed: bool = _moved(sim, c, low, dt, low - flat + 1.0)
-	_wall(sim, c, dt)
+	if c.at.y > _highest:
+		_wall(sim, c, dt)
 	if c.hit == 0:
 		c.turn += c.spin * dt
 	else:  # it settles on its long side
@@ -1374,7 +1381,7 @@ func _moved(sim: Sim, one: Dictionary, low: float, dt: float, slack := 0.0) -> b
 	var was: float = at.y + low - slack
 	at += v * dt
 	one.at = at
-	if v.y <= 0.0:
+	if v.y <= 0.0 or at.y + low < _highest:
 		return false
 	var g: int = sim.stage.landing(int(at.x * Fighter.SUB), int(was * Fighter.SUB), int((at.y + low) * Fighter.SUB))
 	if g >= 0:
@@ -1399,7 +1406,11 @@ func place(sim: Sim, frames: Array = []) -> void:
 			if not one._show.is_empty():
 				_liquid.tint = one._liquid.tint
 				_liquid.z_index = mini(_liquid.z_index, one._liquid.z_index)
-	_liquid.loose = _show.get("drops", []).filter(func(d: Dictionary) -> bool: return not d.down).map(func(d: Dictionary) -> Array: return [d.at, d.v, [0.6, 0.85, 1.5][int(d.some) % 3], d.off * minf(d.age / 20.0, 1.0)])
+	var loose: Array = []
+	for d: Dictionary in _show.get("drops", []):
+		if not d.down:
+			loose.append([d.at, d.v, THICK[int(d.some) % 3], d.off * minf(d.age / 20.0, 1.0)])
+	_liquid.loose = loose
 	if _show.is_empty():
 		return
 	var t: int = sim.frame - int(_show.open)
