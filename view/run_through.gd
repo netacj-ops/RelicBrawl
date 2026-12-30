@@ -126,8 +126,8 @@ func _bleed(sim: Sim, f: Fighter, t: int) -> void:
 ## Out of the back as the blade comes through, drops off its point while he hangs, a spray after the steel as it slides out.
 func _pierce(sim: Sim, f: Fighter, t: int) -> void:
 	var face := float(f.facing)
-	var x: float = sim.fighters[f.partner - 1].x / float(Fighter.SUB) if f.partner > 0 else f.x / float(Fighter.SUB) + 38.0 * face  # let go: where "carry" had him last
-	var chest := Vector2(x, f.y / float(Fighter.SUB) - (28.0 if t < 26 else 32.0))  # as high as the blade is drawn
+	var x: float = sim.fighters[f.partner - 1].x / float(Fighter.SUB) if f.partner > 0 else f.x / float(Fighter.SUB) + 35.0 * face  # let go: where "carry" had him last
+	var chest := Vector2(x, f.y / float(Fighter.SUB) - (26.0 if t < 26 else 29.5))  # as high as the blade is drawn
 	var back := chest + Vector2(8.0 * face, 0.0)
 	if t == STAB:
 		_spray("gore_burst", back, Vector2(face, -0.35))

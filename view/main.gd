@@ -2528,7 +2528,7 @@ const IN_HAND := {
 
 ## World px one held in IN_HAND is drawn from where the sim has him: the arm is long, and nearer their heads would be in one place.
 static func at_fist(by: Fighter, who: String) -> Vector2:
-	if not IN_HAND.has(who):
+	if not IN_HAND.has(who) or RunThrough.stab(by) >= 0:  # on his blade, not in his hand
 		return Vector2.ZERO
 	var at := Vector2(IN_HAND[who][0][0][1], 0.0)
 	if by.state == S.THROW:
