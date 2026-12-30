@@ -8,6 +8,8 @@ uniform vec3 drift = vec3(0.0);  // how far the clouds have gone, a second, slow
 uniform float behind = 0.0;      // how strong that second bank is; 0 = one bank (Simple)
 uniform float swell = 0.0;       // how much brighter the light is now
 
+varying flat float idle;  // 1 where nothing of the painting moves (stage.json "still"): no look at `moves` there
+
 vec4 bank(vec2 at, vec2 fw) {
 	vec2 size = vec2(textureSize(clouds, 0));
 	vec2 seam = floor(at + 0.5);
@@ -16,6 +18,9 @@ vec4 bank(vec2 at, vec2 fw) {
 }
 
 vec4 over(vec4 c, vec2 uv, vec2 fw) {
+	if (idle > 0.5) {
+		return c;
+	}
 	vec4 m = texelFetch(moves, clamp(ivec2(uv), ivec2(0), textureSize(moves, 0) - 1), 0);
 	c.rgb *= 1.0 + swell * m.b;
 	if (m.r > 0.0) {

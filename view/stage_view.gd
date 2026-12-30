@@ -128,7 +128,8 @@ static func _alive(of: Shader, loop: bool) -> Shader:
 	var key := [of, loop]
 	if not _living.has(key):
 		var s := Shader.new()
-		s.code = of.code.replace("shader_type canvas_item;", "shader_type canvas_item;\n#include \"res://view/living.gdshaderinc\"") \
+		s.code = of.code.replace("shader_type canvas_item;", "shader_type canvas_item;\n#include \"res://view/living.gdshaderinc\"" if loop else "shader_type canvas_item;\nrender_mode blend_disabled;  // the far painting is opaque, and behind all\n#include \"res://view/living.gdshaderinc\"") \
+				.replace("tint = COLOR;", "tint = COLOR;\n\tidle = CUSTOM0.x;") \
 				.replace(SAMPLE, SAMPLE.replace("texture(TEXTURE, ", "looped(").trim_suffix(" / size)") + ")" if loop else "over(%s, uv, fw)" % SAMPLE)
 		_living[key] = s
 	return _living[key]
@@ -363,14 +364,16 @@ class Layer extends Node2D:
 		push = float(wind.get("push", 0.0))
 		gale = float(wind.get("alpha", 0.0))
 		calm = modulate.a
-		filled = l.get("filled", [])
+		filled = alive.moving + alive.still if alive.has("still") else l.get("filled", [])
 
 	## The stage's shader `of` as this layer needs it.
 	func shaded(of: Shader) -> Shader:
 		return of if bits.has("bend") else StageView._alive(of, not loop.is_empty())
 
-	## The px rects `filled` (x, y, w, h, ...) of a picture `size` large, drawn as its `shown` pieces are (pieces()).
-	static func mesh_of(filled: Array, size: Vector2, shown: Array) -> ArrayMesh:
+	## The px rects `filled` (x, y, w, h, ...) of a picture `size` large, drawn as its `shown` pieces are (pieces()). From
+	## number `idle` on they are marked as still for view/living.gdshaderinc; -1: no marks.
+	static func mesh_of(filled: Array, size: Vector2, shown: Array, idle := -1) -> ArrayMesh:
+		var marks := PackedFloat32Array()
 		var at_px := PackedVector2Array()
 		var uv := PackedVector2Array()
 		var order := PackedInt32Array()
@@ -390,6 +393,7 @@ class Layer extends Node2D:
 						part.y = 1.0 - part.y
 					at_px.append(to.position + part * to.size)
 					uv.append(p / size)
+					marks.append(float(k >= idle))
 				order.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
 		var all := []
 		all.resize(Mesh.ARRAY_MAX)
@@ -397,7 +401,9 @@ class Layer extends Node2D:
 		all[Mesh.ARRAY_TEX_UV] = uv
 		all[Mesh.ARRAY_INDEX] = order
 		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
+		if idle >= 0:
+			all[Mesh.ARRAY_CUSTOM0] = marks
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all, [], {}, Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT if idle >= 0 else 0)
 		return mesh
 
 	## One cell's size: the whole picture without `frames`.
@@ -528,7 +534,7 @@ class Layer extends Node2D:
 		var still: bool = move == Vector2.ZERO and follow < 0
 		if not filled.is_empty() and _parts == null:
 			var whole := Rect2(Vector2.ZERO, tex.get_size())
-			_parts = mesh_of(filled, whole.size, pieces() if still else [[whole, whole]])
+			_parts = mesh_of(filled, whole.size, pieces() if still else [[whole, whole]], (alive.moving as Array).size() if alive.has("still") else -1)
 		if still:
 			if _parts != null:
 				draw_mesh(_parts, tex)

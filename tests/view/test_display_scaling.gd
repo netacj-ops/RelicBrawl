@@ -25,23 +25,39 @@ func test_the_picture_has_the_windows_pixels_up_to_1080_lines() -> void:
 		assert_eq(DrawSize.fit(row[0], true), [1.0, 0], "stepped down, %s" % row[0])
 
 
-## A slow PC steps down after 3 slow seconds in a row; the next two fights try again, then it is for good.
-func test_a_slow_pc_steps_down_and_tries_again_twice() -> void:
+## A slow PC steps down after 3 slow seconds in a row, and goes back up after 10 at full pace, the next time after 30.
+func test_a_slow_pc_steps_down_and_back_up_when_the_pace_is_good() -> void:
 	var d: DrawSize = autofree(DrawSize.new())
 	_play(d, 60, 20)
 	_play(d, 30, 2)
 	_play(d, 60, 2)
 	_play(d, 30, 2)
 	assert_false(DrawSize.low, "short hitches are borne")
-	for fight in 3:
-		d.new_fight()
-		assert_false(DrawSize.low, "fight %d tries" % fight)
+	_play(d, 60, 1)
+	for good: int in [10, 30, 90]:
 		_play(d, 40, 3)
 		assert_true(DrawSize.low, "stepped down")
-		_play(d, 60, 90)
-		assert_true(DrawSize.low, "never up in a fight")
+		_play(d, 60, 3)  # on trial: it helps
+		_play(d, 60, good - 1)
+		_play(d, 40, 1)
+		_play(d, 60, good - 1)
+		assert_true(DrawSize.low, "not yet %d good seconds in a row" % good)
+		_play(d, 60, 1)
+		assert_false(DrawSize.low, "back up after %d" % good)
+
+
+## The release's browser check: a fight's slow first seconds took the lighting away for good.
+func test_a_fights_first_seconds_do_not_count() -> void:
+	var d: DrawSize = autofree(DrawSize.new())
+	_play(d, 25, 2)
 	d.new_fight()
-	assert_true(DrawSize.low, "for good")
+	_play(d, 25, 8)
+	_play(d, 60, 20)
+	assert_false(DrawSize.low, "it was loading")
+	d.new_fight()
+	_play(d, 25, 8)
+	_play(d, 25, 3)
+	assert_true(DrawSize.low, "slow after that too: a slow PC")
 
 
 ## A 50 Hz screen shows 50 pictures a second at best: that is not a slow PC.
@@ -77,6 +93,6 @@ func _play(d: DrawSize, fps: int, secs: int) -> void:
 
 func after_each() -> void:
 	DrawSize.low = false
-	DrawSize._tries = 2
+	DrawSize._wait = DrawSize.GOOD
 	DrawSize._slow = DrawSize.SLOW
 	DrawSize._before = 0.0
