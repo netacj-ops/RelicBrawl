@@ -127,7 +127,7 @@ func test_a_see_through_loop_is_mostly_empty() -> void:
 	assert_true(code.contains("vec4(k.rgb * k.a, k.a)"), "a loop's colours keep the alpha of their palette")
 	for id in StageView.IDS:
 		for l: Dictionary in StageView.layers(id):
-			if not l.has("loop"):
+			if not l.has("loop") or l.loop.get("water", false):  # a sea with its steam in it is full
 				continue
 			var palette: Image = (load(StageView.DIR % id + String(l.loop.palette)) as Texture2D).get_image()
 			if palette.detect_alpha() == Image.ALPHA_NONE:

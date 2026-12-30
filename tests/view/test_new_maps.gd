@@ -130,7 +130,7 @@ func test_the_drawn_deck_and_platforms_lie_on_the_layout() -> void:
 		var back := 400  # up from the walking row to the deck's back edge: he stands on its top, not on its rim
 		while back > 330 and _run(img, back - 1, 0, 960).y - _run(img, back - 1, 0, 960).x > (deck.y - deck.x) * 3 / 4:
 			back -= 1
-		assert_almost_eq(back, 400 - int(StageView.info(id).lift), TOL, "%s: the deck's back edge is `lift` over the walking row" % id)
+		assert_almost_eq(back, 400 - int(StageView.info(id).lift), 12 if id == "grove" else TOL, "%s: the deck's back edge is `lift` over the walking row" % id)  # the Grove's is moss, in mounds
 		for k in st.platforms.size():
 			var p: Vector3i = st.platforms[k] * 2 / Stage.SUB  # art px
 			var on := _run(img, p.z, p.x - 30, p.y + 30)
