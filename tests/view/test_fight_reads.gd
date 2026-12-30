@@ -8,6 +8,8 @@ const READS := "(?<![\\w.])load\\(|get_file_as_string|FileAccess\\.open|Resource
 const KNOWN: Array[String] = [
 	"ahead.gd:come",
 	"ahead.gd:finish",
+	"ambience.gd:show_map",
+	"announcer.gd:has",
 	"archive_screen.gd:_init",
 	"aura.gd:warm",
 	"bindings.gd:load_file",
@@ -29,6 +31,7 @@ const KNOWN: Array[String] = [
 	"finisher.gd:drawn",
 	"finisher.gd:warm_next",
 	"frame_player.gd:_init",
+	"frame_player.gd:_picture",
 	"frame_player.gd:_read",
 	"frame_player.gd:_sheet",
 	"frame_player.gd:_slash_tex",
@@ -38,6 +41,8 @@ const KNOWN: Array[String] = [
 	"hud.gd:_heads",
 	"hud.gd:_fx",
 	"ko_show.gd:warm",
+	"lighting.gd:load_file",  # the Lighting setting, read once at the start and written from its settings row
+	"lighting.gd:set_mode",
 	"main.gd:(top)",
 	"main.gd:_load_last",
 	"main.gd:_save_last",
@@ -45,6 +50,7 @@ const KNOWN: Array[String] = [
 	"load_screen.gd:_init",
 	"map_screen.gd:_init",
 	"menu_scene.gd:cut",
+	"moments.gd:takes",
 	"move_fx.gd:_init",
 	"move_fx.gd:keep",
 	"music.gd:_init",

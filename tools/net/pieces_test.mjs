@@ -99,6 +99,7 @@ const partsOf = (seed, count) => Array.from({ length: count }, (_, k) => Buffer.
 		assert(seen.files.get(state.packs[group][3]).equals(Buffer.concat(parts)), group + " is written whole");
 	assert.deepEqual([...seen.files.keys()], ["fighter/a", "fighter/c", "fighter/b"].map((g) => state.packs[g][3]), "the wanted pack came next");
 	assert(!state.stalled && !state.gone);
+	assert(state.came >= Buffer.concat([...pieces, ...a, ...b, ...c]).length, "every byte is counted as it comes");
 }
 {  // the line drops: it says so, goes on asking, and goes on by itself when the line is back
 	const a = partsOf(40, 2), name = hex(a[1]).slice(0, 32);

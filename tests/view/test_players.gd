@@ -136,7 +136,7 @@ func test_the_computer_players_and_random_get_a_free_colour_too() -> void:
 	screen.confirm()
 	var chose: PackedStringArray = get_signal_parameters(screen, "chosen")[0]
 	assert_eq(FighterSelect.alts[1], 1 if chose[1] == "knight" else 0, "dealt on the confirm, clear of player 1's")
-	assert_eq(Array(FighterSelect.alts).slice(2), [-1, -1], "an empty seat has none")
+	assert_eq(Array(FighterSelect.alts).slice(2), [-1, -1, -1, -1, -1, -1], "an empty seat has none")
 
 
 func test_his_figure_on_the_select_wears_it() -> void:
@@ -148,6 +148,51 @@ func test_his_figure_on_the_select_wears_it() -> void:
 	assert_eq((m.get_shader_parameter("alt_to") as PackedVector3Array)[0], Main.alt_look("knight", 1).to[0], "to the second colour")
 	_tap(0, InputFrame.pack(0, LEFT, 0))
 	assert_eq(m.get_shader_parameter("alt_cloth"), 0.0, "back to the first: as drawn")
+
+
+## The owner: "the colors on the campfire menu do not work": the seated pictures' cloth was marked in the wrong places or hardly
+## at all, so a colour picked was not to be seen. Each has as much of it as was marked when they were put right.
+func test_every_seated_picture_has_cloth_to_dye() -> void:
+	_select()
+	var least := {"knight": 900, "chief": 1800, "huscarl": 800, "monk": 1600, "shinobi": 3000, "medjay": 250, "jaguar": 250, "celtic_champion": 1300}
+	for id: String in Seated.pictures:
+		var who := id.trim_suffix("_pick")
+		if not Main.ALTS.has(who):
+			continue
+		var data := (Seated.pictures[id] as Texture2D).get_image()
+		data.convert(Image.FORMAT_RGBA8)
+		var bytes := data.get_data()
+		var cloth := 0
+		var second := 0
+		for k in range(3, bytes.size(), 4):
+			cloth += int(bytes[k] == 254)
+			second += int(bytes[k] == 253)
+		assert_gt(cloth, int(least.get(who, 250)), id + ": his cloth is marked")
+		if Main.alt_look(who, 1).to.size() > 1:
+			assert_gt(second, 0, id + ": and what takes his second colour")
+
+
+## Every colour of every fighter who sits there: the man on the log and the man in the fight wear the same one.
+func test_the_man_at_the_fire_wears_what_the_fight_will_show() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	for id: String in ["knight", "chief", "huscarl", "monk", "shinobi", "medjay", "jaguar", "celtic_champion"]:
+		FighterSelect.alts.fill(-1)
+		_select([id, id, "knight", "knight"])
+		_tap(0, ATTACK)
+		_tap(1, ATTACK)
+		game.sim = Sim.new(2, 1, 3)
+		game.sim.fighter_names = PackedStringArray([id, id])
+		for k in Main.alt_count(id):
+			for p in 2:
+				var m := screen._previews[p].body.material as ShaderMaterial
+				assert_eq(m.get_shader_parameter("alt_to"), game.alt_swap(p).to, "%s, seat %d, colour %d" % [id, p, FighterSelect.alts[p]])
+				assert_eq(m.get_shader_parameter("alt_cloth") > 0.0, FighterSelect.alts[p] > 0)
+			assert_ne(FighterSelect.alts[0], FighterSelect.alts[1], "two of one fighter: two colours")
+			_tap(0, InputFrame.pack(0, RIGHT, 0))
+		var wore: int = FighterSelect.alts[0]
+		_tap(0, InputFrame.NEUTRAL | InputFrame.SPECIAL)
+		_tap(0, ATTACK)
+		assert_eq(FighterSelect.alts[0], wore, "lifted and put down again: kept")
 
 
 func test_the_shinobi_has_six_colours_and_his_steel_turns_to_gold() -> void:
@@ -248,7 +293,7 @@ func test_the_results_wear_the_colours_they_fought_in() -> void:
 func test_the_colours_are_kept_in_the_last_file_and_an_old_file_still_loads() -> void:
 	Main.last_path = "user://test_players_last_%d.json" % OS.get_process_id()
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
-	FighterSelect.alts = PackedInt32Array([5, 4, 0, -1])
+	FighterSelect.alts = PackedInt32Array([5, 4, 0, -1, 7, -1, -1, -1])
 	StageSelect.random_out = PackedStringArray(["fjord"])
 	game._save_last()
 	FighterSelect.alts.fill(2)
@@ -256,15 +301,15 @@ func test_the_colours_are_kept_in_the_last_file_and_an_old_file_still_loads() ->
 	game._load_last()
 	assert_eq(StageSelect.random_out, PackedStringArray(["fjord"]), "and the stages Random leaves out")
 	StageSelect.random_out = PackedStringArray()
-	assert_eq(FighterSelect.alts, PackedInt32Array([5, 4, 0, -1]))
+	assert_eq(FighterSelect.alts, PackedInt32Array([5, 4, 0, -1, 7, -1, -1, -1]))
 	_write(Main.last_path, {"picks": ["huscarl", "huscarl", "knight", "knight"], "lives": 2, "stage": "fjord"})
 	game._load_last()
-	assert_eq(FighterSelect.alts, PackedInt32Array([-1, -1, -1, -1]), "a file from before the colours: dealt out")
+	assert_eq(FighterSelect.alts, PackedInt32Array([-1, -1, -1, -1, -1, -1, -1, -1]), "a file from before the colours: dealt out")
 	assert_eq([game.picks[0], game.lives_arg, game.stage_id], ["huscarl", 2, "fjord"], "and the rest of it is read")
-	for bad: Variant in [[0, 1, 2], [0, 1, 2, 6], [0, 1, 2, 0.5], "0123", [0, 1, 2, "3"]]:
+	for bad: Variant in [[0, 1, 2], [0, 1, 2, 8], [0, 1, 2, 0.5], "0123", [0, 1, 2, "3"]]:
 		_write(Main.last_path, {"alts": bad})
 		game._load_last()
-		assert_eq(FighterSelect.alts, PackedInt32Array([-1, -1, -1, -1]), "not four colours: %s" % [bad])
+		assert_eq(FighterSelect.alts, PackedInt32Array([-1, -1, -1, -1, -1, -1, -1, -1]), "not the seats' colours: %s" % [bad])
 
 
 # --- 8.2 names with their controls ---
@@ -285,7 +330,7 @@ func test_the_saved_list_takes_typed_names_up_to_sixteen() -> void:
 	_fresh()
 	PlayerNames.load_file()
 	assert_eq(PlayerNames.names, kept, "the list is saved, in its order")
-	assert_eq(PlayerNames.list, PackedStringArray(["Name 6", "Late", "", ""]), "and who sat where")
+	assert_eq(PlayerNames.list, PackedStringArray(["Name 6", "Late", "", "", "", "", "", ""]), "and who sat where")
 	PlayerNames.cycle(2, -1)
 	assert_eq(PlayerNames.list[2], "Late", "a pad steps through it")
 
@@ -293,14 +338,14 @@ func test_the_saved_list_takes_typed_names_up_to_sixteen() -> void:
 func test_an_old_names_file_reads_as_the_presets_and_a_bad_list_is_cleaned() -> void:
 	_write(PlayerNames.path, ["Bo", "", "ACE", ""])
 	PlayerNames.load_file()
-	assert_eq(PlayerNames.list, PackedStringArray(["Bo", "", "ACE", ""]))
+	assert_eq(PlayerNames.list, PackedStringArray(["Bo", "", "ACE", "", "", "", "", ""]))
 	assert_eq(PlayerNames.names, PlayerNames.PRESETS.slice(1) + PackedStringArray(["Bo"]), "the presets, and the name it held")
 	var many := []
 	for n in 40:
 		many.append("N%d" % n)
 	_write(PlayerNames.path, {"version": 2, "seats": ["<i>x</i>", 7], "names": ["ok", 5, "<i>x</i>", "ok", ""] + many})
 	PlayerNames.load_file()
-	assert_eq(PlayerNames.list, PackedStringArray(["ixi", "", "", ""]))
+	assert_eq(PlayerNames.list, PackedStringArray(["ixi", "", "", "", "", "", "", ""]))
 	assert_eq(PlayerNames.names.size(), PlayerNames.KEPT, "never more than sixteen")
 	assert_eq(Array(PlayerNames.names).slice(0, 3), ["ok", "ixi", "N0"], "cleaned, once each, none empty")
 

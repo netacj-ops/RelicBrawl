@@ -27,7 +27,7 @@ static var online := WebRtcTransport.works()  # no WebRTC (desktop): Host and Jo
 const FOOT := 36.0  # px at the screen's foot kept for the hint line (HintBar)
 const NO_ONLINE := "Online play: browser version only"
 
-const NOTES := {"Local play": "Up to 4 fighters, one screen", "Solo": "Ladder, hordes, trials", "Training": "Try any move, in your own time",
+const NOTES := {"Local play": "Up to 8 fighters, one screen", "Solo": "Ladder, hordes, trials", "Training": "Try any move, in your own time",
 	"How to play": "The rules, and every move", "Online": "Play a friend far away", "Host": "Get a code and send it to a friend",
 	"Join": "Type the code your friend sent", "Controls and sound": "Buttons, rumble, music, full screen", "Credits": "The people behind the game",
 	"Archive": "Your fights, records and feats", "Quit": "Close the game"}
@@ -617,6 +617,7 @@ class Held extends Node:
 	var _was := []  # [the pad, the direction] held last frame, or empty
 	var _for := 0
 	static var spent: InputEvent = null  # the stick's event that was a d-pad's press already: no screen steps by it again (MapScreen.side)
+	static var quiet := false  # the controls screen waits for an input: a push is that, no step
 	var _sticks := {}  # each pad's left stick, from its own motion events
 	var _aims := {}  # the way it last pointed: one push, one step
 
@@ -635,6 +636,8 @@ class Held extends Node:
 	## With nothing focused the stage select, the rules and the pages of How to play read the stick themselves.
 	func _stick(event: InputEvent) -> void:
 		var stick := event as InputEventJoypadMotion
+		if stick != null and stick.axis <= JOY_AXIS_RIGHT_Y and InputReader.stick_off(stick.device, stick.axis):
+			stick.axis_value = 0.0  # a stick its player turned off: the screens get this same event next, and see it at rest
 		if stick == null or stick.axis > JOY_AXIS_LEFT_Y:
 			return
 		var v: Vector2 = _sticks.get(stick.device, Vector2.ZERO)
@@ -646,7 +649,7 @@ class Held extends Node:
 			if v.dot(AIMS[d]) > (LET_GO if d == was else STICK) and v.dot(AIMS[d]) >= maxf(absf(v.x), absf(v.y)):
 				aim = d
 		_aims[stick.device] = aim
-		if aim < 0 or aim == was or not on.call():
+		if aim < 0 or aim == was or quiet or not on.call():
 			return
 		var press: InputEventJoypadButton = _press(stick.device, aim)
 		if get_viewport().gui_get_focus_owner() != null:
@@ -667,14 +670,14 @@ class Held extends Node:
 		if now != _was or now.is_empty():
 			_for = 0
 		else:
-			_for = _for + 1 if on.call() else -1000000  # held since the fight: no push in a menu, until it is let go
+			_for = _for + 1 if on.call() and not quiet else -1000000  # held since the fight: no push in a menu, until it is let go
 		_was = now
 		if _for >= WAIT.x and (_for - WAIT.x) % WAIT.y == 0:
 			get_viewport().push_input(_press(now[0], now[1]))  # the d-pad's press again: every screen knows it, the stick's too
 
 	static func held() -> Array:
 		for device: int in (InputReader.seats + Input.get_connected_joypads() + [Menu.last_pad]).filter(func(d: int) -> bool: return d >= 0):  # the owner: "Let anyone control the menu if connected"
-			var v := Vector2(Input.get_joy_axis(device, JOY_AXIS_LEFT_X), Input.get_joy_axis(device, JOY_AXIS_LEFT_Y))
+			var v: Vector2 = InputReader.lean(device)
 			for d in DIRS:
 				if Input.is_joy_button_pressed(device, d) or v.dot(AIMS[d]) > STICK:
 					return [device, d]

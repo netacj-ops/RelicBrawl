@@ -22,6 +22,9 @@ var _strips: Dictionary = {}  # anim -> texture, filled as he plays (strip()): s
 var _folder := ""
 static var _cache: Dictionary = {}  # folder -> {man, strips, slashes}: a second player of a fighter loads no file
 static var loads := 0  # files read for the cache, for the test
+const FULL_MOST := 4  # different fighters a browser page has the memory for at full size: eight take 2 GB
+static var tight := OS.has_feature("web")  # a browser page; the game on a PC keeps every drawing whole
+static var half := false  # his sheets are read at half their width and height now (fit())
 var slash: Sprite2D = null  # his slash arcs, a child so it moves, flips and blinks with him; null without slash.json
 var aura: Aura = null  # his chi aura, once he has had one (view/aura.gd)
 var sun: SunLight = null  # the Medjay's sand and sun (view/sun_light.gd)
@@ -157,6 +160,45 @@ static func keep(warriors: PackedStringArray) -> void:
 			_cache.erase(folder)
 
 
+## Before the fighters of a match are read: with more than FULL_MOST different ones a browser gets their sheets at half
+## size. True when that changed: what was read goes, and is read again as it is needed.
+static func fit(warriors: PackedStringArray) -> bool:
+	var who := {}
+	for id in warriors:
+		who[id] = true
+	if (tight and who.size() > FULL_MOST) == half:
+		return false
+	half = not half
+	for c: Dictionary in _cache.values():  # emptied in place: the players on show hold them
+		c.strips.clear()
+		for s: Dictionary in c.slashes.values():
+			s.erase("tex")
+	return true
+
+
+## A sheet, whole or with `half` at a quarter of its memory. It says its full size all the same, so every place on it
+## stays as it is. Read from the imported file itself: load() would put all of it on the graphics card first.
+static func _picture(path: String) -> Texture2D:
+	if not half:
+		return load(path)
+	var from := ConfigFile.new()
+	from.load(path + ".import")
+	var bytes := FileAccess.get_file_as_bytes(String(from.get_value("remap", "path", "")))
+	var image := Image.new()
+	# Godot's lossless texture file: a head of 52 bytes, the length of the WebP, the WebP
+	if bytes.size() < 60 or bytes.slice(0, 4).get_string_from_ascii() != "GST2" or bytes.slice(56, 60).get_string_from_ascii() != "RIFF" \
+			or image.load_webp_from_buffer(bytes.slice(56, 56 + bytes.decode_u32(52))) != OK:
+		push_error("FramePlayer: %s cannot be read at half size" % path)
+		return load(path)
+	image.convert(Image.FORMAT_RGBA8)
+	var whole := Vector2i(image.get_width() + image.get_width() % 2, image.get_height() + image.get_height() % 2)
+	image.crop(whole.x, whole.y)
+	image.shrink_x2()
+	var tex := ImageTexture.create_from_image(image)
+	tex.set_size_override(whole)
+	return tex
+
+
 ## Loads the next of a warrior's strips and slash sheets still unread, one file, so a caller can spread them over
 ## frames; false once none is left.
 static func warm_next(warrior: String) -> bool:
@@ -168,7 +210,7 @@ static func warm_next(warrior: String) -> bool:
 		if not f._strips.has(anim):
 			found = true
 			var sheeted: bool = not f._sheets.is_empty()
-			if not Ahead.come(PATH % [warrior, anim if sheeted else String(f.anims[anim].png)]):
+			if not (half and sheeted) and not Ahead.come(PATH % [warrior, anim if sheeted else String(f.anims[anim].png)]):
 				break
 			if sheeted:
 				f._sheet(anim)
@@ -179,7 +221,7 @@ static func warm_next(warrior: String) -> bool:
 		for move: String in f._slashes:
 			if not f._slashes[move].has("tex"):
 				found = true
-				if Ahead.come(SLASH_PATH % [warrior, f._slashes[move].file]):
+				if half or Ahead.come(SLASH_PATH % [warrior, f._slashes[move].file]):
 					f._slash_tex(f._slashes[move])
 				break
 	f.free()
@@ -235,7 +277,7 @@ func strip(anim: String) -> Texture2D:
 
 func _sheet(file: String) -> Texture2D:
 	if not _strips.has(file):
-		_strips[file] = load(PATH % [_folder, file])
+		_strips[file] = _picture(PATH % [_folder, file])
 		Transition.read(_strips[file])
 		loads += 1
 	return _strips[file]
@@ -247,7 +289,7 @@ func _slash_tex(s: Dictionary) -> Texture2D:
 			if other.file == s.file and other.has("tex"):
 				s.tex = other.tex
 				return s.tex
-		s.tex = load(SLASH_PATH % [_folder, s.file])
+		s.tex = _picture(SLASH_PATH % [_folder, s.file])
 		Transition.read(s.tex)
 		loads += 1
 	return s.tex
@@ -429,6 +471,8 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 			chain.show_on(anim, t, held)
 	if body.material is ShaderMaterial:
 		(body.material as ShaderMaterial).set_shader_parameter("ground", body.region_rect.position - body.offset)
+		var r: Rect2 = body.region_rect  # the key light looks along his outline: not into the next drawing on the sheet
+		(body.material as ShaderMaterial).set_shader_parameter("region", Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
 	position = position.round() + Vector2(tremble(clock if clock >= 0 else Engine.get_physics_frames()) if charging else 0.0, 0.0)
 	if back != null:
 		_show_slash(back, _slashes.get(slash_key + "_back", _slashes.get(anim + "_back", {})), anim, t, charging, with_slash)

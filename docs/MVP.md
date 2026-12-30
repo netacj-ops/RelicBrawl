@@ -63,7 +63,7 @@ Wave 1 is Ultimate's game, rule for rule, for everything listed here (PLAN §3; 
 | Angled side tilt and side smash (stick past ±36, 0.28) [01] | wave 2, docs/PARITY.md |
 | Per-move jab types: the held jab loop (some jabs repeat their first hit while Attack is held, until it connects) and the rapid jab (pressing Attack again during the early hits starts it, holding keeps it going, letting go plays the finisher) [01] §1.6. Wave 1's sword has only the three-hit combo (§2.3) | wave 2, docs/PARITY.md |
 | A short-hop aerial with Attack a frame before Jump (`attack_jump_mini_attack_enable_frame` 1; meaning unverified) [01] | wave 2, docs/PARITY.md |
-| Stick sensitivity per player, and named control profiles that go with a player rather than a seat (PLAN §3.6, §8.5) [01]. Remapping and stick jump per device are in (§2.2), saved for the machine in `user://controls.json` | wave 2, docs/PARITY.md |
+| Stick sensitivity per player, and named control profiles that go with a player rather than a seat (PLAN §3.6, §8.5) [01]. Remapping and stick jump per device are in (§2.2), saved for the machine in `user://controls_2.json` | wave 2, docs/PARITY.md |
 | Set knockback and set weight [02, 09] | wave 2, docs/PARITY.md |
 | Autolink angles 362 to 368 (multi-hit moves that carry the target) [02, 09] | wave 2, docs/PARITY.md |
 | Electric hits (hitlag ×1.5), flinchless hits (windboxes), trip chance, and ASDI with the hits that have it (electric, paralyze, crumple, autoshift) [02, 09] | wave 2, docs/PARITY.md |
@@ -253,7 +253,7 @@ Notes for Track D:
 - **A tap counts.** The devices are read once a tick, after the drawn frame's events, so a key or a click let go in the frame it went down in (a quick tap, more often while the frame rate dips) would never reach the sim. `view/main.gd` keeps each key and fight click pressed since the last tick in `InputReader.taps`, and the next tick reads it as held, that tick only. Online it is part of that tick's one read (`docs/net/DESIGN.md`): a read the session drops takes it along. A press that went to a screen is no tap. Gamepad buttons are only polled.
 - **Two jump buttons.** Set `JUMP_BOTH` while both jump buttons of one gamepad are held.
 - Keyboard 2 has a second input beside each number pad key, for a laptop without one (`Bindings.KEYS2_LETTERS`): N attacks, M is Special, J smashes, H shields, L grabs, and the up arrow jumps (tap jump on). The walk modifier has none. A controls file saved before keeps what it has. Its modifier is Numpad Add, no longer Ctrl: a browser keeps Ctrl + W and Ctrl + T for itself, so player 2 walking while player 1 pressed W closed the tab (and T opened one). A controls file saved with Ctrl keeps it (the file's version is the same).
-- **Remapping** (`view/controls_screen.gd`, from the menu's Controls and the pause panel, §2.5), like Ultimate's controls screen. Per player and device (the keyboard and mouse of players 1 and 2, every player's gamepad): pick an action, then press its new input, which replaces the action's inputs: a key (by its place, `physical_keycode`, so the same on any keyboard layout), a mouse button, a pad button or a trigger past half. An input another action of that device had swaps: that action keeps its other inputs and takes the old ones. A key the other keyboard player uses is kept, with a warning. Esc, Enter, Numpad Enter, ".", F1 to F12 and the pad's Start, Back and Guide run the game (§2.5) and are refused. The gamepad's left stick always moves; its right stick smashes, tilts or does specials (its mode, above). The switches (stick jump, light attack, and a pad's right stick mode) are per device. Reset to defaults puts back the player's two devices. Every change is saved at once to `user://controls.json` (a browser keeps it in IndexedDB). At start, a file that cannot be used whole (not JSON, another version, a wrong shape, an unknown action, a bad or reserved input) gives the defaults and a 5-second message. Only the view reads it: the `InputFrame` (§8.7) is the same whatever the keys, so online play does not change.
+- **Remapping** (`view/controls_screen.gd`, from the menu's Controls and the pause panel, §2.5), like Ultimate's controls screen. Per player and device (the keyboard and mouse of players 1 and 2, every player's gamepad): pick an action, then press its new input, which replaces the action's inputs: a key (by its place, `physical_keycode`, so the same on any keyboard layout), a mouse button, a pad button or a trigger past half. An input another action of that device had swaps: that action keeps its other inputs and takes the old ones. A key the other keyboard player uses is kept, with a warning. Esc, Enter, Numpad Enter, ".", F1 to F12 and the pad's Start, Back and Guide run the game (§2.5) and are refused. The gamepad's left stick always moves; its right stick smashes, tilts or does specials (its mode, above). The switches (stick jump, light attack, and a pad's right stick mode) are per device. Reset to defaults puts back the player's two devices. Every change is saved at once to `user://controls_2.json` (a browser keeps it in IndexedDB). At start, a file that cannot be used whole (not JSON, another version, a wrong shape, an unknown action, a bad or reserved input) gives the defaults and a 5-second message. Only the view reads it: the `InputFrame` (§8.7) is the same whatever the keys, so online play does not change.
 - **In a browser** the mouse and the gamepads reach the game only once the page has been clicked: the hint says so (§2.5).
 
 ### 2.3 How each move is entered
@@ -272,7 +272,7 @@ The sim decides the move on the frame an Attack or Smash press is used (§4.5). 
 | Crouch | down past 84 (0.66) | | `squat_stick_y` | SURE |
 | Stick jump (only with `TAP_JUMP`) | up past 89 (0.7) | 3 | `jump_stick_y`, `jump_flick_y` | SURE |
 | A stick jump stays a full hop | up past 95 (0.75) at take-off | | `jump_neutral_y` | LIKELY |
-| Fast fall (falling, the stick moving down) | down past 84 (0.66) | 4 | `dive_cont_value`, `dive_flick_frame_value` | SURE |
+| Fast fall (falling, the stick moving down) | down past 100 (0.79); Ultimate's 84 within 4 came by accident (the owner, 29 Dec 2026) | 3 | `dive_cont_value`, `dive_flick_frame_value` | P |
 | Fast fall just after a ledge drop | down past 108 (0.85) | 2 | `cliff_dive_cont_value`, `cliff_dive_flick_frame_value` | LIKELY |
 | Drop through a thin platform | down past 87 (0.6875) | 6 | `pass_stick_y`, `pass_flick_y` | SURE |
 | Ledge grab refused | down past 84 (0.66) | | `cliff_catch_cancel_stick_y` | SURE |
@@ -530,6 +530,7 @@ Rules for both files:
 | `no_body`, `low`, `safe` | optional | `{from, to}`: no push body, so he passes through fighters (unlike `close_in`); the crouch's hurtboxes, or with `"flat": true` those of a slide, lower still; intangible |
 | `aim_turn` | optional | A back stick on `aim_frame` turns him round, and a sideways one counts as straight |
 | `in`, `held` | on a special's movement entry (`in`) or any hitbox | `"in": "ground"` or `"air"`: it counts only there. `"held": {from, to}`: the hitbox is out only if the move was held that many frames (`to` may be left out). Two hitboxes with one `id` may share a frame when they can never be out together |
+| `floor` | on any hitbox | It is out only while the floor he stands on reaches this many px before him: for a fire that runs along it |
 | `steer` | on a special's movement entry | The speed a full stick adds to `vx`, either way |
 | `full_vx`, `full_vy` | on a movement entry with a `vy`, of a special with a `hold` | `vx` and `vy` at the longest hold; a shorter one goes evenly between |
 | `air_len`, `helpless_drift`, `on_land` | special only | It ends on this frame in the air; the % of his air speed in the helpless fall; the special that landing in it starts |
@@ -1395,11 +1396,11 @@ A landing next to an edge never starts a teeter.
   - `fast_fall == 0`;
   - the fighter moved down last step, `vy > 0` (`vy == 0` at the peak is not enough);
   - `vy < _t.fast_fall`;
-  - §2.3's fast-fall stick: down ≥ 84 with `y_age <= 4`.
+  - §2.3's fast-fall stick: down ≥ 100 with `y_age <= 3`.
 
   While `ledge_drop > 0`, he needs §2.3's "just after a ledge drop" stick instead: down ≥ 108 with `y_age <= 2` (06; LIKELY). `_let_go()` (a drop, a hang timeout or a trump) sets `ledge_drop = LEDGE_REGRAB` (44, *unverified*); it counts down like `ledge_cooldown`. A hit's ledge lockout (§5) does not ask for the harder flick (the Fable audit's L1, answering the owner question in docs/handoff/mvp-build.md: the drop has its own timer).
 
-  There is never a fast fall in TUMBLE or HITSTUN (07 §1.7; LIKELY). Starting an aerial ends a fast fall: `fast_fall = 0`, `vy = mini(vy, fall_max)`. A new fast fall can follow (W; SURE).
+  There is never a fast fall in TUMBLE or HITSTUN (07 §1.7; LIKELY). Starting an aerial ends a fast fall: `fast_fall = 0`, `vy = mini(vy, fall_max)`. It spends the down flick, so only a new one falls fast in the move, and a fast fall no more than 5 frames old gives its speed back too (`slow_vy`).
 - **Thin platforms.** In AIR, a fighter holding down ≥ `fall_through_stick` passes through thin platforms; the landing test sees only the main platform (W; LIKELY). The value 87 is *unverified*. This does not apply in AIR_ATTACK (W) or in TUMBLE.
 - **`top_fall`** (new field, §7). In air physics, after `vy` is set: if `vy >= fall_max`, `top_fall = mini(top_fall + 1, AGE_CAP)`; otherwise 0. A fast fall counts. It is set to 0 on a landing, a ledge grab and in `spawn()`.
 
@@ -2111,6 +2112,7 @@ Append to `Fighter.FIELDS`, in this order, after `prev_input`. All are integers.
 | `stale` | 0 | His stale queue: 9 slots of 7 bits, slot 0 (newest) in bits 0 to 6. In each slot, bits 0 to 5 = move id + 1 (0 = empty; the pummel and the throws follow his last move) and bit 6 = the entry came from a shield hit |
 | `smash_dir` | 0 | Direction of the last Smash press: 0 none (forward), 1 up, 2 down, 3 left, 4 right (`InputFrame.C_*`). Set on the frame of a Smash press, and on every later frame `SMASH` is still held with a direction. 5 to 8: the same directions + `TILT_AIM` (4), from the Tilt or Special stick; an Attack press with no direction clears those |
 | `flicks` | 0xFFFFF | The waiting dodge and dash flicks: five 4-bit ages, dodge left (bits 0 to 3), right (4 to 7) and down (8 to 11), dash left (12 to 15) and right (16 to 19), `NO_PRESS` = none (§4.5) |
+| `slow_vy` | 0 | His `vy` as the last fast fall began (§4.7.6) |
 | `top_fall` | 0 | Frames in a row the fighter has fallen at `fall_max` or faster (a fast fall counts). 0 on the ground, on a ledge and after a hit. Decides a heavy landing (§4.7.7) |
 | `invincibility` | 0 | Frames left of respawn invincibility: hits connect but do nothing (§4.7.9, §5). Counts down like `invuln`, stands still while frozen |
 
@@ -2946,7 +2948,7 @@ The target tests, exactly. They share the KO test's set-up: 2 fighters, `Tuning.
 | | `test_a_key_tapped_inside_one_drawn_frame_counts_for_one_tick` | `main.tscn`: K (keyboard 1's Special) and Numpad 1 (keyboard 2's Attack), each pressed and let go with no tick between, are in the next tick's input and not the one after (the full audit's VIEW-10) |
 | | `test_an_online_tap_counts_for_one_tick` | Two `NetGame`s over the pretend network, the host through `main.tscn`'s own tick: K pressed and let go with no tick between is in the host's next read and not the one after |
 
-`tests/view/test_controls.gd` and `test_game_flow.gd` save to their own `user://test_controls_<process id>.json` and `user://test_game_flow_<process id>.json`, and `test_stages.gd`, `test_frame_player.gd` and `test_input_reader.gd` point `Bindings.path` at a missing file, so no test reads or writes the owner's `user://controls.json`.
+`tests/view/test_controls.gd` and `test_game_flow.gd` save to their own `user://test_controls_<process id>.json` and `user://test_game_flow_<process id>.json`, and `test_stages.gd`, `test_frame_player.gd` and `test_input_reader.gd` point `Bindings.path` at a missing file, so no test reads or writes the owner's `user://controls_2.json`.
 | tests/view/test_camera.gd | `test_two_close_fighters_are_framed_nearer_than_two_far_ones` | Two fighters 40 px apart: the nearest view, 480 / `MAX_ZOOM` px wide; 260 px apart: wider, still under 480. Both 16:9, inside the fixed screen, with each fighter's `ROOM` in view |
 | | `test_fighters_far_apart_get_the_widest_view` | 420 px apart side by side, and 232 px apart one over the other: the view is the fixed screen, 480 × 270, a world px 2 view px |
 | | `test_a_fighter_past_the_blast_line_or_high_above_does_not_pull_the_view_out` | One fighter past the left or the right blast line, 400 px over the top, past a corner, under the bottom, 90 frames each: the view inside the fixed screen every frame; framed as if he stood at the screen's edge nearest him, and as wide as the rooms' parts on the screen need |
@@ -2960,7 +2962,7 @@ The target tests, exactly. They share the KO test's set-up: 2 fighters, `Tuning.
 | | `test_the_sim_is_the_same_with_and_without_the_camera` | `main.tscn` and a bare `Sim` with the same tuning, moves and seed; two FIGHT CPUs' inputs read from the bare one, 1800 frames, the game's sim stepped, then `_after_step()` and `_physics_process()`: the same checksum every frame and the same `save_state()` at the end, with a KO on the way and the camera zoomed in |
 | | `test_the_game_shows_the_cameras_view` | `main.tscn`, the CPU off: a new match starts on the camera's framing; a step with fighter 2 moved to x 440 moves its right edge toward him, and after it and after a new stage (`_set_stage`) the world node's scale and place, the HUD's `world`, the effects' `view` and each stage layer's transform are the camera's. Fighter 2 past the left blast line: for the burst's first 4 frames `ko_burst` sits on the moving view's left edge, and the shake is added to the camera's place. A rematch starts on the framing again |
 | | `test_the_layers_glide_as_the_view_pans` | The project does not snap 2D drawing to whole px. `main.tscn`: the camera pans right at its nearest zoom, 0.37 world px a frame for 40 frames: no stage layer's place on screen ever steps back to the left |
-`tests/view/test_controls.gd` saves to its own `user://test_controls_<process id>.json` and `test_stages.gd` and `test_frame_player.gd` point `Bindings.path` at a missing file, so no test reads or writes the owner's `user://controls.json`.
+`tests/view/test_controls.gd` saves to its own `user://test_controls_<process id>.json` and `test_stages.gd` and `test_frame_player.gd` point `Bindings.path` at a missing file, so no test reads or writes the owner's `user://controls_2.json`.
 
 `tests/view/test_bot.gd` uses `Tuning.new()` and the fixture moveset too (`preload("res://tests/core/combat_fixture.gd").moves()`), so the owner's tweaks cannot break it.
 
@@ -3007,7 +3009,7 @@ Handled separately. The view needs only the animation names of §8.6. Track C al
 | Part | What |
 |---|---|
 | `input_reader.gd` | §2.1 and §2.2: the merged devices, each read through its bindings (`view/bindings.gd`): its inputs, stick jump and light attack. Ultimate's gamepad layout (shield on the triggers, grab on the bumpers, Attack on the right face button), the right stick, the Smash key as the keyboard's right stick, the modifier at 86 on both axes, `JUMP_BOTH`, `TAP_JUMP`. `InputReader.read(player)` (F9's flag lives in the bindings now) and `device_name(player)`; `keys_frame()` and `pad_frame()` make a frame from any device, for the tests, with light attack's memory of the Attack press when given a slot; a mouse button counts from a press no control took (`mouse_down`, kept by `main.gd`) |
-| `bindings.gd` | §2.2: the defaults, every player's devices, `user://controls.json` (read at start, written on each change; a bad file gives the defaults and a message), the refused inputs, the swap, and the hint's first line |
+| `bindings.gd` | §2.2: the defaults, every player's devices, `user://controls_2.json` (read at start, written on each change; a bad file gives the defaults and a message), the refused inputs, the swap, and the hint's first line |
 | `controls_screen.gd` | §2.2's remapping screen: the players, the devices, a row per action, the two switches, Reset to defaults, Back. Mouse, keys or pad |
 | `pause_panel.gd` | §2.5: Esc or Start in a running local fight. Resume, Controls, Menu |
 | `main.gd`: start | Load `Tuning.from_file()` and `Moves.from_file()` once. Make `Sim.new(count, 12345, tuning.lives, tuning, moves)`. Keep the same `Tuning` object for every restart, so the panel stays bound |

@@ -183,9 +183,9 @@ func test_the_stats_count_the_events() -> void:
 		{"type": "damage", "target": 0, "damage": 3000}, {"type": "shield_hit", "attacker": 1, "target": 0, "damage": 9000},
 		{"type": "ko", "player": 1, "target": 1, "attacker": 0}, {"type": "ko", "player": 1, "target": 1, "attacker": 0},
 		{"type": "ko", "player": 2, "target": 2, "attacker": -1}, {"type": "ko", "player": 0, "target": 0, "attacker": 2}]))
-	assert_eq(Array(stats.dealt), [20400, 0, 1300, 0], "thousandths, as the sim counts")
-	assert_eq(Array(stats.taken), [3000, 21700, 0, 0], "a blow on a shield is no damage")
-	assert_eq([Array(stats.kos), Array(stats.falls), Array(stats.sds)], [[2, 0, 1, 0], [1, 2, 1, 0], [0, 0, 1, 0]])
+	assert_eq(Array(stats.dealt), [20400, 0, 1300, 0, 0, 0, 0, 0], "thousandths, as the sim counts")
+	assert_eq(Array(stats.taken), [3000, 21700, 0, 0, 0, 0, 0, 0], "a blow on a shield is no damage")
+	assert_eq([Array(stats.kos), Array(stats.falls), Array(stats.sds)], [[2, 0, 1, 0, 0, 0, 0, 0], [1, 2, 1, 0, 0, 0, 0, 0], [0, 0, 1, 0, 0, 0, 0, 0]])
 	assert_eq(MatchStats.percent(20400), 20)
 	assert_eq(stats.kod_line(0, PackedStringArray(["Gladiator", "Ronin", "Knight"])), "KO'd: Ronin x2")
 	assert_eq(stats.kod_line(1, PackedStringArray(["Gladiator", "Ronin", "Knight"])), "")
@@ -194,7 +194,7 @@ func test_the_stats_count_the_events() -> void:
 	stats.withdraw(PackedStringArray(["9 hit 1 0 3 0", "never heard"]))
 	assert_eq([stats.dealt[1], stats.taken[0]], [0, 3000], "a rollback took the hit back")
 	stats.clear()
-	assert_eq(Array(stats.falls), [0, 0, 0, 0], "a new match counts from none")
+	assert_eq(Array(stats.falls), [0, 0, 0, 0, 0, 0, 0, 0], "a new match counts from none")
 
 
 ## The fullest results stay on the screen: four fighters who each KO'd the others, a set's words, a note, Save replay.

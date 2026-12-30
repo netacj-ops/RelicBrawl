@@ -5,7 +5,7 @@ extends RefCounted
 ## Online a guessed hit that a rollback takes back is taken out again by its key (withdraw()); a "ko" event only
 ## comes once it is confirmed (net/rollback.gd).
 
-const SEATS := 4
+const SEATS := MatchRules.SEATS
 const DAMAGE: PackedStringArray = ["hit", "pummel", "throw", "damage"]  # the events that put % on a target
 
 var dealt := PackedInt32Array()  # thousandths of a %, as the sim counts

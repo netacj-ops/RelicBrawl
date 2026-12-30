@@ -13,7 +13,10 @@ const FOOT := {"shinobi": 11}  # rows of a picture under his feet: his ball and 
 const EVERY := 210  # ticks from breath to breath
 const OUT := 95  # and one hangs in the air so long
 ## The night is painted in already: little is taken away
-const LIGHT := {"ambient": "#6f94a0", "ambient_strength": 0.06, "exposure": 1.04, "rim": "#ffb468", "rim_strength": 0.5, "rim_dir": [0.8, -0.6], "shade": 0.0, "contact": 0.55}
+const LIGHT := {"ambient": "#6f94a0", "ambient_strength": 0.06, "exposure": 1.04, "rim": "#ffa050", "rim_strength": 0.5, "rim_dir": [0.8, -0.6], "shade": 0.0, "contact": 0.55}
+
+## How many times as bright as drawn his cloth is in his other colours, where the fire paints it brighter than his sheets are (main.gd ALTS)
+const CLOTH := {"shinobi": 2.0, "monk": 1.15}
 
 static var pictures: Dictionary = {}  # "<fighter>" and "<fighter>_pick" -> its picture (FighterSelect.warm_next)
 

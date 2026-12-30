@@ -126,7 +126,6 @@ class Move:
 	var throw_steer := false     # the tuning switch "steer": the stick tilts it, from throw_low to throw_high
 	var throw_low := 0
 	var throw_high := 0
-	var falls := -1              # an aerial: from this frame he falls fast by himself
 	var chain := NONE            # specials: thrown up ahead on these frames, it bites a ledge in front of him within chain_reach px of his hand
 	var chain_reach := 0         # (all of it after chain_out frames) and he goes on to chain_go. Whom it catches is a "seize" (Fighter._chain_bites)
 	var chain_out := 1
@@ -234,6 +233,7 @@ class Hitbox:
 	var sdi := 100               # SDI strength in hundredths (Ultimate's per-hitbox SDI multiplier)
 	var push := 0                # the speed it pushes a raised shield away at, sub-pixels per frame; 0 = by its damage (Combat.shield_push)
 	var guard := 0               # % more damage to a raised shield
+	var floor_at := 0            # it is out only where his floor reaches this many px before him: a fire that runs along it; 0 = anywhere
 	var over := 0                # % more damage on one who already has more than 100 %; never on a shield
 
 
@@ -453,8 +453,6 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 		mv.landing_lag = _num(d, "landing_lag", 1, 60, at, errors)
 		mv.autocancel_before = _num(d, "autocancel_before", 0, mv.len, at, errors)
 		mv.autocancel_from = _num(d, "autocancel_from", 0, mv.len, at, errors)
-		if d.has("falls"):
-			mv.falls = _num(d, "falls", 1, mv.len - 1, at, errors)
 		if d.has("hop"):
 			var hop: Dictionary = d["hop"] if typeof(d["hop"]) == TYPE_DICTIONARY else {}
 			mv.hop = Vector2i(_num(hop, "at", 1, mv.len - 1, at + ", hop", errors), _num(hop, "vy", 1, 1500, at + ", hop", errors))
@@ -890,6 +888,8 @@ static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedSt
 		h.guard = _num(d, "guard", 1, 300, at, errors)
 	if d.has("over"):
 		h.over = _num(d, "over", 1, 100, at, errors)
+	if d.has("floor"):
+		h.floor_at = _num(d, "floor", 1, 200, at, errors)
 	h.gain = d.get("gain", false) == true
 	h.ghost = d.get("ghost", false) == true
 	h.answer = d.get("answer", false) == true

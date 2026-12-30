@@ -70,8 +70,9 @@ static func _angle(r: Dictionary, row: Array) -> float:
 ## His light, without the parts that go by a place on his body.
 func set_light(body: ShaderMaterial) -> void:
 	var m: ShaderMaterial = body.duplicate()
-	for part: String in ["rim_strength", "contact", "shade", "feet_dark"]:
+	for part: String in ["rim_strength", "contact", "shade", "feet_dark", "key_strength", "outline"]:
 		m.set_shader_parameter(part, 0.0)
+	m.set_shader_parameter("reach", -1.0)  # the key light (view/lighting.gd): its colour and level, no lit or shaded side
 	material = m
 
 

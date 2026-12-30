@@ -19,7 +19,7 @@ import knight_fire as fire  # noqa: E402
 
 CELL = (1264 / 3, 424)
 MIDDLE = {"far": (208, 278), "near": (208, 150)}  # of the ring, in a cell
-WIDE, FLAT = 181, 0.42                             # half the ring's width in a cell's px; how flat it lies
+WIDE, FLAT = 181, 0.32                             # half the ring's width in a cell's px; how flat it lies
 HALF = 100                                         # and in sheet px as it is kept
 
 

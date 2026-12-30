@@ -74,7 +74,7 @@ var _steps := 0  # this step: fighter steps the kill check ran, for the tests' c
 ## Without names every player uses `moves` and `tuning`. `stage_id`: the stage's layout (core/stage.gd).
 func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: Tuning = null, moves: Moves = null,
 		names := PackedStringArray(), stage_id := "", time_limit := 0, rules: MatchRules = null) -> void:
-	assert(player_count >= 1 and player_count <= 4)
+	assert(player_count >= 1 and player_count <= MatchRules.SEATS)
 	var r: MatchRules = MatchRules.from_dict(rules.to_dict()) if rules != null else MatchRules.new()  # a copy, clamped: the menus' own may change
 	self.rules = r
 	if r.sudden:  # a decider is one life each and no clock, whatever the match was
@@ -104,6 +104,8 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 		stage.spawns_px[2] = Vector2i(240, stage.floor_y / Fighter.SUB)
 		if not Stage.RESPAWN_X.has(stage_id):  # a stage with its own row: its third seat is clear of the platforms already
 			stage.respawns_px[2] = Vector2i(240, 76)
+	elif player_count > 4:
+		stage.crowd(player_count)
 	var loaded := {}  # moves file name -> Moves: two players with one fighter share one
 	for i in player_count:
 		var f := Fighter.new()
@@ -1833,6 +1835,8 @@ func hitboxes(i: int) -> Array[PackedInt32Array]:
 		var h: Moves.Hitbox = mv.hitboxes[n]
 		if f.state_frame < h.first or f.state_frame > h.last or not (h.plain or f.box_on(h)):
 			continue
+		if h.floor_at > 0 and (f.ground < 0 or not stage.on_surface(f.ground, f.x + h.floor_at * f.facing * Fighter.SUB)):
+			continue
 		var ax: int = f.x + f.facing * h.x * Fighter.SUB
 		var ay: int = f.y + h.y * Fighter.SUB
 		var bx: int = f.x + f.facing * h.x2 * Fighter.SUB
@@ -1910,7 +1914,8 @@ func timed_out() -> bool:
 ## The sides in the lead, of those with Lives: by the most Lives, then the least damage, a team's fighters summed;
 ## in a Time match by the score. One side, or the several that are level.
 func _leaders() -> PackedInt32Array:
-	var sums := PackedInt64Array([0, 0, 0, 0])
+	var sums := PackedInt64Array()
+	sums.resize(MatchRules.SEATS)
 	var seen := 0
 	for i in fighters.size():
 		var f: Fighter = fighters[i]
@@ -1918,7 +1923,7 @@ func _leaders() -> PackedInt32Array:
 			seen |= 1 << _side(i)
 			sums[_side(i)] += score[i] if rules.mode == MatchRules.Mode.TIME else f.lives * 1000000 - mini(f.percent, 999999)
 	var out := PackedInt32Array()
-	for s in 4:
+	for s in sums.size():
 		if (seen >> s) & 1 != 0 and (out.is_empty() or sums[s] >= sums[out[0]]):
 			if not out.is_empty() and sums[s] > sums[out[0]]:
 				out.clear()

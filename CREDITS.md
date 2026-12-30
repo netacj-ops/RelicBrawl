@@ -21,6 +21,9 @@ The Medjay's scarab is cut from a honey bee recorded in Yosemite National Park b
 The night at the fighter select's camp: the crickets and the spotted owl are recordings by the US National Park Service
 ([crickets](https://www.nps.gov/subjects/sound/sounds-crickets.htm), [owl](https://www.nps.gov/subjects/sound/sounds-spotted-owl.htm), public domain).
 
+The maps' ambient sounds: the gulls, ravens, spotted owl, crickets, green tree frog and chorus frogs are recordings by the US National Park Service
+([gull](https://www.nps.gov/subjects/sound/sounds-western-gull.htm), [raven](https://www.nps.gov/subjects/sound/sounds-common-raven.htm), [raven, Yellowstone](https://www.nps.gov/yell/learn/photosmultimedia/sounds-raven.htm), [owl](https://www.nps.gov/subjects/sound/sounds-spotted-owl.htm), [crickets](https://www.nps.gov/subjects/sound/sounds-crickets.htm), [green tree frog](https://www.nps.gov/subjects/sound/sounds-green-treefrog.htm), [chorus frogs](https://www.nps.gov/yell/learn/photosmultimedia/sounds-chorusfrogs.htm), public domain). Changed: cut, filtered, layered and levelled.
+
 The Jaguar's animals are real ones. His sawing call is ["Jaguar saw"](https://commons.wikimedia.org/wiki/File:Jaguar_saw.flac) by About Zoos,
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); his eagle is a [black hawk-eagle](https://www.inaturalist.org/observations/128910788)
 recorded by Rodrigo Paiva Lazaro (iNaturalist), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: cut, cleaned, pitched, layered

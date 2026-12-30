@@ -6,6 +6,7 @@
 // build/online/web, and `cf dev --port 8787` in net/worker). Or pass the preview link.
 // FIGHTER=chief: every player picks him (FIGHTER=chief,huscarl,knight: by seat). SPECIALS=1: all four specials, by turns.
 // NET=60,30,5: every message is held 60 ms, an input packet up to 30 more, and 5 % of the input packets are lost, each way.
+// PEOPLE=2: the host brings a friend at the same computer: his page plays two fighters, his own and the second of view/main.gd's picks.
 // "drop" closes the last game halfway: the others must go on, with a CPU in its place, still agreeing.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -15,6 +16,7 @@ import { join } from "node:path";
 const base = process.argv[2] || "http://127.0.0.1:8765/index.html?rooms=ws://localhost:8787";
 const seconds = Number(process.argv[3] || 40);
 const n = Number(process.argv[4] || 2);
+const friends = Number(process.env.PEOPLE || 1) - 1; // more players on the host's page
 const drop = process.argv[5] === "drop";
 const page = (word) => base + (base.includes("?") ? "&" : "?") + word;
 const port = 9400 + Math.floor(Math.random() * 500); // its own port: two runs at once must not attach to each other
@@ -38,10 +40,16 @@ for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => process
 process.on("uncaughtException", (e) => { console.error(e); process.exit(1); });
 process.on("unhandledRejection", (e) => { console.error(e); process.exit(1); });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const get = async (what) => (await fetch(`http://127.0.0.1:${port}/json/${what}`, { signal: AbortSignal.timeout(5000) })).json();
+const START_S = 120; // a busy machine took over 20 s
 let version;
-for (let i = 0; i < 40 && !version; i++) {
+for (const end = Date.now() + START_S * 1000; !version && Date.now() < end;) {
   await sleep(500);
-  try { version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); } catch {}
+  try { if ((await get("list")).some((t) => t.type === "page")) version = await get("version"); } catch {}
+}
+if (!version?.webSocketDebuggerUrl) {
+  console.error(`the browser did not start: no page on port ${port} after ${START_S} s (its exit code: ${browser.exitCode ?? "still running"})`);
+  process.exit(1);
 }
 const ws = new WebSocket(version.webSocketDebuggerUrl);
 await new Promise((r) => (ws.onopen = r));
@@ -49,6 +57,7 @@ let id = 0;
 const waiting = new Map();
 const lines = [];
 const heard = {}; // seat -> when its newest frame line came, ms
+const seatOf = {}; // page (its session) -> the seat its lines name
 ws.onmessage = (e) => {
   const m = JSON.parse(e.data);
   if (m.id && waiting.has(m.id)) { waiting.get(m.id)(m.result || {}); waiting.delete(m.id); }
@@ -56,14 +65,21 @@ ws.onmessage = (e) => {
     const text = m.params.args.map((a) => a.value ?? a.description ?? "").join(" ");
     if (/^(NET|DESYNC)|ERROR/.test(text)) { lines.push(text); console.log(text.slice(0, 200)); }
     const seat = text.match(/^NET seat (\d) frame/);
-    if (seat) heard[seat[1]] = Date.now();
+    if (seat) { heard[seat[1]] = Date.now(); seatOf[m.sessionId] = seat[1]; }
+  }
+  if (m.method === "Runtime.exceptionThrown") { // nothing in the page caught it: it can end the game's loop for good
+    const d = m.params.exceptionDetails;
+    const stack = (d.stackTrace?.callFrames || []).map((f) => `    at ${f.functionName || "?"} ${f.url}:${f.lineNumber + 1}:${f.columnNumber + 1}`);
+    console.log(`UNCAUGHT in ${who(m.sessionId)}: ${d.text} ${d.exception?.description ?? d.exception?.value ?? ""}\n${stack.join("\n")}`);
   }
 };
 const call = (method, params = {}, sessionId) => new Promise((r) => {
   waiting.set(++id, r);
+  setTimeout(r, 30000, {}); // a page that hangs never answers: the run goes on and says so
   ws.send(JSON.stringify({ id, method, params, sessionId }));
 });
 const games = []; // {targetId, sessionId}
+const who = (session) => `game ${games.findIndex((g) => g.sessionId === session) + 1 || "?"} (seat ${seatOf[session] ?? "not known"})`;
 // ICE=relay: only the TURN relay may be used (proves the relay works). ICE=host in the environment: the games get no STUN server, so same-PC browsers talk directly instead of out
 // through the router and back. The page's connections are kept in __pcs so their path can be read afterwards.
 const spy = `(() => { const O = RTCPeerConnection; window.__pcs = [];
@@ -118,13 +134,13 @@ const find = (re) => lines.map((l) => l.match(re)).find(Boolean);
 const until = async (re, secs) => { for (let i = 0; i < secs * 2 && !find(re); i++) await sleep(500); return find(re); };
 
 // The host opens a room and prints its code; the rest join it; the host says when all are connected; Enter starts.
-await open("norender=1&host=1&fighter=" + fighter(0) + (process.env.STAGE ? "&stage=" + process.env.STAGE : "")); // STAGE=temple: the host's pick must reach every guest
+await open("norender=1&host=1&fighter=" + fighter(0) + (process.env.STAGE ? "&stage=" + process.env.STAGE : "") + (friends ? "&people=" + (friends + 1) : "")); // STAGE=temple: the host's pick must reach every guest
 // // no game draws: software rendering starves the page of network messages
 const room = await until(/^NET room (\w+)/, 120);
 for (let i = 1; i < n; i++) await open("norender=1&join=" + room[1]);
 // A guest opens on the fighter select: a click on his fighter's tile picks him; Enter
 // goes on to the room. Repeated until the host says all are in, since a game may still be loading.
-const ready = new RegExp(`lobby ${n} players ready`);
+const ready = new RegExp(`lobby ${n + friends} players ready`);
 for (let t = 0; t < 90 && !find(ready); t++) {
   for (const g of games.slice(1)) {
     await hold(g);
@@ -168,6 +184,13 @@ for (let i = 0; i < live; i++) {
   const r = await call("Runtime.evaluate", { expression: paths, awaitPromise: true, returnByValue: true }, games[i].sessionId);
   console.log(`game ${i + 1} connections: ${r.result?.value}`);
 }
+// Does each page still draw? A seat that went silent while this counts on has lost its game loop, not its page.
+const frames = `new Promise((r) => { let n = 0; const f = () => { n++; requestAnimationFrame(f); }; requestAnimationFrame(f); setTimeout(() => r(n), 2000); })`;
+await Promise.all(games.slice(0, live).map(async (g) => {
+  const r = await call("Runtime.evaluate", { expression: frames, awaitPromise: true, returnByValue: true }, g.sessionId);
+  const n = r.result?.value;
+  console.log(`${who(g.sessionId)}: requestAnimationFrame ${n === undefined ? "NOT KNOWN, the page gave no answer" : n === 0 ? "NO LONGER FIRES" : `still fires, ${n} in 2 s`}`);
+}));
 const shot = await call("Page.captureScreenshot", { format: "png" }, games[0].sessionId);
 if (shot.data) writeFileSync(join(tmpdir(), "rb-two-tab.png"), Buffer.from(shot.data, "base64"));
 // A game that stopped stepping prints no frame line (one comes every 5 s). In a drop run the closed game is the one that may.
@@ -193,7 +216,7 @@ const errors = lines.filter((l) => !/^(NET|DESYNC)/.test(l)).length; // a game's
 const seats = Object.keys(last).length;
 const stages = lines.map((l) => l.match(/^NET seat \d stage (\w+)/)).filter(Boolean).map((m) => m[1]);
 const picks = lines.map((l) => l.match(/^NET seat \d stage \w+ fighters (\S+)/)).filter(Boolean).map((m) => m[1]);
-const want = Array.from({ length: n }, (_, i) => fighter(i)).join(",");
+const want = Array.from({ length: n }, (_, i) => fighter(i)).toSpliced(1, 0, ...["huscarl", "shinobi", "medjay", "monk", "chief", "jaguar"].slice(0, friends)).join(",");
 const picksOk = picks.length >= n && picks.every((p) => p === want);
 console.log(`fighters: ${picks[0]}${picksOk ? "" : "  WRONG, wanted " + want}`);
 const stageOk = !process.env.STAGE || (stages.length >= n && stages.every((s) => s === process.env.STAGE));

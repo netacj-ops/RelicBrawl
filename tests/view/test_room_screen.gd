@@ -110,3 +110,21 @@ func test_it_is_gone_once_the_match_runs() -> void:
 	game._physics_process(1.0 / 60.0)
 	assert_eq([game.room.shown.head, game.room.shown.again], ["Room closed", false], "after a match only the menu")
 	await wait_process_frames(1)
+
+
+## "Loading the fighters" alone hid that a newer version is out: no pack of the old one ever comes in.
+func test_loading_says_how_far_it_is_or_that_a_new_version_is_out() -> void:
+	for net: NetGame in [_net(1, [0]), _net(0, [1])]:
+		net.loading = true
+		Packs.waits = "LOADING 25 OF 100"
+		var s := RoomScreen.of(net, net.net.me == 0)
+		assert_eq(s.wait, "Loading the fighters")
+		assert_eq(s.lines[-1], "Loading 25 of 100")
+		Packs.waits = "A NEW VERSION IS OUT: PLEASE REFRESH THE PAGE"
+		s = RoomScreen.of(net, net.net.me == 0)
+		assert_string_contains(" ".join(s.lines), "A new version is out: please refresh the page")
+		for row: String in s.lines:
+			assert_lte(row.length(), RoomScreen.ROW)
+		net.loading = false
+		assert_does_not_have(Array(RoomScreen.of(net, net.net.me == 0).lines), "A new version is out: please refresh")
+	Packs.waits = ""

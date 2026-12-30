@@ -27,13 +27,13 @@ const BURNS := 44  # ticks a foe struck by the flames sheds embers
 ## The slashes of his side special: which one of the chain, which way the sparks fly, and the rings: the tick it starts on, the picture, its middle
 ## (view px from his ground point, turned right), half its width, its turn in degrees, and the end the blade comes from (-1 the picture's left).
 const CUTS := {
-	"sspecial": [1, Vector2(1, 0.1), [[11, "near_flat", Vector2(38, -72), 62, 0, -1], [15, "far_flat", Vector2(34, -74), 56, 0, 1]]],
-	"slash_2": [2, Vector2(1, 0.1), [[10, "far_flat", Vector2(18, -76), 62, 0, -1], [14, "near_flat", Vector2(14, -76), 58, 0, 1]]],
-	"slash_3": [3, Vector2(1, 0.1), [[11, "near_flat", Vector2(38, -86), 64, 0, -1], [15, "far_flat", Vector2(34, -88), 58, 0, 1]]],
-	"slash_4": [4, Vector2(1, 0.0), [[11, "far_flat", Vector2(20, -86), 66, 0, -1], [13, "near_flat", Vector2(20, -84), 66, 0, 1]]],
-	"slash_4_back": [4, Vector2(1, -0.3), [[14, "far_flat", Vector2(16, -82), 64, -10, -1], [17, "near_flat", Vector2(14, -80), 60, -10, 1]]],
-	"slash_4_up": [4, Vector2(0.15, -1), [[11, "far", Vector2(12, -96), 56, 0, 1], [13, "far", Vector2(12, -96), 44, 0, 1]]],
-	"slash_4_down": [4, Vector2(0.9, 0.3), [[11, "near", Vector2(36, -70), 62, -80, 1], [13, "near", Vector2(34, -66), 48, -80, 1]]],
+	"sspecial": [1, Vector2(1, 0.1), [[11, "near_flat", Vector2(28, -76), 72, 0, -1], [15, "far_flat", Vector2(24, -78), 66, 0, 1]]],
+	"slash_2": [2, Vector2(1, 0.1), [[10, "far_flat", Vector2(10, -78), 70, 0, -1], [14, "near_flat", Vector2(8, -78), 70, 0, 1]]],
+	"slash_3": [3, Vector2(1, 0.1), [[11, "near_flat", Vector2(28, -88), 72, 0, -1], [15, "far_flat", Vector2(24, -90), 66, 0, 1]]],
+	"slash_4": [4, Vector2(1, 0.0), [[11, "far_flat", Vector2(12, -86), 74, 0, -1], [13, "near_flat", Vector2(10, -84), 74, 0, 1]]],
+	"slash_4_back": [4, Vector2(1, -0.3), [[14, "far_flat", Vector2(8, -86), 70, -8, -1], [17, "near_flat", Vector2(6, -84), 70, -8, 1]]],
+	"slash_4_up": [4, Vector2(0.15, -1), [[11, "far", Vector2(8, -92), 62, 0, 1]]],
+	"slash_4_down": [4, Vector2(0.9, 0.3), [[11, "near", Vector2(36, -70), 62, -80, 1]]],
 }
 const RING: PackedInt32Array = [0, 1, 2, 5, 9, 14]  # ticks after the blade: a line, it catches, burns, breaks up, single flames
 const CUT_LAMPS: PackedFloat32Array = [0.2, 0.26, 0.34, 0.45]  # how bright each slash of the chain is
@@ -349,10 +349,10 @@ func _draw_on(canvas: Node2D, behind: bool) -> void:
 		_put(canvas, "trail", _trail, _at, _face, 1.0)
 
 
-## The thin flames where the blade went. On the first tick they reach as far as the blade; the third slash is the first that burns full.
+## The thin flames where the blade went. On the first tick they reach as far as the blade; the second slash is the first that burns full.
 func _ring(canvas: Node2D, r: Dictionary) -> void:
 	var k := _cell(RING, r.age)
-	if k == 2 and r.slash < 3:
+	if k == 2 and r.slash < 2:
 		k = 1
 	var there := Transform2D(Vector2(r.face, 0), Vector2(0, 1), r.at) * Transform2D(r.turn, Vector2.ZERO) * Transform2D.IDENTITY.scaled(Vector2.ONE * r.half / 100.0)
 	_put_on(canvas, r.part, k, there, 0.7 + 0.075 * r.slash, 0.6 if r.age == 0 else 1.0, r.from)

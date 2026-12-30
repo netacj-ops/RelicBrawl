@@ -488,3 +488,24 @@ func test_the_list_shows_date_fighters_stage_and_length_and_deletes_only_on_yes(
 	screen.watch(screen.rows[0])
 	assert_eq(Replays.play_sim, game.sim, "Enter watches")
 	assert_eq(Replays.play.frames, 150)
+
+
+func test_a_match_of_eight_is_saved_and_watched() -> void:
+	var who := ["knight", "huscarl", "shinobi", "medjay", "monk", "chief", "jaguar", "celtic_champion"]
+	var game := _game()
+	game.count = 8
+	game.cpu_args.assign(range(8))
+	for i in 8:
+		game.picks[i] = who[i]
+	game._set_stage("steppe")
+	game._restart()
+	assert_eq(game.sim.fighters.size(), 8)
+	var sums := _play(game, 300)
+	assert_eq(Replays.save(), Replays.SAVED)
+	var r: Dictionary = Replays.read(Replays.files()[0])
+	assert_false(r.has("error"), str(r.get("error")))
+	assert_eq(Array(r.fighters), who)
+	assert_string_contains(Replays.row_words(r)[0], " and 5 more")
+	Replays.watch(game, r)
+	assert_eq(game.sim.fighters.size(), 8)
+	assert_eq(_play(game, 300), sums, "the same fight")

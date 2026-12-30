@@ -83,7 +83,7 @@ func test_the_pictures_of_the_slashes_lie_in_their_sheet() -> void:
 			assert_true(Rect2(Vector2.ZERO, size).encloses(Rect2(r[0], r[1], r[2], r[3])), part)
 
 
-## Every slash: its two rings while the blade strikes, light on both, and nothing burning once he stands again.
+## Every slash: its rings while the blade strikes, light on both, and nothing burning once he stands again.
 func test_the_slashes_leave_light_flames_that_go_out() -> void:
 	for move: String in SwordFire.CUTS:
 		var game := _game()
@@ -101,7 +101,7 @@ func test_the_slashes_leave_light_flames_that_go_out() -> void:
 				rings = maxi(rings, fire._rings.size())
 				sparks = maxi(sparks, fire._motes.size())
 				lit = lit or game.frames[0]._lit
-		assert_eq(rings, 2, move)
+		assert_eq(rings, SwordFire.CUTS[move][2].size(), move)
 		assert_gt(sparks, 4, move)
 		assert_true(lit, move)
 		await wait_process_frames(2)  # it is drawn

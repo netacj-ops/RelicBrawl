@@ -28,7 +28,8 @@ const EASE_STATES := [Fighter.State.IDLE, Fighter.State.WALK, Fighter.State.DASH
 	Fighter.State.TURN, Fighter.State.TURN_DASH, Fighter.State.TEETER]
 
 var sim: Sim
-var local: int  # the player this peer plays
+var local: int  # the player this peer plays, the first of them if it plays several
+var locals := PackedInt32Array()  # all it plays: friends on one computer (NetGame)
 var delay: int  # input delay in frames
 var match_id := 1  # every packet's first byte: a packet from the match before a rematch is dropped
 var waits_for := -1  # the player this peer runs ahead of and slows for (the time sync), -1 = nobody
@@ -44,6 +45,7 @@ var _their_frame := PackedInt32Array()  # per player: that peer's frame and lag,
 var _their_lag := PackedInt32Array()
 var _their_sums: Array[Dictionary] = []
 var _states: Array[PackedInt64Array] = []
+var _page: Array[PackedInt32Array] = []  # per player: everybody who plays at his computer, himself first; empty for all but the first of them
 var bot: Callable  # func(sim, player) -> input: plays a dropped player's fighter; a pure function of the sim
 var _bot_from := PackedInt32Array()  # per player: the first frame the CPU plays him, -1 = a human
 var _dirty := -1  # the earliest frame stepped with a wrong guess, -1 = none
@@ -60,7 +62,9 @@ var _leads := PackedInt32Array()  # the last LEADS ticks' leads: the time sync w
 var _ease: Array[PackedInt32Array] = []  # per player: [dx, dy, frames left] of his drawn offset after a correction
 
 
-func _init(sim: Sim, local: int, delay: int) -> void:
+## `seats`: per player the computer he plays at, friends on one side by side; empty: each at his own. A computer sends one
+## packet for all its players, and its first player stands for it: every `peer` here is one of those.
+func _init(sim: Sim, local: int, delay: int, seats := PackedInt32Array()) -> void:
 	self.sim = sim
 	self.local = local
 	self.delay = delay
@@ -74,9 +78,16 @@ func _init(sim: Sim, local: int, delay: int) -> void:
 		_their_sums.append({})
 		_bot_from.append(-1)
 		_ease.append(PackedInt32Array([0, 0, 0]))
-	for f in delay:  # the frames before the first delayed input: neutral
-		_inputs[local].append(InputFrame.NEUTRAL)
-	_known[local] = delay - 1
+		_page.append(PackedInt32Array([p]))
+		var first: int = seats.find(seats[p]) if p < seats.size() else p
+		if first != p:
+			_page[p].clear()
+			_page[first].append(p)
+	locals = _page[local]
+	for p in locals:
+		for f in delay:  # the frames before the first delayed input: neutral
+			_inputs[p].append(InputFrame.NEUTRAL)
+		_known[p] = delay - 1
 
 
 ## The newest frame with every player's real input: the state up to its end is final on every peer.
@@ -98,7 +109,8 @@ func decided() -> bool:
 
 ## One 60 Hz tick: fix any wrong guesses, then step one frame with this peer's input. False if it waited instead
 ## (no input was taken): the peers are MAX_ROLLBACK frames apart, or this one is ahead and lets the other catch up.
-func tick(local_input: int) -> bool:
+## `more`: the inputs of the other players at this computer, in order.
+func tick(local_input: int, more := PackedInt32Array()) -> bool:
 	_ticks += 1
 	for p in _ease.size():
 		_ease[p][2] = maxi(_ease[p][2] - 1, 0)
@@ -114,8 +126,9 @@ func tick(local_input: int) -> bool:
 	stalled = sim.frame - confirmed() > MAX_ROLLBACK or skip
 	if stalled or not desync.is_empty():
 		return false
-	_inputs[local].append(local_input & INPUT_MASK)  # for frame sim.frame + delay
-	_known[local] += 1
+	for k in locals.size():  # for frame sim.frame + delay
+		_inputs[locals[k]].append((local_input if k == 0 else (more[k - 1] if k <= more.size() else InputFrame.NEUTRAL)) & INPUT_MASK)
+		_known[locals[k]] += 1
 	_step()
 	return true
 
@@ -130,12 +143,12 @@ func _skip(lead: int) -> bool:
 
 
 ## The packet for `peer`, to send every tick (DESIGN §4): our frame, what we have of theirs, every input of ours
-## they have not acked (MAX_INPUTS at most), and our newest checksum.
+## they have not acked (MAX_INPUTS frames at most; each player's here in turn), and our newest checksum.
 func make_packet(peer: int) -> PackedByteArray:
 	var first: int = _acked[peer] + 1
 	var count: int = clampi(_known[local] - first + 1, 0, MAX_INPUTS)
 	var out := PackedByteArray()
-	out.resize(HEAD + count * 4)
+	out.resize(HEAD + count * 4 * locals.size())
 	out.encode_u8(0, match_id)
 	out.encode_u32(1, sim.frame)
 	out.encode_s32(5, _known[peer])
@@ -144,17 +157,19 @@ func make_packet(peer: int) -> PackedByteArray:
 	var check: int = _next_check - CHECK_EVERY
 	out.encode_u32(14, check if sums.has(check) else 0)
 	out.encode_u32(18, sums.get(check, 0))
-	for i in count:
-		out.encode_u32(HEAD + i * 4, _inputs[local][first + i])
+	for k in locals.size():
+		for i in count:
+			out.encode_u32(HEAD + (k * count + i) * 4, _inputs[locals[k]][first + i])
 	return out
 
 
 ## A packet from `peer`. Anything malformed is dropped whole.
 func read_packet(peer: int, data: PackedByteArray) -> void:
-	if peer < 0 or peer >= _known.size() or peer == local or _bot_from[peer] >= 0 or data.size() < HEAD or data.decode_u8(0) != match_id:
+	if peer < 0 or peer >= _known.size() or peer == local or _page[peer].is_empty() or _bot_from[peer] >= 0 or data.size() < HEAD or data.decode_u8(0) != match_id:
 		return
 	var count: int = data.decode_u8(13)
-	if count > MAX_INPUTS or data.size() != HEAD + count * 4:
+	var page: PackedInt32Array = _page[peer]
+	if count > MAX_INPUTS or data.size() != HEAD + count * 4 * page.size():
 		return
 	var frame: int = data.decode_u32(1)
 	var ack: int = data.decode_s32(5)
@@ -165,10 +180,10 @@ func read_packet(peer: int, data: PackedByteArray) -> void:
 		_their_frame[peer] = frame
 		_their_lag[peer] = frame - ack
 	_acked[peer] = maxi(_acked[peer], ack)
-	for i in count:
-		var f: int = first + i
-		if f == _known[peer] + 1:
-			_add_remote(peer, f, data.decode_u32(HEAD + i * 4) & INPUT_MASK)
+	for k in page.size():
+		for i in count:
+			if first + i == _known[page[k]] + 1:
+				_add_remote(page[k], first + i, data.decode_u32(HEAD + (k * count + i) * 4) & INPUT_MASK)
 	var check: int = data.decode_u32(14)
 	if check > 0:
 		_their_sums[peer][check] = data.decode_u32(18)
@@ -261,7 +276,7 @@ func _resim() -> void:
 	for p in _ease.size():
 		var f: Fighter = sim.fighters[p]
 		var d := Vector2i(shown[p * 2] - f.x, shown[p * 2 + 1] - f.y)
-		var calm: bool = p != local and f.state in EASE_STATES and absi(d.x) <= EASE_MAX and absi(d.y) <= EASE_MAX
+		var calm: bool = not p in locals and f.state in EASE_STATES and absi(d.x) <= EASE_MAX and absi(d.y) <= EASE_MAX
 		_ease[p] = PackedInt32Array([clampi(d.x, -EASE_NEAR, EASE_NEAR), clampi(d.y, -EASE_NEAR, EASE_NEAR), EASE_FRAMES - 1 if calm and EASE_FRAMES > 0 and d != Vector2i.ZERO else 0])
 	for key: String in _stale:  # made on a wrong guess only
 		_shown.erase(key)
@@ -346,7 +361,7 @@ func tail(p: int, count: int) -> PackedInt32Array:
 ## peer must be given the same `last`; `inputs` are his real ones ending at `last`, for a peer that has fewer.
 ## False if this peer cannot get there (it has inputs past `last`, or `inputs` leaves a gap): it is out of sync.
 func set_bot(p: int, last: int, inputs: PackedInt32Array) -> bool:
-	if p < 0 or p >= _known.size() or p == local or _bot_from[p] >= 0 or _known[p] > last or last - inputs.size() > _known[p]:
+	if p < 0 or p >= _known.size() or p in locals or _bot_from[p] >= 0 or _known[p] > last or last - inputs.size() > _known[p]:
 		return false
 	while _known[p] < last:
 		_add_remote(p, _known[p] + 1, inputs[inputs.size() - 1 - (last - _known[p] - 1)] & INPUT_MASK)

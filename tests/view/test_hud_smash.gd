@@ -26,6 +26,9 @@ class Recorder extends Hud:
 	func _text(at: Vector2, s: String, size: int, _colour: Color, _outline := Color.BLACK, _font: Font = null) -> void:
 		calls.append(["text", s, size, at])
 
+	func _edge(at: Vector2, s: String, size: int, _font: Font) -> void:
+		calls.append(["edge", s, size, at])
+
 	func _figures(at: Vector2, s: String, big: bool, _colour: Color) -> void:
 		calls.append(["text", s, 40 if big else 20, at])
 
@@ -340,6 +343,16 @@ func test_teams_wear_seat_ones_and_seat_twos_colours() -> void:
 	_put(hud.sim.fighters[2], Vector2(-10, 150))
 	assert_eq(hud.lens(2).colour, COLOURS[1], "his lens too")
 	assert_eq(hud._won(1), "TEAM B WINS", "as the results say it")
+
+
+func test_a_cards_name_stands_on_a_dark_edge() -> void:
+	var hud := _hud()
+	await _paint(hud)
+	var edges: Array = hud.of("edge")
+	assert_eq(edges.size(), 2, "one under each card's name")
+	for e: Array in edges:
+		assert_true(hud.calls.has(["text", e[1], e[2], e[3]]), "the same words, size and place as the name: %s" % e[1])
+	assert_gt(Hud.NAME_EDGE, 3, "wider than the letters' own")
 
 
 func test_a_sets_wins_are_dots_under_the_card() -> void:

@@ -114,6 +114,21 @@ device or the network, so the test harness can drive two of them exactly.
   is in charge and both try to settle it. As measured with 3 players, every game then ends with "Everyone else
   left the game" (not DESYNC, as this note said before). Upgrade to a vote if this shows in play.
 
+### 3.2 Friends on one computer (a page with several players)
+
+- **A seat is a page.** It has one connection to every other page, whoever plays at it. `NetGame.more` holds its other
+  players (fighter, name, colour); in the match the seat stands in `_seats` once for each of them, side by side
+  (`[0, 0, 1]`: two friends here, one online). The page's first player stands for it: acks, ping, time sync, checksums.
+- **Lobby:** a page tells its players as `more` beside its own pick. The host counts; whoever does not fit is told
+  `{full: n}` (n more would fit) and is out, the room goes on. `NetGame.MOST` (eight) is the limit of a match.
+- **A drop** gives all the page's players to the CPU from one frame on (`tail` holds each one's last inputs in turn).
+  When the last other page goes and two or more play here, the fight goes on here, and the room opens again after it.
+- **Input delay** is one for the match, friends on one computer included, and goes by the number of pages.
+- **The fire** (view/main.gd `_invite`): "invite online" opens a room whose lobby is the fighter select. Who has come sits
+  there with the pick his page told. No CPU goes online. Where a page joins or hosts from the menu, all its pads are one
+  player's, as ever, until "more players here" is pressed.
+- A pad that comes out leaves its fighter standing (nothing pauses online); a button on it brings it back.
+
 ## 4. Packets (unreliable channel)
 
 One kind of packet, sent every tick, little-endian:
@@ -280,7 +295,7 @@ To move online to the main link later: `NetGame.ROOMS` stays, and the main build
   joined later is told why after 25 s.
 - A hidden or minimised tab stops running; the other players see "waiting", then "Player N left: the CPU plays on" after 5 s
   without packets. Keep the game's tab in front; every lobby says so (`NetGame.KEEP_IN_FRONT`).
-- One local player per browser online. Rooms hold 4. No spectators, no late joining, no reconnect: a dropped
+- Several players per browser: §3.2. Rooms hold 4 pages (the Worker's source takes 8, not deployed yet), a match `NetGame.MOST` players. No spectators, no late joining, no reconnect: a dropped
   player's fighter goes to the CPU for the rest of that match. A player whose tab is hidden for 5 s is dropped.
 - Hit effects are not rolled back (§3). The online match uses the host's and guest's own `content/` data,
   which the build check proves equal; the tuning panel is off online.

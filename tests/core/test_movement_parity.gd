@@ -662,7 +662,7 @@ func test_the_ledge_lockout_after_a_hit_keeps_the_normal_fast_fall() -> void:
 	f.ledge_cooldown = 30
 	f.ledge_drop = 1  # a ledge drop's harder flick runs out on this step
 	_hold(_in(0, 0, 100))
-	assert_eq(f.fast_fall, 1, "84 within 4 is enough")
+	assert_eq(f.fast_fall, 1, "100 within 3 is enough")
 
 
 # --- ledges (§4.7.8) ---

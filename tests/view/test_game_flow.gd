@@ -318,7 +318,7 @@ func test_f8_online_opens_the_controls_with_the_volumes() -> void:
 	assert_string_contains(game.hud.banner, "F8: sound and controls", "the lobby says so")
 	_key(game, KEY_F8)
 	assert_not_null(game.controls)
-	assert_eq(game.controls.find_children("*", "HSlider", true, false).size(), 2, "Music and Effects")
+	assert_eq(game.controls.find_children("*", "HSlider", true, false).size(), 2, "Music and Effects; the Announcer's only once he has lines")
 	_tick(game, 2)  # the room ticks on behind it
 	_pad(game, JOY_BUTTON_DPAD_RIGHT)
 	_pad(game, JOY_BUTTON_START)
@@ -1003,7 +1003,7 @@ func test_the_last_picks_stocks_and_stage_are_kept() -> void:
 	var file := FileAccess.open(Main.last_path, FileAccess.WRITE)
 	file.store_string('{"picks": ["jaguar", "gladiator", "monk", "ronin"]}')
 	file.close()
-	assert_eq(_game().picks, PackedStringArray(["jaguar", "huscarl", "monk", "medjay"]), "who left the roster takes no other along")
+	assert_eq(_game().picks.slice(0, 4), PackedStringArray(["jaguar", "huscarl", "monk", "medjay"]), "who left the roster takes no other along")
 	file = FileAccess.open(Main.last_path, FileAccess.WRITE)
 	file.store_string('{"picks": ["nobody", "x", "y", "z"], "lives": 2.5, "stage": "the moon"}')
 	file.close()

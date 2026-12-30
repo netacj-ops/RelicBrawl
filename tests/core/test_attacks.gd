@@ -580,9 +580,44 @@ func test_an_aerial_ends_a_fast_fall() -> void:
 		_hold(N)
 	_hold(_in(0, 0, 127))
 	assert_eq(f.fast_fall, 1)
+	_hold(_in(0, 0, 127), Fighter.DIVE_TAKEN_BACK)
 	_hold(_in(A))
 	assert_eq(f.state, S.AIR_ATTACK)
 	assert_eq([f.fast_fall, f.vy], [0, Fighter.FALL_MAX])
+
+
+## The owner, 29 Dec 2026: "you fast fall too easily because it's hard to do certain aerial attacks". The push that aims the
+## down air, up to 3 frames before Attack or with it, by the stick or the attack stick, held on or not, falls no faster than
+## a neutral air from the same height; only a new flick in the move does.
+func test_the_flick_of_a_down_air_is_no_fast_fall() -> void:
+	for how: Array in [[0, A, NONE], [1, A, NONE], [3, A, NONE], [2, SM, DOWN]]:
+		var falls := []
+		for y: int in [0, 127]:
+			_to_air()
+			while f.vy <= 0:
+				_hold(N)
+			for k: int in how[0]:
+				_hold(_in(0, 0, y))
+			_hold(_in(how[1], 0, y, how[2]))
+			_hold(_in(0, 0, y), 6)
+			assert_eq([f.state, f.fast_fall], [S.AIR_ATTACK, 0], "%s, stick %d" % [how, y])
+			falls.append(f.vy)
+		assert_eq(_now()[1], "dair", str(how))
+		assert_eq(falls[1], falls[0], "%s: his own fall" % [how])
+		_hold(N)
+		_hold(_in(0, 0, 127))
+		assert_eq(f.fast_fall, 1, "%s: a new flick" % [how])
+
+
+## 90 down is a round pad's diagonal, and a slow push is no flick.
+func test_a_diagonal_or_a_slow_push_is_no_fast_fall() -> void:
+	for pushes: Array in [[90, 90, 90], [40, 60, 80, 127], [127]]:
+		_to_air()
+		while f.vy <= 0:
+			_hold(N)
+		for y: int in pushes:
+			_hold(_in(0, 0, y))
+		assert_eq(f.fast_fall, int(pushes.size() == 1), str(pushes))
 
 
 func test_an_auto_cancelled_aerial_lands_heavy() -> void:

@@ -4,6 +4,8 @@ extends RefCounted
 ## setting like the stage, never saved state. A new MatchRules is the game as it was before there were any.
 ## The lists go by the sim's fighter number (online: the place in the start message's seats). Damage is in whole %.
 
+const SEATS := 8  # the most fighters in one match: the Sim, the screens and the saved files all go by this
+
 enum Mode { STOCK, TIME, STAMINA }
 enum StagePick { PLAYERS, TURNS, LOSER, RANDOM }
 
@@ -19,7 +21,7 @@ var hazards := true
 var sudden_death := true              # a tie starts a decider
 var sudden := false                   # THIS match is a decider
 var seats := PackedInt32Array()       # decider: the seats that fight; empty = all
-var alts := PackedInt32Array()        # colour per seat 0..3, -1 = dealt out as today (view only)
+var alts := PackedInt32Array()        # colour per seat 0..7, -1 = dealt out as today (view only)
 var first_to := 1                     # 1..3 (view only)
 var stage_pick := StagePick.PLAYERS   # view only
 var pause := true                     # view only
@@ -47,8 +49,8 @@ static func from_dict(d: Dictionary) -> MatchRules:
 	r.hazards = _bool(d.get("hazards"), true)
 	r.sudden_death = _bool(d.get("sudden_death"), true)
 	r.sudden = _bool(d.get("sudden"), false)
-	r.seats = _ints(d.get("seats"), 0, 0, 3)
-	r.alts = _ints(d.get("alts"), -1, -1, 5)
+	r.seats = _ints(d.get("seats"), 0, 0, SEATS - 1)
+	r.alts = _ints(d.get("alts"), -1, -1, SEATS - 1)
 	r.first_to = _int(d.get("first_to"), 1, 1, 3)
 	r.stage_pick = _int(d.get("stage_pick"), 0, 0, 3) as StagePick
 	r.pause = _bool(d.get("pause"), true)
@@ -65,10 +67,10 @@ static func _bool(v: Variant, default: bool) -> bool:
 	return v if v is bool else default
 
 
-## At most four numbers (one per seat), each as _int reads it and cut down to a multiple of `step`.
+## At most SEATS numbers (one per seat), each as _int reads it and cut down to a multiple of `step`.
 static func _ints(v: Variant, default: int, low: int, high: int, step := 1) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	if v is Array:
-		for x: Variant in v.slice(0, 4):
+		for x: Variant in v.slice(0, SEATS):
 			out.append(_int(x, default, low, high) / step * step)
 	return out

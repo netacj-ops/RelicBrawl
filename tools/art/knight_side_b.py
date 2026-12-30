@@ -3,7 +3,9 @@
   python tools/art/knight_side_b.py          his rows for tools/art/atlas/fine.py, his manifest's entries, and how the moves step
                                              and strike (content/moves/longsword.json)
 
-Then tools/art/atlas/fine.py knight, tools/art/boxes/bodies.py knight --only <the moves>, tools/art/fx/knight_specials.py.
+  python tools/art/knight_side_b.py sheet    then their drawings, cut as fine.py does it, on sheets of their own: side_b_N.png
+
+Then tools/art/boxes/bodies.py knight --only <the moves>. A new cut of all his sheets by fine.py takes these in too.
 Whole drawings only. A drawing is set down by the heel of the foot that stands, so no foot slides: how far he steps is what is
 drawn, and the sim moves him by it on the tick the drawing changes. The fourth slash's first three drawings are the same for
 every way it goes. The slash back is drawn to the right; he turns round on its 14th tick, and the game mirrors him.
@@ -113,6 +115,45 @@ def laid(name, feet):
     return rows, {f: x - at for f, x in feet.items()}, at
 
 
+def sheets():
+    import numpy as np
+    from PIL import Image
+    import fine
+    import pack
+    out = ROOT / "art/frames/knight"
+    recipe = json.loads((fine.HERE / "knight_fine.json").read_text("utf-8"))
+    fine.ZOOM = recipe.get("zoom", fine.ZOOM)
+    shown, arts = fine.cells("knight", tuple(CHAIN))
+    sx, sy = round(pack.SHADOW[0] / fine.ZOOM), round(pack.SHADOW[1] / fine.ZOOM)
+    boxes, where = {}, {}
+    for n, cells in shown.items():
+        for k, left, top in cells:
+            h, w = arts[k].shape[:2]
+            grow = (max(left + sx, 0), 0, max(sx - left - w, 0), max(sy - top - h, 0))  # room for the foot shadow
+            where.setdefault(n, []).append((boxes.setdefault((k, grow), len(boxes)), [w + grow[0] + grow[2], h + grow[3], left - grow[0], top]))
+    spots, pages = pack.place([(arts[k].shape[1] + g[0] + g[2], arts[k].shape[0] + g[3]) for k, g in boxes])
+    pics = [np.zeros((h, w, 4), np.uint8) for w, h in pages]
+    for (k, g), (s, x, y) in zip(boxes, spots):
+        h, w = arts[k].shape[:2]
+        pics[s][y:y + h, x + g[0]:x + g[0] + w] = arts[k]
+    path = out / "knight.json"
+    man = json.loads(path.read_text("utf-8"))
+    names = [f"side_b_{s}.png" for s in range(len(pics))]
+    man["sheets"] = [s for s in man["sheets"] if not s.startswith("side_b_")] + names
+    for old in out.glob("side_b_*.png"):
+        old.unlink()
+    for name, pic in zip(names, pics):
+        Image.fromarray(pic).save(out / name, optimize=True)
+    first = len(man["sheets"]) - len(names)
+    for n, cells in where.items():
+        e = man["anims"][n]
+        e.pop("png", None)
+        e["art_source"] = recipe["art_source"]
+        e["rects"] = [[spots[b][0] + first, *spots[b][1:], *q] for b, q in cells]
+    write(path, man, b"\r\n" in path.read_bytes())
+    print(f"{len(boxes)} drawings, sheets {pages}, {sum((out / n).stat().st_size for n in names) / 1e6:.1f} MB")
+
+
 def main():
     cells, man_path, moves_path = ROOT / "tools/art/atlas/knight_cells.json", ROOT / "art/frames/knight/knight.json", ROOT / "content/moves/longsword.json"
     rows, man, ends, new = json.loads(cells.read_text("utf-8")), json.loads(man_path.read_text("utf-8")), {None: {FAR: HEEL, NEAR: -HEEL}}, {}
@@ -173,4 +214,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sheets() if sys.argv[1:] == ["sheet"] else main()

@@ -325,6 +325,7 @@ var stage: Stage  # set by main.gd: no dust where there is no floor
 var ground := ""  # the stage's id, set by main.gd: what its floor raises (GROUNDS); "" or unknown: the old tan dust
 var dust_tint := Color.WHITE  # the stage's "dust" (its stage.json, dust_of()), set by main.gd: white is the sheets as drawn
 var feedback := Feedback.new(self)  # the small answers to the fight (view/feedback.gd); main.gd feeds it each step
+var moments := Moments.new()  # and the big ones' own sounds (view/moments.gd)
 var view := SCREEN:  # the camera's view in world px (main.gd): a KO bursts on its edge and stays there as it moves
 	set(v):
 		view = v
@@ -360,7 +361,7 @@ var _skip := 0.0  # s into the take the next _play() starts
 var _heard: Dictionary = {}  # [slot, fighter, the frame he entered the state] -> true: a rollback's re-step is not heard twice
 var _shakes: Array[Dictionary] = []  # {dir, kick, px, total, left, target, age, key}: each its own size and end
 var shield_hits: Dictionary = {}  # target -> {at, age, key}: his last shield_hit, for the bubble's ripple (view/main.gd)
-var shimmer: PackedInt32Array = [0, 0, 0, 0]  # each fighter's frames outside a freeze: the clock of his bubble's shimmer
+var shimmer: PackedInt32Array = [0, 0, 0, 0, 0, 0, 0, 0]  # each fighter's frames outside a freeze: the clock of his bubble's shimmer
 var buried := Buried.new(self)  # a fighter driven into the floor: the hole, the slabs (view/buried.gd)
 var layers := FxLayers.new(self)  # the hand-drawn layers of moves, blows and launches (view/fx_layers.gd)
 var moving := MoveFx.new(self)  # what the up and side specials leave in the air (view/move_fx.gd)
@@ -1188,7 +1189,7 @@ func _own_swings(key: String, from: int, i: int, f: Fighter, frame: int) -> bool
 			for wait: int in [mv.charge, mv.delay_at, mv.hold_at]:
 				if wait <= at:
 					start = maxi(start, wait + 1)
-			if _passed(start, from, f) and (ghost == 0 or (f.ghost == 1 and f.hit_mask & 15 == 0)):  # his ancestor's own, if he missed
+			if _passed(start, from, f) and (ghost == 0 or (f.ghost == 1 and f.hit_mask & Fighter.HIT_PLAYERS == 0)):  # his ancestor's own, if he missed
 				_skip = (SWING_LEAD[kind] - (at + 1 - start)) / 60.0
 				_play_once(own, 0.0 if ghost == 1 else float(swing[1]), i, f, frame, start, 0.76 if f.charge >= TRUCE_FULL and key == "huscarl/nspecial" else 1.0)
 				if FULL_BLOWS.has(key) and FULL_BLOWS[key][at + 1] != "":
@@ -1250,7 +1251,7 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 				if _passed(at, from, f):
 					_play_once(swing[0], swing[1], i, f, frame, at, 0.76 if f.charge >= TRUCE_FULL and key == "huscarl/nspecial" else 1.0)  # the loaded cut is lower
 			for at: int in blows[1]:
-				if _passed(at, from, f) and f.ghost == 1 and f.hit_mask & 15 == 0:  # his ancestor's own, if he missed
+				if _passed(at, from, f) and f.ghost == 1 and f.hit_mask & Fighter.HIT_PLAYERS == 0:  # his ancestor's own, if he missed
 					_play_once(swing[0], 0.0, i, f, frame, at)
 		if _kind(i) == "knight":
 			_knight(i, f, doing, from, frame)
@@ -1399,7 +1400,7 @@ func _dust(fighters: Array, frame := -1) -> void:
 		if f.state == Fighter.State.LEDGE_HANG and f.state_frame >= 1 and (_was[i] != Fighter.State.LEDGE_HANG or _was_f[i] < 1):
 			# state_frame 1 ends the snap with the hand home: Ultimate's catch effect is on its frame 2 (MVP §11)
 			_sheet("ledge_catch", Vector2(f.x + f.facing * Fighter.HANG_X, f.y - Fighter.HANG_Y) / Fighter.SUB)
-		if f.fast_fall == 1 and _was_ff[i] == 0 and not (_kind(i) == "jaguar" and _doing(f) == "dair"):  # Ultimate's twinkle as a fast fall starts; it stays where he was. His down air shows its own dust
+		if f.fast_fall == 1 and _was_ff[i] == 0:  # Ultimate's twinkle as a fast fall starts; it stays where he was
 			var glint_at := Vector2(f.x, f.y) / Fighter.SUB - Vector2(0.0, GLINT_UP)
 			_sheet("fastfall_glint", glint_at)  # drawn pale violet: untinted
 		if _trails.has(i) and f.hitlag == 0:  # the launch smoke: only once his body moves
@@ -1464,6 +1465,7 @@ func withdraw(keys: Array) -> void:
 	if keys.is_empty():
 		return
 	feedback.withdraw(keys)
+	moments.withdraw(keys)
 	var keep := func(x: Dictionary) -> bool: return x.age >= WITHDRAW_AGE or x.key == null or not keys.has(x.key)
 	_fx = _fx.filter(keep)
 	_shakes = _shakes.filter(func(x: Dictionary) -> bool: return x.key == null or not keys.has(x.key) or (x.age >= WITHDRAW_AGE and x.left < x.total))
@@ -1489,6 +1491,7 @@ func calm() -> bool:
 
 func clear() -> void:
 	feedback.clear()
+	moments.clear()
 	_fx.clear()
 	shield_hits.clear()
 	shimmer.fill(0)

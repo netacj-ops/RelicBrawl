@@ -204,6 +204,25 @@ func test_the_fire_on_the_floor_strikes_past_the_point() -> void:
 		assert_eq(_of(_step(sim, [N], 20), "hit").size(), c[2], "held %d, %d up" % [c[0], c[1]])
 
 
+## Its place on the floor is 45 px before him (Effects.BURN_AT): where the floor ends sooner no fire is drawn, and none strikes.
+func test_no_fire_strikes_past_the_end_of_the_floor() -> void:
+	for c: Array in [[46, 1], [44, 0]]:
+		var sim := _sim([200, 268])
+		var f: Fighter = sim.fighters[0]
+		var g: Fighter = sim.fighters[1]
+		f.x = sim.stage.floor_right - int(c[0]) * SUB
+		_step(sim, [_in(SP)], 130)
+		var hits := 0
+		for t in 20:  # he hangs in the air past the edge, at the deck's height, where only the fire reaches
+			g.x = f.x + 68 * SUB
+			g.y = sim.stage.floor_y
+			g.ground = -1
+			g.state = S.AIR
+			g.vy = 0
+			hits += _of(_step(sim, [N]), "hit").size()
+		assert_eq(hits, c[1], "%d px before the edge" % c[0])
+
+
 func test_it_falls_by_itself() -> void:
 	var sim := _sim([200, 450])
 	var f: Fighter = sim.fighters[0]
