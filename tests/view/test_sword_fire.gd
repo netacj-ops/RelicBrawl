@@ -74,6 +74,47 @@ func test_each_step_burns_more_and_leaves_nothing_burning() -> void:
 		assert_false(game.frames[0]._lit or game.frames[1]._lit)
 
 
+func test_the_pictures_of_the_slashes_lie_in_their_sheet() -> void:
+	SwordFire.warm()
+	var size: Vector2 = SwordFire._ring_tex.get_size()
+	for part: String in ["far", "near", "far_flat", "near_flat"]:
+		assert_eq(SwordFire._parts[part].rects.size(), SwordFire.RING.size() - 1, part)
+		for r: Array in SwordFire._parts[part].rects:
+			assert_true(Rect2(Vector2.ZERO, size).encloses(Rect2(r[0], r[1], r[2], r[3])), part)
+
+
+## Every slash: its two rings while the blade strikes, light on both, and nothing burning once he stands again.
+func test_the_slashes_leave_light_flames_that_go_out() -> void:
+	for move: String in SwordFire.CUTS:
+		var game := _game()
+		var f: Fighter = game.sim.fighters[0]
+		var id: int = f._moves.names.find(move)
+		assert_gte(id, 0, move)
+		f._start_special(id)
+		var rings := 0
+		var sparks := 0
+		var lit := false
+		for t in 25:
+			_go(game, N, 1)
+			var fire: SwordFire = _fire(game)
+			if fire != null:
+				rings = maxi(rings, fire._rings.size())
+				sparks = maxi(sparks, fire._motes.size())
+				lit = lit or game.frames[0]._lit
+		assert_eq(rings, 2, move)
+		assert_gt(sparks, 4, move)
+		assert_true(lit, move)
+		await wait_process_frames(2)  # it is drawn
+		_go(game, N, 110)
+		var fire: SwordFire = _fire(game)
+		assert_eq([fire._rings.size(), fire._cut, fire._steel.size(), fire._motes.size()], [0, 0, 0, 0], move)
+		assert_false(game.frames[0]._lit, move)
+
+
+func _fire(game: Node2D) -> SwordFire:
+	return game.frames[0].fire
+
+
 func test_a_hit_puts_it_out() -> void:
 	var game := _game()
 	_go(game, SP, 80)

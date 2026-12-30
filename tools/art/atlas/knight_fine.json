@@ -1,6 +1,6 @@
 {
  "size": 1.09, "stepped": true,
- "drawings": ["D:/RelicBrawl-work/scratch/knight_keys/smooth"],
+ "drawings": ["D:/RelicBrawl-work/scratch/knight_keys/smooth", "C:/RelicBrawl-work2/knight_side_b_raw"],
  "first": ["idle", "walk", "run", "walk_start", "walk_stop", "dash", "turn", "jump", "double_jump", "fall", "land", "crouch", "shield"],
  "grade": [
   {"full": [0, 0.28], "light": [70, 125], "to": [150, 150, 149], "all": true},

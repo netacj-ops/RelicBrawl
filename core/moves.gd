@@ -60,6 +60,7 @@ class Move:
 	var next := -1               # move id, -1 if none
 	var next_from := -1          # after this jab hit a fighter or a shield
 	var next_from_whiff := -1    # after a miss; equals next_from when the file has none
+	var next_ways := PackedInt32Array()  # a special's `next` by the way the stick is held at the press, in Way order; empty = always `next`
 	var landing_lag := 0
 	var hop := Vector2i(-1, 0)   # an aerial: (frame, speed) of a spring up in it, once until he lands
 	var autocancel_before := 0
@@ -300,7 +301,7 @@ static func from_dict(data: Dictionary) -> Moves:
 		else:
 			found.append(_read_move(id, specials[m.names[id]], m.errors, m.names))
 	for mv in found:
-		for to: int in ([mv.next, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.burst, mv.sun, mv.chain_go] + mv.branch if mv != null else []):
+		for to: int in ([mv.next, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.burst, mv.sun, mv.chain_go] + mv.branch + Array(mv.next_ways) if mv != null else []):
 			if to >= 0 and to < found.size() and found[to] == null:
 				m.errors.append("%s goes on to \"%s\", which he does not have." % [mv.name, m.names[to]])
 	if data.has("grab"):
@@ -511,6 +512,12 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 
 ## What only a special may have.
 static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStringArray, all: PackedStringArray) -> void:
+	if d.has("next_ways"):
+		if mv.next < 0 or typeof(d["next_ways"]) != TYPE_DICTIONARY:
+			errors.append("%s: \"next_ways\" needs a \"next\", and is written as { ... }." % at)
+		else:
+			for way: String in WAY_NAMES:
+				mv.next_ways.append(_special_id(d["next_ways"], way, at + ", next_ways", errors, all) if d["next_ways"].has(way) else mv.next)
 	mv.helpless = d.get("helpless", false) == true
 	mv.air_once = d.get("air_once", false) == true
 	if d.has("landing_lag"):  # without one it goes on when he lands

@@ -140,7 +140,7 @@ func _special(stage: Stage) -> void:
 		_whirl(mv)
 	if mv.next >= 0 and state_frame >= (mv.next_from if hit_mask != 0 else mv.next_from_whiff) and (_use(InputFrame.SPECIAL)
 			or (mv.next_attack and _use(InputFrame.ATTACK))):
-		_start_special(mv.next)
+		_start_special(mv.next if mv.next_ways.is_empty() else mv.next_ways[_way_held()])
 		return
 	if state_frame >= mv.branch_from and state_frame <= mv.branch_to:
 		for k in Moves.Branch.END:
@@ -259,6 +259,17 @@ func _whirl(mv: Moves.Move) -> void:
 		vy = -mv.whirl_lift[0]
 	if state_frame - mv.hold_at > _by_charge(mv, mv.whirl_len) + lifts * mv.whirl_lift[1]:
 		state_frame = mv.whirl_to + 1
+
+
+## Which way the stick is held, straight ahead if it is not.
+func _way_held() -> int:
+	var ahead: int = _left_x() * facing
+	var down: int = _left_y()
+	if maxi(absi(ahead), absi(down)) < TURN_STICK:
+		return Moves.Way.AHEAD
+	if absi(down) > absi(ahead):
+		return Moves.Way.UP if down < 0 else Moves.Way.DOWN
+	return Moves.Way.AHEAD if ahead > 0 else Moves.Way.BACK
 
 
 ## A bomb's speeds by the stick as he lets go: the file's four ways as they are, and between two of them a mix by how far the

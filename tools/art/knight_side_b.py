@@ -1,0 +1,176 @@
+"""knight_side_b.py: the Knight's side special on the ground, the Zwerchhau chain: which drawing stands when and where.
+
+  python tools/art/knight_side_b.py          his rows for tools/art/atlas/fine.py, his manifest's entries, and how the moves step
+                                             and strike (content/moves/longsword.json)
+
+Then tools/art/atlas/fine.py knight, tools/art/boxes/bodies.py knight --only <the moves>, tools/art/fx/knight_specials.py.
+Whole drawings only. A drawing is set down by the heel of the foot that stands, so no foot slides: how far he steps is what is
+drawn, and the sim moves him by it on the tick the drawing changes. The fourth slash's first three drawings are the same for
+every way it goes. The slash back is drawn to the right; he turns round on its 14th tick, and the game mirrors him.
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "atlas"))
+from repack import write  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+SIZE = 1.09          # tools/art/atlas/knight_fine.json
+K = 7.01             # big px an art px in a drawing whose helm is 122 px
+HEEL = 8.7           # his front heel ahead of his ground point as he stands, game px
+BELT = 7.0           # and his buckle, in a step
+WIDE = 6             # half as thick as a blow
+# number: (file, his size in it by the helm, sole y, {foot: heel x}, buckle x, blade: guard x, y, tip x, y)
+D = {
+    1: ("SB01", .90, 963, dict(near=291, far=542), 505, (622, 600, 624, 320)),
+    2: ("SB02", .97, 968, dict(far=419), 540, (605, 455, 218, 395)),
+    3: ("SB03", .86, 971, dict(far=304, near=706), 530, (560, 434, 272, 462)),
+    4: ("SB04", 1, 973, dict(far=117, near=450), 424, (562, 464, 218, 462)),
+    5: ("SB05", 1, 973, dict(far=117, near=450), 430, (696, 490, 980, 488)),
+    6: ("SB06", 1, 973, dict(far=117, near=450), 436, (686, 512, 936, 644)),
+    7: ("SB07", .87, 973, dict(far=327, near=558), 540, (564, 466, 216, 490)),
+    8: ("SB08", .90, 953, dict(far=261, near=583), 536, (608, 446, 268, 616)),
+    9: ("SB09", 1, 968, dict(near=460), 540, (540, 290, 220, 486)),
+    10: ("SB10", .95, 973, dict(near=276, far=719), 556, (562, 390, 186, 430)),
+    11: ("SB11_b", 1, 973, dict(near=117, far=450), 438, (532, 444, 800, 500)),
+    12: ("SB12_try4", 1, 968, dict(near=286, far=619), 552, (718, 488, 1008, 486)),
+    13: ("SB13_b", 1, 953, dict(far=614), 470, (432, 420, 876, 424)),
+    14: ("SB14", 1, 968, dict(near=286, far=619), 556, (388, 446, 104, 342)),
+    15: ("SB15", .90, 968, dict(near=286, far=583), 512, (608, 592, 606, 332)),
+    16: ("SB16", .88, 973, dict(near=297, far=578), 512, (604, 700, 846, 536)),
+    17: ("SB17", .86, 973, dict(far=327, near=558), 530, (636, 556, 542, 208)),
+    18: ("SB18", .86, 973, dict(far=327, near=558), 530, (636, 660, 874, 422)),
+    19: ("SB19", 1, 948, dict(near=261, far=619), 556, (388, 444, 106, 342)),
+    20: ("SB20", .97, 968, dict(far=419), 528, (604, 450, 192, 396)),
+    21: ("SB21", .87, 972, dict(far=307, near=583), 536, (562, 442, 272, 460)),
+    22: ("SB22", 1, 973, dict(far=117, near=450), 438, (562, 410, 216, 410)),
+    23: ("SB23", 1, 973, dict(far=117, near=450), 438, (694, 406, 982, 406)),
+    24: ("SB24", 1, 973, dict(far=117, near=450), 438, (664, 428, 948, 598)),
+    25: ("SB25", .87, 973, dict(far=327, near=558), 532, (560, 450, 216, 452)),
+    26: ("SB26", .86, 973, dict(far=327, near=558), 532, (626, 500, 486, 184)),
+    27: ("SB27", .86, 973, dict(far=327, near=558), 532, (676, 570, 862, 284)),
+    29: ("SB29", 1, 968, dict(near=455), 534, (538, 290, 218, 486)),
+    30: ("SB30", .95, 973, dict(near=276, far=583), 536, (564, 410, 186, 430)),
+    31: ("SB31", 1, 973, dict(near=117, far=450), 436, (564, 476, 176, 432)),
+    32: ("SB32_b", 1, 973, dict(near=117, far=450), 436, (434, 420, 876, 424)),
+    33: ("SB33_b", 1, 968, dict(near=250, far=619), 554, (390, 444, 104, 342)),
+    34: ("SB34", 1, 968, dict(near=286, far=609), 552, (642, 514, 642, 184)),
+    35: ("SB35", 1, 968, dict(near=286, far=609), 552, (650, 604, 888, 362)),
+    36: ("SB36", 1, 968, dict(near=286, far=619), 550, (562, 340, 274, 162)),
+    37: ("SB37", 1, 968, dict(near=286, far=619), 552, (602, 296, 600, 4)),
+    38: ("SB38", 1, 968, dict(near=286, far=619), 552, (572, 300, 340, 68)),
+    39: ("SB39", 1, 968, dict(near=286, far=619), 552, (616, 486, 616, 162)),
+    40: ("SB40", 1, 968, dict(near=286, far=619), 552, (660, 592, 878, 330)),
+    41: ("SB41", 1, 973, dict(near=117, far=450), 436, (614, 490, 424, 284)),
+    42: ("SB42", 1, 973, dict(near=117, far=450), 440, (672, 834, 998, 842)),
+    43: ("SB43", 1, 973, dict(near=117, far=450), 436, (554, 804, 228, 948)),
+    44: ("SB44", 1, 973, dict(near=117, far=450), 428, (624, 762, 964, 912)),
+    46: ("SB46", 1, 953, dict(near=409, far=614), 466, (432, 280, 876, 286)),
+    47: ("SB47", .97, 968, dict(far=286, near=619), 538, (564, 410, 186, 432)),
+    48: ("SB48", 1, 968, dict(far=286, near=619), 548, (724, 454, 990, 362)),
+    49: ("SB49", 1, 968, dict(far=286, near=619), 562, (390, 444, 104, 342)),
+    50: ("SB50", 1, 968, dict(far=286, near=619), 548, (648, 532, 648, 228)),
+    51: ("SB51", 1, 968, dict(far=286, near=619), 548, (686, 606, 928, 388)),
+}
+FAR, NEAR = "far", "near"
+STEP4 = [(0, 8, NEAR), (3, 29, NEAR), (6, 30, NEAR)]
+# move: (length, [first tick, drawing, the foot that stands], the drawings that strike, the tick he turns round on, what it does)
+CHAIN = {
+    "sspecial": (36, [(0, 1, FAR), (3, 2, FAR), (7, 3, FAR), (11, 4, NEAR), (12, 5, NEAR), (16, 6, NEAR), (18, 7, NEAR), (24, 17, NEAR), (30, 18, NEAR)], (5, 6), None,
+                 {"damage": 30, "angle": 42, "bkb": 56, "kbg": 0, "hitlag": 90, "steady": True}),
+    "slash_2": (33, [(0, 8, NEAR), (3, 9, NEAR), (6, 10, NEAR), (10, 11, FAR), (11, 12, FAR), (15, 13, FAR), (17, 14, FAR), (22, 15, FAR), (27, 16, FAR)], (12, 13), None,
+                {"damage": 30, "angle": 55, "bkb": 57, "kbg": 0, "hitlag": 90, "steady": True}),
+    "slash_3": (35, [(0, 19, FAR), (3, 20, FAR), (7, 21, FAR), (11, 22, NEAR), (12, 23, NEAR), (16, 24, NEAR), (18, 25, NEAR), (23, 26, NEAR), (29, 27, NEAR)], (23, 24), None,
+                {"damage": 40, "angle": 58, "bkb": 57, "kbg": 0, "hitlag": 100, "steady": True}),
+    "slash_4": (38, [*STEP4, (11, 31, FAR), (12, 32, FAR), (18, 33, FAR), (22, 34, FAR), (30, 35, FAR)], (32,), None, {"damage": 75, "angle": 40, "bkb": 62, "kbg": 62, "hitlag": 130}),
+    "slash_4_back": (41, [*STEP4, (11, 46, FAR), (14, 47, NEAR), (15, 48, NEAR), (21, 49, NEAR), (25, 50, NEAR), (33, 51, NEAR)], (48,), 14,
+                     {"damage": 75, "angle": 42, "bkb": 62, "kbg": 62, "hitlag": 130}),
+    "slash_4_up": (38, [*STEP4, (11, 36, FAR), (12, 37, FAR), (18, 38, FAR), (22, 39, FAR), (30, 40, FAR)], (37,), None, {"damage": 70, "angle": 88, "bkb": 58, "kbg": 62, "hitlag": 130}),
+    "slash_4_down": (38, [*STEP4, (11, 41, FAR), (12, 42, FAR), (18, 43, FAR), (22, 44, FAR)], (42,), None, {"damage": 70, "angle": 28, "bkb": 58, "kbg": 58, "hitlag": 130}),
+}
+START = {"slash_2": "sspecial", "slash_3": "slash_2", "slash_4": "slash_3", "slash_4_back": "slash_3", "slash_4_up": "slash_3", "slash_4_down": "slash_3"}
+
+
+def laid(name, feet):
+    """[tick, file, px a game px, anchor x, y, his place in the game, blade], and where his feet stand at the end."""
+    length, steps, strikes, turn, _ = CHAIN[name]
+    snap = steps[next(i for i, s in enumerate(steps) if s[1] in strikes) - 1][0] if turn is None else turn  # his weight is over the front foot from here
+    feet, rows, at, struck = dict(feet), [], 0.0, False
+    for t, n, foot in steps:
+        file, size, sole, heels, belt, blade = D[n]
+        k, way = K * size * 2 / SIZE, -1 if turn is not None and t >= turn else 1
+        if n == 46:                                                    # he turns on the front foot: the other one is his front foot now
+            feet[NEAR] = feet[FAR] + (heels[NEAR] - heels[FAR]) / k
+        if not struck:
+            front = feet[foot] - way * HEEL
+            at = 0.0 if not rows else front if t >= snap or n == 46 else feet[foot] + (belt - heels[foot]) / k - BELT
+        struck = struck or n in strikes
+        x = heels[foot] + way * (at - feet[foot]) * k
+        rows.append((t, file, k / 2 * SIZE, x, sole, at, [round(v) for v in ((blade[0] - x) / k * 2, (blade[1] - sole) / k * 2, (blade[2] - x) / k * 2, (blade[3] - sole) / k * 2)]))
+        feet |= {f: feet[foot] + way * (h - heels[foot]) / k for f, h in heels.items()}
+    return rows, {f: x - at for f, x in feet.items()}, at
+
+
+def main():
+    cells, man_path, moves_path = ROOT / "tools/art/atlas/knight_cells.json", ROOT / "art/frames/knight/knight.json", ROOT / "content/moves/longsword.json"
+    rows, man, ends, new = json.loads(cells.read_text("utf-8")), json.loads(man_path.read_text("utf-8")), {None: {FAR: HEEL, NEAR: -HEEL}}, {}
+    if "sspecial_air" not in rows:                                     # his rising thrust, now only in the air
+        rows["sspecial_air"], man["anims"]["sspecial_air"] = rows.pop("sspecial"), man["anims"].pop("sspecial")
+    for name, (length, steps, strikes, turn, does) in CHAIN.items():
+        got, ends[name], far = laid(name, ends[START.get(name)])
+        rows[name] = [[f, round(x, 1), float(y), round(s, 4), 0, 0, 0, 0, 0] for _, f, s, x, y, _, _ in got]
+        out = [i for i, s in enumerate(steps) if s[1] in strikes]
+        until = [s[0] - 1 for s in steps[1:]] + [length - 1]
+        window = [steps[out[0]][0], until[out[-1]]]
+        man["anims"][name] = {"frames": len(steps), "at": [s[0] for s in steps], "len": length, "loop": False, "blades": [g[6] for g in got], "art_source": "", "active": [window]}
+        moved, was, boxes = [], 0.0, []
+        for i, g in enumerate(got):
+            go, was = round(g[5] * 256) - round(was * 256), g[5]
+            if go:
+                moved.append({"from": g[0], "to": g[0], "vx": go * (-1 if turn is not None and g[0] >= turn else 1)})
+        stands, t = [], 0
+        for m in moved:
+            stands += [{"from": t, "to": m["from"] - 1, "vx": 0}] * (m["from"] > t) + [m]
+            t = m["to"] + 1
+        stands.append({"from": t, "to": length - 1, "vx": 0})
+        for i in out:
+            hx, hy, tx, ty = [v / 2 for v in got[i][6]]
+            long = ((tx - hx) ** 2 + (ty - hy) ** 2) ** .5
+            hx, hy = hx - (tx - hx) / long * 5, hy - (ty - hy) / long * 5  # his hands with it: one who stands close is struck too
+            boxes.append({"id": 0, "from": steps[i][0], "to": until[i], "x": round(hx), "y": round(hy), "x2": round(tx), "y2": round(ty), "r": WIDE, **does, "flip": "F",
+                          "tags": ["sweetspot"] if name.startswith("slash_4") else []})
+        head = {"kind": "special", "len": length, "iasa": length}
+        if name == "sspecial":
+            head |= {"air": "sspecial_air"}
+        if name in ("sspecial", "slash_2", "slash_3"):
+            head |= {"next": {"sspecial": "slash_2", "slash_2": "slash_3", "slash_3": "slash_4"}[name], "next_from": window[0] + 8, "next_from_whiff": window[0] + 10}
+        if name == "slash_3":
+            head |= {"next_ways": {"back": "slash_4_back", "up": "slash_4_up", "down": "slash_4_down"}}
+        if turn is not None:
+            head |= {"turn": turn}
+        head |= {"armour": {"from": 3, "to": steps[out[0]][0] + 2, "kb": 80}}
+        new[name] = (head, stands, boxes)
+        print(name, "steps", round(far, 1), "strikes", window, [b[6] for b in got if b[1] in [D[s][0] for s in strikes]], [round(g[5], 1) for g in got])
+    raw = moves_path.read_bytes().decode("utf-8")
+    nl = "\r\n" if "\r\n" in raw else "\n"
+    text = raw.replace("\r\n", "\n")
+    if '"sspecial_air": {' not in text:
+        text = text.replace('    "sspecial": {', '    "sspecial_air": {')
+    for name in new:                                                   # written again: the old ones go
+        text = re.sub(r',\n    "%s": \{\n.*?\n    \}(?=,?\n)' % name, "", text, flags=re.S)
+    line = lambda d: "        " + json.dumps(d)  # noqa: E731
+    said = [f'    "{n}": {{\n      {json.dumps(h)[1:-1]},\n      "movement": [\n' + ",\n".join(map(line, m)) + '\n      ],\n      "hitboxes": [\n' + ",\n".join(map(line, b)) + "\n      ]\n    }"
+            for n, (h, m, b) in new.items()]
+    at = text.rindex("\n    }\n  }\n}") + 6                              # after his last special
+    text = text[:at] + ",\n" + ",\n".join(said) + text[at:]
+    json.loads(text)
+    moves_path.write_bytes(text.replace("\n", nl).encode("utf-8"))
+    write(man_path, man, b"\r\n" in man_path.read_bytes())
+    raw = cells.read_bytes()
+    cells.write_bytes(("{\n" + ",\n".join(f"{json.dumps(n)}: {json.dumps(r)}" for n, r in rows.items()) + "\n}\n").replace("\n", "\r\n" if b"\r\n" in raw else "\n").encode("utf-8"))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,6 +1,6 @@
 extends GutTest
 ## The Knight's specials (the owner, 22 December, from the clips): the burning sword (neutral), the corkscrew with its
-## slam (up), the landing on his feet (down) and the rising thrust (side).
+## slam (up), the landing on his feet (down), the chain of slashes (side, on the floor) and the rising thrust (side, in the air).
 
 const N := InputFrame.NEUTRAL
 const S := Fighter.State
@@ -572,23 +572,124 @@ func test_half_a_shield() -> void:
 	assert_between(g.shield_hp * 100 / sim.tuning.shield_max, 35, 65)
 
 
-# --- the rising thrust ---
+# --- the chain of slashes ---
 
-## One thrust held `held` ticks: [the fighter's way forward and up on its last flying frame, the frames until he flies].
+## Side special on the floor, and three more presses, each `gap` ticks into the slash before; the stick on the last one is `way`.
+## Returns [the moves he did, the hits, the foe's % in tenths, the way he went in px].
+func _slashes(sim: Sim, presses: int, way := Vector2i(127, 0), foe := N) -> Array:
+	var f: Fighter = sim.fighters[0]
+	var from: int = f.x
+	var did: Array[String] = []
+	var hits: Array[Dictionary] = []
+	var due := true
+	for t in 260:
+		var press: int = N
+		if due:
+			press = _in(SP, 127) if did.size() < 3 else _in(SP, way.x, way.y)
+			due = false
+		elif did.size() == 3 and presses == 4:
+			press = _in(0, way.x, way.y)
+		hits.append_array(_of(_step(sim, [press, foe]), "hit"))
+		if _does(f) != "" and (did.is_empty() or did[-1] != _does(f)):
+			did.append(_does(f))
+		elif did.size() < presses and f.state_frame == 16 and f.hitlag == 0 and _does(f) != "":
+			due = true
+		if not did.is_empty() and f.state != S.SPECIAL:
+			break
+	return [did, hits, sim.fighters[1].percent / 100, (f.x - from) / SUB]
+
+
+func test_four_presses_four_slashes_from_hit_to_hit() -> void:
+	for who: String in ["huscarl", "chief", "monk", "shinobi", "medjay", "jaguar", "celtic_champion", "knight"]:
+		for gap: int in [30, 60, 80]:
+			for percent: int in [0, 60]:
+				var sim := _sim([150, 150 + gap], ["knight", who])
+				sim.fighters[1].percent = percent * 1000
+				var got := _slashes(sim, 4, Vector2i(127, 0), _in(InputFrame.SHIELD))  # he shields as soon as he can
+				gut.p("slashes: %s, %d px off, %d %%: %s, %d hits, %d, he went %d px" % [who, gap, percent, got[0], got[1].size(), got[2] - percent * 10, got[3]])
+				if gap == 60:
+					assert_eq(got[1].size(), 4, "%s at %d %%: every slash lands" % [who, percent])
+	var alone := _slashes(_sim([150, 500]), 4)
+	assert_eq(alone[0], ["sspecial", "slash_2", "slash_3", "slash_4"] as Array[String])
+	assert_almost_eq(alone[3], 122, 3, "one step a slash")
+	assert_eq(_slashes(_sim([150, 500]), 1)[0], ["sspecial"] as Array[String], "one press, one slash")
+
+
+func test_the_last_slash_goes_where_the_stick_is_held() -> void:
+	for c: Array in [[Vector2i(127, 0), "slash_4", 1], [Vector2i(0, 0), "slash_4", 1], [Vector2i(-127, 0), "slash_4_back", -1], [Vector2i(0, -127), "slash_4_up", 1], [Vector2i(0, 127), "slash_4_down", 1]]:
+		var sim := _sim([200, 560])
+		var got := _slashes(sim, 4, c[0])
+		assert_eq(got[0][-1], c[1])
+		assert_eq(sim.fighters[0].facing, c[2], c[1])
+
+
+func test_small_blows_do_not_stop_a_slash() -> void:
+	var sim := _sim([200, 230])
+	var f: Fighter = sim.fighters[0]
+	_step(sim, [_in(SP, 127)])
+	var mv: Moves.Move = f._now()
+	assert_true(Combat.armoured(60000, mv, 8), "a little")
+	assert_false(Combat.armoured(120000, mv, 8), "no more than that")
+	assert_false(Combat.armoured(60000, mv, 1), "nor before he steps")
+
+
+func test_the_slashes_stop_at_the_edge() -> void:
+	var sim := _sim([200, 230])
+	var f: Fighter = sim.fighters[0]
+	f.x = sim.stage.floor_right - 20 * SUB
+	sim.fighters[1].x = sim.stage.floor_left + 20 * SUB
+	_slashes(sim, 4)
+	assert_eq(f.ground, 0)
+
+
+func test_when_the_last_slash_finishes() -> void:
+	for way: String in ["slash_4", "slash_4_back", "slash_4_up", "slash_4_down"]:
+		for c: Array in [["huscarl", 350], ["monk", 350], ["huscarl", 240]]:
+			var from := 200
+			for p in range(60, 200, 10):
+				var sim := _sim([c[1] - 60, c[1]], ["knight", c[0]])
+				var g: Fighter = sim.fighters[1]
+				g.percent = p * 1000
+				var f: Fighter = sim.fighters[0]
+				if way == "slash_4_back":
+					f.x = (c[1] + 5) * SUB
+					g.x = c[1] * SUB
+				f._start_special(f._moves.names.find(way))
+				var out := false
+				for t in 300:
+					_step(sim, [N, Bot.think(sim, 1, Bot.Mode.STAND)])
+					out = out or g.state == S.RESPAWN or g.state == S.OUT
+				if out:
+					from = p
+					break
+			gut.p("%s, %s at %d: finishes from %d %%" % [way, c[0], c[1], from])
+			assert_gte(from, 90, "%s, %s at %d" % [way, c[0], c[1]])
+
+
+# --- the rising thrust, in the air ---
+
+## So far up that he has not sunk to the floor when it flies, held `held` ticks.
+func _just_up(sim: Sim, held: int) -> void:
+	_lift(sim.fighters[0], 4 + mini(held, 45) / 4)
+
+
+## One thrust held `held` ticks: [the fighter's way forward and up while it flies, the frames until he flies].
 func _thrust(sim: Sim, held: int) -> Array[int]:
 	var f: Fighter = sim.fighters[0]
 	var at := Vector2i(f.x, f.y)
-	_step(sim, [_in(SP, 127)], held)
-	var t := held
-	while f.state_frame < 25 and f.state == S.SPECIAL:
-		_step(sim)
+	var t := 0
+	while f.state_frame < 25 and (f.state == S.SPECIAL or t == 0):
+		_step(sim, [_in(SP, 127) if t < held else N])
 		t += 1
+		if f.state_frame <= 16:
+			at = Vector2i(f.x, f.y)
 	return [(f.x - at.x) / SUB, (at.y - f.y) / SUB, t]
 
 
 func test_the_thrust_goes_farther_the_longer_it_is_held() -> void:
 	for c: Array in [[1, 37, 32, 26], [27, 45, 39, 41], [42, 54, 46, 56]]:
 		var sim := _sim([200, 450])
+		_just_up(sim, c[0])
 		var got := _thrust(sim, c[0])
 		assert_almost_eq(got[0], c[1], 1, "forward, held %d" % c[0])
 		assert_almost_eq(got[1], c[2], 1, "up, held %d" % c[0])
@@ -606,6 +707,7 @@ func test_the_thrust_strikes_harder_with_its_point() -> void:
 		var kb: Array[int] = []
 		for gap: int in [40, 20]:
 			var sim := _sim([200, 200 + gap])
+			_just_up(sim, c[0])
 			var g: Fighter = sim.fighters[1]
 			var hits: Array[Dictionary] = []
 			for t in 130:
@@ -621,6 +723,7 @@ func test_the_thrust_strikes_harder_with_its_point() -> void:
 ## He, `percent`, `at`, hit by the longest thrust's point: out, though he comes back as the CPU does?
 func _pierced(who: String, at: int, percent: int) -> bool:
 	var sim := _sim([at - 40, at], ["knight", who])
+	_just_up(sim, 60)
 	var g: Fighter = sim.fighters[1]
 	g.percent = percent * 1000
 	for t in 360:
@@ -666,6 +769,7 @@ func test_the_thrust_beside_the_stage_sinks_slowly_once_and_takes_the_edge() -> 
 
 func test_a_blow_stops_the_thrust() -> void:
 	var sim := _sim([200, 226])
+	_just_up(sim, 40)
 	_step(sim, [_in(SP, 127)], 20)
 	_step(sim, [_in(SP, 127), _in(InputFrame.ATTACK)], 12)
 	assert_ne(sim.fighters[0].state, S.SPECIAL)
@@ -695,7 +799,7 @@ func test_specials_roll_back() -> void:
 			fail_test("frame %d differs" % t)
 			return
 		seen[_does(a.fighters[0])] = true
-	for who: String in ["nspecial", "sspecial", "uspecial", "dspecial", "cleave", "cleave_land", "plunge", "crash"]:
+	for who: String in ["nspecial", "sspecial", "uspecial", "dspecial", "cleave", "cleave_land", "plunge", "crash", "sspecial_air", "slash_2"]:
 		assert_true(seen.has(who), who + " came up")
 
 
