@@ -497,13 +497,25 @@ func test_down_smash_and_neutral_air_strike_the_one_ahead_and_the_one_behind_onc
 
 
 func test_the_back_air_spikes_with_tip_and_blade_and_only_pushes_with_the_hilt() -> void:
-	for c: Array in [["tip", -46, 0], ["blade", -26, 1], ["hilt", 4, 2]]:
+	for c: Array in [["tip", -46, 0], ["blade", -19, 1], ["hilt", 4, 2]]:
 		var hits := _play(_in(InputFrame.ATTACK, -127), 110, [[c[1], 0]])
 		assert_eq(hits.size(), 1, c[0])
 		if hits.size() == 1:
 			var box: Moves.Hitbox = _sim().fighters[0]._moves.get_move(hits[0].move).hitboxes[hits[0].n]
 			assert_eq([_sim().fighters[0]._moves.names[hits[0].move], box.id], ["bair", c[2]], c[0])
 			assert_eq(int(hits[0].angle) > 18000, c[2] < 2, "%s: %s" % [c[0], hits[0].angle])
+
+
+func test_the_leaping_cut_keeps_its_own_drawings_off_the_ground() -> void:
+	var sim := _sim(400)
+	_step(sim, _in(SP, 0, 127), 1)
+	var seen := {}
+	for k in 20:
+		_step(sim, N, 1)
+		var f: Fighter = sim.fighters[0]
+		if _doing(f) == "dspecial" and f.ground < 0:
+			seen[f.drawn()[0]] = true
+	assert_eq(seen.keys(), ["dspecial"], "not the plunge's of the same button in the air")
 
 
 func test_a_back_air_that_lands_early_costs_him_fourteen_ticks() -> void:

@@ -41,7 +41,7 @@ const VIEW_SCALE := 2.0  # the 960x540 view draws the world x2 and the art at it
 const WARRIOR := "knight"  # until loadouts exist (M6)
 const MAX_PLAYERS := MatchRules.SEATS
 const BUBBLE := preload("res://art/shaders/shield_bubble.gdshader")
-const PLANTS := {"gladiator": 0.8, "ronin": 0.8}  # where in each half of his run a foot comes down (0.3: the others)
+const PLANTS := {"gladiator": 0.8, "ronin": 0.4}  # where in each half of his run a foot comes down (0.3: the others)
 const ROLLS_BEHIND: PackedStringArray = ["huscarl"]  # drawn behind the others in his forward roll: he steps round the foe's back (the owner's pick)
 const JUMP_BACK := true  # a jump off the ground against his facing shows his jump_back drawings (Warchief, Jarl); false: the one jump for both ways
 const BUBBLE_TWINKLE := preload("res://art/fx/shield_twinkle.png")  # its two pixelfx sheets (tools/art/fx/shield_fx.py)
@@ -2370,7 +2370,7 @@ func _anim(i: int, f: Fighter) -> Array:
 					return [strip + "_hit", t, face, false]
 				if f.aim == Moves.Aim.STRAIGHT and f.hitlag > 0:  # the ball opens in the freeze; the one that comes down stays a ball
 					return [strip + "_hit", maxf(_len(i, strip + "_hit") - f.hitlag, 0.0), face, false]
-			return [strip + "_air" if f.state == S.SPECIAL and f.ground < 0 and strip != "pin" and _has(i, strip + "_air") else strip, t, face, false]  # off the one he pinned he leaps in the same drawings
+			return [strip + "_air" if f.state == S.SPECIAL and f.ground < 0 and strip != "pin" and not mv.own_leap and _has(i, strip + "_air") else strip, t, face, false]  # off the one he pinned he leaps in the same drawings
 		S.HELPLESS:
 			return ["helpless" if _has(i, "helpless") else "fall", t, face, false]
 		S.TAUNT:
@@ -2436,6 +2436,10 @@ func _anim(i: int, f: Fighter) -> Array:
 				var lies: Array = _run_through(i, _shanked(f))
 				if _has(i, lies[0]):
 					return lies + [face, false]
+			if holder != null and holder.state == S.THROW and holder.grab_kind == 3 and holder.state_frame >= 14 and _who(f.partner - 1) == "ronin" and _has(i, "knockdown"):  # slammed on his back
+				var down: Array = _run_through(i, -1)
+				if _has(i, down[0]):
+					return down + [face, false]
 			if holder != null and holder.state == S.THROW and _has(i, "thrown"):
 				return ["thrown", t, face, false]
 			if holder != null and holder.state == S.GRAB_PUMMEL and holder.hit_mask != 0 and _has(i, "held_hit"):
@@ -2476,7 +2480,31 @@ func _anim(i: int, f: Fighter) -> Array:
 ## marker and his name plate all use it, so the snap the easing hides is not drawn under him.
 func _shown_pos(i: int) -> Vector2:
 	var f: Fighter = sim.fighters[i]
-	return (Vector2(f.x, f.y) + (Vector2(net.session.ease_offset(i)) if net != null and net.session != null else Vector2.ZERO)) / float(Fighter.SUB)
+	var by: Fighter = sim.fighters[f.partner - 1] if f.state == S.HELD and f.partner > 0 and f.partner <= sim.fighters.size() else null
+	return (Vector2(f.x, f.y) + (Vector2(net.session.ease_offset(i)) if net != null and net.session != null else Vector2.ZERO)) / float(Fighter.SUB) + (at_fist(by, _who(f.partner - 1)) if by != null else Vector2.ZERO)
+
+
+## Where the Ronin's hand has the one he holds while he throws: [his tick, world px ahead, world px up], at the last near the sim's own place, from where he flies.
+const IN_HAND: Array[Array] = [
+	[[0, 28, 0], [7, 25, 0], [11, 24, 3], [13, 19, 4]],
+	[[0, 28, 0], [4, 22, 0], [10, 16, 6], [15, 12, 10]],
+	[[0, 28, 0], [7, 25, 0], [9, 19, 10], [11, 16, 16]],
+	[[0, 28, 0], [6, 24, 7], [12, 23, 8], [14, 24, 0], [17, 20, 0]]]
+
+
+## World px one held by the Ronin is drawn from where the sim has him: his arm is long, and nearer their heads would be in one place.
+static func at_fist(by: Fighter, who: String) -> Vector2:
+	if who != "ronin":
+		return Vector2.ZERO
+	var at := Vector2(28.0, 0.0)
+	if by.state == S.THROW:
+		var way: Array = IN_HAND[by.grab_kind]
+		for k in range(1, way.size()):
+			if by.state_frame <= way[k][0] or k == way.size() - 1:
+				var part := clampf((by.state_frame - way[k - 1][0]) / float(way[k][0] - way[k - 1][0]), 0.0, 1.0)
+				at = Vector2(way[k - 1][1], way[k - 1][2]).lerp(Vector2(way[k][1], way[k][2]), part)
+				break
+	return Vector2((at.x - Fighter.HOLD_X) * by.facing, -at.y)
 
 
 ## Hud.raised: on top of his staff (a taunt marked "tall") the Shaolin is drawn at twice his height, and his name goes up with him; so it does while the monkey sits on a head.
@@ -2739,7 +2767,7 @@ const ALTS := {
 	"jaguar": {"base": ["9d7a5e", "3f664c"], "dyes": ["red black", "blue white", "green gold", "white blue", "black gold", "ember black", "ice dark"]},  # his quilted cotton; his belt, its cloth and his feathers
 	"celtic_champion": {"base": ["303c33"], "dyes": ["red", "blue", "gold", "white", "steel", "ember", "ice"]},  # his cloak, dark green
 	"pirate": {"base": ["602d2b"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his waistcoat and scarf, dark red
-	"ronin": {"base": ["592b2f"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his sash and the cords of his armour, dark red
+	"ronin": {"base": ["522b2d", "4a4d51"], "dyes": ["white red", "gold blue", "gold green", "red gold", "red white", "black ember", "white ice"]},  # his sash and the cords of his armour, dark red; his hakama, grey
 }
 ## The colour of ALTS nearest each seat's own (P3's gold has none: he takes the first one left).
 const ALT_SEATS: PackedInt32Array = [1, 2, 0, 3]

@@ -168,6 +168,7 @@ class Move:
 	var bounce_hold := 0         # after this many frames on it
 	var bounce_turn := 0         # and turns on from the drawing he landed in (Fighter.charge): the ball's round is so many frames,
 	var bounce_open := 0         # and ends on this frame of the bounce
+	var own_leap := false        # specials: he leaps in it himself, so off the ground too it keeps its own drawings, not those of its "_air"
 	var air_wait := false        # specials: over in the air, he holds its last frame until he lands, and may only call his up special
 	var ledge_up := 0            # specials: px higher than usual a ledge may be
 	var edge := -1               # specials: at the end of a floor without ledges, the climb a ledge would have been
@@ -596,6 +597,7 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 			mv.set(go, _special_id(d, go, at, errors, all))
 	if d.has("drift"):
 		mv.drift = _num(d, "drift", 0, 100, at, errors)
+	mv.own_leap = d.get("own_leap", false) == true
 	mv.air_wait = d.get("air_wait", false) == true
 	mv.drop = _window(d, "drop", mv.len, at, errors)
 	if mv.drop != NONE:
