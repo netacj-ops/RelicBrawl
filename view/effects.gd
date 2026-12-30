@@ -662,7 +662,12 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				_sheet("edge_slip", at, Color.WHITE, 0.0, float(int(e.facing)))
 			"shield_break":
 				_play("shield_break", 4.0, int(e.target), at)
-				_sheet("shield_break", at, BREAK_TINT)
+				for k in 6:  # specks all round, from their third cell, already apart: no ring, no ball of light (the owner: no spokes, rings or loud flashes)
+					var side: float = 1.0 if k % 2 == 0 else -1.0
+					var turn: float = (k / 2 - 1) * PI / 3.0
+					if _sheet("truce_sparks", at + Vector2(-8.0 * side, 0.0).rotated(turn), BREAK_TINT, turn, side):
+						_fx[-1].age = 4
+				moving.shatter(at, colours[int(e.target)], _key)
 			"land":  # the dust under his feet; a rollback hands a landing out late: its dust starts where it would be by now
 				var hard: bool = int(e.state) != Fighter.State.LANDING
 				var who_fell: int = int(e.get("player", -1))
@@ -1113,6 +1118,14 @@ func _sheet(fx_name: String, at: Vector2, colour := Color.WHITE, angle := 0.0, f
 	return true
 
 
+## A few small specks above `at`, already apart: a fast fall, a full thrust, a KO off the top.
+func specks(at: Vector2, strength: float) -> bool:
+	if not _sheet("truce_sparks", at, Color(1.0, 1.0, 1.0, strength), PI / 2.0):
+		return false
+	_fx[-1].age = 6
+	return true
+
+
 ## Dust off the stage's floor: the old sheet's name (land_dust, dash_dust, footstool_puff) shown as the stage's own
 ## ground sheet in its colour, one of its variants by where and when; `hard` makes a landing the slam. On a stage
 ## with no ground named, or without the sheets, the old tan sheet itself. The effect keeps the old name as its kind.
@@ -1343,7 +1356,7 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 			_bear(i, f, from, frame)
 	if key == "knight/sspecial_air" and f.state_frame == f._now().hold_at and f.charge >= THRUST_GLINT and f.charge < THRUST_GLINT + 8 and not _again([key, "glint", i], frame):
 		var point := Vector2(f.x, f.y) / Fighter.SUB + Vector2(22.5 * f.facing, -42.0)  # a small gleam on the point: he is about full
-		_sheet("fastfall_glint", point, Color(1, 1, 1, 0.7))
+		specks(point, 0.7)
 		_play("metal_tick", -10.0, i, point, 1.3)
 	if LOADS.has(key) and (f.ground >= 0 or _kind(i) in ["celtic_champion", "pirate"]) and f.state_frame == f._now().hold_at:  # not once he has let go
 		for at: int in LOADS[key]:
@@ -1542,9 +1555,9 @@ func _dust(fighters: Array, frame := -1) -> void:
 		if f.state == Fighter.State.LEDGE_HANG and f.state_frame >= 1 and (_was[i] != Fighter.State.LEDGE_HANG or _was_f[i] < 1):
 			# state_frame 1 ends the snap with the hand home: Ultimate's catch effect is on its frame 2 (MVP §11)
 			_sheet("ledge_catch", Vector2(f.x + f.facing * Fighter.HANG_X, f.y - Fighter.HANG_Y) / Fighter.SUB)
-		if f.fast_fall == 1 and _was_ff[i] == 0:  # Ultimate's twinkle as a fast fall starts; it stays where he was
+		if f.fast_fall == 1 and _was_ff[i] == 0:  # the sign that a fast fall starts; it stays where he was
 			var glint_at := Vector2(f.x, f.y) / Fighter.SUB - Vector2(0.0, GLINT_UP)
-			_sheet("fastfall_glint", glint_at, Color(1.0, 1.0, 0.75))  # drawn pale violet: bone white now
+			specks(glint_at, 0.8)
 		if _trails.has(i) and f.hitlag == 0:  # the launch smoke: only once his body moves
 			var tr: Dictionary = _trails[i]
 			var body := Vector2(f.x, f.y - Fighter.HEIGHT / 2) / Fighter.SUB

@@ -2731,7 +2731,7 @@ func _place(i: int) -> void:
 		if drawn.stripes != null:
 			drawn.stripes.count(f.charges, sim.frame)
 		var trail := trail_frame(f)
-		drawn.slash_fade = whirl_light(f)
+		drawn.slash_fade = whirl_light(f) * finisher.trail(i, sim)
 		drawn.held = f.charge if f.state == S.ATTACK else 0
 		if drawn.chain != null:
 			var g: Fighter = sim.fighters[f.partner - 1] if f.partner > 0 else null

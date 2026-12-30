@@ -320,6 +320,13 @@ func pop(i: int, what: String, at: Vector2, side: int, key: Variant = null) -> v
 			_bursts.append({rule = r, at = at + _spot(r.at, 0, side), side = side, age = 0, who = i if key == null else -1, id = "%d/%s" % [i, what], colour = Color.WHITE, key = key})
 
 
+## A shield breaks round world point `at`: its glass in the player's `colour`, its rim as drawn.
+func shatter(at: Vector2, colour: Color, key: Variant) -> void:
+	for r: Dictionary in rules.get("any/shield_break", []):
+		if sheets.has(r.sheet):
+			_bursts.append({rule = r, at = at, side = 1, age = 0, who = -1, id = "shatter", colour = colour.lerp(Color.WHITE, 0.35) if r.get("own", false) else Color.WHITE, key = key})
+
+
 ## His rum on each foe (Fighter.wet): "soaked" or "alight", at the foe's feet. `every`: bits so often; `ride`: the `last` frames of it;
 ## any other goes round until then.
 func _wet(i: int, f: Fighter, fighters: Array) -> void:
@@ -567,6 +574,10 @@ func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
 				on = Vector3(deg_to_rad(lerpf(arc[2], arc[3], u)), float(g.lanes[dice.randi() % g.lanes.size()]) * sin(PI * u), 0.0 if g.has("aim") else signf(float(arc[3]) - float(arc[2])))
 				from = _on_arc(arc, on, 0.0)
 				wait += int(u * int(arc[4]))
+			if g.has("rim"):  # evenly round, outward from a circle this wide
+				from = Vector2.from_angle(TAU * (k + dice.randf()) / float(g.n))
+				v = from * v.length()
+				from *= float(g.rim)
 			b.bits.append([from, v, life, wait, dice.randi(), dice.randf_range(g.stay[0], g.stay[1]) if g.has("stay") else 0.0, on])
 	var big: float = float(b.rule.get("scale", 1.0)) * float(b.get("big", 1.0))
 	var drag: float = float(g.get("drag", 1.0))
@@ -594,7 +605,7 @@ func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
 		var size: Vector2
 		if g.has("pic"):
 			var many := int(g.pic[1])
-			pic = int(g.pic[0]) + (mini(int(u * many), many - 1) if g.pic[2] == "life" else bit[4] % many if g.pic[2] == "one" or lies else (int(age) / 3 + bit[4]) % many)
+			pic = int(g.pic[0]) + bit[4] / many % int(g.get("kinds", 1)) * many + (mini(int(u * many), many - 1) if g.pic[2] == "life" else bit[4] % many if g.pic[2] == "one" or lies else (int(age) / 3 + bit[4]) % many)
 			size = Vector2(s.rects[pic][2], s.rects[pic][3])
 		else:
 			size = Vector2.ONE * maxf(1.0, roundf(lerpf(g.size[0], g.size[1], u)) - bit[4] / 7 % (int(g.get("uneven", 0)) + 1))

@@ -77,6 +77,7 @@ const LEAN := 0.51  # the drops are drawn flying up by this
 const SPLASH := 5  # frames a landed drop's splash stands before only its spot is left
 const IN := 14.0  # world px inside the view's edge: the middle of one who bursts at the line
 const DARK := 0.72  # the stage's dim in the freeze
+const TRAIL_OUT := 80  # frames from the blow on in which its trail stays out: the hold, his own freeze and the end of the swing
 const TILT := 0.038  # radians the view leans into the blow before it breaks
 const JERK := 8.0  # world px the view is thrown along the blow as it does
 const KB := 140.0  # a blow this strong throws as WAYS says
@@ -734,6 +735,17 @@ func swing(i: int, sim: Sim) -> int:
 	var f: Fighter = sim.fighters[i]
 	var n: int = maxi(sim.frame - int(_show.open), 0)
 	return n if f.attacking() and f.state_frame + n < f._moves.get_move(f.move).len else -1
+
+
+## How strong the trail of fighter i's blade shows: the last blow's goes out in the first ticks of the hold and stays out, else it lies over the loser like a sheet. By the sim's own hold, so without blood too; stamina has only the show's.
+func trail(i: int, sim: Sim) -> float:
+	var from := -1
+	if sim.finish_frame >= 0 and i != sim.finish_target:
+		from = sim.finish_frame
+	elif not _show.is_empty() and _show.hp and _show.by == i:
+		from = int(_show.f)
+	var n: int = sim.frame - from
+	return 1.0 if from < 0 or n > TRAIL_OUT else clampf(1.0 - n / 4.0, 0.0, 1.0)
 
 
 ## Where the camera looks for the show: the loser's middle in world px, INF without one.

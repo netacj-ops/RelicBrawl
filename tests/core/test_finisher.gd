@@ -350,14 +350,20 @@ func test_the_last_one_in_every_mode() -> void:
 	var stamina := MatchRules.new()
 	stamina.mode = MatchRules.Mode.STAMINA
 	for rules: MatchRules in [MatchRules.new(), team, stamina]:
-		var seen := {dark = 0.0, stop = 0, most = 0}
+		var seen := {dark = 0.0, stop = 0, most = 0, trail = 0.0, others = 1.0, last = 0.0}
 		var show := _play(2, rules, 260, func(sim: Sim, s: Finisher) -> void:
 			seen.dark = maxf(seen.dark, s.dark(sim))
 			seen.stop += int(s._grip >= 0)
+			seen.others = minf(seen.others, s.trail(1, sim))
+			seen.last = s.trail(0, sim)
+			if s._grip >= 4:
+				seen.trail = maxf(seen.trail, s.trail(0, sim))
 			if not s._show.is_empty():
 				seen.most = maxi(seen.most, s._show.chunks.size() + s._show.bits.size() + s._show.drops.size()))
 		assert_eq(seen.dark, Finisher.DARK, "mode %d" % rules.mode)
 		assert_gt(seen.stop, 8)
+		assert_eq([seen.trail, seen.others], [0.0, 1.0], "the winner's trail is out in the freeze, nobody else's")
+		assert_eq(seen.last, 1.0, "and his next blow has one")
 		assert_between(seen.most, 20, 10 + Finisher.BITS + Finisher.MOST_DROPS + Finisher.MORE_DROPS)
 		assert_true(show.others.is_empty())
 		assert_eq(show.stained(0), 1.0, "till the results")
@@ -769,10 +775,14 @@ func test_the_wave_without_blood() -> void:
 	var was: int = Gore.mode
 	Gore.mode = Gore.OFF
 	var seen := []
+	var trails := []
 	_play(2, MatchRules.new(), 260, func(sim: Sim, show: Finisher) -> void:
 		assert_true(show._show.is_empty())
+		if sim.finish_frame >= 0 and sim.frame - sim.finish_frame in [4, 20, 40]:
+			trails.append(show.trail(0, sim))
 		if not show.wave(sim).is_empty():
 			seen.append(show.wave(sim)))
+	assert_eq(trails, [0.0, 0.0, 0.0], "his trail is out in the hold without blood too")
 	assert_eq(seen.size(), ShockWave.STIRS)
 	assert_false(seen.is_empty() or seen[0].blood)
 	assert_true(not seen.is_empty() and seen[0].size == 1.0)
