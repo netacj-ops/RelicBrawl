@@ -19,10 +19,8 @@
     "jab1": {
       "kind": "jab", "len": 20, "iasa": 19, "next": "jab2", "next_from": 9, "next_from_whiff": 14,
       "hitboxes": [
-        {"id": 0, "from": 5, "to": 5, "x": 6, "y": -22, "x2": 22, "y2": -24, "r": 9, "damage": 20, "angle": 361, "bkb": 25, "kbg": 15, "hitlag": 100, "flip": "F", "tags": []},
-        {"id": 0, "from": 6, "to": 6, "x": 6, "y": -20, "x2": 18, "y2": -18, "r": 9, "damage": 20, "angle": 361, "bkb": 25, "kbg": 15, "hitlag": 100, "flip": "F", "tags": []},
-        {"id": 1, "from": 5, "to": 5, "x": 35, "y": -26, "r": 8, "damage": 20, "angle": 180, "bkb": 25, "kbg": 15, "hitlag": 100, "flip": "F", "tags": []},
-        {"id": 1, "from": 6, "to": 6, "x": 40, "y": -22, "r": 8, "damage": 20, "angle": 180, "bkb": 25, "kbg": 15, "hitlag": 100, "flip": "F", "tags": []}
+        {"id": 0, "from": 5, "to": 6, "x": 6, "y": -22, "x2": 22, "y2": -24, "r": 9, "damage": 20, "angle": 361, "bkb": 25, "kbg": 15, "hitlag": 100, "flip": "F", "tags": []},
+        {"id": 1, "from": 5, "to": 6, "x": 35, "y": -26, "r": 8, "damage": 20, "angle": 180, "bkb": 25, "kbg": 15, "hitlag": 100, "flip": "F", "tags": []}
       ]
     },
     "jab2": {

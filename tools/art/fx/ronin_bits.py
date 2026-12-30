@@ -83,7 +83,7 @@ def main():
     sheet.save("art/fx/move/rn.png", optimize=True)
     text = open("art/fx/move/fx.json", encoding="utf-8", newline="").read()
     end = "\r\n" if "\r\n" in text else "\n"
-    text = [r for r in text.split(end) if not r.lstrip().startswith('"rn_')]
+    text = [r for r in text.split(end) if not r.lstrip().startswith(('"rn_bits"', '"rn_core"'))]
     at = text.index(' "fx": {') + 1
     for name, r in rects.items():
         e = {"file": "rn.png", "anchor": [0, 0], "cell": [1, 1], "frames": len(r), "rows": 1, "px": PX, "who": "ronin", "rects": r}
