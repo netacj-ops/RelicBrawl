@@ -422,9 +422,10 @@ func _chain(at: int, up: int, side: int, y: int, percent := 0) -> Array:
 		if _hits(seen).is_empty() and sim.fighters[1].hitlag == 0:
 			_put(sim, 1, sim.fighters[0].x / SUB + side * 22, (sim.stage.floor_y - sim.fighters[0].y) / SUB)
 			sim.fighters[1].percent = percent * 1000
-		seen.append_array(_step(sim, _in(SP if k < 26 else 0, side * 100, y), 1))
+		seen.append_array(_step(sim, _in(SP, 0, -127) if k < 8 else _in(SP if k < 26 else 0, side * 100, y), 1))  # the way is read as the dash begins
 		if _hits(seen).size() == 4:
 			break
+	assert_eq(_doing(sim.fighters[0]), "uspecial_chain")
 	return [sim, _hits(seen)]
 
 
