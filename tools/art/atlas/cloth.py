@@ -38,6 +38,7 @@ WORN = {
     # shortcut: his waistcoat and head scarf only, his coat has the colour of his boots and beard; teach it (`learnt`) once all of him is drawn
     "pirate": dict(seed=(-24, 9, .4, 1.01, .12, .5), body=(-30, 12, .34, 1.01, .08, .55), thick=1, grow=3, least=15, apart=80,
                    skin=(4, 35, .25, .9, .5, 1.01), skin_least=8, skin_grow=4, skin_body=(-30, 40, .25, 1.01, .12, 1.01)),
+    "ronin": dict(seed=(-30, 8, .42, 1.01, .14, .62), body=(-34, 10, .36, 1.01, .09, .66), thick=1, grow=3, least=6),  # his sash and the cords of his armour
     "monk": dict(seed=(9, 42, .555, .80, .20, .75), body=(-20, 44, .46, .95, .09, .80), skin=(5, 25, .35, .57, .56, .9), skin_body=(-5, 21.5, .35, .61, .3, .9),
                  skin_least=25, skin_grow=25, thick=3, grow=16, least=25, close=1, piece=.14, piece_hue=14, stick_hue=19, full=.518),  # his robe
 }

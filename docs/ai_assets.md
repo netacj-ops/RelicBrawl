@@ -2447,3 +2447,7 @@ Their mist, rain, snow, leaves, motes and sparks, and the moving flames (`blaze*
 ## Moving clouds on nine maps (2026-12-29)
 
 `art/stages/{steppe,hotgates,colosseum,temple,castle,citadel,cloudstep,fjord,oldstones}/`: `sky.png` and `clouds.png`. **AI art**: Google's Nano Banana 2.1 painted each map's own sky once more without its clouds, and the clouds as pictures of their own; put together by script, in the colours of the map's own sky. The Castle's and the Citadel's clean skies were given the painting's light and dark again by script. `moves.png` is a mask, drawn by script.
+
+## The Ronin, drawn anew (2026-12-30)
+
+`art/frames/ronin/sheet_*.png`: **AI art**, one drawing at a time with Google's Nano Banana 2.1; keyed, reduced and packed by script, his sash and cords marked by colour (`tools/art/atlas/cloth.py`). `sheet_*_light.png` is made by script from them. None of his older pictures is used.
