@@ -21,13 +21,13 @@ SHEET = 4096
 HOLD = 6.0  # a px keeps its colour until another fits this much better: no flicker
 
 
-def pack(paint, on, pictures, fade=0):
-    """(sheets, palette, where the cell lies, its size) of pictures as large as `paint`, kept where `on`"""
+def pack(paint, on, pictures, fade=0, colours_of=None):
+    """(sheets, palette, where the cell lies, its size) of pictures as large as `paint`, kept where `on`; colours_of: (picture, where) to take the colours from, not `paint`"""
     ys, xs = np.nonzero(on)
     x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
     on, w, h = on[y0:y1, x0:x1], x1 - x0, y1 - y0
     assert w <= SHEET and h <= SHEET
-    seen = Image.fromarray(np.asarray(paint)[y0:y1, x0:x1][on][None])
+    seen = Image.fromarray((np.asarray(colours_of[0])[colours_of[1]] if colours_of else np.asarray(paint)[y0:y1, x0:x1][on])[None])
     colours = np.array(seen.quantize(255, Image.MEDIANCUT).getpalette()[:765], float).reshape(-1, 3)
     near = cKDTree(colours)
     films = np.array([np.asarray(p.convert("RGB").resize(paint.size, Image.LANCZOS) if p.size != paint.size else p.convert("RGB"), float)[y0:y1, x0:x1][on] for p in pictures], np.float32)
