@@ -156,7 +156,7 @@ func _draw_glow() -> void:
 ## A fighter on the wet stones at x, looking left or right, over his mirror image.
 static func man(on: Node, fighter: String, x: float, left: bool) -> FramePlayer:
 	var f := FramePlayer.new(fighter)
-	f.set_light(LIGHT if Lighting.level() == Lighting.OFF else Lighting.of("causeway"))
+	f.set_light(LIGHT)
 	f.set_grounded(true)
 	f.scale = Vector2(-2 if left else 2, 2)
 	f.position = Vector2(x, STAND)

@@ -265,7 +265,7 @@ static func _middle(n: int) -> float:
 
 ## The fighters: the winner in front, twice as large as the others behind him, all turned to each other. Every dot of a drawing covers whole view px.
 func _stand(root: Control, sim: Sim, w: int, rows: Array) -> void:
-	var light: Dictionary = Lighting.of(_stage).duplicate()
+	var light: Dictionary = StageView.info(_stage).get("light", {}).duplicate()
 	var bright: bool = LOOK.get(_stage, LOOK.causeway)[1] >= 0.88
 	var air := Color(LOOK.get(_stage, LOOK.causeway)[0], 0.3)
 	var others: Array = rows.map(func(r: Array) -> int: return r[1]).filter(func(i: int) -> bool: return i != w)
