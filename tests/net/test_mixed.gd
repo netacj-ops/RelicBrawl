@@ -214,3 +214,39 @@ func test_a_loading_page_of_two_is_waited_for_once() -> void:
 	_games[2].loading = false
 	_run(60)
 	assert_eq(host._seats, PackedInt32Array([0, 0, 1, 2, 2]))
+
+
+## A friend comes after the host has picked the map: one too small for all is not played, and everybody hears which is.
+func test_a_map_too_small_for_who_came_gives_way() -> void:
+	_open([5, 1, 1])
+	_games[0].stage_id = "hotgates"
+	assert_false(Stage.holds("hotgates", 7))
+	_run(90)
+	assert_eq(_games[1].room_stage, "causeway", "told ahead")
+	_games[0].confirm()
+	_run(60)
+	for g in _games:
+		assert_eq(g.stage_id, "causeway", "seat %d" % g.net.me)
+	_open([2, 1, 1])
+	_games[0].stage_id = "hotgates"
+	_run(60)
+	_games[0].confirm()
+	_run(60)
+	assert_eq(_games[1].stage_id, "hotgates", "four fit everywhere")
+
+
+## The host picks start damage and teams player by player: a page left out takes only its own along.
+func test_start_damage_and_teams_go_by_player() -> void:
+	_open([2, 1, 1])
+	_games[1].loading = true
+	_games[0].rules.start = PackedInt32Array([10, 20, 30, 40])
+	_games[0].rules.teams = PackedInt32Array([0, 1, 1, 0])
+	_run(90)
+	assert_eq(_games[0].who_is(2), "Player 4")
+	_games[0].confirm()
+	_run(5)
+	var now: int = Time.get_ticks_msec()
+	_games[0]._unready[1] = [now - NetGame.MOST_MS - 1, now - NetGame.STILL_MS - 1]
+	_run(40)
+	assert_eq(_games[2]._seats, PackedInt32Array([0, 0, 2]))
+	assert_eq([_games[2].rules.start, _games[2].rules.teams], [PackedInt32Array([10, 20, 40]), PackedInt32Array([0, 1, 0])])
