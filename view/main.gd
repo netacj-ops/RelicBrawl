@@ -194,6 +194,7 @@ var _stage_told := ""
 var _stage_files := PackedStringArray()
 var _still := false  # the map was shown before what lives of it had come in (Packs, "map/<id>")
 var _warming := PackedStringArray()  # fighters whose strips are still being read, a few a frame (_warm_some)
+var _warmed := {}  # those of them with nothing left to read: not looked through again for each file of the others
 var _booted := false  # _ready is done: a fight made after this is warmed up (_warm_up)
 var _moves_at := 0  # the next pick whose moves the stage select reads (Sim.read_ahead)
 var _figure_at := 0  # the next seat whose standing drawings the menu reads for the fighter select
@@ -938,6 +939,7 @@ func _pick_fighters(then: Callable, online := false, back := Callable()) -> void
 			_take_pick()
 		if net == null:  # with a room open _read_picks sizes the sheets by everybody in it
 			FramePlayer.fit(chose)
+		_warmed.clear()
 		_warming = chose  # read while the next screen (the stage select, the lobby) is up
 		_close_menu()
 		(_pick_stage if _camp else then).call())
@@ -1232,6 +1234,7 @@ func _read_picks() -> void:
 	var all: PackedStringArray = PackedStringArray([net.fighter] + net.more.map(func(one: Dictionary) -> String: return one.fighter)) + net.room_picks
 	if FramePlayer.fit(all):
 		net.has.clear()  # to be read again, in the other size
+		_warmed.clear()
 	for id: String in all:
 		if not id in net.has and not id in _warming:
 			_warming.append(id)
@@ -1492,6 +1495,7 @@ func _show_fighters() -> void:
 			_doll_who[i] = fighter
 	if net == null or net.session != null:
 		FramePlayer.fit(sim.fighter_names + _warming)
+	_warmed.clear()  # what goes here may be among theirs
 	FramePlayer.keep(sim.fighter_names + _warming)
 	effects.moving.keep(sim.fighter_names)
 	for id: String in OWN_FX:
@@ -1522,6 +1526,7 @@ func _warm_some() -> void:
 				net.has.append(id)
 		net.loading = false
 	_warming.clear()
+	_warmed.clear()
 
 
 ## True while a fighter to be read is still downloading (view/packs.gd): his pack goes first, and the shut tempest
@@ -1545,6 +1550,8 @@ func _packs_in(ids: PackedStringArray) -> void:
 
 func _warm_next() -> bool:
 	for fighter in _warming:
+		if _warmed.has(fighter):
+			continue
 		if FramePlayer.warm_next(fighter) or Finisher.warm_next(fighter) or Decisive.warm_next(fighter) or _read_one(_extras(fighter), _ahead) \
 				or (OWN_FX.has(fighter) and _read_one(PackedStringArray(OWN_FX[fighter]), _ahead)):
 			return true
@@ -1553,6 +1560,7 @@ func _warm_next() -> bool:
 		if fighter == "knight" and SwordFire._tex == null:
 			SwordFire.warm()
 			return SwordFire._tex != null
+		_warmed[fighter] = true
 	if _read_one(stage_files(stage_id).slice(StageView.layers(stage_id).size()), _ahead):  # the map's birds and the HUD's bursts: small, kept
 		return true  # they were read at the first bird and the first lost stock, in the fight
 	if _still and (versus != null or loader != null) and not Packs.coming("map/" + stage_id):  # what lives of the map came in under the splash
@@ -1645,6 +1653,7 @@ func _warm_all() -> void:
 	while _warm_next():
 		pass
 	_warming.clear()
+	_warmed.clear()
 
 
 func _who(i: int) -> String:
