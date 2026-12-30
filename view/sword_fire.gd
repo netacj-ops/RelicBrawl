@@ -385,7 +385,7 @@ func _trace(hilt: Vector2, off: Vector2, hilt_to: Vector2, off_to: Vector2, bend
 			if from > 0.0:
 				_tips.clear()
 			continue
-		_tips.append({tip = tip, inner = b[0] + b[1] * 0.6, age = (1.0 - u) / (1.0 - from) * 6.0 if from > 0.0 else 0.0})
+		_tips.append({tip = tip, inner = b[0] + b[1] * 0.6, age = (1.0 - u) / (1.0 - from) * 6.0 if from > 0.0 else 3.0})
 		if _dice.randf() < sparks / n:
 			var b_was: Array = blade.call(maxf(0.0, u - 0.04))
 			var way: Vector2 = (tip - b_was[0] - b_was[1]).normalized()
@@ -550,8 +550,8 @@ func _sheet(canvas: Node2D) -> void:
 		var b: Dictionary = _tips[k]
 		if (a.tip as Vector2).distance_to(b.tip) > 20.0:
 			continue
-		var old := Color(0.72, 0.1, 0.05, 0.42 * (1.0 - a.age / TIP_LIFE))
-		var new := Color(0.72, 0.1, 0.05, 0.42 * (1.0 - b.age / TIP_LIFE))
+		var old := Color(0.72, 0.1, 0.05, 0.6 * (1.0 - a.age / TIP_LIFE))
+		var new := Color(0.72, 0.1, 0.05, 0.6 * (1.0 - b.age / TIP_LIFE))
 		var a_mid: Vector2 = (a.inner as Vector2).lerp(a.tip, 0.55)
 		var b_mid: Vector2 = (b.inner as Vector2).lerp(b.tip, 0.55)
 		canvas.draw_primitive([a.inner, b.inner, b_mid, a_mid], [Color(old, 0), Color(new, 0), Color(new, new.a * 0.35), Color(old, old.a * 0.35)], [])
@@ -563,7 +563,7 @@ func _line(canvas: Node2D) -> void:
 	for layer in 2:
 		for m in _tips:
 			var fresh: float = 1.0 - m.age / TIP_LIFE
-			var wide: int = ceili(fresh * (3.4 if _cut < 4 else 4.4)) - 2 * layer
+			var wide: int = ceili(fresh * (3.4 if _cut < 4 else 4.0)) - 2 * layer
 			if wide <= 0:
 				continue
 			var c: Color = EMBERS[clampi(int((1.0 - fresh) * (4.0 - layer)) + 2 - 2 * layer, 0, 4)]
