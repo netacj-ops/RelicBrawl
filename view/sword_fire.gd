@@ -471,7 +471,7 @@ func _crest(now: Array[Vector2]) -> void:
 	_tips.clear()
 	var low: Vector2 = _at + _low * Vector2(_face, 1)
 	var off: Vector2 = now[1] - now[0]
-	var out: Vector2 = Vector2(_face, 0) * low.distance_to(now[1]) * 0.45
+	var out: Vector2 = Vector2(_face, 0) * low.distance_to(now[1]) * 0.27
 	var n: int = maxi(1, ceili(low.distance_to(now[1]) * 1.2 / 1.5))
 	for k in n:
 		var u: float = (k + 1.0) / n
