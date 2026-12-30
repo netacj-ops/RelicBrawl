@@ -55,6 +55,7 @@ var _ticks := 0
 var _events: Array[Dictionary] = []  # events of the frames stepped since take_events(), re-steps' too
 var _shown: Dictionary = {}  # event_key() -> its frame: events already made, so a re-step's copy is not handed out again
 var _held: Array[Dictionary] = []  # HELD events made but not yet confirmed: a KO boom cannot be taken back
+var _blows: Array[Dictionary] = []  # copies of the hits and throws as last stepped, their frame `f` in each, for take_blows()
 var _withdrawn: PackedStringArray = []  # keys handed out that a re-step did not make again, for take_withdrawn()
 var _stale: Dictionary = {}  # during a re-step: keys made from the dirty frame on that it has not made again yet
 var _owed := 0  # per mille of a skipped tick saved up (_skip)
@@ -233,7 +234,11 @@ func _step() -> void:
 				_inputs[p].append(guess)
 		inputs.append(_inputs[p][f])
 	sim.step(inputs)
+	while not _blows.is_empty() and _blows[-1].f >= f:  # a re-step makes this frame's anew
+		_blows.pop_back()
 	for e in sim.events:
+		if e.type in ["hit", "throw"]:
+			_blows.append(e.merged({"f": f}))
 		var key: String = event_key(f, e)
 		_stale.erase(key)  # made again by this re-step: it stands
 		if not _shown.has(key):
@@ -317,6 +322,16 @@ func take_events() -> Array[Dictionary]:
 		for key: String in _shown.keys():
 			if _shown[key] < sim.frame - RING:
 				_shown.erase(key)
+	return out
+
+
+## The hits and throws whose frame is confirmed since the last call, each once and in order, with the numbers they truly had
+## on every peer (take_events() hands out the first guess at once, and a guess that never was too): for what is worked out
+## from a blow's own numbers and must be the same for everybody (view/finisher.gd's roll). At most MAX_ROLLBACK frames late.
+func take_blows() -> Array[Dictionary]:
+	var c: int = confirmed() if _dirty < 0 else mini(confirmed(), _dirty - 1)  # a frame yet to be re-stepped still has the guess's
+	var out: Array[Dictionary] = _blows.filter(func(e: Dictionary) -> bool: return e.f <= c)
+	_blows = _blows.slice(out.size())
 	return out
 
 
