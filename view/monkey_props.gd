@@ -9,7 +9,7 @@ const STRIPS := {"monkey": "pet_fly", "monkey_on": "pet_on", "monkey_ball": "pet
 const NECK: PackedStringArray = ["neck", "flat"]
 const COMES := 4  # ticks from where it ran to the foot it climbs from
 const FOOT := 42.0  # view px that foot is ahead of him
-const LEAD := Vector2(50, -15)  # view px: where his open hand is, from where the sim lets it go; it is made up over LEADS ticks
+const LEAD := {"nspecial": Vector2(50, -15), "nspecial_air": Vector2(45, 22)}  # view px: where his open hand is, from where the sim lets it go; it is made up over LEADS ticks
 const LEADS := 16.0
 var _who: FramePlayer  # his own drawing
 var _pet: FramePlayer
@@ -23,7 +23,8 @@ var _from := Vector2.ZERO  # where that began, px of his drawing from his ground
 var _held := Vector2.ZERO
 var _climb := -1  # ticks it has climbed him, -1 not
 var _ran := Vector2.ZERO  # where it came from
-var _led := false
+var _leap := -1  # ticks since it began to jump up to him who does not stand still, -1 not
+var _led := Vector2.ZERO
 
 
 func _init(who: FramePlayer) -> void:
@@ -49,12 +50,25 @@ func hide_all() -> void:
 
 
 func set_light(light: Dictionary) -> void:
-	for n: FramePlayer in [_tail, _pet, _over]:
-		n.set_light(light)
+	# its tail and fingers are two or three px thin: the map's bright outline at a man's strength would be all of them
+	var thin: Dictionary = light.duplicate()
+	thin.rim_px = 1
+	for part: String in ["key_strength", "rim_strength"]:
+		thin[part] = float(light.get(part, 0.0)) * 0.35
+	_pet.set_light(thin)
+	_tail.set_light(thin)
+	_over.set_light(light)
 
 
-func in_hand(_f: Fighter, anim: String, t: int) -> Array:
-	return [anim, t]
+## Without it he stands with his far hand at his belt, until it comes to climb him.
+func in_hand(f: Fighter, anim: String, t: int) -> Array:
+	return ["idle_away", t] if anim == "idle" and _climb < 0 and not f.pet_home() and not _comes(f) else [anim, t]
+
+
+## It is on its way home and near enough to climb up.
+func _comes(f: Fighter) -> bool:
+	var mv: Moves.Move = f._moves.get_move(f.shot)
+	return f.shot_left >= 0 and mv.name == "monkey_home" and f.shot_age >= mv.runs.x and _near(Vector2(f.shot_x, f.shot_y) / Fighter.SUB * 2.0)
 
 
 ## [strip, frame] of the monkey away from him. `runs`: the frame of its way home it gets up on.
@@ -69,7 +83,7 @@ static func link(was: String, now: String) -> String:
 	if was == now or now == "throw":
 		return ""
 	if was == "":
-		return "pet_quick"  # just home, and he needs it: in his hand at once
+		return "pet_quick" if now in NECK or now == "coat" else "pet_caught"  # just home: in his hand at once
 	if now == "coat":
 		return "pet_in"
 	if was == "coat":
@@ -98,7 +112,7 @@ func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictio
 			return
 		_fell = mv.name == "monkey_on" or _fell and mv.name == "monkey_home"
 		var p := Vector2(f.shot_x, f.shot_y) / Fighter.SUB * 2.0
-		if mv.name == "monkey_home" and f.shot_age >= mv.runs.x and stands and (_climb >= 0 or _near(p)):
+		if stands and (_climb >= 0 or _comes(f)):
 			if _climb < 0:
 				_ran = p
 			_climb += maxi(steps, int(_climb < 0))
@@ -108,13 +122,16 @@ func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictio
 		var strip: Array = away(mv.name, f.shot_age, mv.runs.x, _fell)
 		if mv.name == "monkey":
 			if f.shot_age <= 1:
-				_led = _who.shown[0] == "nspecial"  # shortcut: only his throw on the floor has an open hand yet; the air's when it is drawn
-			if _led:
-				p += LEAD * Vector2(f.shot_dir, 1) * maxf(1.0 - f.shot_age / LEADS, 0.0)
+				_led = LEAD.get(_who.shown[0], Vector2.ZERO)
+			p += _led * Vector2(f.shot_dir, 1) * maxf(1.0 - f.shot_age / LEADS, 0.0)
+		_leap = _leap + steps if _leap >= 0 else 0 if strip[0] == "pet_run" and absi(f.x - f.shot_x) <= Sim.PET_NEAR and f.shot_y < f.y - Sim.PET_NEAR / 2 else -1
+		if _leap >= 0 and mv.name == "monkey_home":
+			strip = ["pet_leap", _leap]
 		p.x -= CLINGS * f.shot_dir if mv.name == "monkey_on" else 0.0
 		_pet.z_index = Doll.Z_SPAN * 5 - 1  # as every thrown thing: over the fighters
 		_put(_pet, strip[0], strip[1], p, f.shot_dir)
 		return
+	_leap = -1
 	if _climb >= 0:
 		_climb += steps
 		if stands and _climb < COMES + int(_pet.anims.pet_climb.len):
@@ -151,6 +168,8 @@ func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictio
 		_overlay("nspecial", f.state_frame)
 	else:
 		_on_him("pet_" + how, frame, to, int(seat[3]))
+		if how == "hang":
+			_overlay(_who.shown[0], int(e.at[_who.shown[1]]))
 
 
 ## Where it can leave off running and be at that foot in COMES ticks: before him, or past him from behind.

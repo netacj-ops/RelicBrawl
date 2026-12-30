@@ -32,14 +32,14 @@
   "fair": {
    "file": "fair.png",
    "cell": [
-    144,
-    131
+    143,
+    121
    ],
    "anchor": [
     63,
     132
    ],
-   "frames": 16,
+   "frames": 15,
    "ticks": 1,
    "start": 6
   },

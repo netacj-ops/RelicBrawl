@@ -16,15 +16,15 @@ func test_between_two_holds_it_goes_by_its_own_drawings() -> void:
 	assert_eq(MonkeyProps.link("flat", "cling"), "pet_to_arm")
 	assert_eq(MonkeyProps.link("neck", "coat"), "pet_in")
 	assert_eq(MonkeyProps.link("coat", "neck"), "pet_out")
-	assert_eq(MonkeyProps.link("", "ride"), "pet_quick", "home, and he needs it")
+	assert_eq(MonkeyProps.link("", "ride"), "pet_caught", "home, and he does not stand still")
 	assert_eq(MonkeyProps.link("stand", "throw"), "")
 
 
 func test_every_strip_is_there_and_every_drawing_has_its_hold() -> void:
 	var who := FramePlayer.new("pirate")
 	autofree(who)
-	var strips: Array = MonkeyProps.STRIPS.values() + ["pet_home", "pet_miss", "pet_run", "pet_over_idle", "pet_over_nspecial"]
-	for how: String in ["quick", "in", "out", "to_neck", "to_arm", "climb", "throw", "stand", "ride", "cling", "neck", "flat"]:
+	var strips: Array = MonkeyProps.STRIPS.values() + ["idle_away", "pet_home", "pet_miss", "pet_run", "pet_leap", "pet_over_idle", "pet_over_nspecial", "pet_over_nspecial_air"]
+	for how: String in ["quick", "in", "out", "to_neck", "to_arm", "caught", "climb", "throw", "stand", "ride", "cling", "sit", "lean_f", "hang", "neck", "flat"]:
 		strips += ["pet_" + how, "pet_" + how + "_b"]
 	for strip: String in strips:
 		assert_true(who.anims.has(strip), strip)
