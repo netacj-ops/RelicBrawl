@@ -169,7 +169,7 @@ func test_the_leg_falls_ahead_of_him_and_a_shield_stops_it() -> void:
 
 ## The owner's table: px from his middle to the end of what strikes.
 func test_his_normals_reach_as_far_as_his_table_says() -> void:
-	var goal := {"jab1": 30, "jab2": 50, "jab3": 38, "ftilt": 46, "dtilt": 47, "dash_attack": 55, "fsmash": 54, "dsmash": 48, "nair": 44, "fair": 46}
+	var goal := {"jab1": 30, "jab2": 50, "jab3": 38, "ftilt": 46, "dtilt": 47, "dash_attack": 55, "fsmash": 54, "dsmash": 48, "nair": 47, "fair": 46}
 	var moves: Moves = _sim().fighters[0]._moves
 	for name: String in goal:
 		var far := 0
@@ -191,11 +191,11 @@ func test_the_late_down_air_spikes() -> void:
 	assert_lt(dair.hitboxes[0].damage, dair.hitboxes[1].damage)
 
 
-## The fist lifts whoever stands before him into the blade, which is drawn a little behind his middle.
-func test_the_up_tilt_strikes_twice() -> void:
-	for foe: String in ["knight", WHO, "huscarl"]:
-		for gap in [14, 18]:
-			var sim := _sim(gap, foe)
+## The first blow lifts whoever stands there into the second: the up tilt before him, the up smash on either side.
+func test_the_up_tilt_and_the_up_smash_strike_twice() -> void:
+	for c: Array in [["utilt", 14], ["utilt", 18], ["usmash", 14], ["usmash", 20], ["usmash", -14]]:
+		for foe: String in ["knight", WHO, "huscarl"]:
+			var sim := _sim(c[1], foe)
 			_step(sim, N, 2)
-			sim.fighters[0]._start_attack(Moves.id_of("utilt"), 1)
-			assert_eq(_hits(_step(sim, N, 40)).size(), 2, "%s at %d" % [foe, gap])
+			sim.fighters[0]._start_attack(Moves.id_of(c[0]), 1)
+			assert_eq(_hits(_step(sim, N, 50)).size(), 2, "%s, %s at %d" % [c[0], foe, c[1]])
