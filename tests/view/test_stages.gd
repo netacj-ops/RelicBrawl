@@ -312,6 +312,22 @@ func test_a_step_waits_for_no_preview() -> void:
 	assert_gt(sel._preview.get_child_count(), 0)
 
 
+## A sea's big sheets are read once the preview stands, not before it.
+func test_the_preview_does_not_wait_for_a_sea() -> void:
+	var sel := _select()
+	sel._ids = PackedStringArray(["fleet"])
+	sel.cursor = 0
+	sel._read.clear()
+	sel._rest = 0
+	var sea: String = StageView.DIR % "fleet" + "sea_0.png"
+	while not sel._clip.visible:
+		assert_false(sel._read.has(sea))
+		sel._physics_process(1.0 / 60.0)
+	for k in 60:
+		sel._physics_process(1.0 / 60.0)
+	assert_true(sel._read.has(sea), "and is there at the press")
+
+
 func test_the_game_goes_menu_select_fight_rematch_and_back() -> void:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
 	assert_not_null(game.menu, "no command-line words: the menu")
