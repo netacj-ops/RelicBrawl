@@ -36,6 +36,7 @@ const KNOWN: Array[String] = [
 	"frame_player.gd:_sheet",
 	"frame_player.gd:_slash_tex",
 	"frame_player.gd:load_strip",
+	"frame_player.gd:pack",
 	"frame_player.gd:set_blood",
 	"fx_layers.gd:_init",
 	"hud.gd:_heads",
