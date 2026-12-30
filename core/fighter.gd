@@ -353,6 +353,7 @@ var shot_mask := 0     # as hit_mask
 var charges := CHARGES # whirls he has left in this life: one goes as a whirl starts
 var lifts := 0         # presses that have lifted him in this whirl; in a move with "turns" the frames of his turn left
 var sleeve := 0        # frames until his cooldown is over (Moves.Move.cooldown), or: he still keeps the thrown weapon he took (Moves.Move.pockets); its blow is in
+var resting := 0       # frames until a special with a `rest` is his again; apart from `sleeve`, so the Medjay's fist and rain do not lock each other
 var sleeve_blow := 0   # here, tenths of a %, until he takes another: `caught` is for the answers given at once. For one who gathers
 					   # the sun's power (Moves.sun) his bar stands here instead: frames gathered, below 0 the frames of power left
 var came := -1         # LANDING: the move he came down in, FELL out of a helpless fall, else -1 (the landing's drawing)
@@ -414,7 +415,7 @@ const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_f
 	&"smash_dir", &"flicks", &"top_fall", &"invincibility", &"launched", &"parry_lock", &"parried",
 	&"grab_kind", &"partner", &"hold", &"grab_immune", &"no_grab_from", &"no_grab_wait", &"hold_armour", &"catch_wait", &"stool_wait", &"out_frame", &"doomed", &"hit_frame",
 	&"hit_by", &"aim", &"air_used", &"helpless_drift", &"delay", &"caught", &"coup", &"ghost", &"hook_x", &"hook_y", &"hook_angle",
-	&"shot", &"shot_x", &"shot_y", &"shot_dir", &"shot_age", &"shot_left", &"shot_mask", &"stuck_wait", &"tech_wait", &"wall_jumps", &"charges", &"lifts", &"sleeve", &"sleeve_blow", &"came", &"slow_vy"]
+	&"shot", &"shot_x", &"shot_y", &"shot_dir", &"shot_age", &"shot_left", &"shot_mask", &"stuck_wait", &"tech_wait", &"wall_jumps", &"charges", &"lifts", &"sleeve", &"sleeve_blow", &"came", &"slow_vy", &"resting"]
 
 # Settings, not state: the Sim sets both before spawn(). A Fighter made by hand gets the defaults and no moves.
 var _t: Tuning
@@ -498,6 +499,7 @@ func spawn(px: int, py: int) -> void:
 	lifts = 0
 	sleeve = 0
 	sleeve_blow = 0
+	resting = 0
 	came = -1
 	hit_mask = 0
 	hitlag = 0
@@ -1105,6 +1107,7 @@ func write_state(out: PackedInt64Array, at: int) -> void:
 	out[at + 93] = sleeve_blow
 	out[at + 94] = came
 	out[at + 95] = slow_vy
+	out[at + 96] = resting
 
 
 func read_state(src: PackedInt64Array, at: int) -> void:
@@ -1204,6 +1207,7 @@ func read_state(src: PackedInt64Array, at: int) -> void:
 	sleeve_blow = src[at + 93]
 	came = src[at + 94]
 	slow_vy = src[at + 95]
+	resting = src[at + 96]
 	_move0 = -1  # no sweep until the next step
 
 

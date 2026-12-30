@@ -2113,6 +2113,7 @@ Append to `Fighter.FIELDS`, in this order, after `prev_input`. All are integers.
 | `smash_dir` | 0 | Direction of the last Smash press: 0 none (forward), 1 up, 2 down, 3 left, 4 right (`InputFrame.C_*`). Set on the frame of a Smash press, and on every later frame `SMASH` is still held with a direction. 5 to 8: the same directions + `TILT_AIM` (4), from the Tilt or Special stick; an Attack press with no direction clears those |
 | `flicks` | 0xFFFFF | The waiting dodge and dash flicks: five 4-bit ages, dodge left (bits 0 to 3), right (4 to 7) and down (8 to 11), dash left (12 to 15) and right (16 to 19), `NO_PRESS` = none (§4.5) |
 | `slow_vy` | 0 | His `vy` as the last fast fall began (§4.7.6) |
+| `resting` | 0 | Frames until his specials with a `rest` are his again (the Medjay's fist: 40 after its end, ground and air together) |
 | `top_fall` | 0 | Frames in a row the fighter has fallen at `fall_max` or faster (a fast fall counts). 0 on the ground, on a ledge and after a hit. Decides a heavy landing (§4.7.7) |
 | `invincibility` | 0 | Frames left of respawn invincibility: hits connect but do nothing (§4.7.9, §5). Counts down like `invuln`, stands still while frozen |
 

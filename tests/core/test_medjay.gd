@@ -211,6 +211,72 @@ func test_the_fist_stays_where_it_rose_and_there_is_one() -> void:
 	assert_eq([me.shot, me.state], [0, S.IDLE])
 
 
+## The fist rests 40 frames after its end, on the ground and in the air together. [frames from one to the next, pressing on every other step]
+func _next_fist(from_air: bool, to_air: bool) -> int:
+	var sim := _sim()
+	var me: Fighter = sim.fighters[0]
+	me._start_special(me._moves.names.find("sspecial_air" if from_air else "sspecial"))
+	for n in range(1, 200):
+		var up: bool = to_air if n > 45 else from_air
+		if up:  # held in the air, with the air's one fist given back
+			me.y = sim.stage.floor_y - 60 * SUB
+			me.vy = 0
+			me.ground = -1
+			me.air_used = 0
+			if me.state == S.IDLE:
+				me.state = S.AIR
+		elif me.ground < 0:
+			me.y = sim.stage.floor_y
+			me.ground = 0
+			me.state = S.IDLE
+		_step(sim, _in(SP, 100) if n % 2 == 0 else N, 1)
+		if n > 45 and me.state == S.SPECIAL and me.state_frame == 0:
+			return n
+	return 0
+
+
+func test_the_fist_rests_after_its_end() -> void:
+	for c: Array in [[false, false, 82], [false, true, 82], [true, true, 76], [true, false, 76]]:
+		assert_between(_next_fist(c[0], c[1]), c[2], c[2] + 2, "from the air %s, to the air %s" % [c[0], c[1]])
+
+
+func test_the_fist_and_the_rain_do_not_lock_each_other() -> void:
+	var sim := _sim()
+	var me: Fighter = sim.fighters[0]
+	_step(sim, _in(SP, 100), 2)
+	_step(sim, N, 48)
+	assert_eq(me.state, S.IDLE)
+	assert_gt(me.resting, 0)
+	assert_eq(me.cooling(), 0, "the fist does not touch the rain's own time")
+	_step(sim, _in(SP, 100), 2)
+	assert_ne(me.state, S.SPECIAL, "no second fist yet")
+	_step(sim, N, 2)
+	_step(sim, _in(SP, 0, 100), 2)
+	assert_eq(_doing(me), "dspecial", "the rain is free")
+	assert_gt(me.cooling(), 90)
+	_step(sim, N, 40)
+	assert_eq(me.resting, 0, "and the fist's rest runs on through it")
+
+
+func test_the_rest_is_saved_and_a_new_life_ends_it() -> void:
+	var sim := _sim()
+	var me: Fighter = sim.fighters[0]
+	_step(sim, _in(SP, 100), 2)
+	_step(sim, N, 50)
+	var left: int = me.resting
+	assert_between(left, 1, 39)
+	var state := sim.save_state()
+	var sum: int = sim.checksum()
+	_step(sim, N, 45)
+	assert_eq(me.resting, 0)
+	sim.load_state(state)
+	assert_eq([sim.fighters[0].resting, sim.checksum()], [left, sum])
+	sim.fighters[0].resting = left - 1
+	assert_ne(sim.checksum(), sum, "the checksum sees it")
+	sim.fighters[0].spawn(0, 0)
+	assert_eq(sim.fighters[0].resting, 0)
+
+
 # --- the golden scarab ---
 
 ## [px to the side, px up, frames until he is helpless] with the stick held at (x, y) once he hangs from it.
