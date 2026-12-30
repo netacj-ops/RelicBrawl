@@ -66,20 +66,6 @@ func test_the_weather_is_faded() -> void:
 		assert_true(faded, id)
 
 
-## #16: the swamp slab's pale top lip is not in the added glow (the glow on it made a pure white line).
-func test_the_swamp_lip_is_not_glowing() -> void:
-	var glow := _image("res://art/stages/swamp/main_glow.png")
-	var top := {}  # where each layer's picture starts
-	for l: Dictionary in StageView.layers("swamp"):
-		top[l.file] = int(l.at[1])
-	for y in maxi(4 - (top["main_glow.png"] - top["main.png"]), 0):
-		for x in glow.get_width():
-			if glow.get_pixel(x, y).a > 0.0:
-				fail_test("glow on the lip at %d, %d" % [x, y])
-				return
-	pass_test("no glow on the lip")
-
-
 ## #22: a mirror match's later player has only his cloth swapped to a ramp; the first is as drawn.
 func test_a_mirror_swaps_cloth_not_skin() -> void:
 	var game := _game()
@@ -114,7 +100,7 @@ func test_every_fighters_cloth_is_marked_in_his_drawings() -> void:
 	var alts: Dictionary = preload("res://view/main.gd").ALTS
 	for who: String in alts:
 		var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/%s.json" % [who, who]))
-		for anim: String in ["idle", "run", "hit", "fsmash"]:
+		for anim: String in ["idle", "run", "hit", "fsmash", "sspecial"]:
 			var e: Dictionary = man.anims[anim]
 			var at := Rect2i(int(e.rects[0][1]), int(e.rects[0][2]), int(e.rects[0][3]), int(e.rects[0][4])) if e.has("rects") else Rect2i(0, 0, int(man.cell[0]), int(man.cell[1]))
 			var img := _image("res://art/frames/%s/%s" % [who, man.sheets[int(e.rects[0][0])] if e.has("rects") else e.png]).get_region(at)

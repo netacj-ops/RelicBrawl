@@ -203,7 +203,7 @@ func test_the_stages() -> void:
 	var s: StageSelect = add_child_autofree(StageSelect.new("causeway"))
 	var seen := {}
 	for row in 8:
-		for col in 3:
+		for col in StageSelect.COLUMNS_MOST:
 			seen[s.cursor] = true
 			_press(JOY_BUTTON_DPAD_RIGHT)
 		_press(JOY_BUTTON_DPAD_DOWN)

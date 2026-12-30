@@ -9,10 +9,10 @@ const S := Fighter.State
 const SUB := Fighter.SUB
 const TOL := 2 * SUB  # 2 game px
 ## The painted deck's sides on its middle row, art px (2 a game px): [left x, right x, the row halfway between the deck's
-## back edge and the first row of its front face], read at 6x from far.png under main.png at their stage.json `at` (±1 to 2 art px). The causeway's ends lie off screen and
+## back edge and the first row of its front face], read at 6x from far.png under main.png at their stage.json `at` (±1 to 2 art px). The causeway's ends
 ## are a walk-off: only its y counts.
 const DECK_ART := {"colosseum": [196, 763, 404], "fjord": [192, 773, 398], "temple": [194, 768, 396],
-	"castle": [188, 773, 402], "pyramid": [192, 770, 408], "swamp": [180, 780, 400], "causeway": [-16, 959, 400],
+	"castle": [188, 773, 402], "pyramid": [192, 770, 408], "swamp": [180, 780, 400], "causeway": [-7, 968, 400],
 	# the seven new maps: fitted by tools/art/stages/build_maps6.py, measured by tests/view/test_new_maps.gd
 	"cloudstep": [190, 770, 400], "hotgates": [240, 720, 400], "steppe": [120, 840, 400], "citadel": [160, 800, 400],
 	"oldstones": [180, 780, 400], "quay": [-600, 900, 400], "montsaintmichel": [180, 780, 400],

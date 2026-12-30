@@ -182,14 +182,14 @@ static func hitlag(d: int, mult: int, on_shield: bool, players: int, crouch: boo
 	return h * t.hitlag_scale / 100
 
 
-## Frames of shieldstun, at most 60. kind: Moves.Kind (an aerial means a hitbox of AIR_ATTACK).
-static func shieldstun(d: int, kind: int, t: Tuning) -> int:
-	return mini((_shield_s(d, kind, t) + 2000) / 1000, SHIELDSTUN_CAP)
+## Frames of shieldstun, at most 60. kind: Moves.Kind (an aerial means a hitbox of AIR_ATTACK). thrown: a thrown weapon's.
+static func shieldstun(d: int, kind: int, t: Tuning, thrown := false) -> int:
+	return mini((_shield_s(d, kind, t, thrown) + 2000) / 1000, SHIELDSTUN_CAP)
 
 
 ## The defender's pushback speed, away from the attacker.
-static func shield_push(d: int, kind: int, t: Tuning) -> int:
-	return mini((_shield_s(d, kind, t) + 3000) * t.shield_push / 1000, t.shield_push_max)
+static func shield_push(d: int, kind: int, t: Tuning, thrown := false) -> int:
+	return mini((_shield_s(d, kind, t, thrown) + 3000) * t.shield_push / 1000, t.shield_push_max)
 
 
 ## The attacker's pushback speed; the caller gives it the sign (away from the defender).
@@ -262,8 +262,8 @@ static func touches(hit: PackedInt32Array, hurt: PackedInt32Array) -> bool:
 			or _within(0, 0, ax, ay, bx, by, r2) or _within(cx, cy, ax, ay, bx, by, r2))
 
 
-static func _shield_s(d: int, kind: int, t: Tuning) -> int:  # shieldstun in thousandths of a frame
-	var tk: int = 725 if kind == Moves.Kind.SMASH else (330 if kind == Moves.Kind.AERIAL else 1000)
+static func _shield_s(d: int, kind: int, t: Tuning, thrown := false) -> int:  # shieldstun in thousandths of a frame
+	var tk: int = 725 if kind == Moves.Kind.SMASH else (330 if kind == Moves.Kind.AERIAL else (290 if thrown else 1000))
 	return d * t.shieldstun_factor * tk / 1000000
 
 

@@ -410,11 +410,11 @@ func test_he_never_presses_the_tech_where_it_would_be_an_air_dodge() -> void:
 	late.fighters[1].state_frame = 45
 	for n in 60:
 		var input := Bot.think(late, 1, FIGHT)
-		assert_false(InputFrame.held(input, InputFrame.SHIELD), "a late, slow tumble: no Shield")
 		late.step(PackedInt32Array([N, input]))
 		if late.fighters[1].state != S.TUMBLE:
 			break
-	assert_eq(late.fighters[1].state, S.KNOCKDOWN, "he lies down")
+	assert_has([S.GETUP, S.GETUP_ROLL_F, S.GETUP_ROLL_B], late.fighters[1].state,
+		"a late, slow tumble: Shield waits for the step he lands on, where the dodge is a tech (Fighter.DODGE_TECH_FRAMES)")
 
 
 func test_the_walking_dummy_leaves_a_platform_in_the_middle() -> void:

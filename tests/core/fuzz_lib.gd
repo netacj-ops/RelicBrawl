@@ -952,7 +952,7 @@ class Checker:
 				S.GETUP:
 					cap = t.getup_frames - 1
 				S.GETUP_ROLL_F, S.GETUP_ROLL_B:
-					cap = Fighter.GETUP_ROLL_FRAMES - 1
+					cap = Fighter.TECH_ROLL_FRAMES - 1
 			if cap >= 0 and f.state_frame > cap:
 				bad("overstay_%s" % S.keys()[s], i, "state_frame %d past its longest %d" % [f.state_frame, cap])
 			# an unbroken stay in real frames: the same, with room for freezes and a full charge

@@ -344,6 +344,19 @@ func test_a_match_on_a_map_with_platforms_builds_them_on_every_peer_and_stays_in
 	_assert_same(_games, 10)
 
 
+## The host's PLATFORMS OFF goes with his rules: no peer has a platform.
+func test_the_hosts_platforms_off_holds_on_every_peer() -> void:
+	_open(2)
+	_run(60)
+	_games[0].stage_id = "citadel"
+	_games[0].rules.platforms = false
+	_games[0].confirm()
+	_run(300)
+	for g in _games:
+		assert_eq([g.stage_id, g.rules.platforms, g.session.sim.stage.platforms.size()], ["citadel", false, 0], "seat %d" % g.net.me)
+	_assert_same(_games, 10)
+
+
 ## The quay's platform rides by the frame number alone: the same place on every peer, rollbacks and all. With the
 ## room's Hazards off it stands on every peer.
 func test_a_match_on_the_quay_stays_in_sync_with_the_platform_riding_and_standing() -> void:

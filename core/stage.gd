@@ -46,9 +46,9 @@ const DECKS := {"colosseum": [98, 382, 202], "fjord": [96, 386, 199], "temple": 
 	# the five large maps of 29 December, by the same script
 	"harlech": [30, 450, 200], "hohenwerfen": [57, 423, 200], "malbork": [36, 444, 200], "grove": [32, 448, 200], "fleet": [75, 405, 200]}
 ## A floor that runs on to the left past its kill line, with a ledge at the right only (the owner: "the bridge goes all the way
-## to the left"): the px where its left end counts to be, for the kill line, the starts and the way to face. 0 as the
-## causeway's: to be carried off there costs what it costs on the causeway.
-const OPEN_LEFT := {"quay": 0}
+## to the left"): the px where its left end counts to be, for the kill line, the starts and the way to face. 30: the
+## kill line lies at -210, the nearest at which no throw from the picture's edge kills under 30 %.
+const OPEN_LEFT := {"quay": 30}
 ## Each stage's thin platforms, px: [left, right, top]. At most 46 px over the surface below (one full hop for every
 ## fighter) or 78 and more (two jumps for everybody), 10 px or more in from the ledges, none over a ledge.
 const THIN := {"cloudstep": [[125, 195, 156], [285, 355, 156], [205, 275, 112]], "citadel": [[96, 179, 157], [299, 374, 120]],
@@ -73,8 +73,9 @@ const MOVE_REST := 100
 const MOVE_ROUND := 1800  # 400 out to the left end, the rest, 800 across, the rest, 400 back to the middle
 
 
-## Stage `id`'s layout (StageView.IDS); any other id, or none, is the usual one.
-func _init(id := "") -> void:
+## Stage `id`'s layout (StageView.IDS); any other id, or none, is the usual one. `thin` false (the rules' platforms): its
+## main deck alone, with the usual places to come back.
+func _init(id := "", thin := true) -> void:
 	var l: Array = DECKS.get(id, [])
 	if not l.is_empty():
 		floor_left = l[0] * SUB
@@ -83,9 +84,9 @@ func _init(id := "") -> void:
 		for i in spawns_px.size():
 			spawns_px[i] = Vector2i(spawns_px[i].x, l[2])
 	self.id = id
-	for p: Array in THIN.get(id, []):
+	for p: Array in (THIN.get(id, []) if thin else []):
 		platforms.append(Vector3i(p[0] * SUB, p[1] * SUB, p[2] * SUB))
-	var rx: Array = RESPAWN_X.get(id, [])
+	var rx: Array = RESPAWN_X.get(id, []) if thin else []
 	for i in rx.size():
 		respawns_px[i] = Vector2i(rx[i], respawns_px[i].y)
 	# the Drowned Causeway: one floor from screen edge to screen edge (MVP §1.3); its painted ends lie off screen
@@ -97,7 +98,7 @@ func deck_left() -> int:
 	return int(OPEN_LEFT[id]) * SUB if OPEN_LEFT.has(id) else floor_left
 
 
-## Whether stage `id` has the room for `n` fighters: always for up to four.
+## Whether stage `id` has the room for `n` fighters: always for up to four. Its platforms count, also for who plays without them.
 static func holds(id: String, n: int) -> bool:
 	var d: Array = DECKS.get(id, [90, 390])
 	var room: int = d[1] - d[0]
@@ -112,7 +113,7 @@ func crowd(n: int) -> void:
 	var middle: int = (deck_left() + floor_right) / SUB  # twice the middle: whole numbers
 	var gap: int = mini(CROWD_GAP, ((floor_right - deck_left()) / SUB - 2 * CROWD_IN) / (n - 1)) / 2 * 2  # even: the row is its own mirror
 	var up: int = respawns_px[0].y
-	var back: Array = CROWD_X.get(id, [])
+	var back: Array = CROWD_X.get(id, []) if not platforms.is_empty() else []
 	spawns_px.clear()
 	respawns_px.clear()
 	for i in n:
@@ -144,7 +145,7 @@ func moving_left(frame: int) -> int:
 
 ## Puts the moving platform where it is at `frame`; a stage without one, nothing. Sim.step calls it first, Sim.load_state last.
 func at_frame(frame: int) -> void:
-	if not MOVING.has(id):
+	if not MOVING.has(id) or platforms.is_empty():
 		return
 	var p: Vector3i = platforms[MOVING[id]]
 	var left: int = moving_left(frame)

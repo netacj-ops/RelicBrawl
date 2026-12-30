@@ -5,16 +5,17 @@
 Three files say what is where; nothing here measures or decides a pose:
 - art/frames/<fighter>/<fighter>.json has the animations and all their times. Only "sheets", "zoom" and "rects" are written.
 - tools/art/atlas/<fighter>_cells.json has one row a drawing shown, in the order of "at":
-  [drawing (a name, or a whole path), x, y, scale, dx, dy, lean x, lean y, mirrored]. x, y: the px of the big drawing on his ground point; scale: big px a game
+  [drawing (a name, or a path from one of RELIC_RAW's folders), x, y, scale, dx, dy, lean x, lean y, mirrored]. x, y: the px of the big drawing on his ground point; scale: big px a game
   px; dx, dy: moved by that many game px; lean: his body that far over feet that stay (keys.py lean()). keys.py writes
   the Knight's; any tool may write another fighter's.
-- tools/art/atlas/<fighter>_fine.json: "drawings", the folders to look in, the first that has it wins (a flat background or a
+- tools/art/atlas/<fighter>_fine.json: "drawings", the folders to look in, seen from RELIC_RAW's (an environment variable: where the raw art lies on this PC), the first that has it wins (a flat background or a
   transparent one); "first", as in pack.py; "grade", his materials' colours (grade()); "art_source"; "zoom", his own game px a
   texel; "size": how much bigger than cells.json and the strips say he stands (1); "stepped": cut as pixel art with few colours and a hard outline (pixels.py).
 Every drawing is sampled on one grid from the ground point, so nothing shimmers. A drawing shown twice is stored once.
 """
 import hashlib
 import json
+import os
 import sys
 import tempfile
 from functools import lru_cache
@@ -31,6 +32,7 @@ import pixels  # noqa: E402
 from repack import write  # noqa: E402
 
 ROOT, HERE = Path(__file__).resolve().parents[3], Path(__file__).resolve().parent
+RAW = [Path(p) for p in os.environ.get("RELIC_RAW", "").split(os.pathsep)]
 ZOOM, SUB = 0.4432, 4                   # game px a texel, as the Warchief's and the Jarl's, unless <fighter>_fine.json has his own; samples a texel each way
 CUT = 4                                 # one more whenever clean(), grade(), sample() or pixels.py changes: the kept cuts are made again
 LUM = np.array([0.299, 0.587, 0.114])
@@ -159,14 +161,15 @@ def cut_once(path, recipe, key):
     return art, left, top, soft
 
 
-def cells(fighter):
+def cells(fighter, only=()):
     """(name -> [stored drawing, left, top] a cell, the stored drawings)."""
     recipe = (HERE / f"{fighter}_fine.json").read_text("utf-8")
     table = json.loads((HERE / f"{fighter}_cells.json").read_text("utf-8"))
-    folders = [Path(p) for p in json.loads(recipe)["drawings"]]
-    path = lambda k: next((p for p in ([Path(k)] if "/" in k else [f / f"{k}.png" for f in folders]) if p.exists()), None)   # noqa: E731
+    table = {n: table[n] for n in only or table}
+    folders = [r / p for p in json.loads(recipe)["drawings"] for r in RAW]
+    path = lambda k: next((p for p in ([r / k for r in RAW] if "/" in k else [f / f"{k}.png" for f in folders]) if p.exists()), None)   # noqa: E731
     gone = sorted({row[0] for n, rows in table.items() for row in rows if path(row[0]) is None})
-    assert not gone, f"no drawing: {gone}"
+    assert not gone, f"no drawing (is RELIC_RAW set?): {gone}"
     arts, kept, shown = [], {}, {}
     size = json.loads(recipe).get("size", 1)
     grown = lambda k, x, y, s, dx, dy, lx, ly, m: (k, x, y, s / size, dx * size, dy * size, lx * size, ly * size, m)   # noqa: E731

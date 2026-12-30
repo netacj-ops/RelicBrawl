@@ -186,7 +186,7 @@ var invites := WebRtcTransport.works()  # the fire offers it; the tests turn it 
 var _camp := false  # the room is open and the fire is its lobby (_invite), until the map is picked
 var _told_code := false
 var _reads := 0  # pictures read so far by _warm_some: with Packs.came, how far this game is (NetGame.progress)
-const OWN_FX := {"knight": ["res://art/fx/knight/fire.png"], "medjay": ["res://art/fx/medjay/light.png", "res://art/fx/move/mdj_0.png"], "jaguar": ["res://art/fx/move/jag.png"], "celtic_champion": ["res://art/fx/move/hl.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
+const OWN_FX := {"knight": ["res://art/fx/knight/fire.png", "res://art/fx/knight/ring.png"], "medjay": ["res://art/fx/medjay/light.png", "res://art/fx/move/mdj_0.png"], "jaguar": ["res://art/fx/move/jag.png"], "celtic_champion": ["res://art/fx/move/hl.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
 var _ahead := {}  # path -> picture: a fighter's small pictures, read with his strips and held (_extras): few and small, kept
 var _stage_ahead := {}  # the same for the one stage the host has told (NetGame.room_stage): let go when he tells another
 var _stage_told := ""
@@ -329,6 +329,7 @@ func _ready() -> void:
 	match_over.connect(Replays.on_match_over.bind(self))  # after _solo_over, which sets the notes anew
 	var pixels := ShaderMaterial.new()  # even pixels at any zoom of the camera, for the stage's art and the fighters
 	pixels.shader = preload("res://view/sharp_pixels.gdshader")
+	stage.living = true
 	stage.material = pixels  # its layers take it, but an additive light (view/stage_view.gd)
 	stage.texture_filter = TEXTURE_FILTER_LINEAR
 	stage.show_behind_parent = true  # under _draw's respawn plate and colour marks, and so under everything
@@ -680,9 +681,11 @@ func _pick_stage(hosting := false, ask := false) -> void:
 		return
 	var by_score: bool = rules.mode == MatchRules.Mode.TIME and not Training.on
 	picker = StageSelect.new(stage_id, lives_arg if lives_arg > 0 else tuning.lives, MatchClock.minutes, by_score, maps)
+	picker.platforms = rules.platforms
 	picker.online = Training.on  # training has no rules to pick; a host picks the room's, which his start message carries
 	picker.picker_seat = _picker_seat(pick)
 	var keep := func() -> void:
+		rules.platforms = picker.platforms
 		lives_arg = picker.stocks  # the stocks picked (decision 149); _restart and _go_online read lives_arg
 		MatchClock.minutes = picker.minutes  # and the time limit
 		if ask_rules and not Training.on and OS.get_cmdline_user_args().is_empty():  # as _ready reads it
@@ -754,7 +757,9 @@ func _rules_back(hosting: bool) -> Callable:
 ## it ships; a solo mode sets `rules` itself. `_decide`: this one is a sudden death between those seats.
 func _match_rules() -> MatchRules:
 	if Training.on:
-		return MatchRules.new()
+		var free := MatchRules.new()
+		free.platforms = rules.platforms
+		return free
 	var r := MatchRules.from_dict(rules.to_dict())
 	r.lives = lives_arg
 	r.time = MatchClock.minutes * 3600
@@ -1000,9 +1005,9 @@ func _save_last() -> void:
 		file.close()
 
 
-func _set_stage(id: String) -> void:
+func _set_stage(id: String, thin: bool = rules.platforms) -> void:
 	stage_id = id
-	stage.show_stage(id)
+	stage.show_stage(id, thin)
 	birds.clear()  # the old map's, over a held fight
 	ambience.show_map(id)
 	lighting.show_stage(id, stage.stage)
@@ -1224,7 +1229,7 @@ func _net_tick() -> void:
 			_close_menu()  # opened in the lobby, or a fighter not chosen in time: he would stand still behind it
 		var first: Dictionary = InputReader._attack.duplicate() if stepped else {}  # it took this read as its first input
 		sim = net.session.sim
-		_set_stage(net.stage_id)
+		_set_stage(net.stage_id, sim.rules.platforms)
 		count = sim.fighters.size()
 		_reset_view()
 		for slot: int in first:  # so a held Attack is a fresh press to its fighters, as to the sim (MVP §2.2)
@@ -1402,6 +1407,8 @@ func _reset_view() -> void:
 	camera.reset(sim)
 	_look()
 	hud.sim = sim
+	if stage.platforms != sim.rules.platforms:  # a replay's or a solo mode's rules, not the ones picked here
+		_set_stage(stage_id, sim.rules.platforms)
 	stage.stage.hazards = sim.rules.hazards  # the drawn platform stands when the real one does
 	_show_fighters()
 	if _booted:  # a fight, not the one made behind the title at boot
@@ -1510,9 +1517,9 @@ static func _extras(id: String) -> PackedStringArray:
 
 
 ## Every picture a match on stage `id` shows that is not a fighter's: its layers, its birds, the HUD's three effects.
-static func stage_files(id: String) -> PackedStringArray:
+static func stage_files(id: String, thin := true) -> PackedStringArray:
 	var out := PackedStringArray()
-	for l: Dictionary in StageView.layers(id):
+	for l: Dictionary in StageView.layers(id, StageView.TRIAL_LOOKS, thin):
 		out.append(StageView.DIR % id + String(l.file))
 	if Birds.KINDS.has(id):
 		for sheet: String in ["fly", "hit"]:
@@ -1542,7 +1549,7 @@ func _read_stage_ahead() -> bool:
 	if told != _stage_told:
 		_stage_told = told
 		_stage_ahead.clear()
-		_stage_files = stage_files(told) if told != "" else PackedStringArray()
+		_stage_files = stage_files(told, net.rules.platforms) if told != "" else PackedStringArray()
 	return net != null and (net.session == null or (net.session.decided() and (results != null or _screen_open()))) and _read_one(_stage_files, _stage_ahead)
 
 
@@ -1963,6 +1970,7 @@ func _after_step() -> void:
 	stage.darken(dark[0] if not dark.is_empty() else null, dark[1] * VIEW_SCALE if not dark.is_empty() else Vector2.ZERO, dark[2] if not dark.is_empty() else 0.0)
 	_heard(events)
 	Rumble.heard(events, _pads_of)
+	stage.feel(sim)
 	camera.follow(sim)  # once a frame from this screen's sim, so online a rollback's correction is eased too
 	decisive.frame(camera, sim)
 	_look(shake)
@@ -2155,7 +2163,7 @@ func _anim(i: int, f: Fighter) -> Array:
 			return [kneel[0], float(kneel[1]), face, false]
 		t -= Poses.idle_shift(_who(i), rise)
 	if effects.feedback.teched.has(i) and _has(i, "tech") and f.state in [S.GETUP, S.GETUP_ROLL_F, S.GETUP_ROLL_B]:  # up from a floor tech
-		return ["tech", t * _len(i, "tech") / maxi(sim.tuning.getup_frames if f.state == S.GETUP else Fighter.GETUP_ROLL_FRAMES, 1), face, false]
+		return ["tech", t * _len(i, "tech") / maxi(sim.tuning.getup_frames if f.state == S.GETUP else f.land_lag, 1), face, false]
 	if f.state_frame == 0 and sim.frame > 0 and f.state in [S.IDLE, S.WALK] and _states[i].y in BRIEF and not use_doll:
 		var last: Array = frames[i].shown  # a stand or walk between two other things is often one tick long: the drawing before it stays that tick
 		if not last.is_empty() and frames[i].anims.has(last[0]):
@@ -2313,6 +2321,8 @@ func _anim(i: int, f: Fighter) -> Array:
 			if holder != null and holder.state == S.GRAB_PUMMEL and holder.hit_mask != 0 and _has(i, "held_hit"):
 				return ["held_hit", minf(float(holder.state_frame), _len(i, "held_hit") - 1), face, false]
 			return ["held", t, face, false] if _has(i, "held") else ["idle", 0.0, face, false]
+		S.GETUP_ROLL_F, S.GETUP_ROLL_B:  # a tech's is longer than a getup's
+			return [ANIMS[f.state], t * _len(i, ANIMS[f.state]) / maxi(f.land_lag, 1), face, false]
 		S.STUCK:
 			var deep: Dictionary = CARRY.stuck.get(_who(i), {})
 			return ["stuck", float(effects.buried.strains(i)), face, true] if _has(i, "stuck") \
@@ -2479,6 +2489,7 @@ func _place(i: int) -> void:
 	if finisher.holds(i, sim):
 		if sim.fighters[i].state == S.OUT and _has(i, "hurt_heavy"):  # out of HP: the sim has no freeze for it
 			drawn.play("hurt_heavy", 0, false, false)
+			StatusGlow.follow(drawn, sim.fighters[i], sim.frame, false)
 		drawn.visible = true
 		return
 	drawn.visible = false

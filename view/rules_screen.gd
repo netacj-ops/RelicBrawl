@@ -106,16 +106,17 @@ static func _plain(r: MatchRules) -> MatchRules:
 	return r
 
 
-## The rules of set `n`, 0 = Standard.
+## The rules of set `n`, 0 = Standard. The platforms are the stage select's choice, no part of a set.
 static func _set_rules(n: int) -> MatchRules:
 	return MatchRules.new() if n == 0 else _plain(MatchRules.from_dict(sets[n - 1]))
 
 
-## Whether the rows are set `n`'s. The colours are the fighter select's, not a row.
+## Whether the rows are set `n`'s. The colours are the fighter select's and the platforms the stage select's, not a row.
 func _is_set(n: int) -> bool:
 	var both: Array = [rules.to_dict(), _set_rules(n).to_dict()]
 	for d: Dictionary in both:
 		d.erase("alts")
+		d.erase("platforms")
 		d.lives = d.lives if d.lives > 0 else _lives
 	return both[0] == both[1]
 
@@ -388,13 +389,17 @@ static func line(r: MatchRules, default_lives := 3) -> String:
 		parts.append("launch %d.%d" % [r.launch / 100, r.launch % 100 / 10])
 	if r.first_to > 1:
 		parts.append("first to %d" % r.first_to)
+	if not r.platforms:
+		parts.append("no platforms")
 	return ", ".join(parts)
 
 
 func _go(ok: bool) -> void:
 	Tempest.Sound.play("click" if ok else "back")
 	if ok and _picking and not _is_set(shown_set):  # the set named on the last row: its rules first, the next confirm goes on
+		var on: bool = rules.platforms
 		rules = _set_rules(shown_set)
+		rules.platforms = on
 		_picking = false
 		note = "%s loaded" % _set_name()
 		cursor = rows().find("set")

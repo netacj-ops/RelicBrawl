@@ -2279,7 +2279,7 @@ His trails (`art/fx/huscarl/`, `tools/art/fx/jarl_trails.py`) are **not** AI art
 
 `foot.png` (moving grass or water at the deck's foot: Hot Gates, Steppe, Quay, Mont-Saint-Michel) is **AI art** too: two more drawings of the same painting from the same model, only its grass or water moved on. Mont-Saint-Michel's blown blades (`weather.png`, `weather_far.png`) are cut from one more picture of the same model. `glow.png` is the painting's own light.
 
-Their weather and mist are **not** AI art: pixelfx frames (MIT; petals, snow, rain, fog and fireflies) in each map's colour. Nothing that moves is drawn by script.
+Their weather and mist are **not** AI art: pixelfx frames (MIT; petals, snow, rain, fog and fireflies) in each map's colour. Nothing that moves is drawn by script. The Castle's petals were turned from pink to a pale white by script (2026-12-29).
 
 ## The Shaolin's fighting art (2026-12-22)
 
@@ -2317,6 +2317,8 @@ Its rain (the owner: "Make it raining in the title"): `title_rain.png` and `titl
 
 `art/frames/knight/{nspecial,nspecial_hold,sspecial,uspecial,cleave,cleave_land,dspecial,plunge,crash}.png`: **AI art**, his body, 22 and 23 December 2026. The new poses are drawn in Adobe Firefly with Google's Nano Banana 2 (Gemini 3.1), each from his approved drawings; the others are his own approved drawings of the forward smash, up smash, forward air, dash attack, double jump and air dodge (the entries above). Cut by `tools/art/keys.py`'s rules, laid out by `tools/art/knight_specials_cells.py`; the source of every cell is in `handoff/knight_specials/cells_source.json`.
 The blade that turns red and burns (`art/fx/knight/nspecial_*.png`) is his own drawn blade recoloured by `tools/art/fx/knight_specials.py`, without flames. Its flames (`art/fx/knight/fire.png`, 29 December 2026, packed by `tools/art/fx/knight_fire.py`): those on the blade, the trail on the way down and the burst on the floor are **AI art**, five pictures drawn with Google's Nano Banana; the sparks, embers, grit, smoke, loose tongues and low fire (`strike_*`, `smoke_*`, `lick_*`, `puff_*`) are rendered with pixelfx's core (MIT, art/fx/CREDITS_pixelfx.txt) by `tools/art/fx/dyn/fx/burn.js`, **not** AI art. The ribbon of the climb (`art/fx/kn_cork.png`, `art/fx/layers/KNB.png`) is **AI art**, one Firefly picture (`UB_trail`) cut and aged by the same script. The crack and the fire on the floor (`kn_crack_0` to `3`, `kn_fire_1`, on the title and by the camp fire, and `kn_fire_2`) are pixelfx `impacts/ground-slam` and `fire/torch`, the broken floor (`kn_slam`) pixelfx `impacts/heavy-landing` (all MIT), recoloured or shortened, **not** AI art. No new sounds.
+
+His side special on the floor, the chain of slashes (29 December 2026): the 60 drawings of `sspecial`, `slash_2`, `slash_3`, `slash_4`, `slash_4_back`, `slash_4_up` and `slash_4_down` are **AI art**, drawn with Google's Nano Banana from his approved drawings and laid out by `tools/art/knight_side_b.py`; eleven of them (SB52 to SB62) were drawn afterwards between two of the others, for a smoother chain. The thrust they replace is his in the air (`sspecial_air`). Their light flames (`art/fx/knight/ring.png`) are **AI art** too, two pictures by the same model, cut and thinned out step by step by `tools/art/fx/knight_rings.py`; the sparks, loose tongues and smoke with them are the pixelfx ones above, not AI art.
 
 ## The Jarl's spirit serpent and the movement effects (2026-12-23)
 
@@ -2399,9 +2401,8 @@ His effects, `art/fx/celtic_champion/` (`on_0.png` to `on_12.png`, `slash.json`)
 `art/fx/finish/{celtic_champion,bits_celtic_champion,decisive_celtic_champion}.png`, `art/fx/ko_glass/celtic_champion.png` and `art/frames/celtic_champion/stuck.png`, his finishing blow, his picture against the glass and the hole: **AI art**, drawn in Google Flow and Adobe Firefly with Google's Nano Banana, 25 December 2026, from his own approved drawing; keyed, cut and sized by script, his cloak marked by the rule in `tools/art/atlas/cloth.py`. The stuck drawings are cut by `tools/art/fx/buried/stuck.py`.
 
 `art/ui/select/`, the fighter select's camp by the fire, 25 December 2026. **AI art**, drawn on Google's own pages and in Adobe Firefly; the log names Firefly for some pictures only and records neither the Google page nor the model of any, so none is given here:
-- `camp_*.png`: the painted night camp, one picture drawn over in several rounds; cut into layers by hand-written scripts, the smeared ground round the fire filled from its own earth, brought down to the game's dots by `tools/art/ui/select_pack.py`.
-- `sit_*.png`, `sit_*_pick.png`: the eight seated fighters and their answers to being picked, from the game's own approved fighters; keyed, sized and toned by script, their cloth marked by the rule in `tools/art/atlas/cloth.py`.
-- `sit_shinobi.png`, `sit_shinobi_pick.png` (2026-12-25, redrawn: he had only half sat): Gemini 3.1 (Nano Banana 2) in Adobe Firefly, 1K, 0 credits, from the game's own Shinobi and the seated Shaolin; keyed, sized and marked as the others, the fire's orange on his knees calmed by script.
+- `camp.png` (2026-12-29): the camp round its fire, seen a little from above, one empty painting: Google Flow with Google's Nano Banana, 0 credits; one log mirrored and the whole brought down to the game's dots by `tools/art/ui/select_ring.py`. The night and the fire's light on it are the game's code.
+- `sit_*.png` (2026-12-29): the fighters seated in that camp, each drawn into the painting for his side of the fire, the same way, from the game's own approved fighters; cut out, sized and their cloth marked by `tools/art/ui/select_ring.py`.
 - `face_gladiator.png` (2026-12-25): the new Gladiator's face, from the approved redesign, brought down like the others.
 - `face_*.png`: the faces, from the game's own fighters; keyed, cut and sized by script.
 - `grass_1.png` to `grass_6.png`, `hold_left.png`, `hold_right.png`, `hold_ropes.png` (the two war banners the faces hang on): drawn for this screen; keyed, cut and coloured by script.
@@ -2422,3 +2423,25 @@ Their mist, rain, snow, leaves, motes and sparks, and the moving flames (`blaze*
 ## The Summit at Dawn and Smugglers' Cave (2026-12-29)
 
 `art/stages/{pyramid,quay}/`: `far.png`, `main.png`, `glow.png`, `thumb.png`, the cave's `glitter*.png`, `lamps.png` and `sling.png`, and `art/ui/close/{pyramid,quay}.png`. **AI art**: one whole painting a map with its deck in it, and the cave's cargo sling, drawn with Google's Nano Banana 2.1, cut and reduced to a palette by `tools/art/stages/build_maps6.py`. Mist, dust, motes, birds and the bowls' flames (`blaze1.png`) are **not** AI art: pixelfx frames (MIT) in the maps' colours.
+
+## The Sea of Grass, the Citadel of Lamps and the Drowned Causeway, painted anew (2026-12-29)
+
+`art/stages/{steppe,citadel,causeway}/`: `far.png`, `main.png`, `glow.png`, `thumb.png`, the citadel's `lamps.png`, the causeway's `glitter*.png`, and `art/ui/close/{steppe,citadel}.png`. **AI art**: one whole painting a map with its deck in it, drawn with Google's Nano Banana 2.1, cut and reduced to a palette by `tools/art/stages/build_maps6.py`. Mist, dust, motes, blown grass and rain are **not** AI art: pixelfx frames (MIT) in the maps' colours. The Causeway's older picture still stands behind the title, the menus and its win screen.
+
+`art/stages/{citadel,hohenwerfen,malbork,grove}/bare.png` and `main_bare.png`, `art/ui/close/<map>_bare.png`: the same four maps for a match without platforms. **AI art**: Google's Nano Banana 2.1 was given each map's own painting and took the platforms out, 29 December 2026, 0 credits; only the spots where they stood are used, cut by `tools/art/stages/build_maps6.py` and `tools/art/ui/pack_close.py`.
+
+## Five more maps painted anew: the Temple, the Castle, the Hot Gates, the Monastery and the Old Stones (2026-12-29)
+
+`art/stages/{temple,castle,hotgates,cloudstep,oldstones}/`: `far.png`, `main.png`, `glow.png`, `thumb.png`, the Hot Gates' `glitter*.png`, and `art/ui/close/<map>.png`. **AI art**: one whole painting a map with its deck in it, drawn with Google's Nano Banana 2.1, cut and reduced to a palette by `tools/art/stages/build_maps6.py`. The Old Stones' sky and heather and the Castle's blossoms were made less purple by script (hue and saturation only). Mist, dust, sand, motes and petals are **not** AI art: pixelfx frames (MIT) in the maps' colours.
+
+## The last four painted anew: Mont-Saint-Michel, the Fjord, the Swamp and the Colosseum (2026-12-29)
+
+`art/stages/{montsaintmichel,fjord,swamp,colosseum}/`: `far.png`, `main.png`, `glow.png`, `thumb.png`, and `art/ui/close/<map>.png`. **AI art**: whole paintings by Google's Nano Banana 2.1, cut by `tools/art/stages/build_maps6.py` as the maps above. The Citadel's sky was turned from violet to blue by script, and the Causeway got a little cold mist behind the dark end of its deck. Mist, snow, dust, motes and blown grass are pixelfx frames (MIT). `art/ui/close/causeway.png` is now cut from the new Causeway; the old one, which the title and the menus show, is `dusk.png` with `dusk_shine.png`.
+
+## Living maps: Harlech, Hohenwerfen, Malbork, the Grove, the Fleet, the Cave and the Summit (2026-12-29)
+
+`malbork/leaves.png`, `grove/leaves.png` and `pyramid/near.png` are the leaves and seeds of the other living maps in these maps' colours, `quay/drop.png`, `flakes.png`, `sparks.png`, `flies.png` and `powder.png` are pixelfx frames (MIT). Malbork's large oak leaf `oak.png` is **AI art** (Google's Nano Banana 2.1). `moves.png` and Malbork's `lamps*.png` are made by script from the paintings. `sky.png` and `clouds.png` of Harlech, Hohenwerfen, Malbork, the Fleet and the Summit, the open sky and the clouds that pass over it, are **AI art** (Google's Nano Banana 2.1).
+
+## Moving clouds on seven maps (2026-12-29)
+
+`art/stages/{steppe,hotgates,colosseum,temple,castle,citadel,cloudstep}/`: `sky.png` and `clouds.png`. **AI art**: Google's Nano Banana 2.1 painted each map's own sky once more without its clouds, and the clouds as pictures of their own; put together by script, in the colours of the map's own sky. The Castle's and the Citadel's clean skies were given the painting's light and dark again by script. `moves.png` is a mask, drawn by script.

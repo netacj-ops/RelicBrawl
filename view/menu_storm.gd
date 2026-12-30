@@ -7,7 +7,7 @@ extends Node2D
 
 const DIR := "res://art/ui/select/"
 const MIST_W := 1280.0
-const PLATE: Texture2D = preload(CloseView.DIR + "causeway.png")
+const PLATE: Texture2D = preload(CloseView.DIR + "dusk.png")
 const SHADE: Texture2D = preload(MenuScene.DIR + "shade.png")
 const BOWL: Texture2D = preload(DIR + "bowl.png")
 const ARMY: Texture2D = preload(DIR + "army.png")
@@ -159,6 +159,6 @@ static func man(on: Node, fighter: String, x: float, left: bool, fire_left := fa
 	f.set_light(LIGHT.merged({"rim_dir": [-0.8, -0.6]}, true) if fire_left else LIGHT)  # his bright edge is on the fire's side
 	f.scale = Vector2(-2 if left else 2, 2)
 	f.position = Vector2(x, STAND)
-	Lighting.Shade.under(f, "causeway")
+	Lighting.Shade.under(f, "dusk")
 	on.add_child(f)
 	return f

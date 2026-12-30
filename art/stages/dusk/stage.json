@@ -1,0 +1,46 @@
+{
+ "_note": "No map: the light of the Causeway at dusk that the title, the menus and its win screen show (art/ui/close/causeway.png, art/ui/bg/title_plate.png). The map itself was painted anew.",
+ "layers": [],
+ "light": {
+  "ambient": "#674741",
+  "ambient_strength": 0.42,
+  "exposure": 0.93,
+  "rim": "#a55d4d",
+  "rim_strength": 0.75,
+  "rim_dir": [
+   -0.8,
+   -0.6
+  ],
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
+ },
+ "mood": {
+  "dir": [
+   -0.5,
+   -0.87
+  ],
+  "key": "#ff9a68",
+  "ambient": "#674741",
+  "ambient_strength": 0.45,
+  "exposure": 0.74,
+  "shadow": "#2c1418",
+  "shade": 0.6,
+  "outline": 0.5,
+  "cast": {
+   "lean": 0.4,
+   "alpha": 0.72,
+   "contact": 0.78
+  },
+  "haze": [
+   "#c8705a",
+   0.16
+  ],
+  "edges": 0.64,
+  "front": 0.46,
+  "mute": 0.05,
+  "contrast": 0.5,
+  "sink": 0.22,
+  "pool": 0.28
+ }
+}

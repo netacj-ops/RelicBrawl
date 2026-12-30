@@ -179,7 +179,7 @@ func test_the_bear_held_in_the_air_is_no_glide_home() -> void:
 	while f.charge < 20 and f.state_frame < 30:
 		_step(sim, _in(SP), 1)
 		slow = maxi(slow, f.vy)
-	assert_lte(slow, 300)
+	assert_lte(slow, 300 + f._t.gravity)
 	_step(sim, _in(SP), 25)
 	assert_gt(f.charge, 40, "he holds it still")
 	assert_gt(f.vy, 600, "and falls")

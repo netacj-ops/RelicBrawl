@@ -98,11 +98,11 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 	self.moves = moves if moves != null else Moves.new()
 	fighter_names = names
 	rng = Rng.new(seed_value)
-	stage = Stage.new(stage_id)
+	stage = Stage.new(stage_id, r.platforms)
 	stage.set("hazards", r.hazards)  # a stage that has them (the moving platform) holds still without
 	if player_count == 3:  # 150, 240, 330 px: evenly spread, as 4 players' 150, 210, 270, 330 are
 		stage.spawns_px[2] = Vector2i(240, stage.floor_y / Fighter.SUB)
-		if not Stage.RESPAWN_X.has(stage_id):  # a stage with its own row: its third seat is clear of the platforms already
+		if stage.platforms.is_empty() or not Stage.RESPAWN_X.has(stage_id):  # a stage with its own row: its third seat is clear of the platforms already
 			stage.respawns_px[2] = Vector2i(240, 76)
 	elif player_count > 4:
 		stage.crowd(player_count)
@@ -381,7 +381,8 @@ const DRAG_OUT := 16  # px past the floor's end: from here he takes nobody farth
 func _drag_along() -> void:
 	for a in fighters.size():
 		var f: Fighter = fighters[a]
-		if f.hitlag > 0 or not f.whirling() or f.x < stage.deck_left() - DRAG_OUT * Fighter.SUB or f.x > stage.floor_right + DRAG_OUT * Fighter.SUB:
+		var out_left: bool = f.x < stage.deck_left() - DRAG_OUT * Fighter.SUB and (f.x <= f._x0 or not Stage.OPEN_LEFT.has(stage.id))  # on a floor that runs on, back inward he takes them
+		if f.hitlag > 0 or not f.whirling() or out_left or f.x > stage.floor_right + DRAG_OUT * Fighter.SUB:
 			continue
 		for g in fighters:
 			if (g.state != Fighter.State.HITSTUN or g.kb_from != a + 1 or g.hitlag > 0 or g.ground >= 0
@@ -1370,7 +1371,7 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 			continue
 		var h: Moves.Hitbox = r.h
 		r.parry = target.parrying()  # every hit of this frame in the window is parried (he leaves it after the loop)
-		r.lag = Combat.hitlag(r.d, h.hitlag, true, n, false, true, tuning) + (Fighter.PARRY_LAG_DEFENDER if r.parry else 0)
+		r.lag = Combat.hitlag(r.d, h.hitlag, true, n, false, true, tuning) + ((Fighter.PARRY_LAG_THROWN if r.thrown else Fighter.PARRY_LAG_DEFENDER) if r.parry else 0)
 		victim_lag[t] = maxi(victim_lag[t], r.lag)
 		if not r.thrown:
 			attacker_lag[r.a] = maxi(attacker_lag[r.a], Combat.hitlag(r.d, h.hitlag, true, n, false, false, tuning)
@@ -1379,8 +1380,8 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 			var pside: int = signi(target.x - r.a_x)
 			if pside == 0:
 				pside = r.a_facing
-			r.stun = Combat.shieldstun(r.d, r.kind, tuning)
-			r.push = Combat.shield_push(r.d, r.kind, tuning) * pside
+			r.stun = Combat.shieldstun(r.d, r.kind, tuning, r.thrown)
+			r.push = Combat.shield_push(r.d, r.kind, tuning, r.thrown) * pside
 			r.rebound = -pside * Combat.shield_rebound(r.d, tuning)
 			target.no_grab_from = r.a + 1  # this attacker may not grab him for 0.8 x the shieldstun (research [04] 1.4)
 			target.no_grab_wait = Fighter.NO_GRAB_RATE * r.stun / 10
@@ -1395,7 +1396,7 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 		r.broke = target.shield_hp <= 0
 		if r.broke:
 			var bside: int = signi(target.x - r.a_x) if target.x != r.a_x else r.a_facing
-			target.break_shield(Combat.shield_push(r.d, r.kind, tuning) * bside)  # the breaking hit's push carries him (decision 90)
+			target.break_shield(Combat.shield_push(r.d, r.kind, tuning, r.thrown) * bside)  # the breaking hit's push carries him (decision 90)
 			_credit(t, r.a)  # a KO from that push is the breaker's
 			broken = true
 			continue
@@ -1403,8 +1404,8 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 		var side: int = signi(target.x - r.a_x)
 		if side == 0:
 			side = r.a_facing
-		r.stun = Combat.shieldstun(r.d, r.kind, tuning)
-		r.push = (h.push if h.push > 0 else Combat.shield_push(r.d, r.kind, tuning)) * side
+		r.stun = Combat.shieldstun(r.d, r.kind, tuning, r.thrown)
+		r.push = (h.push if h.push > 0 else Combat.shield_push(r.d, r.kind, tuning, r.thrown)) * side
 		target.no_grab_from = r.a + 1  # this attacker may not grab him for 0.8 x (shieldstun + the 11-frame drop)
 		target.no_grab_wait = Fighter.NO_GRAB_RATE * (r.stun + Fighter.SHIELD_DROP_FRAMES) / 10
 		r.rebound = -side * Combat.shield_rebound(r.d, tuning)
