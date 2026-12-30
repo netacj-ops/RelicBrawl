@@ -156,7 +156,7 @@ func _special(stage: Stage) -> void:
 	if mv.drop != Moves.NONE:
 		_roll_on(stage, mv)
 	if state_frame == mv.shot_at:
-		shot = mv.shot
+		shot = mv.shot_air if ground < 0 and mv.shot_air >= 0 else mv.shot
 		shot_x = x + facing * mv.shot_x * SUB
 		shot_y = y + mv.shot_y * SUB
 		shot_dir = facing

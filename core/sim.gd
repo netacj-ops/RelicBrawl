@@ -875,7 +875,7 @@ func _step_wet() -> void:
 
 ## He throws them right now, in the move they come from. A freeze of his stops them too: they go by his arm.
 static func _throwing(f: Fighter) -> bool:
-	return f.state == Fighter.State.SPECIAL and f._now().shot == f.shot
+	return f.state == Fighter.State.SPECIAL and f.shot in [f._now().shot, f._now().shot_air]
 
 
 static func _balls_wait(f: Fighter, mv: Moves.Move) -> bool:

@@ -5,7 +5,7 @@ extends FighterProps
 ## runs home and climbs him. From the sim's state alone; nothing is written back.
 
 const CLINGS := 18.0  # view px: it hangs before the one it rides, not inside him; made up over CLINGS ticks when it has pushed off
-const STRIPS := {"monkey": "pet_fly", "monkey_on": "pet_on", "monkey_off": "pet_off", "monkey_ball": "pet_ball", "monkey_up": "pet_up"}
+const STRIPS := {"monkey": "pet_fly", "monkey_air": "pet_fly", "monkey_on": "pet_on", "monkey_off": "pet_off", "monkey_ball": "pet_ball", "monkey_up": "pet_up"}
 const NECK: PackedStringArray = ["neck", "flat"]
 const COMES := 4  # ticks from where it ran to the foot it climbs from
 const FOOT := 42.0  # view px that foot is ahead of him
@@ -122,7 +122,7 @@ func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictio
 			return
 		_climb = -1
 		var strip: Array = away(mv.name, f.shot_age, mv.runs.x, _lies)
-		if mv.name == "monkey":
+		if STRIPS.get(mv.name) == "pet_fly":
 			if f.shot_age <= 1:
 				_led = LEAD.get(_who.shown[0], Vector2.ZERO)
 			p += _led * Vector2(f.shot_dir, 1) * maxf(1.0 - f.shot_age / LEADS, 0.0)

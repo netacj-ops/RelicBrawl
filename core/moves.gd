@@ -115,6 +115,7 @@ class Move:
 	var full := -1               # until it is given back, or lost, his press starts this one instead
 	var shot_at := -1            # specials: the frame `shot` leaves his hand at (shot_x, shot_y) px; it is a move of its
 	var shot := -1               # own, whose hitboxes and movement (vx, vy) count the frames of its flight
+	var shot_air := -1           # and this instead when he is off the floor (-1: the same)
 	var shot_x := 0
 	var shot_y := 0
 	var shot_life := 0           # frames it flies, and as many more as he held the move
@@ -314,7 +315,7 @@ static func from_dict(data: Dictionary) -> Moves:
 		else:
 			found.append(_read_move(id, specials[m.names[id]], m.errors, m.names))
 	for mv in found:
-		for to: int in ([mv.next, mv.finish, mv.home, mv.cling, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.burst, mv.sun, mv.chain_go] + mv.branch if mv != null else []):
+		for to: int in ([mv.next, mv.finish, mv.home, mv.cling, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.shot_air, mv.burst, mv.sun, mv.chain_go] + mv.branch if mv != null else []):
 			if to >= 0 and to < found.size() and found[to] == null:
 				m.errors.append("%s goes on to \"%s\", which he does not have." % [mv.name, m.names[to]])
 	if data.has("grab"):
@@ -678,6 +679,8 @@ static func _read_parts(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 	if d.has("shot"):
 		var s: Dictionary = d["shot"]
 		mv.shot = _special_id(s, "move", at + ", shot", errors, all)
+		if s.has("air"):
+			mv.shot_air = _special_id(s, "air", at + ", shot", errors, all)
 		mv.shot_at = _num(s, "at", mv.hold_at + 1, mv.iasa - 1, at + ", shot", errors)
 		mv.shot_x = _num(s, "x", -100, 100, at + ", shot", errors)
 		mv.shot_y = _num(s, "y", -100, 0, at + ", shot", errors)

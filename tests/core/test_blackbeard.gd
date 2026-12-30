@@ -335,7 +335,7 @@ func test_each_foe_has_his_own_rum() -> void:
 
 func test_the_ghost_ship_strikes_over_him_and_hardest_before_him() -> void:
 	var damage := []
-	for at: Array in [[2, 60], [38, 0]]:
+	for at: Array in [[2, 48], [38, 0]]:
 		var sim := _sim()
 		sim.fighters[0]._start_attack(Moves.id_of("utilt"), 1)
 		var seen: Array[Dictionary] = []

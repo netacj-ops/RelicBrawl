@@ -73,7 +73,7 @@ const OWN_HITS := {"shinobi/jab3": "ball", "shinobi/nair": "ball", "huscarl/jab1
 	"jaguar/nair": "paw_hit", "jaguar/sspecial": "snake_bite", "jaguar/sspecial_air": "snake_bite", "jaguar/chain_catch": "kick_hit", "jaguar/leap_catch": "kick_hit", "jaguar/leap_catch_air": "kick_hit",
 	"celtic_champion/utilt": "wolf_bite", "celtic_champion/nspecial": "bear_hit", "celtic_champion/sspecial": "bear_hit", "celtic_champion/sspecial_air": "bear_hit",
 	"pirate/jab1": "slice", "pirate/jab3": "stab", "pirate/dtilt": "slice", "pirate/uair": "slice", "pirate/usmash": "stab", "pirate/ftilt": "hit_light", "pirate/bair": "hit_light", "pirate/utilt": "hit_light",
-	"pirate/monkey": "monkey_scratch", "pirate/monkey_on": "hit_light", "pirate/monkey_ball": "hit_light", "pirate/bottle": "hit_light", "pirate/sspecial": "hit_light"}  # not with the weapon's edge
+	"pirate/monkey": "monkey_scratch", "pirate/monkey_air": "monkey_scratch", "pirate/monkey_on": "hit_light", "pirate/monkey_ball": "hit_light", "pirate/bottle": "hit_light", "pirate/sspecial": "hit_light"}  # not with the weapon's edge
 const BLUNT: PackedStringArray = ["chief/utilt", "chief/dtilt", "chief/bair", "chief/dair"]  # the back of the axe: BLUNT_PITCH
 const BLUNT_PITCH := 0.92
 const HEAVY_DAMAGE := 110  # a heavy swing that deals this much (tenths of a %) lands with hit_heavy at any knockback
