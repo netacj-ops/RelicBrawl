@@ -53,7 +53,7 @@ const BITS := 54  # pieces of his insides
 const MORE_DROPS := 36  # and in the place of the wake behind what comes at the camera, when nothing does
 const FEW_DROPS := 20  # the same while others fight on: three of these at the most
 const FEW_BITS := 24
-const HEAP := 4  # every fourth of them falls where he stood
+const HEAP := 3  # every third of them falls where he stood
 const NEAR := 10  # small ones thrown at the camera with the big one or two (view/gore_rush.gd), or into the arena when none are (rushes()); FEW_NEAR in the short version. They are of the BITS
 const FEW_NEAR := 3
 const GUTS: Array[Array] = [  # in guts.png, the flesh first (tools/art/fx/guts.py)
@@ -907,13 +907,13 @@ func _part(sim: Sim) -> void:
 	var close: int = 0 if not rush else FEW_NEAR if _few() else NEAR
 	var first: float = dice.randf()
 	for k in close:  # some near and quick, some far and slower
-		var c := _gut(k * 3 + dice.randi() % 3 if k % 3 else FLESH + k)
+		var c := _gut(k * 3 + dice.randi() % 3 if k % 3 else FLESH + k % 8)
 		var half: Vector2 = c.size * TEXEL / 4.0
 		_rush.throw({half = half, turn = dice.randf() * 360.0, spin = dice.randf_range(18.0, 40.0) * (1 - 2 * (k % 2)), sheds = k % 2, drawn = false, tint = _rush.tint if k % 3 else _pale, tex = _art.get("guts.png"), cell = c, zoom = TEXEL, flip = 1.0},
 			mid + Vector2(dice.randf_range(-12, 12), dice.randf_range(-20, 20)), free.rotated((fposmod(k * 0.618, 1.0) - 0.5) * 5.2), 11.0 + 9.0 * fposmod(k * 0.382, 1.0), GoreRush.most(half, fx.view, lerpf(8.0, 2.5, fposmod(k * 0.382, 1.0))), fx.view)
 	for k in n - close:
 		var bone: bool = k % 5 == 4
-		var c := _gut(FLESH + (k / 5 + int(first * 9.0)) % (GUTS.size() - FLESH) if bone else int(FLESH * pow(fposmod(k * 0.618 + first, 1.0), 0.75)))  # more of the small ones
+		var c := _gut(FLESH + (k / 5 + int(first * 9.0)) % (GUTS.size() - FLESH) if bone else int(FLESH * pow(fposmod(k * 0.618 + first, 1.0), 0.88)))  # more of the small ones
 		var small: float = clampf(1.0 - maxf(c.size.x, c.size.y) / 34.0, 0.0, 1.0)
 		var v: Vector2 = Vector2.from_angle(dice.randf_range(-PI, 0.15)) * Vector2(1.5, 1.0) * dice.randf_range(3.0, 7.0) * lerpf(1.2, 2.5, small) * hard + along_v * way[1] * dice.randf_range(0.4, 1.0)
 		if k % HEAP == 1:
@@ -924,10 +924,10 @@ func _part(sim: Sim) -> void:
 			half = c.size * TEXEL / 4.0, lie = 90.0 if c.size.y > c.size.x else 0.0, stick = INF, big = false, hops = 2 if bone else int(small > 0.5), hit = 0, rest = false, bleed = -99.0, near = -1.0, cell = c, bone = bone,
 			wet = not bone and c.get_area() > 60.0, clings = k % 3 == 0, sheds = int(not rush and k % 6 == 0)})
 	for k in 1 if _few() else GoreRush.ROPES:
-		_rush.fling(mid, (Vector2.from_angle([-0.5, -2.5, -1.4][k]) * Vector2(1.3, 1.0) * 6.0 * hard + along_v * way[1] * 0.8).limit_length(17.0), [8.5, 7.0, 5.5][k], k, _show.seed % 7 + k)
+		_rush.fling(mid, (Vector2.from_angle([-0.5, -2.5, -1.4][k]) * Vector2(1.3, 1.0) * 6.0 * hard + along_v * way[1] * 0.8).limit_length(11.0), [8.5, 7.0, 5.5][k], k, _show.seed % 7 + k)
 	_rush.burst(mid, _show.way, 14 if _few() else 46, clampf(_show.power, 0.8, 1.5), dice, rush)
 	for k in 1 if _few() else GoreRush.STRANDS:  # what still holds the parts together, until it snaps
-		var a: int = [0, 3, 1, 4][k]
+		var a: int = [0, 3][k]
 		if a < _show.chunks.size() and _show.chunks.size() > 2:
 			_rush.strands.append({a = _show.chunks[a], b = _show.bits[k * 5], age = 0, snap = 6 + k, some = k * 1.7})
 	var under: int = sim.stage.landing(int(here.x * Fighter.SUB), int(here.y * Fighter.SUB) - 4, int((here.y + 60.0) * Fighter.SUB))
@@ -950,8 +950,10 @@ func _part(sim: Sim) -> void:
 	_spray("gore_mist", mid, 0.0, 1.0)
 	if not _few():  # where he was there is only spray
 		_spray("gore_mist", mid - along * 14.0, 0.0, 3.0)
-		_spray("gore_crown", mid + Vector2(0, 14), 0.0, 0.0)
 		_spray("gore_fine", mid - Vector2(0, 14), 0.0, 1.0)
+		for k in 9:
+			var round_him: float = snappedf(TAU * k / 9.0 + 0.3, PI / 12.0)
+			_spray("gore_burst" if k % 3 else "gore_spray", mid + Vector2.from_angle(round_him) * Vector2(8.0, 14.0), round_him, 0.4 * (k % 4))
 	for j: Dictionary in _show.jets:
 		j.from += _show.clock
 		j.to += _show.clock
@@ -1320,7 +1322,7 @@ func _draw_air() -> void:
 	for b: Dictionary in _show.bits:
 		_piece(b.cell, b.at, b.turn, _pale if b.bone else _rush.tint)
 	for k in 10 if _show.has("off") and _show.chunks.is_empty() else 0:  # the raw edges of what he is torn into
-		_piece(_gut([5, 17, 15, 18, 16][k / 2]), _show.rims[k / 2][k % 2].at, k * 60.0, _rush.tint)
+		_piece(_gut([5, 0, 15, 2, 11][k / 2]), _show.rims[k / 2][k % 2].at, k * 60.0, _rush.tint)
 	for spray: Dictionary in _show.sprays:
 		one = spray
 		var s: Dictionary = fx.sheets[one.sheet]

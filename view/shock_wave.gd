@@ -4,7 +4,7 @@ extends MultiMeshInstance2D
 ## when): in front of the map, under the fighters. What the map has loose answers it (StageView.shoved(), stirred()), and a soft
 ## light goes with it (Lighting.wave). One draw call; its grains move in art/shaders/shock_wave.gdshader. View only.
 
-const GRAINS := 620
+const GRAINS := 1500
 const REACH := 330.0  # art px, a whole one's
 const LIFE := 32.0
 const PACE := 0.15  # how soon it is spent: the way left shrinks by this share a frame
@@ -25,7 +25,7 @@ func _init() -> void:
 		_all.custom_aabb = AABB(Vector3(-2000, -2000, -1), Vector3(4000, 4000, 2))
 		for k in GRAINS:
 			_all.set_instance_transform_2d(k, Transform2D.IDENTITY)
-			_all.set_instance_custom_data(k, Color(fposmod(k * 0.618034, 1.0), dice.randf(), dice.randf(), [0.0, 0.0, 1.0, 0.0, 0.5, 1.0, 0.0, 0.0, 0.5][k % 9]))
+			_all.set_instance_custom_data(k, Color(fposmod(k * 0.618034, 1.0), dice.randf(), dice.randf(), [0.0, 0.0, 1.0, 0.0, 0.5, 0.0, 1.0, 0.0, 0.0, 0.0, 0.25][k % 11]))
 	multimesh = _all
 	material = ShaderMaterial.new()
 	material.shader = preload("res://art/shaders/shock_wave.gdshader")
@@ -51,4 +51,4 @@ func place(wave: Dictionary, stage: Stage, ground: String) -> void:
 	m.set_shader_parameter("ground", stage.floor_y * 2.0 / Stage.SUB - wave.at.y)
 	m.set_shader_parameter("warm", wave.light)
 	m.set_shader_parameter("dust", (Effects.GROUNDS[ground][1] if Effects.GROUNDS.has(ground) else Color("cbb48e")) * Color(wave.light, 1.0).lerp(Color.WHITE, 0.5))
-	m.set_shader_parameter("red", Color8(78, 6, 10, 255 if wave.blood else 0))
+	m.set_shader_parameter("red", Color8(70, 5, 9, 255 if wave.blood else 0))

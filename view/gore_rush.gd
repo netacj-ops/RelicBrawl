@@ -12,7 +12,8 @@ const DROP_MOST := 3.0  # no drop is seen bigger than this many times itself: no
 const GHOSTS: Array[float] = [0.45, 0.9, 1.4]  # frames back, each fainter
 const REDS: Array[Color] = [Color8(44, 2, 6), Color8(74, 3, 9), Color8(106, 6, 13), Color8(134, 16, 20)]
 const WET := Color8(214, 148, 138)
-const STRANDS := 4  # at most, between the parts
+const STRANDS := 2  # at most, between the parts, once he has burst; while he is torn more, of KINDS kinds
+const KINDS := 4
 const WAVES := 1024  # places along a strand its waves are known at
 const ROPES := 3  # guts flung out whole
 const LINKS := 9  # points along one
@@ -36,7 +37,7 @@ var _middle := Vector2.ZERO
 
 
 func _init() -> void:
-	for k in STRANDS:
+	for k in KINDS:
 		_waves_of(k * 1.7)  # now, not in the burst
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_wake.z_index = Doll.Z_SPAN * 5 - 3
@@ -134,7 +135,7 @@ func fling(at: Vector2, v: Vector2, link: float, thick: int, some: int) -> void:
 	for k in LINKS:
 		var here: Vector2 = at + Vector2(sin(k * 1.9 + some), cos(k * 2.3 + some)) * 3.0
 		p.append(here)
-		o.append(here - v * lerpf(1.0, 0.1, k / float(LINKS - 1)) - Vector2.from_angle(k * 2.4 + some) * 0.9)
+		o.append(here - v * lerpf(1.0, 0.1, k / float(LINKS - 1)) - Vector2.from_angle(k * 2.4 + some) * 2.6)
 	ropes.append({p = p, o = o, link = link, thick = thick, dt = 1.0, age = 0.0, rest = false})
 
 
@@ -147,6 +148,7 @@ func whip(stage: Stage, dt: float) -> void:
 		var o: PackedVector2Array = r.o
 		var on: float = dt / float(r.dt) * pow(0.982, dt)
 		var most := 0.0
+		var link: float = r.link * lerpf(1.0, 0.5, smoothstep(5.0, 30.0, r.age))  # it draws itself together again
 		for k in LINKS:
 			var v: Vector2 = (p[k] - o[k]) * on + Vector2(0, 0.5 * dt * dt)
 			o[k] = p[k]
@@ -155,8 +157,8 @@ func whip(stage: Stage, dt: float) -> void:
 			for k in LINKS - 1:
 				var d: Vector2 = p[k + 1] - p[k]
 				var long: float = d.length()
-				if long > r.link:
-					d *= (1.0 - float(r.link) / long) * 0.3
+				if long > link:
+					d *= (1.0 - link / long) * 0.3
 					p[k] += d
 					p[k + 1] -= d
 		for k in LINKS:
@@ -205,7 +207,7 @@ func _draw_ropes() -> void:
 				_coils.draw_texture_rect_region(guts, Rect2(at[k] - size / 2.0, size), cell, tint)
 
 
-## Where rope r's slices are, art px: along a smooth line through its points.
+## Where rope r's slices are, art px: along a smooth line through its points, in coils that open as it is drawn long.
 static func stamps(r: Dictionary) -> PackedVector2Array:
 	var p: PackedVector2Array = r.p
 	var out := PackedVector2Array()
@@ -213,8 +215,10 @@ static func stamps(r: Dictionary) -> PackedVector2Array:
 		var before: Vector2 = p[maxi(k - 1, 0)]
 		var after: Vector2 = p[mini(k + 2, LINKS - 1)]
 		var n: int = clampi(ceili(p[k].distance_to(p[k + 1]) * 2.0 / Finisher.TEXEL / BULGE), 1, 24)
+		var d: Vector2 = p[k + 1] - p[k]
+		var coil: Vector2 = d.orthogonal().normalized() * 3.6 * clampf(1.7 - d.length() / float(r.link), 0.3, 1.0)
 		for j in n:
-			out.append((p[k].cubic_interpolate(p[k + 1], before, after, float(j) / n) * 2.0).snappedf(Finisher.TEXEL))
+			out.append((p[k].cubic_interpolate(p[k + 1], before, after, float(j) / n) * 2.0 + coil * sin((k + float(j) / n) * PI * 1.5)).snappedf(Finisher.TEXEL))
 	return out
 
 
