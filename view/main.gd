@@ -2149,7 +2149,7 @@ func _anim(i: int, f: Fighter) -> Array:
 			return [kneel[0], float(kneel[1]), face, false]
 		t -= Poses.idle_shift(_who(i), rise)
 	if effects.feedback.teched.has(i) and _has(i, "tech") and f.state in [S.GETUP, S.GETUP_ROLL_F, S.GETUP_ROLL_B]:  # up from a floor tech
-		return ["tech", t * _len(i, "tech") / maxi(sim.tuning.getup_frames if f.state == S.GETUP else Fighter.GETUP_ROLL_FRAMES, 1), face, false]
+		return ["tech", t * _len(i, "tech") / maxi(sim.tuning.getup_frames if f.state == S.GETUP else f.land_lag, 1), face, false]
 	if f.state_frame == 0 and sim.frame > 0 and f.state in [S.IDLE, S.WALK] and _states[i].y in BRIEF and not use_doll:
 		var last: Array = frames[i].shown  # a stand or walk between two other things is often one tick long: the drawing before it stays that tick
 		if not last.is_empty() and frames[i].anims.has(last[0]):

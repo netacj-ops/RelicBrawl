@@ -119,7 +119,7 @@ func test_shield_just_before_the_floor_techs_in_place() -> void:
 		var v := _tumbling(speed)
 		_step(InputFrame.pack(SHIELD, 0, 0))
 		assert_eq([v.state, v.ground, v.kb_speed, v.stun], [S.GETUP, 0, 0, 0], "launch speed %d" % speed)
-		assert_true(v.intangible(), "with the getup's intangible frames")
+		assert_true(v.intangible(), "with the tech's intangible frames")
 		assert_false(v._waiting(SHIELD), "the press was the tech: no shield after it")
 		assert_eq(sim.events.filter(func(e: Dictionary) -> bool: return e.type == "land").size(), 1, "with the landing's dust")
 
@@ -129,7 +129,7 @@ func test_a_tech_with_the_stick_rolls_that_way() -> void:
 		var v := _tumbling()
 		_step(InputFrame.pack(SHIELD, 127 * dir, 0))
 		assert_eq(v.state, S.GETUP_ROLL_F if dir == 1 else S.GETUP_ROLL_B, "stick %d, facing right" % dir)
-		assert_eq(v.invuln, Fighter.GETUP_ROLL_F_INVULN if dir == 1 else Fighter.GETUP_ROLL_B_INVULN)
+		assert_eq(v.invuln, Fighter.TECH_FLOOR_INTANGIBLE)
 
 
 func test_no_tech_without_a_press_or_from_a_held_shield() -> void:
@@ -208,3 +208,19 @@ func test_the_tech_lock_is_ultimates() -> void:
 	v.tech_wait = 0
 	_step(InputFrame.pack(SHIELD, 0, 0))
 	assert_eq(v.state, S.GETUP, "free again: he techs")
+
+
+func test_a_floor_tech_has_its_own_length_and_safe_frames() -> void:
+	for dir: int in [0, 1, -1]:
+		var v := _tumbling()
+		_step(InputFrame.pack(SHIELD, 127 * dir, 0))
+		var tech: int = v.state
+		var frames := 0
+		var safe := 0
+		while v.state == tech and frames < 60:
+			frames += 1
+			if v.intangible():
+				assert_eq(safe, frames - 1, "safe from the first frame on, without a gap")
+				safe += 1
+			_step()
+		assert_eq([frames, safe], [Fighter.TECH_ROLL_FRAMES if dir != 0 else Fighter.TECH_FRAMES, 20], "stick %d" % dir)

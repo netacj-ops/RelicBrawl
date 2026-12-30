@@ -418,7 +418,7 @@ func _wall_jump(side: int) -> void:
 	_enter(State.AIR)
 
 
-## He does not lie down: up at once with a getup's intangible frames, rolling the stick's way or in place. The
+## He does not lie down: up at once, rolling the stick's way or in place, with the tech's own length and safe frames. The
 ## press was the tech, so no shield comes of it.
 func _tech() -> void:
 	_use(InputFrame.SHIELD)
@@ -426,9 +426,11 @@ func _tech() -> void:
 	if absi(_sx) >= GETUP_STICK:
 		_spend(true, true)  # one push, one action, as lying's getup roll
 		_enter(State.GETUP_ROLL_F if _sx * facing > 0 else State.GETUP_ROLL_B)
-		invuln = GETUP_ROLL_F_INVULN if state == State.GETUP_ROLL_F else GETUP_ROLL_B_INVULN
+		land_lag = TECH_ROLL_FRAMES
 	else:
 		_enter(State.GETUP)
+		state_frame = maxi(_t.getup_frames - TECH_FRAMES, 0)  # the getup without its first frames
+	invuln = TECH_FLOOR_INTANGIBLE
 
 
 ## A launch kept as a slide along the ground, its sideways part only (MVP §6.3).
