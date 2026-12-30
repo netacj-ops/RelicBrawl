@@ -187,13 +187,14 @@ var invites := WebRtcTransport.works()  # the fire offers it; the tests turn it 
 var _camp := false  # the room is open and the fire is its lobby (_invite), until the map is picked
 var _told_code := false
 var _reads := 0  # pictures read so far by _warm_some: with Packs.came, how far this game is (NetGame.progress)
-const OWN_FX := {"knight": ["res://art/fx/knight/fire.png", "res://art/fx/knight/tongues.png"], "medjay": ["res://art/fx/medjay/light.png", "res://art/fx/move/mdj_0.png"], "jaguar": ["res://art/fx/move/jag.png"], "celtic_champion": ["res://art/fx/move/hl.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
+const OWN_FX := {"knight": ["res://art/fx/knight/fire.png", "res://art/fx/knight/tongues.png", "res://art/fx/knight/heat.png"], "medjay": ["res://art/fx/medjay/light.png", "res://art/fx/move/mdj_0.png"], "jaguar": ["res://art/fx/move/jag.png"], "celtic_champion": ["res://art/fx/move/hl.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
 var _ahead := {}  # path -> picture: a fighter's small pictures, read with his strips and held (_extras): few and small, kept
 var _stage_ahead := {}  # the same for the one stage the host has told (NetGame.room_stage): let go when he tells another
 var _stage_told := ""
 var _stage_files := PackedStringArray()
 var _warming := PackedStringArray()  # fighters whose strips are still being read, a few a frame (_warm_some)
 var _booted := false  # _ready is done: a fight made after this is warmed up (_warm_up)
+var _moves_at := 0  # the next pick whose moves the stage select reads (Sim.read_ahead)
 var _figure_at := 0  # the next seat whose standing drawings the menu reads for the fighter select
 var _waiting: Ticker = null  # shown while a fight waits for a fighter still downloading and no tempest hides it (_process)
 var _trickle := false  # the stage was just picked and the versus splash comes next: _warm_up leaves the art to _warm_some under it
@@ -244,6 +245,9 @@ func _process(_delta: float) -> void:
 			and (Transition.current.shot != null or (Transition.current.kind == Transition.Kind.PUFF and Transition.touching))  # on screen
 	if player or (breeze and (net == null or not draw_size.busy)):
 		pass  # 0.4 s at most: nothing is read under it, a frame stopped by a sheet would eat it (online the lobby's reading goes on: the room waits for it)
+	elif picker != null and _moves_at < picks.size():
+		Sim.read_ahead(picks[_moves_at])  # one fighter a frame: read as the fight is made, all four held the press on the stage
+		_moves_at += 1
 	elif draw_size.busy:
 		_warm_some()
 		if loader != null:
@@ -497,8 +501,20 @@ func _open_pause(by := -1, sound := true) -> void:
 		_close_menu()
 		_restart())
 	pause.fighters.connect(func() -> void:
-		_pick_fighters(_restart, false, _open_pause.bind(by, false))
-		_held = true)  # same stage; its back, to this pause
+		var was: Array = [picks.duplicate(), wins.duplicate(), _want, _loser, _turn, _unplugged.duplicate()]
+		var back := func() -> void:  # to this pause: the fight goes on as it was, whatever was chosen on the way to the stage select
+			picks = was[0]
+			wins = was[1]
+			_want = was[2]
+			_loser = was[3]
+			_turn = was[4]
+			for s: int in was[5]:
+				if not InputReader.has_pad(s) and not s in _unplugged:
+					_unplugged.append(s)
+			_unplugged.sort()
+			_open_pause(by, false)
+		_pick_fighters(_pick_stage.bind(false, true, back), false, back)  # as the button there says; this fight's stage is marked, so one more press stays on it
+		_held = true)
 	pause.volume_changed.connect(Music.set_volume.bind(false))  # the bus at once, saved once the panel closes (decision 127)
 	pause.tree_exiting.connect(func() -> void:
 		if Music.unsaved:
@@ -669,8 +685,8 @@ func _screen_open() -> bool:
 
 ## The stage select: from the menu's Local play or Host online, or Esc after a win. A pick starts a fight there, or
 ## hosts a room that fights there; back, the fighter select. The rules' Random skips it on the way to a fight, but not
-## for who asks to see it (`ask`: the results' Choose a stage, Esc after a win).
-func _pick_stage(hosting := false, ask := false) -> void:
+## for who asks to see it (`ask`: the results' Choose a stage, Esc after a win, the pause). `back`: the fighter select's back.
+func _pick_stage(hosting := false, ask := false, back := Callable()) -> void:
 	_close_menu()
 	var pick: int = MatchRules.StagePick.PLAYERS if Training.on else rules.stage_pick
 	var many: int = net.people(Array(net.net.peers())) if _camp else (_party + 1 if hosting else (_want if _want > 0 else count))
@@ -679,6 +695,8 @@ func _pick_stage(hosting := false, ask := false) -> void:
 		_stage_chosen(StageSelect.draw(stage_id, maps), hosting)
 		return
 	var by_score: bool = rules.mode == MatchRules.Mode.TIME and not Training.on
+	if back.is_valid():
+		StageSelect.random_pick = ""  # from a fight: its own stage is marked, though Random drew it
 	picker = StageSelect.new(stage_id, lives_arg if lives_arg > 0 else tuning.lives, MatchClock.minutes, by_score, maps)
 	picker.platforms = rules.platforms
 	picker.online = Training.on  # training has no rules to pick; a host picks the room's, which his start message carries
@@ -694,8 +712,10 @@ func _pick_stage(hosting := false, ask := false) -> void:
 		_stage_chosen(id, hosting))
 	picker.back.connect(func() -> void:  # back a step, as on Ultimate (audit #33), keeping the stocks and the time picked
 		keep.call()
-		_pick_fighters(_pick_stage.bind(hosting), hosting, _rules_back(hosting)))
+		_pick_fighters(_pick_stage.bind(hosting, ask and back.is_valid(), back), hosting, back if back.is_valid() else _rules_back(hosting))
+		_held = back.is_valid())
 	add_child(picker)
+	_held = back.is_valid()  # from the pause: its fight still waits under this screen
 
 
 ## A stage is picked, on the select or by the rules' Random: the fight there, or the room that fights there.
@@ -905,6 +925,7 @@ func _pick_fighters(then: Callable, online := false, back := Callable()) -> void
 		_chosen = maxi(_chosen, chose.size())
 		if solo == "" and net == null:  # solo's foes are not Local play's picks, nor a room's stage his own
 			_save_last()
+		_moves_at = 0
 		if _camp:
 			_take_pick()
 		if net == null:  # with a room open _read_picks sizes the sheets by everybody in it
@@ -1550,6 +1571,11 @@ func _read_stage_ahead() -> bool:
 		_stage_told = told
 		_stage_ahead.clear()
 		_stage_files = stage_files(told, net.rules.platforms) if told != "" else PackedStringArray()
+		for l: Dictionary in (StageView.layers(told, StageView.TRIAL_LOOKS, net.rules.platforms) if told != "" else []):
+			if l.has("alive"):  # what a fight shows of the painting: its sky, its clouds and what moves
+				for file: String in [l.alive.mask, l.alive.get("sky", ""), l.alive.get("clouds", {}).get("file", "")]:
+					if file != "":
+						_stage_files.append(StageView.DIR % told + file)
 	return net != null and (net.session == null or (net.session.decided() and (results != null or _screen_open()))) and _read_one(_stage_files, _stage_ahead)
 
 
@@ -1601,6 +1627,7 @@ func _set_errors(a: PackedStringArray, b: PackedStringArray) -> void:
 ## screen until the next F5 (Tuning.load_file() changes nothing on an error).
 func _reload() -> void:
 	tuning.load_file()
+	Sim._read.clear()
 	var fresh := Moves.from_file()
 	if fresh.errors.is_empty():
 		moves = fresh

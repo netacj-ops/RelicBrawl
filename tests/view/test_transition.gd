@@ -158,7 +158,10 @@ func test_the_start_of_a_run_warms_every_shader() -> void:
 	var warm: CanvasLayer = game.get_node("TransitionWarmUp")
 	assert_lt(warm.layer, 0, "behind everything")
 	var drawn := {}
-	for dot: ColorRect in warm.get_children():
+	for dot: TextureRect in warm.get_children():
+		assert_eq(dot.texture_filter, CanvasItem.TEXTURE_FILTER_LINEAR)
+		if dot.material is CanvasItemMaterial:
+			continue  # the plain one that adds light
 		assert_eq(dot.size, Vector2.ONE)
 		drawn[(dot.material as ShaderMaterial).shader] = true
 	assert_true(drawn.has(StageView._sharp_add()), "the swamp's adding light too")

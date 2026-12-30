@@ -38,7 +38,17 @@ func test_what_lives_has_its_shader() -> void:
 		for l: Dictionary in StageView.layers(id):
 			if l.has("alive"):
 				var far: Texture2D = load(StageView.DIR % id + String(l.file))
-				assert_eq((load(StageView.DIR % id + String(l.alive.mask)) as Texture2D).get_size(), far.get_size(), "%s: its mask is as large" % id)
+				var mask: Image = (load(StageView.DIR % id + String(l.alive.mask)) as Texture2D).get_image()
+				assert_eq(Vector2(mask.get_size()), far.get_size(), "%s: its mask is as large" % id)
+				var held := 0
+				var both: Array = l.alive.moving + l.alive.still
+				for k in range(0, both.size(), 4):
+					held += int(both[k + 2] * both[k + 3])
+				assert_eq(held, int(far.get_width() * far.get_height()), "%s: its moving and still parts are all of it" % id)
+				mask.convert(Image.FORMAT_RGB8)
+				for k in range(0, l.alive.still.size(), 4):
+					var still: PackedByteArray = mask.get_region(Rect2i(l.alive.still[k], l.alive.still[k + 1], l.alive.still[k + 2], l.alive.still[k + 3])).get_data()
+					assert_eq(still.count(0), still.size(), "%s: nothing moves in a still part: run tools/art/stages/filled.py" % id)
 
 
 func test_the_clouds_pass_inside_the_paintings_own_draw() -> void:

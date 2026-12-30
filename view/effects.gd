@@ -29,7 +29,7 @@ const SPARK_HOLD := true  # decision 4: in the freeze the spark rests on its hol
 const DARK_EDGE := 0.4  # an effect with `edge`: Tempest.INK at this alpha, 1 art px round the drawn cell
 ## Screen shake by spark tier, [kick px on the impact frame, main px, main frames], world px; the main shake starts as the
 ## freeze ends. No row is over SHAKE_MAX.
-const SHAKES: Array = [[0, 0, 0], [0, 0, 0], [1, 0, 0], [2, 3, 12], [2, 4, 18]]
+const SHAKES: Array = [[0, 0, 0], [0, 0, 0], [1, 0, 0], [2, 2, 10], [2, 4, 18]]
 const SHAKE_KO: Array = [0, 3, 14]  # half the finish's: the owner's rule is subtle (Fable look review #5, option B)
 const SHAKE_FINISH: Array = [3, 5, 14]
 const SHAKE_MAX := 5.0
@@ -170,8 +170,8 @@ const DUST_MAX := 4  # a lively fighter's live dust: his oldest goes, never a sp
 const SOFT := 6  # the cell a soft puff starts on, past the sheet's bright ring
 ## What a move kicks up: [its frame, world px ahead of him, sheet, first cell].
 const KICKS := {
-	"knight/sspecial_air": [[12, -11, "dash_dust", 0]], "knight/sspecial": [[7, 23, "dash_dust", SOFT]], "knight/slash_2": [[6, 19, "dash_dust", SOFT]], "knight/slash_3": [[7, 10, "dash_dust", SOFT]],
-	"knight/slash_4": [[6, 10, "dash_dust", SOFT]], "knight/slash_4_back": [[6, 10, "dash_dust", SOFT]], "knight/slash_4_up": [[6, 10, "dash_dust", SOFT]], "knight/slash_4_down": [[6, 10, "dash_dust", SOFT]], "knight/nspecial": [[26, 33, "dash_dust", SOFT], [26, 55, "dash_dust", SOFT]], "knight/uspecial": [[15, 7, "land_dust", 0]], "knight/dspecial": [[9, 0, "land_dust", SOFT]],
+	"knight/sspecial_air": [[12, -11, "dash_dust", 0]], "knight/sspecial": [[10, 23, "dash_dust", SOFT]], "knight/slash_2": [[8, 19, "dash_dust", SOFT]], "knight/slash_3": [[9, 10, "dash_dust", SOFT]],
+	"knight/slash_4": [[11, 10, "dash_dust", SOFT]], "knight/slash_4_back": [[11, 10, "dash_dust", SOFT]], "knight/slash_4_up": [[11, 10, "dash_dust", SOFT]], "knight/slash_4_down": [[11, 10, "dash_dust", SOFT]], "knight/nspecial": [[26, 33, "dash_dust", SOFT], [26, 55, "dash_dust", SOFT]], "knight/uspecial": [[15, 7, "land_dust", 0]], "knight/dspecial": [[9, 0, "land_dust", SOFT]],
 	"knight/cleave_land": [[0, 46, "land_dust", SOFT]], "knight/crash": [[4, 0, "land_dust", SOFT]],
 	"chief/jab3": [[9, -15, "dash_dust", SOFT]], "chief/dtilt": [[7, 23, "land_dust", SOFT]],
 	"chief/dash_attack": [[2, 10, "dash_dust", SOFT], [7, 10, "dash_dust", SOFT], [12, 10, "dash_dust", SOFT], [17, 10, "dash_dust", SOFT]],
@@ -208,8 +208,8 @@ const KICKS := {
 ## Sounds on a move's own frames, beside its swishes (a lively fighter has one a blow: _blows()): [frame, slot, dB, and its pitch if not 1].
 const CUES := {
 	"knight/nspecial": [[21, "whiff_heavy", 4.0, 0.9]], "knight/uspecial": [[15, "jump", 2.0], [16, "whiff_heavy", 2.0], [21, "whiff_light", -4.0], [26, "whiff_light", -4.0], [31, "whiff_light", -4.0], [37, "whiff_heavy", 0.0]],
-	"knight/sspecial": [[7, "land", -7.0, 0.9]], "knight/slash_2": [[6, "land", -7.0, 0.9]], "knight/slash_3": [[7, "land", -7.0, 0.85]],  # the step, before each slash
-	"knight/slash_4": [[6, "land", -5.0, 0.8]], "knight/slash_4_back": [[6, "land", -5.0, 0.8]], "knight/slash_4_up": [[6, "land", -5.0, 0.8]], "knight/slash_4_down": [[6, "land", -5.0, 0.8]],
+	"knight/sspecial": [[10, "land", -7.0, 0.9]], "knight/slash_2": [[8, "land", -7.0, 0.9]], "knight/slash_3": [[9, "land", -7.0, 0.85]],  # the step, before each slash
+	"knight/slash_4": [[11, "land", -5.0, 0.8]], "knight/slash_4_back": [[11, "land", -5.0, 0.8]], "knight/slash_4_up": [[11, "land", -5.0, 0.8]], "knight/slash_4_down": [[11, "land", -5.0, 0.8]],
 	"knight/sspecial_air": [[12, "whiff_light", 2.0], [16, "whiff_heavy", 2.0, 1.1], [17, "jump", 0.0]], "knight/cleave": [[8, "whiff_heavy", 4.0]], "knight/cleave_land": [[0, "thump", 0.0], [0, "metal_ring", -8.0, 0.8]],
 	"knight/dspecial": [[10, "jump", 2.0], [30, "whiff_heavy", 2.0, 0.8]], "knight/plunge": [[14, "whiff_heavy", 2.0, 0.8]], "knight/crash": [[0, "thump", 3.0, 0.85], [0, "land", 2.0]],
 	"chief/nspecial": [[16, "throw", 3.0]], "chief/sspecial": [[1, "jump", -6.0, 0.7], [6, "jump", 0.0], [20, "jump", -5.0, 1.1]],
@@ -1377,7 +1377,7 @@ func _knight(i: int, f: Fighter, doing: String, from: int, frame: int) -> void:
 		return
 	if doing == "nspecial" and f.charge >= BURN_STEPS[1] and _own(i, "fire") != "" and _passed(BURN_DOWN, from, f) and not _again(["burn", i], frame):
 		_play(_own(i, "fire"), -3.0 if f.charge < BURN_STEPS[2] else 0.0, i, feet, 1.25)  # the flames on the way down
-	if SwordFire.CUTS.has(doing) and _own(i, "fire") != "" and _passed(int(SwordFire.CUTS[doing][2][0][0]), from, f) and not _again([doing, i, "fire"], frame):
+	if SwordFire.CUTS.has(doing) and _own(i, "fire") != "" and _passed(SwordFire.CUTS[doing][2].keys()[0], from, f) and not _again([doing, i, "fire"], frame):
 		_play(_own(i, "fire"), -15.0 + 1.5 * SwordFire.CUTS[doing][0], i, feet, 1.7)  # light flames: far under the burning sword's
 	var ahead: float = BURN_AT if doing == "nspecial" else (35.0 if doing == "cleave_land" else 0.0)
 	if not doing in ["nspecial", "cleave_land", "crash"] or not _passed(BURN_FLOOR if doing == "nspecial" else 0, from, f) or f.ground < 0 \

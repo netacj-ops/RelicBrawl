@@ -812,6 +812,41 @@ func test_change_fighters_then_back_returns_to_the_pause() -> void:
 	assert_eq(game.sim.frame, frame, "the same fight")
 
 
+## Pause, Change fighters, then the button "choose a stage" went straight into the same map. It is the stage select now, the map marked;
+## and back out of there all the way is still the paused fight, as it was.
+func test_change_fighters_from_the_pause_goes_on_to_the_stage_select() -> void:
+	var game := _game()
+	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))
+	game.picker.chosen.emit("swamp")
+	_tick(game, 5)
+	game._open_pause()
+	var frame: int = game.sim.frame
+	var was: PackedStringArray = game.picks.duplicate()
+	var other: PackedStringArray = was.slice(0, game.count)
+	other[0] = "huscarl" if other[0] != "huscarl" else "knight"
+	game.pause.fighters.emit()
+	game.chooser.chosen.emit(other)
+	assert_not_null(game.picker, "the stage select, as the button says")
+	assert_eq(game.picker._ids[game.picker.cursor], "swamp", "this map is marked")
+	InputReader.seats.assign([10, 11, -1, -1])
+	game._pad_join(12)
+	assert_eq([game.count, game.sim.frame], [2, frame], "a third pad's press there does not throw the paused fight away")
+	InputReader.leave(12)
+	game.picker.back.emit()
+	game._pad_join(12)
+	assert_eq([game.count, game.sim.frame], [2, frame], "nor on the fighter select behind it")
+	InputReader.leave(12)
+	game._joining = 0
+	game.chooser.back.emit()
+	assert_not_null(game.pause, "back twice: the pause")
+	assert_eq([game.picks, game.sim.frame], [was, frame], "and the same fight")
+	game.pause.fighters.emit()
+	game.chooser.chosen.emit(other)
+	game.picker.chosen.emit("swamp")
+	assert_eq([game.stage_id, game.picks[0], game.pause, game.paused], ["swamp", other[0], null, false], "one more press: the same map, the new fighters")
+
+
 ## Menus-music review #4: the stocks picked were lost on Back to the fighter select and forward again.
 func test_the_stocks_picked_survive_a_step_back() -> void:
 	var game := _game()

@@ -89,7 +89,7 @@ func test_off_shows_none_and_takes_away_what_lay() -> void:
 
 
 func test_every_map_of_blood_fits_its_sheet() -> void:
-	for who: String in ["knight", "monk", "huscarl"]:  # shortcut: the fighters of the trial; all of them once the owner has seen it
+	for who: String in ["knight", "monk", "huscarl", "celtic_champion", "chief", "shinobi", "medjay", "jaguar"]:
 		var at: String = "res://art/frames/%s/" % who
 		assert_true(FileAccess.file_exists(at + "blood.png"), who)
 		for sheet: String in JSON.parse_string(FileAccess.get_file_as_string(at + who + ".json")).sheets:

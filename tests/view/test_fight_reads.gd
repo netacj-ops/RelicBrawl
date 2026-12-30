@@ -21,6 +21,9 @@ const KNOWN: Array[String] = [
 	"credits_screen.gd:_init",
 	"decisive.gd:warm_next",
 	"doll.gd:_init",
+	"drawings.gd:_packed",
+	"drawings.gd:of",
+	"drawings.gd:pack",
 	"doll.gd:_json",
 	"effects.gd:load_sheets",
 	"effects.gd:_read_slashes",
@@ -36,6 +39,7 @@ const KNOWN: Array[String] = [
 	"frame_player.gd:_sheet",
 	"frame_player.gd:_slash_tex",
 	"frame_player.gd:load_strip",
+	"frame_player.gd:pack",
 	"frame_player.gd:set_blood",
 	"fx_layers.gd:_init",
 	"hud.gd:_heads",
@@ -75,6 +79,7 @@ const KNOWN: Array[String] = [
 	"rules_screen.gd:save_file",
 	"rumble.gd:load_file",
 	"rumble.gd:set_on",
+	"seated.gd:mouth",  # the select's seats alone
 	"select_scene.gd:place",
 	"sfx.gd:_load_takes",
 	"sfx.gd:ui_stream",
@@ -82,6 +87,7 @@ const KNOWN: Array[String] = [
 	"stage_select.gd:thumb",
 	"stage_select.gd:_read_next",
 	"stage_view.gd:info",
+	"stage_view.gd:_own",  # show_stage's, while a map is set up
 	"stage_view.gd:_sharp_add",
 	"stage_view.gd:show_stage",
 	"sun_light.gd:warm",
@@ -164,7 +170,7 @@ func test_the_boot_draws_a_mesh_and_the_warm_up_reads_the_maps_small_pictures() 
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
 	var meshes: Node = game.get_node("MeshWarmUp")
 	var shaders: Array = meshes.get_children().map(func(tri: Node2D) -> Shader: return (tri.material as ShaderMaterial).shader if tri.material != null else null)
-	assert_eq(shaders, [MoveFx.GRID, null])
+	assert_eq(shaders, [MoveFx.GRID, null, Transition.shader(MenuStorm.FIRE_CODE), Transition.shader(SelectScene.FIRE_CODE), Transition.shader(CampFire.FLAMES)])
 	game._ahead.clear()
 	game._warming = PackedStringArray(["gladiator"])
 	game._warm_all()

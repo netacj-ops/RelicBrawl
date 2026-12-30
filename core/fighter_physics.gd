@@ -5,8 +5,8 @@ extends "res://core/fighter_ledge.gd"
 
 ## What the winning hit of this frame does to him (MVP §5 step 5): a lock if he lies (§6.6), stacking on another
 ## player's launch, or a new launch with the ground cases of §6.3. kb and angle (world) are the winner's; from is its
-## attacker's number + 1; toward the side the attacker is on; lag his hitlag from this frame's hits.
-func take_hit(kb: int, angle: int, from: int, toward: int, lag: int) -> void:
+## attacker's number + 1; toward the side the attacker is on; lag his hitlag from this frame's hits; least the hitbox's `stun`.
+func take_hit(kb: int, angle: int, from: int, toward: int, lag: int, least := 0) -> void:
 	var v: int = Combat.launch_speed(kb, _t)
 	var hs: int = Combat.hitstun(kb, _t)
 	var tumble: bool = hs + 1 >= _t.tumble_frames
@@ -41,7 +41,7 @@ func take_hit(kb: int, angle: int, from: int, toward: int, lag: int) -> void:
 		_enter(s)
 		fly_f0 = hs + 1
 		fly_f = fly_f0 * 1000 if s == State.TUMBLE else 0
-		stun = Combat.balloon_hitstun(fly_f0) if s == State.TUMBLE else hs
+		stun = Combat.balloon_hitstun(fly_f0) if s == State.TUMBLE else maxi(hs, least)
 		kb_from = from
 		launched = 0
 		vx = 0
