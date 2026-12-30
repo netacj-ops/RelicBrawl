@@ -43,7 +43,7 @@ const CROWD_SLOWER := 0.08  # share it is slower
 const FINISH_FOLLOW := 0.16  # each frame this share of the way to the finishing blow's place
 const FINISH_OUT := 0.3  # the same after the finish's close-up, while its look lasts: the launch is seen (ours)
 const CATCH_UP := 12.0  # world px an edge may move in a frame to keep a BODY in view, so never a cut (ours)
-const MOST := 15.0  # world px an edge moves in a frame at all, the finishing blow aside
+const MOST := 13.0  # world px an edge moves in a frame at all, the finishing blow aside
 const FINISH_CLOSE_UP := true  # false: no close-up on the finishing blow (the one switch for its sample)
 const FINISH_ZOOM := 8.0 / 3.0  # 240 px wide: the finishing blow's close-up shows FRAME's size / this, round its victim: whole art pixels (ours)
 const AFTER_ZOOM := 20.0 / 11.0  # the finishing blow's pieces landing, until the results
@@ -120,8 +120,6 @@ func follow(sim: Sim) -> void:
 		return
 	var goal := framing(sim)
 	var was: Rect2 = _base if _weight > 0.0 else view
-	if _weight > 0.0:
-		was = _base
 	var shown: bool = look or (show != null and (show.middle() != Vector2.INF or show.stays()))  # the finishing blow keeps its own motion
 	if shown:
 		var rate: float = FINISH_OUT if look else FINISH_FOLLOW
