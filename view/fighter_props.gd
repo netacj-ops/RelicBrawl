@@ -8,7 +8,7 @@ extends Node2D
 const TURN := 16  # frames a turn of the axe
 const REST := Fighter.SHOT_REST
 const HAND_OVER := 12  # the last frames of the rest: the ancestor's arm gives it back
-const ARM := Vector2(-61, -56)  # the arm's middle from the ground point, its hand at his back hand
+const ARM := Vector2(-63.4, -58.2)  # the arm's middle from the ground point, its hand at his back hand
 const FADE_IN := [0.2, 0.4, 0.6, 0.75]  # the ancestor comes in hard steps, 2 frames each, and leaves over 10
 const STEP_OUT := 10
 ## His ancestor's drawing for a move, and the frame of the move his swing starts on (its blow then falls on the hit's frame).
@@ -29,8 +29,8 @@ const ONE_AXE := {"idle": "idle_one", "idle2": "idle_one", "turn": "idle_one", "
 	"jumpsquat": "land_one", "jump": "jump_one", "jump_back": "jump_one", "fall": "fall_one", "fastfall": "fall_one", "land": "land_one", "landing_lag": "land_one"}
 const AIR_THROW := 37  # from here on his throw in the air is drawn with both axes again
 ## The fine marks of the smaller ancestors: the frame of his swing his club strikes on, and where, view px from his ground point.
-const SMACKS := {"anc_fsmash": [11, Vector2(67, -58)], "anc_usmash": [8, Vector2(-10, -87)], "anc_dsmash": [9, Vector2(-60, -52)]}
-const ARM_HAND := Vector2(25, 2)  # the hand of the arm that gives the axe back, from its middle
+const SMACKS := {"anc_fsmash": [11, Vector2(69.7, -60.3)], "anc_usmash": [8, Vector2(-10.4, -90.5)], "anc_dsmash": [9, Vector2(-62.4, -54.1)]}
+const ARM_HAND := Vector2(26, 2)  # the hand of the arm that gives the axe back, from its middle
 const TOSS := [7, 17]  # the up air throws the axe over his head and catches it
 const TOSS_PATH: Array[Vector2] = [Vector2(40, -100), Vector2(32, -132), Vector2(12, -132), Vector2(8, -93)]
 ## The vulture (redesigns/chief/up_b_vulture/clip.py is the clip the owner approved). Frames of the up special: it dives in from
