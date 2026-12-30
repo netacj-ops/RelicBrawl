@@ -567,6 +567,20 @@ func test_the_blow_flings_him() -> void:
 		show.free()
 
 
+## The wound is on him in whatever drawing he is struck: each hurt one of everybody has its waist.
+func test_every_hurt_drawing_has_its_waist() -> void:
+	for who: String in FIGHTERS:
+		if not Finisher.drawn().has(who):
+			continue
+		var anims: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/%s.json" % [who, who])).anims
+		for anim: String in anims:
+			if anim in ["hit", "tumble"] or anim.begins_with("hurt"):
+				var rows: Array = Finisher.drawn()[who].waist.get(anim, [])
+				assert_eq(rows.size(), anims[anim].rects.size(), "%s %s: run tools/art/fx/waist.py again" % [who, anim])
+				for w: Array in rows:
+					assert_true(absf(w[0]) < 40.0 and w[1] > 0.0 and w[3] > 0.0)
+
+
 ## A flung gut is drawn long in the air, comes down on the deck and lies still.
 func test_the_guts_whip_and_lie() -> void:
 	var stage := Stage.new()

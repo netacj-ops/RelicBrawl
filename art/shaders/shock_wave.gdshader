@@ -49,19 +49,19 @@ void vertex() {
 		float left = exp(-s * pace);
 		float far = reach * lean * (0.62 + 0.36 * front(a)) * (1.0 - left) * (1.0 - 0.3 * after);
 		// close behind its edge, fewer and fewer farther back
-		far = max(far - pow(own.y, 1.7) * mix(120.0, 50.0, after) * (0.2 + 1.2 * front(a * 2.0 + 1.0)) * (1.1 - left), 3.0 * own.y);
+		far = max(far - pow(own.y, 2.6) * mix(84.0, 40.0, after) * (0.2 + 1.2 * front(a * 2.0 + 1.0)) * (1.1 - left), 3.0 * own.y);
 		pos = dir * far * vec2(1.0, 0.78) + vec2(way.x * 10.0 * t, 5.0 * t * t * (1.0 + 3.0 * own.z));
 		pos += vec2(sin(age * 0.21 + own.y * 40.0), cos(age * 0.17 + own.z * 40.0)) * 2.5 * t;
 		along = dir * vec2(1.0, 0.78);
-		along += vec2(-along.y, along.x) * 0.7 * (fract(own.z * 91.0) - 0.5);  // never all one way
+		along += vec2(-along.y, along.x) * 0.4 * (fract(own.z * 91.0) - 0.5);  // never all one way
 		seen = 1.0;
 		if (pos.y > ground && pos.x > deck.x && pos.x < deck.y) {  // off the deck, and along it
 			pos.y = ground - 1.0 - fract(own.z * 37.0) * 9.0 * (1.0 - t);
 			along = vec2(sign(dir.x), 0.0);
 		}
-		len = clamp(reach * lean * left * pace * 0.32, 1.6, 11.0) * (0.2 + 1.0 * own.z * own.z);
+		len = clamp(reach * lean * left * pace * 0.32, 1.6, 11.0) * (0.35 + 0.9 * own.z * own.z);
 		seen *= smoothstep(0.4, 0.75, front(a + 1.7) + 0.35 * (own.z - 0.5) + 0.15 * own.y) * mix(0.12, 1.0, smoothstep(0.6, 1.35, lean));
-		seen *= mix(0.9, 0.35, own.y) * (1.0 - 0.35 * after) * smoothstep(0.0, 1.5, s) * (1.0 - smoothstep(0.5, 1.0, t + 0.2 * (own.z - 0.5)));
+		seen *= mix(1.0, 0.4, own.y) * (1.0 - 0.35 * after) * smoothstep(0.0, 1.5, s) * (1.0 - smoothstep(0.5, 1.0, t + 0.2 * (own.z - 0.5)));
 		if (puff > 0.5) {
 			colour = mix(dust.rgb, warm.rgb, 0.6);
 			len = wide = (70.0 + 80.0 * own.y) / 0.6648;

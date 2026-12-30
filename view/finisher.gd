@@ -130,6 +130,7 @@ var _top := Node2D.new()  # what flies, over them
 var _behind := Node2D.new()  # and what has not come down yet, under them
 var _pale := Color.WHITE  # the light on bones
 var _rush := GoreRush.new()  # and what comes at the camera
+var _frames: Array = []  # the fighters as last drawn
 var _halves: Array[Polygon2D] = []  # of him as he was struck, while he is torn
 var _shock: ShockWave  # the boss's
 var _bare: Dictionary = {}  # the wave alone, with the blood off: {at, way, f}
@@ -783,8 +784,9 @@ func _tear(sim: Sim, t: int, far: float) -> void:
 	if t == 0:
 		var along: Vector2 = Vector2.RIGHT if s.across else Vector2.DOWN  # the wound's length
 		s.rims = []
+		var wound: Array = _wound()
 		for k in FAT.size():
-			var ends: Array = [middle() + along * ROOTS[k].x * (1.0 if s.across else 1.9), middle() + along * ROOTS[k].y * (1.0 if s.across else 1.9)]
+			var ends: Array = [wound[0] + along * ROOTS[k].x * wound[1], wound[0] + along * ROOTS[k].y * wound[1]]
 			s.rims.append([{at = ends[0], from = ends[0]}, {at = ends[1], from = ends[1]}])
 			_rush.strands.append({a = s.rims[k][0], b = s.rims[k][1], age = 0, snap = HOLDS[k], some = k * 1.7, fat = FAT[k], side = 0.35 * sin(k * 2.2)})
 	s.off = [_torn_off(far), s.way * TORN_FAR * 0.3 * pow(far, 1.6)]  # the legs drag after it
@@ -809,6 +811,16 @@ func _tear(sim: Sim, t: int, far: float) -> void:
 		_drop(s.rims[some % s.rims.size()][k % 2].at, s.way.rotated((fposmod(some * 0.618, 1.0) - 0.5) * 1.6) * (2.0 + 7.0 * far * fposmod(some * 0.382, 1.0)) - Vector2(0, 1.0), some)
 	s.clock += 1.0
 	_drip(sim, 1.0)
+
+
+## The wound's middle, world px, and how long it is by ROOTS, in the drawing he was struck in (tools/art/fx/waist.py): he leans, and his
+## waist is not over his feet.
+func _wound() -> Array:
+	var frames: Array = _frames if boss == null else boss._frames
+	var him: FramePlayer = frames[_show.who] if _show.who < frames.size() else null
+	var rows: Array = _show.own.get("waist", {}).get(him.shown[0], []) if him != null and him.shown.size() > 1 else []
+	var w: Array = rows[him.shown[1]] if not rows.is_empty() and him.shown[1] < rows.size() else [0.0, 10.0, 0.0, 18.0]
+	return [middle() + Vector2(w[0] * signf(him.scale.x) if him != null else 0.0, 0.0), w[1] / 10.0] if _show.across else [middle() + Vector2(0.0, w[2]), w[3] / 10.0]
 
 
 ## How far off the part the blow takes along is, `far` through the tear, world px: along the blow, and always apart from the other.
@@ -1236,6 +1248,7 @@ func _moved(sim: Sim, one: Dictionary, low: float, dt: float, slack := 0.0) -> b
 
 ## Every drawn frame: the halves' or the chunks' drawings of this moment, in the fighter's own light.
 func place(sim: Sim, frames: Array = []) -> void:
+	_frames = frames
 	for one: Finisher in others.values():
 		one.place(sim, frames)
 	if _shock != null:
