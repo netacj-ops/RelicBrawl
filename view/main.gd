@@ -1925,6 +1925,7 @@ func _tell_match() -> Dictionary:
 
 ## The results (view/results_screen.gd) over the ended match, with its numbers.
 func _open_results() -> void:
+	Transition.bloody = decisive.plays()
 	decisive.clear()
 	var told: Dictionary = _told if not _told.is_empty() else _tell_match()
 	_told = {}

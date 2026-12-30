@@ -49,6 +49,7 @@ uniform float angle;   // the turn so far
 uniform float twist;   // extra turn at the centre: the swirl
 uniform float night;   // 0..1, plate_a to plate_b
 uniform float dawn;    // 0..1, a rose light
+uniform float blood;   // 0 or 1: dark blood red, its lit parts only a brighter red
 uniform float arms;    // how far the spiral arms push the edge
 uniform float reach;   // how far the cloud's own light pushes it
 uniform float wisps;   // how far curls reach off the edge
@@ -89,6 +90,7 @@ void fragment() {
 	vec2 cell = floor((px - vec2(-6.0, 3.0) * n) / vec2(2.0, 1.0));
 	if (fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453) > 1.0 - 0.0016 * motes) c += 0.09;
 	if (wisp) c += 0.05;
+	c = mix(c, mix(vec3(0.09, 0.0, 0.01), vec3(0.46, 0.04, 0.045), clamp(lum(c) * 2.0, 0.0, 1.0)), blood);
 	c += flicker.z * vec3(0.06, 0.06, 0.09) * clamp(1.0 - length(p - flicker.xy) / 34.0, 0.0, 1.0);
 	COLOR = vec4(floor(c * 32.0 + 0.5) / 32.0, 1.0);       // stepped tones, as the game's skies are painted
 }
@@ -117,11 +119,13 @@ void fragment() {
 
 static var reduced := false  # reduced motion (the user arg reduced_motion=1): DITHER for every change, Calm at once
 static var current: Transition = null
+static var bloody := false  # the next breeze follows a Decisive Victory: it is blood (view/main.gd _open_results)
 static var compiled := 0  # shaders made so far: each of the texts above once in a run, never once a transition
 static var _shaders := {}
 
 var kind: Kind
 var dir := 1  # DRIFT: -1 crosses left to right (back)
+var blood := false
 var shot: Texture2D = null  # the last drawn frame: the old screen, or the transition it interrupts
 var at := 0.0  # game frames played
 var _held := 0.0  # game frames the tempest has stayed shut for `wait`
@@ -288,6 +292,8 @@ static func play(host: Node, k: Kind, direction := 1) -> Transition:
 	var made := Transition.new()
 	made.kind = k
 	made.dir = direction
+	made.blood = bloody and k == Kind.DRIFT
+	bloody = false
 	if k != Kind.PUFF and DisplayServer.get_name() != "headless":
 		var image: Image = host.get_viewport().get_texture().get_image()
 		if image != null and not image.is_empty():
@@ -343,6 +349,7 @@ func _ready() -> void:
 			look.set_shader_parameter("plate_" + "ab"[i], art)
 			look.set_shader_parameter("span_" + "ab"[i], Vector2(art.get_size()) * 600.0 / minf(art.get_width(), art.get_height()))
 			look.set_shader_parameter("ref_" + "ab"[i], plates[2 + i])
+		look.set_shader_parameter("blood", float(blood))
 		_storm.material = look
 		_storm.size = StageView.SCREEN
 		_storm.mouse_filter = Control.MOUSE_FILTER_IGNORE

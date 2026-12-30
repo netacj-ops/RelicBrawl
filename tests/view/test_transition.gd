@@ -287,3 +287,14 @@ func test_the_count_does_not_begin_before_its_cloud() -> void:
 	game._physics_process(DT)
 	Main.holds_start = false
 	assert_eq([game.sim.frame, game.hud._count_heard], [1, "3"])
+
+
+## After a Decisive Victory the breeze to the win screen is blood; the next one is a cloud again.
+func test_only_the_breeze_after_a_decisive_victory_is_blood() -> void:
+	Transition.bloody = true
+	for red: bool in [true, false]:
+		var t := Transition.play(self, Transition.Kind.DRIFT)
+		assert_eq((t._storm.material as ShaderMaterial).get_shader_parameter("blood"), float(red))
+	Transition.bloody = true
+	assert_false(Transition.play(self, Transition.Kind.COVER).blood, "never the tempest into a fight")
+	assert_false(Transition.bloody)
