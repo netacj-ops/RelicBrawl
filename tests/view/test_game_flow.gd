@@ -697,6 +697,67 @@ func test_online_a_withdrawn_hit_leaves_the_effects() -> void:
 	await wait_process_frames(1)
 
 
+## Online the finishing blow is rolled from the blow as it truly was, never from this screen's guess of it (net/rollback.gd take_blows()).
+func test_online_the_finishing_blow_takes_no_guess() -> void:
+	var game := _game()
+	var hub := LoopbackTransport.hub(5, 0, 0, 0)
+	game._go_online("", LoopbackTransport.new(hub, 0))
+	var guest := NetGame.new(Tuning.from_file(), Moves.from_file(), LoopbackTransport.new(hub, 1), Bot.think.bind(Bot.Mode.FIGHT))
+	for g: NetGame in [game.net, guest]:
+		g._begin(11, 0, 1, PackedInt32Array([0, 1]))
+	LoopbackTransport.step(hub)
+	game._physics_process(1.0 / 60.0)
+	var hit := {"type": "hit", "attacker": 0, "target": 1, "x": 500, "y": 500, "part": 0, "damage": 9000, "kb": 80, "angle": 4500, "hitlag": 6,
+		"tumble": true, "move": 0, "n": 1, "tags": PackedStringArray(), "f": -1, "key": "guessed"}
+	var truly: Dictionary = hit.merged({"x": 537}, true)
+	Finisher.force = true
+	for from: String in ["the guess", "the truth"]:
+		if from == "the guess":
+			game.net.session._events.append(hit)
+		else:
+			game.net.session._blows.push_front(truly)
+		game.net.session._states[0][Sim.HEADER + Fighter.FIELDS.size() + Fighter.FIELDS.find(&"lives")] = 1  # his last life, as the state right after the blow has it
+		game.effects.names = PackedStringArray(["knight", "huscarl"])
+		var at: int = game.sim.frame
+		game._physics_process(1.0 / 60.0)
+		assert_eq(game.sim.frame, at + 1, "it stepped")
+		assert_eq(game.finisher._due.get(1, {}).get("seed"), null if from == "the guess" else Finisher._seed(truly, game.sim), from)
+	Finisher.force = false
+	await wait_process_frames(1)
+
+
+## Stamina online: till the last blow is sure both stay as last drawn. No empty place, no victory pose that the finishing blow takes back.
+func test_online_the_last_blow_of_stamina_waits_to_be_sure() -> void:
+	var game := _game()
+	var hub := LoopbackTransport.hub(5, 0, 0, 0)
+	game._go_online("", LoopbackTransport.new(hub, 0))
+	var guest := NetGame.new(Tuning.from_file(), Moves.from_file(), LoopbackTransport.new(hub, 1), Bot.think.bind(Bot.Mode.FIGHT))
+	for g: NetGame in [game.net, guest]:
+		g._begin(11, 0, 1, PackedInt32Array([0, 1]))
+	LoopbackTransport.step(hub)
+	_tick(game)
+	var sim: Sim = game.sim
+	var session: Rollback = game.net.session
+	sim.rules.mode = MatchRules.Mode.STAMINA
+	for f in sim.fighters:
+		f.lives = 1
+		f.ground = 0
+		f.y = sim.stage.floor_y
+		f.state = Fighter.State.IDLE
+	_tick(game)
+	var before: Array = [game.frames[0].shown[0], game.frames[1].visible]
+	assert_true(before[1], "both are drawn")
+	sim.fighters[1].percent = sim.rules.hp * 1000
+	_tick(game, 2)
+	assert_eq([sim.winner(), sim.fighters[1].state, session.decided()], [0, Fighter.State.OUT, false], "a win that is only guessed")
+	assert_eq([game.frames[0].shown[0], game.frames[1].visible], before, "as last drawn")
+	session._known[1] = sim.frame - 1
+	_tick(game, 2)
+	assert_true(session.decided())
+	assert_eq([game.frames[0].shown[0], game.frames[1].visible], ["victory", false], "now it stands")
+	await wait_process_frames(1)
+
+
 ## Overhaul W1-13. The frame time (and an alarm past 1/60 s) is on the F1 overlay, which overlay=1 opens; off by default.
 func test_the_frame_time_is_on_the_overlay_and_off_by_default() -> void:
 	var game := _game()
@@ -1075,7 +1136,7 @@ func test_the_last_picks_stocks_and_stage_are_kept() -> void:
 	var again := _game()  # the scene loaded again, or the next run
 	assert_eq([again.picks[0], again.picks[1], again.lives_arg, again.stage_id], [known[1], known[0], 5, "fjord"])
 	var file := FileAccess.open(Main.last_path, FileAccess.WRITE)
-	file.store_string('{"picks": ["jaguar", "gladiator", "monk", "ronin"]}')
+	file.store_string('{"picks": ["jaguar", "gladiator", "monk", "hoplite"]}')
 	file.close()
 	assert_eq(_game().picks.slice(0, 4), PackedStringArray(["jaguar", "huscarl", "monk", "medjay"]), "who left the roster takes no other along")
 	file = FileAccess.open(Main.last_path, FileAccess.WRITE)

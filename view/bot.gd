@@ -103,6 +103,22 @@ const OPEN_ROOM := 150  # px, to a little inside the picture: he keeps so far fr
 const OPEN_WALK := 70  # px: on his feet he comes, and strikes, so near it, to one who stands there; a roll (66 px) still ends inside
 const OPEN_DASH := 100  # px: no dash attack toward it from nearer, the longest goes 75; no further blow of a chain either, the Jaguar's three jabs go 60
 const BOUNDS_LONG := 180  # px: the run and the bounds of the leaping grab, which nothing stops there
+const DRAW := Vector2i(70, 190)  # px: the Ronin begins to hold his draw cut with the foe in here,
+const DRAW_LEAD := 8  # frames from letting go to its cut
+const LINE := Vector2i(62, 165)  # px: his straight dash meets one in here,
+const LINE_TAP := 100  # let go of at once up to here,
+const LINE_MORE := 55  # and so much farther with all he can hold
+const LINE_HOME := Vector2i(20, 60)  # px past the edge it brings him in from,
+const LINE_HIGH := Vector2i(24, 70)  # so far over the floor: it does not rise
+const PLUNGE := Vector2i(24, 120)  # px under him: one his plunge falls on,
+const PLUNGE_AT := 13  # frames after the press, and then 8 px a frame
+const CUTS := Vector2i(25, 110)  # px: his dash of many cuts takes one out of the air here,
+const CUTS_FAR := 142  # goes so far,
+const CUTS_AT := 14    # and is there about so many frames after the press
+const CUTS_TAP := 60   # px to the ledge: from nearer the short one brings him home
+const UNDER_LAST := 120  # px under the floor: from here he calls it even in under the deck
+const UNDER_LEDGE := 40  # and from here no ledge is in his reach
+const LEAP_ROOM := 50  # px of floor ahead for his leaping cut
 const JUMP_EVERY := 60  # frames: the JUMP dummy's full hops
 const WALK_STICK := 80  # the stick of a walk, never a dash
 
@@ -166,6 +182,8 @@ static func _think(sim: Sim, me: int, mode: int, level: int) -> int:
 		return _bird_home(f, st, home, press)
 	if f.state == S.SPECIAL and _chains(f) and f._now().hold_at >= 0:
 		return _in_crouch(f, sim.fighters[t], st)
+	if f.state == S.SPECIAL and _aims(f):
+		return _in_blade(sim, me, sim.fighters[t], home, level)
 	if f.state == S.SPECIAL:
 		return _in_special(f, sim.fighters[t], st, home, _dice(sim.frame, me, _salt(sim)))
 	if air and (f.x < st.floor_left or f.x > st.floor_right or f.y > st.floor_y):
@@ -181,6 +199,8 @@ static func _think(sim: Sim, me: int, mode: int, level: int) -> int:
 			var chain: int = _chain_home(f, st, home, press)
 			if chain != -1:
 				return chain
+		if _aims(f) and (f.jumps_left > 0 or f.has_up_special()):
+			return _blade_home(f, st, home, _dice(sim.frame, me, _salt(sim)), press)
 		var jump: bool = press and f.vy > 0 and f.jumps_left > 0
 		if (press and f.vy > 0 and f.jumps_left == 0 and (f.state == S.AIR or f.state == S.TUMBLE) and f.y > st.floor_y - DODGE_ABOVE * SUB
 				and f.has_up_special() and not _chains(f)):  # before the air dodge: it goes farther
@@ -423,6 +443,10 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		var cat: int = _cat_fight(f, t, st, safe, dice, press, sure)
 		if cat != -1:
 			return cat
+	if _aims(f) and not safe:
+		var cut: int = _blade_fight(f, t, st, room, lag, threat, dice, press, sure)
+		if cut != -1:
+			return cut
 	if (ground and (f.state == S.DASH or f.state == S.RUN) and lag > 0 and not safe and sure and dx * f.facing > 0
 			and absi(dx) <= reach + DASH_IN.y and absi(dy) <= 30):  # decision 163: the run in is held, and ends in the dash attack
 		var strike: bool = press and absi(dx) <= reach + DASH_IN.x and (f.state == S.RUN or f.state_frame >= Fighter.DASH_ATTACK_FROM)
@@ -910,7 +934,7 @@ static func _counter_fits(f: Fighter, a: Fighter) -> bool:
 ## cloak (0 to 11, on a shield to 39).
 ## -1: none fits.
 static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, dice: int, press: bool, frame: int) -> int:
-	if absi(dy) > 16 or _suns(f) or _chains(f) or _crewed(f):  # _sun_fight, _cat_fight and _crew_fight have had their say
+	if absi(dy) > 16 or _suns(f) or _chains(f) or _crewed(f) or _aims(f):  # _sun_fight, _cat_fight, _crew_fight and _blade_fight have had their say
 		return -1
 	var toward: int = signi(dx)
 	var d: int = absi(dx)
@@ -1471,6 +1495,144 @@ static func _in_crouch(f: Fighter, t: Fighter, st: Stage) -> int:
 	var over: bool = t.x >= st.floor_left and t.x <= st.floor_right
 	var waits: bool = t.intangible() or t.invincible() or not over or ahead < 0 or ahead > BOUND.y or t.y < f.y - BOUND_HIGH * SUB
 	return InputFrame.pack(InputFrame.SPECIAL if waits else 0, 0, 0)
+
+
+## One whose up special dashes any way the stick is held (the Ronin): the CPU's rules for his specials are from here to _in_blade.
+static func _aims(f: Fighter) -> bool:
+	var up: Moves.Move = _special(f, 2)
+	return up != null and up.any_way
+
+
+## The stick held all the way toward (x, y).
+static func _stick(x: int, y: int) -> Vector2i:
+	var m: int = maxi(maxi(absi(x), absi(y)), 1)
+	return Vector2i(x * 127 / m, y * 127 / m)
+
+
+## Px a frame times SUB: how t flies now, his launch in it.
+static func _flight(t: Fighter) -> Vector2i:
+	return Vector2i(t.vx + t.kb_speed * Fixed.icos(t.kb_angle) / 10000, t.vy - t.kb_speed * Fixed.isin(t.kb_angle) / 10000)
+
+
+## Off the stage: the air jump, then the straight dash if he is high and near enough, else the dash of many cuts at the ledge.
+static func _blade_home(f: Fighter, st: Stage, home: int, dice: int, press: bool) -> int:
+	var out: int = (st.ledge_x(0 if home > 0 else 1) - f.x) * home / SUB
+	var under: int = (f.y - st.floor_y) / SUB
+	var clear: int = Fighter.HALF_W / SUB + (12 if under > UNDER_LEDGE else 0)  # deep down he still drifts in while he charges
+	var way: int = -home if under > 0 and out < clear + 4 else home  # not in under the stage: its underside stops a jump and a dash
+	if press and f.vy > 0 and (f.state == S.AIR or f.state == S.TUMBLE):
+		if f.jumps_left > 0:
+			return InputFrame.pack(InputFrame.JUMP, 127 * way, 0)
+		if (dice < 50 and out >= LINE_HOME.x and out <= LINE_HOME.y and -under >= LINE_HIGH.x and -under <= LINE_HIGH.y
+				and _unspent(f, _special(f, 1))):
+			return InputFrame.pack(InputFrame.SPECIAL, 127 * home, 0)
+		if f.has_up_special() and under > -DODGE_ABOVE and (under < 0 or out >= clear or under > UNDER_LAST):
+			return InputFrame.pack(InputFrame.SPECIAL, 60 * home, -127)
+	return InputFrame.pack(0, 127 * way, 0)
+
+
+## Where the dash of many cuts would meet t, begun now: the way there, px; ZERO when it would not, or when it would end past the
+## floor: he is helpless after it.
+static func _cuts_way(f: Fighter, t: Fighter, st: Stage, lead: int) -> Vector2i:
+	var by: Vector2i = _flight(t) * lead if t.ground < 0 else Vector2i.ZERO
+	var way := Vector2i(t.x + by.x - f.x, t.y + by.y - f.y) / SUB
+	var far: int = maxi(Fixed.isqrt(way.x * way.x + way.y * way.y), 1)
+	var end: int = f.x + way.x * CUTS_FAR / far * SUB
+	return way if way.y <= -20 and far <= CUTS.y and end > st.floor_left + DROP_ROOM * SUB and end < st.floor_right - DROP_ROOM * SUB else Vector2i.ZERO
+
+
+## What the Ronin does before the rules all share. In the air, only over the floor: the plunge on one under him. On his feet:
+## his third jab once the second has struck, the many cuts and the high stab at one in the air, the leaping cut close in
+## (dice 55 to 64) or at one who comes down before him, the side smash from as far as it reaches, the straight dash at one stuck in a
+## missed move or a little way off (35 to 49), the draw cut from afar (0 to 33, 90 on), or while the other one flies or lies. -1: none.
+static func _blade_fight(f: Fighter, t: Fighter, st: Stage, room: int, lag: int, threat: bool, dice: int, press: bool, sure: bool) -> int:
+	var dx: int = (t.x - f.x) / SUB
+	var dy: int = (t.y - f.y) / SUB
+	var d: int = absi(dx)
+	var toward: int = signi(dx) if dx != 0 else f.facing
+	if t.x < st.floor_left or t.x > st.floor_right or t.intangible():
+		return -1
+	if f.state == S.AIR:
+		var at: int = PLUNGE_AT + dy / 8
+		var dives: bool = (dice < 18 and dy >= PLUNGE.x and dy <= PLUNGE.y and not t.shielding() and absi(t.x + _flight(t).x * at - f.x) <= 10 * SUB
+				and f.x > st.floor_left + DROP_ROOM * SUB and f.x < st.floor_right - DROP_ROOM * SUB)
+		return _tap(press, InputFrame.SPECIAL, 0, 127) if dives else -1
+	if f.state == S.ATTACK and f.move < 2 and f.hit_mask & Fighter.LANDED != 0 and sure:
+		return _tap(press, InputFrame.ATTACK, 0, 0)
+	if f.ground < 0 or not f.state in ACT_STATES:
+		return -1
+	var c_toward: int = InputFrame.C_RIGHT if toward > 0 else InputFrame.C_LEFT
+	if not threat and d >= LINE.x and d <= DRAW.y and dice >= 22 and dice < 60 and (t.state == S.KNOCKDOWN or t.stun > 14):  # he flies or lies: time to gather
+		return _tap(press, InputFrame.SPECIAL, 40 * toward if f.facing != toward else 0, 0)
+	if t.ground < 0:
+		if sure and dice < (35 if t.stun > CUTS_AT else 5) and f.has_up_special() and d + absi(dy) >= CUTS.x and _cuts_way(f, t, st, CUTS_AT) != Vector2i.ZERO:
+			return _tap(press, InputFrame.SPECIAL, 0, -127)
+		var high: int = dy + _flight(t).y * _startup(f, "usmash") / SUB
+		if t.percent >= 90000 and dice < 30 and absi(t.x + _flight(t).x * _startup(f, "usmash") - f.x) <= 12 * SUB and high <= -30 and high >= -85:
+			return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_UP)
+		if dice >= 30 and dice < 65 and dy <= -8 and dy >= -45 and d >= 14 and d <= 44 and room >= LEAP_ROOM:
+			return _tap(press, InputFrame.SPECIAL, 40 * toward, 127)
+		return -1
+	if absi(dy) > 16 or t.shielding() or t.state == S.KNOCKDOWN or t.state == S.DOWN_DAMAGE:
+		return -1
+	var tip: int = _far(f._moves.get_move(Moves.NAMES.find("fsmash")))
+	if t.percent >= 80000 and d <= tip and ((sure and lag > _startup(f, "fsmash")) or (d > _reach(f) and dice >= 55 and dice < 75)):
+		return _tap(press, InputFrame.SMASH, 0, 0, c_toward)
+	if sure and d >= LINE.x and d <= LINE_TAP and lag > 16 + (d - 38) / 4:
+		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
+	if d <= _reach(f):
+		if dx * f.facing < 0 and d <= 24 and t.percent >= 80000 and dice < 40:
+			return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_DOWN)  # both his legs: behind him too
+		return _tap(press, InputFrame.SPECIAL, 40 * toward, 127) if dice >= 55 and dice < 65 and room >= LEAP_ROOM else -1
+	if threat:
+		return -1
+	if dice >= 35 and dice < 50 and d >= LINE.x and d <= LINE.y:
+		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
+	if (dice < 34 or dice >= 90) and d >= DRAW.x and d <= DRAW.y:
+		return _tap(press, InputFrame.SPECIAL, 40 * toward if f.facing != toward else 0, 0)
+	return -1
+
+
+## In a special of his. The draw cut: held until the beam or the blade would find the other one, or a blow is on its way to him.
+## The straight dash: held as long as the way to him needs, off the stage not at all. The dash any way: at the ledge, long from afar
+## or with a foe to carry; over the floor at the one in the air, else straight up.
+static func _in_blade(sim: Sim, me: int, t: Fighter, home: int, level: int) -> int:
+	var f: Fighter = sim.fighters[me]
+	var st: Stage = sim.stage
+	var mv: Moves.Move = f._now()
+	var off: bool = f.ground < 0 and (f.x < st.floor_left or f.x > st.floor_right)
+	var holds: bool = mv.hold_at >= 0 and f.state_frame <= mv.hold_at + 1
+	var react: int = (9 - level) * 2
+	if mv.any_way:
+		if off:
+			var side: int = maxi((st.ledge_x(0 if home > 0 else 1) - f.x) * home / SUB, 0) + 12
+			if side < Fighter.HALF_W / SUB + 24 and f.y > st.floor_y:
+				side = 0  # right beside the stage: straight up, not against it
+			var rise: int = maxi((f.y - st.floor_y) / SUB + 30, 1)
+			var to: Vector2i = _stick(home * side, -rise)
+			var long: bool = side * side + rise * rise > CUTS_TAP * CUTS_TAP or absi(t.x - f.x) + absi(t.y - f.y) < 50 * SUB
+			return InputFrame.pack(InputFrame.SPECIAL if holds and long else 0, to.x, to.y) if f.state_frame < mv.ledge_from else InputFrame.pack(0, 127 * home, 0)
+		var way: Vector2i = _cuts_way(f, t, st, maxi(CUTS_AT - f.state_frame, 4))
+		way = _stick(way.x, way.y) if way != Vector2i.ZERO else Vector2i(0, -127)
+		return InputFrame.pack(InputFrame.SPECIAL if holds else 0, way.x, way.y)
+	if off:
+		return InputFrame.pack(0, 127 * home, 0)
+	var toward: int = signi(t.x - f.x) if t.x != f.x else f.facing
+	var gap: int = ((t.x - f.x) * toward + (t.vx - f.vx) * toward * DRAW_LEAD) / SUB + react
+	if holds:
+		var comes: bool = _threat(sim, me, react) >= 0 or _shot_comes(sim, me, react)
+		if mv.shot >= 0:
+			if toward != f.facing and f._within(mv.turns):
+				return InputFrame.pack(InputFrame.SPECIAL, 127 * toward, 0)
+			var beam: int = mv.shot_x + (mv.shot_life + mv.shot_more * f.charge / maxi(mv.hold_max, 1)) * f._moves.get_move(mv.shot).movement[0].z / SUB - REACH_SPARE
+			var finds: bool = gap <= _far(mv) or (f.charge >= mv.shot_held and gap <= beam and absi(t.y - f.y) <= 20 * SUB)
+			return InputFrame.pack(0 if comes or (finds and not t.intangible()) else InputFrame.SPECIAL, 0, 0)
+		var full: bool = f.charge * LINE_MORE >= (gap - LINE_TAP) * mv.hold_max
+		return InputFrame.pack(0 if comes or full or toward != f.facing else InputFrame.SPECIAL, 0, 0)
+	if f.move >= Moves.NAMES.size() + Moves.SPECIALS.size() and mv.steer.count(0) != mv.steer.size():  # off a head: over it again, inside the floor
+		var inside: bool = f.x > st.floor_left + DROP_ROOM * SUB and f.x < st.floor_right - DROP_ROOM * SUB
+		return InputFrame.pack(0, clampi((t.x - f.x) * 8 / SUB, -127, 127) if inside else 127 * home, 0)
+	return N
 
 
 ## 0 to 99, new every 16 frames. The two mixing lines stop the choices repeating in a fixed order (MVP §9).

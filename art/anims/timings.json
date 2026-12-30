@@ -16,10 +16,10 @@
    "jab1": {"len": 20, "active": [[5, 6]]}, "jab2": {"len": 22, "active": [[5, 6]]}, "jab3": {"len": 37, "active": [[9, 10]]},
    "ftilt": {"len": 34, "active": [[8, 9]]}, "utilt": {"len": 37, "active": [[6, 9]]}, "dtilt": {"len": 42, "active": [[16, 24]]},
    "dash_attack": {"len": 48, "active": [[12, 14]]},
-   "fsmash": {"len": 54, "active": [[13, 14]], "charge": 5}, "usmash": {"len": 58, "active": [[13, 15]], "charge": 6},
+   "fsmash": {"len": 58, "active": [[17, 18]], "charge": 5}, "usmash": {"len": 62, "active": [[17, 19]], "charge": 6},
    "dsmash": {"len": 58, "active": [[13, 15]], "charge": 5},
-   "nair": {"len": 48, "active": [[7, 18]]}, "fair": {"len": 36, "active": [[6, 8]]}, "bair": {"len": 48, "active": [[12, 14]]},
-   "uair": {"len": 45, "active": [[5, 8]]}, "dair": {"len": 46, "active": [[11, 15]]},
+   "nair": {"len": 48, "active": [[7, 18]]}, "fair": {"len": 39, "active": [[9, 11]]}, "bair": {"len": 48, "active": [[12, 14]]},
+   "uair": {"len": 48, "active": [[8, 11]]}, "dair": {"len": 46, "active": [[11, 15]]},
    "getup_attack": {"len": 45, "active": [[18, 20], [23, 25]]}
   },
   "longsword": {

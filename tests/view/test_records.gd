@@ -174,7 +174,7 @@ func test_the_solo_bests() -> void:
 
 func test_the_feats_board() -> void:
 	var feats: Array[Dictionary] = Records.feats()
-	assert_eq(feats.size(), 24)
+	assert_eq(feats.size(), 25)
 	var ids: Array = feats.map(func(f: Dictionary) -> String: return f["id"])
 	for f in feats:
 		assert_eq(ids.count(f["id"]), 1, f["id"])
@@ -189,7 +189,7 @@ func test_the_feats_board() -> void:
 	for id: String in ["win_50", "flawless", "win_huscarl"]:
 		assert_false(Records.done(id), id)
 	var page: RecordsScreen = add_child_autofree(RecordsScreen.new(true))
-	assert_eq(page.lines.size(), 24, "every feat is on the board, done or not: nothing is locked")
+	assert_eq(page.lines.size(), 25, "every feat is on the board, done or not: nothing is locked")
 	assert_eq(page.pages, PackedInt32Array([0, 9, 18]))
 	var lit: int = Records.feats().filter(func(f: Dictionary) -> bool: return Records.done(f["id"])).size()
 	assert_eq(lit, 7, "the done ones are lit")
@@ -197,7 +197,7 @@ func test_the_feats_board() -> void:
 
 func test_the_records_page_and_the_archive() -> void:
 	Records.data["players"]["ACE"] = {"matches": 12, "wins": 5, "kos": 30, "falls": 20, "sds": 2, "frames": 301500,
-			"fighters": {"ronin": {"matches": 9, "wins": 4}, "huscarl": {"matches": 3, "wins": 1}}}
+			"fighters": {"gladiator": {"matches": 9, "wins": 4}, "huscarl": {"matches": 3, "wins": 1}}}
 	Records.data["players"]["WOLF"] = {"matches": 40, "wins": 1, "kos": 3, "falls": 80, "sds": 0, "frames": 600, "fighters": {}}
 	Records.data["ladder"]["chief"] = {"stocks_lost": 2, "frames": 15120}
 	Records.data["horde"]["hundred"] = 9060
