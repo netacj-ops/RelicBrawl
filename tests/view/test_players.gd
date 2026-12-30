@@ -173,6 +173,21 @@ func test_every_seated_picture_has_cloth_to_dye() -> void:
 			assert_gt(second, 0, id + ": and what takes his second colour")
 
 
+## Nothing of a man, not a raised blade or a feather, reaches the band over them, whoever sits where.
+func test_nobody_at_the_fire_reaches_into_the_band() -> void:
+	_select()
+	for id: String in Seated.pictures:
+		var data := (Seated.pictures[id] as Texture2D).get_image()
+		if data.is_compressed():
+			data.decompress()
+		var wide: int = data.get_width() / 3
+		for n: int in [4, 6, 8]:
+			for p in range(0 if id.trim_suffix("_pick").ends_with("_l") else 1, n, 2):
+				var top: int = data.get_region(Rect2i(wide * SelectScene.cut(p, n), 0, wide, data.get_height())).get_used_rect().position.y
+				var at: float = SelectScene.seat(p, n).y + Seated.UNDER - data.get_height() + top
+				assert_gte(at, FighterSelect.BANNER.end.y, "%s in seat %d of %d" % [id, p, n])
+
+
 ## Every colour of every fighter who sits there: the man on the log and the man in the fight wear the same one.
 func test_the_man_at_the_fire_wears_what_the_fight_will_show() -> void:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
