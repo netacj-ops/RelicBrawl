@@ -180,18 +180,18 @@ func test_a_deciders_blast_lines_close_in_from_frame_1200() -> void:
 	_setup(2, {"sudden": true})
 	var st: Stage = sim.stage
 	var wide := [st.blast_left, st.blast_right, st.blast_top, st.blast_bottom]
-	_step([], Sim.SUDDEN_SHRINK_FROM + 3)
-	assert_eq(sim.frame, 1203)
-	assert_eq([st.blast_left, st.blast_right, st.blast_top, st.blast_bottom], wide, "not before 4 frames past 1200")
-	sim.frame = 1204
+	_step([], Sim.SUDDEN_SHRINK_FROM + 2)
+	assert_eq(sim.frame, 1202)
+	assert_eq([st.blast_left, st.blast_right, st.blast_top, st.blast_bottom], wide, "not before 3 frames past 1200")
+	sim.frame = 1203
 	_step()
 	assert_eq([st.blast_left, st.blast_right, st.blast_top, st.blast_bottom],
 		[wide[0] + SUB, wide[1] - SUB, wide[2] + SUB, wide[3] - SUB], "1 px each")
-	sim.frame = 1200 + 4 * 37
+	sim.frame = 1200 + 3 * 37
 	_step()
 	assert_eq(st.blast_left, wide[0] + 37 * SUB)
 	var kept: PackedInt64Array = sim.save_state()
-	sim.frame = 1200 + 4 * 1000
+	sim.frame = 1200 + 3 * 1000
 	_step()
 	assert_eq([st.blast_left, st.blast_right, st.blast_top, st.blast_bottom],
 		[st.floor_left - 20 * SUB, st.floor_right + 20 * SUB, 40 * SUB, st.floor_bottom + 30 * SUB], "and no further")
@@ -210,7 +210,7 @@ func test_a_deciders_blast_lines_close_in_from_frame_1200() -> void:
 
 func test_a_closed_in_line_knocks_out_a_fighter_off_the_stage() -> void:
 	_setup(2, {"sudden": true})
-	sim.frame = 1200 + 4 * 1000
+	sim.frame = 1200 + 3 * 1000
 	var f: Fighter = sim.fighters[1]
 	f.x = sim.stage.floor_right + 30 * SUB
 	f.ground = -1
