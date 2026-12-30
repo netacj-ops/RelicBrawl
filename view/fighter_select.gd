@@ -203,7 +203,7 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	room = mini(_main().MAX_PLAYERS, MOST)
 	_grid = GRID.duplicate()
 	_grid.resize(RANDOM_SLOT)
-	_in.assign(range(RANDOM_SLOT + 1).map(_came))
+	_in.assign(range(RANDOM_SLOT + 1).map(_fetched))
 	Ahead.beside = false  # all of it now: with a thread reading, this would only turn until it is done
 	while warm_next():
 		pass
@@ -507,7 +507,7 @@ func _is_down(p: int) -> bool:
 
 
 ## How much of the fighter on slot n is in, 0 to 1; not all of it until he can be picked.
-func _came(n: int) -> float:
+func _fetched(n: int) -> float:
 	return minf(Packs.part(PackedStringArray([_grid[n]])) / 100.0, 0.9) if n < RANDOM_SLOT and Packs.missing(_grid[n]) else 1.0
 
 
@@ -521,7 +521,7 @@ func _shine(ready: bool) -> void:
 		var on: bool = n in over
 		_warm[n] += (float(on) - _warm[n]) * (0.4 if on else 0.09)
 		_hue[n] = _hue[n].lerp(SelectScene.FIRE.lerp(_light(over[n]), 0.6) if on else SelectScene.FIRE, 0.3 if on else 0.06)
-		_in[n] = _came(n) if Transition.reduced else move_toward(lerpf(_in[n], _came(n), 0.06), _came(n), 0.002)
+		_in[n] = _fetched(n) if Transition.reduced else move_toward(lerpf(_in[n], _fetched(n), 0.06), _fetched(n), 0.002)
 		_dip_by[n] = (_dip_by[n] - _dip[n] * 0.3) * 0.72
 		_dip[n] = 0.0 if Transition.reduced else _dip[n] + _dip_by[n]
 		_gold[n] = move_toward(_gold[n], float(range(_cpu.size()).any(func(p: int) -> bool: return _is_down(p) and _slot_of(cursor[p]) == n)), 0.12)
