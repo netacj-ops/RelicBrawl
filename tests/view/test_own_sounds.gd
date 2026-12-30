@@ -32,7 +32,7 @@ func _tone() -> AudioStreamWAV:
 
 
 ## Plays one move through, frame by frame: {frame: [[slot, dB, skipped], ...]}.
-func _through(fx: Heard, who: String, move: String, charge := 0) -> Dictionary:
+func _through(fx: Heard, who: String, move: String, charge := 0, on_floor := false) -> Dictionary:
 	var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray([who, "ronin"]))
 	var f: Fighter = sim.fighters[0]
 	var none: Array[Dictionary] = []
@@ -42,6 +42,8 @@ func _through(fx: Heard, who: String, move: String, charge := 0) -> Dictionary:
 	f.move = f._moves.names.find(move)
 	assert_gte(f.move, 0, move)
 	f.charge = charge
+	if on_floor:
+		f.ground = 0
 	var out := {}
 	for k in f._moves.get_move(f.move).len:
 		f.state_frame = k
@@ -146,12 +148,16 @@ func test_armour_steps_the_drawn_sword_and_the_ground() -> void:
 func test_the_knights_specials_have_his_swings_fire_and_slam() -> void:
 	var fx := _effects("knight", ["swing_light", "swing_heavy", "slam", "fire", "voice"])
 	var got := _through(fx, "knight", "nspecial")
-	assert_has(got[18], ["knight_swing_heavy", 4.0, 0.0], "its loudest point on 26, the blow")
-	assert_has(got[18], ["knight_voice", -2.0, 0.0])
+	assert_has(got[15], ["knight_swing_heavy", 4.0, 0.0], "its loudest point on 23, the blow")
+	assert_has(got[15], ["knight_voice", -2.0, 0.0])
 	for move: String in ["nspecial", "sspecial", "uspecial", "dspecial", "cleave", "plunge", "crash", "cleave_land"]:
 		for row: Array in _through(fx, "knight", move).values():
 			for h: Array in row:
 				assert_false(String(h[0]).begins_with("whiff"), "%s: %s" % [move, h])
+	var floor_of := func(charge: int) -> Array: return _through(fx, "knight", "nspecial", charge, true).get(26, []).map(func(h: Array) -> Array: return [h[0], h[1]])
+	assert_eq([10, 30, 60, 100].map(floor_of), [[["knight_slam", -2.0]], [["knight_slam", 0.0], ["knight_fire", -9.0]],
+			[["knight_slam", 2.0], ["knight_fire", 0.0], ["thump", -4.0]], [["knight_slam", 4.0], ["knight_fire", 3.0], ["thump", -1.0]]], "heavier by step")
+	assert_has(_through(fx, "knight", "nspecial", 100)[21], ["knight_fire", 0.0, 0.0], "the flames on the way down")
 	assert_eq(fx._own_cue("knight/crash", 0, [0, "thump", 3.0, 0.85])[1], "knight_slam")
 	assert_eq(fx._own_cue("knight/nspecial", 0, [0, "whiff_light", -7.0, 0.6])[1], "knight_fire")
 	var jarl := _effects("huscarl", ["draw", "slam"])
