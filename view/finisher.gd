@@ -32,6 +32,7 @@ const TEAR := 6  # frames he is torn in two the way the blow goes, from the firs
 const TEETH := 22  # of the torn edge, in ROWS he bends
 const ROWS := 9
 const FAT: Array[float] = [0.5, 0.2, 0.32, 0.22, 0.55, 0.18, 0.36, 0.25, 0.42]  # the threads of flesh he hangs together by, how thick,
+const ROOTS: Array[Vector2] = [Vector2(-9, -6), Vector2(-8.4, -9), Vector2(-3, -5.4), Vector2(-2, 1), Vector2(-1.4, -4.6), Vector2(1, 1.8), Vector2(7.4, 3), Vector2(8, 8.6), Vector2(8.8, 7.8)]  # where along the wound each hangs, above and below: in bunches,
 const HOLDS: Array[int] = [99, 2, 4, 3, 99, 1, 5, 3, 99]  # and the frame each snaps; the last ones when he bursts
 const TORN_FAR := 46.0  # world px the part the blow takes along is off by then
 const SLOW_FROM := 5  # frames after the parting: the short slow beat, SLOW frames at PACE; the harder the blow the shorter, at last none (_slow())
@@ -783,12 +784,12 @@ func _tear(sim: Sim, t: int, far: float) -> void:
 		var along: Vector2 = Vector2.RIGHT if s.across else Vector2.DOWN  # the wound's length
 		s.rims = []
 		for k in FAT.size():
-			var ends: Array = [middle() + along * ((k - 4) * 2.3 + 0.9 * sin(k * 5.1)) * (1.0 if s.across else 1.9), middle() + along * ((k - 4) * 1.9 + 1.2 * sin(k * 3.3)) * (1.0 if s.across else 1.9)]
+			var ends: Array = [middle() + along * ROOTS[k].x * (1.0 if s.across else 1.9), middle() + along * ROOTS[k].y * (1.0 if s.across else 1.9)]
 			s.rims.append([{at = ends[0], from = ends[0]}, {at = ends[1], from = ends[1]}])
-			_rush.strands.append({a = s.rims[k][0], b = s.rims[k][1], age = 0, snap = HOLDS[k], some = k * 1.7, fat = FAT[k], side = 0.05 * (k - 4)})
+			_rush.strands.append({a = s.rims[k][0], b = s.rims[k][1], age = 0, snap = HOLDS[k], some = k * 1.7, fat = FAT[k], side = 0.35 * sin(k * 2.2)})
 	s.off = [_torn_off(far), s.way * TORN_FAR * 0.3 * pow(far, 1.6)]  # the legs drag after it
 	var over: float = signf(s.way.x) if absf(s.way.x) > 0.05 else s.face
-	s.turns = [over * (0.2 + 1.0 * far), over * (0.1 + 0.6 * far)] if s.across else [over * 0.7 * far, over * 0.25 * far]
+	s.turns = [over * (0.25 + 1.4 * far), over * (0.1 + 0.7 * far)] if s.across else [over * 0.7 * far, over * 0.25 * far]
 	for pair: Array in s.rims:
 		for k in 2:
 			pair[k].at = _bent(k, pair[k].from)

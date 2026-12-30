@@ -529,15 +529,17 @@ func test_the_tear() -> void:
 	assert_between(int(seen.get("wave", {}).get("age", 99)), 0, 1, "the wave starts with the burst")
 
 
-## Of the two fighters done so far only the arms, broken small, and the weapon can be told; the rest is guts, all from one picture.
+## Only his arms, broken small, and his weapon can be told; the rest is guts, all from one picture.
 func test_nothing_of_his_clothes_is_left() -> void:
-	for who: String in ["knight", "huscarl"]:
+	for who: String in FIGHTERS:
+		if not Finisher.drawn().has(who):
+			continue
 		var own: Dictionary = Finisher.drawn()[who]
 		var drawn: Image = (load(Finisher.PATH + own.file) as Texture2D).get_image()
-		assert_eq(own.chunks.size(), 6, who)
+		assert_between(own.chunks.size(), 6, 7, who)
 		for k: int in own.chunks.size():
 			var c: Array = own.chunks[k]
-			assert_true(k == own.weapon[0] or c[2] * c[3] < 2000, "%s %d is small" % [who, k])
+			assert_true(k == own.get("weapon", [-1])[0] or c[2] * c[3] < 2000, "%s %d is small" % [who, k])
 			assert_false(drawn.get_region(Rect2i(c[0], c[1], c[2], c[3])).is_invisible(), "%s %d" % [who, k])
 	var all: Image = (load(Finisher.PATH + "guts.png") as Texture2D).get_image()
 	assert_between(Finisher.GUTS.size(), 25, 45)

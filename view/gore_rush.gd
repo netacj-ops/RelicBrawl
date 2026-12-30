@@ -318,7 +318,7 @@ func _line(s: Dictionary) -> Dictionary:
 		var wave: Vector4 = waves[int(u * WAVES)]
 		var mid: float = 4.0 * u * (1.0 - u)
 		var to_middle: float = absf(u - 0.5)
-		at.append(a.lerp(b, u) + bow * mid + Vector2(wave.y, mid * hang + mid * mid * loose + wave.z * sway.x + wave.w * sway.y))
+		at.append(a.lerp(b, u) + bow * mid + Vector2(wave.y * (1.0 + 2.0 * mid), mid * hang + mid * mid * loose + wave.z * sway.x + wave.w * sway.y))
 		if (torn > 0.0 and to_middle < torn) or (wave.x < part and to_middle < 0.44):
 			wide.append(-1.0)
 		else:
