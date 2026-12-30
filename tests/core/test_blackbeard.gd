@@ -290,6 +290,39 @@ func test_a_charged_monkey_scratches_longer_and_kicks_harder() -> void:
 	assert_eq(all[4], all[5])
 
 
+## The lightest one, who does nothing against it: from which percent (as the kick lands) the full one's last kick sends him out over a side
+## or the top. One who only drops beside the stage could have come back.
+func test_the_full_monkeys_kick_finishes_nobody_early() -> void:
+	for at: int in [240, 375]:
+		var least := 999
+		for percent in range(60, 301, 15):
+			var sim := Sim.new(2, 1, 9, Tuning.from_file(), null, PackedStringArray([WHO, "shinobi"]), "")
+			sim.start_left = 0
+			_put(sim, 0, at - 140, 0)
+			_put(sim, 1, at, 0)
+			sim.fighters[0].facing = 1
+			sim.fighters[1].facing = -1
+			var g: Fighter = sim.fighters[1]
+			g.percent = percent * 1000
+			_charged(sim, 60)
+			_until(sim, "hit", 60)
+			_until(sim, "hit", 120)
+			assert_eq(_shot(sim.fighters[0]), "monkey_off", "%d at %d: the kick lands" % [percent, at])
+			var had: int = g.percent / 1000
+			var lives: int = g.lives
+			var from: int = g.y
+			for t in 300:
+				if g.lives < lives:
+					break
+				from = g.y
+				_step(sim, N, 1)
+			if g.lives < lives and from <= sim.stage.floor_y:
+				least = had
+				break
+		gut.p("MONKEY FINISH from %d px: %s" % [at, "%d %%" % least if least < 999 else "none up to 300"])
+		assert_gte(least, 150, "from %d px" % at)
+
+
 func test_a_cpu_gathers_as_much_as_the_way_needs() -> void:
 	for row: Array in [[90, 0, 0], [170, 15, 45], [215, 45, 60], [300, 60, 60]]:
 		var sim := _sim(row[0], 95)
