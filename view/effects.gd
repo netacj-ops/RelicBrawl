@@ -85,6 +85,7 @@ const OWN_CUES := {"monk/sspecial": {"metal_ring": ["chime", 6.0, 0.5, 0], "thum
 	"knight/nspecial": {"whiff_light": ["fire", 4.0, 1.7, 0]}, "knight/crash": {"thump": ["slam", -3.0, 1.1, 0]},
 	"knight/cleave_land": {"thump": ["slam", 0.0, 1.0, 0]},
 	"celtic_champion/nspecial": {"whiff_light": ["ghost_rise", 5.0, 1.7, 0], "thump": ["bear_growl", 3.0, 1.25, 0]},
+	"pirate/nspecial": {"whiff_light": ["monkey_chatter", 6.0, 1.0, 0], "thump": ["monkey_screech", 3.0, 1.0, 0]},
 	"huscarl/nspecial": {"metal_ring": ["draw", 7.0, 1.6, 0], "thump": ["slam", 0.0, 1.2, 0]},
 	"chief/answer": {"thump": ["push", 0.0, 0.85, 4]}, "chief/dspecial": {"metal_tick": ["gear", 6.0, 0.9, 0]}}
 ## Sounds only he has, on a move's own frames: [frame, slot, dB]; none without his files. Each starts so that its loudest point falls on
@@ -337,7 +338,9 @@ const CORK_UP := 42.5  # world px from his feet up to its sheet's anchor
 ## and the frame both paws of the full one are down.
 const BEAR_LOADS := {18: [["whiff_light", -7.0, 0.6]], 45: [["thump", -5.0, 0.8]], 90: [["whiff_light", -4.0, 0.5], ["thump", -1.0, 0.6]]}
 const BEAR_DOWN := 25
-const LOADS := {"celtic_champion/nspecial": BEAR_LOADS, "knight/nspecial": BURN_LOADS, "huscarl/nspecial": TRUCE_LOADS, "monk/nspecial": CHI}
+## The monkey grows wild on his hand: it chatters, higher and louder, and screeches once it is full; held on it only chatters.
+const PET_LOADS := {18: [["whiff_light", -9.0, 1.05]], 40: [["whiff_light", -6.0, 1.15]], 60: [["thump", -3.0, 1.12], ["metal_tick", -9.0, 1.3]], 96: [["whiff_light", -9.0, 1.2]], 120: [["whiff_light", -9.0, 1.2]]}
+const LOADS := {"pirate/nspecial": PET_LOADS, "celtic_champion/nspecial": BEAR_LOADS, "knight/nspecial": BURN_LOADS, "huscarl/nspecial": TRUCE_LOADS, "monk/nspecial": CHI}
 const TRUCE_SOUNDS := [["clank", 0.0, 0.33], ["metal_ring", 0.0, 0.55], ["thump", 2.0, 0.7], ["mat_steel", 0.0, 1.0]]
 ## A hit's sound by its knockback, four sizes (Smash's): the tick small and high, the tick, the ring and the thump,
 ## then both louder and lower with the heavy swish. [slot, dB, pitch]; a sweet spot sounds one size up, a meteor
@@ -1318,7 +1321,7 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 		var point := Vector2(f.x, f.y) / Fighter.SUB + Vector2(22.5 * f.facing, -42.0)  # a small gleam on the point: he is about full
 		_sheet("fastfall_glint", point, Color(1, 1, 1, 0.7))
 		_play("metal_tick", -10.0, i, point, 1.3)
-	if LOADS.has(key) and (f.ground >= 0 or _kind(i) == "celtic_champion") and f.state_frame == f._now().hold_at:  # not once he has let go
+	if LOADS.has(key) and (f.ground >= 0 or _kind(i) in ["celtic_champion", "pirate"]) and f.state_frame == f._now().hold_at:  # not once he has let go
 		for at: int in LOADS[key]:
 			if f.charge >= at and f.charge <= at + 8 and not _again(["load", i, at], frame):
 				for s: Array in LOADS[key][at]:
@@ -1375,9 +1378,10 @@ func _monkey(i: int, f: Fighter, frame: int) -> void:
 		return
 	var way: String = f._moves.names[f.shot]
 	var at := Vector2(f.shot_x, f.shot_y) / Fighter.SUB
-	var was: int = _was_shot[i] if _was_shot[i] < f.shot_age else -1
+	var turns: int = f.hook_y / (Fighter.PET_BITS + 1) if way == "monkey_on" else 0  # scratches of a charged one, over again at the same age
+	var was: int = _was_shot[i] if _was_shot[i] < f.shot_age else f.shot_age - 1 if turns > 0 else -1
 	for c: Array in PET_SOUNDS.get(way, []):
-		if c[0] > was and c[0] <= f.shot_age and f.shot_age - c[0] <= 8 and _own(i, c[1]) != "" and not _again([way, i, c[0]], frame):
+		if c[0] > was and c[0] <= f.shot_age and f.shot_age - c[0] <= 8 and _own(i, c[1]) != "" and not _again([way, i, c[0], turns], frame):
 			_play(_own(i, c[1]), c[2], i, at)
 	var ran: int = f.shot_age - f._moves.get_move(f.shot).runs.x
 	if way == "monkey_home" and ran >= 0 and ran % MONKEY_STEP == 0 and _own(i, "monkey_feet") != "" and not _again([way, i, ran], frame):

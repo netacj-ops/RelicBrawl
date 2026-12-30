@@ -14,6 +14,20 @@ func test_away_from_him_it_flies_clings_falls_and_runs() -> void:
 	assert_eq(MonkeyProps.away("monkey_home", 50, 46, "pet_home"), ["pet_run", 4])
 
 
+func test_on_his_hand_it_grows_wild() -> void:
+	var who: FramePlayer = autofree(FramePlayer.new("pirate"))
+	var turns := []
+	for from: int in [0, 18, 40, 60]:
+		var n := 0
+		for t in range(from + 1, from + 18):
+			var one: Array = MonkeyProps.wild(t)
+			n += int(one != MonkeyProps.wild(t - 1))
+			assert_true(one[0] == "" or int(who.anims[one[0]].frames) > one[1], "%s" % [one])
+		turns.append(n)
+	assert_eq(MonkeyProps.wild(60), ["pet_punch", 5], "full: it bares its teeth")
+	assert_gt(turns[2], turns[0])
+
+
 func test_between_two_holds_it_goes_by_its_own_drawings() -> void:
 	assert_eq(MonkeyProps.link("stand", "ride"), "", "the same arm")
 	assert_eq(MonkeyProps.link("stand", "neck"), "pet_to_neck")

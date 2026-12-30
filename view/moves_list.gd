@@ -87,13 +87,13 @@ static func facts(m: Moves, mv: Moves.Move) -> String:
 	if mv.charge >= 0:
 		said.append("charge")
 	if mv.hold_at >= 0:
-		said.append("hold for more")
+		said.append("hold to charge")
 	if mv.whirl_to >= 0:
 		said.append("steer the whirl, press again to rise" + BETWEEN + "%d in each life" % Fighter.CHARGES)
 	if mv.kind == Moves.Kind.TILT and mv.next >= 0:
 		said.append("press again when it lands")
 	if mv.shot >= 0:
-		said.append("throws his weapon")
+		said.append("throws his monkey" if m.list[mv.shot].pet else "throws his weapon")
 	if mv.seize != Moves.NONE:
 		said.append("comes down on a head, not on a shield" if mv.seize_under else "seizes one right under him" if mv.seize_beneath else "takes one in the air down with him" if mv.seize_blows else "catches like a grab" + (", shield or not" if mv.seize_shield else ""))
 	if mv.drop != Moves.NONE:

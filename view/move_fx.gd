@@ -82,7 +82,10 @@ func replaces(move: String) -> bool:
 func follow(fighters: Array) -> void:
 	_clock += 1
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return not (b.rule.get("ride", false) or b.rule.get("loop", false) or b.rule.has("roll")))  # made anew below
+	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return not b.rule.has("charge") or (fighters[b.who].state == Fighter.State.SPECIAL and fighters[b.who].state_frame <= fighters[b.who]._now().hold_at + 1))  # let go or struck: gone
 	for b in _bursts:
+		if b.rule.has("charge"):  # drawn to his hand, wherever he drifts
+			b.at = Vector2(fighters[b.who].x, fighters[b.who].y) / Fighter.SUB + _spot(b.rule.at, 0, fighters[b.who].facing)
 		if b.rule.has("on") or b.rule.get("runs", false) or not _fx._frozen(b.who, fighters):  # a blow's own glint, a shot's fire and smoke play out in the blow's stillness
 			b.age += 1
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.age < int(b.rule.ticks[-1]))
@@ -121,6 +124,9 @@ func follow(fighters: Array) -> void:
 						b.merge({at = hook, turn = rad_to_deg(atan2(way.y, way.x * f.facing)), reach = way.length(),
 							frame = _clock / 3 % int(sheets[r.sheet].frames)}, true)  # it lives on while the move waits for a far one
 					_bursts.append(b)
+			elif r.has("charge"):  # while he holds the move: [from which charge, a burst every so many ticks]
+				if f.state_frame == f._now().hold_at and f.charge >= int(r.charge[0]) and (f.charge - int(r.charge[0])) % int(r.charge[1]) == 0 and not _fx._frozen(i, fighters):
+					_shed(i, f, r, "%s/%d" % [id, f.charge])
 			elif r.has("every"):  # shed along his way: it stays where it fell
 				var n := f.state_frame - int(r.from)
 				if n >= 0 and f.state_frame <= int(r.to) and n % int(r.every) == 0 and not _fx._frozen(i, fighters):
@@ -224,7 +230,7 @@ func _shot(i: int, f: Fighter) -> void:
 		return
 	for k in entries.size():
 		var r: Dictionary = entries[k]
-		if r.has("on") or not sheets.has(r.sheet) or (r.has("in") and low != (r["in"] == "ground")) or (r.get("floor", false) and not low):
+		if r.has("on") or not sheets.has(r.sheet) or (r.has("in") and low != (r["in"] == "ground")) or (r.get("floor", false) and not low) or f.pet_charge() < int(r.get("gathered", 0)):
 			continue
 		var id := "%d/%s/%d" % [i, name, k]
 		var here := at + _spot(r.at, f.shot_age, f.shot_dir)
@@ -346,7 +352,7 @@ func _burst(i: int, f: Fighter, r: Dictionary, id: String, past: bool) -> void:
 func _shed(i: int, f: Fighter, r: Dictionary, id: String) -> void:
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.id != id or b.age > 8)
 	_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), side = f.facing, age = 0, who = i, id = id, move = _was[i][0],
-		row = (f.state_frame - int(r.from)) / int(r.every) % int(sheets[r.sheet].rows), colour = _floor_colour(r)})
+		row = (f.state_frame - int(r.get("from", 0))) / int(r.get("every", 1)) % int(sheets[r.sheet].rows), colour = _floor_colour(r)})
 
 
 func _floor_colour(r: Dictionary) -> Color:
@@ -517,7 +523,7 @@ static func _smooth(points: Array) -> Array[Vector3]:
 ## Loose bits, each on its own path, worked out from its age alone: a rollback or a freeze needs no memory of them. The recipe
 ## (art px, ticks, texels): n; box, where they begin, or ball [ahead, radius]: all over a disc; aim (degrees up from ahead), spread; v, drag, fall (less than 0: they rise);
 ## life, wait; cols, from birth to death; pic [first, how many, "life"/"turn"/"one"] of the sheet, or size [at birth, at death] of a
-## square one; rest: so far down is the floor, there they hop once and lie.
+## square one; "in": they come in from there to the middle, faster and faster; rest: so far down is the floor, there they hop once and lie.
 func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
 	var g: Dictionary = grains[b.rule.grains]
 	if not b.has("bits"):  # once a burst
@@ -544,6 +550,8 @@ func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
 		var u: float = age / bit[2]
 		var lies := false
 		var p := _flight(bit[0], bit[1], age, drag, fall)
+		if g.get("in", false):
+			p = (bit[0] as Vector2).rotated((bit[4] % 7 - 3) * 0.12 * u) * (1.0 - u * u)
 		if g.has("rest"):
 			var down: float = sqrt(2.0 * maxf(float(g.rest) - bit[0].y, 0.0) / fall)  # near enough for a throw that is all but level
 			if age >= down:

@@ -42,6 +42,7 @@ const SHOT_FAR := Vector2i(145, 185)  # and here held (he comes a little nearer 
 const BLAST := Vector2i(18, 56)  # px: the pistol's blast finds its man here,
 const BOTTLE := Vector2i(45, 115)  # the rum bottle here,
 const MONKEY := Vector2i(50, 130)  # the thrown monkey here,
+const MONKEY_FAR := 220  # and here with all it can gather,
 const MONKEY_DROP := Vector2i(30, 130)  # and thrown down out of the air at one so far under him
 const SHOT_SEEN := 90  # px: a shot this near and coming is shielded or jumped
 const ROLL := Vector2i(45, 135)  # px: the wind ball meets him in here,
@@ -1029,6 +1030,9 @@ static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int)
 		return InputFrame.pack(0, -127 * f.facing, 0)
 	if _bombs(mv, f):  # the stick as he lets go aims it
 		return InputFrame.pack(0, 127 * signi(t.x - f.x) if absi(ahead) >= BOMB_AHEAD or ahead < 0 else 0, 0)
+	if mv.hold_at >= 0 and f._moves.get_move(mv.shot).pet:  # until the monkey would reach him, or has all it can gather
+		var on: bool = f.charge < Fighter.PET_FULL and ahead > MONKEY.y + (MONKEY_FAR - MONKEY.y) * f.charge / Fighter.PET_FULL
+		return InputFrame.pack(InputFrame.SPECIAL if f.state_frame <= mv.hold_at + 1 and on else 0, 0, 0)
 	if mv.hold_at >= 0:
 		return InputFrame.pack(InputFrame.SPECIAL if f.state_frame <= mv.hold_at + 1 and ahead > SHOT_NEAR.y else 0, 0, 0)
 	var off: bool = f.ground < 0 and (f.x < st.floor_left or f.x > st.floor_right)
@@ -1349,7 +1353,7 @@ static func _crew_fight(f: Fighter, t: Fighter, wet: int, st: Stage, dx: int, dy
 		return -1
 	if wet == 0 and d >= BOTTLE.x and d <= BOTTLE.y and dice < 45:
 		return _tap(press, InputFrame.SPECIAL, 40 * way, 127)
-	if d >= MONKEY.x and d <= MONKEY.y and dice >= 45 and dice < 75:
+	if d >= MONKEY.x and d <= MONKEY_FAR and dice >= 45 and dice < (75 if d <= MONKEY.y else 55):
 		return _tap(press, InputFrame.SPECIAL, 40 * way, 0)
 	return -1
 
