@@ -19,7 +19,7 @@ at.SWINGS = {
     "fair": (at.HEAVY, ["1=-52,-58 2=-50,-92 3=71,-70 4=69,-70 5=19,-19"]),
     "dair": (at.HEAVY, ["2=10,-97 3=54,-21 4=64,-20"]),
     "usmash": (at.HEAVY, ["4=41,-8 5=24,-104 6=-4,-135 7=-68,-63"]),
-    "jab1": (at.LIGHT, ["1=-45,-68 2=40,-95 2=84,-23 3=81,-11"]),  # a drawing named twice: the way passes there in between
+    "jab1": (at.LIGHT, ["1=-45,-68 2=40,-95 2=84,-23"]),  # a drawing named twice: the way passes there in between
     "jab2": (at.LIGHT, ["1=-20,-95 2=30,-97 2=59,-68"]),
     "jab3": (at.LIGHT, ["1=-43,-5 2=15,-4 2=68,-24"]),
     "jab_end": (at.HEAVY, ["1=-48,-56 2=-10,-118 2=55,-100 2=89,-20"]),

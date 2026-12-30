@@ -70,6 +70,105 @@
    "frames": 9,
    "ticks": 1,
    "start": 13
+  },
+  "jab1": {
+   "file": "jab1.png",
+   "cell": [
+    145,
+    100
+   ],
+   "anchor": [
+    52,
+    118
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 5
+  },
+  "jab2": {
+   "file": "jab2.png",
+   "cell": [
+    91,
+    47
+   ],
+   "anchor": [
+    23,
+    112
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 4
+  },
+  "jab3": {
+   "file": "jab3.png",
+   "cell": [
+    122,
+    41
+   ],
+   "anchor": [
+    46,
+    29
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 4
+  },
+  "jab_end": {
+   "file": "jab_end.png",
+   "cell": [
+    108,
+    114
+   ],
+   "anchor": [
+    9,
+    129
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 9,
+   "any": true
+  },
+  "dtilt": {
+   "file": "dtilt.png",
+   "cell": [
+    100,
+    30
+   ],
+   "anchor": [
+    23,
+    21
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 9
+  },
+  "utilt": {
+   "file": "utilt.png",
+   "cell": [
+    110,
+    120
+   ],
+   "anchor": [
+    6,
+    121
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 16
+  },
+  "dsmash": {
+   "file": "dsmash.png",
+   "cell": [
+    59,
+    77
+   ],
+   "anchor": [
+    95,
+    85
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 19
   }
  }
 }

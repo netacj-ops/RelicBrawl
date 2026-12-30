@@ -186,8 +186,6 @@ func test_the_air_throw_pops_a_foe_up_for_his_next_blow() -> void:
 				elif absi(gap) <= 45 and pushed >= 6 and struck < 0 and me.state != S.JUMPSQUAT:
 					press = _in(InputFrame.JUMP)
 				var seen := _step(sim, press, 1)
-				if foe == "gladiator" and percent == 0 and t % 3 == 0:
-					gut.p("TRACE %03d me %d,%d %s %s stun %d | foe %d,%d stun %d | push %d %s" % [t, me.x / SUB, (me.y - sim.stage.floor_y) / SUB, S.find_key(me.state), _doing(me), me.stun, g.x / SUB, (g.y - sim.stage.floor_y) / SUB, g.stun, pushed, _shot(me)])
 				for e in _of(seen, "hit"):
 					if pushed == 0:
 						pushed = 1
