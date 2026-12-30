@@ -142,7 +142,7 @@ func test_a_pad_seated_beside_a_keyboard_nobody_is_at() -> void:
 		var his: String = game.chooser._ids[game.chooser.cursor[1]]
 		assert_eq(his, "huscarl")
 		await _to_fight(b)
-		assert_eq(InputReader.seats, [PAD, -1, -1, -1] as Array[int], "the pad has the idle seat")
+		assert_eq(InputReader.seats, [PAD, -1, -1, -1, -1, -1, -1, -1] as Array[int], "the pad has the idle seat")
 		assert_eq(game.picks[0], his, "with the fighter he picked")
 		assert_eq([game.count, game._is_cpu(0), game._is_cpu(1)], [2, false, true], "against one CPU")
 
@@ -215,7 +215,7 @@ func test_two_pads_beside_an_idle_keyboard_leave_no_third_fighter() -> void:
 	await _press(CIRCLE, PAD2)
 	await _press(CIRCLE)
 	assert_not_null(game.picker)
-	assert_eq(InputReader.seats, [PAD2, PAD, -1, -1] as Array[int])
+	assert_eq(InputReader.seats, [PAD2, PAD, -1, -1, -1, -1, -1, -1] as Array[int])
 	await _press(CIRCLE)
 	assert_eq([game.count, game._is_cpu(0), game._is_cpu(1)], [2, false, false])
 
