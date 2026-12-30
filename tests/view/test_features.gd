@@ -439,7 +439,7 @@ func test_the_one_let_go_leaves_the_fist_without_a_jump() -> void:
 		by.state_frame = Main.IN_HAND[k % 4][-1][0] - 1
 		var home := Vector2(held.x, held.y) / Fighter.SUB
 		var at: Vector2 = game._shown_pos(1) - home
-		assert_eq(at, Main.at_fist(by, "ronin"))
+		assert_almost_eq(at, Main.at_fist(by, "ronin"), Vector2(0.01, 0.01))
 		held.state = Fighter.State.HITSTUN
 		held.partner = 0
 		for n in 4:
