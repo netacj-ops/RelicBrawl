@@ -110,7 +110,7 @@ func follow(fighters: Array) -> void:
 			if r.get("ride", false):
 				if f.state_frame >= int(r.from) and f.state_frame < int(r.from) + int(r.ticks[-1]):
 					var b := {rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), side = f.facing,
-						age = f.state_frame - int(r.from), who = i, id = id, colour = Color.WHITE, turn = rad_to_deg(atan2(f.vy, f.vx * f.facing))}
+						age = f.state_frame - int(r.from), who = i, id = id, colour = Color.WHITE, turn = 0.0 if r.get("flat", false) else rad_to_deg(atan2(f.vy, f.vx * f.facing))}
 					if r.has("hand"):  # the Jaguar's chain: from where it holds, a ledge or the one he caught, to his fist, cut to that length
 						if r.has("held") and f.partner == 0:
 							continue
@@ -231,8 +231,9 @@ func _shot(i: int, f: Fighter) -> void:
 		if r.has("skin") and (HIDE.get(_fx._kind(f.hook_x), "cloth") != r.skin or (r.skin == "bare" and not Finisher.shows())):
 			continue
 		if r.get("ride", false):  # by the shot's own age: it waits when the shot does
-			if f.shot_age < int(r.ticks[-1]):
-				_bursts.append({rule = r, at = here, side = f.shot_dir, age = f.shot_age, who = -1, id = id, colour = Color.WHITE})
+			var age: int = f.shot_age * int(r.ticks[-1]) / (f.shot_age + f.shot_left) if r.get("fits", false) else f.shot_age  # `fits`: the shorter it flies, the faster it runs through
+			if age < int(r.ticks[-1]):
+				_bursts.append({rule = r, at = here, side = f.shot_dir, age = age, who = -1, id = id, colour = Color.WHITE})
 		elif r.has("roll"):
 			var turns: int = r.roll
 			var more: int = int(sheets[r.sheet].frames) / turns
@@ -339,7 +340,8 @@ func _burst(i: int, f: Fighter, r: Dictionary, id: String, past: bool) -> void:
 		return
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.id != id or b.age > 8)  # a rollback starts it again: the first goes
 	_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, 0, f.facing), side = f.facing, age = f.state_frame - int(r.from), who = i, id = id,
-		big = 1.0 + float(r.get("grow", 0)) / 100.0 * minf(float(f.charge) / f._t.charge_max, 1.0), colour = _floor_colour(r)})  # `grow`: % bigger at a full charge, as its hit area (Moves.Hitbox.grow)
+		big = 1.0 + float(r.get("grow", 0)) / 100.0 * minf(float(f.charge) / f._t.charge_max, 1.0), colour = _floor_colour(r),
+		turn = rad_to_deg(atan2(f.vy, f.vx * f.facing)) if r.get("way", false) else float(r.get("turn", 0.0))})  # `way`: turned along his flight. `grow`: % bigger at a full charge, as its hit area (Moves.Hitbox.grow)
 
 
 ## One of the sheet's rows by turns, let go at his place of this frame. A rollback lets it go again: the first goes.
@@ -517,14 +519,20 @@ static func _smooth(points: Array) -> Array[Vector3]:
 ## Loose bits, each on its own path, worked out from its age alone: a rollback or a freeze needs no memory of them. The recipe
 ## (art px, ticks, texels): n; box, where they begin, or ball [ahead, radius]: all over a disc; aim (degrees up from ahead), spread; v, drag, fall (less than 0: they rise);
 ## life, wait; cols, from birth to death; pic [first, how many, "life"/"turn"/"one"] of the sheet, or size [at birth, at death] of a
-## square one; rest: so far down is the floor, there they hop once and lie.
+## square one; rest: so far down is the floor, there they hop once and lie. stay: ticks each hangs still before it flies; tail: so many
+## squares after it along its way, `run` of it there from birth; odd [n, colour]: one in n. With `arc` in the entry [half its width, half its
+## height, degrees up from ahead it begins and ends at, ticks the blade takes] they begin along that arc and fly on along it, or by `aim`;
+## n is for 100 art px of it, lanes: how far inside it they run at its middle.
 func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
 	var g: Dictionary = grains[b.rule.grains]
 	if not b.has("bits"):  # once a burst
 		var dice := RandomNumberGenerator.new()
-		dice.seed = hash([b.id, b.rule.grains, roundi(b.at.x)])
+		dice.seed = hash([b.id, b.rule.grains, 0 if b.rule.get("ride", false) else roundi(b.at.x)])  # one that rides is made anew each tick: the same bits
 		b.bits = []
-		for k in ceili(int(g.n) * (CROWD if _fx != null and _fx._alive >= 3 else 1.0)):
+		var arc: Array = b.rule.get("arc", [])
+		var many := float(g.n) * (1.0 if arc.is_empty() else absf(deg_to_rad(float(arc[3]) - float(arc[2]))) * (float(arc[0]) + float(arc[1])) / 200.0)
+		many = ceilf(many * (CROWD if _fx != null and _fx._alive >= 3 else 1.0))
+		for k in int(many):
 			var way := deg_to_rad(float(g.get("aim", 0)) + dice.randf_range(-1, 1) * float(g.get("spread", 0)))
 			var from := Vector2(dice.randf_range(-1, 1) * g.box[0], dice.randf_range(-1, 1) * g.box[1]) / 2.0 if g.has("box") else Vector2.ZERO
 			if g.has("ball"):
@@ -532,18 +540,29 @@ func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
 			var v := Vector2(cos(way), -sin(way)) * dice.randf_range(g.v[0], g.v[1])
 			if g.get("both", false) and k % 2 == 1:
 				v.x = -v.x
-			b.bits.append([from, v, dice.randf_range(g.life[0], g.life[1]), dice.randi_range(g.wait[0], g.wait[1]) if g.has("wait") else 0, dice.randi()])
+			var life: float = dice.randf_range(g.life[0], g.life[1])
+			var wait: int = dice.randi_range(g.wait[0], g.wait[1]) if g.has("wait") else 0
+			var on := Vector3.ZERO  # its place on the arc: angle, how far inside, the way round; z 0: it flies straight
+			if not arc.is_empty():
+				var u := (k + dice.randf()) / many
+				on = Vector3(deg_to_rad(lerpf(arc[2], arc[3], u)), float(g.lanes[dice.randi() % g.lanes.size()]) * sin(PI * u), 0.0 if g.has("aim") else signf(float(arc[3]) - float(arc[2])))
+				from = _on_arc(arc, on, 0.0)
+				wait += int(u * int(arc[4]))
+			b.bits.append([from, v, life, wait, dice.randi(), dice.randf_range(g.stay[0], g.stay[1]) if g.has("stay") else 0.0, on])
 	var big: float = float(b.rule.get("scale", 1.0)) * float(b.get("big", 1.0))
 	var drag: float = float(g.get("drag", 1.0))
 	var fall: float = float(g.get("fall", 0.0))
 	var texel: float = s.px * ART
+	var tail: int = g.get("tail", 0)
+	var turned := deg_to_rad(float(b.get("turn", b.rule.get("turn", 0.0))))
 	for bit: Array in b.bits:
 		var age: float = b.age - bit[3]
 		if age < 0.0 or age >= bit[2]:
 			continue
 		var u: float = age / bit[2]
 		var lies := false
-		var p := _flight(bit[0], bit[1], age, drag, fall)
+		var flown: float = maxf(age - bit[5], 0.0)
+		var p := _flight(bit[0], bit[1], flown, drag, fall)
 		if g.has("rest"):
 			var down: float = sqrt(2.0 * maxf(float(g.rest) - bit[0].y, 0.0) / fall)  # near enough for a throw that is all but level
 			if age >= down:
@@ -559,9 +578,29 @@ func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
 		else:
 			size = Vector2.ONE * maxf(1.0, roundf(lerpf(g.size[0], g.size[1], u)))
 		var c: Color = Color(String(g.cols[mini(int(u * g.cols.size()), g.cols.size() - 1)])) * b.colour
+		if g.has("odd") and bit[4] % int(g.odd[0]) == 0:
+			c = Color(String(g.odd[1])) * b.colour
 		c.a = float(g.get("strength", 1.0)) * (1.0 if u < 0.6 else 0.7 if u < 0.8 else 0.4)
-		var mid: Vector2 = b.at + Vector2(p.x * b.side, p.y) * big * ART
-		_quad(canvas, s, pic, (mid / texel - size / 2.0).round() * texel, size * texel, c)
+		var far: float = (p - bit[0]).length() + (float(g.get("run", 0)) if flown > 0.0 or not g.has("stay") else 0.0)
+		for j in tail + 1:  # shortcut: a tail is straight, so it is for bits with no `fall`
+			var back_by: float = j * size.x * s.px
+			if j > 0 and back_by > far:
+				break
+			var q := p
+			if bit[6].z != 0.0:
+				q = _on_arc(b.rule.arc, bit[6], far - back_by)
+			elif j > 0:
+				q -= bit[1].normalized() * back_by
+			q = q.rotated(turned)
+			var small: Vector2 = size if j * 2 <= tail else (size - Vector2.ONE).max(Vector2.ONE)
+			var mid: Vector2 = b.at + Vector2(q.x * b.side, q.y) * big * ART
+			_quad(canvas, s, pic, (mid / texel - small / 2.0).round() * texel, small * texel, Color(c, c.a * (1.0 - float(j) / (tail + 1))))
+
+
+## Art px from the arc's middle, `far` art px along it from where the bit began.
+static func _on_arc(arc: Array, on: Vector3, far: float) -> Vector2:
+	var a: float = on.x + on.z * far * 2.0 / (float(arc[0]) + float(arc[1]))
+	return Vector2(cos(a) * (float(arc[0]) - on.y), -sin(a) * (float(arc[1]) - on.y))
 
 
 static func _flight(from: Vector2, v: Vector2, age: float, drag: float, fall: float) -> Vector2:

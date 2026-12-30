@@ -370,3 +370,31 @@ func test_the_monkeys_scratches_draw_no_blood_with_blood_off() -> void:
 		assert_eq(most > 0, mode == Gore.FULL, "blood %s" % Gore.NAMES[mode])
 	Gore.mode = was[0]
 	Finisher.on = was[1]
+
+
+func test_the_ronins_cut_lies_along_the_sweep_of_his_blade() -> void:
+	var s := _setup("ronin", {"ronin/fsmash": [{"sheet": "rn_bits", "grains": "rn_cut", "arc": [80, 80, 90, 0, 4], "from": 13, "ticks": [0, 16], "at": [0, 0]}]})
+	var move: MoveFx = s[1].moving
+	_do(s[0].fighters[0], "fsmash", 13)
+	s[0].fighters[0].state = Fighter.State.ATTACK
+	s[1].step(NONE, s[0].fighters, 1)
+	var b: Dictionary = move._bursts[0]
+	move._grains(move, b, {"px": 0.4432, "tex": null, "rects": [[0, 0, 4, 4, -2, -2]]} if move.sheets.rn_bits.tex == null else move.sheets.rn_bits)
+	assert_eq(b.bits.size(), 22, "17 for 100 art px, the arc is 126 long")
+	for bit: Array in b.bits:
+		assert_between(bit[0].length(), 64.9, 80.1, "between the outer line and the innermost lane")
+		assert_true(bit[0].x >= -0.1 and bit[0].y <= 0.1, "only where the blade goes")
+	assert_true(b.bits[0][3] < b.bits[-1][3], "the end of the sweep comes later than its start")
+	assert_almost_eq(MoveFx._on_arc([80, 80, 90, 0, 4], Vector3(PI / 2.0, 0.0, -1.0), 80.0 * PI / 2.0), Vector2(80, 0), Vector2(0.1, 0.1), "it flies on round the arc")
+
+
+func test_the_ronins_beam_runs_through_all_of_itself_however_short_it_flies() -> void:
+	var s := _setup("ronin", {"ronin/beam": [{"sheet": "rn_core", "ride": true, "fits": true, "ticks": [0, 5, 9, 13, 17, 22], "at": [0, 0]}]})
+	var f: Fighter = s[0].fighters[0]
+	f.shot = f._moves.names.find("beam")
+	f.shot_dir = 1
+	for left: Array in [[6, 6, 11], [11, 1, 20], [11, 11, 11]]:  # age, ticks left, how far its picture is
+		f.shot_age = left[0]
+		f.shot_left = left[1]
+		s[1].step(NONE, s[0].fighters, left[0])
+		assert_eq(s[1].moving._bursts[0].age, left[2])
