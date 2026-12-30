@@ -1,6 +1,7 @@
-"""moves.py: the mask of a living map, art/stages/<id>/moves.png, for view/living.gdshaderinc: red bends as grass, green rolls as
-water, blue brightens as light (soft at its edges). Outlines in px of the map's far.png, which it is as large as; read off the painting by eye.
-Usage: python -B tools/art/stages/moves.py [id ...]
+"""moves.py: the mask of a living map, art/stages/<id>/moves.png, for view/living.gdshaderinc: red is how open the sky is,
+where clouds pass (a grey picture as large as far.png: white sky, black all before it, grey round the sun; without it the red stays), blue brightens as light (soft at its edges). The outlines named r, g and f, grass,
+water and what stands before the deck's foot, are the masks of its loops (loops.py). Outlines in px of the map's far.png, which it is as large as; read off the painting by eye.
+Usage: python -B tools/art/stages/moves.py [id ...]   or   moves.py <id> <grey picture of the sky>.png
 """
 import sys
 from pathlib import Path
@@ -25,6 +26,7 @@ MAPS = {
     "montsaintmichel": [
         ("r", 1, [(0, 442), (1280, 442), (1280, 720), (0, 720)]),
         ("r", 0, [(352, 488), (928, 488), (962, 518), (960, 548), (950, 592), (820, 604), (460, 604), (328, 588), (320, 548), (320, 518)]),  # the deck; the blades before its foot bend
+        ("f", 1, [(330, 556), (950, 556), (950, 607), (330, 607)]),  # the blades before the deck's foot
         ("b", 1, [(960, 180), (1000, 240), (860, 470), (560, 470)]),  # the shaft from the spire
     ],
     "harlech": [
@@ -134,16 +136,26 @@ MAPS = {
 }
 
 
-def mask(sid):
-    size = Image.open(ART / sid / "far.png").size
-    planes = {c: Image.new("L", size, 0) for c in "rgb"}
-    for channel, on, outline in MAPS[sid]:
-        ImageDraw.Draw(planes[channel]).polygon(outline, fill=255 * on)
-    planes["b"] = planes["b"].filter(ImageFilter.GaussianBlur(24))
-    return Image.merge("RGB", [planes[c] for c in "rgb"])
+def plane(sid, channel):
+    im = Image.new("L", Image.open(ART / sid / "far.png").size, 0)
+    for c, on, outline in MAPS[sid]:
+        if c == channel:
+            ImageDraw.Draw(im).polygon(outline, fill=255 * on)
+    return im
+
+
+def mask(sid, sky=None):
+    light = plane(sid, "b").filter(ImageFilter.GaussianBlur(24))
+    home = ART / sid / "moves.png"
+    red = Image.open(sky).convert("L") if sky else Image.open(home).getchannel("R") if home.exists() else Image.new("L", light.size, 0)
+    assert red.size == light.size, "the sky's mask must be as large as far.png"
+    return Image.merge("RGB", (red, Image.new("L", light.size, 0), light))
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[2].endswith(".png"):
+        mask(sys.argv[1], sys.argv[2]).save(ART / sys.argv[1] / "moves.png", optimize=True)
+        sys.exit()
     for sid in sys.argv[1:] or MAPS:
         mask(sid).save(ART / sid / "moves.png", optimize=True)
         print(sid)

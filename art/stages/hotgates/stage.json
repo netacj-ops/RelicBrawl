@@ -15,9 +15,6 @@
    "parallax": 0.1,
    "alive": {
     "mask": "moves.png",
-    "mask_at": [-160, -112],
-    "water": [312, 608, 4, 110, 0.8],
-    "grass": [380, 608, 80, 3],
     "light": [-0.05, 0.08, 1200]
    }
   },
@@ -127,13 +124,7 @@
   {
    "file": "main.png",
    "at": [223, 381],
-   "parallax": 1.0,
-   "alive": {
-    "mask": "moves.png",
-    "mask_at": [-160, -112],
-    "water": [312, 608, 4, 110, 0.8],
-    "grass": [380, 608, 80, 3]
-   }
+   "parallax": 1.0
   }
  ],
  "lift": 19,
@@ -186,5 +177,6 @@
   "art_px_each_side": 160,
   "art_px_top": 112,
   "art_px_bottom": 68
- }
+ },
+ "way": -1
 }

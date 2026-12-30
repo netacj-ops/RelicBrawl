@@ -15,32 +15,13 @@
    "parallax": 0.1,
    "alive": {
     "mask": "moves.png",
-    "mask_at": [-160, -112],
-    "light": [-0.04, 0.1, 1080]
-   }
-  },
-  {
-   "file": "clouds.png",
-   "at": [340, -112],
-   "parallax": 1.0,
-   "scroll": 0.07,
-   "alpha": 0.45
-  },
-  {
-   "file": "clouds.png",
-   "at": [-160, -112],
-   "parallax": 1.0,
-   "scroll": 0.18
-  },
-  {
-   "file": "front.png",
-   "at": [-160, 33],
-   "parallax": 1.0,
-   "alive": {
-    "mask": "moves.png",
-    "mask_at": [-160, -112],
-    "grass": [333, 608, 64, 11],
-    "light": [-0.04, 0.12, 1080]
+    "light": [-0.04, 0.1, 1080],
+    "clouds": {
+     "file": "clouds.png",
+     "at": [0, 0],
+     "drift": 0.18
+    },
+    "sky": "sky.png"
    }
   },
   {
@@ -128,12 +109,7 @@
   {
    "file": "main.png",
    "at": [163, 385],
-   "parallax": 1.0,
-   "alive": {
-    "mask": "moves.png",
-    "mask_at": [-160, -112],
-    "grass": [333, 608, 64, 11]
-   }
+   "parallax": 1.0
   },
   {
    "file": "tuft3.png",

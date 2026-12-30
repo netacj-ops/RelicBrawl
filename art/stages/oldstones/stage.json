@@ -16,8 +16,6 @@
    "parallax": 0.1,
    "alive": {
     "mask": "moves.png",
-    "mask_at": [-160, -112],
-    "grass": [380, 608, 56, 8],
     "light": [-0.05, 0.14, 1000]
    }
   },
@@ -25,12 +23,7 @@
    "file": "bare.png",
    "at": [155, 283],
    "parallax": 1.0,
-   "platforms": false,
-   "alive": {
-    "mask": "moves.png",
-    "mask_at": [-160, -112],
-    "grass": [380, 608, 56, 8]
-   }
+   "platforms": false
   },
   {
    "file": "glow.png",
@@ -114,23 +107,13 @@
    "file": "main.png",
    "at": [167, 299],
    "parallax": 1.0,
-   "platforms": true,
-   "alive": {
-    "mask": "moves.png",
-    "mask_at": [-160, -112],
-    "grass": [380, 608, 56, 8]
-   }
+   "platforms": true
   },
   {
    "file": "main_bare.png",
    "at": [167, 381],
    "parallax": 1.0,
-   "platforms": false,
-   "alive": {
-    "mask": "moves.png",
-    "mask_at": [-160, -112],
-    "grass": [380, 608, 56, 8]
-   }
+   "platforms": false
   },
   {
    "file": "foot.png",
@@ -142,6 +125,67 @@
     "push": -1.0,
     "alpha": 0.2
    }
+  },
+  {
+   "file": "tuft1.png",
+   "at": [0, 0],
+   "parallax": 1.0,
+   "alpha": 1.0,
+   "frames": {
+    "cells": 8,
+    "ticks": 6
+   },
+   "bits": {
+    "does": "bend",
+    "foot": 26,
+    "spots": [ [-120, 540], [-20, 548], [80, 532], [150, 556], [330, 546], [430, 552], [540, 546], [700, 560], [810, 540], [1040, 560] ]
+   }
+  },
+  {
+   "file": "tuft3.png",
+   "at": [0, 0],
+   "parallax": 1.0,
+   "alpha": 1.0,
+   "frames": {
+    "cells": 8,
+    "ticks": 6
+   },
+   "bits": {
+    "does": "bend",
+    "foot": 20,
+    "spots": [ [-90, 500], [110, 512], [270, 540], [620, 544], [850, 520] ]
+   }
+  },
+  {
+   "file": "tuft2.png",
+   "at": [0, 0],
+   "parallax": 1.0,
+   "alpha": 1.0,
+   "frames": {
+    "cells": 8,
+    "ticks": 6
+   },
+   "bits": {
+    "does": "bend",
+    "foot": 29,
+    "spots": [ [-60, 572], [30, 580], [220, 572], [380, 580], [500, 578], [640, 582], [760, 586], [960, 574] ]
+   }
+  },
+  {
+   "file": "reeds.png",
+   "at": [0, 0],
+   "parallax": 1.0,
+   "alpha": 1.0,
+   "frames": {
+    "cells": 8,
+    "ticks": 6
+   },
+   "bits": {
+    "does": "bend",
+    "foot": 37,
+    "spots": [ [-130, 630], [340, 640], [600, 642], [830, 636], [1090, 626] ]
+   },
+   "full": true
   }
  ],
  "lift": 19,

@@ -18,8 +18,13 @@
    "parallax": 0.1,
    "alive": {
     "mask": "moves.png",
-    "mask_at": [-160, -112],
-    "light": [-0.05, 0.12, 1200]
+    "light": [-0.05, 0.12, 1200],
+    "sky": "sky.png",
+    "clouds": {
+     "file": "clouds.png",
+     "at": [0, 0],
+     "drift": 0.17
+    }
    }
   },
   {

@@ -15,8 +15,6 @@
    "parallax": 0.1,
    "alive": {
     "mask": "moves.png",
-    "mask_at": [-160, -112],
-    "grass": [370, 560, 110, 8],
     "light": [-0.03, 0.05, 1300]
    }
   },
@@ -87,12 +85,7 @@
   {
    "file": "main.png",
    "at": [184, 378],
-   "parallax": 1.0,
-   "alive": {
-    "mask": "moves.png",
-    "mask_at": [-160, -112],
-    "grass": [370, 560, 110, 8]
-   }
+   "parallax": 1.0
   },
   {
    "file": "foot_dust.png",
@@ -103,6 +96,21 @@
    "wind": {
     "push": -3.0,
     "alpha": 0.45
+   }
+  },
+  {
+   "file": "tuft3.png",
+   "at": [0, 0],
+   "parallax": 1.0,
+   "alpha": 1.0,
+   "frames": {
+    "cells": 8,
+    "ticks": 6
+   },
+   "bits": {
+    "does": "bend",
+    "foot": 20,
+    "spots": [ [-130, 500], [-40, 520], [70, 512], [150, 540], [840, 520], [910, 560], [1090, 540] ]
    }
   }
  ],

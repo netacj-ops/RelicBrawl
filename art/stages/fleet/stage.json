@@ -18,7 +18,16 @@
   {
    "file": "far.png",
    "at": [-160, -112],
-   "parallax": 0.1
+   "parallax": 0.1,
+   "alive": {
+    "mask": "moves.png",
+    "sky": "sky.png",
+    "clouds": {
+     "file": "clouds.png",
+     "at": [0, 0],
+     "drift": -0.17
+    }
+   }
   },
   {
    "file": "glow.png",
