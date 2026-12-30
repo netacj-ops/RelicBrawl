@@ -977,7 +977,7 @@ func _input(event: InputEvent) -> void:
 		elif key.physical_keycode in [KEY_ENTER, KEY_KP_ENTER] and not _cpu.is_empty():
 			get_viewport().set_input_as_handled()
 			ask()
-		elif key.physical_keycode in ARROWS and not _cpu.is_empty() and not _cpu[0] and (_cpu.size() < 2 or _cpu[1]):
+		elif key.physical_keycode in ARROWS and not _cpu.is_empty() and not _cpu[0] and (own < 2 or _cpu[1]):
 			var d: Vector2i = ARROWS[key.physical_keycode]  # the menu before said "Arrows": they are keyboard 2's, whose seat is the CPU's
 			_played[0] = true
 			InputReader.keys_used[0] = Engine.get_process_frames()  # as Enter above

@@ -122,6 +122,52 @@ func test_back_twice_closes_the_room_and_a_lost_room_says_so() -> void:
 	assert_eq([_game.chooser, fire._told], [fire, "Could not reach the room server: check your internet and try again"])
 
 
+## The room is lost while the host picks the map: back at the fire, which says why, not into a fight with a CPU.
+func test_a_room_lost_on_the_stage_select_leads_back_to_the_fire() -> void:
+	var fire := _fire(2)
+	_game._open_camp(LoopbackTransport.new(_hub, 0))
+	_step(2)
+	fire.drop(0)
+	fire.drop(1)
+	fire.confirm()
+	assert_not_null(_game.picker)
+	_game.net.net.error = "Lost the room server, so nobody can join this room: make a new one"
+	_step(2)
+	assert_null(_game.net)
+	assert_null(_game.picker)
+	assert_not_null(_game.chooser)
+	assert_eq(_game.chooser._told, "Lost the room server, so nobody can join this room: make a new one")
+
+
+## After a finished fight the invite starts a fresh one behind the fire: its results do not open under the room.
+func test_an_invite_after_a_finished_fight_leaves_its_results_behind() -> void:
+	_fire(2)
+	_game.sim.fighters[1].lives = 0
+	_game._won_at = 0
+	assert_ne(_game.sim.winner(), -1)
+	_game._open_camp(LoopbackTransport.new(_hub, 0))
+	assert_eq([_game.sim.winner(), _game._won_at], [-1, -1])
+
+
+## A friend online on seat 2 is nobody on keyboard 2: the arrows stay player 1's. The friends sit by seat, not as they were linked.
+func test_the_arrows_stay_player_ones_and_friends_sit_by_seat() -> void:
+	var fire := _fire(0)
+	_game._open_camp(LoopbackTransport.new(_hub, 0))
+	var late := _guest(2)
+	var early := _guest(1)
+	early.player_name = "Di"
+	_step(80, [late, early])
+	assert_eq([fire.own, fire._says(1)[0], fire._says(2)[0]], [1, "Di", "Cy"])
+	fire._played[0] = false
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_RIGHT
+	key.pressed = true
+	fire._input(key)
+	assert_true(fire._played[0], "the arrow was his")
+	late.leave()
+	early.leave()
+
+
 func test_a_page_that_joins_brings_two_only_when_asked() -> void:
 	for k in 2:
 		InputReader.seats[k] = PADS[k]

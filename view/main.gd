@@ -1095,6 +1095,8 @@ func _invite() -> void:
 
 
 func _open_camp(link: Transport = null) -> void:
+	if sim.winner() != -1:
+		_restart()  # as _open_menu: the last fight's results must not open under the room
 	_open_net("", link)
 	net.rules = _match_rules()
 	_camp = true
@@ -1120,19 +1122,23 @@ func _tick_camp() -> void:
 	if net.over != "":
 		var why: String = net.over
 		_break_camp()
+		if picker != null:  # back to the fire, which says why: else a CPU stands in for the friend without a word
+			_pick_fighters(_pick_stage, false, _rules_back(false))
 		if chooser != null:
 			chooser.tell(why.get_slice("\n", 0))
 		return
 	if net.notice != "" and chooser != null:
 		chooser.tell(net.notice)
-	net.notice = ""
+		net.notice = ""
 	if chooser == null:
 		return
 	net.more.clear()  # the host counts them, or too many come in; their fighters are told once they are picked (_take_pick)
 	for s in range(1, chooser.own):
 		net.more.append({"fighter": net.fighter, "name": PlayerNames.list[s], "alt": -1})
 	var guests: Array[Dictionary] = []
-	for seat in net.net.peers():
+	var linked: PackedInt32Array = net.net.peers()
+	linked.sort()  # they come as they were linked; the match goes by seat
+	for seat in linked:
 		if net._links.has(seat):
 			guests.append({"fighter": net._picks.get(seat, "knight"), "name": net._names.get(seat, ""), "alt": net._alts.get(seat, -1)})
 			guests.append_array(net._more_of(seat))
