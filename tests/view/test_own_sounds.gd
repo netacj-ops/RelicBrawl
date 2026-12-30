@@ -271,6 +271,16 @@ func test_blackbeards_pistol_monkey_rum_and_ship() -> void:
 	fx.step(none, sim.fighters, 999)
 	var on: Dictionary = way.call("monkey_on", 70, 1000)
 	assert_eq([said.call(on, "monkey_catch"), said.call(on, "monkey_scratch")], [[0], [9, 17, 25, 33]])
+	f.shot = f._moves.names.find("monkey_on")
+	for turn: int in [1, 2]:  # a charged one scratches on: back at 33 where the kick would be
+		f.shot_age = 40
+		fx.step(none, sim.fighters, 1080 + turn * 8)
+		f.hook_y = Fighter.PET_FULL + turn * (Fighter.PET_BITS + 1)
+		f.shot_age = 33
+		fx.heard.clear()
+		fx.step(none, sim.fighters, 1081 + turn * 8)
+		assert_eq(fx.heard.filter(func(h: Array) -> bool: return h[0] == "pirate_monkey_scratch").size(), 1, "turn %d" % turn)
+	f.hook_y = 0
 	var home: Dictionary = way.call("monkey_home", 60, 1100)
 	assert_eq([said.call(home, "monkey_yelp"), said.call(home, "monkey_feet").slice(0, 2)], [[0], [46, 52]])
 	var ev := func(type: String, frame: int) -> Array:

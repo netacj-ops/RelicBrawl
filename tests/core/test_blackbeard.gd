@@ -213,6 +213,105 @@ func test_the_air_throw_pops_a_foe_up_for_his_next_blow() -> void:
 	assert_gte(follows, 24, "of 30 he strikes again in time")
 
 
+## Holds it for `charge` frames more than a tap, then lets go: his move's drawing waits, nothing is thrown yet.
+func _charged(sim: Sim, charge: int, his := N) -> Array[Dictionary]:
+	return _step(sim, _in(SP), 13 + charge, his) if charge > 0 else _step(sim, _in(SP), 2, his)
+
+
+func test_the_longer_he_holds_the_farther_it_flies() -> void:
+	for up: int in [0, 60]:
+		var far := []
+		for charge: int in [0, 30, 60, 130]:
+			var sim := _sim(-200, 200)
+			var me: Fighter = sim.fighters[0]
+			me.facing = 1
+			_put(sim, 0, 120, up)
+			_step(sim, _in(SP), 2)
+			if charge > 0:
+				_step(sim, _in(SP), 11 + charge)
+				assert_eq([me.charge, me.shot, me.state], [charge, 0, S.SPECIAL], "held %d" % charge)
+			if up > 0:
+				_put_up(sim, me, up)
+			while me.shot == 0:
+				_step(sim, N, 1)
+			var from: int = me.shot_x
+			while _shot(me) != "monkey_home":
+				_step(sim, N, 1)
+			far.append((me.shot_x - from) / SUB)
+		gut.p("MONKEY FAR from %d up: %s" % [up, far])
+		assert_between(far[2] * 100 / far[0], 165, 195, "full from %d up" % up)
+		assert_between(far[1], far[0] + 20, far[2] - 20)
+		assert_eq(far[3], far[2], "held on it gathers no more")
+		assert_lt(far[2], 280, "not across the usual deck")
+
+
+## Still in his move, set back to the height he began it at: the way it flies, not how far he sank.
+func _put_up(sim: Sim, f: Fighter, up: int) -> void:
+	f.y = sim.stage.floor_y - up * SUB
+	f.vy = 0
+
+
+func test_a_charged_monkey_scratches_longer_and_kicks_harder() -> void:
+	var all := []
+	for row: Array in [[0, 90, 4], [19, 90, 4], [20, 90, 5], [40, 90, 6], [60, 150, 7], [130, 150, 7]]:
+		for percent: int in [0, 60, 150]:
+			var sim := _sim(row[1])
+			var g: Fighter = sim.fighters[1]
+			g.percent = percent * 1000
+			var seen := _charged(sim, row[0])
+			seen.append_array(_until(sim, "hit", 60))
+			seen.append_array(_step(sim, N, 1))
+			assert_eq(_shot(sim.fighters[0]), "monkey_on", "%s" % [row])
+			var rides := 1
+			while _shot(sim.fighters[0]) == "monkey_on" and rides < 120:
+				seen.append_array(_step(sim, N, 1))
+				rides += 1
+			assert_eq(_of(seen, "damage").size(), row[2], "%s: scratches" % [row])
+			var stun: int = g.stun
+			var took: int = (g.percent - percent * 1000) / 100
+			var top: int = g.y
+			var t := 0
+			while g.state != S.OUT and t < 200:
+				_step(sim, N, 1)
+				top = mini(top, g.y)
+				t += 1
+			assert_eq(sim.fighters[1].lives, sim.fighters[0].lives, "%s: no kill at %d" % [row, percent])
+			if percent == 0:
+				all.append(took)
+			gut.p("MONKEY %d at %d: %d.%d %%, rides %d, stun %d, up %d" % [row[0], percent, took / 10, took % 10, rides, stun, (sim.stage.floor_y - top) / SUB])
+	assert_eq(all[0], all[1], "up to 19 as a tap")
+	assert_between(all[4] * 100 / all[0], 170, 190)
+	assert_eq(all[4], all[5])
+
+
+func test_struck_while_he_holds_it_he_keeps_the_monkey() -> void:
+	var sim := _sim(40)
+	var me: Fighter = sim.fighters[0]
+	_step(sim, _in(SP), 50)
+	assert_gt(me.charge, 30)
+	for t in 60:
+		_step(sim, _in(SP), 1, _in(AT) if t % 8 == 0 else N)
+		if me.state != S.SPECIAL:
+			break
+	assert_ne(me.state, S.SPECIAL, "no armour")
+	assert_eq([me.shot, me.pet_home()], [0, true])
+
+
+func test_a_shield_sends_a_full_one_home_and_a_dodge_shakes_it_off() -> void:
+	var sim := _sim(150)
+	var seen := _charged(sim, 60, _in(InputFrame.SHIELD))
+	seen.append_array(_step(sim, N, 60, _in(InputFrame.SHIELD)))
+	assert_eq(_of(seen, "damage").size() + _of(seen, "hit").size(), 0)
+	assert_eq(_shot(sim.fighters[0]), "monkey_home")
+	sim = _sim(150)
+	_charged(sim, 60)
+	_until(sim, "hit", 60)
+	var hurt := []
+	for t in 80:
+		hurt.append_array(_of(_step(sim, N, 1, _in(InputFrame.SHIELD, 0, 100) if t >= 14 else N), "hit"))
+	assert_eq(hurt.size(), 0)
+
+
 func test_a_dodge_shakes_the_monkey_off_and_a_shield_stops_its_push() -> void:
 	for down: int in [100, 0]:
 		var sim := _sim(90)

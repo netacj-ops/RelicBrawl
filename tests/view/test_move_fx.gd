@@ -370,3 +370,32 @@ func test_the_monkeys_scratches_draw_no_blood_with_blood_off() -> void:
 		assert_eq(most > 0, mode == Gore.FULL, "blood %s" % Gore.NAMES[mode])
 	Gore.mode = was[0]
 	Finisher.on = was[1]
+
+
+func test_what_he_gathers_on_the_monkey_follows_him_and_shows_on_its_way() -> void:
+	var s := _setup("pirate", _all())
+	var f: Fighter = s[0].fighters[0]
+	var move: MoveFx = s[1].moving
+	f.state = Fighter.State.SPECIAL
+	f.move = f._moves.names.find("nspecial")
+	f.state_frame = f._now().hold_at
+	for k in 60:
+		f.charge = k
+		f.x += 200
+		s[1].step(NONE, s[0].fighters, k)
+	var held: Array = move._bursts.filter(func(b: Dictionary) -> bool: return b.rule.has("charge"))
+	assert_between(held.size(), 5, 30)
+	for b: Dictionary in held:
+		assert_almost_eq(absf(b.at.x - f.x / float(Fighter.SUB)), absf(float(b.rule.at[0])) * MoveFx.ART, 0.1, "at his hand")
+	f.state = Fighter.State.HITSTUN
+	s[1].step(NONE, s[0].fighters, 61)
+	assert_false(move._bursts.any(func(b: Dictionary) -> bool: return b.rule.has("charge")), "struck")
+	for charge: int in [0, 60]:
+		move._bursts.clear()
+		f.shot = f._moves.names.find("monkey")
+		f.shot_left = 50
+		f.hook_y = charge
+		for t in 12:
+			f.shot_age = t
+			s[1].step(NONE, s[0].fighters, 70 + t)
+		assert_eq(move._bursts.any(func(b: Dictionary) -> bool: return b.rule.has("gathered")), charge > 0, "%d" % charge)

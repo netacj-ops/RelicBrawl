@@ -822,6 +822,9 @@ func _step_pet(i: int, mv: Moves.Move) -> bool:
 			return true
 		f.shot_x = g.x
 		f.shot_y = g.y - PET_HEAD
+		if mv.scratch_more > 0 and f.shot_age == mv.hitboxes[0].first and f.hook_y / (Fighter.PET_BITS + 1) < mv.scratch_more * f.pet_charge() / Fighter.PET_FULL:
+			f.shot_age = mv.scratches[-1]  # once more before the last blow
+			f.hook_y += Fighter.PET_BITS + 1
 		f.shot_dir = signi(g.x - f.x) if g.x != f.x else f.shot_dir  # on the side of him who threw it: its push is away from him
 		if f.shot_age in mv.scratches:
 			_extra(f.hook_x, _shown(mv.scratch * 100))
@@ -1013,7 +1016,8 @@ static func _shot_step(f: Fighter) -> Vector2i:
 	for k in mv.movement.size():
 		var m: Vector3i = mv.movement[k]
 		if f.shot_age >= m.x and f.shot_age <= m.y:
-			return Vector2i(f.shot_dir * m.z, mv.rise[k].x)
+			var more: int = f.pet_charge()
+			return Vector2i(f.shot_dir * (m.z + mv.fuller[k].x * more / Fighter.PET_FULL), mv.rise[k].x + mv.fuller[k].y * more / Fighter.PET_FULL)
 	return Vector2i.ZERO
 
 
@@ -1042,7 +1046,7 @@ func shot_boxes(i: int) -> Array[PackedInt32Array]:
 	var by: Vector2i = _shot_step(f)
 	for n in mv.hitboxes.size():
 		var h: Moves.Hitbox = mv.hitboxes[n]
-		if f.shot_age >= h.first and f.shot_age <= h.last:
+		if f.shot_age >= h.first and f.shot_age <= h.last and (not mv.pet or (f.pet_charge() >= h.held.x and f.pet_charge() <= h.held.y)):
 			var ax: int = f.shot_x + f.shot_dir * h.x * Fighter.SUB
 			var ay: int = f.shot_y + h.y * Fighter.SUB
 			out.append(PackedInt32Array([ax, ay, ax - by.x + f.shot_dir * (h.x2 - h.x) * Fighter.SUB, ay - by.y + (h.y2 - h.y) * Fighter.SUB, h.r * Fighter.SUB, n]))

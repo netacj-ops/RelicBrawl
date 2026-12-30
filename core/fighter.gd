@@ -304,6 +304,8 @@ const SUN_FULL := 334        # 5.6 s of holding fill the bar of the sun's power,
 const SUN_POWER := 420       # and it lasts 7 s: his blows launch half as hard again (Combat.SUN_LAUNCH), blows hurt him twice and
 							 # move him not at all, no throw either (Sim._hurt, Sim._launch),
 const SUN_PACE := 50         # and he walks, runs and drifts at this % of his speed; his attacks are as fast as ever
+const PET_FULL := 60         # frames of holding the monkey can gather in,
+const PET_BITS := 63         # and the bits of hook_y that keep them
 const SHOT_REST := 24        # a spent axe is back in his hand after this long
 const LINE_INSIDE := 20 * SUB  # over the edge he ends standing this far in
 
@@ -681,6 +683,11 @@ func clanks() -> bool:
 func box_on(h: Moves.Hitbox) -> bool:
 	return ((h.aim < 0 or h.aim == aim) and (h.pet < 0 or h.pet == int(pet_home())) and (not h.ghost or ghost == 1) and (h.place < 0 or h.place == int(ground < 0))
 			and (h.held.y == 999 and h.held.x == 0 or (charge >= h.held.x and charge <= h.held.y)))
+
+
+## What he had gathered as he threw the monkey, 0 to PET_FULL: the low bits of hook_y, over them the scratches it has added (Sim._step_pet).
+func pet_charge() -> int:
+	return hook_y & PET_BITS if not pet_home() else 0
 
 
 ## The monkey is with him: not thrown, or back again.

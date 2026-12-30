@@ -11,6 +11,10 @@ const CLINGS := 18.0  # view px: it hangs before the one it rides, not inside hi
 const STRIPS := {"monkey": "pet_fly", "monkey_air": "pet_fly", "monkey_on": "pet_on", "monkey_off": "pet_off", "monkey_ball": "pet_ball", "monkey_up": "pet_up",
 	"monkey_down": "pet_head", "monkey_spring": "pet_spring", "monkey_back": "pet_back"}
 const SPRUNG := 18.0  # ticks after it sprang off a head in which it comes from there to where the rules have it
+## While he holds it: from which charge, ticks a drawing, and the drawings by turns [strip, which one], "" its usual one.
+const WILD := [[0, 14, [["", 0], ["pet_cling", 0]]], [18, 9, [["pet_cling", 0], ["pet_stand", 10], ["", 0], ["pet_lean_f", 0]]],
+	[40, 6, [["pet_stand", 10], ["pet_stand", 5], ["pet_cling", 0], ["pet_punch", 1]]], [60, 4, [["pet_punch", 5], ["pet_punch", 5], ["pet_punch", 5], ["pet_stand", 10], ["pet_stand", 5], ["pet_punch", 1]]]]
+const HAND := {"throw": [Vector2(28, -183), Vector2(24, -186)], "hang": [Vector2(45, -196), Vector2(45, -203)]}  # px of his drawing: where it holds on to his raised hand, and stands on it
 var fighters: Array[Fighter] = []  # all of them, from main.gd: it sits on another's head
 const NECK: PackedStringArray = ["neck", "flat"]
 const COMES := 4  # ticks from where it ran to the foot it climbs from
@@ -202,6 +206,9 @@ func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictio
 	_link = ""
 	if how == "coat":
 		return
+	if f.state == Fighter.State.SPECIAL and f.charge > 0 and HAND.has(how) and f.state_frame == f._now().hold_at and _held_up(f.charge, how, int(seat[3])):
+		_overlay(_who.shown[0], int(e.at[_who.shown[1]]))
+		return
 	if how == "throw":
 		_on_him("pet_throw", f.state_frame, to, int(seat[3]))
 		_overlay("nspecial", f.state_frame)
@@ -209,6 +216,22 @@ func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictio
 		_on_him("pet_" + how, f.state_frame if how in BLOWS or how == "reach" else frame, to, int(seat[3]))
 		if how == "hang":
 			_overlay(_who.shown[0], int(e.at[_who.shown[1]]))
+
+
+## The drawing of it on his hand after so many ticks of holding: wilder the more it gathers.
+static func wild(charge: int) -> Array:
+	var row: Array = WILD[0]
+	for r: Array in WILD:
+		row = r if charge >= r[0] else row
+	return row[2][(charge - int(row[0])) / int(row[1]) % row[2].size()]
+
+
+func _held_up(charge: int, how: String, side: int) -> bool:
+	var one: Array = wild(charge)
+	if one[0] == "":
+		return false
+	_on_him(one[0], int(_pet.anims[one[0]].at[one[1]]), HAND[how][int(one[0] != "pet_cling")], side)
+	return true
 
 
 ## Where it can leave off running and be at that foot in COMES ticks: before him, or past him from behind.
