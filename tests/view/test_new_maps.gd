@@ -4,6 +4,7 @@ extends GutTest
 
 const MAPS: PackedStringArray = ["cloudstep", "hotgates", "steppe", "citadel", "oldstones", "quay", "montsaintmichel",
 	"harlech", "hohenwerfen", "malbork", "grove", "fleet"]
+const NO_GRASS := {"montsaintmichel": 0, "steppe": 1, "oldstones": 1}  # depths of weather left since the blown grass is out
 const TOL := 4  # art px, 2 a world px
 
 
@@ -215,7 +216,7 @@ func test_every_map_has_its_light_and_effects() -> void:
 					depths[float(l.parallax)] = true
 			if adds and not l.has("wind"):  # a gust swells and dies in 5 s: no flash either
 				assert_gte(int(l.pulse.period), 120, "%s %s: a slow pulse, no flash" % [id, l.file])
-		assert_gte(depths.size(), 2 if fresh else 1, "%s: weather, how many depths" % id)
+		assert_gte(depths.size(), int(NO_GRASS.get(id, 2 if fresh else 1)), "%s: weather, how many depths" % id)
 		if fresh:
 			assert_has(files, "mist.png", id)
 			if files.has("glow.png"):  # where clouds pass, the painted light swells instead
@@ -256,7 +257,7 @@ func test_the_wind_on_mont_saint_michel_blows_one_way() -> void:
 		assert_gt(l.move.x - float(l.gust.px) * TAU / float(l.gust.period), 0.0, "never backwards")
 		l.at_frame(135)
 		assert_almost_eq(l._shift.x, fposmod(l.move.x * 135 + float(l.gust.px), l.cell_size().x), 0.01, "the gust carries it ahead")
-	assert_gte(blown, 4, "blades in two depths, seeds and mist")
+	assert_gte(blown, 2, "mist in two depths")
 
 
 ## The quay's grating is a layer of its own that goes where the sim's platform goes.
