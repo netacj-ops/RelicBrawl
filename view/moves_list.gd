@@ -129,8 +129,10 @@ static func facts(m: Moves, mv: Moves.Move) -> String:
 static func _chain(m: Moves, mv: Moves.Move) -> int:
 	var n := 1
 	var at: Moves.Move = mv
-	while at.next >= 0 and at.next < m.list.size() and m.list[at.next] != null and n < Moves.NAMES.size():
+	var seen: Array[int] = [mv.id]
+	while at.next >= 0 and not at.next in seen and at.next < m.list.size() and m.list[at.next] != null and n < Moves.NAMES.size():
 		at = m.list[at.next]
+		seen.append(at.id)
 		n += 1
 	return n
 

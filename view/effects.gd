@@ -1197,7 +1197,7 @@ func _own_swings(key: String, from: int, i: int, f: Fighter, frame: int) -> bool
 
 ## His armour and clothes: before a heavy blow and after any.
 func _own_gear(key: String, from: int, i: int, f: Fighter, frame: int) -> void:
-	if HEAVY_SLASH.has(Moves.NAMES[f.move]) and _passed(1, from, f):
+	if HEAVY_SLASH.has(f._moves.names[f.move]) and _passed(1, from, f):
 		_play_own("gear", 3.0, i, f, frame, 1)
 	if _own(i, "gear") != "":
 		var after: int = _blows(key, f._moves.get_move(f.move))[2] + 3
@@ -1386,7 +1386,7 @@ func _dust(fighters: Array, frame := -1) -> void:
 			if _own(i, slot.replace("whiff", "swing")) == "":  # else _own_swings()
 				_play_once(slot, 4.0 if slot == "whiff_heavy" else 2.0, i, f, frame)  # with the trail, not as the attack is chosen
 		if f.state == Fighter.State.ATTACK and f.move >= 0 and f.ground >= 0 and f.state_frame != _was_f[i]:
-			var down: Array = BLADE_DOWN.get("%s/%s" % [_kind(i), Moves.NAMES[f.move]], [])
+			var down: Array = BLADE_DOWN.get("%s/%s" % [_kind(i), f._moves.names[f.move]], [])
 			if not down.is_empty() and f.state_frame == down[0] and (stage == null or stage.on_surface(f.ground, f.x + down[1] * f.facing * Fighter.SUB)):
 				_floor("land_dust", Vector2(f.x, f.y) / Fighter.SUB + Vector2(down[1] * f.facing, 0.0))
 				_play_own("slam", -5.0, i, f, frame, down[0])

@@ -39,6 +39,10 @@ const DASH_IN := Vector2i(25, 60)  # px past his reach: a punish's dash attack s
 const REACH_SPARE := 5  # px: his reach is his jab's and side tilt's less this, as REACH is the Gladiator's
 const SHOT_NEAR := Vector2i(75, 115)  # px: a thrown axe bites here on a tap,
 const SHOT_FAR := Vector2i(145, 185)  # and here held (he comes a little nearer in the wind-up); between the two its handle hits
+const BLAST := Vector2i(18, 56)  # px: the pistol's blast finds its man here,
+const BOTTLE := Vector2i(45, 115)  # the rum bottle here,
+const MONKEY := Vector2i(50, 130)  # the thrown monkey here,
+const MONKEY_DROP := Vector2i(30, 130)  # and thrown down out of the air at one so far under him
 const SHOT_SEEN := 90  # px: a shot this near and coming is shielded or jumped
 const ROLL := Vector2i(45, 135)  # px: the wind ball meets him in here,
 const LEAP := Vector2i(89, 150)  # px: his leap comes down there, steered
@@ -384,6 +388,10 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		var his: int = _sun_fight(sim, me, t, safe, threat, dice, press, fresh, sure)
 		if his != -1:
 			return his
+	if _crewed(f) and not safe:
+		var crew: int = _crew_fight(f, t, f.wet(sim.fighters.find(t)), st, dx, dy, dice, press)
+		if crew != -1:
+			return crew
 	if _chains(f):
 		var cat: int = _cat_fight(f, t, st, safe, dice, press, sure)
 		if cat != -1:
@@ -813,7 +821,7 @@ static func _shot_comes(sim: Sim, me: int, react: int) -> bool:
 	for i in sim.fighters.size():
 		var o: Fighter = sim.fighters[i]
 		var gap: int = (f.x - o.shot_x) * o.shot_dir / SUB
-		if (i != me and o.shot != 0 and o.shot_left > 0 and o.shot_age >= react and gap >= 0 and gap <= SHOT_SEEN
+		if (i != me and o.shot != 0 and not o._moves.get_move(o.shot).hitboxes.is_empty() and o.shot_left > 0 and o.shot_age >= react and gap >= 0 and gap <= SHOT_SEEN
 				and absi(f.y - Fighter.HEIGHT / 2 - o.shot_y) < Fighter.HEIGHT and not _mate(sim, me, i, true)):
 			return true
 	return false
@@ -870,7 +878,7 @@ static func _counter_fits(f: Fighter, a: Fighter) -> bool:
 ## cloak (0 to 11, on a shield to 39).
 ## -1: none fits.
 static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, dice: int, press: bool, frame: int) -> int:
-	if absi(dy) > 16 or _suns(f) or _chains(f):  # _sun_fight and _cat_fight have had their say
+	if absi(dy) > 16 or _suns(f) or _chains(f) or _crewed(f):  # _sun_fight, _cat_fight and _crew_fight have had their say
 		return -1
 	var toward: int = signi(dx)
 	var d: int = absi(dx)
@@ -1253,6 +1261,36 @@ static func _in_sun(sim: Sim, me: int, t: Fighter, home: int, level: int) -> int
 		return InputFrame.pack(0, 127 * x, -127)
 	var lets_go: bool = out <= -20 and f.state_frame >= mv.branch_from and f.state_frame % 2 == 0
 	return InputFrame.pack(InputFrame.SHIELD if lets_go else 0, 127 * side, 0)
+
+
+## One with a living thing to throw (Blackbeard's monkey).
+static func _crewed(f: Fighter) -> bool:
+	return f._moves.pets
+
+
+## Blackbeard's specials: the monkey from afar, down out of the air on one under him, the rum on a dry foe, and the blast, at
+## once at one he has soaked. `wet`: Fighter.wet. -1: none fits.
+static func _crew_fight(f: Fighter, t: Fighter, wet: int, st: Stage, dx: int, dy: int, dice: int, press: bool) -> int:
+	var d: int = absi(dx)
+	if t.shielding() or t.x < st.floor_left or t.x > st.floor_right:
+		return -1
+	if f.state == S.AIR:
+		var under: bool = d <= 14 and dy >= MONKEY_DROP.x and dy <= MONKEY_DROP.y
+		return _tap(press, InputFrame.SPECIAL, 0, 127) if under and f.shot == 0 and dice < 40 else -1
+	if f.ground < 0 or not f.state in ACT_STATES or absi(dy) > 16 or t.state == S.KNOCKDOWN or t.state == S.DOWN_DAMAGE:
+		return -1
+	var way: int = signi(dx) if dx != 0 else f.facing
+	if d >= BLAST.x and d <= BLAST.y and dice < (80 if wet > 0 else 8):
+		return _tap(press, InputFrame.SPECIAL, 127 * way, 0)
+	if wet > 60 and d > BLAST.y:  # before it dries
+		return InputFrame.pack(0, 127 * way, 0)
+	if f.shot != 0:
+		return -1
+	if wet == 0 and d >= BOTTLE.x and d <= BOTTLE.y and dice < 45:
+		return _tap(press, InputFrame.SPECIAL, 40 * way, 127)
+	if d >= MONKEY.x and d <= MONKEY.y and dice >= 45 and dice < 60:
+		return _tap(press, InputFrame.SPECIAL, 40 * way, 0)
+	return -1
 
 
 ## One who throws the monkey chain (the Jaguar): the CPU's rules for his specials are from here to _in_crouch. His slam is _drop_on's.

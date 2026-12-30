@@ -9,8 +9,7 @@ const ALONG_LOW := 6000   # a climb along the stick (Moves.Move.along) goes from
 const SLOWED := 1 << 3    # in air_used, the down special's place: one slow fall in the air, whichever special gives it
 const CHAIN_HAND := 40 * SUB  # over his feet: from here a thrown chain (Moves.Move.chain) flies
 const CHAIN_SLACK := 20 * SUB  # it snags this much past its length: his hand is as far ahead, and a near miss takes too
-const CHAIN_OVER := 24 * SUB   # and his feet may be this far over the floor
-const CHAIN_UNDER := 24 * SUB  # or this far in under the stage: he drifts there with the stick held home, and is drawn out and up
+const CHAIN_UNDER := 24 * SUB  # and he may be this far in under the stage: he drifts there with the stick held home, and is drawn out and up
 const CHAIN_NEAR := 84         # px: from farther than this the climb takes a frame longer for every 8
 const OFF_FLOOR := 800   # a way along the stick begun on a floor (Moves.Move.any_way) rises this much at least
 const CLIMB_IN := 6       # the last frames of a climb over the edge, which take him in over it
@@ -152,7 +151,7 @@ func _special(stage: Stage) -> void:
 		if go >= 0:
 			_start_special(go)
 			return
-	if mv.chain_go >= 0 and _within(mv.chain) and _chain_bites(stage, mv):
+	if mv.chain_go >= 0 and _within(mv.chain) and pet_home() and _chain_bites(stage, mv):
 		return
 	if mv.drop != Moves.NONE:
 		_roll_on(stage, mv)
@@ -345,7 +344,7 @@ func _chain_bites(stage: Stage, mv: Moves.Move) -> bool:
 	var far: int = mv.chain_reach * SUB * mini(state_frame - mv.chain.x + 1, mv.chain_out) / mv.chain_out + CHAIN_SLACK
 	var ahead: int = (stage.ledge_x(i) - x) * facing
 	var up: int = y - CHAIN_HAND - stage.floor_y
-	if ahead < -(CHAIN_UNDER if up > 0 else HALF_W) or up < -CHAIN_HAND - CHAIN_OVER or ahead * ahead + up * up > far * far:
+	if ahead < -(CHAIN_UNDER if up > 0 else HALF_W) or up < -CHAIN_HAND - mv.chain_over * SUB or ahead * ahead + up * up > far * far:
 		return false
 	_start_special(mv.chain_go)
 	hook_x = stage.ledge_x(i)
