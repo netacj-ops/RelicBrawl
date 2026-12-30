@@ -196,3 +196,15 @@ func test_attack_on_the_ledge_starts_the_ledge_attack_of_a_fighter_who_has_one()
 			_step()
 		assert_eq([f.ground, f.x, f.y], [0, sim.stage.floor_left + Fighter.LINE_INSIDE, sim.stage.floor_y], "on the stage on its climb frame")
 		assert_eq(f.state, S.SPECIAL, "the blow comes from there")
+
+
+func test_the_tech_lock_is_ultimates() -> void:
+	assert_eq(Fighter.TECH_LOCK, 28)
+	var v := _tumbling()
+	v.tech_wait = 1  # the last press that counted was 27 frames ago: this step is the 28th
+	_step(InputFrame.pack(SHIELD, 0, 0))
+	assert_eq(v.state, S.KNOCKDOWN, "still locked")
+	v = _tumbling()
+	v.tech_wait = 0
+	_step(InputFrame.pack(SHIELD, 0, 0))
+	assert_eq(v.state, S.GETUP, "free again: he techs")
