@@ -229,7 +229,7 @@ func test_while_others_fight_on() -> void:
 				seen.most = maxi(seen.most, one.chunks.size() + one.bits.size() + one.drops.size())
 				seen.blood = maxf(seen.blood, s.stained(0)))
 		assert_gt(seen.open, Finisher.FADE, "it was shown")
-		assert_lte(seen.most, 10 + Finisher.FEW_BITS + Finisher.FEW_INNARDS + Finisher.FEW_NEAR + Finisher.FEW_DROPS)
+		assert_lte(seen.most, 10 + Finisher.FEW_BITS + Finisher.FEW_DROPS)
 		assert_eq(seen.blood, 1.0)
 		assert_true(show.others[1]._show.is_empty(), "and it is over")
 		assert_eq([show.has(1), show.stained(0)], [false, 0.0])
@@ -250,7 +250,7 @@ func test_the_last_one_in_every_mode() -> void:
 				seen.most = maxi(seen.most, s._show.chunks.size() + s._show.bits.size() + s._show.drops.size()))
 		assert_eq(seen.dark, Finisher.DARK, "mode %d" % rules.mode)
 		assert_gt(seen.stop, 8)
-		assert_between(seen.most, 20, 10 + Finisher.BITS + Finisher.INNARDS + Finisher.NEAR + Finisher.MOST_DROPS + Finisher.MORE_DROPS)
+		assert_between(seen.most, 20, 10 + Finisher.BITS + Finisher.MOST_DROPS + Finisher.MORE_DROPS)
 		assert_true(show.others.is_empty())
 		assert_eq(show.stained(0), 1.0, "till the results")
 
@@ -364,7 +364,7 @@ func test_the_time_it_takes() -> void:
 	assert_eq(Finisher.clock(1, hard) - Finisher.clock(0, hard), 1.0 + Finisher.RUSH)
 	for from: int in [Finisher.POOF, Finisher.SLOW_FROM, 59]:
 		assert_eq(Finisher.clock(from + 1, hard) - Finisher.clock(from, hard), 1.0)
-	assert_lte(Sim.FINISH_FREEZE + Finisher._hold(Finisher.POWER.y, true) + Finisher.BURST + Finisher.FLAT, 150)
+	assert_lte(Sim.FINISH_FREEZE + Finisher._hold(Finisher.POWER.y, true) + Finisher.BURST + Finisher.TEAR, 150)
 	for kind: String in Finisher.WAYS:
 		assert_eq(Finisher.WAYS[kind].size(), 3)
 
@@ -479,7 +479,7 @@ func test_most_blows_send_nothing_at_the_camera() -> void:
 		assert_eq(show._show.chunks.filter(func(c: Dictionary) -> bool: return c.near >= 0.0).size() > 0, rush)
 		assert_eq(show._rush.things.is_empty(), not rush)
 		assert_true(not show._rush.strands.is_empty() and not show._rush.drops.is_empty() and not show._show.bits.is_empty() and not show._show.drops.is_empty(), "blood, guts and strands")
-		assert_eq(show._show.bits.size() + show._rush.things.filter(func(t: Dictionary) -> bool: return not t.drawn).size(), Finisher.BITS + Finisher.INNARDS + Finisher.NEAR, "as many small ones")
+		assert_eq(show._show.bits.size() + show._rush.things.filter(func(t: Dictionary) -> bool: return not t.drawn).size(), Finisher.BITS, "as many small ones")
 		if not rush:
 			var big: Array = show._show.chunks.duplicate()
 			big.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.half.x * a.half.y > b.half.x * b.half.y)
@@ -505,6 +505,94 @@ func test_most_blows_send_nothing_at_the_camera() -> void:
 	assert_gte(red[false], red[true])
 	assert_lte(dear[false], dear[true] * 1.1)  # the strands are the same ones, now a little longer, now shorter
 	Gore.mode = was
+
+
+## Before he bursts he is torn the way the blow goes: the flesh between his two parts is drawn longer every frame, faster and faster, and bleeds.
+func test_the_tear() -> void:
+	var far: Array[float] = []
+	var seen := {drops = 0}
+	_play(2, MatchRules.new(), 200, func(_sim: Sim, show: Finisher) -> void:
+		if show.has(1) and show._show.has("off") and show._show.chunks.is_empty():
+			far.append(show._show.off[0].dot(show._show.way))
+			seen.drops = maxi(seen.drops, show._show.drops.size())
+			assert_eq(show._rush.strands.size(), 5)
+			assert_true(show._shown >= 0 and StageView.wave.is_empty())
+		elif show.has(1) and not show._show.chunks.is_empty() and not seen.has("wave"):
+			seen.wave = show.wave(_sim))
+	assert_between(far.size(), Finisher.QUICK, Finisher.TEAR)
+	for k in range(2, far.size()):
+		assert_gt(far[k] - far[k - 1], far[k - 1] - far[k - 2], "faster each frame")
+	assert_gt(seen.drops, 10)
+	assert_between(int(seen.get("wave", {}).get("age", 99)), 0, 1, "the wave starts with the burst")
+
+
+## Of the two fighters done so far only the arms, broken small, and the weapon can be told; the rest is guts, all from one picture.
+func test_nothing_of_his_clothes_is_left() -> void:
+	for who: String in ["knight", "huscarl"]:
+		var own: Dictionary = Finisher.drawn()[who]
+		var drawn: Image = (load(Finisher.PATH + own.file) as Texture2D).get_image()
+		assert_eq(own.chunks.size(), 6, who)
+		for k: int in own.chunks.size():
+			var c: Array = own.chunks[k]
+			assert_true(k == own.weapon[0] or c[2] * c[3] < 2000, "%s %d is small" % [who, k])
+			assert_false(drawn.get_region(Rect2i(c[0], c[1], c[2], c[3])).is_invisible(), "%s %d" % [who, k])
+	var all: Image = (load(Finisher.PATH + "guts.png") as Texture2D).get_image()
+	assert_between(Finisher.GUTS.size(), 25, 45)
+	for c: Array in Finisher.GUTS + GoreRush.GUT.map(func(g: Array) -> Array: return g[0]) + GoreRush.GUT.map(func(g: Array) -> Array: return g[1]):
+		assert_true(Rect2i(Vector2i.ZERO, all.get_size()).encloses(Rect2i(c[0], c[1], c[2], c[3])))
+		assert_false(all.get_region(Rect2i(c[0], c[1], c[2], c[3])).is_invisible())
+
+
+## A flung gut is drawn long in the air, comes down on the deck and lies still.
+func test_the_guts_whip_and_lie() -> void:
+	var stage := Stage.new()
+	var rush: GoreRush = autofree(GoreRush.new())
+	var floor_y: float = stage.floor_y / float(SUB)
+	rush.fling(Vector2(240, floor_y - 40.0), Vector2(6, -5), 7.0, 0, 1)
+	var r: Dictionary = rush.ropes[0]
+	var most := 0.0
+	for _n in 200:
+		rush.whip(stage, 1.0)
+		most = maxf(most, r.p[0].distance_to(r.p[GoreRush.LINKS - 1]))
+	assert_gt(most, 30.0, "drawn long")
+	assert_true(r.rest)
+	for at: Vector2 in r.p:
+		assert_almost_eq(at.y, floor_y, 3.0)
+	assert_lt(GoreRush.stamps(r).size(), 200)
+
+
+## The shockwave pushes what is loose on the map off as it passes, and lets it come back; without one nothing moves.
+func test_the_wave_moves_the_map_and_lets_go() -> void:
+	StageView.wave = {}
+	assert_eq([StageView.shoved(Vector2(100, 0)), StageView.stirred(20.0)], [Vector2.ZERO, 0.0])
+	var most := 0.0
+	var last := Vector2.ZERO
+	for n in ShockWave.STIRS:
+		StageView.wave = {at = Vector2.ZERO, way = Vector2.RIGHT, age = n, size = 1.0}
+		var now: Vector2 = StageView.shoved(Vector2(100, 0))
+		assert_lt(now.distance_to(last), 8.0, "it never jumps")
+		most = maxf(most, now.x)
+		last = now
+		if n < 2:
+			assert_eq(now, Vector2.ZERO, "the front is not there yet")
+	assert_between(most, 10.0, 30.0)
+	assert_lt(last.length(), 0.5)
+	assert_lt(absf(StageView.stirred(20.0)), 0.5)
+	StageView.wave = {}
+
+
+## With the blood off nobody bursts, and the wave comes alone, where he goes over the line.
+func test_the_wave_without_blood() -> void:
+	var was: int = Gore.mode
+	Gore.mode = Gore.OFF
+	var seen := []
+	_play(2, MatchRules.new(), 260, func(sim: Sim, show: Finisher) -> void:
+		assert_true(show._show.is_empty())
+		if not show.wave(sim).is_empty():
+			seen.append(show.wave(sim)))
+	Gore.mode = was
+	assert_eq(seen.size(), ShockWave.STIRS)
+	assert_false(seen.is_empty() or seen[0].blood)
 
 
 ## A fighter without drawings cut across the waist is cut down the middle by such a blow.

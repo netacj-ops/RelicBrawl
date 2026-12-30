@@ -14,6 +14,10 @@ const REDS: Array[Color] = [Color8(44, 2, 6), Color8(74, 3, 9), Color8(106, 6, 1
 const WET := Color8(214, 148, 138)
 const STRANDS := 4  # at most, between the parts
 const WAVES := 1024  # places along a strand its waves are known at
+const ROPES := 3  # guts flung out whole
+const LINKS := 9  # points along one
+const BULGE := 3.0  # drawn px from one stamp of it to the next
+const GUT := [[[236, 52, 11, 11], [1, 88, 11, 11]], [[14, 88, 9, 9], [25, 88, 9, 9]], [[36, 88, 9, 9], [47, 88, 9, 9]]]  # a round slice of one in guts.png, three thicknesses: its rim, its middle (tools/art/fx/guts.py)
 const WHIP := 6.0  # frames a snapped strand takes to run back to its ends
 
 static var _waves := {}  # a strand's `some` -> _waves_of()
@@ -23,7 +27,10 @@ var tint := Color.WHITE  # the map's light on it
 var things: Array[Dictionary] = []  # {p, v, z, dz, at, size, turn, spin, half, age, gone, sheds, tex, cell, zoom, flip, drawn: by itself}
 var drops: Array[Dictionary] = []  # {p, v, z, dz, age, life, some, fine}
 var strands: Array[Dictionary] = []  # {a, b: whose `at` it hangs on, age, snap, some}
+var ropes: Array[Dictionary] = []  # {p, o: its points now and before, world px; link, thick, dt, age, rest}
+var guts: Texture2D
 var _wake := Node2D.new()  # under the pieces
+var _coils := Node2D.new()
 var _front := Node2D.new()
 var _middle := Vector2.ZERO
 
@@ -34,9 +41,12 @@ func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_wake.z_index = Doll.Z_SPAN * 5 - 3
 	_front.z_index = Doll.Z_SPAN * 5
+	_coils.z_index = Doll.Z_SPAN * 5 - 1
+	_coils.draw.connect(_draw_ropes)
 	_wake.draw.connect(_draw_wake)
 	_front.draw.connect(_draw_front)
 	add_child(_wake)
+	add_child(_coils)
 	add_child(_front)
 
 
@@ -44,6 +54,8 @@ func clear() -> void:
 	things.clear()
 	drops.clear()
 	strands.clear()
+	ropes.clear()
+	_coils.queue_redraw()
 
 
 ## `one` starts at `at` (world px) and is past the edge of `view`, toward `out`, after `frames`, then `last` times as big.
@@ -115,6 +127,53 @@ func step(view: Rect2) -> void:
 	strands = strands.filter(func(s: Dictionary) -> bool: return s.age < s.snap + WHIP)
 
 
+## A gut from `at`: one end flies with `v`, the other lags behind, so it is drawn long, whips round and falls in a heap.
+func fling(at: Vector2, v: Vector2, link: float, thick: int, some: int) -> void:
+	var p := PackedVector2Array()
+	var o := PackedVector2Array()
+	for k in LINKS:
+		var here: Vector2 = at + Vector2(sin(k * 1.9 + some), cos(k * 2.3 + some)) * 3.0
+		p.append(here)
+		o.append(here - v * lerpf(1.0, 0.1, k / float(LINKS - 1)) - Vector2.from_angle(k * 2.4 + some) * 0.9)
+	ropes.append({p = p, o = o, link = link, thick = thick, dt = 1.0, age = 0.0, rest = false})
+
+
+## dt of the ropes' fall: they stretch, but not for long, and lie where they come down.
+func whip(stage: Stage, dt: float) -> void:
+	for r: Dictionary in ropes:
+		if r.rest:
+			continue
+		var p: PackedVector2Array = r.p
+		var o: PackedVector2Array = r.o
+		var on: float = dt / float(r.dt) * pow(0.982, dt)
+		var most := 0.0
+		for k in LINKS:
+			var v: Vector2 = (p[k] - o[k]) * on + Vector2(0, 0.5 * dt * dt)
+			o[k] = p[k]
+			p[k] += v
+		for _n in 3:
+			for k in LINKS - 1:
+				var d: Vector2 = p[k + 1] - p[k]
+				var long: float = d.length()
+				if long > r.link:
+					d *= (1.0 - float(r.link) / long) * 0.3
+					p[k] += d
+					p[k + 1] -= d
+		for k in LINKS:
+			if p[k].y > o[k].y:
+				var g: int = stage.landing(int(p[k].x * Fighter.SUB), int((o[k].y - 0.5) * Fighter.SUB), int(p[k].y * Fighter.SUB))
+				if g >= 0:
+					p[k] = Vector2(lerpf(o[k].x, p[k].x, 0.55), stage.surface_y(g) / float(Fighter.SUB) - 0.4)
+					o[k].y = p[k].y
+			most = maxf(most, p[k].distance_to(o[k]))
+		r.p = p
+		r.o = o
+		r.dt = dt
+		r.age += dt
+		r.rest = r.age > 20.0 and most < 0.12 * dt
+		_coils.queue_redraw()
+
+
 func place() -> void:
 	_wake.queue_redraw()
 	_front.queue_redraw()
@@ -132,6 +191,31 @@ func _draw_wake() -> void:
 func _put(on: Node2D, t: Dictionary, at: Vector2, size: float, turn: float, shade: Color) -> void:
 	on.draw_set_transform((at * 2.0).round(), deg_to_rad(snappedf(turn, 15.0)), Vector2(t.flip, 1.0) * float(t.zoom) * size)
 	on.draw_texture_rect_region(t.tex, Rect2(-(t.cell.size / 2.0).round(), t.cell.size), t.cell, shade)
+
+
+## Round slices close together: first all the rims, then the middles, so it is one gut and not a string of beads.
+func _draw_ropes() -> void:
+	for r: Dictionary in ropes:
+		var at := stamps(r)
+		for part in 2:
+			var c: Array = GUT[r.thick][part]
+			var cell := Rect2(c[0], c[1], c[2], c[3])
+			for k in at.size():
+				var size: Vector2 = cell.size * Finisher.TEXEL * (0.92 + 0.14 * sin(k * 1.15))
+				_coils.draw_texture_rect_region(guts, Rect2(at[k] - size / 2.0, size), cell, tint)
+
+
+## Where rope r's slices are, art px: along a smooth line through its points.
+static func stamps(r: Dictionary) -> PackedVector2Array:
+	var p: PackedVector2Array = r.p
+	var out := PackedVector2Array()
+	for k in LINKS - 1:
+		var before: Vector2 = p[maxi(k - 1, 0)]
+		var after: Vector2 = p[mini(k + 2, LINKS - 1)]
+		var n: int = clampi(ceili(p[k].distance_to(p[k + 1]) * 2.0 / Finisher.TEXEL / BULGE), 1, 24)
+		for j in n:
+			out.append((p[k].cubic_interpolate(p[k + 1], before, after, float(j) / n) * 2.0).snappedf(Finisher.TEXEL))
+	return out
 
 
 func _draw_front() -> void:
