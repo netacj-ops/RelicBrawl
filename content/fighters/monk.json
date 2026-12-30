@@ -1,11 +1,11 @@
 {
   "name": "monk",
-  "_note": "See gladiator.json. The Shaolin (redesigns/plans/monk.md, WEIGHT_CLASSES.md): light, weight 84, run 4.1, air 2.7 px a frame, fall 88 %, jump 108 %, 88 % as big as the others.",
+  "_note": "See gladiator.json. The Shaolin (redesigns/plans/monk.md, WEIGHT_CLASSES.md): light, weight 84, run 4.1, air 2.7 px a frame, fall 88 %, jump 108 %, 92 % as big as he was drawn (29 Dec 2026).",
   "moves": "staff",
   "frames": "art/frames/monk/monk.json",
   "tuning": {
     "weight": 84,
-    "size": 88,
+    "size": 92,
     "aura_from": 170,
     "aura_launch": 200,
     "walk_speed": 375,

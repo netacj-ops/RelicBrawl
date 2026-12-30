@@ -67,7 +67,7 @@ const DOLL_GROUND := {"walk": 618 * 2.0 / 256.0, "run": Fighter.RUN_SPEED * 2.0 
 ## The Jarl's body slam and the foe his leap drives into the floor: where each fighter is drawn (art/frames/huscarl/carry.json).
 static var CARRY: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/huscarl/carry.json"))
 const BLOWN := Fighter.BLOWN
-const BALL_LOW := 4.4
+const BALL_LOW := 4.6
 const SQUASH := Vector2(1.12, 0.84)  # and pressed flat
 const TURN_DIP := Vector2(0.88, 0.95)  # turning round in a special (Moves.Move.turns)
 const HOP := {21: 4.0, 22: 6.0, 23: 4.0, 24: 1.0}  # frame of his body slam -> world px
