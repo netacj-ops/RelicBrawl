@@ -171,7 +171,8 @@ func squares(s: Dictionary) -> Array:
 	if far < 4.0:
 		return []
 	var px: float = Finisher.TEXEL
-	var thick: float = clampf(330.0 / (far + 40.0), 1.6, 5.0) / px  # drawn px
+	var blunt: float = smoothstep(40.0, 90.0, far)  # a short one runs out to a torn end, less and less as it is drawn
+	var thick: float = minf(1.0 + far * 0.06, clampf(330.0 / (far + 40.0), 1.6, 5.0)) / px  # drawn px; a short one is thin too, never a bar
 	var torn: float = 0.5 * clampf((s.age - s.snap) / WHIP, 0.0, 1.0) + (0.03 if s.age >= s.snap else 0.0)
 	var bow: Vector2 = (b - a).orthogonal().normalized() * minf(far * 0.16, 16.0) * (1.0 if fposmod(s.some, 2.0) < 1.0 else -1.0)
 	var hang: float = minf(far * 0.4, 10.0 + 7.0 * s.age)
@@ -195,7 +196,7 @@ func squares(s: Dictionary) -> Array:
 		if (torn > 0.0 and absf(u - 0.5) < torn) or (wave.x < part and absf(u - 0.5) < 0.44):
 			continue
 		var mid: float = 4.0 * u * (1.0 - u)
-		var wide: float = maxf(roundf(thick * (0.85 + 0.9 * wave.x) * (0.7 + 0.6 * absf(u - 0.5)) * (1.0 - 1.2 * torn)), 1.0)
+		var wide: float = maxf(roundf(thick * (0.85 + 0.9 * wave.x) * (0.7 + 0.6 * absf(u - 0.5)) * (1.0 - 1.2 * torn) * lerpf(minf(0.25 + (1.0 - u) * far / 16.0, 1.0), 1.0, blunt)), 1.0)
 		var at: Vector2 = a.lerp(b, u) + bow * mid + Vector2(wave.y, mid * hang + mid * mid * loose + wave.z * sway.x + wave.w * sway.y)
 		var one := Rect2(at.snappedf(px) - Vector2.ONE * px * wide / 2.0, Vector2.ONE * px * wide)
 		n += 1

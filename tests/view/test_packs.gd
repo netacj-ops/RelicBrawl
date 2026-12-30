@@ -64,6 +64,26 @@ func test_he_cannot_be_picked_and_a_cpu_takes_one_who_is_here() -> void:
 		assert_ne(select._ids[select._any()], "monk")
 
 
+## The owner: "I don't like the numbers on the fighter select screen under the icons". The face itself fills with colour.
+func test_his_face_gets_its_colours_as_he_comes_in() -> void:
+	_on_the_way()
+	var select := FighterSelect.new(PackedStringArray(["monk", "chief"]), func() -> Array[bool]: return [false, true])
+	add_child_autofree(select)
+	var monk: int = select._grid.find("monk")
+	assert_eq([select._in[monk], select._in[select._grid.find("chief")]], [0.25, 1.0])
+	select._at[0] = monk
+	select.cursor[0] = select._ids.find("monk")
+	assert_eq(select._soon(0), "LOADING", "and no number at the seat")
+	Packs._packs["fighter/monk"][1] = 1000.0
+	assert_almost_eq(select._fetched(monk), 0.9, 0.001, "not all of it before he can be picked")
+	Packs._here["fighter/monk"] = true
+	select._shine(false)
+	assert_between(select._in[monk], 0.26, 0.5, "no jump")
+	for k in 200:
+		select._shine(false)
+	assert_eq(select._in[monk], 1.0, "then he is simply there")
+
+
 ## The engine's list of packed files has no lock: a pack is mounted only while no thread reads (view/ahead.gd, the title).
 func test_no_thread_reads_while_a_pack_is_mounted() -> void:
 	var file := "user://test_mount.pck"
