@@ -14,11 +14,7 @@ func test_a_stage_light_sets_the_shader_and_none_clears_it() -> void:
 	assert_almost_eq(float(m.get_shader_parameter("exposure")), 0.92, 0.001)
 	assert_eq(m.get_shader_parameter("zoom"), p._zoom, "his sheets are drawn finer than the game")
 	p.play("idle", 0)
-	assert_eq(m.get_shader_parameter("ground"), p.body.region_rect.position - p.body.offset, "his ground point in the sheet, for the shade and the shadow")
-	p.set_grounded(true)
-	assert_eq(float(m.get_shader_parameter("grounded")), 1.0, "the contact shadow shows on the ground")
-	p.set_grounded(false)
-	assert_eq(float(m.get_shader_parameter("grounded")), 0.0, "and not in the air")
+	assert_eq(m.get_shader_parameter("ground"), p.body.region_rect.position - p.body.offset, "his ground point in the sheet, for the shade")
 	p.set_light({})
 	m = p.body.material as ShaderMaterial
 	assert_not_null(m, "a stage with no light keeps the shader: it also samples sharp under the camera's zoom")

@@ -382,6 +382,7 @@ class Man:
 	var _is := 0.0
 	var _who: Array
 	var _body := Sprite2D.new()
+	var _shade := Lighting.Shade.new()
 	var _cell := -1
 	var _k := -1.0
 
@@ -400,8 +401,11 @@ class Man:
 		if who[4] > 0.0:
 			light.rim_strength = 0.5
 		_body.material = FramePlayer.light_material(light)
-		_mat("zoom", MenuScene.cut("men").zoom[who[0]])
-		_mat("grounded", 1.0)
+		var zoom: float = MenuScene.cut("men").zoom[who[0]]
+		_mat("zoom", zoom)
+		_shade.tone("causeway", Lighting.level() == Lighting.FULL)
+		_shade.scale = Vector2.ONE / zoom  # it counts in game px
+		add_child(_shade)
 		add_child(_body)
 
 	func _mat(key: String, v: Variant) -> void:
@@ -413,6 +417,7 @@ class Man:
 			_k = k
 			_is = move_toward(_is, dark, 0.15)
 			_body.modulate.a = k
+			_shade.modulate.a = k
 			var air: Color = Color("6e4844").lerp(MIST, k)
 			_mat("haze", Color(air, maxf(_is, 0.8 * (1.0 - k))))
 			queue_redraw()
@@ -424,6 +429,8 @@ class Man:
 		_body.region_rect = Rect2(c[0], c[1], c[2], c[3])
 		_body.offset = -Vector2(c[4], c[5])
 		_mat("ground", Vector2(c[0] + c[4], c[1] + c[5]))
+		_shade.show_of(MEN, _body.region_rect, _body.offset, MenuScene.cut("men").zoom[_who[0]], false)
+		(_shade.material as ShaderMaterial).set_shader_parameter("lean", _shade.lean * scale.x)  # it is mirrored with him, the light is not
 		queue_redraw()
 
 	## His drawing at tick t of his acts, which go round.

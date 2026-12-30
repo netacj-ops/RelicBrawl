@@ -10,7 +10,7 @@ extends Node2D
 ## With reduced motion nothing drifts or flickers; on a PC that draws slowly (DrawSize.low) the near mist, leaves and fireflies go.
 
 const DIR := "res://art/ui/select/"
-const PARTS := ["camp", "grass_1", "grass_2", "grass_3", "grass_4", "grass_5", "grass_6", "mist_1", "mist_2", "mist_3", "coin", "hand"]
+const PARTS := ["camp", "seat", "grass_1", "grass_2", "grass_3", "grass_4", "grass_5", "grass_6", "mist_1", "mist_2", "mist_3", "coin", "hand"]
 const CELLS := {"coin": 7, "hand": 3}  # drawings side by side in a strip
 const FIRE := MenuFx.EMBER
 const MOST := 8  # FighterSelect.MOST
@@ -26,6 +26,7 @@ const SEATS := [
 	[[116, 453, 2, 116], [374, 389, 2, 374], [202, 431, 2, 202], [288, 406, 2, 288]]]
 const SEAT_W: Array[float] = [150.0, 100.0, 86.0]  # a seat's share of the ground
 const SIZE: Array[float] = [1.0, 0.8333, 0.7368]  # the men's, tools/art/ui/select_ring.py SIZES
+const SEAT_FOOT := Vector2(84.4, 62.4)  # his place in seat.png, at the largest size
 const FACES_AT := Vector2(47, 38)  # the first face's place; five on each banner, the open sky between them
 const FACE_STEP := Vector2(66.5, 73)
 const SKY := 202.5  # how wide it is
@@ -116,7 +117,7 @@ var _calm := Transition.reduced
 var _back := Node2D.new()
 var _mid := Node2D.new()
 var grass := Node2D.new()  # over all of that, in fog
-var shades: Array[Lighting.Shade] = []  # the shadows the fire throws, on Full
+var shades: Array[Lighting.Shade] = []  # the shadows the fire throws
 var _fires := Node2D.new()
 var _glow := Node2D.new()
 var _ground := Node2D.new()  # what is dark under the men
@@ -173,9 +174,8 @@ func _init(pictures: Dictionary) -> void:
 		add_child(n)
 	for p in MOST:
 		var s := Lighting.Shade.new()
-		s.material = ShaderMaterial.new()
-		(s.material as ShaderMaterial).shader = preload("res://art/shaders/cast_shadow.gdshader")
 		s.visible = false
+		s.show_behind_parent = true  # under the logs
 		_ground.add_child(s)
 		shades.append(s)
 
@@ -265,35 +265,34 @@ func _draw_fires() -> void:
 			[Vector2(0, 0), Vector2(0.999, 0), Vector2(0.999, 1), Vector2(0, 1)])
 
 
-## What lies on the ground is dark under it: his seat, and his boots, one on each side of his middle.
+## The seat under a man of the middle seats, where no painted log lies: a short log, a little to his outer side (seat.png).
 func _draw_ground() -> void:
-	for p in MOST:
+	var t: Texture2D = tex.seat
+	var room := Vector2(t.get_width() / 3.0, t.get_height())
+	for p in range(4, MOST):
 		if here[p] <= 0.01:
 			continue
-		MenuFx.glow(_ground, feet[p] + Vector2(0, -8) * sizes[p], Vector2(210, 46) * sizes[p], Color("04070e"), 0.6 * here[p])
-		for side: float in [-1.0, 1.0]:
-			MenuFx.glow(_ground, feet[p] + Vector2(side * 30.0 * sizes[p], 0), Vector2(78, 17) * sizes[p], Color("04070e"), 0.85 * here[p])
+		var side: float = 1.0 if p % 2 == 0 else -1.0
+		var from := Rect2(Vector2(room.x * (0 if sizes[p] > 0.9 else (1 if sizes[p] > 0.8 else 2)), 0), room)
+		_ground.draw_set_transform(feet[p], 0.0, Vector2(side, 1))
+		_ground.draw_texture_rect_region(t, Rect2(Vector2(-SEAT_FOOT.x * sizes[p], -SEAT_FOOT.y * sizes[p]).round(), room), from, _in_light(0.8, here[p]))
+	_ground.draw_set_transform(Vector2.ZERO)
 
 
-## The shadow the fire throws of seat p's man `f`, flat on the ground away from it, on Full only. Those behind the fire would throw theirs up the
-## picture, where they sit before it: they have what is dark under them.
+## The shadow the fire throws of seat p's man `f`, flat on the ground away from it, at every level of the Lighting. Those behind the fire
+## would throw theirs up the picture, where they sit before it: it lies along the ground beside them.
 func cast(p: int, f: FramePlayer) -> void:
 	var s: Lighting.Shade = shades[p]
-	var off := feet[p] - HEARTH
-	s.visible = f != null and off.y > 10.0 and Lighting.level() == Lighting.FULL and here[p] > 0.01
+	s.visible = f != null and f.body.texture != null and here[p] > 0.01
 	if not s.visible:
 		return
-	if s.tex != f.body.texture:
-		s.tex = f.body.texture
-		s.queue_redraw()
+	var off := feet[p] - HEARTH
+	var long: float = 1.25 - 0.4 * minf(hearth.fire(), 1.2)  # the lower it burns the longer
 	s.position = feet[p]
 	s.modulate.a = here[p]
-	var r: Rect2 = f.body.region_rect
-	var m := s.material as ShaderMaterial
-	var long: float = 1.25 - 0.4 * minf(hearth.fire(), 1.2)  # the lower it burns the longer
-	for set_to: Array in [["ground", r.position - f.body.offset], ["region", Vector4(r.position.x, r.position.y, r.size.x, r.size.y)], ["zoom", 1.0], ["facing", 1.0],
-			["lean", signf(off.x) * long], ["fall", 0.11 * long], ["dark", 0.42], ["contact", 0.0], ["colour", Color("04070e")], ["quad", Lighting.QUAD]]:
-		m.set_shader_parameter(set_to[0], set_to[1])
+	s.show_of(f.body.texture, f.body.region_rect, f.body.offset, 1.0, false)
+	for set_to: Array in [["lean", signf(off.x) * long], ["fall", clampf(off.y / 400.0, 0.05, 0.11) * long], ["dark", 0.42], ["colour", Color("04070e")], ["fine", Lighting.level() == Lighting.FULL]]:
+		(s.material as ShaderMaterial).set_shader_parameter(set_to[0], set_to[1])
 
 
 ## The grass he has his feet in: a few tufts before his soles, always the same ones at a place.

@@ -31,7 +31,7 @@ static func has(warrior: String, side: float) -> bool:
 static func light(feet: Vector2, size: float) -> Dictionary:
 	var way := (SelectScene.HEARTH + Vector2(0, -34) - (feet + Vector2(0, -90) * size)).normalized()
 	var level := Lighting.level()
-	var out := {"ambient": "#6b8794", "ambient_strength": 0.55, "exposure": 0.8, "rim_dir": [way.x, way.y], "shade": 0.34, "contact": 0.0}
+	var out := {"ambient": "#6b8794", "ambient_strength": 0.55, "exposure": 0.8, "rim_dir": [way.x, way.y], "shade": 0.34}
 	if level == Lighting.OFF:
 		out.merge({"rim": "#e0964e", "rim_strength": 0.3})
 	else:

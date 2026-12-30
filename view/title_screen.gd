@@ -239,6 +239,7 @@ class Duel:
 	var _rules: Array = []
 	var _read := {}  # a pair's path: [its cells, ticks, tints, picture, wakes, rules]
 	var _light: ShaderMaterial = FramePlayer.light_material(StageView.info("causeway").get("light", {}))
+	var _shades := Node2D.new()  # the shadows of the fighters' own drawings
 	var _under := Node2D.new()  # a sprite a piece, made as they are first needed
 	var _over := Node2D.new()
 	var _world := Node2D.new()  # world px: the broken ground and the bubbles
@@ -249,7 +250,7 @@ class Duel:
 	func _init() -> void:
 		_moving.remove_child(_moving.back)
 		_world.draw.connect(_ground)
-		for n: Node2D in [_moving.back, _under, _world, _over, _moving]:
+		for n: Node2D in [_moving.back, _shades, _under, _world, _over, _moving]:
 			add_child(n)
 		for n: Node2D in [_moving.back, _world, _moving]:
 			n.scale = Vector2(2, 2)
@@ -310,6 +311,7 @@ class Duel:
 			_chain.visible = false
 		_show(_under, ticks[n][0])
 		_show(_over, ticks[n][1])
+		_cast(ticks[n][0] + ticks[n][1])
 		var rest: Dictionary = ticks[n][2]
 		_moving._clock = n
 		_moving._wakes.clear()
@@ -340,6 +342,23 @@ class Duel:
 					m.set_shader_parameter(key, b[3][key] if key in ["px", "health"] else int(b[3][key]))
 				m.set_shader_parameter("colour", Vector3(b[4][0], b[4][1], b[4][2]))
 				m.set_shader_parameter("hit_dir", Vector2(b[5][0], b[5][1]))
+
+	## The shadow of every drawing in the map's light, flat on the bridge.
+	func _cast(pieces: Array) -> void:
+		var lit: Array = pieces.filter(func(p: Array) -> bool: return p.size() > 7 and int(p[7]) == Kind.LIT)
+		for k in range(_shades.get_child_count(), lit.size()):
+			var made := Lighting.Shade.new()
+			made.tone("causeway", false)
+			_shades.add_child(made)
+		for k in _shades.get_child_count():
+			var s: Lighting.Shade = _shades.get_child(k)
+			s.visible = k < lit.size()
+			if s.visible:
+				var p: Array = lit[k]
+				var c: Array = cells[p[0]]
+				s.position = Vector2(p[1] / 10.0, MID.y * 2.0).round()
+				s.show_of(c[8] if c.size() > 8 else tex, Rect2(c[0], c[1], c[2], c[3]), -Vector2(c[4], c[5]), absf(p[3]) / 1000.0 * c[7], p[3] < 0,
+						minf(p[2] / 10.0 - s.position.y, 0.0))
 
 	func _show(on: Node2D, pieces: Array) -> void:
 		for k in range(on.get_child_count(), pieces.size()):
@@ -394,7 +413,6 @@ class Duel:
 			Kind.LIT, Kind.STRIPE:
 				m.set_shader_parameter("zoom", c[6])
 				m.set_shader_parameter("ground", Vector2(c[0] + c[4], c[1] + c[5]))
-				m.set_shader_parameter("grounded", p[8])
 				m.set_shader_parameter("sunk", p[9])
 			Kind.GLOW:
 				m.set_shader_parameter("box", Vector4(c[0], c[1], c[2], c[3]))

@@ -344,7 +344,7 @@ func set_light(light: Dictionary) -> void:
 			back.material = s
 			back.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var m := light_material(light)
-	m.set_shader_parameter("zoom", _zoom)  # the shade and the contact shadow work in game px from the ground point (play())
+	m.set_shader_parameter("zoom", _zoom)  # the shade works in game px from the ground point (play())
 	body.material = m
 	if stripes != null:
 		stripes.set_light(m)
@@ -374,12 +374,6 @@ func set_alt(swap: Dictionary) -> void:
 		m.set_shader_parameter("alt_to", swap.get("to", PackedVector3Array()))
 		m.set_shader_parameter("alt_cloth", swap.get("cloth", 0.0))
 		m.set_shader_parameter("alt_gold", swap.get("cloth", 0.0) > 0.0 and swap.to.size() > 1)
-
-
-## Whether he stands on something this frame: the contact shadow shows only then.
-func set_grounded(on: bool) -> void:
-	if body.material is ShaderMaterial:
-		(body.material as ShaderMaterial).set_shader_parameter("grounded", 1.0 if on else 0.0)
 
 
 ## Stuck in a floor `deep` game px: he is drawn that much lower and cut off at the floor line. 0: not.

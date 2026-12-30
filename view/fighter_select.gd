@@ -65,7 +65,7 @@ const HAND := Vector2(30, 36)  # it hangs down and right of its point: the face 
 const DOCK_Y := 60.0  # where chips lie on a face: across the chest
 const HIGH := 14.0  # px a chip in the hand is over the faces
 const DRAG := 10.0  # px the mouse or a finger moves with the button down before it is a drag
-const LIGHT := {"ambient": "#6f94a0", "ambient_strength": 0.34, "exposure": 0.92, "rim": "#ffb468", "rim_strength": 0.5, "rim_dir": [0.8, -0.6], "shade": 0.22, "contact": 0.55}
+const LIGHT := {"ambient": "#6f94a0", "ambient_strength": 0.34, "exposure": 0.92, "rim": "#ffb468", "rim_strength": 0.5, "rim_dir": [0.8, -0.6], "shade": 0.22}
 ## The faces: cool in the dusk, warm in a fire's light. The colour they are drawn with is the light on them, its alpha how
 ## near it is; it comes from below, catches their lower edges. Even dots at any size.
 const FACES := """
@@ -244,6 +244,13 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	add_child(_faces)
 	_figures.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_figures.y_sort_enabled = true  # who sits nearer to us is before the others
+	_ribbon.snapped.connect(func() -> void:
+		_scene.hearth.hush = 6
+		_scene.hearth.whoosh()
+		_ready_burst = _t
+		Sfx.ui("ready", -4.0)
+		_bursts.add("snap", Vector2(948, BANNER.get_center().y - 3.0), MenuFx.PALE))
+	add_child(_ribbon)  # behind the men: a blade held up is before it
 	add_child(_figures)
 	_scene.near.draw.connect(_draw_near)
 	_scene.grass.draw.connect(_draw_shade)
@@ -251,13 +258,6 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	add_child(_scene.near)
 	add_child(_scene.fog)
 	add_child(_scene.air[2])
-	_ribbon.snapped.connect(func() -> void:
-		_scene.hearth.hush = 6
-		_scene.hearth.whoosh()
-		_ready_burst = _t
-		Sfx.ui("ready", -4.0)
-		_bursts.add("snap", Vector2(948, BANNER.get_center().y - 3.0), MenuFx.PALE))
-	add_child(_ribbon)
 	_top.size = StageView.SCREEN
 	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_top.draw.connect(_draw_top)

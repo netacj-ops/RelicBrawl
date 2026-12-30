@@ -178,7 +178,6 @@ func _start(e: Dictionary, sim: Sim, dress: Callable) -> void:
 		s.merge({goal = goal, to = float(s.x) + (STAR_REACH if float(s.x) < 0.5 else -STAR_REACH)})
 	s.node = FramePlayer.new(s.name)
 	dress.call(who, s.node)
-	s.node.set_grounded(false)
 	s.node.z_index = 0 if s.show == Show.STAR else (Doll.Z_SPAN if s.show == Show.LIE else fx.z_index + 1)  # behind the fighters, among them, before everything but the HUD
 	add_child(s.node)
 	if s.show == Show.SCREEN and _glass.has(s.name):
