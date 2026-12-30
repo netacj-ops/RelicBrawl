@@ -14,7 +14,7 @@ extends Node2D
 ## to move ... multi-layered VFX"), in a fight only (`living`): "way": -1 in the map's file turns its wind to the left. A gust
 ## travels over the map (blow()), and all of this goes by it:
 ## `alive`: the painted ground itself moves (view/living.gdshaderinc) where the map's mask says so: {"mask": file, "mask_at": [x, y],
-##   "grass": [far row, near row, a near tuft's height, px its tips go], "water": [far row, near row, px a near wave lifts, its length],
+##   "grass": [far row, near row, a near tuft's height, px its tips go], "water": [far row, near row, px a near wave lifts, its length, how fast (1)],
 ##   "light": [least, most, period]}, rows and px in art px.
 ## A cloud bank is a picture with `scroll` and `wrap`; "size" makes it smaller.
 ## `bits`: many small drawings of one strip (`frames`), each on its own way, from the frame alone: {"count": n, "area": [x, y, w, h]}
@@ -191,6 +191,8 @@ func _ground(l: Dictionary, dir: String) -> ShaderMaterial:
 		if a.has(part[0]):
 			var v: Array = a[part[0]]
 			m.set_shader_parameter(part[1], Vector4(v[0], v[1], v[2], v[3]))
+			if v.size() > 4:
+				m.set_shader_parameter("pace", float(v[4]))
 	return m
 
 

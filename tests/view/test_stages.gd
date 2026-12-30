@@ -143,7 +143,7 @@ func test_every_stage_draws_its_layers() -> void:
 	for id in StageView.IDS:
 		var view: StageView = autofree(StageView.new())
 		view.show_stage(id)
-		var layers: Array = StageView.layers(id)
+		var layers: Array = StageView.layers(id).filter(func(l: Dictionary) -> bool: return not l.has("bits"))  # those only in a fight
 		assert_gt(layers.size(), 0, id)
 		assert_eq(view.get_child_count(), layers.size(), "%s: one node a layer" % id)
 		for c in view.get_children():

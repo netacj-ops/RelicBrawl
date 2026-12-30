@@ -10,6 +10,7 @@ uniform float clock = 0.0;       // game frames
 uniform float way = 1.0;         // 1 the wind goes right, -1 left
 uniform vec4 field = vec4(0.0, 1.0, 40.0, 0.0);  // the grass: its far row, its near row, a near tuft's height, how far its tips go (art px)
 uniform vec4 sea = vec4(0.0, 1.0, 0.0, 90.0);    // the water: its far row, its near row, how high a near wave lifts it, a near wave's length
+uniform float pace = 1.0;        // the water's: a sea of clouds rolls slower
 uniform float swell = 0.0;       // how much brighter the light is now
 
 float some(vec2 p) {
@@ -76,11 +77,12 @@ vec2 alive(vec2 uv, out float bright) {
 		}
 	}
 	if (sea.z > 0.0 && m.g > 0.5) {
+		float t = clock * pace;
 		float s = mix(0.2, 1.0, clamp((at.y - sea.x) / (sea.y - sea.x), 0.0, 1.0));
 		float a = 6.283 * (at.x * way / (sea.w * s) + at.y / (sea.w * 0.42 * s));
 		float b = 6.283 * (at.x * way / (sea.w * 1.7 * s) - at.y / (sea.w * 0.8 * s));
-		float up = sin(a - clock * 0.045) + 0.6 * sin(b - clock * 0.031);
-		vec2 from = p + floor(vec2(cos(a - clock * 0.045) * 1.2, up) * sea.z * s * (0.8 + 0.5 * wind_at(at.x)) + 0.5);
+		float up = sin(a - t * 0.045) + 0.6 * sin(b - t * 0.031);
+		vec2 from = p + floor(vec2(cos(a - t * 0.045) * 1.2, up) * sea.z * s * (0.8 + 0.5 * wind_at(at.x)) + 0.5);
 		if (moves_of(from + place).g > 0.5) {
 			bright += 0.1 * up * s;
 			return from + fract(uv);

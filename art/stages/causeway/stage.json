@@ -201,6 +201,41 @@
     "rest": 90
    },
    "full": true
+  },
+  {
+   "file": "splash.png",
+   "at": [0, 0],
+   "parallax": 1.0,
+   "alpha": 0.8,
+   "frames": {
+    "cells": 8,
+    "ticks": 4
+   },
+   "bits": {
+    "does": "once",
+    "count": 10,
+    "area": [-30, 398, 1010, 22],
+    "foot": 18,
+    "rest": 50
+   }
+  },
+  {
+   "file": "splash.png",
+   "at": [0, 0],
+   "parallax": 1.0,
+   "alpha": 0.6,
+   "frames": {
+    "cells": 8,
+    "ticks": 4
+   },
+   "bits": {
+    "does": "once",
+    "count": 8,
+    "area": [-200, 480, 1360, 120],
+    "foot": 18,
+    "rest": 60
+   },
+   "full": true
   }
  ],
  "lift": 10,
