@@ -3,8 +3,8 @@
     <fighter>_sign.png  his stock sign, 3 cells of 22 x 22: whole, and its two halves
 and in art/ui/fx/: hud_figures.png (the number's figures in two sizes), hud_blade.png (the line under him), hud_whirl.png (a whirl he has, one he spent).
     python -B tools/art/ui/hud_busts.py <folder of warrior_<picture>.png>
-The heads are not redrawn or recoloured: the owner's own pictures (200 x 200 drawn pixels shown at 1024) and, for the Knight, the
-Gladiator and the Ronin, their approved busts (art/ui/raw/portraits), each read once per drawn pixel. All stand on one eye
+The heads are not redrawn or recoloured: the owner's own pictures (200 x 200 drawn pixels shown at 1024) and, for the Knight
+and the Gladiator, their approved busts (art/ui/raw/portraits), each read once per drawn pixel. All stand on one eye
 line with the face's front edge on one column, so the display puts each picture down at the same place. Run from the repo root.
 """
 import json
@@ -30,7 +30,7 @@ WHO = {
     "celtic_champion": ("", 4.375, 70, 38, []),
     "pirate": ("", 8.2, 100, 31, []),
     "gladiator": ("", 6.1, 39, 26, [(41, 24), (69, 20), (69, 69), (36, 69), (39, 40)]),
-    "ronin": ("", 6.73, 40, 16, [(44, 10), (62, 10), (62, 62), (44, 62)]),
+    "ronin": ("nodachi_samurai", 5.12, 113, 44, []),
 }
 
 
@@ -124,10 +124,10 @@ DRAWN = {
     "shinobi": ((530, 412, 848, 728), [(530, 480), (668, 480), (690, 540), (760, 540), (760, 728), (530, 728)]),
     "medjay": ((970, 412, 1294, 728), [(970, 412), (1100, 540), (1150, 560), (1150, 728), (970, 728)]),
     "pirate": ((188, 40, 502, 345), [(188, 48), (502, 298), (502, 345), (188, 345)]),  # out of pirate_1.png, pirate_2.png
+    "ronin": ((427, 102, 937, 652), [(427, 102), (550, 102), (937, 489), (937, 652), (427, 652)]),  # out of sign_ronin_1.png, _2.png
 }
 HELMS = {
     "gladiator": ((70, 0, 290, 215), [(20, 60), (40, 0), (160, 0), (160, 80), (215, 125), (215, 142), (172, 150), (166, 214), (100, 172), (0, 178), (0, 145)]),
-    "ronin": ((55, 0, 285, 190), [(0, 100), (60, 0), (229, 0), (229, 110), (215, 185), (110, 130), (80, 180), (0, 175)]),
     "celtic_champion": ((115, 10, 325, 250), [(0, 0), (208, 0), (208, 142), (165, 142), (165, 190), (143, 190), (140, 145), (92, 145), (100, 235), (80, 240), (36, 215), (34, 145), (0, 145)]),
 }
 CELL = 22
@@ -149,6 +149,15 @@ def solid(im, keep):
 def off_tile(name, im):
     """A drawn sign off its tile and out of its own thick outline: it gets one a pixel wide in small()."""
     a = np.asarray(im).astype(int)
+    if name == "ronin":  # his tile is darker
+        parts, _ = ndimage.label(np.abs(a - 86).max(-1) < 14)
+        out = ndimage.binary_dilation(parts == parts[0, 0], iterations=6, mask=(parts == parts[0, 0]) | (a.max(-1) < 60))
+        im = solid(im, ~out)
+        guard = np.asarray(im.crop((117, 357, 197, 437))).copy()  # its gold guard, twice as large, or it is lost at this size
+        guard[(guard[..., 0].astype(int) - guard[..., 2] < 40) | (guard[..., 0] < 110)] = 0
+        guard = Image.fromarray(guard).resize((160, 160), Image.NEAREST)
+        im.alpha_composite(guard, (77, 317))
+        return im
     grey = (np.abs(a - (175, 177, 182)).max(-1) < 14) | ((a.min(-1) > 195) & (np.ptp(a, -1) < 10) & (name != "knight"))  # the tile, or the light in a break
     parts, n = ndimage.label(grey)
     size = ndimage.sum_labels(grey, parts, range(1, n + 1))
@@ -191,7 +200,7 @@ def outlined(a):
 def sign(name, folder):
     if name in DRAWN:
         box, shape = DRAWN[name]
-        whole, broken = [Image.open(folder / f"../hud/raw/{'pirate' if name == 'pirate' else 'signs'}_{k}.png").convert("RGB").crop(box) for k in (1, 2)]
+        whole, broken = [Image.open(folder / f"../hud/raw/{ {'pirate': 'pirate', 'ronin': 'sign_ronin'}.get(name, 'signs')}_{k}.png").convert("RGB").crop(box) for k in (1, 2)]
         left = shaped(whole.size, [(x - box[0], y - box[1]) for x, y in shape])
         whole, broken = off_tile(name, whole), off_tile(name, broken)
         if name == "shinobi":  # his came back whole: the ball cracks and the chain tears at its second link

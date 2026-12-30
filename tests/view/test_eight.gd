@@ -67,7 +67,7 @@ func test_every_fighters_name_fits_his_narrow_card_in_one_size() -> void:
 ## On the wide cards a long name lost to "CPU 4" (the Highlander's, the Warchief's): the fighter's name stays, whoever plays him.
 func test_every_fighters_name_stays_on_his_wide_card() -> void:
 	for n: int in [4, 5]:
-		for who: String in ALL + PackedStringArray(["pirate"]):
+		for who: String in ALL + PackedStringArray(["pirate", "ronin"]):
 			for tag: String in ["CPU %d", "P%d"]:
 				var hud := _hud(n)
 				for i in n:

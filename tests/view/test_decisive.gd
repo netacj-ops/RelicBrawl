@@ -86,4 +86,11 @@ func test_a_loser_without_his_picture_gets_the_normal_end() -> void:
 		assert_eq(Decisive.due(sim, 0), on, "he loses")
 		assert_true(Decisive.due(sim, 1), "he wins")
 	row.decisive = was
+	var all: Dictionary = Finisher.drawn().duplicate()
+	Finisher.drawn().erase("pirate")
+	var bare := Sim.new(2, 5, 2, Tuning.new(), null, PackedStringArray(["pirate", "knight"]), "")
+	for i in 2:
+		bare.fighters[i].lives = 1
+	assert_false(Decisive.due(bare, 0), "one not drawn for it yet loses as usual")
+	Finisher.drawn().pirate = all.pirate
 	Decisive.force = false

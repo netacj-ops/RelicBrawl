@@ -8,12 +8,14 @@ extends RefCounted
 ## - the answer: a fighter picked on the select, and both on the versus splash, play that second idle once;
 ## - the defeat: everybody's "lose" behind the winner on the results screen (view/results_screen.gd).
 
-const ENTRANCES: PackedStringArray = ["huscarl", "chief", "monk", "medjay", "jaguar", "celtic_champion", "pirate"]  # who kneels and rises at the start; empty = nobody
+const ENTRANCES: PackedStringArray = ["huscarl", "chief", "monk", "medjay", "jaguar", "celtic_champion", "pirate", "ronin"]  # who kneels (the Ronin: holds his sword up) and rises at the start; empty = nobody
 const ENTRANCE_HOLD := 20  # frames on the knee before he rises
 const IDLE2 := true  # the second idle in a fight
 const ANSWER := true  # and as the answer to a pick and on the versus splash
 const SWISH := {"monk": 22}  # the frame of his second idle his weapon is heard on, and
 const SWISH_DB := -10.0  # quietly
+## Sounds only he has on a pose outside his moves: [frame, slot, dB]. The Ronin looks along his blade; he flicks it clean and puts it away.
+const HEARD := {"ronin/idle2": [[51, "edge_hum", -12.0]], "ronin/victory": [[13, "swing_light", -4.0], [41, "sheathe", 0.0]]}
 const DEFEAT := true  # the beaten ones' pose on the results
 const GROUNDED_VICTORY := true  # a winner in the air keeps his own drawing; false: he stands in his victory pose wherever he is
 
@@ -31,12 +33,13 @@ static func idle_shift(fighter: String, rise: int) -> int:
 	return ENTRANCE_HOLD + rise if fighter in ENTRANCES else 0
 
 
-## The second idle's frame at idle frame `t`, or -1 while the first plays: once at the end of every second loop of
+## The second idle's frame at idle frame `t`, or -1 while the first plays: once at the end of every second loop (a long one: rarer) of
 ## the idle (`idle_len` frames), ending as that loop does, so the idle picks up on its first drawing.
 static func idle2_frame(t: int, idle_len: int, idle2_len: int) -> int:
-	if not IDLE2 or idle_len <= 0 or idle2_len <= 0 or idle2_len >= idle_len * 2:
+	if not IDLE2 or idle_len <= 0 or idle2_len <= 0:
 		return -1
-	var p: int = posmod(t, idle_len * 2) - (idle_len * 2 - idle2_len)
+	var all: int = idle_len * (2 if idle2_len < idle_len * 2 else idle2_len / idle_len + 3)
+	var p: int = posmod(t, all) - (all - idle2_len)
 	return p if p >= 0 else -1
 
 

@@ -41,7 +41,7 @@ const VIEW_SCALE := 2.0  # the 960x540 view draws the world x2 and the art at it
 const WARRIOR := "knight"  # until loadouts exist (M6)
 const MAX_PLAYERS := MatchRules.SEATS
 const BUBBLE := preload("res://art/shaders/shield_bubble.gdshader")
-const PLANTS := {"gladiator": 0.8, "ronin": 0.8}  # where in each half of his run a foot comes down (0.3: the others)
+const PLANTS := {"gladiator": 0.8, "ronin": 0.4}  # where in each half of his run a foot comes down (0.3: the others)
 const ROLLS_BEHIND: PackedStringArray = ["huscarl"]  # drawn behind the others in his forward roll: he steps round the foe's back (the owner's pick)
 const JUMP_BACK := true  # a jump off the ground against his facing shows his jump_back drawings (Warchief, Jarl); false: the one jump for both ways
 const BUBBLE_TWINKLE := preload("res://art/fx/shield_twinkle.png")  # its two pixelfx sheets (tools/art/fx/shield_fx.py)
@@ -149,6 +149,7 @@ const BRIEF: Array = [S.WALK, S.SKID, S.LANDING, S.HITSTUN]  # the states a one-
 const LEDGE_EASE := [0.66, 0.36, 0.14]  # at a ledge: how much of the way from the last drawing's body is still open, a sim frame each; [] is off
 const LEDGE_STEP := 24.0  # art px between two drawings' bodies from which it is a jump
 var _seen: Array[Dictionary] = [{}, {}, {}, {}, {}, {}, {}, {}]  # each fighter's body as last shown (_ledge_ease), view only
+var _held_at: Array[Vector3] = []  # each fighter's last place in the Ronin's hand (at_fist) and its sim frame, view only: _shown_pos
 var _states: Array[Vector2i] = []  # each fighter's state at the last _anim() and the one before it, view only: the step between a stand and a walk
 var _won_at := -1
 var _unsure := false  # online, stamina: the last blow is still a guess, so the finisher has not heard it
@@ -189,7 +190,8 @@ var invites := WebRtcTransport.works()  # the fire offers it; the tests turn it 
 var _camp := false  # the room is open and the fire is its lobby (_invite), until the map is picked
 var _told_code := false
 var _reads := 0  # pictures read so far by _warm_some: with Packs.came, how far this game is (NetGame.progress)
-const OWN_FX := {"knight": ["res://art/fx/knight/fire.png", "res://art/fx/knight/tongues.png", "res://art/fx/knight/heat.png"], "medjay": ["res://art/fx/medjay/light.png", "res://art/fx/move/mdj_0.png"], "jaguar": ["res://art/fx/move/jag.png"], "celtic_champion": ["res://art/fx/move/hl.png"], "pirate": ["res://art/fx/move/bb.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
+const OWN_FX := {"knight": ["res://art/fx/knight/fire.png", "res://art/fx/knight/tongues.png", "res://art/fx/knight/heat.png"], "medjay": ["res://art/fx/medjay/light.png", "res://art/fx/move/mdj_0.png"], "jaguar": ["res://art/fx/move/jag.png"], "celtic_champion": ["res://art/fx/move/hl.png"], "pirate": ["res://art/fx/move/bb.png"],
+	"ronin": ["res://art/fx/move/rn.png", "res://art/fx/move/rn_dsmash.png", "res://art/fx/move/rn_plain.png", "res://art/fx/move/rn_serpent.png", "res://art/fx/move/rn_snake.png", "res://art/fx/move/rn_upb.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
 var _ahead := {}  # path -> picture: a fighter's small pictures, read with his strips and held (_extras): few and small, kept
 var _stage_ahead := {}  # the same for the one stage the host has told (NetGame.room_stage): let go when he tells another
 var _stage_told := ""
@@ -1455,6 +1457,7 @@ func _reset_view() -> void:
 	_states.resize(count)
 	_states.fill(Vector2i(-1, -1))
 	_seen = [{}, {}, {}, {}, {}, {}, {}, {}]
+	_held_at.clear()
 	_won_at = -1
 	_unsure = false
 	_skip = false
@@ -1570,6 +1573,8 @@ func _late() -> bool:
 func _packs_in(ids: PackedStringArray) -> void:
 	for id in ids:
 		effects.sound.read_own(id)
+	if "ronin" in ids:  # his sheets of art/fx/move come with him: unknown until now (tools/net/cut_pck.py)
+		effects.moving.sheets = Effects.load_sheets(MoveFx.DIR)
 	if not ids.is_empty() and sim != null:
 		_show_fighters()
 
@@ -2374,7 +2379,7 @@ func _anim(i: int, f: Fighter) -> Array:
 					return [strip + "_hit", t, face, false]
 				if f.aim == Moves.Aim.STRAIGHT and f.hitlag > 0:  # the ball opens in the freeze; the one that comes down stays a ball
 					return [strip + "_hit", maxf(_len(i, strip + "_hit") - f.hitlag, 0.0), face, false]
-			return [strip + "_air" if f.state == S.SPECIAL and f.ground < 0 and strip != "pin" and _has(i, strip + "_air") else strip, t, face, false]  # off the one he pinned he leaps in the same drawings
+			return [strip + "_air" if f.state == S.SPECIAL and f.ground < 0 and strip != "pin" and not mv.own_leap and _has(i, strip + "_air") else strip, t, face, false]  # off the one he pinned he leaps in the same drawings
 		S.HELPLESS:
 			return ["helpless" if _has(i, "helpless") else "fall", t, face, false]
 		S.TAUNT:
@@ -2440,6 +2445,10 @@ func _anim(i: int, f: Fighter) -> Array:
 				var lies: Array = _run_through(i, _shanked(f))
 				if _has(i, lies[0]):
 					return lies + [face, false]
+			if holder != null and holder.state == S.THROW and holder.grab_kind == 3 and holder.state_frame >= 14 and _who(f.partner - 1) == "ronin" and _has(i, "knockdown"):  # slammed on his back
+				var down: Array = _run_through(i, -1)
+				if _has(i, down[0]):
+					return down + [face, false]
 			if holder != null and holder.state == S.THROW and _has(i, "thrown"):
 				return ["thrown", t, face, false]
 			if holder != null and holder.state == S.GRAB_PUMMEL and holder.hit_mask != 0 and _has(i, "held_hit"):
@@ -2480,7 +2489,46 @@ func _anim(i: int, f: Fighter) -> Array:
 ## marker and his name plate all use it, so the snap the easing hides is not drawn under him.
 func _shown_pos(i: int) -> Vector2:
 	var f: Fighter = sim.fighters[i]
-	return (Vector2(f.x, f.y) + (Vector2(net.session.ease_offset(i)) if net != null and net.session != null else Vector2.ZERO)) / float(Fighter.SUB)
+	var by: Fighter = sim.fighters[f.partner - 1] if f.state == S.HELD and f.partner > 0 and f.partner <= sim.fighters.size() else null
+	return (Vector2(f.x, f.y) + (Vector2(net.session.ease_offset(i)) if net != null and net.session != null else Vector2.ZERO)) / float(Fighter.SUB) + _in_hand(i, by)
+
+
+## How far fighter i is drawn from the sim's place by the hand that holds him; let go it runs out over four frames, so he does not jump.
+func _in_hand(i: int, by: Fighter) -> Vector2:
+	if _held_at.size() != sim.fighters.size():
+		_held_at.resize(sim.fighters.size())
+		_held_at.fill(Vector3(0, 0, -99))
+	if by != null:
+		var at := at_fist(by, _who(sim.fighters[i].partner - 1))
+		_held_at[i] = Vector3(at.x, at.y, sim.frame)
+		return at
+	var gone: int = sim.frame - int(_held_at[i].z)
+	if gone <= 0:  # a rollback: he was never held then
+		_held_at[i].z = -99
+	return Vector2(_held_at[i].x, _held_at[i].y) * (1.0 - gone / 4.0) if gone > 0 and gone < 4 else Vector2.ZERO
+
+
+## Where the Ronin's hand has the one he holds while he throws: [his tick, world px ahead, world px up], at the last near the sim's own place, from where he flies.
+const IN_HAND: Array[Array] = [
+	[[0, 28, 0], [7, 25, 0], [11, 24, 3], [13, 19, 4]],
+	[[0, 28, 0], [4, 22, 0], [10, 16, 6], [15, 12, 10]],
+	[[0, 28, 0], [7, 25, 0], [9, 19, 10], [11, 16, 16]],
+	[[0, 28, 0], [6, 24, 7], [12, 23, 8], [14, 24, 0], [17, 20, 0]]]
+
+
+## World px one held by the Ronin is drawn from where the sim has him: his arm is long, and nearer their heads would be in one place.
+static func at_fist(by: Fighter, who: String) -> Vector2:
+	if who != "ronin":
+		return Vector2.ZERO
+	var at := Vector2(28.0, 0.0)
+	if by.state == S.THROW:
+		var way: Array = IN_HAND[by.grab_kind]
+		for k in range(1, way.size()):
+			if by.state_frame <= way[k][0] or k == way.size() - 1:
+				var part := clampf((by.state_frame - way[k - 1][0]) / float(way[k][0] - way[k - 1][0]), 0.0, 1.0)
+				at = Vector2(way[k - 1][1], way[k - 1][2]).lerp(Vector2(way[k][1], way[k][2]), part)
+				break
+	return Vector2((at.x - Fighter.HOLD_X) * by.facing, -at.y)
 
 
 ## Hud.raised: on top of his staff (a taunt marked "tall") the Shaolin is drawn at twice his height, and his name goes up with him; so it does while the monkey sits on a head.
@@ -2635,6 +2683,9 @@ func _place(i: int) -> void:
 	var a: Array = _anim(i, f)
 	if a[0] == "idle2" and int(a[1]) == Poses.SWISH.get(_who(i), -1):
 		effects._play_once("whiff_light", Poses.SWISH_DB, i, f, sim.frame, f.state_frame)
+	for c: Array in Poses.HEARD.get("%s/%s" % [_who(i), a[0]], []):
+		if int(a[1]) == c[0]:
+			effects._play_own(c[1], c[2], i, f, sim.frame, f.state_frame)
 	var carried := _carried(i, f)
 	if not carried.is_empty():
 		a = [carried.anim, carried.t, carried.face, false]
@@ -2672,6 +2723,8 @@ func _place(i: int) -> void:
 		drawn.z_index = 1 if f.state == S.ROLL_F and ROLLS_BEHIND.has(_who(i)) else Doll.layer(i)
 		if not carried.is_empty():  # just behind the one who carries him, or just before him
 			drawn.z_index = Doll.layer((f.partner if f.partner > 0 else f.kb_from) - 1) + (-2 if carried.behind else 2)
+		elif f.state == S.HELD and f.partner > 0 and _who(f.partner - 1) == "ronin":  # his fist is on the foe's chest, not behind it
+			drawn.z_index = Doll.layer(f.partner - 1) - 2
 		if f.state == S.HELD and f.partner > 0 and RunThrough.at(sim.fighters[f.partner - 1]) >= 8 or _torn(f):  # before the Highlander, so the point is in him and not on him
 			drawn.z_index = Doll.layer((f.kb_from if f.partner == 0 else f.partner) - 1) + 2
 		drawn.position = pos  # before play(): it adds the charge tremble
@@ -2740,6 +2793,7 @@ const ALTS := {
 	"jaguar": {"base": ["9d7a5e", "3f664c"], "dyes": ["red black", "blue white", "green gold", "white blue", "black gold", "ember black", "ice dark"]},  # his quilted cotton; his belt, its cloth and his feathers
 	"celtic_champion": {"base": ["303c33"], "dyes": ["red", "blue", "gold", "white", "steel", "ember", "ice"]},  # his cloak, dark green
 	"pirate": {"base": ["602d2b"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his waistcoat and scarf, dark red
+	"ronin": {"base": ["522b2d", "4a4d51"], "dyes": ["white red", "gold blue", "gold green", "red gold", "red white", "black ember", "white ice"]},  # his sash and the cords of his armour, dark red; his hakama, grey
 }
 ## The colour of ALTS nearest each seat's own (P3's gold has none: he takes the first one left).
 const ALT_SEATS: PackedInt32Array = [1, 2, 0, 3]

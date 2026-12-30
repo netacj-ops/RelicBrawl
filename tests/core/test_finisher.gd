@@ -251,6 +251,19 @@ func test_the_light_on_the_pieces() -> void:
 			assert_lt(seen[1], 0.6, loser)
 
 
+## A fighter whose halves are not drawn yet loses his last life the usual way, and the fight ends.
+func test_one_without_his_sheet_gets_the_usual_ko() -> void:
+	var row: Dictionary = Finisher.drawn().pirate
+	Finisher.drawn().erase("pirate")
+	var end := [-1]
+	var shown := [false]
+	_play(2, MatchRules.new(), 260, func(sim: Sim, show: Finisher) -> void:
+		shown[0] = shown[0] or show.has(1)
+		end[0] = sim.winner(), "pirate")
+	Finisher.drawn().pirate = row
+	assert_eq([shown[0], end[0]], [false, 0])
+
+
 ## He stays struck, as last drawn, till the frame he bursts: never upright and whole in between.
 func test_he_is_held_till_he_bursts() -> void:
 	var stamina := MatchRules.new()
@@ -393,7 +406,7 @@ func test_the_heavy_blows() -> void:
 	var got := _sim("knight", 200, 240 * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT))
 	assert_false(got.is_empty(), "a smash is one")
 	assert_true(_sim("knight", 200, 240 * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT), 1, 5, 3, 18).is_empty(), "its weak part by the hilt is not")
-	for who: String in ["huscarl", "chief", "knight", "monk", "medjay", "jaguar"]:
+	for who: String in ["huscarl", "chief", "knight", "monk", "medjay", "jaguar", "ronin"]:
 		var moves: Moves = Sim.new(2, 5, 1, Tuning.new(), null, PackedStringArray([who, who])).fighters[0]._moves
 		for m: String in Finisher.HEAVY.get(who, []) + Finisher.CRUSH.get(who, []):
 			assert_true(moves.names.has(m), "%s has %s" % [who, m])
@@ -823,7 +836,7 @@ func test_the_pictures_are_read_ahead() -> void:
 		var n := 0
 		while Finisher.warm_next(who):
 			n += 1
-		assert_between(n, 2, 4, who)  # the guts are everybody's, read once
+		assert_between(n, 1, 4, who)  # the Ronin has only his own sheet; the guts are everybody's, read once
 		assert_not_null(Finisher._art.get(Finisher.drawn()[who].file), who)
 	assert_false(Finisher.warm_next("gladiator"))
 
