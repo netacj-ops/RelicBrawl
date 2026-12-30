@@ -284,7 +284,7 @@ func _strew(i: int, f: Fighter, r: Dictionary, id: String) -> void:
 		var way: Vector2 = s.last.direction_to(at)
 		s.last += way * step
 		s.n += 1
-		_bursts.append({rule = r, at = s.last, side = f.facing, age = 0, who = -1, id = id, colour = Color.WHITE,
+		_bursts.append({rule = r, at = s.last, side = f.facing, age = 0, who = i if r.has("over") else -1, move = _was[i][0], id = id, colour = Color.WHITE,
 			turn = 0.0 if r.get("flat", false) else rad_to_deg(atan2(way.y, way.x * f.facing)), over = s.n % 2 == 0 and not r.get("flat", false)})
 
 
@@ -519,7 +519,7 @@ static func _smooth(points: Array) -> Array[Vector3]:
 ## Loose bits, each on its own path, worked out from its age alone: a rollback or a freeze needs no memory of them. The recipe
 ## (art px, ticks, texels): n; box, where they begin, or ball [ahead, radius]: all over a disc; aim (degrees up from ahead), spread; v, drag, fall (less than 0: they rise);
 ## life, wait; cols, from birth to death; pic [first, how many, "life"/"turn"/"one"] of the sheet, or size [at birth, at death] of a
-## square one; rest: so far down is the floor, there they hop once and lie. stay: ticks each hangs still before it flies; tail: so many
+## square one; uneven: some up to so many texels smaller; rest: so far down is the floor, there they hop once and lie. stay: ticks each hangs still before it flies; tail: so many
 ## squares after it along its way, `run` of it there from birth; odd [n, colour]: one in n. With `arc` in the entry [half its width, half its
 ## height, degrees up from ahead it begins and ends at, ticks the blade takes] they begin along that arc and fly on along it, or by `aim`;
 ## n is for 100 art px of it, lanes: how far inside it they run at its middle.
@@ -576,7 +576,7 @@ func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
 			pic = int(g.pic[0]) + (mini(int(u * many), many - 1) if g.pic[2] == "life" else bit[4] % many if g.pic[2] == "one" or lies else (int(age) / 3 + bit[4]) % many)
 			size = Vector2(s.rects[pic][2], s.rects[pic][3])
 		else:
-			size = Vector2.ONE * maxf(1.0, roundf(lerpf(g.size[0], g.size[1], u)))
+			size = Vector2.ONE * maxf(1.0, roundf(lerpf(g.size[0], g.size[1], u)) - bit[4] / 7 % (int(g.get("uneven", 0)) + 1))
 		var c: Color = Color(String(g.cols[mini(int(u * g.cols.size()), g.cols.size() - 1)])) * b.colour
 		if g.has("odd") and bit[4] % int(g.odd[0]) == 0:
 			c = Color(String(g.odd[1])) * b.colour

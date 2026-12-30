@@ -11,23 +11,37 @@ from PIL import Image
 PX = 0.4432  # art px a texel
 HIGH, WIDE, BULGE = 62, 8, 15  # the crescent, art px
 FRONT = 8  # art px its front runs ahead of the shot's place
-BONE, STEEL, SLATE = (0xf6, 0xf3, 0xe8), (0xc6, 0xce, 0xd0), (0x7d, 0x8b, 0x95)
+BONE, STEEL, SLATE, DEEP, EMBER = (0xf1, 0xed, 0xe0), (0xb4, 0xbf, 0xc4), (0x6c, 0x7a, 0x85), (0x3e, 0x49, 0x53), (0xb8, 0x62, 0x34)
 SMALL = [["##.", ".##", ".#."], [".##.", "####", ".##."]]  # ash, scale
+
+
+def shreds(tall):
+    """[first row, last row, how early it tears, its slant, ember]: strips of uneven height, the same in all five drawings"""
+    dice, y, out = random.Random(11), 0, []
+    while y < tall:
+        high = dice.choice((1, 1, 1, 2, 2, 3, 4, 5))
+        out.append((y, min(y + high, tall), dice.uniform(0.25, 1.25), dice.uniform(-0.08, 0.08), high < 3 and dice.random() < 0.3))
+        y += high
+    return out
 
 
 def crescent(k):
     tall = round(HIGH / PX)
     im = Image.new("RGBA", (math.ceil((BULGE + WIDE) / PX) + 4, tall))
     p = im.load()
-    for y in range(tall):
-        u = (y + 0.5) / tall * 2 - 1
-        front = (BULGE * (1 - u * u) + WIDE) / PX
-        thick = WIDE * (1 - abs(u)) ** 0.8 / PX + 1.5
-        gone = (0, 0.15, 0.45, 0.8, 1.15)[k] * (0.4 + 0.9 * random.Random(y // 2 * 7 + 1).random())
-        for i in range(int(thick)):
-            deep = i / thick
-            if deep <= 1 - gone and random.Random(y // 2 * 991 + i // 3).random() >= (0, 0.08, 0.25, 0.45, 0.7)[k]:
-                p[int(front - i), y] = (BONE if deep < 0.3 else STEEL if deep < 0.6 else SLATE) + (255,)
+    for first, last, early, slant, ember in shreds(tall):
+        gone = (0, 0.22, 0.5, 0.82, 1.1)[k] * early
+        hole = k >= 2 and early > (0, 0, 1.1, 0.8, 0.45)[k]  # torn right through
+        for y in range(first, last):
+            u = (y + 0.5) / tall * 2 - 1
+            front = (BULGE * (1 - u * u) + WIDE) / PX
+            thick = WIDE * (1 - abs(u)) ** 0.8 / PX + 1.5
+            for i in range(int(thick)):
+                deep = i / thick
+                if hole or deep > 1 - gone + slant * (y - first) * (k > 0):
+                    continue
+                c = BONE if deep < 0.2 else STEEL if deep < 0.42 else SLATE if deep < 0.72 else DEEP
+                p[int(front - i), y] = (EMBER if ember and 0.36 < deep < 0.6 else c) + (255,)
     return im
 
 
