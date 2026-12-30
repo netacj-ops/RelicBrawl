@@ -5,7 +5,7 @@ extends Node2D
 ## cluttered"): one painted camp, seen a little from above, with a ring of logs round one fire in its middle; the men sit in that ring,
 ## those farther back higher on the picture and smaller. The hotter the fire (hearth, view/camp_fire.gd), the farther its light reaches.
 ## The painted camp stands completely still (the owner: "the trees shift and the back picture shifting looked bad"): nothing of it
-## ever moves. What moves is alive of itself: fires, mist, moonlight between the leaves, fireflies, a leaf, the front grass's tips. Everything eases from where it is, so any change may come at any time.
+## ever moves. What moves is alive of itself: fires, mist, moonlight between the leaves, fireflies, a leaf. Everything eases from where it is, so any change may come at any time.
 ## The painting is calm and evenly lit; CAMP_LIGHT makes it night and lays the fire's light on it, whatever the Lighting setting.
 ## With reduced motion nothing drifts or flickers; on a PC that draws slowly (DrawSize.low) the near mist, leaves and fireflies go.
 
@@ -41,7 +41,7 @@ const TENT := Vector2(402, 246)  # the light in it
 const FLIES := 14
 const NEAR_FLIES := 8
 const FLY := Color(0.80, 0.96, 0.42)
-## The clumps nearest to us, each swaying on its foot in its own time: [picture, its left edge, its foot]
+## The clumps nearest to us; they stand still: [picture, its left edge, its foot]
 const GRASS := [[3, -14, 556], [2, 88, 560], [6, 178, 552], [4, 262, 562], [5, 640, 560], [1, 712, 566], [2, 812, 562], [3, 880, 556], [6, 560, 554]]
 
 const NIGHT := Color(0.86, 0.93, 0.97)
@@ -116,7 +116,7 @@ var hearth: CampFire = null  # the caller puts it over the fighters
 var near := Node2D.new()  # additive too, over the fighters: the caller puts it in its place
 var fog := Node2D.new()  # what lies nearest: kettle, bags, ferns, the near mist, leaves
 var air: Array[MenuFx.Drift] = []  # ash far behind, embers before the woods, soft sparks near the eye: the caller puts the last in its place
-var _blow := 0.0  # the wind now, 0 to 1; what it moves is alive too: grass, flames, mist, leaves, never the painted camp
+var _blow := 0.0  # the wind now, 0 to 1; what it moves is alive too: flames, mist, leaves, never the painted camp
 var _blown := 0.0  # how far it has carried what hangs in it, in ticks of still air
 var _cloud := 0.0  # how much of one is before the moon
 var _t := 0
@@ -430,10 +430,7 @@ func _draw_grass() -> void:
 	for k in GRASS.size():
 		var g: Array = GRASS[k]
 		var t: Texture2D = tex["grass_%d" % g[0]]
-		var lean: float = 0.0 if _calm else 1.4 * sin(_t * 0.019 + k * 1.7) + 0.8 * sin(_t * 0.047 + k * 2.9) + _blow * (15.0 + 5.0 * sin(_t * 0.16 + k * 1.3))  # px at its tips
-		grass.draw_set_transform_matrix(Transform2D(Vector2.RIGHT, Vector2(-lean / t.get_height(), 1.0), Vector2(g[1], g[2])))
-		grass.draw_texture(t, Vector2(0, -t.get_height()), _in_light(0.5) * NEAREST)
-	grass.draw_set_transform_matrix(Transform2D.IDENTITY)
+		grass.draw_texture(t, Vector2(g[1], g[2] - t.get_height()), _in_light(0.5) * NEAREST)
 	if not _calm and not DrawSize.low:
 		for k in 4:  # and close to the eye, large and out of focus
 			MenuFx.glow(grass, _carried(k, 1.9, 370.0, 140.0), Vector2(46, 20), Color("8a5a26"), 0.7 * _blow)

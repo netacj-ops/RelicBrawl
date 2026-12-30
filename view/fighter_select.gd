@@ -97,6 +97,7 @@ const PUSH := 64  # the stick steps a snapping chip once each time it is pushed 
 const DEAD := 24  # a free chip ignores a stick inside this
 const SPEED := 7.0  # a free chip's pixels a frame at full stick: the wall in 1.7 s
 const MIN_SEATS := 2
+const SMALL := 0.5  # the line under the names from five seats on: the menus' letters at half their size
 const MOUSE_RESTS := 180  # frames without the mouse after which it steers nobody's chip (_idle)
 const ARROWS := {KEY_LEFT: Vector2i.LEFT, KEY_RIGHT: Vector2i.RIGHT, KEY_UP: Vector2i.UP, KEY_DOWN: Vector2i.DOWN}  # player 1's too, while seat 2 is no person's
 
@@ -1276,7 +1277,7 @@ func _plaque(p: int) -> Rect2:
 	return Rect2(Vector2(_words_x(p) - size.x / 2.0, _feet(p).y + 6.0), size)
 
 
-## The one small line under the name: [where it starts, how wide P1 or CPU is, how wide what follows is, in the smallest letters].
+## The one small line under the name: [where it starts, how wide P1 or CPU is, how wide what follows is, in the SMALL letters].
 func _row(p: int) -> Array:
 	var tag: String = _tag(p)
 	var said: String = _says(p)[0]
@@ -1284,8 +1285,8 @@ func _row(p: int) -> Array:
 	if _writes(p) != "":
 		more = MapScreen.hints_width([[_writes(p), "name"]])
 	var small: bool = _cpu.size() > 4 or PixelLetters.wide(tag) + 8.0 + more > _seat_w() - 4.0
-	var first: float = tag.length() * 6.0 if small else PixelLetters.wide(tag)
-	more = said.length() * 6.0 if small else more
+	var first: float = PixelLetters.wide(tag) * (SMALL if small else 1.0)
+	more = PixelLetters.wide(said) * SMALL if small else more
 	return [roundf(_words_x(p) - (first + (8.0 + more if more > 0.0 else 0.0)) / 2.0), first, more, small]
 
 
@@ -1687,8 +1688,10 @@ func _draw_seat(p: int) -> void:
 		PixelLetters.say(_top, 0.0, 0.0, word, Color(Tempest.GOLD if picked[p] else CloseView.QUIET, _scene.here[p]))
 		_top.draw_set_transform(Vector2.ZERO)
 	if row[3]:
-		_pixels(_top, Vector2(row[0] + row[1] / 2.0, y), _tag(p), ink, CloseView.UNDER)
-		_pixels(_top, Vector2(from + row[2] / 2.0, y), String(said[0]).to_upper(), said[1], CloseView.UNDER)
+		for word: Array in [[row[0], _tag(p), ink], [from, said[0], said[1]]]:
+			_top.draw_set_transform(Vector2(word[0], y).snappedf(0.75), 0.0, Vector2(SMALL, SMALL))
+			PixelLetters.say(_top, 0.0, 0.0, word[1], word[2])
+		_top.draw_set_transform(Vector2.ZERO)
 	else:
 		PixelLetters.say(_top, row[0], y, _tag(p), ink)
 		if _writes(p) != "":
@@ -1697,7 +1700,7 @@ func _draw_seat(p: int) -> void:
 			PixelLetters.say(_top, from, y, said[0], said[1])
 	if p == _edit_for and _t % 60 < 36:  # where the next letter goes
 		var typed: String = _edit.text.left(_edit.caret_column)
-		var at: float = from + (typed.length() * 6.0 if row[3] else PixelLetters.wide(typed + ".") - PixelLetters.wide("."))
+		var at: float = from + (PixelLetters.wide(typed + ".") - PixelLetters.wide(".")) * (SMALL if row[3] else 1.0)
 		_top.draw_rect(Rect2(roundf(at) + 1.0, y - 8.0, 2, 16), Tempest.CREAM)
 	if can_remove(p):
 		var at := _remove_rect(p).get_center()
