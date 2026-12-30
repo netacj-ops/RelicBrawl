@@ -1,0 +1,186 @@
+extends GutTest
+## The Vanguard (content/moves/ring_dao.json): the counter, the four presses, the thrown sword, the falling leg, and how far his
+## normals reach.
+
+const N := InputFrame.NEUTRAL
+const S := Fighter.State
+const SUB := Fighter.SUB
+const SP := InputFrame.SPECIAL
+const WHO := "han_vanguard"
+
+
+func _in(b: int, x := 0, y := 0) -> int:
+	return InputFrame.pack(b, x, y)
+
+
+## He at 200 px, the other one `gap` px ahead of him; they face each other on the floor.
+func _sim(gap := 30, foe := "knight") -> Sim:
+	var sim := Sim.new(2, 1, 9, Tuning.from_file(), null, PackedStringArray([WHO, foe]))
+	sim.start_left = 0
+	for i in 2:
+		_put(sim, i, 200 + i * gap, 0)
+		sim.fighters[i].facing = 1 - 2 * i
+	return sim
+
+
+func _put(sim: Sim, i: int, x: int, up: int) -> void:
+	var f: Fighter = sim.fighters[i]
+	f.spawn(0, 0)
+	f.x = x * SUB
+	f.y = sim.stage.floor_y - up * SUB
+	f.ground = 0 if up == 0 else -1
+	f.state = S.IDLE if up == 0 else S.AIR
+
+
+func _step(sim: Sim, mine: int, frames: int, his := N) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for k in frames:
+		sim.step(PackedInt32Array([mine, his]))
+		out.append_array(sim.events)
+	return out
+
+
+func _hits(seen: Array[Dictionary]) -> Array[Dictionary]:
+	return seen.filter(func(e: Dictionary) -> bool: return e.type == "hit" and e.attacker == 0)
+
+
+func _doing(f: Fighter) -> String:
+	return f._moves.names[f.move] if f.move >= 0 else ""
+
+
+## Presses the side special `ways.size()` times, each as soon as the last blow has struck; the names of the blows that came.
+func _chain(sim: Sim, ways: Array[Vector2i]) -> PackedStringArray:
+	var f: Fighter = sim.fighters[0]
+	var seen := PackedStringArray()
+	_step(sim, _in(SP, 127), 1)
+	for way in ways:
+		seen.append(_doing(f))
+		for n in 40:
+			if f.state == S.SPECIAL and f.state_frame >= f._now().next_from - 1 and f.hitlag == 0:
+				break
+			_step(sim, N, 1)
+		_step(sim, _in(SP, way.x, way.y), 1)
+		for n in 6:
+			if _doing(f) != seen[-1]:
+				break
+			_step(sim, _in(0, way.x, way.y), 1)
+	seen.append(_doing(f))
+	return seen
+
+
+func test_his_file_is_good() -> void:
+	assert_eq(Moves.from_file("res://content/moves/ring_dao.json").errors, PackedStringArray())
+	assert_eq(_sim().fighters[0]._t.weight, 102)
+	assert_false(WHO in Sim.fighter_list(), "not to be picked before his drawings are in")
+
+
+func test_the_counter_runs_him_through_and_kicks_him_off() -> void:
+	for up: int in [0, 60]:
+		var sim := _sim()
+		var f: Fighter = sim.fighters[0]
+		var g: Fighter = sim.fighters[1]
+		for i in 2:
+			_put(sim, i, 200 + 30 * i, up)
+			sim.fighters[i].facing = 1 - 2 * i
+		_step(sim, _in(SP), 1)
+		var seen := _step(sim, N, 20, _in(InputFrame.ATTACK))
+		var held := g.state == S.HELD
+		for n in 90:
+			seen.append_array(_step(sim, N, 1))
+			held = held or g.state == S.HELD
+		assert_true(seen.any(func(e: Dictionary) -> bool: return e.type == "counter"), "%d px up: the blow is taken" % up)
+		assert_eq(f.percent, 0, "and does nothing to him")
+		assert_true(held, "he hangs on the blade a beat")
+		assert_gt(g.percent, 12000)
+		assert_gt(g.x - f.x, 60 * SUB, "and flies off it, away from him")
+
+
+func test_the_counter_alone_strikes_nobody() -> void:
+	var sim := _sim()
+	_step(sim, _in(SP), 1)
+	_step(sim, N, 60)
+	assert_eq(sim.fighters[1].percent, 0)
+	assert_eq(sim.fighters[0].state, S.IDLE)
+
+
+func test_four_presses_all_strike_and_the_last_sends_him_off() -> void:
+	var way := {"": Vector2i.ZERO, "_up": Vector2i(0, -127), "_down": Vector2i(0, 127)}
+	for end: String in way:
+		var sim := _sim()
+		var to: Vector2i = way[end]
+		var seen := _chain(sim, [Vector2i.ZERO, Vector2i.ZERO, to])
+		assert_eq(seen, PackedStringArray(["sspecial", "cut_2", "cut_3", "cut_4" + end]))
+		var before: int = sim.fighters[1].percent
+		var hits := _hits(_step(sim, N, 20))
+		assert_eq(hits.size(), 1, "the last blow%s lands too" % end)
+		assert_gt(before, 7000, "and three before it")
+	var sim := _sim()
+	assert_eq(_chain(sim, [Vector2i(0, -127), Vector2i(0, 127)]), PackedStringArray(["sspecial", "cut_2_up", "cut_3_down"]), "each press has its own way")
+
+
+func test_the_side_special_is_strongest_close_to_the_hand() -> void:
+	var dealt: Array[int] = []
+	for gap: int in [22, 46]:
+		var hits := _hits(_chain_one(_sim(gap)))
+		assert_eq(hits.size(), 1, "%d px" % gap)
+		dealt.append(0 if hits.is_empty() else int(hits[0].damage))
+	assert_gt(dealt[0], dealt[1])
+
+
+func _chain_one(sim: Sim) -> Array[Dictionary]:
+	return _step(sim, _in(SP, 127), 1) + _step(sim, N, 25)
+
+
+func test_the_thrown_sword_lifts_him_and_brings_both_down() -> void:
+	var sim := _sim(12)
+	var f: Fighter = sim.fighters[0]
+	var top: int = f.y
+	var over := 0
+	var seen := _step(sim, _in(SP, 0, -127), 1)
+	for n in 120:
+		seen.append_array(_step(sim, N, 1))
+		top = mini(top, f.y)
+		if f.y < sim.stage.floor_y - 60 * SUB and sim.fighters[1].y < sim.stage.floor_y - 40 * SUB:
+			over += 1
+	var rose: int = (sim.stage.floor_y - top) / SUB
+	gut.p("he rises %d px" % rose)
+	assert_between(rose, 90, 125)
+	assert_gt(over, 5, "the one it strikes goes up with him")
+	assert_gt(_hits(seen).size(), 3)
+	assert_eq(f.ground, 0)
+	assert_eq(f.state, S.IDLE, "and he is done")
+
+
+func test_the_leg_falls_ahead_of_him_and_a_shield_stops_it() -> void:
+	var sim := _sim(70)
+	var f: Fighter = sim.fighters[0]
+	var seen := _step(sim, _in(SP, 0, 127), 1) + _step(sim, N, 60)
+	assert_eq(_hits(seen).size(), 1, "one blow")
+	gut.p("he comes down %d px on" % ((f.x - 200 * SUB) / SUB))
+	assert_eq(f.ground, 0)
+	sim = _sim(70)
+	_step(sim, N, 10, _in(InputFrame.SHIELD))
+	seen = _step(sim, _in(SP, 0, 127), 1, _in(InputFrame.SHIELD)) + _step(sim, N, 60, _in(InputFrame.SHIELD))
+	assert_eq(_hits(seen).size(), 0)
+	assert_true(seen.any(func(e: Dictionary) -> bool: return e.type == "shield_hit"))
+
+
+## The owner's table: px from his middle to the end of what strikes.
+func test_his_normals_reach_as_far_as_his_table_says() -> void:
+	var goal := {"jab1": 30, "jab2": 40, "jab3": 38, "ftilt": 46, "dtilt": 47, "dash_attack": 48, "fsmash": 54, "dsmash": 48, "nair": 44, "fair": 46}
+	var moves: Moves = _sim().fighters[0]._moves
+	for name: String in goal:
+		var far := 0
+		for h in moves.get_move(Moves.NAMES.find(name)).hitboxes:
+			far = maxi(far, maxi(h.x, h.x2) + h.r)
+		assert_eq(far, goal[name], name)
+	var back := 0
+	for h in moves.get_move(Moves.NAMES.find("bair")).hitboxes:
+		back = maxi(back, h.r - mini(h.x, h.x2))
+	assert_eq(back, 42, "bair, behind him")
+
+
+func test_the_late_down_air_spikes() -> void:
+	var dair: Moves.Move = _sim().fighters[0]._moves.get_move(Moves.NAMES.find("dair"))
+	assert_eq([dair.hitboxes[0].angle, dair.hitboxes[1].angle], [60, 270])
+	assert_lt(dair.hitboxes[0].damage, dair.hitboxes[1].damage)

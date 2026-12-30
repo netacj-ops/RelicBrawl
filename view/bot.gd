@@ -119,6 +119,11 @@ const CUTS_TAP := 60   # px to the ledge: from nearer the short one brings him h
 const UNDER_LAST := 120  # px under the floor: from here he calls it even in under the deck
 const UNDER_LEDGE := 40  # and from here no ledge is in his reach
 const LEAP_ROOM := 50  # px of floor ahead for his leaping cut
+const FLIP := Vector2i(52, 90)  # px: the Vanguard's falling leg comes down on one in here,
+const FLIP_AIR := 65  # out of the air so far ahead of him at his own height, and FLIP_SLANT more for every 100 px down
+const FLIP_SLANT := 42
+const FLIP_ROOM := 95  # px of floor ahead he wants for it
+const SWORD_UP := Vector2i(25, 85)  # px over him: his thrown sword takes one out of the air here
 const JUMP_EVERY := 60  # frames: the JUMP dummy's full hops
 const WALK_STICK := 80  # the stick of a walk, never a dash
 
@@ -416,7 +421,7 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 	if threat and a.state == S.SPECIAL and a._now().seize_shield and (f.state in ACT_STATES or f.state == S.SHIELD) and dice < 20 + level * 6:
 		return _dodge(st, f, a, dice) if press else N  # it opens a raised shield
 	if f.state in ACT_STATES and threat and dice >= 45 and dice < 45 + level * 3 and _counter_fits(f, a):
-		return _tap(press, InputFrame.SPECIAL, 40 * (signi(a.x - f.x) if a.x != f.x else f.facing), 127)
+		return _tap(press, InputFrame.SPECIAL, 40 * (signi(a.x - f.x) if a.x != f.x else f.facing), 0 if _stabs_back(f) else 127)
 	if f.state in ACT_STATES and threat and dice < 35:
 		return InputFrame.pack(InputFrame.SHIELD, 0, 0)
 	if f.state in ACT_STATES and threat and dice < 45:  # decision 164: sometimes a spot dodge or a roll away instead
@@ -447,6 +452,10 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		var cut: int = _blade_fight(f, t, st, room, lag, threat, dice, press, sure)
 		if cut != -1:
 			return cut
+	if _stabs_back(f) and not safe:
+		var leg: int = _guard_fight(f, t, st, room, threat, dice, press, sure)
+		if leg != -1:
+			return leg
 	if (ground and (f.state == S.DASH or f.state == S.RUN) and lag > 0 and not safe and sure and dx * f.facing > 0
 			and absi(dx) <= reach + DASH_IN.y and absi(dy) <= 30):  # decision 163: the run in is held, and ends in the dash attack
 		var strike: bool = press and absi(dx) <= reach + DASH_IN.x and (f.state == S.RUN or f.state_frame >= Fighter.DASH_ATTACK_FROM)
@@ -921,7 +930,7 @@ static func _leap_way(f: Fighter) -> Vector2i:
 
 ## His counter would be up when attacker a's blow comes, and the blow is a strong one, or his hand can reach him then.
 static func _counter_fits(f: Fighter, a: Fighter) -> bool:
-	var mv: Moves.Move = _special(f, 3)
+	var mv: Moves.Move = _special(f, 0 if _stabs_back(f) else 3)
 	var hit: int = _hit_in(a)
 	if mv != null and mv.answer_stop > 0:
 		return hit > mv.counter.x and hit < mv.counter.y and not a.charging() and absi(a.x - f.x) <= 60 * SUB
@@ -1501,6 +1510,35 @@ static func _in_crouch(f: Fighter, t: Fighter, st: Stage) -> int:
 static func _aims(f: Fighter) -> bool:
 	var up: Moves.Move = _special(f, 2)
 	return up != null and up.any_way and up.hold_go >= 0
+
+
+## The Vanguard, the only one whose neutral special is a counter.
+static func _stabs_back(f: Fighter) -> bool:
+	var stab: Moves.Move = _special(f, 0)
+	return stab != null and stab.counter.y > 0
+
+
+## What the Vanguard does before the rules all share, always well inside the floor: the falling leg, off his feet (dice 62 to 73) or out
+## of the air on one ahead and under him (0 to 24), and the thrown sword at one in the air over him. -1: none.
+static func _guard_fight(f: Fighter, t: Fighter, st: Stage, room: int, threat: bool, dice: int, press: bool, sure: bool) -> int:
+	var dx: int = (t.x - f.x) / SUB
+	var dy: int = (t.y - f.y) / SUB
+	var toward: int = signi(dx) if dx != 0 else f.facing
+	if (t.x < st.floor_left or t.x > st.floor_right or t.intangible() or t.shielding() or f.y > st.floor_y
+			or f.x < maxi(st.floor_left, st.blast_left) + DROP_ROOM * SUB or f.x > st.floor_right - DROP_ROOM * SUB):
+		return -1
+	if f.state == S.AIR:
+		var at: int = FLIP_AIR + dy * FLIP_SLANT / 100
+		var falls: bool = dice < 25 and dy >= 0 and f.facing == toward and absi(absi(dx) - at) <= 14 and room >= at + 30 and _unspent(f, _special(f, 3))
+		return _tap(press, InputFrame.SPECIAL, 0, 127) if falls else -1
+	if f.ground < 0 or not f.state in ACT_STATES or threat:
+		return -1
+	if t.ground < 0:
+		var up: bool = sure and dice < (30 if t.stun > 14 else 8) and absi(t.x + _flight(t).x * 14 - f.x) <= 18 * SUB and -dy >= SWORD_UP.x and -dy <= SWORD_UP.y
+		return _tap(press, InputFrame.SPECIAL, 0, -127) if up else -1
+	if absi(dy) <= 16 and dice >= 62 and dice < 74 and absi(dx) >= FLIP.x and absi(dx) <= FLIP.y and room >= FLIP_ROOM and t.state != S.KNOCKDOWN and t.state != S.DOWN_DAMAGE:
+		return _tap(press, InputFrame.SPECIAL, 40 * toward, 127)
+	return -1
 
 
 ## The stick held all the way toward (x, y).
