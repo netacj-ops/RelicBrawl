@@ -270,6 +270,7 @@ func test_a_person_picks_him_and_random_can_be_him() -> void:
 	var names := PlayerNames.path
 	PlayerNames.path = "user://test_knight_names_%d.json" % OS.get_process_id()  # confirm() saves the names
 	var seen := {}
+	seed(1)  # the same 40 draws every time: by luck he was missing once in 200 runs
 	for k in 40:
 		var screen := FighterSelect.new(PackedStringArray(["knight", FighterSelect.RANDOM, "gladiator", "gladiator"]), func() -> Array[bool]: return [false, true] as Array[bool])
 		add_child_autofree(screen)
@@ -282,6 +283,7 @@ func test_a_person_picks_him_and_random_can_be_him() -> void:
 		var picks: PackedStringArray = get_signal_parameters(screen, "chosen")[0]
 		assert_eq(picks[0], "knight")
 		seen[picks[1]] = true
+	randomize()
 	assert_true(seen.has("knight"), "the CPU's Random gave him at least once in 40: %s" % [seen.keys()])
 	DirAccess.remove_absolute(PlayerNames.path)
 	PlayerNames.path = names
