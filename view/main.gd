@@ -2579,6 +2579,7 @@ const ALTS := {
 	"medjay": {"cloth": 1.7, "oxblood": ["d83028", "f4e6c8"], "indigo": ["2c58e0", "ffc648"], "olive": ["2ca058", "ffc648"], "white": ["f4ecdc", "3c70f4"], "gold": ["f4b028", "30909c"]},  # his kilt, and the red cloth hanging before it
 	"jaguar": {"cloth": 2.2, "oxblood": ["d83028", "ffd060"], "indigo": ["2c58e0", "ffd060"], "olive": ["9040e0", "ffd060"], "white": ["f4ecdc", "ff5a40"], "gold": ["f4b028", "ff5a40"]},  # his belt, its cloth and his green feathers: green as drawn, so violet for the third; and his blue feathers
 	"celtic_champion": {"cloth": 2.0, "oxblood": ["d83a34"], "indigo": ["4666e0"], "olive": ["eab030"]},  # his cloak, green as drawn: gold for the third
+	"pirate": {"cloth": 2.6, "oxblood": ["e0372f"], "indigo": ["4468f0"], "olive": ["eab030"]},  # his waistcoat, dark red as drawn
 }
 
 
