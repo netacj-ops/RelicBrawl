@@ -649,7 +649,7 @@
     {"sheet": "bb_grain", "grains": "gather_ember", "charge": [40, 5], "ticks": [0, 24], "at": [16, -92], "behind": false},
     {"sheet": "bb_grain", "grains": "hair", "charge": [22, 9], "ticks": [0, 26], "at": [18, -100], "behind": false},
     {"sheet": "bb_grain", "grains": "gather_dust", "charge": [44, 6], "ticks": [0, 26], "at": [16, -92], "behind": false},
-    {"sheet": "bb_grain", "grains": "teeth", "charge": [60, 999], "ticks": [0, 16], "at": [21, -106], "behind": false, "in": "ground"},
+    {"sheet": "bb_grain", "grains": "teeth", "charge": [60, 999], "ticks": [0, 16], "at": [22, -106], "behind": false, "in": "ground"},
     {"sheet": "bb_grain", "grains": "teeth", "charge": [60, 999], "ticks": [0, 16], "at": [31, -113], "behind": false, "in": "air"}],
   "pirate/monkey": [{"sheet": "pet_fur", "at": [[0, 47, 0], [16, 0, 0]], "fade": 9, "strength": 0.85, "from": 6, "to": 60},
     {"sheet": "bb_grain", "grains": "torn_dust", "gathered": 30, "at": [[0, 40, -12], [16, -10, 0]], "behind": false, "from": 2, "every": 3, "ticks": [0, 28]},
@@ -706,7 +706,7 @@
  "grains": {
   "gather_dust": {"n": 6, "ball": [0, 46], "in": true, "v": [0, 0], "life": [12, 20], "wait": [0, 5], "size": [2, 3], "cols": ["8f8068", "a08d70", "6f6250"], "strength": 0.8},
   "gather_ember": {"n": 5, "ball": [0, 52], "in": true, "v": [0, 0], "life": [12, 19], "wait": [0, 4], "size": [2, 4], "cols": ["7a3c14", "b8641c", "e0902e", "ffd98a"]},
-  "teeth": {"n": 5, "box": [7, 3], "v": [0, 0], "life": [5, 10], "wait": [0, 5], "size": [3, 2], "cols": ["fffbe0", "fff3c4", "ffd98a"]},
+  "teeth": {"n": 4, "box": [4, 2], "v": [0, 0], "life": [5, 10], "wait": [0, 5], "size": [2, 1], "cols": ["fffbe0", "fff3c4", "ffd98a"]},
   "hair": {"n": 5, "ball": [0, 8], "aim": 80, "spread": 110, "v": [0.8, 2.2], "drag": 0.94, "fall": 0.09, "life": [12, 22], "wait": [0, 4], "size": [3, 2], "cols": ["6a4d33", "4a3422", "33241a"]},
   "torn_dust": {"n": 5, "ball": [0, 9], "aim": 172, "spread": 26, "v": [0.3, 1.6], "drag": 0.92, "fall": 0.01, "life": [10, 26], "wait": [0, 2], "size": [6, 2], "cols": ["a8977a", "8f8068", "6f6250"], "strength": 0.75},
   "torn_ember": {"n": 5, "ball": [0, 8], "aim": 168, "spread": 34, "v": [0.4, 2.4], "drag": 0.93, "fall": 0.03, "life": [8, 24], "wait": [0, 2], "size": [5, 2], "cols": ["ffe27a", "ffa02e", "d8431c", "5c2620"]},

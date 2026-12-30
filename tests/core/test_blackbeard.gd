@@ -290,6 +290,20 @@ func test_a_charged_monkey_scratches_longer_and_kicks_harder() -> void:
 	assert_eq(all[4], all[5])
 
 
+func test_a_cpu_gathers_as_much_as_the_way_needs() -> void:
+	for row: Array in [[90, 0, 0], [170, 15, 45], [215, 45, 60], [300, 60, 60]]:
+		var sim := _sim(row[0], 95)
+		var me: Fighter = sim.fighters[0]
+		_step(sim, _in(SP), 1)
+		for t in 100:
+			if me.shot != 0:
+				break
+			_step(sim, Bot._in_special(me, sim.fighters[1], sim.stage, 1, 50), 1)
+		assert_between(me.pet_charge(), row[1], row[2], "%d px" % row[0])
+		if row[0] < 220:
+			assert_false(_until(sim, "hit", 60).filter(func(e: Dictionary) -> bool: return e.type == "hit").is_empty(), "it reaches him %d px off" % row[0])
+
+
 func test_struck_while_he_holds_it_he_keeps_the_monkey() -> void:
 	var sim := _sim(40)
 	var me: Fighter = sim.fighters[0]
