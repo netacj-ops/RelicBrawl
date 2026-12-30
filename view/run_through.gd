@@ -126,8 +126,8 @@ func _bleed(sim: Sim, f: Fighter, t: int) -> void:
 ## Out of the back as the blade comes through, drops off its point while he hangs, a spray after the steel as it slides out.
 func _pierce(sim: Sim, f: Fighter, t: int) -> void:
 	var face := float(f.facing)
-	var x: float = sim.fighters[f.partner - 1].x / float(Fighter.SUB) if f.partner > 0 else f.x / float(Fighter.SUB) + 34.0 * face  # let go: where "carry" had him last
-	var chest := Vector2(x, f.y / float(Fighter.SUB) - 30.0)
+	var x: float = sim.fighters[f.partner - 1].x / float(Fighter.SUB) if f.partner > 0 else f.x / float(Fighter.SUB) + 38.0 * face  # let go: where "carry" had him last
+	var chest := Vector2(x, f.y / float(Fighter.SUB) - (28.0 if t < 26 else 32.0))  # as high as the blade is drawn
 	var back := chest + Vector2(8.0 * face, 0.0)
 	if t == STAB:
 		_spray("gore_burst", back, Vector2(face, -0.35))
@@ -135,7 +135,7 @@ func _pierce(sim: Sim, f: Fighter, t: int) -> void:
 		for k in 12:
 			_drop(back, Vector2(_dice.randf_range(1.2, 4.5) * face, _dice.randf_range(-2.6, 0.2)))
 	elif t == PULL:
-		_spray("gore_spray", chest, Vector2(-0.6 * face, -0.8))
+		_spray("gore_spray", chest, Vector2(-0.8 * face, -0.3))
 		_spray("gore_burst", back, Vector2(face, -0.5))
 		_sprays.append({sheet = "gore_mist", at = chest, angle = 0.0, flip = face, age = 0})
 		for k in 20:
