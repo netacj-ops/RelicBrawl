@@ -40,3 +40,13 @@ func test_every_strip_is_there_and_every_drawing_has_its_hold() -> void:
 	assert_true(props is MonkeyProps)
 	assert_lte(int(who.anims.pet_climb.len) + MonkeyProps.COMES, 20, "the climb may last 20 ticks")
 	assert_lte(int(who.anims.pet_quick.len), 10, "the catch 10")
+
+
+func test_on_a_head_it_sits_where_the_head_is_drawn() -> void:
+	var sim := Sim.new(2, 1, 9, Tuning.from_file(), null, PackedStringArray(["pirate", "knight"]), "")
+	var g: Fighter = sim.fighters[1]
+	var stands: Vector2 = MonkeyProps.top_of(g)
+	assert_between(g.y / 128.0 - stands.y, 60.0, 110.0, "over his feet, view px")
+	g.state = Fighter.State.CROUCH
+	g.state_frame = 20
+	assert_gt(MonkeyProps.top_of(g).y, stands.y, "lower when he crouches")

@@ -2342,8 +2342,10 @@ func _shown_pos(i: int) -> Vector2:
 	return (Vector2(f.x, f.y) + (Vector2(net.session.ease_offset(i)) if net != null and net.session != null else Vector2.ZERO)) / float(Fighter.SUB)
 
 
-## Hud.raised: on top of his staff (a taunt marked "tall") the Shaolin is drawn at twice his height, and his name goes up with him.
+## Hud.raised: on top of his staff (a taunt marked "tall") the Shaolin is drawn at twice his height, and his name goes up with him; so it does while the monkey sits on a head.
 func _raised(i: int) -> float:
+	if sim.fighters.any(func(f: Fighter) -> bool: return f.shot != 0 and f.hook_x == i and f._moves.names[f.shot] == "monkey_down"):
+		return 22.0  # over the monkey that sits on his head
 	var drawn: FramePlayer = frames[i]
 	if sim.fighters[i].state != S.TAUNT or not drawn.visible or not drawn.anims.get("taunt", {}).has("tall"):
 		return 0.0
@@ -2553,6 +2555,8 @@ func _place(i: int) -> void:
 	if show_frames:
 		drawn.set_alt(swap)
 		if props[i] != null and _drawn(i, anim):
+			if props[i] is MonkeyProps:
+				props[i].fighters = sim.fighters
 			props[i].show_for(f, pos, anim, a[1], frames[i].anims[anim], sim.frame)
 			if props[i].mist:
 				effects.mist(i, f, sim.frame, (props[i].back.position.x - pos.x) * f.facing / VIEW_SCALE)

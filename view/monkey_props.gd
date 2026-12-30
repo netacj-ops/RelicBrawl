@@ -8,7 +8,8 @@ const BLOWS: PackedStringArray = ["punch", "kick"]  # its own blows run by his m
 const CLINGS := 18.0  # view px: it hangs before the one it rides, not inside him; made up over CLINGS ticks when it has pushed off
 const STRIPS := {"monkey": "pet_fly", "monkey_air": "pet_fly", "monkey_on": "pet_on", "monkey_off": "pet_off", "monkey_ball": "pet_ball", "monkey_up": "pet_up",
 	"monkey_down": "pet_head", "monkey_spring": "pet_spring", "monkey_back": "pet_back"}
-const HEAD := 18.0  # view px from where the rules have it on somebody's head to the top of that head; made up as it springs off
+const SPRUNG := 18.0  # ticks after it sprang off a head in which it comes from there to where the rules have it
+var fighters: Array[Fighter] = []  # all of them, from main.gd: it sits on another's head
 const NECK: PackedStringArray = ["neck", "flat"]
 const COMES := 4  # ticks from where it ran to the foot it climbs from
 const FOOT := 42.0  # view px that foot is ahead of him
@@ -30,6 +31,7 @@ var _climb := -1  # ticks it has climbed him, -1 not
 var _ran := Vector2.ZERO  # where it came from
 var _leap := -1  # ticks since it began to jump up to him who does not stand still, -1 not
 var _led := Vector2.ZERO
+var _top := Vector2.ZERO  # view px: from where the rules have it to the top of the head it sits on
 
 
 func _init(who: FramePlayer) -> void:
@@ -81,6 +83,16 @@ static func away(move: String, age: int, runs: int, lies: String) -> Array:
 	if move != "monkey_home":
 		return [STRIPS[move], age]
 	return ["pet_run", age - runs] if age >= runs else [lies, age]
+
+
+## The top of a fighter as he is drawn now, view px: the highest of his body's circles.
+static func top_of(g: Fighter) -> Vector2:
+	var best := Vector2(g.x, g.y)
+	for h in g.hurtboxes():
+		for k: int in [0, 2]:
+			if h[k + 1] - h[4] < best.y:
+				best = Vector2(h[k], h[k + 1] - h[4])
+	return best / Fighter.SUB * 2.0
 
 
 ## The strip that joins two ways of holding on, "" for two at the same place.
@@ -138,7 +150,11 @@ func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictio
 		if _rises and strip[0] == "pet_run":
 			strip = ["pet_leap", 4]
 		p.x -= CLINGS * f.shot_dir * (1.0 if mv.name == "monkey_on" else maxf(1.0 - f.shot_age / CLINGS, 0.0) if mv.name == "monkey_off" else 0.0)
-		p.y -= HEAD * (1.0 if mv.name == "monkey_down" else maxf(1.0 - f.shot_age / HEAD, 0.0) if mv.name == "monkey_spring" else 0.0)
+		if mv.name == "monkey_down" and f.hook_x < fighters.size():
+			_top = top_of(fighters[f.hook_x]) - p
+			p += _top
+		elif mv.name == "monkey_spring":
+			p += _top * maxf(1.0 - f.shot_age / SPRUNG, 0.0)
 		_pet.z_index = Doll.Z_SPAN * 5 - 1  # as every thrown thing: over the fighters
 		_put(_pet, strip[0], strip[1], p, f.shot_dir)
 		return
