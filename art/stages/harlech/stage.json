@@ -155,10 +155,10 @@
   },
   {
    "file": "wash_0.png",
-   "at": [34, 401],
+   "at": [34, 381],
    "parallax": 1.0,
    "loop": {
-    "cell": [886, 104],
+    "cell": [889, 124],
     "count": 74,
     "ticks": 5,
     "palette": "sea_palette.png",
