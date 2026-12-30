@@ -86,7 +86,7 @@ func heard(events: Array[Dictionary], sim: Sim, confirmed := FightCamera.OFFLINE
 				if kind == 0:
 					teched[who] = e.get("key")
 				if kind > 0 and not fx._again(["tech", who], at_frame):
-					var away: float = signf(at.x - float(sim.stage.floor_left + sim.stage.floor_right) / 2.0 / Fighter.SUB)
+					var away: float = signf(at.x - float(sim.stage.deck_left() + sim.stage.floor_right) / 2.0 / Fighter.SUB)
 					_small_dust(at - Vector2(0.0, Fighter.HEIGHT_PX if kind == 2 else 0), PI if kind == 2 else PI / 2.0 * away, e)
 				_queue("metal_tick", TECH_DB, who, at, TECH_PITCH, e)
 			"walljump":  # side: the face of the stage he left, and so the way he goes; the wall is behind him

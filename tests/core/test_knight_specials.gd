@@ -204,9 +204,9 @@ func test_the_fire_on_the_floor_strikes_past_the_point() -> void:
 		assert_eq(_of(_step(sim, [N], 20), "hit").size(), c[2], "held %d, %d up" % [c[0], c[1]])
 
 
-## Its place on the floor is 45 px before him (Effects.BURN_AT): where the floor ends sooner no fire is drawn, and none strikes.
+## Its place on the floor is 47 px before him (Effects.BURN_AT): where the floor ends sooner no fire is drawn, and none strikes.
 func test_no_fire_strikes_past_the_end_of_the_floor() -> void:
-	for c: Array in [[46, 1], [44, 0]]:
+	for c: Array in [[48, 1], [46, 0]]:
 		var sim := _sim([200, 268])
 		var f: Fighter = sim.fighters[0]
 		var g: Fighter = sim.fighters[1]
@@ -675,7 +675,7 @@ func test_when_the_point_finishes() -> void:
 		gut.p("the point, %s at %d: finishes from %d %%" % [c[0], c[1], from])
 		assert_gte(from, 80, "%s at %d" % c)
 		if c[0] == "huscarl" and c[1] == 350:
-			assert_between(from, 125, 150)  # 105 before the wider kill lines, 135 since; the owner accepted later kills
+			assert_between(from, 155, 185)  # 135 before the bigger maps, 170 since
 
 
 func test_the_thrust_beside_the_stage_sinks_slowly_once_and_takes_the_edge() -> void:

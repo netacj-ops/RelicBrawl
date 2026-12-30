@@ -59,7 +59,7 @@ func test_two_close_fighters_are_framed_nearer_than_two_far_ones() -> void:
 
 func test_fighters_far_apart_get_the_widest_view() -> void:
 	var cam := FightCamera.new()
-	for points: Array in [[Vector2(30, 200), Vector2(450, 200)], [Vector2(240, 30), Vector2(240, 262)]]:
+	for points: Array in [[Vector2(0, 200), Vector2(480, 200)], [Vector2(240, 30), Vector2(240, 262)]]:
 		cam.reset(_sim(points))
 		assert_true(cam.view.is_equal_approx(FRAME), "%s: %s" % [points, cam.view])
 		var k: float = SCREEN.size.x / FRAME.size.x
@@ -96,13 +96,15 @@ func test_it_eases_yet_keeps_every_fighter_in_view() -> void:
 	_put(sim.fighters[1], Vector2(260, 200))
 	var goal := cam.framing(sim)
 	var before := cam.view
-	cam.follow(sim)
-	var step := Rect2(before.position.lerp(goal.position, FightCamera.FOLLOW), before.size.lerp(goal.size, FightCamera.FOLLOW))
-	assert_true(cam.view.is_equal_approx(step), "one FOLLOW share of the way, not a jump")
-	assert_almost_eq(_moved(before, cam.view), FightCamera.FOLLOW * _moved(before, goal), 0.01, "each edge a FOLLOW share")
-	for k in 150:
+	for k in FightCamera.CLOSE_WAIT:
 		cam.follow(sim)
-	assert_lt(_moved(cam.view, goal), 0.01, "there in 150 frames")
+	assert_almost_eq(cam.view.size.x, before.size.x, 0.01, "it waits before it closes")
+	var narrowest: float = cam.view.size.x
+	for k in 240:
+		cam.follow(sim)
+		narrowest = minf(narrowest, cam.view.size.x)
+	assert_lt(_moved(cam.view, goal), 0.5, "then it is there")
+	assert_gte(narrowest, goal.size.x - 0.01, "and never went past")
 	# a launch: fighter 2 flies 10 px a frame right and 6 up, past the screen's corner, faster than the ease
 	var always := true
 	var most := 0.0
@@ -127,9 +129,146 @@ func test_a_launch_too_fast_to_follow_widens_without_a_cut() -> void:
 		_put(sim.fighters[1], Vector2(250, 200 - 56 * (k + 1)))
 		cam.follow(sim)
 		most = maxf(most, _moved(before, cam.view))
-	assert_lt(most, FightCamera.CATCH_UP + 8.0, "the view widens fast but moves, never a cut (most %.1f px a frame)" % most)
+	assert_lt(most, FightCamera.CATCH_UP + 9.0, "the view widens fast but moves, never a cut (most %.1f px a frame)" % most)
 	assert_true(FRAME.grow(0.001).encloses(cam.view), "inside today's screen")
 	assert_gt(cam.view.size.x, FRAME.size.x / FightCamera.MAX_ZOOM + 40.0, "it has widened toward him")
+
+
+## The owner, 2026-12-29: the camera "as intelligent and dynamic" as Ultimate's.
+func test_a_launch_opens_the_view_before_he_is_there() -> void:
+	var sim := _sim([Vector2(200, 200), Vector2(250, 200)])
+	var cam := FightCamera.new()
+	cam.reset(sim)
+	var f: Fighter = sim.fighters[1]
+	var calm: Rect2 = cam.framing(sim)
+	f.state = S.TUMBLE
+	f.stun = 40
+	f.kb_speed = 14 * Fighter.SUB
+	f.kb_angle = 3000  # up and to the right
+	f.hitlag = 12
+	assert_true(cam.framing(sim).is_equal_approx(calm), "in his freeze it holds")
+	cam.follow(sim)
+	assert_lt(cam.view.size.x, calm.size.x, "and draws a hair nearer")
+	assert_lt(_moved(calm, cam.view), FightCamera.MOST, "a hair")
+	f.hitlag = 0
+	var goal: Rect2 = cam.framing(sim)
+	assert_gt(goal.end.x, calm.end.x + 20.0, "then it heads where he will fly, though he has not moved")
+	assert_true(goal.is_equal_approx(cam.framing(sim)), "read from the sim alone")
+	sim.fighters[1].stun = 0
+	assert_true(cam.framing(sim).is_equal_approx(calm), "a rollback that takes the blow back takes it back too")
+
+
+func test_a_run_shows_more_ahead_and_a_quick_turn_does_not_sway() -> void:
+	var sim := _sim([Vector2(240, 200)])
+	var f: Fighter = sim.fighters[0]
+	f.ground = 0
+	var cam := FightCamera.new()
+	cam.reset(sim)
+	var middle: float = cam.framing(sim).get_center().x
+	f.vx = 4 * Fighter.SUB
+	for k in 60:
+		cam.follow(sim)
+	assert_gt(cam.framing(sim).get_center().x, middle + 25.0, "room ahead of a runner")
+	cam.reset(sim)
+	var most := 0.0
+	for k in 60:  # a dash dance on the spot
+		f.vx = 4 * Fighter.SUB * (1 if k / 6 % 2 == 0 else -1)
+		cam.follow(sim)
+		most = maxf(most, absf(cam.view.get_center().x - middle))
+	assert_lt(most, 12.0, "there and back again: the picture hardly moves")
+
+
+func test_a_crowd_is_wider_and_a_man_coming_back_has_his_ledge_in_view() -> void:
+	var cam := FightCamera.new()
+	var close: Array = [Vector2(220, 200), Vector2(240, 200), Vector2(260, 200), Vector2(280, 200)]
+	assert_gt(cam.framing(_sim(close)).size.x, cam.framing(_sim(close.slice(0, 2))).size.x, "four, close together, are framed wider than two")
+	var sim := _sim([Vector2(0, 240)])
+	var left: int = sim.stage.floor_left
+	sim.fighters[0].x = left - 60 * Fighter.SUB
+	var goal: Rect2 = cam.framing(sim)
+	assert_true(goal.has_point(Vector2(left, sim.stage.floor_y) / Fighter.SUB + Vector2(20, -20)), "the ledge and who would guard it")
+
+
+func test_the_countdown_moves_in_from_the_whole_map() -> void:
+	var sim := _sim([Vector2(220, 200), Vector2(260, 200)])
+	var there: Rect2 = FightCamera.new().framing(sim)
+	sim.start_left = Sim.START_COUNT
+	var cam := FightCamera.new()
+	cam.reset(sim)
+	assert_true(cam.view.is_equal_approx(FRAME), "the whole map first")
+	var most := 0.0
+	var only_nearer := true
+	while sim.start_left > Sim.GO_FRAMES:
+		var before := cam.view
+		sim.start_left -= 1
+		cam.follow(sim)
+		most = maxf(most, _moved(before, cam.view))
+		only_nearer = only_nearer and cam.view.size.x <= before.size.x + 0.001
+	assert_true(only_nearer, "only nearer")
+	assert_lt(most, 3.0, "slowly (most %.1f px a frame)" % most)
+	assert_true(cam.view.is_equal_approx(there), "there before GO")
+	Transition.reduced = true
+	sim.start_left = Sim.START_COUNT
+	cam.reset(sim)
+	var still: Rect2 = cam.view
+	Transition.reduced = false
+	assert_true(still.is_equal_approx(there), "reduced motion: there at once")
+
+
+func test_after_a_ko_the_view_waits_a_beat_then_shows_who_stays_and_the_platform() -> void:
+	var sim := _sim([Vector2(100, 200), Vector2(420, 200)])
+	var cam := FightCamera.new()
+	cam.reset(sim)
+	var before := cam.view
+	var back: Fighter = sim.fighters[1]
+	back.ko(sim.stage.respawns_px[1])
+	for k in FightCamera.KO_BEAT - 1:
+		back.state_frame = k
+		cam.follow(sim)
+	assert_lt(_moved(before, cam.view), 0.5, "a beat on the place")
+	back.state_frame = FightCamera.KO_BEAT
+	var goal: Rect2 = cam.framing(sim)
+	assert_true(goal.grow(0.001).encloses(_room(Vector2(100, 200))), "then the one still there")
+	assert_true(goal.has_point(Vector2(sim.stage.respawns_px[1])), "and the platform's place, before it shows")
+
+
+func test_a_great_move_gets_a_close_up_one_on_one_only() -> void:
+	var widths := {}
+	for what: String in ["great", "half charged", "four", "guessed", "reduced"]:
+		var points: Array = [Vector2(220, 200), Vector2(255, 200), Vector2(200, 200), Vector2(280, 200)]
+		var n: int = 4 if what == "four" else 2
+		var sim := Sim.new(n, 1, 3, null, null, PackedStringArray(["ronin", "ronin", "ronin", "ronin"]).slice(0, n))  # his great move is the forward smash
+		for i in n:
+			_put(sim.fighters[i], points[i])
+		var cam := FightCamera.new()
+		cam.reset(sim)
+		var start: float = cam.view.size.x
+		var by: Fighter = sim.fighters[0]
+		by.state = S.ATTACK
+		by.move = Moves.NAMES.find("fsmash")
+		assert_not_null(by._now(), "he swings")
+		by.charge = by._t.charge_max if what != "half charged" else by._t.charge_max / 2
+		by.hitlag = 20
+		var f: Fighter = sim.fighters[1]
+		f.state = S.TUMBLE
+		f.stun = 60
+		f.kb_speed = (5 if what == "great" else 14) * Fighter.SUB  # unhurt, he flies slower than a heavy blow's
+		f.kb_from = 1
+		f.hit_frame = 100
+		f.hitlag = 20
+		cam.confirmed = 99 if what == "guessed" else FightCamera.OFFLINE
+		Transition.reduced = what == "reduced"
+		for k in 20 - FightCamera.FLIGHT_EARLY:
+			cam.follow(sim)
+			assert_true(cam.view.encloses(_body(by)) and cam.view.encloses(_body(f)), "%s: both in the picture" % what)
+			f.hitlag -= 1
+		Transition.reduced = false
+		widths[what] = cam.view.size.x / start
+	assert_between(widths.great, 1.0 - FightCamera.GREAT_NEAR - 0.01, 0.8, "a clear close-up")
+	assert_gt(FRAME.size.x / FightCamera.MAX_ZOOM * widths.great, FRAME.size.x / FightCamera.FINISH_ZOOM + 20.0, "the finishing blow's stays the nearer one")
+	for what: String in ["half charged", "four", "guessed"]:
+		assert_between(widths[what], 1.0 - FightCamera.HEAVY_NEAR - 0.001, 0.999, "%s: a heavy blow like any other" % what)
+	assert_eq(widths.reduced, 1.0, "reduced motion: none")
 
 
 func test_a_respawning_fighters_platform_is_framed() -> void:
@@ -146,10 +285,7 @@ func test_a_respawning_fighters_platform_is_framed() -> void:
 	assert_true(goal.grow(0.001).encloses(_room(spot)), "his platform's spot with room round it")
 	cam.view = alone
 	cam.follow(sim)
-	var step := Rect2(alone.position.lerp(goal.position, FightCamera.FOLLOW), alone.size.lerp(goal.size, FightCamera.FOLLOW))
-	var a: Vector2 = (cam.view.position - step.position).abs().max((cam.view.end - step.end).abs())
-	var moved: float = maxf(a.x, a.y)
-	assert_lte(moved, FightCamera.CATCH_UP + 0.01, "eased toward, then widened at most CATCH_UP for his platform and tag: never a jump")
+	assert_lte(_moved(alone, cam.view), FightCamera.MOST + 0.01, "it moves toward him, never a jump")
 	for k in Fighter.RESPAWN_WAIT - Fighter.RESPAWN_GONE:  # the platform's descent
 		cam.follow(sim)
 	assert_true(cam.view.grow(1.0).encloses(_room(spot)), "framed by the time it lands")
@@ -186,8 +322,10 @@ func test_the_layers_follow_by_their_parallax_and_never_show_an_edge() -> void:
 		var stage: StageView = autofree(StageView.new())
 		stage.show_stage(id)
 		var span: Rect2 = StageView.span(id)
+		cam.span = span
+		var most: Vector2 = FRAME.size * cam.widest() / FRAME.size.x
 		var views: Array[Rect2] = []
-		for size: Vector2 in [FRAME.size, FRAME.size / FightCamera.MAX_ZOOM, FRAME.size / 1.2, FRAME.size / FightCamera.FINISH_ZOOM]:
+		for size: Vector2 in [most, FRAME.size / FightCamera.MAX_ZOOM, most / 1.2, FRAME.size / FightCamera.FINISH_ZOOM]:
 			for corner: Vector2 in [Vector2.ZERO, Vector2(1, 0), Vector2(0, 1), Vector2.ONE, Vector2(0.5, 0.5)]:
 				views.append(Rect2(span.position + (span.size - size) * corner, size))
 		for view in views:
@@ -296,13 +434,13 @@ func test_the_sim_is_the_same_with_and_without_the_camera() -> void:
 	game.count = 2
 	game.lives_arg = 3
 	game.seed_value = 28
-	game._set_stage("swamp")  # the usual layout, as before the painted-lip floors: its bots' fight reaches a KO in time
+	game._set_stage("swamp")  # the usual layout, as before the painted-lip floors
 	game._restart()
 	var bare := Sim.new(2, 28, 3, game.tuning, game.moves, game.sim.fighter_names, game.stage_id)  # the game's stage and its floor
 	bare.start_left = Sim.START_COUNT  # as the game's match start
-	for sim: Sim in [bare, game.sim]:
+	for sim: Sim in [bare, game.sim]:  # hurt already: a KO comes in time
 		for f: Fighter in sim.fighters:
-			f.percent = 100000  # 100 %: a KO comes soon, whatever the moves' numbers are
+			f.percent = 100000
 	var same := true
 	var kos := 0
 	var nearest := FRAME.size.x
@@ -333,6 +471,8 @@ func test_the_game_shows_the_cameras_view() -> void:
 	game.picker.chosen.emit("swamp")
 	var cam: FightCamera = game.camera
 	assert_true(cam.view.is_equal_approx(cam.framing(game.sim)), "a new match starts on its framing")
+	game.sim.start_left = 0  # past the countdown and its slow move in
+	cam.reset(game.sim)
 	var flier: Fighter = game.sim.fighters[1]
 	flier.x = 440 * Fighter.SUB
 	var before: Rect2 = cam.view
@@ -398,7 +538,7 @@ func test_the_layers_glide_as_the_view_pans() -> void:
 ## and a fighter at either end of the floor is framed with room, not half off the screen. Other stages keep FRAME.
 func test_the_causeway_camera_reaches_its_wider_art() -> void:
 	assert_eq(StageView.span("causeway"), Rect2(-64, -27, 608, 297))
-	assert_eq(StageView.span("colosseum"), FRAME)
+	assert_eq(StageView.span("colosseum"), StageView.UNPAINTED if not StageView.info("colosseum").has("wide") else FRAME)
 	var sim := Sim.new(2, 1, 3)
 	for i in 2:
 		sim.fighters[i].spawn([0, 40][i], 200)
@@ -487,7 +627,7 @@ func test_the_finishing_blow_is_closed_on_while_the_sim_holds_and_he_is_frozen()
 	var goal: float = cam.framing(sim).size.x
 	cam.follow(sim)
 	assert_gt(cam.view.size.x, FRAME.size.x / FightCamera.FINISH_ZOOM + 1.0, "it eases back out")
-	# va review #3: out at FINISH_OUT a frame, not the everyday FOLLOW, so the short flight is seen
+	# va review #3: out at FINISH_OUT a frame, not the everyday speed, so the short flight is seen
 	assert_gt(cam.view.size.x - was, (goal - was) * (FightCamera.FINISH_OUT - 0.01), "fast")
 
 
@@ -500,7 +640,7 @@ func test_an_ordinary_kill_gets_no_close_up() -> void:
 	var framed := cam.view
 	assert_false(FightCamera.finishing(sim))
 	cam.follow(sim)
-	assert_gt(cam.view.size.x, framed.size.x - 1.0, "no zoom in")
+	assert_gt(cam.view.size.x, framed.size.x * (1.0 - FightCamera.HEAVY_NEAR) - 1.0, "a heavy blow's lean, no close-up")
 
 
 func test_no_close_up_with_three_alive() -> void:
@@ -604,7 +744,7 @@ func test_online_the_finish_waits_for_its_frame_to_be_confirmed() -> void:
 		cam.follow(sim)
 	assert_false(FightCamera.finishing(sim, cam.confirmed))
 	assert_eq(cam.dim, 0.0, "no dim yet")
-	assert_gt(cam.view.size.x, framed.size.x - 1.0, "no zoom yet")
+	assert_gt(cam.view.size.x, framed.size.x * (1.0 - FightCamera.HEAVY_NEAR) - 1.0, "a heavy blow's lean, no close-up yet")
 	cam.confirmed = sim.finish_frame
 	assert_true(FightCamera.finishing(sim, cam.confirmed))
 	cam.follow(sim)

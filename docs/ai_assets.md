@@ -2390,9 +2390,9 @@ His effects, `art/fx/jaguar/` (`on_0.png` to `on_4.png`, `slash.json`) and `art/
 
 ## The Highlander's fighting art and effects (2026-12-25)
 
-`art/frames/celtic_champion/` (`sheet_0.png` to `sheet_13.png`, `celtic_champion.json`): his 768 drawings. **AI art**, drawn on 24 and 25 December 2026 in Adobe Firefly and Google Flow with Google's Nano Banana, 0 credits, each from his own approved drawing; keyed, cut and sized by script, the mark of his cloak by the rule in `tools/art/atlas/cloth.py`.
+`art/frames/celtic_champion/` (`sheet_0.png` to `sheet_13.png`, `hold.png`, `celtic_champion.json`): his 770 drawings. **AI art**, drawn on 24 and 25 December 2026 in Adobe Firefly and Google Flow with Google's Nano Banana, 0 credits, each from his own approved drawing; keyed, cut and sized by script, the mark of his cloak by the rule in `tools/art/atlas/cloth.py`.
 
-His effects, `art/fx/celtic_champion/` (`on_0.png` to `on_7.png`, `slash.json`) and `art/fx/move/hl.png` (the `hl_*` entries of `fx.json`): the ghost bear, the wolf's head, the ancestor, the flames with faces and the soft ghostly particles round him and behind the claymore are made by our own script, which draws every tick once and packs it; bear, wolf and ancestor take their shapes from **AI art** drawn the same way. In the game nothing of this is computed, only shown. The particles that are always round him are single motes from `art/fx/celtic_champion/wisps.png`, of the same script, placed by `view/wisps.gd`.
+His effects, `art/fx/celtic_champion/` (`on_0.png` to `on_12.png`, `slash.json`) and `art/fx/move/hl.png` (the `hl_*` entries of `fx.json`): the ghost bear, the wolf's head, the ancestor, the flames with faces and the soft ghostly particles round him and behind the claymore are made by our own script, which draws every tick once and packs it; bear, wolf and ancestor take their shapes from **AI art** drawn the same way; the full charge's bear on both paws is laid together by script from two of its drawings, its open jaws drawn by script. In the game nothing of this is computed, only shown. The particles that are always round him are single motes from `art/fx/celtic_champion/wisps.png`, of the same script, placed by `view/wisps.gd`.
 
 `art/ui/portraits/hud/celtic_champion_head.png` and `celtic_champion_sign.png` are cut by `tools/art/ui/hud_busts.py` from his portrait of 2026-12-21.
 
@@ -2411,3 +2411,13 @@ Not made by an image model: `ribbon.png` and `light.png` there (`tools/art/ui/se
 `art/frames/knight/sheet_0.png` and `art/frames/medjay/sheet_0.png`, the idle's two drawings of a breath each (half in, full in; 2026-12-25): **AI art**, Gemini 3.1 (Nano Banana 2) in Adobe Firefly, 1K, 0 credits, each from his own standing drawing; keyed and sized by script, feet, shins, the Medjay's cloth and every pixel that did not move kept from that drawing. They replace drawings that slid his upper body.
 
 `art/frames/<fighter>/between.png` of the Warchief, the Jarl, the Shaolin, the Knight, the Shinobi, the Medjay, the Jaguar and the Highlander, 17 drawings between two older ones (rolls, ledge climbs, the brake on the other foot, off again out of a turned run), 25 and 29 December 2026: **AI art**, drawn on Google's own pages with the two neighbouring drawings of the game as the pictures to follow; the model's name was not recorded. Keyed, sized to the game's dots, placed and marked for the other colours by script; on the Medjay's ledge drawing the hide behind his back is taken off.
+
+## Five large maps (2026-12-29)
+
+`art/stages/{harlech,hohenwerfen,malbork,grove,fleet}/`: `far.png`, `main.png`, `glow.png`, the thumbnails, the Fleet's hanging platforms (`hung.png`), the sea's own light strokes (`glitter*.png`) and `art/ui/close/<map>.png`. **AI art**: one whole painting a map with its deck in it, drawn with Google's Nano Banana 2.1; stages, trunk and ledges set on the layout by script (`tools/art/stages/mend_large.py`), cut and reduced to a palette by `tools/art/stages/build_maps6.py`. The owner on the first four: "Those maps look fire."; the fifth has the owner's yes too.
+
+Their mist, rain, snow, leaves, motes and sparks, and the moving flames (`blaze*.png`) are **not** AI art: pixelfx frames (MIT) in each map's colour.
+
+## The Summit at Dawn and Smugglers' Cave (2026-12-29)
+
+`art/stages/{pyramid,quay}/`: `far.png`, `main.png`, `glow.png`, `thumb.png`, the cave's `glitter*.png`, `lamps.png` and `sling.png`, and `art/ui/close/{pyramid,quay}.png`. **AI art**: one whole painting a map with its deck in it, and the cave's cargo sling, drawn with Google's Nano Banana 2.1, cut and reduced to a palette by `tools/art/stages/build_maps6.py`. Mist, dust, motes, birds and the bowls' flames (`blaze1.png`) are **not** AI art: pixelfx frames (MIT) in the maps' colours.

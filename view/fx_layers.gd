@@ -136,6 +136,8 @@ func choice(struck: String, move: String, step: int, crowd := false, final := fa
 		pick = row[0 if step < 3 else (1 if step == 3 else 2)]
 		if crowd and not final:
 			pick = rules.get("crowd", {}).get(pick, pick)
+		if pick.begins_with("S") and rules.get("pale", []).has(move):
+			return TODAY
 		if pick == "":
 			return "" if row.any(func(n: String) -> bool: return sheets.has(n)) else TODAY
 	return pick if sheets.has(pick) else TODAY

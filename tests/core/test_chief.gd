@@ -504,7 +504,7 @@ func test_the_vulture_brings_him_to_the_ledge_on_every_stage() -> void:
 	for id: String in Stage.DECKS:
 		if Stage.new(id).walk_off:
 			continue
-		for side in 2:
+		for side in range(1 if Stage.OPEN_LEFT.has(id) else 0, 2):
 			for at: Vector2i in [Vector2i(30, 60), Vector2i(60, 100), Vector2i(12, 120)]:  # the first throws him on top
 				var sim := _off(id, at.x, at.y, side)
 				var f: Fighter = sim.fighters[0]
