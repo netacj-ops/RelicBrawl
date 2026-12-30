@@ -194,7 +194,7 @@ func test_the_moves_list_is_made_from_the_move_data() -> void:
 			var mv: Moves.Move = m.list[id]
 			if mv != null and mv.counter != Moves.NONE:
 				assert_string_contains(by[mv.name].facts, "counter", "%s: %s is a counter" % [who, mv.name])
-			if mv != null and mv.shot >= 0:
+			if mv != null and mv.shot >= 0 and mv.shot_held == 0:
 				assert_string_contains(by[mv.name].facts, "throws", "%s: %s throws" % [who, mv.name])
 			if mv != null and mv.on_land >= 0 and not m.list[mv.on_land].hitboxes.is_empty():
 				var lands: Array = m.list[mv.on_land].hitboxes.map(func(h: Moves.Hitbox) -> int: return h.damage)
@@ -203,6 +203,7 @@ func test_the_moves_list_is_made_from_the_move_data() -> void:
 	assert_string_contains(says.call("pirate", "nspecial"), "12.2%, up to 22%", "the monkey's whole ride")
 	assert_string_contains(says.call("pirate", "nspecial"), "hold to charge")
 	assert_string_contains(says.call("monk", "uspecial"), "hold for more", "it gathers nothing")
+	assert_string_contains(says.call("ronin", "nspecial"), "held past half: a blade of light")
 	assert_eq(MovesList.rows("nobody"), [] as Array[Dictionary])
 	assert_eq(MovesList.percent(210), "21%")
 	assert_eq(MovesList.percent(135), "13.5%")
@@ -423,3 +424,32 @@ func test_the_one_he_holds_hangs_at_his_fist_and_is_pulled_in_for_the_throw() ->
 		assert_eq(Main.at_fist(by, "ronin"), Vector2(-12, 0), "from the hold")
 		by.state_frame = Main.IN_HAND[k][-1][0]
 		assert_almost_eq(Main.at_fist(by, "ronin").x, 0.0, 5.0, "near the place he flies from")
+
+
+## Let go, he does not jump to the sim's own place: what is left of the hand's runs out over four frames, up and down as well.
+func test_the_one_let_go_leaves_the_fist_without_a_jump() -> void:
+	var game := _game("ronin")
+	var by: Fighter = game.sim.fighters[0]
+	var held: Fighter = game.sim.fighters[1]
+	for k in 5:  # the four throws, and one who breaks free
+		held.state = Fighter.State.HELD
+		held.partner = 1
+		by.state = Fighter.State.THROW if k < 4 else Fighter.State.GRAB_HOLD
+		by.grab_kind = k % 4
+		by.state_frame = Main.IN_HAND[k % 4][-1][0] - 1
+		var home := Vector2(held.x, held.y) / Fighter.SUB
+		var at: Vector2 = game._shown_pos(1) - home
+		assert_eq(at, Main.at_fist(by, "ronin"))
+		held.state = Fighter.State.HITSTUN
+		held.partner = 0
+		for n in 4:
+			game.sim.frame += 1
+			var now: Vector2 = game._shown_pos(1) - home
+			assert_lte(now.distance_to(at), 5.0, "hold %d, frame %d" % [k, n])
+			at = now
+		assert_eq(at, Vector2.ZERO)
+	game._shown_pos(1)
+	game.sim.frame -= 20
+	assert_eq(game._shown_pos(1) - Vector2(held.x, held.y) / Fighter.SUB, Vector2.ZERO)
+	game.sim.frame += 18
+	assert_eq(game._shown_pos(1) - Vector2(held.x, held.y) / Fighter.SUB, Vector2.ZERO, "forgotten when the frame went back")

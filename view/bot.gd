@@ -1532,13 +1532,13 @@ static func _blade_home(f: Fighter, st: Stage, home: int, dice: int, press: bool
 
 
 ## Where the dash of many cuts would meet t, begun now: the way there, px; ZERO when it would not, or when it would end past the
-## floor: he is helpless after it.
+## floor or the line before its end (the quay): he is helpless after it.
 static func _cuts_way(f: Fighter, t: Fighter, st: Stage, lead: int) -> Vector2i:
 	var by: Vector2i = _flight(t) * lead if t.ground < 0 else Vector2i.ZERO
 	var way := Vector2i(t.x + by.x - f.x, t.y + by.y - f.y) / SUB
 	var far: int = maxi(Fixed.isqrt(way.x * way.x + way.y * way.y), 1)
 	var end: int = f.x + way.x * CUTS_FAR / far * SUB
-	return way if way.y <= -20 and far <= CUTS.y and end > st.floor_left + DROP_ROOM * SUB and end < st.floor_right - DROP_ROOM * SUB else Vector2i.ZERO
+	return way if way.y <= -20 and far <= CUTS.y and end > maxi(st.floor_left, st.blast_left) + DROP_ROOM * SUB and end < st.floor_right - DROP_ROOM * SUB else Vector2i.ZERO
 
 
 ## What the Ronin does before the rules all share. In the air, only over the floor: the plunge on one under him. On his feet:

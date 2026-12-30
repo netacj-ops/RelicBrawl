@@ -79,6 +79,20 @@ func test_he_plunges_only_over_the_floor() -> void:
 	assert_eq(dives[1], 0, "never into the void")
 
 
+## The quay's floor runs on past its left line.
+func test_his_many_cuts_never_end_past_a_line() -> void:
+	var sim := _sim("gladiator", 1, 3, "quay")
+	var way := func(x: int) -> Vector2i:
+		_stand(sim, x, -80)
+		sim.fighters[1].y -= 40 * SUB
+		sim.fighters[1].ground = -1
+		sim.fighters[1].state = S.HITSTUN
+		return Bot._cuts_way(sim.fighters[0], sim.fighters[1], sim.stage, 0)
+	assert_gt(sim.stage.blast_left, sim.stage.floor_left)
+	assert_eq(way.call(-110), Vector2i.ZERO, "it would end past the line")
+	assert_eq(way.call(200), Vector2i(-80, -40), "the same one farther in")
+
+
 func test_he_lets_the_draw_cut_go_before_he_is_reached() -> void:
 	var far := _sim()
 	_stand(far, 130, 180)

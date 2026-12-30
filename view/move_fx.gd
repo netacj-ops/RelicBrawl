@@ -133,7 +133,7 @@ func follow(fighters: Array) -> void:
 					_shed(i, f, r, "%s/%d" % [id, f.charge])
 			elif r.has("every"):  # shed along his way: it stays where it fell
 				var n := f.state_frame - int(r.from)
-				if n >= 0 and f.state_frame <= int(r.to) and n % int(r.every) == 0 and not _fx._frozen(i, fighters):
+				if n >= 0 and f.state_frame <= int(r.to) and n % int(r.every) == 0 and not _fx._frozen(i, fighters) and (r.get("in") != "ground" or _over_floor(f, r)):
 					_shed(i, f, r, "%s/%d" % [id, n])
 			elif r.has("strew"):
 				_strew(i, f, r, id)
@@ -346,11 +346,16 @@ func _wet(i: int, f: Fighter, fighters: Array) -> void:
 			_bursts.append(b)
 
 
+## He stands, and there is floor where the rule's dust would lie: none in the air past a ledge.
+func _over_floor(f: Fighter, r: Dictionary) -> bool:
+	return f.ground >= 0 and (_fx.stage == null or _fx.stage.on_surface(f.ground, f.x + int(_spot(r.at, f.state_frame, f.facing).x * Fighter.SUB)))
+
+
 ## A burst starts on its frame and stays where he was. `past`: this step is further on in the same move.
 func _burst(i: int, f: Fighter, r: Dictionary, id: String, past: bool) -> void:
 	if past or f.state_frame < int(r.from) or f.state_frame > int(r.from) + 2:
 		return
-	if r.get("floor", false) and f.ground < 0:
+	if r.get("floor", false) and not _over_floor(f, r):
 		return
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.id != id or b.age > 8)  # a rollback starts it again: the first goes
 	_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, 0, f.facing), side = f.facing, age = f.state_frame - int(r.from), who = i, id = id,

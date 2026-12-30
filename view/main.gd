@@ -149,6 +149,7 @@ const BRIEF: Array = [S.WALK, S.SKID, S.LANDING, S.HITSTUN]  # the states a one-
 const LEDGE_EASE := [0.66, 0.36, 0.14]  # at a ledge: how much of the way from the last drawing's body is still open, a sim frame each; [] is off
 const LEDGE_STEP := 24.0  # art px between two drawings' bodies from which it is a jump
 var _seen: Array[Dictionary] = [{}, {}, {}, {}, {}, {}, {}, {}]  # each fighter's body as last shown (_ledge_ease), view only
+var _held_at: Array[Vector3] = []  # each fighter's last place in the Ronin's hand (at_fist) and its sim frame, view only: _shown_pos
 var _states: Array[Vector2i] = []  # each fighter's state at the last _anim() and the one before it, view only: the step between a stand and a walk
 var _won_at := -1
 var _unsure := false  # online, stamina: the last blow is still a guess, so the finisher has not heard it
@@ -1456,6 +1457,7 @@ func _reset_view() -> void:
 	_states.resize(count)
 	_states.fill(Vector2i(-1, -1))
 	_seen = [{}, {}, {}, {}, {}, {}, {}, {}]
+	_held_at.clear()
 	_won_at = -1
 	_unsure = false
 	_skip = false
@@ -2488,7 +2490,22 @@ func _anim(i: int, f: Fighter) -> Array:
 func _shown_pos(i: int) -> Vector2:
 	var f: Fighter = sim.fighters[i]
 	var by: Fighter = sim.fighters[f.partner - 1] if f.state == S.HELD and f.partner > 0 and f.partner <= sim.fighters.size() else null
-	return (Vector2(f.x, f.y) + (Vector2(net.session.ease_offset(i)) if net != null and net.session != null else Vector2.ZERO)) / float(Fighter.SUB) + (at_fist(by, _who(f.partner - 1)) if by != null else Vector2.ZERO)
+	return (Vector2(f.x, f.y) + (Vector2(net.session.ease_offset(i)) if net != null and net.session != null else Vector2.ZERO)) / float(Fighter.SUB) + _in_hand(i, by)
+
+
+## How far fighter i is drawn from the sim's place by the hand that holds him; let go it runs out over four frames, so he does not jump.
+func _in_hand(i: int, by: Fighter) -> Vector2:
+	if _held_at.size() != sim.fighters.size():
+		_held_at.resize(sim.fighters.size())
+		_held_at.fill(Vector3(0, 0, -99))
+	if by != null:
+		var at := at_fist(by, _who(sim.fighters[i].partner - 1))
+		_held_at[i] = Vector3(at.x, at.y, sim.frame)
+		return at
+	var gone: int = sim.frame - int(_held_at[i].z)
+	if gone <= 0:  # a rollback: he was never held then
+		_held_at[i].z = -99
+	return Vector2(_held_at[i].x, _held_at[i].y) * (1.0 - gone / 4.0) if gone > 0 and gone < 4 else Vector2.ZERO
 
 
 ## Where the Ronin's hand has the one he holds while he throws: [his tick, world px ahead, world px up], at the last near the sim's own place, from where he flies.

@@ -132,6 +132,22 @@ func test_a_burst_starts_once_and_stays() -> void:
 	assert_eq(s[1].moving._bursts[0].at.x, float(f.x) / SUB - 12.0)
 
 
+func test_floor_dust_needs_floor_under_it() -> void:
+	var s := _setup("huscarl", {"huscarl/sspecial": [{"sheet": "storm", "floor": true, "from": 14, "ticks": [0, 5, 9], "at": [100, 0]},
+		{"sheet": "shed_rose", "in": "ground", "from": 14, "to": 14, "every": 1, "ticks": [0, 60], "at": [100, 0]}]})
+	var f: Fighter = s[0].fighters[0]
+	f.ground = 0
+	f.facing = 1
+	for case: Array in [[60, 2], [10, 0]]:  # he stands so far from the ledge; the dust lies 50 ahead
+		f.x = s[0].stage.floor_right - case[0] * SUB
+		_do(f, "sspecial", 13)
+		s[1].step(NONE, s[0].fighters, 0)
+		s[1].moving._bursts.clear()
+		_do(f, "sspecial", 14)
+		s[1].step(NONE, s[0].fighters, 1)
+		assert_eq(s[1].moving._bursts.size(), case[1], "%d px from the ledge" % case[0])
+
+
 func test_a_falling_attacks_landing_shows_its_own_once() -> void:
 	var rule := {"huscarl/dair_land": [{"sheet": "hit_steel", "from": 0, "ticks": [0, 60], "at": [0, 0]}]}
 	for lag: int in [14, Fighter.HEAVY_LANDING_FRAMES]:
