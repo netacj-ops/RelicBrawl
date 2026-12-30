@@ -142,7 +142,7 @@ def add(folder, out, first):
     x, y = np.arange(300), np.arange(96)[:, None]  # its light on the water and in the smoke low over it: many faint steps, brightest at the hull
     al = np.clip(1 - np.hypot((x - 150) / 150, (y - 20) / np.where(y < 20, 20, 76)), 0, 1) ** 1.4 * 46
     Image.fromarray(np.dstack([np.broadcast_to(np.uint8([240, 122, 48]), (96, 300, 3)), al.astype(np.uint8)]), "RGBA").save(Path(out) / "fire_light.png", optimize=True)
-    layers = [{"file": "fire_light.png", "at": [882 + first[0], 418 + first[1]], "parallax": 1.0, "pulse": {"period": 95, "min": 0.4, "max": 0.85, "phase": 0.0}, "blend": "add"}]
+    layers = [{"file": "fire_light.png", "at": [882 + first[0], 418 + first[1]], "parallax": 1.0, "pulse": {"period": 150, "min": 0.4, "max": 0.85, "phase": 0.0}, "blend": "add"}]
     for name, films, kept, *_ in loops(folder, far):
         x0, y0, x1, y1 = SHIPS[name]["box"]
         whole = []

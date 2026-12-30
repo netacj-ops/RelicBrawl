@@ -51,7 +51,7 @@ func test_what_lives_has_its_shader() -> void:
 					assert_eq(still.count(0), still.size(), "%s: nothing moves in a still part: run tools/art/stages/filled.py" % id)
 
 
-## Behind the deck and a sea the painting is not drawn: whatever is left out lies under one of them, and where
+## Behind the deck, a sea and a loop without see-through colours (the fleet's fire) the painting is not drawn: whatever is left out lies under one of them, and where
 ## the seas are not there (reduced motion), all of it is drawn.
 func test_the_painting_is_left_out_only_where_something_hides_it() -> void:
 	for id: String in ["fjord", "causeway", "fleet", "harlech"]:
@@ -61,7 +61,7 @@ func test_the_painting_is_left_out_only_where_something_hides_it() -> void:
 		for list: Array in far.alive.seen:
 			for k in range(0, list.size(), 4):
 				drawn.fill_rect(Rect2i(list[k], list[k + 1], list[k + 2], list[k + 3]), Color.WHITE)
-		var over: Array = view.get_children().filter(func(l: StageView.Layer) -> bool: return l.tex.resource_path.ends_with("/main.png") or l.loop.get("water", false))
+		var over: Array = view.get_children().filter(func(l: StageView.Layer) -> bool: return l.tex.resource_path.ends_with("/main.png") or l.loop.get("water", false) or (l.loop.has("palette") and (load(StageView.DIR % id + String(l.loop.palette)) as Texture2D).get_image().detect_alpha() == Image.ALPHA_NONE))
 		var pictures: Array = over.map(func(l: StageView.Layer) -> Image:
 			var img: Image = l.tex.get_image()
 			img.decompress()
