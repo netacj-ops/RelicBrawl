@@ -50,3 +50,12 @@ func test_on_a_head_it_sits_where_the_head_is_drawn() -> void:
 	g.state = Fighter.State.CROUCH
 	g.state_frame = 20
 	assert_gt(MonkeyProps.top_of(g).y, stands.y, "lower when he crouches")
+
+
+func test_it_holds_the_ledge_as_long_as_the_pull_lasts() -> void:
+	var f: Fighter = Sim.new(2, 1, 9, Tuning.from_file(), null, PackedStringArray(["pirate", "knight"]), "").fighters[0]
+	var pull: Moves.Move = f._moves.get_move(f._moves.names.find("monkey_pull"))
+	var who: FramePlayer = autofree(FramePlayer.new("pirate"))
+	var anims: Dictionary = who.anims
+	assert_eq(int(anims.pet_haul.len), pull.len)
+	assert_eq(int(anims.monkey_pull.len), pull.len)

@@ -5,6 +5,7 @@ extends FighterProps
 ## runs home and climbs him. From the sim's state alone; nothing is written back.
 
 const BLOWS: PackedStringArray = ["punch", "kick"]  # its own blows run by his move's ticks
+const REACHES := 4  # ticks from his fist to the ledge
 const CLINGS := 18.0  # view px: it hangs before the one it rides, not inside him; made up over CLINGS ticks when it has pushed off
 const STRIPS := {"monkey": "pet_fly", "monkey_air": "pet_fly", "monkey_on": "pet_on", "monkey_off": "pet_off", "monkey_ball": "pet_ball", "monkey_up": "pet_up",
 	"monkey_down": "pet_head", "monkey_spring": "pet_spring", "monkey_back": "pet_back"}
@@ -172,6 +173,13 @@ func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictio
 	var seat: Array = e.seat[_who.shown[1]]
 	var how: String = seat[0]
 	var to := Vector2(seat[1], seat[2])
+	if how == "haul":  # it holds the ledge and heaves him up: it stays there while he moves
+		var fist: Vector2 = _who.position + to * _who._zoom * _who.scale
+		_how = ""
+		_link = ""
+		_pet.z_index = _who.z_index + 1
+		_put(_pet, "pet_haul", f.state_frame, fist.lerp(Vector2(f.hook_x, f.hook_y) / Fighter.SUB * 2.0, minf(float(f.state_frame) / REACHES, 1.0)).round(), -f.facing)
+		return
 	if how != _how and not fresh:
 		_link = link(_how, how)
 		_link_t = 0
@@ -186,6 +194,8 @@ func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictio
 		if _link != "pet_in" and _link != "pet_out":
 			_held = _from.lerp(to, float(k + 1) / n).round()  # one step a drawing
 		_on_him(_link, _link_t, _held, int(seat[3]))
+		if _link == "pet_to_neck" or _link == "pet_to_arm":
+			_pet.z_index = _who.z_index - 1  # round behind his head, never before his face
 		return
 	_link = ""
 	if how == "coat":
@@ -194,7 +204,7 @@ func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictio
 		_on_him("pet_throw", f.state_frame, to, int(seat[3]))
 		_overlay("nspecial", f.state_frame)
 	else:
-		_on_him("pet_" + how, f.state_frame if how in BLOWS else frame, to, int(seat[3]))
+		_on_him("pet_" + how, f.state_frame if how in BLOWS or how == "reach" else frame, to, int(seat[3]))
 		if how == "hang":
 			_overlay(_who.shown[0], int(e.at[_who.shown[1]]))
 
