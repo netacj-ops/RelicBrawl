@@ -99,7 +99,7 @@ static func _drawn_apart(mv: Moves.Move, h: Moves.Hitbox) -> bool:
 
 
 static func _json(path: String) -> Dictionary:
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
 	return data if data is Dictionary else {}
 
 
