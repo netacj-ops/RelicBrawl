@@ -177,7 +177,7 @@ func test_his_normals_reach_as_far_as_his_table_says() -> void:
 			far = maxi(far, maxi(h.x, h.x2) + h.r)
 		if name == "jab3":  # the kick is short, he steps into it
 			for m in moves.get_move(Moves.NAMES.find(name)).movement:
-				far += (m.y - m.x + 1) * m.z / SUB
+				far += (m.y - m.x + 1) * m.z / SUB if m.y < 7 else 0  # before the blow
 		assert_eq(far, goal[name], name)
 	var back := 0
 	for h in moves.get_move(Moves.NAMES.find("bair")).hitboxes:
