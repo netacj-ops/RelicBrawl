@@ -4,6 +4,7 @@ extends FighterProps
 ## [how, x, y, side]); between two ways of holding it goes by drawings of its own. Thrown it flies, rides the one it struck,
 ## runs home and climbs him. From the sim's state alone; nothing is written back.
 
+const BLOWS: PackedStringArray = ["punch", "kick"]  # its own blows run by his move's ticks
 const CLINGS := 18.0  # view px: it hangs before the one it rides, not inside him; made up over CLINGS ticks when it has pushed off
 const STRIPS := {"monkey": "pet_fly", "monkey_air": "pet_fly", "monkey_on": "pet_on", "monkey_off": "pet_off", "monkey_ball": "pet_ball", "monkey_up": "pet_up"}
 const NECK: PackedStringArray = ["neck", "flat"]
@@ -82,7 +83,7 @@ static func away(move: String, age: int, runs: int, lies: String) -> Array:
 
 ## The strip that joins two ways of holding on, "" for two at the same place.
 static func link(was: String, now: String) -> String:
-	if was == now or now in ["throw", "punch"]:
+	if was == now or now == "throw" or now in BLOWS:
 		return ""
 	if was == "":
 		return "pet_quick" if now in NECK or now == "coat" else "pet_caught"  # just home: in his hand at once
@@ -174,7 +175,7 @@ func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictio
 		_on_him("pet_throw", f.state_frame, to, int(seat[3]))
 		_overlay("nspecial", f.state_frame)
 	else:
-		_on_him("pet_" + how, f.state_frame if how == "punch" else frame, to, int(seat[3]))
+		_on_him("pet_" + how, f.state_frame if how in BLOWS else frame, to, int(seat[3]))
 		if how == "hang":
 			_overlay(_who.shown[0], int(e.at[_who.shown[1]]))
 
@@ -202,7 +203,7 @@ func _climbs() -> void:
 func _on_him(strip: String, t: int, p: Vector2, side: int) -> void:
 	var at: Vector2 = _who.position + p * _who._zoom * _who.scale
 	for n: FramePlayer in [_pet, _tail]:
-		n.z_index = Doll.Z_SPAN * 5 - 1 if strip == "pet_punch" else _who.z_index + int(n.get_meta("above"))  # its fists go over the one they strike
+		n.z_index = Doll.Z_SPAN * 5 - 1 if strip.trim_prefix("pet_") in BLOWS else _who.z_index + int(n.get_meta("above"))  # its fists go over the one they strike
 		_put(n, strip + ("_b" if n == _tail else ""), t, at, side * int(signf(_who.scale.x)), _who.modulate.a)
 
 
