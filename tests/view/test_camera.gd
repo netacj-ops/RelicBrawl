@@ -565,7 +565,7 @@ func test_the_shake_moves_the_tags_and_shows_no_layer_edge() -> void:
 	var plate: StageView.Layer = null
 	for c in game.stage.get_children():
 		var layer := c as StageView.Layer
-		if layer.tex.resource_path.ends_with("far.png"):
+		if layer.tex.resource_path.ends_with("/far.png"):
 			plate = layer
 	assert_not_null(plate)
 	var drawn := Rect2(plate.at, plate.cell_size())
