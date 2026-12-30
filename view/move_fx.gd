@@ -135,7 +135,7 @@ func follow(fighters: Array) -> void:
 			if r.get("ride", false):
 				if f.state_frame >= int(r.from) and f.state_frame < int(r.from) + int(r.ticks[-1]):
 					var b := {rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), side = f.facing,
-						age = f.state_frame - int(r.from), who = i, id = id, colour = Color.WHITE, turn = 0.0 if r.get("flat", false) else rad_to_deg(atan2(f.vy, f.vx * f.facing))}
+						age = f.state_frame - int(r.from), who = i, id = id, colour = Color.WHITE, turn = float(r.get("turn", 0.0)) if r.get("flat", false) else rad_to_deg(atan2(f.vy, f.vx * f.facing))}
 					if r.has("hand"):  # the Jaguar's chain: from where it holds, a ledge or the one he caught, to his fist, cut to that length
 						if r.has("held") and f.partner == 0:
 							continue
