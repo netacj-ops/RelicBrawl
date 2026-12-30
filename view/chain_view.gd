@@ -72,6 +72,7 @@ func set_light(body: ShaderMaterial) -> void:
 	var m: ShaderMaterial = body.duplicate()
 	for part: String in ["rim_strength", "shade", "feet_dark", "key_strength", "outline"]:
 		m.set_shader_parameter(part, 0.0)
+	m.set_shader_parameter("form_size", Vector2.ZERO)  # the map is of his body's sheet, not of this one
 	m.set_shader_parameter("reach", -1.0)  # the key light (view/lighting.gd): its colour and level, no lit or shaded side
 	material = m
 
