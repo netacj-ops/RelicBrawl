@@ -1389,6 +1389,7 @@ func _reset_view() -> void:
 	ko_show.clear()
 	ko_show.warm(sim.fighter_names)
 	birds.clear()
+	lighting.forget()  # a hit's light of the old fight would come back at its frame
 	finisher.clear()
 	run_through.clear()
 	decisive.clear()
@@ -2015,6 +2016,7 @@ func _look(shake := Vector2.ZERO) -> void:
 	stage.look(Rect2(camera.view.position * VIEW_SCALE, camera.view.size * VIEW_SCALE))
 	stage.modulate = Color.WHITE.lerp(Tempest.INK, camera.dim)  # the finish's dim (decision 26)
 	birds.modulate = stage.modulate
+	lighting.modulate = stage.modulate  # its shafts and pool of light go dark with the map
 	hud.world = Transform2D(t.x, t.y, t.origin + shake)  # the tags shake with the world (attack audit #62)
 	hud.shake = shake  # the arrows leave the shake out
 	effects.view = camera.view
