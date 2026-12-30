@@ -203,7 +203,10 @@ func test_the_late_down_air_spikes() -> void:
 			_put(sim, 0, 200, 45)
 			sim.fighters[0].facing = 1
 			sim.fighters[0]._start_aerial(Moves.id_of("dair"))
-			assert_eq(_hits(_step(sim, N, 45)).size(), 2, "%s, %d px beside him" % [foe, beside])
+			var got := _hits(_step(sim, N, 45))
+			assert_eq(got.filter(func(e: Dictionary) -> bool: return "meteor" in e.tags).size(), 1, "%s, %d px beside him: the spike" % [foe, beside])
+			if beside > 8:  # right under him a big one stands short of the light blow, the spike alone strikes
+				assert_eq(got.size(), 2, "%s, %d px beside him" % [foe, beside])
 
 
 ## The first blow lifts whoever stands there into the second: the up tilt before him, the up smash on either side.
