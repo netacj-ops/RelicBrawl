@@ -371,7 +371,7 @@ func attack_lights(frames: Array, sim: Sim) -> Dictionary:
 				continue
 			var strength := float(rule.get("strength", 1.0))
 			var at: Vector2 = Vector2(f.shot_x, f.shot_y) / float(Fighter.SUB) * VIEW if d[2] \
-				else drawn.position + Vector2(float(rule.at[0]) * (-1.0 if drawn.scale.x < 0.0 else 1.0), float(rule.at[1])) * VIEW
+				else drawn.position + MoveFx._spot(rule.at, int(d[1]), -1 if drawn.scale.x < 0.0 else 1) / MoveFx.ART * VIEW
 			if rule.get("sword_fire", false):  # the fire's own place and power (view/sword_fire.gd), which also lights the fighters
 				var lamp: Array = SwordFire.lamp_of(f)
 				strength = float(lamp[1])

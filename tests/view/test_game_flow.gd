@@ -1136,7 +1136,7 @@ func test_the_last_picks_stocks_and_stage_are_kept() -> void:
 	var again := _game()  # the scene loaded again, or the next run
 	assert_eq([again.picks[0], again.picks[1], again.lives_arg, again.stage_id], [known[1], known[0], 5, "fjord"])
 	var file := FileAccess.open(Main.last_path, FileAccess.WRITE)
-	file.store_string('{"picks": ["jaguar", "gladiator", "monk", "ronin"]}')
+	file.store_string('{"picks": ["jaguar", "gladiator", "monk", "hoplite"]}')
 	file.close()
 	assert_eq(_game().picks.slice(0, 4), PackedStringArray(["jaguar", "huscarl", "monk", "medjay"]), "who left the roster takes no other along")
 	file = FileAccess.open(Main.last_path, FileAccess.WRITE)

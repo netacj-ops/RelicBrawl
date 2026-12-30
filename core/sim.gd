@@ -305,6 +305,7 @@ func step(inputs: PackedInt32Array) -> void:
 		if locked:
 			_count_in(fighters[i], inputs[i])
 		held_to_break.append(not was and fighters[i].state == Fighter.State.SHIELD_BREAK)
+	_meet()
 	_drag_along()
 	_push_in_air()
 	_push_on_ground(had)
@@ -378,19 +379,41 @@ func step(inputs: PackedInt32Array) -> void:
 	frame += 1
 
 
+const MEET_UP := 26  # px above his feet: a foe higher up is over the cut
+
+
+## A dash with a "meet" that comes upon a foe, ahead of him and at his height, cuts there and then: he goes to the frame of the cut.
+func _meet() -> void:
+	for a in fighters.size():
+		var f: Fighter = fighters[a]
+		if f.state != Fighter.State.SPECIAL or f.hitlag > 0 or f._now().meet == Moves.NONE or not f._within(f._now().meet):
+			continue
+		for t in fighters.size():
+			var g: Fighter = fighters[t]
+			var ahead: int = (g.x - f.x) * f.facing
+			if (t != a and not _mates(a, t) and g.state != Fighter.State.OUT and g.state != Fighter.State.RESPAWN and not g.intangible()
+					and ahead >= 0 and ahead <= f._now().meet_reach * Fighter.SUB and f.y - g.y <= MEET_UP * Fighter.SUB and g.y - f.y < Fighter.HEIGHT):
+				f.state_frame = f._now().meet_go - 1  # his next step makes it the frame itself
+				break
+
+
 const DRAG_REACH := Vector2i(40, 48)  # px: he loses whom he is farther from
 const DRAG_AT := Vector2i(8, 6)  # px beside him and above his feet: where the struck one is drawn to
 const DRAG_WAY := 170  # sub-pixels a frame: a full stick takes him out of it, after three blows or so
 const DRAG_OUT := 16  # px past the floor's end: from here he takes nobody farther out
 
 
-## A whirl (Moves.Move.whirl_to) carries along whom it has struck while the blow's hitstun lasts: he goes where the whirl
+## A whirl (Moves.Move.whirl_to), or a move on its "drag" frames, carries along whom it has struck while the blow's hitstun lasts: he goes where the whirl
 ## goes, drawn to it if he does not steer, along it and out at its side if he does. All of it from saved state.
 func _drag_along() -> void:
 	for a in fighters.size():
 		var f: Fighter = fighters[a]
 		var out_left: bool = f.x < stage.deck_left() - DRAG_OUT * Fighter.SUB and (f.x <= f._x0 or not Stage.OPEN_LEFT.has(stage.id))  # on a floor that runs on, back inward he takes them
-		if f.hitlag > 0 or not f.whirling() or out_left or f.x > stage.floor_right + DRAG_OUT * Fighter.SUB:
+		var out_right: bool = f.x > stage.floor_right + DRAG_OUT * Fighter.SUB
+		if not f.whirling():  # a dash on its "drag" frames keeps whom he has back to the stage and straight up; carried farther out, a foe of 40 % was lost
+			out_left = f.x < stage.deck_left() - DRAG_OUT * Fighter.SUB and f.x < f._x0
+			out_right = out_right and f.x > f._x0
+		if f.hitlag > 0 or not (f.whirling() or f.state == Fighter.State.SPECIAL and f._within(f._now().drag)) or out_left or out_right:
 			continue
 		for g in fighters:
 			if (g.state != Fighter.State.HITSTUN or g.kb_from != a + 1 or g.hitlag > 0 or g.ground >= 0
@@ -398,11 +421,12 @@ func _drag_along() -> void:
 				continue
 			var px: int = g.x
 			var py: int = g.y
-			var side: int = signi(g.x - f.x) if g.x != f.x else f.facing
+			var ahead: int = 0 if f.whirling() else f._now().drag_ahead
+			var side: int = signi(g.x - f.x) if ahead == 0 and g.x != f.x else f.facing
 			g.kb_speed = 0
 			g.vx = 0
 			g.vy = 0
-			g.x += f.x - f._x0 + (g._left_x() * DRAG_WAY / 127 if g._left_x() != 0 else (f.x + side * DRAG_AT.x * Fighter.SUB - g.x) / 4)
+			g.x += f.x - f._x0 + (g._left_x() * DRAG_WAY / 127 if g._left_x() != 0 else (f.x + side * (ahead if ahead > 0 else DRAG_AT.x) * Fighter.SUB - g.x) / 4)
 			g.y += (f.y - DRAG_AT.y * Fighter.SUB - g.y) / 4
 			if stage.platforms.any(func(p: Vector3i) -> bool: return py <= p.z and g.y > p.z and g.x >= p.x and g.x <= p.y):
 				g.y = py  # not down through a thin platform

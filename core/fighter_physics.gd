@@ -314,7 +314,7 @@ func _land(stage: Stage, g: int) -> void:
 			hit_mask |= body
 			_bounce_off(was, by)
 		return
-	if state == State.SPECIAL and (_now().landing_lag == 0 or state_frame < _now().throw_at):
+	if state == State.SPECIAL and (_now().landing_lag == 0 or state_frame < _now().throw_at or (_now().hold_lands and state_frame <= _now().hold_at + 1)):
 		kb_speed = 0  # it goes on, on the ground
 		return
 	if state == State.SHIELD_BREAK:
