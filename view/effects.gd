@@ -54,7 +54,7 @@ const SWING_A_BLOW: PackedStringArray = ["chief", "huscarl", "monk"]
 ## What a fighter's weapon sounds like on a body (steel: the others), and the moves that hit with a bare foot, hand or sleeve.
 const MATTER := {"gladiator": "mat_bronze", "monk": "mat_wood", "jaguar": "mat_wood"}
 const BARE: PackedStringArray = ["monk/dash_attack", "monk/usmash", "monk/bair", "monk/nspecial", "monk/sspecial", "monk/dspecial", "monk/slide_kick", "monk/dive"]
-const PAWS: PackedStringArray = ["pirate/monkey", "pirate/monkey_air", "pirate/monkey_on", "pirate/monkey_ball", "pirate/ftilt", "pirate/bair"]  # the monkey's hands and feet, his own boot: no blade's spark
+const PAWS: PackedStringArray = ["pirate/monkey", "pirate/monkey_air", "pirate/monkey_on", "pirate/monkey_ball", "pirate/monkey_down", "pirate/ftilt", "pirate/bair"]  # the monkey's hands and feet, his own boot: no blade's spark
 ## The fighters' own sounds (Sfx.OWN), each used once its files are there, else today's shared ones as before. A swing's
 ## loudest point lies SWING_LEAD frames into its take (the cutting program sees to it), so it starts that long before the blow.
 const SWING_LEAD := {"swing_light": 3, "toss": 6, "swing_heavy": 8, "swing_big": 8}
@@ -74,7 +74,7 @@ const OWN_HITS := {"shinobi/jab3": "ball", "shinobi/nair": "ball", "huscarl/jab1
 	"jaguar/nair": "paw_hit", "jaguar/sspecial": "snake_bite", "jaguar/sspecial_air": "snake_bite", "jaguar/chain_catch": "kick_hit", "jaguar/leap_catch": "kick_hit", "jaguar/leap_catch_air": "kick_hit",
 	"celtic_champion/utilt": "wolf_bite", "celtic_champion/nspecial": "bear_hit", "celtic_champion/sspecial": "bear_hit", "celtic_champion/sspecial_air": "bear_hit",
 	"pirate/jab1": "slice", "pirate/jab3": "stab", "pirate/dtilt": "slice", "pirate/uair": "slice", "pirate/usmash": "stab", "pirate/ftilt": "hit_light", "pirate/bair": "hit_light", "pirate/utilt": "hit_light",
-	"pirate/monkey": "monkey_scratch", "pirate/monkey_air": "monkey_scratch", "pirate/monkey_on": "hit_light", "pirate/monkey_ball": "hit_light", "pirate/bottle": "hit_light", "pirate/sspecial": "hit_light"}  # not with the weapon's edge
+	"pirate/monkey": "monkey_scratch", "pirate/monkey_air": "monkey_scratch", "pirate/monkey_on": "hit_light", "pirate/monkey_ball": "monkey_scratch", "pirate/monkey_down": "hit_light", "pirate/bottle": "hit_light", "pirate/sspecial": "hit_light"}  # not with the weapon's edge
 const BLUNT: PackedStringArray = ["chief/utilt", "chief/dtilt", "chief/bair", "chief/dair"]  # the back of the axe: BLUNT_PITCH
 const BLUNT_PITCH := 0.92
 const HEAVY_DAMAGE := 110  # a heavy swing that deals this much (tenths of a %) lands with hit_heavy at any knockback
@@ -166,7 +166,8 @@ const OWN_ONLY := {"shinobi/nspecial": SPIN, "shinobi/nspecial_air": SPIN, "shin
 ## The thrown monkey, by the way it is on and its age there: [frame, slot, dB]. Its feet as it runs home: every MONKEY_STEP frames.
 const PET_SOUNDS := {"monkey_on": [[0, "monkey_catch", 0.0], [4, "monkey_screech", -2.0], [9, "monkey_scratch", 0.0], [17, "monkey_scratch", 0.0], [25, "monkey_scratch", 0.0], [33, "monkey_scratch", 0.0]],
 	"monkey_off": [[0, "monkey_chatter", 0.0]],
-	"monkey_home": [[0, "monkey_yelp", 0.0]], "monkey_up": [[0, "monkey_bounce", 0.0]]}
+	"monkey_home": [[0, "monkey_yelp", 0.0]], "monkey_up": [[0, "monkey_bounce", 0.0]],
+	"monkey_down": [[0, "monkey_catch", 0.0], [5, "monkey_scratch", 0.0]], "monkey_spring": [[0, "monkey_bounce", 0.0], [6, "monkey_chatter", 0.0]]}
 const MONKEY_STEP := 6
 const BURN_EVERY := 24  # frames between two takes of a burning foe's flames, as HUMS
 ## A throw lets go (fling_<...>, not in git): the thrown one's way through the air by the throw's direction, down with the floor in it.

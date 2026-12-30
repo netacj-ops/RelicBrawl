@@ -6,7 +6,9 @@ extends FighterProps
 
 const BLOWS: PackedStringArray = ["punch", "kick"]  # its own blows run by his move's ticks
 const CLINGS := 18.0  # view px: it hangs before the one it rides, not inside him; made up over CLINGS ticks when it has pushed off
-const STRIPS := {"monkey": "pet_fly", "monkey_air": "pet_fly", "monkey_on": "pet_on", "monkey_off": "pet_off", "monkey_ball": "pet_ball", "monkey_up": "pet_up"}
+const STRIPS := {"monkey": "pet_fly", "monkey_air": "pet_fly", "monkey_on": "pet_on", "monkey_off": "pet_off", "monkey_ball": "pet_ball", "monkey_up": "pet_up",
+	"monkey_down": "pet_head", "monkey_spring": "pet_spring", "monkey_back": "pet_back"}
+const HEAD := 18.0  # view px from where the rules have it on somebody's head to the top of that head; made up as it springs off
 const NECK: PackedStringArray = ["neck", "flat"]
 const COMES := 4  # ticks from where it ran to the foot it climbs from
 const FOOT := 42.0  # view px that foot is ahead of him
@@ -136,6 +138,7 @@ func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictio
 		if _rises and strip[0] == "pet_run":
 			strip = ["pet_leap", 4]
 		p.x -= CLINGS * f.shot_dir * (1.0 if mv.name == "monkey_on" else maxf(1.0 - f.shot_age / CLINGS, 0.0) if mv.name == "monkey_off" else 0.0)
+		p.y -= HEAD * (1.0 if mv.name == "monkey_down" else maxf(1.0 - f.shot_age / HEAD, 0.0) if mv.name == "monkey_spring" else 0.0)
 		_pet.z_index = Doll.Z_SPAN * 5 - 1  # as every thrown thing: over the fighters
 		_put(_pet, strip[0], strip[1], p, f.shot_dir)
 		return
