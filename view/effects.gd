@@ -274,7 +274,7 @@ const TRAIL_SLOW := 2.5
 const TRAIL_GAPS: PackedFloat32Array = [10.0, 13.0, 16.0]  # world px of travel between puffs, by puff size
 ## What each stage's floor is and its dust's colour: [the ground sheets' shape, the tint on their near-white].
 const GROUNDS := {"colosseum": ["billow", Color("ecbe8c")], "temple": ["billow", Color("e6cba0")], "fjord": ["powder", Color("eef4fc")],
-	"castle": ["grit", Color("b4b8d4")], "pyramid": ["splash", Color("bfe0da")], "causeway": ["splash", Color("d8c4c8")],
+	"castle": ["grit", Color("b4b8d4")], "pyramid": ["billow", Color("d2c8a6")], "causeway": ["splash", Color("d8c4c8")],
 	"swamp": ["soft", Color("9cb488")],
 	"cloudstep": ["grit", Color("c6d6ca")], "hotgates": ["billow", Color("dca37c")], "steppe": ["billow", Color("d6c08c")],
 	"citadel": ["grit", Color("b2a8da")], "oldstones": ["splash", Color("c0bcc8")], "quay": ["splash", Color("b0d4dc")],

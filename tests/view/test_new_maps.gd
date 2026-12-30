@@ -171,6 +171,18 @@ func test_the_new_maps_are_painted_where_the_camera_goes() -> void:
 			assert_lte(StageView.Layer._drawn(float(l.at[1]), k[1]), -ceilf(up * p), "%s %s: top" % [id, l.file])
 
 
+## A map with room below the old picture is painted to the widest view's edge on every side.
+func test_a_map_with_room_is_painted_to_the_edge_of_the_widest_view() -> void:
+	for id: String in StageView.IDS:
+		if not StageView.info(id).get("wide", {}).has("art_px_bottom"):
+			continue
+		var span: Rect2 = StageView.span(id)
+		var l: Dictionary = StageView.layers(id)[0]
+		var tex: Texture2D = load(StageView.DIR % id + String(l.file))
+		assert_true(Rect2(Vector2(l.at[0], l.at[1]) / 2.0, tex.get_size() / 2.0).encloses(span), "%s: its painting covers the view" % id)
+		assert_true(span.encloses(FightCamera.FRAME), "%s: as wide as the view gets" % id)
+
+
 ## The owner: "Make sure every map has lighting and FX like the originals". Every map, old and new: moving weather, its deck
 ## over it, dust, a select picture and the fighters' light, the one in fighter_lights.json. The new ones have weather in two
 ## depths, mist and a slow added glow besides (of the seven only the swamp has those).
