@@ -7,6 +7,7 @@ func test_away_from_him_it_flies_clings_falls_and_runs() -> void:
 	assert_eq(MonkeyProps.away("monkey_on", 10, -1, "pet_home"), ["pet_on", 10])
 	assert_eq(MonkeyProps.away("monkey_home", 5, 46, "pet_home"), ["pet_home", 5])
 	assert_eq(MonkeyProps.away("monkey_off", 5, -1, "pet_land"), ["pet_off", 5])
+	assert_eq(MonkeyProps.away("monkey_down", 5, -1, "pet_miss"), ["pet_head", 5])
 	assert_eq(MonkeyProps.away("monkey_home", 5, 46, "pet_miss"), ["pet_miss", 5], "it struck nobody")
 	assert_eq(MonkeyProps.away("monkey_home", 50, 46, "pet_home"), ["pet_run", 4])
 
@@ -24,7 +25,7 @@ func test_between_two_holds_it_goes_by_its_own_drawings() -> void:
 func test_every_strip_is_there_and_every_drawing_has_its_hold() -> void:
 	var who := FramePlayer.new("pirate")
 	autofree(who)
-	var strips: Array = MonkeyProps.STRIPS.values() + ["idle_away", "pet_home", "pet_miss", "pet_land", "pet_punch", "pet_run", "pet_leap", "pet_over_idle", "pet_over_nspecial", "pet_over_nspecial_air"]
+	var strips: Array = MonkeyProps.STRIPS.values() + ["idle_away", "pet_home", "pet_miss", "pet_land", "pet_punch", "pet_kick", "pet_run", "pet_leap", "pet_over_idle", "pet_over_nspecial", "pet_over_nspecial_air"]
 	for how: String in ["quick", "in", "out", "to_neck", "to_arm", "caught", "climb", "throw", "stand", "ride", "cling", "sit", "lean_f", "hang", "neck", "flat"]:
 		strips += ["pet_" + how, "pet_" + how + "_b"]
 	for strip: String in strips:

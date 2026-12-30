@@ -277,16 +277,87 @@ func test_the_side_tilt_and_the_back_air_reach_farther_with_the_monkey() -> void
 		assert_gt(far[1], 0, move)
 
 
-func test_the_monkey_bounces_off_the_floor_and_off_a_foe_back_into_his_hand() -> void:
-	for foe_x: int in [150, 300]:
-		var sim := _sim()
-		_put(sim, 0, 150, 90)
-		_put(sim, 1, foe_x, 0)
-		var seen := _step(sim, _in(SP, 0, 127), 2)
-		seen.append_array(_step(sim, N, 50))
-		assert_eq(_of(seen, "hit").size(), 1 if foe_x == 150 else 0, "%d" % foe_x)
-		assert_eq(_of(seen, "shot_back").size(), 1, "%d" % foe_x)
-		assert_eq(sim.fighters[0].shot, 0)
+func test_the_ball_bounces_off_the_floor_back_into_his_hand() -> void:
+	var sim := _sim()
+	_put(sim, 0, 150, 90)
+	_put(sim, 1, 300, 0)
+	var seen := _step(sim, _in(SP, 0, 127), 2)
+	seen.append_array(_step(sim, N, 50))
+	assert_eq(_of(seen, "hit").size(), 0)
+	assert_eq(_of(seen, "shot_back").size(), 1)
+	assert_eq(sim.fighters[0].shot, 0)
+
+
+## Thrown down on one who stands: held by the head, one scratch, pressed down where he stands; he may act again before Blackbeard is at him.
+func test_the_ball_on_a_head_presses_one_down_who_stands() -> void:
+	for foe: String in ["shinobi", "medjay", "knight"]:
+		for percent: int in [0, 50, 100]:
+			var sim := _down_on(foe, percent, 150, 0, 110)
+			var me: Fighter = sim.fighters[0]
+			var g: Fighter = sim.fighters[1]
+			_until(sim, "hit", 60)
+			assert_eq(_shot(me), "monkey_down", "%s %d" % [foe, percent])
+			var seen := _until(sim, "hit", 30)
+			assert_eq(_of(seen, "damage").size(), 1, "one scratch")
+			assert_eq(_of(seen, "hit").size(), 1, "the push")
+			assert_eq(_shot(me), "monkey_spring")
+			var free := 0
+			var back := 0
+			for t in 90:
+				back = t if back == 0 and me.shot == 0 else back
+				free = t if free == 0 and g.stun == 0 and g.hitlag == 0 else free
+				assert_gte(g.ground, 0, "%s %d: he stays on the floor" % [foe, percent])
+				_step(sim, N, 1)
+			assert_between(free, 1, 30, "%s %d: a short stagger" % [foe, percent])
+			assert_between(back, 1, 60, "%s %d: it is back" % [foe, percent])
+			gut.p("PUSH floor %s %d: free after %d, monkey back after %d" % [foe, percent, free, back])
+
+
+## Under the ledge over the pit: home again at low percent, lost at high.
+func test_the_ball_on_a_head_spikes_one_in_the_air() -> void:
+	for foe: String in ["shinobi", "medjay", "knight"]:
+		var line := ""
+		for percent: int in [0, 40, 60, 80, 100]:
+			var sim := _down_on(foe, percent, 0, -5, 60)
+			var g: Fighter = sim.fighters[1]
+			var hits := 0
+			var end := ""
+			for k in 500:
+				sim.step(PackedInt32Array([_in(SP, 0, 127) if k < 2 else N, Bot.think(sim, 1, Bot.Mode.FIGHT, 9) if hits > 0 else N]))
+				hits += _of(sim.events, "hit").size()
+				if g.lives < 9 or g.ground >= 0 or g.state == S.LEDGE_HANG:
+					end = "lost" if g.lives < 9 else "home"
+					break
+			assert_eq(hits, 2, "%s %d: caught and spiked" % [foe, percent])
+			if percent <= 40 or (percent == 100 and foe != "knight"):
+				assert_eq(end, "home" if percent <= 40 else "lost", "%s %d" % [foe, percent])
+			line += " %d %s" % [percent, end]
+		gut.p("PUSH pit %s:%s" % [foe, line])
+
+
+func test_a_shield_or_a_dodge_stops_the_monkey_on_a_head() -> void:
+	var sim := _down_on("medjay", 0, 150, 0, 110)
+	var seen := _step(sim, N, 40, _in(InputFrame.SHIELD))
+	assert_eq(_of(seen, "hit").size(), 0, "a shield: it never holds on")
+	assert_eq(_shot(sim.fighters[0]) in ["monkey_up", ""], true)
+	sim = _down_on("medjay", 0, 150, 0, 110)
+	_until(sim, "hit", 60)
+	seen = _step(sim, N, 30, _in(InputFrame.SHIELD))
+	assert_eq(_of(seen, "hit").size(), 0, "a shield before the push")
+
+
+## He drops it on `foe`, who is `up` px over the floor: at x 150, or with 0 under the left ledge, 25 px out.
+func _down_on(foe: String, percent: int, x: int, up: int, over: int) -> Sim:
+	var sim := Sim.new(2, 1, 9, Tuning.from_file(), null, PackedStringArray([WHO, foe]), "")
+	sim.start_left = 0
+	var at: int = x if x > 0 else sim.stage.ledge_x(0) / SUB - 25 * sim.stage.ledge_side(0)
+	_put(sim, 0, at, up + over)
+	_put(sim, 1, at, up)
+	sim.fighters[0].facing = 1
+	sim.fighters[1].percent = percent * 1000
+	if x > 0:
+		_step(sim, _in(SP, 0, 127), 2)
+	return sim
 
 
 # --- the rum and the pistol ---
