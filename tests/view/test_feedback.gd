@@ -168,16 +168,16 @@ func test_a_ko_off_the_top_twinkles_in_the_sky_unless_the_blood_sprays() -> void
 	var bled: int = fx.plays
 	for k in 40:
 		_run(fx, sim)
-		assert_eq(_kinds(fx, "fastfall_glint").size(), 0, "no twinkle in it")
+		assert_eq(_kinds(fx, "truce_sparks").size(), 0, "no twinkle in it")
 	assert_eq(fx.plays, bled, "and no chime")
 	fx.clear()
 	fx.sheets.erase("ko_edge")
 	_run(fx, sim, 1, [ko] as Array[Dictionary])
 	var plays: int = fx.plays
 	_run(fx, sim, Feedback.TWINKLE_WAIT - 1)
-	assert_eq(_kinds(fx, "fastfall_glint").size(), 0, "not before 20 frames")
+	assert_eq(_kinds(fx, "truce_sparks").size(), 0, "not before 20 frames")
 	_run(fx, sim, 2)
-	var glint: Array = _kinds(fx, "fastfall_glint")
+	var glint: Array = _kinds(fx, "truce_sparks")
 	assert_eq([glint.size(), fx.plays], [1, plays + 1], "one glint, one high chime")
 	if glint.size() == 1:
 		assert_eq(glint[0].at, Vector2(300, fx.view.position.y + 24), "where he left, 24 px under the top")
@@ -187,7 +187,7 @@ func test_a_ko_off_the_top_twinkles_in_the_sky_unless_the_blood_sprays() -> void
 		var e: Dictionary = ko.duplicate()
 		e.merge(other, true)
 		_run(fx, sim, 30, [e] as Array[Dictionary])
-		assert_eq(_kinds(fx, "fastfall_glint").size(), 0, "not for %s" % other)
+		assert_eq(_kinds(fx, "truce_sparks").size(), 0, "not for %s" % other)
 
 
 func test_the_crowd_gasps_when_he_lives_at_the_edge() -> void:
@@ -251,7 +251,7 @@ func test_dust_takes_the_grounds_colour() -> void:
 	for e in fx._fx:
 		colours[e.kind] = e.colour
 	assert_eq([colours.get("land_dust"), colours.get("edge_slip"), colours.get("dash_dust")], [Color.WHITE, tint, Color.WHITE], "the slip; the ground sheets have their own colours (Effects.GROUNDS)")
-	assert_eq(colours.get("shield_break"), Effects.BREAK_TINT, "nothing else")
+	assert_eq(colours.get("truce_sparks"), Effects.BREAK_TINT, "nothing else")
 	for id: String in DUSTS:
 		assert_eq(Effects.dust_of(StageView.info(id)).to_html(false), DUSTS[id], "art/stages/%s/stage.json" % id)
 
