@@ -538,6 +538,7 @@ func _open_pause(by := -1, sound := true) -> void:
 			_unplugged.sort()
 			_open_pause(by, false)
 		_pick_fighters(_pick_stage.bind(false, true, back), false, back)  # as the button there says; this fight's stage is marked, so one more press stays on it
+		chooser.again = true
 		_held = true)
 	pause.volume_changed.connect(Music.set_volume.bind(false))  # the bus at once, saved once the panel closes (decision 127)
 	pause.tree_exiting.connect(func() -> void:
@@ -737,6 +738,7 @@ func _pick_stage(hosting := false, ask := false, back := Callable()) -> void:
 	picker.back.connect(func() -> void:  # back a step, as on Ultimate (audit #33), keeping the stocks and the time picked
 		keep.call()
 		_pick_fighters(_pick_stage.bind(hosting, ask and back.is_valid(), back), hosting, back if back.is_valid() else _rules_back(hosting))
+		chooser.again = back.is_valid()
 		_held = back.is_valid())
 	add_child(picker)
 	_held = back.is_valid()  # from the pause: its fight still waits under this screen
@@ -1608,10 +1610,10 @@ func _come_alive() -> bool:
 		return false
 	if not _read_one(stage_files(stage_id, stage.platforms) + StageView.living_files(stage_id, stage.platforms), _stage_ahead):
 		_still = false
-		stage.show_stage(stage_id, stage.platforms)
-		stage.stage.hazards = sim.rules.hazards
-		lighting.show_stage(stage_id, stage.stage)
+		stage.show_stage(stage_id, stage.platforms, false, versus == null and loader == null and not Transition.covering())  # seen: softly
+		stage.stage.hazards = sim.rules.hazards  # the light stays as it is: same map, same mood; set anew, its haze and foreground shade were off for a picture
 		_look()  # the new layers take the camera's view
+		stage.at_frame(sim.frame)  # show_stage left them at frame 0: every drift and pulse jumped for a picture
 		_stage_ahead.clear()  # the map holds them now
 	return true
 

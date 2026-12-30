@@ -34,6 +34,8 @@ const WARM := Color(1.0, 0.72, 0.42)  # a spark's light, whatever the map's
 const GHOST := Color(0.6, 0.86, 1.0)  # the light of the blow of the Highlander's ghost bear
 const FLASH_REACH := 80.0
 const FLASH_FRAMES := 8
+const CLOUD := 0.89  # a cloud before the sun takes the map to 95 % at the deepest (`day` in follow()): deeper read as a fault, the whole map going dark every 16 s
+const BLEND := 5  # frames a body takes from one light to another
 const RISE := 0.26  # of what is missing, each frame
 const FALL := 0.11
 const GLOWS := "res://content/attack_lights.json"
@@ -55,6 +57,9 @@ var _flash := {}  # {at: view px, f: the frame it came, life, strength}
 var _ticks := 0  # frames drawn: the flicker's clock, which goes on in a hit's freeze
 var _lights: Array = []  # the map's own sources (stage.json mood "lights"), the main one first: {at: view px, colour, reach, strength, wave, fire, far}
 var _seen: Array = []  # each fighter's light as he had it last frame, so it turns and fades and never jumps: {dir, near, lean, key}
+var _shown: Array = []  # the light each fighter's body showed last frame (_lit_by)
+var _fires := {}  # every light the fighters throw now, each eased by itself: "<fighter>/body" or "<fighter>/shot" -> as _fire. One for all had to go out for the next to rise, or slid between them
+var _one := {}  # _fire as it is shown, also while it is too faint to draw (_over)
 var _fire := {}  # the strongest light an attack throws now: {at: view px, colour, strength, reach}; {} = none
 static var _glows: Dictionary = {}  # content/attack_lights.json, read once
 var _now := 0
@@ -97,11 +102,11 @@ static func set_mode(value: int) -> void:
 		file.store_string(JSON.stringify({"mode": NAMES[mode]}))
 
 
-## What is shown: the player's setting, and no more than Simple on a PC that turned out slow (view/draw_size.gd).
+## What is shown: the player's own setting (or the page's ?light=) and nothing else. A PC that turns out slow in a fight keeps
+## its light: the whole map changing by itself, in and out, was worse than the pace it won. A slow PC's player chooses Simple.
 static func level() -> int:
 	load_file()
-	var now: int = mode if only < 0 else only
-	return mini(now, SIMPLE) if DrawSize.low else now  # shortcut: the slow PC's step for the picture's size is reused; its own step before that one, once the cost is measured on a real graphics card
+	return mode if only < 0 else only
 
 
 ## Stage `id`'s block, whole; {} for a map that has none yet.
@@ -229,7 +234,7 @@ static func level_of(l: Dictionary, ticks: int) -> float:
 		return float(l.strength)
 	var t: float = ticks / 60.0 * TAU / maxf(float(w[2]), 0.1)
 	var part: float = 0.5 + 0.3 * sin(t) + 0.2 * sin(t * 2.7 + 1.7) if l.fire else 0.5 + 0.5 * cos(t)
-	return float(l.strength) * lerpf(float(w[0]), float(w[1]), part)
+	return float(l.strength) * lerpf(maxf(float(w[0]), CLOUD) if l.far else float(w[0]), float(w[1]), part)
 
 
 ## The map's sources as they reach a body at `chest` (view px) on frame `ticks`: {dir: where the light comes from, all of
@@ -281,6 +286,9 @@ func show_stage(id: String, layout: Stage) -> void:
 	_floor = Rect2(layout.floor_left * k, layout.floor_y * k, (layout.floor_right - layout.floor_left) * k, 0.0)
 	_flash = {}
 	_fire = {}
+	_one = {}
+	_fires = {}
+	_shown = []
 	_lights = sources(_mood) if _level == FULL and moving and not off.has("moving") else []
 	_seen = []
 	if grade != null:
@@ -296,7 +304,7 @@ func show_stage(id: String, layout: Stage) -> void:
 
 
 func _process(_delta: float) -> void:
-	if _id != "" and level() != _level:  # the setting, or the PC turned out slow
+	if _id != "" and level() != _level:  # the player changed the setting
 		_level = level()
 		relit.emit()
 
@@ -305,6 +313,9 @@ func _process(_delta: float) -> void:
 func forget() -> void:
 	_flash = {}
 	_fire = {}
+	_one = {}
+	_fires = {}
+	_shown = []
 	_glow.queue_redraw()
 
 
@@ -318,13 +329,26 @@ func heard(events: Array[Dictionary], frame: int) -> void:
 	_glow.queue_redraw()
 
 
-## The strongest light a fighter throws now (content/attack_lights.json): a burning sword, a ghost, a bomb. {} = none.
-## From the sim's state alone, so every player sees the same.
+## The strongest light a fighter throws now: {} = none.
 func attack_light(frames: Array, sim: Sim) -> Dictionary:
-	if not wave.is_empty() and wave.age < ShockWave.LIFE:  # it widens with the front
-		var spent: float = wave.age / ShockWave.LIFE
-		return {at = wave.at, colour = wave.light, strength = 0.38 * wave.size * (1.0 - spent * spent), reach = lerpf(70.0, 260.0, 1.0 - exp(-wave.age * ShockWave.PACE)) * wave.size, own = false, flicker = false}
+	return _strongest(attack_lights(frames, sim))
+
+
+static func _strongest(of: Dictionary) -> Dictionary:
 	var best := {}
+	for l: Dictionary in of.values():
+		if float(l.strength) > float(best.get("strength", 0.0)):
+			best = l
+	return best
+
+
+## The light each fighter throws now, and each one's shot (content/attack_lights.json): a burning sword, a ghost, a bomb. The strongest
+## of each, by "<fighter>/body" or "<fighter>/shot". From the sim's state alone, so every player sees the same.
+func attack_lights(frames: Array, sim: Sim) -> Dictionary:
+	var out := {}
+	if not wave.is_empty() and wave.age < ShockWave.LIFE:  # a finishing blow's: it widens with the front
+		var spent: float = wave.age / ShockWave.LIFE
+		out.wave = {src = "wave", at = wave.at, colour = wave.light, strength = 0.38 * wave.size * (1.0 - spent * spent), reach = lerpf(70.0, 260.0, 1.0 - exp(-wave.age * ShockWave.PACE)) * wave.size, own = false, flicker = false}
 	for i in mini(mini(frames.size(), sim.fighters.size()), sim.fighter_names.size()):
 		var f: Fighter = sim.fighters[i]
 		var drawn: FramePlayer = frames[i]
@@ -357,16 +381,77 @@ func attack_light(frames: Array, sim: Sim) -> Dictionary:
 				for step: Array in rule.held:
 					if f.charge >= int(step[0]):
 						strength = float(step[1])
-			if strength > float(best.get("strength", 0.0)):
-				best = {at = at, colour = Color(String(rule.colour)), strength = strength, reach = float(rule.reach), own = bool(rule.get("sword_fire", false)),
+			var src := "%d/%s" % [i, "shot" if d[2] else "body"]
+			if strength > float(out.get(src, {}).get("strength", 0.0)):
+				out[src] = {src = src, at = at, colour = Color(String(rule.colour)), strength = strength, reach = float(rule.reach), own = bool(rule.get("sword_fire", false)),
 					flicker = bool(rule.get("flicker", false))}
-	return best
+	return out
+
+
+## The lights the fighters throw, a frame on: each eased by itself (_fires), and the one the floor and the map show (_fire). Apart
+## from follow(), which hands them out: three names of its own were declared a second time there.
+func _throw(frames: Array, sim: Sim) -> void:
+	_ticks += 1
+	var throws: bool = _level == FULL and not _mood.is_empty()
+	var thrown: Dictionary = attack_lights(frames, sim) if throws else {}
+	if not throws:
+		_fires = {}
+	for src: String in thrown:
+		if not _fires.has(src):
+			_fires[src] = {}
+	for src: String in _fires.keys():  # each rises and dies away by itself, where it is: none goes out for another, none slides to another
+		_fires[src] = _eased(_fires[src], thrown.get(src, {}))
+		if _fires[src].is_empty():
+			_fires.erase(src)
+	var top: Dictionary = _strongest(_fires)  # the floor under it, and the map where it has no lights of its own, have room for one
+	_one = _over(_one, String(top.get("src", "")), top)  # which goes over to the next as on the bodies: the strongest taken afresh each frame jumped across the map
+	_fire = _one if float(_one.strength) >= 0.01 else {}
+
+
+## The one light fighter `i`'s body shows now, his chest at `chest` (view px): of the hit's and of all the fighters throw, the one that
+## reaches him most, strength times how near. Not a fire of a sword (`own`): that lights the bodies itself (view/sword_fire.gd). So a
+## strong light far off never takes a near one from him. Where the choice changes it goes over in BLEND frames, place and colour too:
+## written straight in, his body blinked while two lights of about one strength took turns.
+func _lit_by(i: int, chest: Vector2, lit: float) -> Dictionary:
+	var all: Dictionary = _fires.duplicate()
+	if lit > 0.0:
+		all["hit"] = {at = _flash.at, colour = _flash.get("colour", WARM), strength = lit, reach = FLASH_REACH, own = false}
+	var best := {}
+	var from := ""
+	var most := 0.0
+	for src: String in all:
+		var l: Dictionary = all[src]
+		var away: float = chest.distance_to(l.at) / maxf(float(l.reach), 1.0)
+		var reaches: float = 0.0 if l.own else float(l.strength) * (clampf(1.0 - away, 0.0, 1.0) + 0.001 / (1.0 + away))  # the little more: the nearness only chooses between lights. Past every one's reach he still has the likeliest, as before: the edge of it may be on his near arm (the shader fades it by the px)
+		if reaches > most:
+			most = reaches
+			best = l
+			from = src
+	while _shown.size() <= i:
+		_shown.append({})
+	_shown[i] = _over(_shown[i], from, best)
+	return _shown[i]
+
+
+## The one light shown where there is room for one, a frame on: `best` (named `from`; {} and "": none) in the place of `had`. A new
+## one takes the old one's place, colour, strength and reach over BLEND frames; from no light at all it is there at once, as a hit's is.
+static func _over(had: Dictionary, from: String, best: Dictionary) -> Dictionary:
+	if had.is_empty():
+		had = {src = "", at = best.get("at", Vector2.ZERO), colour = WARM, strength = 0.0, reach = FLASH_REACH, left = 0}
+	var now := {src = from, at = best.get("at", had.at), colour = best.get("colour", had.colour), strength = float(best.get("strength", 0.0)), reach = float(best.get("reach", had.reach)),
+		left = maxi(int(had.left) - 1, 0) if had.src == from else (BLEND if float(had.strength) >= 0.05 else 0)}
+	if int(now.left) > 0:
+		var k: float = 1.0 / int(now.left)
+		now.at = (had.at as Vector2).lerp(now.at, k)
+		now.colour = (had.colour as Color).lerp(now.colour, k)
+		now.strength = lerpf(float(had.strength), float(now.strength), k)
+		now.reach = lerpf(float(had.reach), float(now.reach), k)
+	return now
 
 
 ## The light shown, a frame nearer to the one wanted: it rises in about 8 frames and dies away in about 25, slower toward its
 ## end, also after its move is over or was cut off; a new light takes the old one's place and colour over a few frames.
 func _eased(have: Dictionary, want: Dictionary) -> Dictionary:
-	_ticks += 1
 	var base: float = float(have.get("base", 0.0))
 	var goal: float = float(want.get("strength", 0.0))
 	base += (goal - base) * (RISE if goal > base else FALL)
@@ -407,7 +492,7 @@ func follow(frames: Array, sim: Sim) -> void:
 	var lit: float = flash_now()
 	_bear = _bear_of(sim)
 	var was: bool = not _fire.is_empty()
-	_fire = _eased(_fire, attack_light(frames, sim)) if _level == FULL and not _mood.is_empty() else {}
+	_throw(frames, sim)
 	if was or not _fire.is_empty():
 		_glow.queue_redraw()
 	if grade != null and grade.shader == GRADE:  # where the floor line is on the screen now, for the haze and the foreground
@@ -441,19 +526,16 @@ func follow(frames: Array, sim: Sim) -> void:
 		if drawn == null:
 			continue
 		var m: ShaderMaterial = null if off.has("fighters") else drawn.body.material as ShaderMaterial
+		var mine: Dictionary = _lit_by(i, drawn.position + Vector2(0.0, -45.0), lit)  # one light a fighter: the one that reaches him most
 		if m != null and not _mood.is_empty():
-			if lit > 0.0 or _fire.is_empty() or _fire.own:  # a hit's light before an attack's own: one light a fighter
-				m.set_shader_parameter("flash", Color(_flash.get("colour", WARM), lit))
-				m.set_shader_parameter("flash_at", Vector3(_flash.at.x - drawn.position.x, _flash.at.y - drawn.position.y, FLASH_REACH) if lit > 0.0 else Vector3.ZERO)
-			else:
-				m.set_shader_parameter("flash", Color(_fire.colour, float(_fire.strength)))
-				m.set_shader_parameter("flash_at", Vector3(_fire.at.x - drawn.position.x, _fire.at.y - drawn.position.y, float(_fire.reach)))
+			m.set_shader_parameter("flash", Color(mine.colour, float(mine.strength)))
+			m.set_shader_parameter("flash_at", Vector3(mine.at.x - drawn.position.x, mine.at.y - drawn.position.y, float(mine.reach)) if float(mine.strength) > 0.0 else Vector3.ZERO)
 		var lean := NAN
 		if m != null and not _lights.is_empty():  # the map's sources on him: from their side, as strong as they reach him now
 			var want: Dictionary = light_at(drawn.position + Vector2(0.0, -45.0), sim.frame)
-			if not _fire.is_empty() and not _fire.own:  # an attack's light beside him pushes his shadow away from it too
-				var by: Vector2 = (_fire.at as Vector2) - drawn.position
-				var pull: float = float(_fire.strength) * clampf(1.0 - by.length() / (float(_fire.reach) * 2.0), 0.0, 1.0)
+			if float(mine.strength) > 0.0:  # the light on him pushes his shadow away from it too
+				var by: Vector2 = (mine.at as Vector2) - drawn.position
+				var pull: float = float(mine.strength) * clampf(1.0 - by.length() / (float(mine.reach) * 2.0), 0.0, 1.0)
 				want.lean = lerpf(want.lean, clampf(-by.x / 40.0, -LEAN, LEAN), 0.7 * pull)
 			while _seen.size() <= i:
 				_seen.append({})
@@ -499,10 +581,10 @@ func _picture(t: Transform2D, view: Vector2, lit: float, ticks: int) -> void:
 		if not l.far:
 			spots.append([t * (l.at as Vector2) * k, float(l.reach) * 0.7 * wide, (l.colour as Color) * (0.6 * level_of(l, ticks))])
 	if not _lights.is_empty():
-		if not _fire.is_empty():
-			var burn: float = float(_fire.strength) * (0.9 + 0.1 * sin(ticks * 0.7) * sin(ticks * 0.23))  # the flame's own slight flicker, as on the bodies (view/sword_fire.gd)
-			spots.append([t * (_fire.at as Vector2) * k, 170.0 * wide, (_fire.colour as Color) * (2.7 * burn)])  # a pool round the blade, seen at once
-			spots.append([t * (_fire.at as Vector2) * k, float(_fire.reach) * 3.5 * wide, (_fire.colour as Color) * (0.7 * burn)])  # and a faint breath of it over the room, down to the grass before the deck
+		for fire: Dictionary in _fires.values():
+			var burn: float = float(fire.strength) * (0.9 + 0.1 * sin(ticks * 0.7) * sin(ticks * 0.23))  # the flame's own slight flicker, as on the bodies (view/sword_fire.gd)
+			spots.append([t * (fire.at as Vector2) * k, 170.0 * wide, (fire.colour as Color) * (2.7 * burn)])  # a pool round the blade, seen at once
+			spots.append([t * (fire.at as Vector2) * k, float(fire.reach) * 3.5 * wide, (fire.colour as Color) * (0.7 * burn)])  # and a faint breath of it over the room, down to the grass before the deck
 		if lit > 0.0:
 			spots.append([t * (_flash.at as Vector2) * k, FLASH_REACH * 2.0 * wide, (_flash.get("colour", WARM) as Color) * (1.0 * lit)])
 	grade.set_shader_parameter("lights", _buf.get_texture())

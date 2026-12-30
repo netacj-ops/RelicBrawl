@@ -2451,3 +2451,7 @@ Their mist, rain, snow, leaves, motes and sparks, and the moving flames (`blaze*
 ## A new sphinx for the Temple, and moving grounds (2026-12-30)
 
 `art/stages/temple/`: only the sphinx in `far.png`, `sky.png`, `thumb.png` and `art/ui/close/temple.png` is new. **AI art**: the whole painting was given to Google's Nano Banana 2.1 once more with the order to change the sphinx alone; only its part was taken over, in the map's own colours. `ground_*.png` of all maps that have them (sand, dust, leaves, petals, snow, mist on the ground) are **not** AI art: particles worked out by script (`tools/art/stages/grounds.py`). `malbork/leaves.png`, `linden.png`, a new `oak.png` and the leaves in `weather.png` and `weather_far.png`, in place of the older ones, are drawn by script too, and a quarter of the petals in `castle/petals.png` was taken out by script (`tools/art/stages/leaf_strips.py`), **not** AI art.
+
+## The Fleet's burning ships (2026-12-30)
+
+`art/stages/fleet/`: `fire_0.png`, `fire_far_0.png`, their palettes and `fire_light.png`, in place of `blaze1.png` and `blaze2.png`. The flames are **not** AI art: pixelfx frames (MIT), put behind the masts and rails and into the painting's colours by script (`tools/art/stages/fleet_fire.py`). The ships under them, kept in the same pictures, are part of the map's painting, which is **AI art** (Google's Nano Banana 2.1, above).

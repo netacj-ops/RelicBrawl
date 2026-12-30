@@ -189,6 +189,8 @@ var _played: Array[bool] = [false, false]  # each keyboard: one of its keys was 
 var _moused := -999  # the frame the mouse last steered player 1's chip
 var _cpu_added := -1  # the player whose Grab asked for a CPU seat: he edits it once it is there (_refresh)
 var _mouse_cpu := -1  # the CPU seat whose chip the mouse has lifted
+var again := false  # a paused fight waits behind this screen (view/main.gd): who keeps everybody as they were goes on with one press
+var _start := PackedInt32Array()  # everybody's fighter as the screen opened
 var _ready_at := -1  # the frame everyone was ready: the banner's sweep
 var _name_up := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])  # from a name's foot up to its label's top
 var _lights := PackedStringArray(["", "", "", "", "", "", "", ""])  # what each one's light was made for
@@ -280,6 +282,7 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	add_child(_dusk)
 	tree_entered.connect(func() -> void: get_tree().root.add_child.call_deferred(CampSound.new(self)))  # it fades out after this screen
 	_refresh()
+	_start = cursor.slice(0, _cpu.size())
 
 
 ## Reads the next of the screen's fonts and pictures not read yet, one a call, so the title and the menu can spread them
@@ -621,7 +624,7 @@ func feed(p: int, input: int) -> void:
 		if picked[p]:
 			go_on(p)
 		else:
-			drop(p)
+			_put(p)
 	elif picked[p] and InputReader.has_pad(p) and InputFrame.pressed(input, was, InputFrame.JUMP):
 		edit_name(p, true)
 	elif picked[p] and not InputReader.has_pad(p) and InputFrame.pressed(was, input, InputFrame.TAUNT):
@@ -851,9 +854,26 @@ func all_ready() -> bool:
 	return true
 
 
+## Player p's chip is the last one in the hand, over the fighter he had, and nobody changed anything since the paused fight:
+## his press puts it down and goes on at once, else the first one seemed to do nothing.
+func _goes_on(p: int) -> bool:
+	return again and _cpu.size() == _start.size() and p < _cpu.size() and not _cpu[p] and not picked[p] and _id_at(_at[p]) == _start[p] \
+			and range(_cpu.size()).all(func(q: int) -> bool: return cursor[q] == _start[q] and (q == p or picked[q]))
+
+
+## Player p presses to put his chip down.
+func _put(p: int) -> void:
+	if _goes_on(p):
+		go_on(p)
+	else:
+		drop(p)
+
+
 ## Player p, his chip down, wants to go on: a pad's player does not wait for a keyboard nobody is at; anybody else still
 ## to pick is asked to.
 func go_on(p: int) -> void:
+	if _goes_on(p):
+		drop(p)
 	if InputReader.has_pad(p) and _only_idle():
 		_free_idle()
 	if all_ready():
@@ -992,7 +1012,7 @@ func _input(event: InputEvent) -> void:
 			if _focus[0] >= 0:
 				_focus[0] = -1  # the CPU's seat first: back to his own chip
 			else:
-				drop(0)
+				_put(0)
 			_show()
 		elif key.physical_keycode in [KEY_ENTER, KEY_KP_ENTER] and not _cpu.is_empty():
 			get_viewport().set_input_as_handled()
@@ -1598,7 +1618,7 @@ func hint_rows() -> Array:
 	var attack: String = _first(b.attack, not pad, joy)
 	var special: String = _back_key()
 	var sides: String = "Left, right" if pad else Bindings.codes_name(b.left + b.right, " ")
-	var rows: Array = [["D-pad" if pad and InputReader.stick_off(joy, JOY_AXIS_LEFT_X) else "Stick" if pad else Bindings.codes_name(b.up + b.left + b.down + b.right, " "), "choose"], [attack if pad else "Enter", "drop"], [special, "back"]]
+	var rows: Array = [["D-pad" if pad and InputReader.stick_off(joy, JOY_AXIS_LEFT_X) else "Stick" if pad else Bindings.codes_name(b.up + b.left + b.down + b.right, " "), "choose"], [attack if pad else "Enter", "choose a stage" if _goes_on(me) else "drop"], [special, "back"]]
 	if _focus[me] >= 0:
 		rows = [[sides, "fighter"], ["Up, down" if pad else Bindings.codes_name(b.up + b.down, " "), "level"], [attack, "colour"], [special, "done"]]
 	elif me < _cpu.size() and not _cpu[me] and picked[me]:

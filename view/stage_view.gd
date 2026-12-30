@@ -52,6 +52,8 @@ const PASSED: PackedStringArray = ["edges", "front", "haze", "sky", "grade", "gl
 
 static var wave := {}  # a finishing blow's shockwave now (Finisher.wave()), {} without one
 
+const SOFT := 0.67  # seconds what lives of a map takes to come in under a fight that is seen: about 40 frames
+const SWELL := 0.08  # the most the painting's own light changes, darkest to brightest
 var living := false  # the fight's, set by main.gd: the menus' maps stand still
 var _way := 1.0
 var _falls: Array[Vector4] = []  # x, the rows it fell from and to (art px), the frame: a body on its way down
@@ -149,12 +151,24 @@ static func _full() -> bool:
 	return Lighting.level() == Lighting.FULL and not Transition.reduced
 
 
+## The painting's own light (`alive.light`: [least, most, period]) at `part` of its wave, 0 to 1: round its middle, and no farther
+## apart than SWELL. A patch of the painting going a quarter darker by itself read as a fault, as the cloud did (Lighting.CLOUD).
+static func swell(light: Array, part: float) -> float:
+	var half: float = minf((float(light[1]) - float(light[0])) * 0.5, SWELL * 0.5)
+	return (float(light[0]) + float(light[1])) * 0.5 + half * (part * 2.0 - 1.0)
+
+
 ## Replaces the layers with stage `id`'s, with or without its platforms (`thin`), or as it stands `still` (layers()).
-func show_stage(id: String, thin := true, still := false) -> void:
+## `soft`: what lives of the same map came in while the fight is seen (main.gd _come_alive). Nothing jumps: the still far painting
+## stays over the living one and fades out in SOFT seconds, the loops fade in. Every other layer is the same picture: swapped at once,
+## for kept twice a glow gave twice its light and a mist was twice as thick.
+func show_stage(id: String, thin := true, still := false, soft := false) -> void:
 	platforms = thin
+	var old: Array = get_children() if soft else []  # the still ones, in the order of the new ones that are no loops (layers())
 	for c in get_children():
 		remove_child(c)
-		c.queue_free()
+		if not soft:
+			c.queue_free()
 	use_layout(id)
 	_way = float(info(id).get("way", 1.0))
 	_falls.clear()
@@ -181,6 +195,25 @@ func show_stage(id: String, thin := true, still := false) -> void:
 		else:
 			layer.use_parent_material = true  # main.gd's even pixels under the camera's zoom; the stage select has none
 		add_child(layer)
+		if soft and l.has("loop"):
+			layer.material.set_shader_parameter("fade", 0.0)
+			layer.create_tween().tween_property(layer.material, "shader_parameter/fade", 1.0, SOFT)
+		elif soft and not old.is_empty():
+			var was: Layer = old.pop_front()
+			if not l.has("alive") or not living:
+				was.queue_free()
+				continue
+			was.leaving = true
+			was.use_parent_material = false
+			was.material = ShaderMaterial.new()  # its own, for its fade: in the tint it took the fighters' light as a mist does (stage_grade.gdshader)
+			(was.material as ShaderMaterial).shader = (material as ShaderMaterial).shader
+			was.material.set_shader_parameter("fade", 1.0)
+			add_child(was)
+			var fade: Tween = was.create_tween()  # its own: it ends with it, if a new fight takes the map first
+			fade.tween_property(was.material, "shader_parameter/fade", 0.0, SOFT)
+			fade.tween_callback(was.queue_free)
+	for c: Node in old:
+		c.queue_free()
 	at_frame(0)
 
 
@@ -233,7 +266,8 @@ func _process(_delta: float) -> void:
 	if not living:
 		return
 	var own := material as ShaderMaterial
-	var seas: bool = not Transition.reduced and (_full() or get_children().all(func(l: Layer) -> bool: return l.loop.is_empty() or not l.full))  # each loop is there now
+	var seas: bool = not Transition.reduced and (_full() or get_children().all(func(l: Layer) -> bool: return l.loop.is_empty() or not l.full)) \
+			and not get_children().any(func(l: Layer) -> bool: return l.leaving)  # each loop is there now, and in full: under one still coming in the painting stays whole
 	for c in get_children():
 		var layer := c as Layer
 		if layer.full:
@@ -241,10 +275,11 @@ func _process(_delta: float) -> void:
 		elif not layer.loop.is_empty():
 			layer.visible = not Transition.reduced  # in Simple light too, one draw each, without the lamps' light
 		layer.leave_out(seas)
-		if layer.alive.is_empty() and layer.loop.is_empty() and not layer.bits.has("bend"):
+		var plain: bool = layer.alive.is_empty() and layer.loop.is_empty() and not layer.bits.has("bend")
+		if plain and not layer.leaving:
 			continue
 		var m := layer.material as ShaderMaterial
-		var of: Shader = layer.shaded(own.shader)
+		var of: Shader = own.shader if plain else layer.shaded(own.shader)
 		if m.shader != of:
 			m.shader = of
 		for key in PASSED:
@@ -392,6 +427,7 @@ class Layer extends Node2D:
 	var filled: Array
 	var _parts: ArrayMesh = null  # the `filled` parts as one mesh, made at the first draw
 	var _seen := false  # leave_out() is on
+	var leaving := false  # the still far painting, fading out over the living one (show_stage `soft`)
 
 	func _init(t: Texture2D, l: Dictionary, first: bool) -> void:
 		tex = t
@@ -552,7 +588,7 @@ class Layer extends Node2D:
 			if alive.has("light"):
 				var l: Array = alive.light  # clouds go by: slow, never even
 				var t: float = TAU * f / float(l[2])
-				m.set_shader_parameter("swell", lerpf(l[0], l[1], clampf(0.5 + 0.35 * sin(t) + 0.25 * sin(t * 2.3 + 1.0), 0.0, 1.0)))
+				m.set_shader_parameter("swell", StageView.swell(l, clampf(0.5 + 0.35 * sin(t) + 0.25 * sin(t * 2.3 + 1.0), 0.0, 1.0)))
 		if not bits.is_empty():
 			_f = f
 			_way = way

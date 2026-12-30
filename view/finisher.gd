@@ -112,7 +112,7 @@ static var _over_top := false  # flight()'s last answer goes over the top line
 const FLESH := 29  # of the GUTS; what comes after are bones
 const KO_UNDER := -8.0  # dB: the KO's boom, crowd, bell and horn leave the landings to be heard
 const WET := {12: "finish_gush", 20: "finish_patter", 34: "finish_drip", 52: "finish_drip", 98: "finish_drip"}  # frames after the burst: the blood comes down
-const LOUD := {"finish_smack": 9.0, "finish_poosh": 7.0, "finish_rip": 9.0, "finish_splat": 2.0, "finish_slap": 2.0, "finish_click": 2.0, "finish_drip": 2.0, "finish_gush": 7.0, "finish_patter": 6.0}  # dB; the others 4: the smack over all, the blow's own hit too
+const LOUD := {"finish_smack": 9.0, "finish_poosh": 7.0, "finish_rip": 9.0, "finish_splat": 2.0, "finish_slap": 2.0, "finish_click": 2.0, "finish_drip": 2.0, "finish_gush": 7.0, "finish_patter": 6.0, "finish_boom": 5.0}  # dB; the others 4: the smack over all, the blow's own hit too
 const MOST_HEARD := 14  # landings of small ones; FEW_HEARD in the short version
 const FEW_HEARD := 6
 

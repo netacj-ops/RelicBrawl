@@ -847,6 +847,45 @@ func test_change_fighters_from_the_pause_goes_on_to_the_stage_select() -> void:
 	assert_eq([game.stage_id, game.picks[0], game.pause, game.paused], ["swamp", other[0], null, false], "one more press: the same map, the new fighters")
 
 
+## There the first Enter only put the chip down on the fighter one had, which looked like nothing: the second one went on.
+## With nothing changed one press goes on, on the keys and on a pad's Attack and Start; two players press once each.
+func test_from_the_pause_the_first_press_goes_on_with_the_same_fighters() -> void:
+	const ATTACK := InputFrame.NEUTRAL | InputFrame.ATTACK
+	var enter := InputEventKey.new()
+	enter.physical_keycode = KEY_ENTER
+	enter.pressed = true
+	var start := InputEventJoypadButton.new()
+	start.device = 10
+	start.button_index = JOY_BUTTON_START
+	start.pressed = true
+	for how: String in ["enter", "attack", "start", "two", "changed"]:
+		InputReader.seats.assign([-1, 11, -1, -1, -1, -1, -1, -1] if how == "two" else ([-1, -1, -1, -1, -1, -1, -1, -1] if how in ["enter", "changed"] else [10, -1, -1, -1, -1, -1, -1, -1]))
+		var game := _game()
+		game.menu.local.emit()
+		game.chooser.chosen.emit(game.picks.slice(0, game.count))
+		game.picker.chosen.emit("swamp")
+		game._open_pause()
+		game.pause.fighters.emit()
+		var c: FighterSelect = game.chooser
+		assert_eq(c._cpu.slice(0, 2), [false, how != "two"] as Array[bool], how)
+		if how == "changed":
+			c.step(0, 1, 0)
+		assert_eq(c.hint_rows()[1][1], "drop" if how in ["two", "changed"] else "choose a stage", how + ": the button says what it does")
+		if how == "attack":
+			c.feed(0, InputFrame.NEUTRAL)
+			c.feed(0, ATTACK)
+		else:
+			c._input(start if how == "start" else enter)
+		if how == "two":
+			assert_null(game.picker, "player 2 has not said yes")
+			c.feed(1, InputFrame.NEUTRAL)
+			c.feed(1, ATTACK)
+		if how == "changed":
+			assert_null(game.picker, "another fighter: his colour can still be picked")
+			c._input(enter)
+		assert_not_null(game.picker, how + ": the stage select")
+
+
 ## Menus-music review #4: the stocks picked were lost on Back to the fighter select and forward again.
 func test_the_stocks_picked_survive_a_step_back() -> void:
 	var game := _game()
