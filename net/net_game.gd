@@ -29,6 +29,9 @@ const WAIT_MS := 1000  # a player silent this long: the banner names him and cou
 const OPEN_MS := 15000  # after the first Again the others have this long to open the fighter select (the owner), unless all press Again
 const CHOOSE_MS := 20000  # and who has it open has this long to choose
 const READ_MS := 10000  # and then the new fighters' art this long to be read
+const STILL_MS := 40000  # a start waits this long for a friend who is not ready and gets no further (_waits_for): longer than two
+# players may take to link (WebRtcTransport.RETRY_MS + LINK_MS), or a link that fails puts both of them out
+const MOST_MS := 180000  # and this long in all, however well he gets on
 const PING := 2
 const TICK_WAIT_MS := 17  # the old reading (lowest_ping off): the smoothed mean less a tick's wait at each end
 static var lowest_ping := true  # the switch back, should rooms feel worse with it
@@ -60,6 +63,7 @@ var alt := -1  ## the colour he picked for his fighter, 0 to 5 (MatchRules.alts)
 var delay_choice := -1  ## the host's input delay, 0 to 4 (the lobby's setting); -1 = from the ping (Rollback.delay_for)
 var room_delay := ""  # a guest's lobby: the room's input delay as the host last told it, "2 frames (set by host)"
 var loading := false  ## the view is still reading art (view/main.gd): this player is not ready, so no match starts and stalls on it
+var progress := 0  ## the view's: grows with every byte and picture read while `loading`; the host is told, so he can tell slow from stuck
 var choosing := false  ## this player has the fighter select open after a match; set with choose()
 var slow := ""  # in a match: "<name>'s computer is running slow", or that this one is; else empty. Each game works it out itself
 var waiting := ""  # in a match: "Waiting for <name>, CPU takes over in 3", while a player is silent; else empty
@@ -88,6 +92,8 @@ var _open_until := 0  # in charge only: the rematch was asked for, and until whe
 var _until := 0  # and until when it waits for people, later if somebody opened it in time
 var _done: Dictionary = {}  # seat -> true: he pressed Again, or was choosing after it was pressed
 var _given: Dictionary = {}  # seat -> true: he has had his CHOOSE_MS
+var _unready: Dictionary = {}  # in charge only: seat linked but not ready -> [since when a start waits for him, when he last got further], ms
+var _parts: Dictionary = {}  # the host's: seat still loading -> the `progress` he last told
 var _hurry := 0  # the others: hurry(), as whoever is in charge last told
 var _their_pings: Dictionary = {}  # seat -> the worst round trip he reported, ms: the input delay covers guest-to-guest links
 var _room_start := PackedInt32Array()  # the host's: rules.start and rules.teams as picked, for the next lobby; _reseat() cuts them to who plays
@@ -159,6 +165,10 @@ func tick(local_input: int) -> bool:
 				_heard.erase(seat)
 				for told: Dictionary in [_links, _picks, _names, _has, _alts, _choosing, _pings, _ping_log]:  # nor is he ready by what they said, or as near
 					told.erase(seat)
+		for waited: Dictionary in [_unready, _parts]:  # however he went: back on his seat, his time starts afresh
+			for seat: int in waited.keys():
+				if not seat in others:
+					waited.erase(seat)
 	if _ticks % 30 == 1:
 		for seat in others:
 			net.send(seat, _stamp(PING, Time.get_ticks_msec()))
@@ -176,10 +186,23 @@ func can_start() -> bool:
 	var others: PackedInt32Array = net.peers()
 	if net.me != 0 or loading or session != null or others.is_empty() or not net.joining().is_empty():
 		return false
-	for seat in others:
-		if _links.get(seat, -1) != others.size() or not _read_all(_has.get(seat, [])):
-			return false
-	return _read_all(has)
+	return Array(others).all(_is_ready) and _read_all(has)
+
+
+## The player on `seat` has reached everyone and read every fighter picked. Only the host is told what he has read.
+func _is_ready(seat: int) -> bool:
+	return _links.get(seat, -1) == net.peers().size() and (net.me != 0 or _read_all(_has.get(seat, [])))
+
+
+## Asked each tick once a start is wanted: does it still wait for the player on `seat`? Not for ever: a first visit on a
+## slow line may take MOST_MS from when it was asked for or he linked, but one who gets no further is given up after STILL_MS.
+func _waits_for(seat: int) -> bool:
+	if _is_ready(seat):
+		_unready.erase(seat)
+		return false
+	var now: int = Time.get_ticks_msec()
+	var since: Array = _unready.get_or_add(seat, [now, now])
+	return now - since[0] <= MOST_MS and now - since[1] <= STILL_MS
 
 
 ## True when `read` holds every fighter picked in the room.
@@ -360,13 +383,16 @@ func _lobby(others: PackedInt32Array) -> void:
 			print("NET lobby %d players ready" % (others.size() + 1))
 		if others.is_empty() and net.joining().is_empty():
 			_start_wanted = false  # the friend he waited for is gone
-		elif _start_wanted and can_start():
-			_start(others)
+		elif _start_wanted and not loading and net.joining().is_empty() and _read_all(has):
+			var waited: Array = Array(others).filter(_waits_for)
+			var ready: Array = Array(others).filter(_is_ready)
+			if waited.is_empty() and not ready.is_empty():  # with nobody ready there is no match to start: it waits on
+				_start(PackedInt32Array(ready))
 		return
 	if 0 in others:
 		_host_seen = true
-		if _ticks % 30 == 2 and not loading:  # unheard, the host sees him still connecting, and his pings keep his seat
-			_tell(0, _myself())
+		if _ticks % 30 == 2:  # loading, he says only how far he is: the host does not take him for ready, and his pings keep his seat
+			_tell(0, {"part": progress} if loading else _myself())
 		status = "In room %s with %d players\n%s\n%sWaiting for the host to start...\n%s" % [net.code, others.size() + 1,
 			quality(ping_ms), "Input delay: %s\n" % room_delay if room_delay != "" else "", KEEP_IN_FRONT]
 	elif _host_seen:
@@ -446,12 +472,12 @@ func _reopen() -> void:
 func _rematch() -> PackedInt32Array:
 	var out: PackedInt32Array = _live()
 	for seat in net.peers():
-		if _reopened and not seat in out and _links.get(seat, -1) == net.peers().size():
+		if _reopened and not seat in out and _is_ready(seat):
 			out.append(seat)
 	return out
 
 
-## Starts the rematch, unless someone who joined the reopened room is still connecting: he would be left out. It also
+## Starts the rematch, unless someone who joined the reopened room is still connecting or reading (_waits_for): he would be left out. It also
 ## waits until everyone pressed Again (`from`: the seat that did, -1: the tick asks), OPEN_MS at most; for who opened the
 ## fighter select by then, CHOOSE_MS; and for the new fighters' art, READ_MS more. Then it starts by itself with the
 ## fighters last confirmed. A decider changes no fighter, so it waits for none of this.
@@ -473,8 +499,9 @@ func _again(from := -1) -> void:
 			_tell_myself()
 	var ready: bool = net.joining().is_empty()
 	for seat in net.peers():
-		ready = ready and (seat in _live() or not _reopened or (_links.get(seat, -1) == net.peers().size()
-			and (net.me != 0 or (_read_all(has) and _read_all(_has.get(seat, []))))))
+		if _reopened and not seat in _live():
+			ready = not _waits_for(seat) and ready  # each one is asked: his time runs from the first tick
+			ready = ready and (net.me != 0 or not _is_ready(seat) or _read_all(has))  # he plays: the host must see him
 	if ready and (rules.sudden or (_people_ready() and (_all_read() or now >= _until + READ_MS))):
 		_start(_rematch())
 	elif not ready:
@@ -542,7 +569,8 @@ func choice_line() -> String:
 	if not busy.is_empty():
 		out.insert(0, "%s choosing a fighter" % (busy[0] + " is" if busy.size() == 1 else ", ".join(busy) + " are"))
 	var left: int = hurry()
-	return ",  ".join(out) + "\n" + ("" if left == 0 else ("Getting the match ready..." if left < 0 else
+	var late: String = "Waiting for player %s to load" % ", ".join(_unready.keys().map(func(seat: int) -> String: return str(seat + 1)))
+	return ",  ".join(out) + "\n" + ("" if left == 0 else (("Getting the match ready..." if _unready.is_empty() else late) if left < 0 else
 		("The match starts in %d s at most" % left if not busy.is_empty() else "Starts in %d s, or all press Rematch" % left)))
 
 
@@ -553,6 +581,8 @@ func _forget_choice() -> void:
 	_until = 0
 	_done.clear()
 	_given.clear()
+	_unready.clear()
+	_parts.clear()
 	_hurry = 0
 
 
@@ -698,6 +728,8 @@ func _start(others: PackedInt32Array) -> void:
 	if _seats.is_empty():  # the room's first match
 		_room_start = rules.start.duplicate()
 		_room_teams = rules.teams.duplicate()
+		rules.start = _moved(rules.start, seats, 0)  # picked by seat, played by place: a seat between may be left out
+		rules.teams = _moved(rules.teams, seats, 0)
 	elif rules.stage_pick == MatchRules.StagePick.RANDOM and not rules.sudden:  # the rules' Random: another stage each match
 		stage_id = _next_stage()  # as told ahead
 	_drawn = ""
@@ -708,6 +740,10 @@ func _start(others: PackedInt32Array) -> void:
 		"rules": rules.to_dict()}
 	for seat in others:
 		_tell(seat, start)
+	for seat in net.peers():
+		if not seat in others:  # waited for long enough (_waits_for): told, or he goes on waiting
+			_tell(seat, {"started": 1})
+			notice = "Player %d was not ready in time: the match starts without him" % (seat + 1)
 	_begin(start.start, start.delay, start.match, PackedInt32Array(seats), picks, called)
 
 
@@ -739,12 +775,14 @@ static func _delay_words(frames: int, chosen: bool) -> String:
 
 
 ## The input delay for a match of these seats: the host's choice, else from the worst round trip any of them reported.
+## shortcut: of three or more, a report may still hold the line to a friend who is left out; upgrade when guests report each link.
 func _delay(seats: Array) -> int:
 	if delay_choice >= 0:
 		return mini(delay_choice, 4)
-	var worst: int = maxi(ping_ms, 0)
+	var worst := 0
+	var alone: bool = seats.size() == 2 and net.peers().size() > 1  # one link counts, and this game measures it: his report holds others
 	for seat: int in seats:
-		worst = maxi(worst, _their_pings.get(seat, 0))
+		worst = maxi(worst, maxi(_pings.get(seat, 0), 0 if alone else _their_pings.get(seat, 0)))
 	return Rollback.delay_for(worst, seats.size())
 
 
@@ -812,6 +850,7 @@ func _read(seat: int, data: PackedByteArray, reliable: bool) -> void:
 
 ## What a guest in the lobby, or anyone in the room reopened after a match, says of himself: only ever his own seat's.
 func _guest_said(seat: int, msg: Dictionary) -> void:
+	_parts.erase(seat)  # he only says this once he has read all he knew of
 	_links[seat] = int(msg.links) if msg.links is float else -1
 	_has[seat] = (msg.has as Array).slice(0, 64) if msg.get("has") is Array else []
 	if msg.get("fighter") is String and msg.fighter in Sim.fighter_list():
@@ -831,6 +870,12 @@ func _guest_said(seat: int, msg: Dictionary) -> void:
 func _control(seat: int, msg: Dictionary) -> void:
 	if msg.get("ping") is float:
 		_their_pings[seat] = clampi(int(msg.ping), 0, 5000)
+	if net.me == 0 and msg.get("part") is float:
+		if (session == null or (_reopened and (not seat in _seats or _gone.has(seat)))) and _parts.get(seat) != msg.part:
+			_parts[seat] = msg.part
+			if _unready.has(seat):
+				_unready[seat][1] = Time.get_ticks_msec()
+		return
 	if seat == 0 and net.me != 0 and msg.get("picks") is Array:
 		var known: PackedStringArray = Sim.fighter_list()
 		if msg.get("rules") is Dictionary:  # the host's rules, for the lobby to show

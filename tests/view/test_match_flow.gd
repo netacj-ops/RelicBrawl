@@ -796,3 +796,22 @@ func test_an_online_win_counts_under_f8_when_the_host_goes_on() -> void:
 	assert_eq([Array(game.wins), heard], [[0, 2, 0, 0], [1, 1]], "with the results: once too")
 	_leave_all(room)
 	await wait_process_frames(1)
+
+
+## The room ending over the results said nothing: they stay, and now say why under the title.
+func test_the_results_say_why_the_room_ended() -> void:
+	var room: Array = _online(2, 1)
+	var game: Node2D = room[1]
+	for g: NetGame in [game.net] + room[2]:
+		g.session.sim.fighters[0].lives = 0
+	_step(room, Main.RESULTS_AT + 60)
+	assert_not_null(game.results)
+	assert_false("Everyone else" in game.results.line.text)
+	var why := "Everyone else left the game\nIf it was only the connection, join again with code K7M4Q when their match ends"
+	game.net._end(why)
+	_tick(game, 2)
+	assert_not_null(game.results, "they stay")
+	assert_eq(game.results.line.text.replace("\n", " "), why.replace("\n", " "))
+	assert_lte(game.results.line.text.split("\n").size(), 3, "over the table")
+	_leave_all(room)
+	await wait_process_frames(1)

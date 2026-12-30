@@ -331,6 +331,8 @@ const engine = new Engine(GODOT_CONFIG);
 		const AHEAD = 4;
 		const pieces = PCK.pieces.length;
 		const realFetch = window.fetch;
+		let came = 0;  // bytes so far, counted as they come: a whole piece can take a slow line half a minute
+		const count = () => new TransformStream({ transform(part, out) { came += part.length; out.enqueue(part); } });
 		async function contentOf(data) {
 			if (!(window.crypto && crypto.subtle)) return null;  // a page not on https or localhost: the size alone is checked
 			const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
@@ -339,7 +341,7 @@ const engine = new Engine(GODOT_CONFIG);
 		// One try at a piece: its bytes, or an error whose `gone` says the server has no such file (a newer version is up).
 		async function tryPiece([file, bytes, content], again) {
 			const r = await realFetch('pck/' + file, { cache: again ? 'reload' : 'default' });
-			const data = new Uint8Array(r.ok ? await r.arrayBuffer() : 0);
+			const data = new Uint8Array(r.ok ? await new Response(r.body.pipeThrough(count())).arrayBuffer() : 0);
 			if (data.length !== bytes) throw Object.assign(new Error('status ' + r.status + ', ' + data.length + ' bytes'), { gone: r.status === 404 });
 			const got = await contentOf(data);
 			if (got !== null && got !== content) throw new Error('not the content the page lists');
@@ -404,8 +406,8 @@ const engine = new Engine(GODOT_CONFIG);
 				while (order.length) await pack(order.shift());
 			})().catch((err) => { console.error(err); flags.stalled = true; });
 			return {
-				// For view/packs.gd, as text: {"packs": {group: [bytes, bytes in, 1 once its file is written, the file]}, "stalled", "gone"}
-				state: () => JSON.stringify({ packs: Object.fromEntries(Array.from(packs, ([g, p]) => [g, [p.bytes, p.got, p.there ? 1 : 0, p.file]])), stalled: flags.stalled, gone: flags.gone }),
+				// For view/packs.gd, as text: {"packs": {group: [bytes, bytes in, 1 once its file is written, the file]}, "stalled", "gone", "came"}
+				state: () => JSON.stringify({ packs: Object.fromEntries(Array.from(packs, ([g, p]) => [g, [p.bytes, p.got, p.there ? 1 : 0, p.file]])), stalled: flags.stalled, gone: flags.gone, came }),
 				// This pack next: after the one on its way.
 				want: (group) => { const k = order.indexOf(group); if (k > 0) order.unshift(order.splice(k, 1)[0]); },
 			};
