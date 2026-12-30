@@ -253,7 +253,7 @@ SPEC = {
         weather={
             "mist": w(MIST, 1, "#d08c58", 1.0, 0.15, 0, 0.25, 330), "weather_far": w(SAND, 0.3, "#e8a868", 0.5, 0.5, -0.1, 0.25),
             "weather": w(MOTES0, 0.2, "#ffc078", 0.8, 0.12, -0.12, 0.6)}),
-    "causeway": dict(name="The Drowned Causeway", main=[0, 480], thin=[], room=ROOM, size=(1408, 792), walk_off=True, dust="#9aa39a", keep=("rain.png",), glitter=(380, 600),
+    "causeway": dict(name="The Drowned Causeway", main=[0, 480], thin=[], room=ROOM, size=(1408, 792), walk_off=True, dust="#9aa39a", keep=("rain.png",),
         glow="#e05d4c", sun={"period": 1500, "min": 0.1, "max": 0.35},
         mood={"dir": [0.89, -0.45], "key": "#f08a68", "lit": 1.1, "ambient": "#5e4c4c", "ambient_strength": 0.52, "exposure": 0.84, "shadow": "#1c1216",
               "shade": 0.5, "outline": 0.65, "cast": {"lean": -0.6, "alpha": 0.64}, "haze": ["#8c5a50", 0.14], "edges": 0.5, "front": 0.4, "pool": 0.12, "mute": 0.02, "contrast": 0.15, "sink": 0.06,
