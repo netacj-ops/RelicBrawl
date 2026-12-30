@@ -281,6 +281,8 @@ func _man(root: Control, i: int, light: Dictionary, at: Vector2, dot: float, tur
 	var size: float = dot / f.body.scale.x if f.body != f else dot * 2.0  # the oldest drawings have dots twice as large
 	f.scale = Vector2(-size if turned else size, size)
 	f.set_meta("pose", "victory" if won else ("lose" if Poses.DEFEAT and f.anims.has("lose") else "dizzy"))
+	if dot > 1.0:
+		f.whole(f.get_meta("pose"))
 	root.add_child(f)
 	men[i] = f
 	return f
