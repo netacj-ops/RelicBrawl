@@ -49,6 +49,9 @@ var _t := 0
 var _left: Dictionary = {}  # a slash that stays where it was from its tick "stay" on: {anim, t, at}
 static var _maps: Dictionary = {}  # the sheets' light maps (tools/art/atlas/light_map.py), by the sheet's path: one for all who show that fighter
 var _map: Texture2D = null  # the one of the sheet shown
+var tip := Vector2.ZERO  # the lowest point of his weapon as he stands, game px from his ground point, facing right; zero: none known (blood.png)
+var _gore := Vector2.ZERO  # set_gore()
+static var _tips: Dictionary = {}  # fighter -> tip
 var _sheets: Array = []  # file names; their textures are in _strips too, by file name
 var _slashes: Dictionary = {}  # move -> {file, cell, anchor, frames, ticks, start, cols?, tex}
 ## The fight sets it: his modulate (main.gd's alternate-player tint and invincibility blink) is undone on his slash, so
@@ -282,6 +285,10 @@ func strip(anim: String) -> Texture2D:
 func _form(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("form_map", _map)
 	m.set_shader_parameter("form_size", _map.get_size() if _map != null else Vector2.ZERO)
+	var where: Texture2D = _maps.get(PATH % [_folder, _sheets[int(anims[shown[0]].rects[shown[1]][0])]] + "blood") if not shown.is_empty() and not _sheets.is_empty() else null
+	m.set_shader_parameter("gore_map", where)
+	m.set_shader_parameter("gore_size", where.get_size() if where != null else Vector2.ZERO)
+	m.set_shader_parameter("gore_worn", _maps.get(_folder))
 
 
 func _sheet(file: String) -> Texture2D:
@@ -290,6 +297,12 @@ func _sheet(file: String) -> Texture2D:
 		var map: String = PATH % [_folder, file.get_basename() + "_light.png"]  # read with its sheet, never in the middle of a fight
 		if ResourceLoader.exists(map):
 			_maps[PATH % [_folder, file]] = load(map)
+		map = PATH % [_folder, file.get_basename() + "_blood.png"]  # and where each place of his body lies on the picture of his blood (tools/art/atlas/blood_map.py)
+		if ResourceLoader.exists(map):
+			_maps[PATH % [_folder, file] + "blood"] = load(map)
+			if not _maps.has(_folder):
+				_maps[_folder] = load(PATH % [_folder, "blood.png"])
+				_tips[_folder] = _tip()
 		Transition.read(_strips[file])
 		loads += 1
 	return _strips[file]
@@ -362,6 +375,7 @@ func set_light(light: Dictionary) -> void:
 		stripes.set_light(m)
 	if chain != null:
 		chain.set_light(m)
+	m.set_shader_parameter("gore", _gore)  # last: the stripes and the chain are copies, and have none
 
 
 static func light_material(light: Dictionary) -> ShaderMaterial:
@@ -412,6 +426,25 @@ func set_blood(much: float) -> void:
 			_bloody = much > 0.0
 			(body.material as ShaderMaterial).set_shader_parameter("worn", load("res://art/fx/finish/worn.png") if _bloody else null)
 		(body.material as ShaderMaterial).set_shader_parameter("blood", much)
+
+
+## The blood on his body, 1 as at 100 %, and on his weapon, 0 to 1 (view/gore.gd).
+func set_gore(much: Vector2) -> void:
+	if body.material is ShaderMaterial and much != _gore:
+		_gore = much
+		(body.material as ShaderMaterial).set_shader_parameter("gore", much)
+
+
+## The lowest texel of blood.png marked as his weapon: that picture lies over the first drawing of his idle.
+func _tip() -> Vector2:
+	var image: Image = (_maps[_folder] as Texture2D).get_image()
+	var r: Array = anims.idle.rects[0]
+	for y in range(image.get_height() - 1, -1, -1):
+		for x in range(image.get_width() - 1, -1, -1):
+			var c := image.get_pixel(x, y)
+			if c.a > 0.5 and c.b > 0.5:
+				return Vector2(x + r[5], y + r[6]) * _zoom
+	return Vector2.ZERO
 
 
 ## Far off: the air's colour over him, its alpha how much. Transparent: none.
@@ -477,6 +510,7 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 				_form(body.material)
 		body.region_rect = Rect2(r[1], r[2], r[3], r[4])
 		body.offset = Vector2(r[5], r[6])
+		tip = _tips.get(_folder, Vector2.ZERO) if anim == "idle" else Vector2.ZERO
 		if stripes != null:
 			stripes.show_on(entry.cuts[i] if entry.has("cuts") else "")
 		if chain != null:

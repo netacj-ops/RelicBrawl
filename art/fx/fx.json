@@ -1,6 +1,67 @@
 {
  "_note": "Hit and impact effects. Each sheet is `frames` cells of `cell` in a row; `anchor` is the cell px that goes on the event's point; each cell shows for `ticks` game frames. Code-drawn by pixelfx (MIT, see CREDITS_pixelfx.txt), made by tools/art/fx/build_pfx.py.",
  "fx": {
+    "gore_smear": {
+      "file": "gore_smear.png",
+      "cell": [
+        64,
+        7
+      ],
+      "frames": 4,
+      "ticks": 1,
+      "anchor": [
+        4,
+        3
+      ],
+      "use": "a mark someone slid through, drawn out to the right (view/gore.gd)",
+      "source": "tools/art/fx/gore.py"
+    },
+    "gore_bits": {
+      "file": "gore_bits.png",
+      "cell": [
+        7,
+        5
+      ],
+      "frames": 12,
+      "ticks": 1,
+      "anchor": [
+        3,
+        2
+      ],
+      "use": "scraps, a tooth, spit, prints of a bloody foot (view/gore.gd)",
+      "source": "tools/art/fx/gore.py"
+    },
+    "gore_splat": {
+      "file": "gore_splat.png",
+      "cell": [
+        103,
+        51
+      ],
+      "frames": 6,
+      "ticks": 2,
+      "anchor": [
+        55,
+        51
+      ],
+      "use": "an axe's hit: short and heavy, upward; turned along the blow (view/gore.gd)",
+      "source": "pixelfx water/splash, tools/art/fx/gore.py"
+    },
+    "gore_jet": {
+      "file": "gore_jet.png",
+      "cell": [
+        146,
+        33
+      ],
+      "frames": 6,
+      "rows": 3,
+      "ticks": 2,
+      "anchor": [
+        0,
+        3
+      ],
+      "use": "a blade's hit: a long spray along the blow, to the right, by its strength (view/gore.gd)",
+      "source": "pixelfx water/water-jet, tools/art/fx/gore.py"
+    },
     "gore_puddles": {
       "file": "gore_puddles.png",
       "cell": [

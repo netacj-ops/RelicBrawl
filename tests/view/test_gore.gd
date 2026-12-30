@@ -1,0 +1,84 @@
+extends GutTest
+## The fight's blood (view/gore.gd): how much by weapon and blow, what stays, and the player's switch.
+
+const S := Fighter.SUB
+var _was: Array
+
+
+func before_each() -> void:
+	_was = [Gore.mode, Gore.path, Gore._loaded]
+	Gore.path = ""
+	Gore._loaded = true
+	Gore.mode = Gore.FULL
+
+
+func after_each() -> void:
+	Gore.mode = _was[0]
+	Gore.path = _was[1]
+	Gore._loaded = _was[2]
+
+
+func _fight(who: String) -> Array:
+	var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray([who, "knight"]))
+	var fx := Effects.new()
+	add_child_autofree(fx)
+	fx.names = sim.fighter_names
+	fx.stage = sim.stage
+	var gore := Gore.new(fx)
+	add_child_autofree(gore)
+	return [sim, gore]
+
+
+func _blow(sim: Sim, kb: int, move := "fsmash") -> Dictionary:
+	return {"type": "hit", "attacker": 0, "target": 1, "x": 240 * S, "y": sim.stage.floor_y - 30 * S, "damage": 12, "kb": kb, "angle": 3000, "hitlag": 8,
+		"tumble": true, "move": sim.fighters[0]._moves.names.find(move), "n": 0, "tags": PackedStringArray()}
+
+
+func _run(at: Array, events: Array[Dictionary], steps: int) -> void:
+	for k in steps:
+		(at[1] as Gore).bleed(events if k == 0 else [] as Array[Dictionary], at[0], [], func(_i: int) -> bool: return false)
+
+
+func test_a_blade_bleeds_more_than_a_staff_and_a_strong_blow_more_than_a_light_one() -> void:
+	var flown := {}
+	for who: String in ["celtic_champion", "monk"]:
+		for kb: int in [40, 200]:
+			var at := _fight(who)
+			_run(at, [_blow(at[0], kb)], 1)
+			flown["%s %d" % [who, kb]] = at[1]._drops.filter(func(d: Dictionary) -> bool: return not d.has("cell")).size()
+	assert_gt(flown["celtic_champion 200"], flown["celtic_champion 40"])
+	assert_gt(flown["celtic_champion 200"], flown["monk 200"])
+
+
+func test_blood_stays_where_it_falls_up_to_a_limit_and_the_weapon_is_red_until_the_life_is_lost() -> void:
+	var at := _fight("celtic_champion")
+	var sim: Sim = at[0]
+	var gore: Gore = at[1]
+	for k in 12:
+		_run(at, [_blow(sim, 200)], 40)
+	assert_gt(gore.marks.size(), 0)
+	assert_lte(gore.marks.filter(func(m: Dictionary) -> bool: return m.gone == 0).size(), Gore.MARKS[Gore.FULL])
+	assert_gt(gore.on_body(0, sim.fighters[0]).y, 0.5)
+	sim.fighters[0].lives -= 1
+	_run(at, [], 1)
+	assert_eq(gore.on_body(0, sim.fighters[0]).y, 0.0, "washed off")
+
+
+func test_off_shows_none_and_takes_away_what_lay() -> void:
+	var at := _fight("celtic_champion")
+	_run(at, [_blow(at[0], 200)], 60)
+	Gore.mode = Gore.OFF
+	_run(at, [_blow(at[0], 200)], 1)
+	at[0].fighters[1].percent = 150000
+	assert_eq([at[1].marks.size(), at[1]._drops.size(), at[1]._sprays.size(), at[1].on_body(1, at[0].fighters[1])], [0, 0, 0, Vector2.ZERO])
+	assert_false(Finisher.shows(), "nor a finishing blow")
+
+
+func test_every_map_of_blood_fits_its_sheet() -> void:
+	for who: String in ["knight", "monk", "huscarl"]:  # shortcut: the fighters of the trial; all of them once the owner has seen it
+		var at: String = "res://art/frames/%s/" % who
+		assert_true(FileAccess.file_exists(at + "blood.png"), who)
+		for sheet: String in JSON.parse_string(FileAccess.get_file_as_string(at + who + ".json")).sheets:
+			var drawn := Image.load_from_file(ProjectSettings.globalize_path(at + sheet))
+			var map := Image.load_from_file(ProjectSettings.globalize_path(at + sheet.get_basename() + "_blood.png"))
+			assert_eq(map.get_size(), Vector2i(ceili(drawn.get_width() / 4.0), ceili(drawn.get_height() / 4.0)), "%s: %s" % [who, sheet])
