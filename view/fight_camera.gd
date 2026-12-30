@@ -21,8 +21,8 @@ const PAN := Vector2(0.16, 0.21)  # the middle's speed: the fighters together, a
 const PAN_Y := 0.8  # up and down, of that: a hop does not carry the picture along
 const OPEN := 0.24  # the speed the view widens with, and its middle moves with meanwhile
 const CLOSE := 0.065  # and it narrows with, once
-const CLOSE_WAIT := 26  # frames have passed in which it could have been
-const CLOSE_LEAST := 20.0  # world px narrower: less is let be, so it does not breathe
+const CLOSE_WAIT := 34  # frames have passed in which it could have been
+const CLOSE_LEAST := 36.0  # world px narrower: less is let be, so it does not breathe
 const LEAD := Vector2(18.0, 8.0)  # frames of his own speed a fighter's room lies ahead of him
 const LEAD_MOST := Vector2(64, 36)  # world px
 const LEAD_FACE := 14.0  # world px more to where he looks, while he moves
@@ -269,7 +269,7 @@ func _weigh(sim: Sim) -> void:
 	var hit := -1
 	for i in sim.fighters.size():
 		var f: Fighter = sim.fighters[i]
-		if f.hitlag > FLIGHT_EARLY and f.stun > 0 and f.kb_speed >= HEAVY * Fighter.SUB and (hit < 0 or f.kb_speed > sim.fighters[hit].kb_speed):
+		if f.hitlag > FLIGHT_EARLY and f.stun > 0 and (f.kb_speed >= HEAVY * Fighter.SUB or _great(sim, i)) and (hit < 0 or f.kb_speed > sim.fighters[hit].kb_speed):
 			hit = i
 	if hit >= 0 and not Transition.reduced:
 		_hit_at = _centre(sim, hit)
