@@ -476,6 +476,7 @@ static func load_sheets(dir: String) -> Dictionary:
 			rows = int(e.get("rows", 1)), under = bool(e.get("under", false)), alpha = float(e.get("alpha", 1.0)),
 			px = float(e.get("px", 1.0)),  # art px a texel, for MoveFx
 			rects = e.get("rects", []),  # each drawing its own box, for MoveFx: x, y, width, height, then its place from the point
+			dots = e.get("dots", []),  # MoveFx: where its strips of seven squares, a texel between two, begin: for squares of 2 texels, 3 and so on
 			vars = int(e.get("vars", 1)), angles = e.get("angles", [0])}  # each direction row `vars` times over, another seed each: row = var * rows + direction; `angles`: the rows' own, for FxLayers
 	return out
 

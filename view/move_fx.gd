@@ -598,10 +598,12 @@ func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
 		var last: int = mini(tail, int(far / gap)) if tail > 0 else 0
 		var from := 0
 		while from <= last:  # shortcut: a tail is straight, so it is for bits with no `fall`. It is a row of squares, each a step fainter, drawn as one
-			var to: int = last if from * 2 > tail else mini(last, tail / 2)  # piece for its full half and one for its thin half, on an arc two for each
+			var thin: bool = from * 2 > tail  # these are a texel smaller than their distance: a dotted end, in one piece where the sheet has the strip for it
+			var dots: Array = s.dots[int(size.x) - 2] if thin and size.x >= 2.0 and s.dots.size() > int(size.x) - 2 else []
+			var to: int = mini(last, tail / 2) if not thin else mini(last, from + 6) if not dots.is_empty() or size.x < 2.0 else from
 			if bit[6].z != 0.0:
 				to = mini(to, from + tail / 4)
-			var small: Vector2 = size if from * 2 <= tail else (size - Vector2.ONE).max(Vector2.ONE)
+			var small: Vector2 = size if not thin else (size - Vector2.ONE).max(Vector2.ONE)
 			var ends: Array[Vector2] = []
 			for j: int in [from, to]:
 				var q: Vector2 = _on_arc(b.rule.arc, bit[6], far - j * gap) if bit[6].z != 0.0 else p - bit[1].normalized() * j * gap
@@ -610,7 +612,7 @@ func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
 			if from == to:
 				_quad(canvas, s, pic, ends[0], small * texel, Color(c, c.a * (1.0 - float(from) / (tail + 1))))
 			else:
-				_streak(canvas, s, pic, ends[0], ends[1], small * texel, Color(c, c.a * minf(1.0 - (from - 0.5) / (tail + 1), 1.0)), Color(c, c.a * (1.0 - (to + 0.5) / (tail + 1))))
+				_streak(canvas, s, pic, ends[0], ends[1], small * texel, Color(c, c.a * minf(1.0 - (from - 0.5) / (tail + 1), 1.0)), Color(c, c.a * (1.0 - (to + 0.5) / (tail + 1))), Rect2(dots[0], dots[1], (to - from + 1) * size.x - 1.0, size.x - 1.0) if not dots.is_empty() else Rect2())
 			from = to + 1
 
 
@@ -640,8 +642,8 @@ func _quad(canvas: Node2D, s: Dictionary, pic: int, at: Vector2, size: Vector2, 
 	_run_uvs.append_array([uv.position, uv.position + Vector2(uv.size.x, 0), uv.end, uv.position + Vector2(0, uv.size.y)])
 
 
-## The squares from the one at `a` to the one at `b` (their upper left corners) in one piece, `ca` fading to `cb`.
-func _streak(canvas: Node2D, s: Dictionary, pic: int, a: Vector2, b: Vector2, size: Vector2, ca: Color, cb: Color) -> void:
+## The squares from the one at `a` to the one at `b` (their upper left corners) in one piece, `ca` fading to `cb`. `strip`: texels of the sheet that lie along it.
+func _streak(canvas: Node2D, s: Dictionary, pic: int, a: Vector2, b: Vector2, size: Vector2, ca: Color, cb: Color, strip: Rect2) -> void:
 	_quad(canvas, s, pic, a, size, ca)
 	var n := _run_verts.size() - 4  # its corners: upper left, upper right, lower right, lower left
 	var way := b - a
@@ -649,6 +651,12 @@ func _streak(canvas: Node2D, s: Dictionary, pic: int, a: Vector2, b: Vector2, si
 	for k: int in far:
 		_run_verts[n + k] += way
 		_run_cols[n + k] = cb
+	if strip.size != Vector2.ZERO:
+		var all: Vector2 = s.tex.get_size()
+		var level: bool = absf(way.x) >= absf(way.y)
+		for k in 4:
+			var on := Vector2(float(k in far), float(k >= 2 if level else k in [1, 2]))
+			_run_uvs[n + k] = (strip.position + strip.size * on) / all + Vector2(_grid(s), 0)
 
 
 func _picture(canvas: Node2D, b: Dictionary) -> void:

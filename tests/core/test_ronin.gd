@@ -435,32 +435,13 @@ func test_the_chain_carries_a_foe_back_to_the_stage_from_past_each_edge() -> voi
 		assert_eq(_chain(at, 30, side, -60)[1].size(), 4, "from %d px" % at)
 
 
-## PROBE: what a chain off the side does to a foe who does all he can to come back.
-func test_probe_chain_off_the_side() -> void:
-	for free: bool in [true, false]:
-		Sim.probe_free = free
-		for start: int in [40, 10, -15]:  # px inside the edge
-			for percent: int in [0, 20, 40, 60, 80, 100]:
-				var got := _chain(390 - start, 30, 1, -30, percent)
-				var sim: Sim = got[0]
-				var g: Fighter = sim.fighters[1]
-				var lives := g.lives
-				var out := g.x / SUB
-				var end := "alive"
-				for t in 260:
-					var b := 0
-					if g.state == S.AIR or g.state == S.TUMBLE:
-						b = InputFrame.JUMP if g.jumps_left > 0 and t % 4 < 2 else SP if g.jumps_left == 0 and g.y > sim.stage.floor_y + 10 * SUB and t % 4 < 2 else 0
-					_step(sim, N, 1, _in(b, -127, -127 if b == SP else 0))
-					out = maxi(out, g.x / SUB)
-					if g.lives < lives:
-						end = "out on tick %d" % t
-						break
-					if g.ground >= 0 or g.state == S.LEDGE_HANG:
-						end = "back on tick %d" % t
-						break
-				gut.p("CHAIN free %s start %d in, %d %%: %d hits, farthest %d, %s, he himself %s" % [free, start, percent, got[1].size(), out, end, sim.fighters[0].lives])
-	Sim.probe_free = false
+## Outwards the drag ends 16 px past the edge: carried all the way, a foe died off the side from 40 % on.
+func test_the_chain_carries_nobody_out_over_the_side() -> void:
+	for side: int in [1, -1]:
+		var got := _chain(380 if side > 0 else 100, 30, side, -30, 60)
+		assert_between(got[1].size(), 1, 3, "the last blow does not reach him")
+		var out: int = got[0].fighters[1].x / SUB
+		assert_between(out, 40, 440, "nor is he carried off")
 
 
 ## Struck by the blade or the serpent's body, the foe may act no sooner than he: nothing is taken for landing it.
