@@ -158,13 +158,13 @@ func _draw_strand(s: Dictionary) -> void:
 			if torn > 0.0 and absf(u - 0.5) < torn:
 				continue
 			var mid: float = 4.0 * u * (1.0 - u)
-			var lump: float = 0.62 + 0.38 * sin(u * 23.0 + s.some * 5.0) * sin(u * 9.0 + s.some * 3.0 + s.age * 0.4)
+			var lump: float = 0.66 + 0.24 * sin(u * 8.0 + s.some * 5.0) + 0.2 * sin(u * 19.0 + s.some * 3.0 + s.age * 0.3)
 			var wide: float = maxf(roundf(thick * lump * (0.7 + 0.6 * absf(u - 0.5)) * (1.0 - 1.2 * torn)), 1.0)
 			var at: Vector2 = a.lerp(b, u) + bow * mid + Vector2(sin(u * 17.0 + s.some) * 1.6, mid * minf(far * 0.1, 12.0) + sin(u * 12.0 + s.age * 0.7) * (1.0 + 5.0 * torn))
 			at = at.snappedf(px) - Vector2.ONE * px * wide / 2.0
 			if shade == 0:
 				_front.draw_rect(Rect2(at - Vector2.ONE * px, Vector2.ONE * px * (wide + 2.0)), REDS[0] * tint)
 				continue
-			_front.draw_rect(Rect2(at, Vector2.ONE * px * wide), REDS[1 + (k * 7 + int(s.some * 3.0)) % 3] * tint)
-			if k % 11 == 4 and wide > 2.0:  # wet
-				_front.draw_rect(Rect2(at, Vector2.ONE * px), WET * tint)
+			_front.draw_rect(Rect2(at, Vector2.ONE * px * wide), REDS[1 if sin(u * 15.0 + s.some * 4.0) < -0.2 else 2] * tint)
+			if wide > 3.0:  # wet along its upper side, where it is thick
+				_front.draw_rect(Rect2(at + Vector2.ONE * px, Vector2.ONE * px), (WET if k % 17 == 5 else REDS[3]) * tint)
