@@ -86,7 +86,7 @@ const WAYS := {
 const SOONEST := 3
 const TRAVEL := 13 * Fighter.SUB
 const FALL := 11 * Fighter.SUB
-const REACH := 95 * Fighter.SUB
+const REACH := 99 * Fighter.SUB
 
 static var on := true  # the player's own switch, "Finishing blows": this screen only
 static var force := false  # tests and films: every one that can be shown is

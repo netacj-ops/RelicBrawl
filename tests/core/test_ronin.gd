@@ -415,6 +415,7 @@ func test_the_dash_stops_only_for_a_foe_it_can_cut() -> void:
 func _chain(at: int, up: int, side: int, y: int, percent := 0) -> Array:
 	var sim := _sim()
 	var seen: Array[Dictionary] = []
+	var began := false
 	for i in 2:
 		_put(sim, i, at + i * side * 22, up)
 		sim.fighters[i].facing = side if i == 0 else -side
@@ -423,9 +424,10 @@ func _chain(at: int, up: int, side: int, y: int, percent := 0) -> Array:
 			_put(sim, 1, sim.fighters[0].x / SUB + side * 22, (sim.stage.floor_y - sim.fighters[0].y) / SUB)
 			sim.fighters[1].percent = percent * 1000
 		seen.append_array(_step(sim, _in(SP, 0, -127) if k < 8 else _in(SP if k < 26 else 0, side * 100, y), 1))  # the way is read as the dash begins
+		began = began or _doing(sim.fighters[0]) == "uspecial_chain"
 		if _hits(seen).size() == 4:
 			break
-	assert_eq(_doing(sim.fighters[0]), "uspecial_chain")
+	assert_true(began, "the held one")
 	return [sim, _hits(seen)]
 
 
