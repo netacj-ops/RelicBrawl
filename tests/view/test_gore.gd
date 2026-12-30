@@ -71,8 +71,11 @@ func test_no_blood_lies_on_the_quays_posts() -> void:
 	gore._stage = Stage.new("quay")
 	var end: float = gore._stage.surface_end(0, -1) / float(S)
 	for x in range(20, 46):
-		gore._lay({on = 0, x = x - end, off = 0.0, fine = false})
-	assert_eq(gore.marks.filter(func(m: Dictionary) -> bool: return m.x + end > 24 and m.x + end < 41).size(), 0)
+		for cell: int in [0, 5]:
+			gore._lay({on = 0, cell = cell, x = x - end, off = 0.0, fine = false})
+	gore._lay({on = 1, cell = 2, x = 72.0, off = 0.0, fine = false})
+	assert_lte(gore.marks[-1].x, 66.0, "nor over a platform's end")
+	assert_eq(gore.marks.filter(func(m: Dictionary) -> bool: return m.on == 0 and m.x + end > 24 and m.x + end < 41).size(), 0)
 
 
 func test_off_shows_none_and_takes_away_what_lay() -> void:

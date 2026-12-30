@@ -27,8 +27,8 @@ const PRINTS := 5
 const SLIDE := 2.4  # px a frame: faster than this he slides or dashes through
 const POOL_FROM := 12  # px over a floor, at most, for a pool under him
 const PLATE := [-3, 4]  # a platform's top, art px from its line
-## What stands before a deck, left and right end in world px: no blood lies on it, it is pushed beside it.
-const POSTS := {"quay": [[-74, -57], [24, 41], [176, 193], [288, 305], [437, 452]]}
+## What stands before a deck, left and right end in world px: no drop stays on it, a pool is pushed beside it.
+const POSTS := {"quay": [[-74, -57], [24, 41], [176, 193], [288, 305], [437, 470]]}
 const POST_TOP := -14.0  # what lies farther back than this, art px, is seen over them
 
 static var mode := FULL
@@ -247,11 +247,14 @@ func _carry(i: int, f: Fighter, drawn: FramePlayer) -> void:
 
 func _lay(m: Dictionary) -> void:
 	_some += 1
+	var end: float = _stage.surface_end(m.on, -1) / float(Fighter.SUB)
+	var wide: float = 3.0 if m.fine else 9.0 if m.cell >= 5 else 6.0
+	m.x = clampf(m.x, wide, _stage.surface_end(m.on, 1) / float(Fighter.SUB) - end - wide)  # none hangs over an end
 	if m.on == 0 and m.off > POST_TOP:
-		var end: float = _stage.surface_end(0, -1) / float(Fighter.SUB)
-		var wide: float = 3.0 if m.fine else 6.0
 		for p: Array in POSTS.get(_stage.id, []):
 			if m.x + end > p[0] - wide and m.x + end < p[1] + wide:
+				if m.fine or m.cell < 5:
+					return
 				m.x = (p[0] - wide if m.x + end < (p[0] + p[1]) / 2.0 else p[1] + wide) - end
 	m.age = 0
 	m.gone = 0
