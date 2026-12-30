@@ -414,8 +414,12 @@ func test_the_one_he_holds_hangs_at_his_fist_and_is_pulled_in_for_the_throw() ->
 	var by := Fighter.new()
 	by.facing = -1
 	by.state = Fighter.State.GRAB_HOLD
-	assert_eq(Main.at_fist(by, "ronin"), -12.0)
-	assert_eq(Main.at_fist(by, "knight"), 0.0)
+	assert_eq(Main.at_fist(by, "ronin"), Vector2(-12, 0))
+	assert_eq(Main.at_fist(by, "knight"), Vector2.ZERO)
 	by.state = Fighter.State.THROW
-	by.state_frame = 8
-	assert_eq(Main.at_fist(by, "ronin"), 0.0, "every throw lets go later than this")
+	for k in 4:
+		by.grab_kind = k
+		by.state_frame = 0
+		assert_eq(Main.at_fist(by, "ronin"), Vector2(-12, 0), "from the hold")
+		by.state_frame = Main.IN_HAND[k][-1][0]
+		assert_almost_eq(Main.at_fist(by, "ronin").x, 0.0, 5.0, "near the place he flies from")

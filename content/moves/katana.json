@@ -222,7 +222,7 @@
       ]
     },
     "dspecial": {
-      "_note": "The leaping rising cut (owner): from a low crouch forward and up, the blade from the floor to past his head. When it hits he is free near the top, when it misses only after a pause.", "kind": "special", "len": 52, "iasa": 48, "iasa_hit": 27, "air": "dspecial_air", "landing_lag": 20, "drift": 40,
+      "_note": "The leaping rising cut (owner): from a low crouch forward and up, the blade from the floor to past his head. When it hits he is free near the top, when it misses only after a pause.", "kind": "special", "len": 52, "iasa": 48, "iasa_hit": 27, "air": "dspecial_air", "own_leap": true, "landing_lag": 20, "drift": 40,
       "movement": [{"from": 8, "to": 13, "vx": 760, "vy": -1300}, {"from": 14, "to": 17, "vx": 520, "vy": -800}, {"from": 18, "to": 21, "vx": 300, "vy": -300}],
       "hitboxes": [
         {"id": 0, "from": 8, "to": 11, "x": 10, "y": -25, "x2": 37, "y2": -35, "r": 7, "damage": 110, "angle": 50, "bkb": 80, "kbg": 55, "hitlag": 110, "flip": "F", "tags": []},

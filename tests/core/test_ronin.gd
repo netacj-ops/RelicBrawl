@@ -506,6 +506,18 @@ func test_the_back_air_spikes_with_tip_and_blade_and_only_pushes_with_the_hilt()
 			assert_eq(int(hits[0].angle) > 18000, c[2] < 2, "%s: %s" % [c[0], hits[0].angle])
 
 
+func test_the_leaping_cut_keeps_its_own_drawings_off_the_ground() -> void:
+	var sim := _sim(400)
+	_step(sim, _in(SP, 0, 127), 1)
+	var seen := {}
+	for k in 20:
+		_step(sim, N, 1)
+		var f: Fighter = sim.fighters[0]
+		if _doing(f) == "dspecial" and f.ground < 0:
+			seen[f.drawn()[0]] = true
+	assert_eq(seen.keys(), ["dspecial"], "not the plunge's of the same button in the air")
+
+
 func test_a_back_air_that_lands_early_costs_him_fourteen_ticks() -> void:
 	var sim := _sim()
 	_put(sim, 0, 300, 30)
