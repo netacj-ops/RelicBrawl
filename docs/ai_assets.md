@@ -2463,3 +2463,5 @@ Their mist, rain, snow, leaves, motes and sparks, and the moving flames (`blaze*
 ## The finishing blow's flesh, blood and shockwave (2026-12-30)
 
 `art/fx/finish/guts.png`: **drawn by code**, no image model (`tools/art/fx/guts.py`). The cut sheets `art/fx/finish/<fighter>.png` are cut by script (`tools/art/fx/waist.py`, `arms.py`) from the fighters' own drawings named above. The flying blood and the wave of dust are made in the game by `art/shaders/liquid.gdshader`, `puddles.gdshader` and `shock_wave.gdshader`.
+
+`art/fx/finish/ronin.png`, the Ronin's finishing blow: cut by script from his own drawings (AI art, Google's Nano Banana in Adobe Firefly and Google Flow), his broken arm and his katana, the torn ends by `tools/art/fx/arms.py`. `art/fx/ko_glass/ronin.png`, his picture against the glass: from the same tool, cut and sized by script.
