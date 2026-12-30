@@ -85,6 +85,7 @@ class Move:
 	var safe := NONE             # intangible
 	var hold_at := -1            # specials: the frame it waits on while Special is held, `hold_max` frames at most
 	var hold_max := 0
+	var hold_go := -1            # held for all of hold_max, it goes on to this one instead of its own next frame
 	var hold_glide := 9999       # and so many frames of the hold `slow_fall` and `drift` count; held longer he falls and drifts as ever
 	var whirl_to := -1           # specials: let go of, he whirls from the frame after hold_at to this one at most (Fighter._whirl); it costs a
 	var whirl_len := PackedInt32Array()    # charge (Fighter.charges). For how many frames, at how much speed and with
@@ -95,6 +96,12 @@ class Move:
 	var whirl_lift := PackedInt32Array()   # a press in it: [the speed it lifts him at, frames it adds, how many count]
 	var spent := -1              # without a charge the press starts this one instead
 	var helpless := false        # specials: ending in the air it leaves him helpless
+	var hit_frees := false       # and not even that if it struck a body
+	var meet := NONE             # specials: on these frames the first foe within meet_reach px ahead of him takes him to frame meet_go: the cut
+	var meet_reach := 0
+	var meet_go := 0
+	var drag := NONE             # specials: on these frames he carries along whom he has struck, as a whirl does (Sim._drag_along)
+	var again := false           # specials: begun a second time before he lands, its aim is DOWN: the weaker hitboxes
 	var air_once := false        # specials: once until he lands, takes a ledge or is hit
 	var aim_turn := false        # a back stick on aim_frame turns him round
 	var next_attack := false     # an Attack press goes on to `next` too
@@ -118,6 +125,9 @@ class Move:
 	var shot_at := -1            # specials: the frame `shot` leaves his hand at (shot_x, shot_y) px; it is a move of its
 	var shot := -1               # own, whose hitboxes and movement (vx, vy) count the frames of its flight
 	var shot_air := -1           # and this instead when he is off the floor (-1: the same)
+	var shot_held := 0           # it leaves only if the move was held this many frames,
+	var shot_more := -1          # and flies so many more frames at the longest hold, its share at a shorter one (-1: one for each frame held)
+	var shot_spares := false     # whom the move itself has struck, it passes by
 	var shot_x := 0
 	var shot_y := 0
 	var shot_life := 0           # frames it flies, and as many more as he held the move
@@ -320,7 +330,7 @@ static func from_dict(data: Dictionary) -> Moves:
 		else:
 			found.append(_read_move(id, specials[m.names[id]], m.errors, m.names))
 	for mv in found:
-		for to: int in ([mv.next, mv.finish, mv.home, mv.cling, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.shot_air, mv.burst, mv.sun, mv.chain_go] + mv.branch + Array(mv.next_ways) if mv != null else []):
+		for to: int in ([mv.next, mv.finish, mv.home, mv.cling, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.shot_air, mv.burst, mv.sun, mv.chain_go, mv.hold_go] + mv.branch + Array(mv.next_ways) if mv != null else []):
 			if to >= 0 and to < found.size() and found[to] == null:
 				m.errors.append("%s goes on to \"%s\", which he does not have." % [mv.name, m.names[to]])
 	if data.has("grab"):
@@ -503,7 +513,7 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 		if aimed >= 0 and mv.aim_frame < 0:
 			errors.append("%s: a movement entry has an \"aim\", but the move has no \"aim_frame\"." % at)
 	for h in mv.hitboxes:
-		if h.aim >= 0 and not d.has("drop") and (mv.aim_frame < 0 or h.first < mv.aim_frame):
+		if h.aim >= 0 and not d.has("drop") and not d.has("again") and (mv.aim_frame < 0 or h.first < mv.aim_frame):
 			errors.append("%s: a hitbox has an \"aim\", so \"aim_frame\" must come first." % at)
 	if d.has("rehit"):
 		if typeof(d["rehit"]) != TYPE_ARRAY:
@@ -552,6 +562,13 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 				mv.next_ways.append(_special_id(d["next_ways"], way, at + ", next_ways", errors, all) if d["next_ways"].has(way) else mv.next)
 	mv.helpless = d.get("helpless", false) == true
 	mv.air_once = d.get("air_once", false) == true
+	mv.again = d.get("again", false) == true
+	mv.hit_frees = d.get("hit_frees", false) == true
+	mv.drag = _window(d, "drag", mv.len, at, errors)
+	mv.meet = _window(d, "meet", mv.len, at, errors)
+	if mv.meet != NONE:
+		mv.meet_reach = _num(d["meet"], "reach", 1, 100, at + ", meet", errors)
+		mv.meet_go = _num(d["meet"], "go", mv.meet.y + 1, mv.iasa - 1, at + ", meet", errors)
 	if d.has("landing_lag"):  # without one it goes on when he lands
 		mv.landing_lag = _num(d, "landing_lag", 1, 60, at, errors)
 	elif mv.helpless:
@@ -600,6 +617,8 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 			mv.hold_at = _num(d["hold"], "at", 0, mv.len - 2, at + ", hold", errors)
 			mv.hold_max = _num(d["hold"], "max", 1, 1600, at + ", hold", errors)
 			mv.hold_place = _read_place(d["hold"], at + ", hold", errors)
+			if d["hold"].has("go"):
+				mv.hold_go = _special_id(d["hold"], "go", at + ", hold", errors, all)
 			if d["hold"].has("glide"):
 				mv.hold_glide = _num(d["hold"], "glide", 0, mv.hold_max, at + ", hold", errors)
 			var on: int = mv.hold_at  # it would go on, or come again, for the whole hold
@@ -646,7 +665,7 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 			errors.append("%s: \"air_len\" ends it before it is held or hits." % at)
 	if mv.on_land >= 0 and all[mv.on_land] == mv.name:
 		errors.append("%s: \"on_land\" is the move itself." % at)
-	for pair: Array in [["next_attack", "next"], ["helpless_drift", "helpless"]]:
+	for pair: Array in [["next_attack", "next"], ["helpless_drift", "helpless"], ["hit_frees", "helpless"]]:
 		if d.has(pair[0]) and not d.has(pair[1]):
 			errors.append("%s: \"%s\" needs \"%s\"." % [at, pair[0], pair[1]])
 
@@ -700,6 +719,11 @@ static func _read_parts(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 		mv.shot_x = _num(s, "x", -100, 100, at + ", shot", errors)
 		mv.shot_y = _num(s, "y", -100, 0, at + ", shot", errors)
 		mv.shot_life = _num(s, "life", 1, 200, at + ", shot", errors)
+		if s.has("held"):
+			mv.shot_held = _num(s, "held", 0, mv.hold_max if mv.hold_at >= 0 else 600, at + ", shot", errors)
+		if s.has("more"):
+			mv.shot_more = _num(s, "more", 0, 200, at + ", shot", errors)
+		mv.shot_spares = s.get("spares", false) == true
 	if d.has("bomb"):
 		var b: Dictionary = d["bomb"]
 		mv.burst = _special_id(b, "burst", at + ", bomb", errors, all)
