@@ -64,6 +64,27 @@ func test_every_fighters_name_fits_his_narrow_card_in_one_size() -> void:
 				assert_eq(c[2], 13 if n == 6 else 12, "%d fighters: %s in the size of all" % [n, his])
 
 
+## On the wide cards a long name lost to "CPU 4" (the Highlander's, the Warchief's): the fighter's name stays, whoever plays him.
+func test_every_fighters_name_stays_on_his_wide_card() -> void:
+	for n: int in [4, 5]:
+		for who: String in ALL:
+			for tag: String in ["CPU %d", "P%d"]:
+				var hud := _hud(n)
+				for i in n:
+					hud.tags[i] = tag % (i + 1)
+					hud.labels[i] = "%s  %s" % [FighterSelect.shown(who).to_upper(), hud.tags[i]]
+					hud.bots.append(tag != "P%d")
+				hud.said.clear()
+				hud._canvas.queue_redraw()
+				hud.tick()
+				await wait_process_frames(2)
+				var his: String = FighterSelect.shown(who).to_upper()
+				for i in n:
+					assert_true(hud.said.any(func(c: Array) -> bool: return String(c[1]).begins_with(his) and String(c[1]).ends_with(str(i + 1))), "%d fighters: %s as %s" % [n, his, hud.tags[i]])
+				for c: Array in hud.said:
+					assert_lte(c[0].x + c[3].get_string_size(c[1], HORIZONTAL_ALIGNMENT_LEFT, -1, c[2]).x, Hud.VIEW.x, "%d fighters: %s on the screen" % [n, c[1]])
+
+
 func test_up_to_four_cards_stand_where_they_stood() -> void:
 	for n in range(2, 5):
 		for i in n:
