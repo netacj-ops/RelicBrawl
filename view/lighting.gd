@@ -147,9 +147,12 @@ func _init() -> void:
 func warm() -> Array[Material]:
 	var graded := ShaderMaterial.new()
 	graded.shader = GRADE
-	var living := ShaderMaterial.new()
-	living.shader = StageView._alive(GRADE, false)  # the maps' paintings
-	return [_shadows[0].material, graded, living]
+	var all: Array[Material] = [_shadows[0].material, graded]
+	for of: Shader in [GRADE, SHARP]:  # the maps' paintings; both, as a slow PC goes from Full to Simple in the fight
+		var living := ShaderMaterial.new()
+		living.shader = StageView._alive(of, false)
+		all.append(living)
+	return all
 
 
 ## content/attack_lights.json, once, while a map is set up: nothing is read in a fight.
