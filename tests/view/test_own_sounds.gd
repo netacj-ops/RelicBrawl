@@ -459,3 +459,19 @@ func test_the_music_steps_back_a_little_and_a_ko_still_ducks_it_more() -> void:
 	for k in 25:
 		m._process(1.0 / 60.0)
 	assert_almost_eq(m.duck_db, float(m.table.get("duck_db", -12.0)), 0.01)
+
+
+## At a finishing blow's loudest moment every voice is taken: what is thrown out is never the thump behind the burst.
+func test_the_burst_keeps_its_thump() -> void:
+	var s: Sfx = add_child_autofree(Sfx.new())
+	var order := [[94, "finish_rip_blade_r"], [94, "finish_smack"], [100, "finish_poosh"], [100, "finish_wave"], [100, "finish_boom"],
+		[102, "ko_boom_game"], [102, "ko_crowd_game"], [102, "ko_chime_game"], [102, "ko_horn_game"], [112, "finish_gush"], [115, "finish_drop"], [120, "finish_patter"]]
+	for one: Array in order:
+		s.takes[one[1]] = s.takes.ko  # the files are not in git
+	for k in Sfx.VOICES:
+		s.play("hit_light", k, 70 + k, 0.0)
+	for one: Array in order:
+		s.play(one[1], 0, one[0], 0.0)
+	assert_eq(s._voices.filter(func(p: AudioStreamPlayer) -> bool: return p.playing).size(), Sfx.VOICES)
+	assert_true(s._slot.has("finish_boom"), "it still sounds")
+	assert_lt(order.filter(func(one: Array) -> bool: return Sfx.RANK.get(Sfx.like(one[1]), 1) == 2).size(), Sfx.VOICES, "room for all that outrank a hit")

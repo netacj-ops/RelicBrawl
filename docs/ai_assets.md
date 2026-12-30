@@ -2459,3 +2459,7 @@ Their mist, rain, snow, leaves, motes and sparks, and the moving flames (`blaze*
 ## The Fleet's burning ships (2026-12-30)
 
 `art/stages/fleet/`: `fire_0.png`, `fire_far_0.png`, their palettes and `fire_light.png`, in place of `blaze1.png` and `blaze2.png`. The flames are **not** AI art: pixelfx frames (MIT), put behind the masts and rails and into the painting's colours by script (`tools/art/stages/fleet_fire.py`). The ships under them, kept in the same pictures, are part of the map's painting, which is **AI art** (Google's Nano Banana 2.1, above).
+
+## The finishing blow's flesh, blood and shockwave (2026-12-30)
+
+`art/fx/finish/guts.png`: **drawn by code**, no image model (`tools/art/fx/guts.py`). The cut sheets `art/fx/finish/<fighter>.png` are cut by script (`tools/art/fx/waist.py`, `arms.py`) from the fighters' own drawings named above. The flying blood and the wave of dust are made in the game by `art/shaders/liquid.gdshader`, `puddles.gdshader` and `shock_wave.gdshader`.
