@@ -189,6 +189,86 @@ func test_a_crowd_is_wider_and_a_man_coming_back_has_his_ledge_in_view() -> void
 	assert_true(goal.has_point(Vector2(left, sim.stage.floor_y) / Fighter.SUB + Vector2(20, -20)), "the ledge and who would guard it")
 
 
+func test_the_countdown_moves_in_from_the_whole_map() -> void:
+	var sim := _sim([Vector2(220, 200), Vector2(260, 200)])
+	var there: Rect2 = FightCamera.new().framing(sim)
+	sim.start_left = Sim.START_COUNT
+	var cam := FightCamera.new()
+	cam.reset(sim)
+	assert_true(cam.view.is_equal_approx(FRAME), "the whole map first")
+	var most := 0.0
+	var only_nearer := true
+	while sim.start_left > Sim.GO_FRAMES:
+		var before := cam.view
+		sim.start_left -= 1
+		cam.follow(sim)
+		most = maxf(most, _moved(before, cam.view))
+		only_nearer = only_nearer and cam.view.size.x <= before.size.x + 0.001
+	assert_true(only_nearer, "only nearer")
+	assert_lt(most, 3.0, "slowly (most %.1f px a frame)" % most)
+	assert_true(cam.view.is_equal_approx(there), "there before GO")
+	Transition.reduced = true
+	sim.start_left = Sim.START_COUNT
+	cam.reset(sim)
+	var still: Rect2 = cam.view
+	Transition.reduced = false
+	assert_true(still.is_equal_approx(there), "reduced motion: there at once")
+
+
+func test_after_a_ko_the_view_waits_a_beat_then_shows_who_stays_and_the_platform() -> void:
+	var sim := _sim([Vector2(100, 200), Vector2(420, 200)])
+	var cam := FightCamera.new()
+	cam.reset(sim)
+	var before := cam.view
+	var back: Fighter = sim.fighters[1]
+	back.ko(sim.stage.respawns_px[1])
+	for k in FightCamera.KO_BEAT - 1:
+		back.state_frame = k
+		cam.follow(sim)
+	assert_lt(_moved(before, cam.view), 0.5, "a beat on the place")
+	back.state_frame = FightCamera.KO_BEAT
+	var goal: Rect2 = cam.framing(sim)
+	assert_true(goal.grow(0.001).encloses(_room(Vector2(100, 200))), "then the one still there")
+	assert_true(goal.has_point(Vector2(sim.stage.respawns_px[1])), "and the platform's place, before it shows")
+
+
+func test_a_great_move_gets_a_close_up_one_on_one_only() -> void:
+	var widths := {}
+	for what: String in ["great", "half charged", "four", "guessed", "reduced"]:
+		var points: Array = [Vector2(220, 200), Vector2(255, 200), Vector2(200, 200), Vector2(280, 200)]
+		var sim := _sim(points if what == "four" else points.slice(0, 2))
+		var cam := FightCamera.new()
+		cam.reset(sim)
+		var start: float = cam.view.size.x
+		var by: Fighter = sim.fighters[0]
+		by.state = S.ATTACK
+		for id in range(0, 40):
+			if by._moves.get_move(id) != null and by._moves.get_move(id).name == &"fsmash":
+				by.move = id
+		by.charge = by._t.charge_max if what != "half charged" else by._t.charge_max / 2
+		by.hitlag = 20
+		var f: Fighter = sim.fighters[1]
+		f.state = S.TUMBLE
+		f.stun = 60
+		f.kb_speed = (5 if what == "great" else 14) * Fighter.SUB  # unhurt, he flies slower than a heavy blow's
+		f.kb_from = 1
+		f.hit_frame = 100
+		f.hitlag = 20
+		cam.confirmed = 99 if what == "guessed" else FightCamera.OFFLINE
+		Transition.reduced = what == "reduced"
+		for k in 20 - FightCamera.FLIGHT_EARLY:
+			cam.follow(sim)
+			assert_true(cam.view.encloses(_body(by)) and cam.view.encloses(_body(f)), "%s: both in the picture" % what)
+			f.hitlag -= 1
+		Transition.reduced = false
+		widths[what] = cam.view.size.x / start
+	assert_between(widths.great, 1.0 - FightCamera.GREAT_NEAR - 0.01, 0.8, "a clear close-up")
+	assert_gt(FRAME.size.x / FightCamera.MAX_ZOOM * widths.great, FRAME.size.x / FightCamera.FINISH_ZOOM + 20.0, "the finishing blow's stays the nearer one")
+	for what: String in ["half charged", "four", "guessed"]:
+		assert_between(widths[what], 1.0 - FightCamera.HEAVY_NEAR - 0.001, 0.999, "%s: a heavy blow like any other" % what)
+	assert_eq(widths.reduced, 1.0, "reduced motion: none")
+
+
 func test_a_respawning_fighters_platform_is_framed() -> void:
 	var cam := FightCamera.new()
 	var sim := _sim([Vector2(150, 200), Vector2(330, 200)])
@@ -389,6 +469,8 @@ func test_the_game_shows_the_cameras_view() -> void:
 	game.picker.chosen.emit("swamp")
 	var cam: FightCamera = game.camera
 	assert_true(cam.view.is_equal_approx(cam.framing(game.sim)), "a new match starts on its framing")
+	game.sim.start_left = 0  # past the countdown and its slow move in
+	cam.reset(game.sim)
 	var flier: Fighter = game.sim.fighters[1]
 	flier.x = 440 * Fighter.SUB
 	var before: Rect2 = cam.view
