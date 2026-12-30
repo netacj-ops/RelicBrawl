@@ -1563,6 +1563,8 @@ func _warm_next() -> bool:
 			SwordFire.warm()
 			return SwordFire._tex != null
 		_warmed[fighter] = true
+	if effects.sound.warm_next(_warming):
+		return true
 	if _read_one(stage_files(stage_id).slice(StageView.layers(stage_id).size()), _ahead):  # the map's birds and the HUD's bursts: small, kept
 		return true  # they were read at the first bird and the first lost stock, in the fight
 	if _still and (versus != null or loader != null) and not Packs.coming("map/" + stage_id):  # what lives of the map came in under the splash
@@ -1574,7 +1576,7 @@ func _warm_next() -> bool:
 			_look()  # the new layers take the camera's view
 			_stage_ahead.clear()  # the map holds them now
 		return true
-	return effects.sound.warm_next()
+	return false
 
 
 ## A fighter's pictures that are no strips, each read at its first use till now: his stripes, his glass drawing,
