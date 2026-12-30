@@ -97,6 +97,7 @@ class Move:
 	var spent := -1              # without a charge the press starts this one instead
 	var helpless := false        # specials: ending in the air it leaves him helpless
 	var hit_frees := false       # and not even that if it struck a body
+	var hold_lands := false      # specials: landing while he still holds it, it goes on on the ground for all its landing_lag
 	var meet := NONE             # specials: on these frames the first foe within meet_reach px ahead of him takes him to frame meet_go: the cut
 	var meet_reach := 0
 	var meet_go := 0
@@ -566,6 +567,7 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 	mv.air_once = d.get("air_once", false) == true
 	mv.again = d.get("again", false) == true
 	mv.hit_frees = d.get("hit_frees", false) == true
+	mv.hold_lands = d.get("hold_lands", false) == true
 	mv.drag = _window(d, "drag", mv.len, at, errors)
 	if mv.drag != NONE and d["drag"].has("ahead"):
 		mv.drag_ahead = _num(d["drag"], "ahead", 1, 40, at + ", drag", errors)

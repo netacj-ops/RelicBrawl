@@ -241,6 +241,10 @@ func unwarmed(who: PackedStringArray) -> Array[AudioStream]:
 		for slot: String in OWN:
 			if not slots.has(id + "_" + slot):  # two of one fighter
 				slots.append(id + "_" + slot)
+	if "ronin" in who:  # his serpent's
+		for slot: String in ["jaguar_rattle", "jaguar_snake_whip", "jaguar_snake_hiss", "jaguar_snake_bite"]:
+			if not slots.has(slot):
+				slots.append(slot)
 	var out: Array[AudioStream] = []
 	for slot: String in slots:
 		for s: AudioStream in takes.get(slot, []):

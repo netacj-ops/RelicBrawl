@@ -37,7 +37,7 @@
       "kind": "jab", "len": 37, "iasa": 37,
       "movement": [{"from": 0, "to": 4, "vx": 300}],
       "hitboxes": [
-        {"id": 0, "from": 9, "to": 10, "x": 4, "y": -25, "x2": 33, "y2": -26, "r": 8, "damage": 45, "angle": 361, "bkb": 50, "kbg": 50, "hitlag": 150, "flip": "F", "tags": []},
+        {"id": 0, "from": 9, "to": 10, "x": 4, "y": -25, "x2": 29, "y2": -26, "r": 8, "damage": 45, "angle": 361, "bkb": 50, "kbg": 50, "hitlag": 150, "flip": "F", "tags": []},
         {"id": 1, "from": 9, "to": 10, "x": 36, "y": -27, "r": 7, "damage": 60, "angle": 361, "bkb": 55, "kbg": 75, "hitlag": 180, "flip": "F", "tags": ["sweetspot"]}
       ]
     },
@@ -46,7 +46,7 @@
       "movement": [{"from": 4, "to": 7, "vx": 300}],
       "hitboxes": [
         {"id": 0, "from": 8, "to": 9, "x": 12, "y": -23, "x2": 29, "y2": -24, "r": 7, "damage": 80, "angle": 361, "bkb": 45, "kbg": 40, "hitlag": 100, "flip": "F", "tags": []},
-        {"id": 1, "from": 8, "to": 9, "x": 38, "y": -25, "r": 8, "damage": 115, "angle": 361, "bkb": 40, "kbg": 58, "hitlag": 125, "flip": "F", "tags": ["sweetspot"]}
+        {"id": 1, "from": 8, "to": 9, "x": 38, "y": -25, "r": 8, "damage": 115, "angle": 361, "bkb": 40, "kbg": 54, "hitlag": 125, "flip": "F", "tags": ["sweetspot"]}
       ]
     },
     "utilt": {
@@ -59,17 +59,17 @@
       ]
     },
     "dtilt": {
-      "_note": "The spirit serpent (owner: a little charge to pull off, so 16 ticks of wind-up, no armour): the blade strikes low, the serpent winds up it and shoots out of its tip far ahead, along the floor. Its head at full stretch is the hard spot, its body and the blade are weaker. A foe is struck once in all.",
+      "_note": "The spirit serpent (owner: a little charge to pull off, so 16 ticks of wind-up, no armour): the blade strikes low, the serpent winds up it and shoots out of its tip far ahead, along the floor. Its head at full stretch is the hard spot, its body and the blade are weaker. A foe is struck once in all. Blade and body hold him until the Ronin is all but free.",
       "kind": "tilt", "len": 42, "iasa": 42,
       "hitboxes": [
-        {"id": 0, "from": 16, "to": 17, "x": 12, "y": -9, "x2": 22, "y2": -8, "r": 6, "damage": 60, "angle": 30, "bkb": 35, "kbg": 40, "hitlag": 100, "flip": "POS", "tags": []},
-        {"id": 1, "from": 16, "to": 17, "x": 26, "y": -8, "x2": 28, "y2": -8, "r": 7, "damage": 70, "angle": 30, "bkb": 35, "kbg": 50, "hitlag": 110, "flip": "POS", "tags": []},
+        {"id": 0, "from": 16, "to": 17, "x": 12, "y": -9, "x2": 22, "y2": -8, "r": 6, "damage": 60, "angle": 30, "bkb": 35, "kbg": 40, "hitlag": 100, "flip": "POS", "tags": [], "stun": 24},
+        {"id": 1, "from": 16, "to": 17, "x": 26, "y": -8, "x2": 28, "y2": -8, "r": 7, "damage": 70, "angle": 30, "bkb": 35, "kbg": 50, "hitlag": 110, "flip": "POS", "tags": [], "stun": 24},
         {"id": 2, "from": 21, "to": 24, "x": 72, "y": -5, "x2": 79, "y2": -5, "r": 6, "damage": 110, "angle": 30, "bkb": 45, "kbg": 70, "hitlag": 130, "flip": "POS", "tags": ["sweetspot"]},
-        {"id": 3, "from": 17, "to": 17, "x": 36, "y": -6, "x2": 40, "y2": -5, "r": 6, "damage": 50, "angle": 30, "bkb": 35, "kbg": 40, "hitlag": 90, "flip": "POS", "tags": []},
-        {"id": 3, "from": 18, "to": 18, "x": 36, "y": -6, "x2": 49, "y2": -5, "r": 6, "damage": 50, "angle": 30, "bkb": 35, "kbg": 40, "hitlag": 90, "flip": "POS", "tags": []},
-        {"id": 3, "from": 19, "to": 19, "x": 36, "y": -6, "x2": 58, "y2": -5, "r": 6, "damage": 50, "angle": 30, "bkb": 35, "kbg": 40, "hitlag": 90, "flip": "POS", "tags": []},
-        {"id": 3, "from": 20, "to": 20, "x": 36, "y": -6, "x2": 69, "y2": -5, "r": 6, "damage": 50, "angle": 30, "bkb": 35, "kbg": 40, "hitlag": 90, "flip": "POS", "tags": []},
-        {"id": 3, "from": 21, "to": 24, "x": 36, "y": -6, "x2": 66, "y2": -5, "r": 6, "damage": 50, "angle": 30, "bkb": 35, "kbg": 40, "hitlag": 90, "flip": "POS", "tags": []}
+        {"id": 3, "from": 17, "to": 17, "x": 36, "y": -6, "x2": 40, "y2": -5, "r": 6, "damage": 50, "angle": 30, "bkb": 35, "kbg": 40, "hitlag": 90, "flip": "POS", "tags": [], "stun": 24},
+        {"id": 3, "from": 18, "to": 18, "x": 36, "y": -6, "x2": 49, "y2": -5, "r": 6, "damage": 50, "angle": 30, "bkb": 35, "kbg": 40, "hitlag": 90, "flip": "POS", "tags": [], "stun": 24},
+        {"id": 3, "from": 19, "to": 19, "x": 36, "y": -6, "x2": 58, "y2": -5, "r": 6, "damage": 50, "angle": 30, "bkb": 35, "kbg": 40, "hitlag": 90, "flip": "POS", "tags": [], "stun": 24},
+        {"id": 3, "from": 20, "to": 20, "x": 36, "y": -6, "x2": 69, "y2": -5, "r": 6, "damage": 50, "angle": 30, "bkb": 35, "kbg": 40, "hitlag": 90, "flip": "POS", "tags": [], "stun": 24},
+        {"id": 3, "from": 21, "to": 24, "x": 36, "y": -6, "x2": 66, "y2": -5, "r": 6, "damage": 50, "angle": 30, "bkb": 35, "kbg": 40, "hitlag": 90, "flip": "POS", "tags": [], "stun": 24}
       ]
     },
     "dash_attack": {
@@ -92,7 +92,7 @@
     "usmash": {
       "_note": "One stab straight up: narrow, very high, strongest at the tip.", "kind": "smash", "len": 58, "iasa": 54, "iasa_hit": 46, "charge": 6,
       "hitboxes": [
-        {"id": 0, "from": 13, "to": 15, "x": 4, "y": -84, "x2": 4, "y2": -78, "r": 6, "damage": 165, "angle": 88, "bkb": 38, "kbg": 84, "hitlag": 120, "flip": "POS", "tags": ["sweetspot"]},
+        {"id": 0, "from": 13, "to": 15, "x": 4, "y": -84, "x2": 4, "y2": -78, "r": 6, "damage": 165, "angle": 88, "bkb": 38, "kbg": 78, "hitlag": 120, "flip": "POS", "tags": ["sweetspot"]},
         {"id": 1, "from": 13, "to": 15, "x": 4, "y": -72, "x2": 4, "y2": -46, "r": 6, "damage": 130, "angle": 86, "bkb": 36, "kbg": 76, "hitlag": 100, "flip": "POS", "tags": []},
         {"id": 2, "from": 13, "to": 14, "x": 5, "y": -34, "r": 9, "damage": 90, "angle": 84, "bkb": 36, "kbg": 75, "hitlag": 100, "flip": "POS", "tags": ["sourspot"]}
       ]
@@ -100,8 +100,8 @@
     "dsmash": {
       "_note": "The sword into the floor, and both legs out to the two sides at once.", "kind": "smash", "len": 58, "iasa": 54, "iasa_hit": 46, "charge": 5,
       "hitboxes": [
-        {"id": 0, "from": 13, "to": 15, "x": 8, "y": -20, "x2": 28, "y2": -24, "r": 8, "damage": 130, "angle": 32, "bkb": 38, "kbg": 72, "hitlag": 120, "flip": "POS", "tags": []},
-        {"id": 1, "from": 13, "to": 15, "x": -4, "y": -18, "x2": -18, "y2": -12, "r": 9, "damage": 130, "angle": 32, "bkb": 38, "kbg": 72, "hitlag": 120, "flip": "POS", "tags": ["back"]}
+        {"id": 0, "from": 13, "to": 15, "x": 8, "y": -20, "x2": 28, "y2": -24, "r": 8, "damage": 130, "angle": 32, "bkb": 38, "kbg": 62, "hitlag": 120, "flip": "POS", "tags": []},
+        {"id": 1, "from": 13, "to": 15, "x": -4, "y": -18, "x2": -18, "y2": -12, "r": 9, "damage": 130, "angle": 32, "bkb": 38, "kbg": 62, "hitlag": 120, "flip": "POS", "tags": ["back"]}
       ]
     },
     "nair": {
@@ -121,8 +121,8 @@
       "hitboxes": [
         {"id": 0, "from": 6, "to": 7, "x": 7, "y": -21, "x2": 22, "y2": -34, "r": 8, "damage": 75, "angle": 361, "bkb": 35, "kbg": 55, "hitlag": 100, "flip": "F", "tags": []},
         {"id": 0, "from": 8, "to": 8, "x": 7, "y": -21, "x2": 26, "y2": -13, "r": 8, "damage": 75, "angle": 361, "bkb": 35, "kbg": 55, "hitlag": 100, "flip": "F", "tags": []},
-        {"id": 1, "from": 6, "to": 7, "x": 30, "y": -40, "r": 8, "damage": 110, "angle": 361, "bkb": 30, "kbg": 70, "hitlag": 125, "flip": "F", "tags": ["sweetspot"]},
-        {"id": 1, "from": 8, "to": 8, "x": 31, "y": -18, "r": 8, "damage": 110, "angle": 361, "bkb": 30, "kbg": 70, "hitlag": 125, "flip": "F", "tags": ["sweetspot"]}
+        {"id": 1, "from": 6, "to": 7, "x": 30, "y": -40, "r": 8, "damage": 110, "angle": 361, "bkb": 30, "kbg": 62, "hitlag": 125, "flip": "F", "tags": ["sweetspot"]},
+        {"id": 1, "from": 8, "to": 8, "x": 31, "y": -18, "r": 8, "damage": 110, "angle": 361, "bkb": 30, "kbg": 62, "hitlag": 125, "flip": "F", "tags": ["sweetspot"]}
       ]
     },
     "bair": {
@@ -166,7 +166,7 @@
   "specials": {
     "nspecial": {
       "_note": "The draw cut (owner): the sword in the sheath, held to charge up to a second, then one hard cut out of it. Above half the charge a short pale beam leaves the blade: weaker than the sword, it fades, a shield stops it, and whom the sword has struck it passes by.", "kind": "special", "len": 56, "iasa": 50, "hold": {"at": 10, "max": 60, "glide": 20}, "turns": {"from": 5, "to": 14}, "drift": 50, "slow_fall": 300,
-      "shot": {"at": 20, "move": "beam", "x": 38, "y": -25, "life": 12, "held": 31, "more": 10, "spares": true},
+      "shot": {"at": 21, "move": "beam", "x": 43, "y": -25, "life": 11, "held": 31, "more": 10, "spares": true},
       "hitboxes": [
         {"id": 0, "from": 18, "to": 19, "x": 10, "y": -22, "x2": 37, "y2": -23, "r": 7, "damage": 110, "angle": 361, "bkb": 42, "kbg": 58, "hitlag": 120, "flip": "F", "tags": [], "held": {"from": 0, "to": 14}},
         {"id": 0, "from": 18, "to": 19, "x": 10, "y": -22, "x2": 37, "y2": -23, "r": 7, "damage": 150, "angle": 40, "bkb": 46, "kbg": 62, "hitlag": 120, "flip": "F", "tags": [], "held": {"from": 15, "to": 30}},
@@ -186,7 +186,7 @@
       ]
     },
     "sspecial": {
-      "_note": "The straight dash (owner): held to charge, then one line ahead, farther and harder the longer he held; the first foe in the way is cut there and then, else he cuts at its end. In the air a miss leaves him helpless.", "kind": "special", "len": 62, "iasa": 58, "iasa_hit": 50, "hold": {"at": 10, "max": 60, "glide": 20}, "drift": 30, "slow_fall": 200, "air_once": true, "helpless": true, "hit_frees": true, "landing_lag": 22, "helpless_drift": 60, "ledge_front_from": 14, "meet": {"from": 14, "to": 27, "reach": 38, "go": 28},
+      "_note": "The straight dash (owner): held to charge, then one line ahead, farther and harder the longer he held; the first foe in the way is cut there and then, else he cuts at its end. In the air a miss leaves him helpless.", "kind": "special", "len": 62, "iasa": 58, "iasa_hit": 50, "hold": {"at": 10, "max": 60, "glide": 20}, "drift": 30, "slow_fall": 200, "air_once": true, "helpless": true, "hit_frees": true, "hold_lands": true, "landing_lag": 22, "helpless_drift": 60, "ledge_front_from": 14, "meet": {"from": 14, "to": 27, "reach": 38, "go": 28},
       "movement": [{"from": 14, "to": 27, "vx": 1000, "vy": 0, "full_vx": 2000}, {"from": 28, "to": 30, "vx": 500, "vy": 0}, {"from": 31, "to": 36, "vx": 260}],
       "hitboxes": [
         {"id": 0, "from": 28, "to": 30, "x": 14, "y": -13, "x2": 35, "y2": -2, "r": 7, "damage": 100, "angle": 361, "bkb": 48, "kbg": 58, "hitlag": 130, "flip": "F", "tags": ["sweetspot"], "held": {"from": 0, "to": 19}},

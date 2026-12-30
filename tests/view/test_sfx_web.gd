@@ -27,3 +27,5 @@ func test_only_the_takes_of_this_fight_are_made_ready() -> void:
 	s._tried[his] = true
 	assert_eq(s.unwarmed(PackedStringArray(["knight"])).size(), 0, "each once")
 	assert_eq(s.unwarmed(PackedStringArray(["ronin"])).size(), 1, "his turn comes with his fight")
+	s.takes["jaguar_snake_bite"] = [AudioStreamWAV.new()]
+	assert_eq(s.unwarmed(PackedStringArray(["ronin"])).size(), 2, "and his serpent's voice")

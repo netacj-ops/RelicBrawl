@@ -4,6 +4,7 @@ extends GutTest
 
 const SUB := Fighter.SUB
 const NONE: Array[Dictionary] = []
+const Main := preload("res://view/main.gd")
 
 
 func _setup(who: String, moves: Dictionary) -> Array:
@@ -429,3 +430,58 @@ func test_what_he_gathers_on_the_monkey_follows_him_and_shows_on_its_way() -> vo
 			f.shot_age = t
 			s[1].step(NONE, s[0].fighters, 70 + t)
 		assert_eq(move._bursts.any(func(b: Dictionary) -> bool: return b.rule.has("gathered")), charge > 0, "%d" % charge)
+
+
+## The Ronin's own large sheets are in memory only while he plays, and all are read before the fight.
+func test_the_ronins_sheets_are_held_only_for_his_matches() -> void:
+	var fx := Effects.new()
+	add_child_autofree(fx)
+	fx.moving.keep(PackedStringArray(["knight", "ronin"]))
+	var used: Array = []
+	for s: Dictionary in fx.moving.sheets.values():
+		if s.who == "ronin":
+			assert_not_null(s.tex, s.path)
+			if not used.has(s.path):
+				used.append(s.path)
+	used.sort()
+	assert_eq(Main.OWN_FX.ronin, used, "all are read ahead")
+	fx.moving.keep(PackedStringArray(["knight"]))
+	assert_null(fx.moving.sheets.rn_upb.tex, "let go")
+
+
+## His loose bits: a tail is a few pieces, not a square a step, so the fullest moves stay cheap; and his trail outlasts the blow's stillness.
+func test_the_ronins_tails_are_few_pieces_and_stand_while_he_is_frozen() -> void:
+	for c: Array in [["sspecial", 14, 27], ["dspecial_air", 13, 40]]:
+		var key := "ronin/" + String(c[0])
+		var s := _setup("ronin", {key: _all()[key].filter(func(r: Dictionary) -> bool: return r.has("strew"))})
+		var f: Fighter = s[0].fighters[0]
+		f.ground = -1
+		var move: MoveFx = s[1].moving
+		move.keep(PackedStringArray(["ronin"]))
+		var most := 0
+		for t in range(c[1], c[2]):
+			f.x += 1900
+			_do(f, c[0], t)
+			s[1].step(NONE, s[0].fighters, t)
+			most = maxi(most, _squares(move))
+		gut.p("PIECES %s: %d" % [c[0], most])
+		assert_between(most, 1, 220, c[0])
+		var before := move._bursts.size()
+		f.hitlag = 6
+		for k in 6:
+			f.hitlag -= 1
+			s[1].step(NONE, s[0].fighters, 50 + k)
+		assert_eq(move._bursts.size(), before, "%s: the trail stands with him" % c[0])
+
+
+func _squares(move: MoveFx) -> int:
+	var n := 0
+	for b: Dictionary in move._bursts:
+		move._grains(move, b, move.sheets[b.rule.sheet])
+		n += move._run_verts.size() / 4
+		move._run_verts.clear()
+		move._run_idx.clear()
+		move._run_cols.clear()
+		move._run_uvs.clear()
+	move._run = null
+	return n

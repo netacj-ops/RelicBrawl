@@ -360,3 +360,182 @@ func test_a_rollback_in_the_middle_of_each_special_changes_nothing() -> void:
 				for k in range(back, 90):
 					_step(sim, inputs[k], 1)
 				assert_eq(sim.checksum(), want[89], "way %s, from frame %d" % [way, back])
+
+
+## The first foe comes into reach only on the last tick of the sword: the sword cuts him, and the beam leaves him alone.
+func test_sword_and_beam_never_both_strike_one_who_walks_in_late() -> void:
+	var sim := _sim(200)
+	var seen: Array[Dictionary] = []
+	for k in 110:
+		var me: Fighter = sim.fighters[0]
+		if _doing(me) == "nspecial" and me.state_frame == 19:
+			_put(sim, 1, 338, 0)
+		seen.append_array(_step(sim, _in(SP) if k < 51 else N, 1))
+	var hits := _hits(seen)
+	assert_eq(hits.size(), 1, "one blow")
+	if not hits.is_empty():
+		assert_eq(hits[0].move, sim.fighters[0]._moves.names.find("nspecial"), "and it is the sword's")
+
+
+func test_a_dash_held_in_the_air_goes_on_when_he_lands() -> void:
+	var sim := _sim(90)
+	_put(sim, 0, 300, 30)
+	var way := _in(SP, 127)
+	var landed := 0
+	for k in 60:
+		_step(sim, way, 1)
+		var f: Fighter = sim.fighters[0]
+		if f.ground >= 0:
+			landed += 1
+			assert_eq([f.state, _doing(f)], [S.SPECIAL, "sspecial"], "tick %d: no landing pause" % k)
+	assert_gt(landed, 10, "he came down while he held it")
+	assert_gt(sim.fighters[0].charge, 30, "and what he had gathered is kept")
+	assert_eq(_hits(_step(sim, N, 40)).size(), 1, "let go of, he dashes and cuts")
+
+
+func test_the_dash_stops_only_for_a_foe_it_can_cut() -> void:
+	for c: Array in [["standing", 0, 27], ["in a low hop", 20, 27], ["over the cut", 30, 16], ["dodging", 0, 16]]:
+		var sim := _sim(200)
+		_step(sim, _in(SP, 127), 5)
+		for k in 40:
+			if sim.fighters[0].state_frame == 15:
+				break
+			_step(sim, N, 1, _in(InputFrame.SHIELD, 0, 127) if c[0] == "dodging" and sim.fighters[0].state_frame > 9 else N)
+		var g: Fighter = sim.fighters[1]
+		if c[0] == "dodging":
+			assert_true(g.intangible(), "he dodges")
+			g.x = sim.fighters[0].x + 25 * SUB
+		else:
+			_put(sim, 1, sim.fighters[0].x / SUB + 25, c[1])
+		_step(sim, N, 1)
+		assert_eq(sim.fighters[0].state_frame, c[2], c[0])
+
+
+## Held: the three cuts and the last blow, the foe pinned to his blade's place until the first of them.
+func _chain(at: int, up: int, side: int, y: int, percent := 0) -> Array:
+	var sim := _sim()
+	var seen: Array[Dictionary] = []
+	for i in 2:
+		_put(sim, i, at + i * side * 22, up)
+		sim.fighters[i].facing = side if i == 0 else -side
+	for k in 75:
+		if _hits(seen).is_empty() and sim.fighters[1].hitlag == 0:
+			_put(sim, 1, sim.fighters[0].x / SUB + side * 22, (sim.stage.floor_y - sim.fighters[0].y) / SUB)
+			sim.fighters[1].percent = percent * 1000
+		seen.append_array(_step(sim, _in(SP if k < 16 else 0, side * 100, y), 1))
+		if _hits(seen).size() == 4:
+			break
+	return [sim, _hits(seen)]
+
+
+func test_the_chain_carries_a_foe_back_to_the_stage_from_past_each_edge() -> void:
+	for side: int in [1, -1]:
+		var at: int = 90 - 90 if side > 0 else 390 + 90
+		assert_eq(_chain(at, 30, side, -60)[1].size(), 4, "from %d px" % at)
+
+
+## PROBE: what a chain off the side does to a foe who does all he can to come back.
+func test_probe_chain_off_the_side() -> void:
+	for free: bool in [true, false]:
+		Sim.probe_free = free
+		for start: int in [40, 10, -15]:  # px inside the edge
+			for percent: int in [0, 20, 40, 60, 80, 100]:
+				var got := _chain(390 - start, 30, 1, -30, percent)
+				var sim: Sim = got[0]
+				var g: Fighter = sim.fighters[1]
+				var lives := g.lives
+				var out := g.x / SUB
+				var end := "alive"
+				for t in 260:
+					var b := 0
+					if g.state == S.AIR or g.state == S.TUMBLE:
+						b = InputFrame.JUMP if g.jumps_left > 0 and t % 4 < 2 else SP if g.jumps_left == 0 and g.y > sim.stage.floor_y + 10 * SUB and t % 4 < 2 else 0
+					_step(sim, N, 1, _in(b, -127, -127 if b == SP else 0))
+					out = maxi(out, g.x / SUB)
+					if g.lives < lives:
+						end = "out on tick %d" % t
+						break
+					if g.ground >= 0 or g.state == S.LEDGE_HANG:
+						end = "back on tick %d" % t
+						break
+				gut.p("CHAIN free %s start %d in, %d %%: %d hits, farthest %d, %s, he himself %s" % [free, start, percent, got[1].size(), out, end, sim.fighters[0].lives])
+	Sim.probe_free = false
+
+
+## Struck by the blade or the serpent's body, the foe may act no sooner than he: nothing is taken for landing it.
+func test_who_is_struck_by_the_down_tilt_is_not_free_before_him() -> void:
+	for gap: int in [16, 30, 62]:
+		var sim := _sim(gap)
+		var free := [-1, -1]
+		var struck := 0
+		for k in 90:
+			struck += _hits(_step(sim, _in(InputFrame.ATTACK, 0, 60) if k < 2 else N, 1)).size()
+			for i in 2:
+				var f: Fighter = sim.fighters[i]
+				if struck > 0 and free[i] < 0 and f.hitlag == 0 and not f.state in [S.ATTACK, S.HITSTUN, S.TUMBLE, S.LANDING]:
+					free[i] = k
+		assert_eq(struck, 1, "%d px" % gap)
+		assert_gte(free[1], free[0] - 3, "%d px: [he, the foe] free on %s" % [gap, free])
+
+
+## He plays `mine` from `up` px over the floor; each foe stays `at` [px ahead, px higher] of him until he is struck.
+func _play(mine: int, up: int, at: Array) -> Array[Dictionary]:
+	var who := PackedStringArray([WHO])
+	var inputs := PackedInt32Array([mine])
+	for a in at:
+		who.append("gladiator")
+		inputs.append(N)
+	var sim := Sim.new(who.size(), 1, 9, Tuning.from_file(), null, who)
+	sim.start_left = 0
+	_put(sim, 0, 240, up)
+	sim.fighters[0].facing = 1
+	var out: Array[Dictionary] = []
+	for k in 50:
+		var me: Fighter = sim.fighters[0]
+		for i in at.size():
+			if not out.any(func(e: Dictionary) -> bool: return e.target == i + 1):
+				_put(sim, i + 1, me.x / SUB + at[i][0], (sim.stage.floor_y - me.y) / SUB + at[i][1])
+		inputs[0] = mine if k < 2 else N
+		sim.step(inputs)
+		out.append_array(_hits(sim.events))
+	return out
+
+
+func test_down_smash_and_neutral_air_strike_the_one_ahead_and_the_one_behind_once_each() -> void:
+	for c: Array in [["dsmash", InputFrame.pack(0, 0, 0, InputFrame.C_DOWN), 0, 24], ["nair", _in(InputFrame.ATTACK), 90, 34]]:
+		var hits := _play(c[1], c[2], [[c[3], 0], [-c[3], 0]])
+		var whom: Array = hits.map(func(e: Dictionary) -> int: return e.target)
+		whom.sort()
+		assert_eq(whom, [1, 2], c[0])
+		for e in hits:
+			assert_eq(e.move, Moves.id_of(c[0]))
+			assert_eq(cos(deg_to_rad(e.angle / 100.0)) > 0.0, e.target == 1, "%s sends %d away from him (%s)" % [c[0], e.target, e.angle])
+
+
+func test_the_back_air_spikes_with_tip_and_blade_and_only_pushes_with_the_hilt() -> void:
+	for c: Array in [["tip", -52, 0], ["blade", -26, 1], ["hilt", 4, 2]]:
+		var hits := _play(_in(InputFrame.ATTACK, -127), 110, [[c[1], 0]])
+		assert_eq(hits.size(), 1, c[0])
+		if hits.size() == 1:
+			var box: Moves.Hitbox = _sim().fighters[0]._moves.get_move(hits[0].move).hitboxes[hits[0].n]
+			assert_eq([_sim().fighters[0]._moves.names[hits[0].move], box.id], ["bair", c[2]], c[0])
+			assert_eq(int(hits[0].angle) > 18000, c[2] < 2, "%s: %s" % [c[0], hits[0].angle])
+
+
+func test_a_back_air_that_lands_early_costs_him_fourteen_ticks() -> void:
+	var sim := _sim()
+	_put(sim, 0, 300, 30)
+	var still := 0
+	for k in 70:
+		_step(sim, _in(InputFrame.ATTACK, -127) if k < 2 else N, 1)
+		still += int(sim.fighters[0].state == S.LANDING)
+	assert_between(still, 13, 15)
+
+
+func test_the_up_smash_is_hardest_at_its_tip() -> void:
+	var hard: Array[int] = []
+	for up: int in [80, 14]:
+		var hits := _play(InputFrame.pack(0, 0, 0, InputFrame.C_UP), 0, [[4, up]])
+		assert_eq(hits.size(), 1, "%d px" % up)
+		hard.append(int(hits[0].damage) if hits.size() == 1 else 0)
+	assert_almost_eq(float(hard[0]) / maxf(hard[1], 1.0), 165.0 / 130.0, 0.03, "16.5 against 13 %%: %s" % [hard])

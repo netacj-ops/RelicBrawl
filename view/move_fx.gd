@@ -280,11 +280,15 @@ func _strew(i: int, f: Fighter, r: Dictionary, id: String) -> void:
 		return
 	var at := Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing)
 	var s: Dictionary = _strewn.get(id, {})
+	if not s.is_empty() and f.state_frame == s.frame and _clock == s.clock + 1:  # a blow holds him still: his trail stands with him
+		s.clock = _clock
+		return
 	if s.is_empty() or f.state_frame <= s.frame:
 		_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.id != id or b.age > 20)  # a rollback lays them again
 		s = {last = at, frame = f.state_frame, n = 0}
 		_strewn[id] = s
 	s.frame = f.state_frame
+	s.clock = _clock
 	var step: float = float(r.strew) * ART
 	while s.last.distance_to(at) >= step:
 		var way: Vector2 = s.last.direction_to(at)
@@ -590,19 +594,24 @@ func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
 			c = Color(String(g.odd[1])) * b.colour
 		c.a = float(g.get("strength", 1.0)) * (1.0 if u < 0.6 else 0.7 if u < 0.8 else 0.4)
 		var far: float = (p - bit[0]).length() + (float(g.get("run", 0)) if flown > 0.0 or not g.has("stay") else 0.0)
-		for j in tail + 1:  # shortcut: a tail is straight, so it is for bits with no `fall`
-			var back_by: float = j * size.x * s.px / big
-			if j > 0 and back_by > far:
-				break
-			var q := p
+		var gap: float = size.x * s.px / big
+		var last: int = mini(tail, int(far / gap)) if tail > 0 else 0
+		var from := 0
+		while from <= last:  # shortcut: a tail is straight, so it is for bits with no `fall`. It is a row of squares, each a step fainter, drawn as one
+			var to: int = last if from * 2 > tail else mini(last, tail / 2)  # piece for its full half and one for its thin half, on an arc two for each
 			if bit[6].z != 0.0:
-				q = _on_arc(b.rule.arc, bit[6], far - back_by)
-			elif j > 0:
-				q -= bit[1].normalized() * back_by
-			q = q.rotated(turned)
-			var small: Vector2 = size if j * 2 <= tail else (size - Vector2.ONE).max(Vector2.ONE)
-			var mid: Vector2 = b.at + Vector2(q.x * b.side, q.y) * big * ART
-			_quad(canvas, s, pic, (mid / texel - small / 2.0).round() * texel, small * texel, Color(c, c.a * (1.0 - float(j) / (tail + 1))))
+				to = mini(to, from + tail / 4)
+			var small: Vector2 = size if from * 2 <= tail else (size - Vector2.ONE).max(Vector2.ONE)
+			var ends: Array[Vector2] = []
+			for j: int in [from, to]:
+				var q: Vector2 = _on_arc(b.rule.arc, bit[6], far - j * gap) if bit[6].z != 0.0 else p - bit[1].normalized() * j * gap
+				q = q.rotated(turned)
+				ends.append(((b.at + Vector2(q.x * b.side, q.y) * big * ART) / texel - small / 2.0).round() * texel)
+			if from == to:
+				_quad(canvas, s, pic, ends[0], small * texel, Color(c, c.a * (1.0 - float(from) / (tail + 1))))
+			else:
+				_streak(canvas, s, pic, ends[0], ends[1], small * texel, Color(c, c.a * minf(1.0 - (from - 0.5) / (tail + 1), 1.0)), Color(c, c.a * (1.0 - (to + 0.5) / (tail + 1))))
+			from = to + 1
 
 
 ## Art px from the arc's middle, `far` art px along it from where the bit began.
@@ -629,6 +638,17 @@ func _quad(canvas: Node2D, s: Dictionary, pic: int, at: Vector2, size: Vector2, 
 	_run_verts.append_array([at, at + Vector2(size.x, 0), at + size, at + Vector2(0, size.y)])
 	_run_cols.append_array([c, c, c, c])
 	_run_uvs.append_array([uv.position, uv.position + Vector2(uv.size.x, 0), uv.end, uv.position + Vector2(0, uv.size.y)])
+
+
+## The squares from the one at `a` to the one at `b` (their upper left corners) in one piece, `ca` fading to `cb`.
+func _streak(canvas: Node2D, s: Dictionary, pic: int, a: Vector2, b: Vector2, size: Vector2, ca: Color, cb: Color) -> void:
+	_quad(canvas, s, pic, a, size, ca)
+	var n := _run_verts.size() - 4  # its corners: upper left, upper right, lower right, lower left
+	var way := b - a
+	var far: Array = ([1, 2] if way.x > 0.0 else [0, 3]) if absf(way.x) >= absf(way.y) else ([2, 3] if way.y > 0.0 else [0, 1])
+	for k: int in far:
+		_run_verts[n + k] += way
+		_run_cols[n + k] = cb
 
 
 func _picture(canvas: Node2D, b: Dictionary) -> void:
