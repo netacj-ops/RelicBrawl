@@ -11,7 +11,7 @@ const LINES := 1080
 const SLOW := 0.0185  # seconds a picture: under 54 a second; on a slower screen 1.1 of its own pictures
 const PATIENCE := 3  # slow seconds in a row before the step down
 const GAIN := 0.92  # stepped down for PATIENCE seconds, a picture must take under this share of its time before
-const SETTLE := 8.0  # a new fight's first seconds say nothing of this computer's speed: it still loads
+const SETTLE := 3.0  # a new fight's first seconds say nothing of this computer's speed: it still loads
 const GOOD := 10  # seconds in a row at full pace before a stepped-down picture goes back up
 const LONGER := 3  # after each step down that followed, this many times as many: a slow PC does not flicker
 const WORSE := 1.25  # where it did not: this much slower again before the next step down
@@ -74,7 +74,7 @@ func judge(delta: float) -> void:
 	_time = 0.0
 	_pictures = 0
 	if low and _before == 0.0:
-		_good = _good + 1 if mean <= maxf(SLOW, 1.1 / screen) else 0
+		_good = _good + 1 if mean <= maxf(_slow, 1.1 / screen) else 0  # this PC's own pace: a browser held at 50 never shows 54
 		if _good >= _wait:
 			low = false
 			_wait *= LONGER

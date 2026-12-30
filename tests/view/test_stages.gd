@@ -588,3 +588,13 @@ func test_filled_parts_lie_where_the_whole_picture_would() -> void:
 	assert_eq(Array(got[Mesh.ARRAY_VERTEX]).map(func(p: Variant) -> Vector2: return Vector2(p.x, p.y)), [Vector2(-24, 8), Vector2(-30, 8), Vector2(-30, 24), Vector2(-24, 24),
 		Vector2(-12, 8), Vector2(0, 8), Vector2(0, 24), Vector2(-12, 24)])
 	assert_almost_eq(got[Mesh.ARRAY_TEX_UV][0], Vector2(0.04, 0.2), Vector2(0.001, 0.001))
+
+
+## The far painting's parts overlap by a px, so that none shows between them while the world leans: the still ones first,
+## each with its own mark, none past the picture.
+func test_a_living_paintings_parts_overlap() -> void:
+	var whole := Rect2(0, 0, 20, 10)
+	var got: Array = StageView.Layer.mesh_of([0, 0, 8, 10, 8, 0, 12, 10], whole.size, [[whole, whole]], 4).surface_get_arrays(0)
+	assert_eq(Array(got[Mesh.ARRAY_VERTEX]).map(func(p: Variant) -> Vector2: return Vector2(p.x, p.y)), [Vector2(7, 0), Vector2(20, 0), Vector2(20, 10), Vector2(7, 10),
+		Vector2(0, 0), Vector2(9, 0), Vector2(9, 10), Vector2(0, 10)])
+	assert_eq(Array(got[Mesh.ARRAY_CUSTOM0]), [1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0], "the still one is marked, the moving one is not")
