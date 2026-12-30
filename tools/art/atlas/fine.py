@@ -261,6 +261,8 @@ def main(fighter):
     write(path, man, b"\r\n" in raw)
     print(f"{fighter}: {len(shown)} animations, {sum(map(len, shown.values()))} cells, {len(boxes)} stored, {len(pages)} sheets, "
           f"{sum(w * h for w, h in sheets) * 4 / 1e6:.0f} MB in memory, {sum(p.stat().st_size for p in out.glob('sheet_*.png')) / 1e6:.1f} MB on disk")
+    import light_map  # beside this file: the light's maps of the sheets just written (art/shaders/fighter_light.gdshader)
+    light_map.make(str(out))
 
 
 if __name__ == "__main__":

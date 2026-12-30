@@ -750,6 +750,8 @@ def main() -> None:
         d.pop("snared", None)
         head = {k: v for k, v in d.items() if k != key}
         file.write_text(json.dumps(head, ensure_ascii=False)[:-1] + ', "anims": {\n' + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in kept.items()) + "\n}}\n", encoding="utf-8")
+    import light_map  # beside this file: the light's maps of the sheets just written (art/shaders/fighter_light.gdshader)
+    light_map.make(str(out))
 
 
 def look(move: str) -> None:

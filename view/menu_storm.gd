@@ -154,9 +154,9 @@ func _draw_glow() -> void:
 
 
 ## A fighter on the wet stones at x, looking left or right, over his mirror image.
-static func man(on: Node, fighter: String, x: float, left: bool) -> FramePlayer:
+static func man(on: Node, fighter: String, x: float, left: bool, fire_left := false) -> FramePlayer:
 	var f := FramePlayer.new(fighter)
-	f.set_light(LIGHT)
+	f.set_light(LIGHT.merged({"rim_dir": [-0.8, -0.6]}, true) if fire_left else LIGHT)  # his bright edge is on the fire's side
 	f.scale = Vector2(-2 if left else 2, 2)
 	f.position = Vector2(x, STAND)
 	var wet := Node2D.new()
@@ -166,7 +166,7 @@ static func man(on: Node, fighter: String, x: float, left: bool) -> FramePlayer:
 	var k: float = 2.0 * (f.body.scale.x if f.body != f else 1.0)
 	wet.draw.connect(func() -> void:
 		if f.body.texture != null:
-			CloseView.mirror(wet, f.body.texture, f.body.region_rect, f.body.offset, 5.0, CloseView.EDGE - STAND, k, 1.0))
+			CloseView.mirror(wet, f.body.texture, f.body.region_rect, f.body.offset, 2.0, CloseView.EDGE - STAND, k, 1.0))  # the mirror's line just under his lower foot: 5 px down left a piece of it loose under the Knight
 	f.add_child(wet)
 	f.set_meta("wet", wet)
 	Lighting.Shade.under(f, "causeway")
