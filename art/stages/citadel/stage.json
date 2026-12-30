@@ -40,22 +40,31 @@
   {
    "file": "far.png",
    "at": [
-    0,
-    -96
+    -160,
+    -112
    ],
    "parallax": 0.1
   },
   {
+   "file": "bare.png",
+   "at": [
+    163,
+    216
+   ],
+   "parallax": 1.0,
+   "platforms": false
+  },
+  {
    "file": "glow.png",
    "at": [
-    180,
-    -96
+    75,
+    20
    ],
    "parallax": 1.0,
    "pulse": {
-    "period": 260,
+    "period": 230,
     "min": 0.15,
-    "max": 0.9,
+    "max": 0.3,
     "phase": 0.0
    },
    "blend": "add"
@@ -75,6 +84,21 @@
    }
   },
   {
+   "filled": [224, 160, 64, 240, 192, 176, 32, 224, 288, 176, 16, 224, 160, 192, 32, 192, 304, 192, 16, 208, 320, 208, 48, 144, 128, 224, 32, 96, 368, 240, 16, 96, 144, 320, 16, 48, 320, 352, 32, 16, 320, 368, 16, 16, 176, 384, 16, 16, 208, 400, 64, 16, 528, 560, 64, 96, 512, 576, 16, 80, 592, 576, 16, 64, 736, 576, 64, 80, 720, 592, 16, 48, 800, 592, 16, 16], "file": "lamps.png",
+   "at": [
+    -160,
+    -112
+   ],
+   "parallax": 1.0,
+   "pulse": {
+    "period": 170,
+    "min": 0.45,
+    "max": 0.8,
+    "phase": 0.0
+   },
+   "blend": "add"
+  },
+  {
    "file": "mist.png",
    "at": [
     0,
@@ -82,7 +106,7 @@
    ],
    "parallax": 0.4,
    "scroll": 0.12,
-   "alpha": 0.7,
+   "alpha": 0.4,
    "wind": {
     "push": 1.0,
     "alpha": 0.15
@@ -134,16 +158,26 @@
   {
    "file": "main.png",
    "at": [
-    141,
+    142,
     231
    ],
-   "parallax": 1.0
+   "parallax": 1.0,
+   "platforms": true
+  },
+  {
+   "file": "main_bare.png",
+   "at": [
+    142,
+    381
+   ],
+   "parallax": 1.0,
+   "platforms": false
   },
   {
    "file": "foot.png",
    "at": [
     0,
-    426
+    476
    ],
    "parallax": 1.0,
    "scroll": 0.15,
@@ -154,24 +188,80 @@
    }
   }
  ],
- "lift": 17,
+ "lift": 19,
  "light": {
-  "ambient": "#534c71",
+  "ambient": "#454a59",
   "ambient_strength": 0.42,
-  "exposure": 0.94,
-  "rim": "#b6aed6",
+  "exposure": 0.93,
+  "rim": "#a8afbf",
   "rim_strength": 0.75,
   "rim_dir": [
    -0.8,
    -0.6
   ],
   "feet_dark": 0.14,
-  "shade": 0.2,
-  "contact": 0.45
+  "shade": 0.2
  },
- "mood": {"dir": [-0.2, -0.98], "key": "#d8ccff", "lit": 1.05, "ambient": "#4c4470", "ambient_strength": 0.42, "exposure": 0.72, "shadow": "#14102c", "shade": 0.6, "outline": 0.7, "cast": {"lean": 0.15, "alpha": 0.67, "contact": 0.78}, "haze": ["#9a8fd0", 0.17], "edges": 0.7, "front": 0.5, "shafts": {"from": [400, 20], "slope": [0.15], "alpha": 0.09}, "mute": 0.05, "contrast": 0.5, "sink": 0.24, "pool": 0.28},
+ "mood": {
+  "dir": [
+   -0.86,
+   -0.51
+  ],
+  "key": "#f8cc84",
+  "lit": 1.06,
+  "ambient": "#4e5a74",
+  "ambient_strength": 0.42,
+  "exposure": 0.78,
+  "shadow": "#10162a",
+  "shade": 0.52,
+  "outline": 0.68,
+  "cast": {
+   "lean": 0.55,
+   "alpha": 0.62
+  },
+  "haze": [
+   "#6c7e9c",
+   0.12
+  ],
+  "edges": 0.55,
+  "front": 0.4,
+  "pool": 0.12,
+  "mute": 0.02,
+  "contrast": 0.15,
+  "sink": 0.06,
+  "lights": [
+   {
+    "id": "lamp",
+    "kind": "fire",
+    "at": [
+     47,
+     85
+    ],
+    "colour": "#fdc870",
+    "reach": 420,
+    "strength": 1.0,
+    "wave": [
+     0.93,
+     1.0,
+     2.2
+    ]
+   },
+   {
+    "id": "moon",
+    "kind": "moon",
+    "at": [
+     153,
+     52
+    ],
+    "colour": "#a4b2cc",
+    "reach": 420,
+    "strength": 0.3
+   }
+  ]
+ },
  "wide": {
-  "art_px_each_side": 0,
-  "art_px_top": 96
+  "art_px_each_side": 160,
+  "art_px_top": 112,
+  "art_px_bottom": 68
  }
 }

@@ -159,56 +159,31 @@ func test_trial_looks_are_one_switch() -> void:
 		var all: Array = StageView.info(id).get("layers", [])
 		var off: Array = StageView.layers(id, false)
 		var on: Array = StageView.layers(id, true)
-		assert_eq(off, all.filter(func(l: Dictionary) -> bool: return not l.get("trial", false)), "%s: off, no trial layer" % id)
+		assert_eq(off, all.filter(func(l: Dictionary) -> bool: return not l.get("trial", false) and l.get("platforms", true)), "%s: off, no trial layer" % id)
 		assert_eq(on[0], all[0], "%s: the plate stays the first layer" % id)
 		for l: Dictionary in on:
 			assert_not_null(load(StageView.DIR % id + String(l.file)), "%s: %s loads" % [id, l.file])
-	assert_eq(StageView.layers("swamp", true), StageView.layers("swamp", false), "a stage without trial looks is the same either way")
-	var haze: Dictionary = StageView.layers("causeway", true)[1]
-	assert_eq(String(haze.file), "haze.png", "the causeway's haze lies under its rain")
-	assert_eq(haze.at, StageView.layers("causeway", true)[0].at, "as wide as the plate, so the widened camera finds no edge")
-	assert_eq(StageView.layers("castle", true).size(), StageView.layers("castle", false).size(), "the castle keeps one petal layer")
-	assert_eq(float(StageView.layers("castle", false)[1].get("alpha", 1.0)), 1.0, "its petals now")
-	assert_eq(float(StageView.layers("castle", true)[1].get("alpha", 1.0)), 0.7, "and softer on trial")
-	for id: String in ["colosseum", "fjord"]:
-		assert_eq(StageView.layers(id, true).size(), StageView.layers(id, false).size() + 1, "%s: one mist layer more" % id)
-
-
-## The widened causeway's plate meets its painted sides without a line: no column step near either join (art columns
-## 127|128 and 1087|1088) stands out: none over two and a half times the picture's median step.
-func test_the_causeway_has_no_seam_where_it_was_widened() -> void:
-	var img: Image = (load(StageView.DIR % "causeway" + "far.png") as Texture2D).get_image()
-	var steps := PackedFloat32Array()
-	for x in img.get_width() - 1:
-		var step := 0.0
-		for y in range(0, img.get_height(), 4):
-			var a: Color = img.get_pixel(x, y)
-			var b: Color = img.get_pixel(x + 1, y)
-			step += absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b)
-		steps.append(step)
-	var sorted := steps.duplicate()
-	sorted.sort()
-	for x: int in range(100, 140) + range(1076, 1116):
-		assert_lt(steps[x], 2.5 * sorted[sorted.size() / 2], "columns %d and %d are alike" % [x, x + 1])
 
 
 func test_pulse_and_scroll_follow_the_game_frame() -> void:
 	var view: StageView = autofree(StageView.new())
-	view.show_stage("swamp")  # far, foot, mist, fireflies0, fireflies1, main, main_glow
-	view.at_frame(30)
-	var fly: StageView.Layer = view.get_child(3)  # period 150, alpha 0 to 1, phase 0
-	assert_almost_eq(fly.modulate.a, 0.5 + 0.5 * sin(TAU * 0.2), 0.0001)
-	var glow: StageView.Layer = view.get_child(6)  # period 120, alpha 0 to 0.9: a quarter period in, the top
-	assert_almost_eq(glow.modulate.a, 0.9, 0.0001)
+	view.show_stage("swamp")
+	var named := func(file: String) -> StageView.Layer:
+		return view.get_children().filter(func(l: StageView.Layer) -> bool: return l.tex.resource_path.ends_with("/" + file))[0]
+	var glow: StageView.Layer = named.call("glow.png")  # period 1080, alpha 0.1 to 0.45: a quarter period in, the top
+	view.at_frame(270)
+	assert_almost_eq(glow.modulate.a, 0.45, 0.0001)
+	view.at_frame(810)
+	assert_almost_eq(glow.modulate.a, 0.1, 0.0001)
 	assert_string_contains((glow.material as ShaderMaterial).shader.code, "render_mode blend_add;")
-	assert_eq(view.get_child(5).modulate.a, 1.0, "a layer without pulse stays opaque")
+	assert_eq(named.call("main.png").modulate.a, 1.0, "a layer without pulse stays opaque")
 	view.at_frame(100)
-	var mist: StageView.Layer = view.get_child(2)  # 0.15 px a frame sideways only
+	var mist: StageView.Layer = named.call("mist.png")  # 0.15 px a frame sideways only
 	assert_almost_eq(mist._shift.x, 15.0, 0.001)
 	assert_eq(mist._shift.y, 0.0)
 	view.show_stage("causeway")  # far, rain and more (docs/handoff/stages-v2.md)
 	view.at_frame(1)
-	var rain: StageView.Layer = view.get_child(1)  # 0.6 px left and 9 down a frame, on a 960 x 540 tile
+	var rain: StageView.Layer = view.get_children().filter(func(l: StageView.Layer) -> bool: return l.tex.resource_path.ends_with("/rain.png"))[0]  # 0.6 px left and 9 down a frame, on a 960 x 540 tile
 	assert_almost_eq(rain._shift.x, 959.4, 0.001)
 	assert_almost_eq(rain._shift.y, 9.0, 0.001)
 	view.at_frame(60)

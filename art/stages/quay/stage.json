@@ -169,6 +169,7 @@
     -132
    ],
    "parallax": 1.0,
+   "platforms": true,
    "follow": 0
   }
  ],
@@ -211,6 +212,9 @@
   "edges": 0.5,
   "front": 0.36,
   "pool": 0.1,
+  "mute": 0.02,
+  "contrast": 0.15,
+  "sink": 0.06,
   "lights": [
    {
     "id": "sun",

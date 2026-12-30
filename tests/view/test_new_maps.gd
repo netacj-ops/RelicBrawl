@@ -193,7 +193,7 @@ func test_every_map_has_its_light_and_effects() -> void:
 		var fresh: bool = id in MAPS
 		var d: Dictionary = StageView.info(id)
 		assert_eq(d.get("light", {}), lights.get(id), "%s: the light of fighter_lights.json" % id)
-		for key: String in ["ambient", "ambient_strength", "exposure", "rim", "rim_strength", "rim_dir", "feet_dark", "shade", "contact"]:
+		for key: String in ["ambient", "ambient_strength", "exposure", "rim", "rim_strength", "rim_dir", "feet_dark", "shade"]:
 			assert_true(d.get("light", {}).has(key), "%s: its light has %s" % [id, key])
 		assert_true(Effects.GROUNDS.has(id), "%s: its floor's dust" % id)
 		assert_true(FileAccess.file_exists(StageView.DIR % id + String(d.get("thumb", "-"))), "%s: its select picture" % id)

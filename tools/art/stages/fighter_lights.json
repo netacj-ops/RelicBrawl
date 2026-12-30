@@ -1,73 +1,68 @@
 {
  "causeway": {
-  "ambient": "#674741",
+  "ambient": "#463633",
   "ambient_strength": 0.42,
-  "exposure": 0.93,
-  "rim": "#a55d4d",
+  "exposure": 0.92,
+  "rim": "#ba5741",
   "rim_strength": 0.75,
   "rim_dir": [
-   -0.8,
+   0.8,
    -0.6
   ],
   "feet_dark": 0.14,
-  "shade": 0.2,
-  "contact": 0.45
+  "shade": 0.2
  },
  "colosseum": {
-  "ambient": "#925c3b",
+  "ambient": "#49301f",
   "ambient_strength": 0.42,
-  "exposure": 0.92,
-  "rim": "#f1b57f",
+  "exposure": 0.91,
+  "rim": "#ea984f",
   "rim_strength": 0.75,
   "rim_dir": [
    0.8,
    -0.6
   ],
   "feet_dark": 0.14,
-  "shade": 0.2,
-  "contact": 0.45
+  "shade": 0.2
  },
  "fjord": {
-  "ambient": "#9eb1bf",
+  "ambient": "#969da1",
   "ambient_strength": 0.42,
-  "exposure": 0.99,
-  "rim": "#e9ede3",
+  "exposure": 0.98,
+  "rim": "#fae9cc",
   "rim_strength": 0.75,
   "rim_dir": [
    0.8,
    -0.6
   ],
   "feet_dark": 0.14,
-  "shade": 0.2,
-  "contact": 0.45
+  "shade": 0.2
  },
  "temple": {
-  "ambient": "#e5c19a",
+  "ambient": "#a1815a",
   "ambient_strength": 0.42,
-  "exposure": 1.0,
-  "rim": "#fefbee",
+  "exposure": 0.96,
+  "rim": "#fefceb",
   "rim_strength": 0.75,
   "rim_dir": [
    0.8,
    -0.6
   ],
   "feet_dark": 0.14,
-  "shade": 0.2,
-  "contact": 0.45
+  "shade": 0.2
  },
  "castle": {
-  "ambient": "#576286",
+  "ambient": "#313d58",
   "ambient_strength": 0.42,
   "exposure": 0.92,
-  "rim": "#c1c1d1",
+  "rim": "#bac2d5",
   "rim_strength": 0.75,
   "rim_dir": [
    -0.8,
    -0.6
   ],
   "feet_dark": 0.14,
-  "shade": 0.2,
-  "contact": 0.45
+  "shade": 0.2
  },
  "pyramid": {
   "ambient": "#616153",
@@ -84,52 +79,49 @@
   "contact": 0.45
  },
  "swamp": {
-  "ambient": "#75836c",
+  "ambient": "#6b7862",
   "ambient_strength": 0.42,
   "exposure": 0.95,
-  "rim": "#e3e9ca",
+  "rim": "#e7eccf",
   "rim_strength": 0.75,
   "rim_dir": [
    0.8,
    -0.6
   ],
   "feet_dark": 0.14,
-  "shade": 0.2,
-  "contact": 0.45
+  "shade": 0.2
  },
  "cloudstep": {
-  "ambient": "#a5b2a3",
+  "ambient": "#8a938a",
   "ambient_strength": 0.42,
-  "exposure": 0.99,
-  "rim": "#ebf5e3",
+  "exposure": 0.97,
+  "rim": "#f9f3dc",
   "rim_strength": 0.75,
   "rim_dir": [
    -0.8,
    -0.6
   ],
   "feet_dark": 0.14,
-  "shade": 0.2,
-  "contact": 0.45
+  "shade": 0.2
  },
  "hotgates": {
-  "ambient": "#b58662",
+  "ambient": "#7e6e58",
   "ambient_strength": 0.42,
-  "exposure": 0.97,
-  "rim": "#f3cc91",
+  "exposure": 0.95,
+  "rim": "#e4c28b",
   "rim_strength": 0.75,
   "rim_dir": [
    0.8,
    -0.6
   ],
   "feet_dark": 0.14,
-  "shade": 0.2,
-  "contact": 0.45
+  "shade": 0.2
  },
  "steppe": {
-  "ambient": "#c4b081",
+  "ambient": "#8f8161",
   "ambient_strength": 0.42,
-  "exposure": 0.99,
-  "rim": "#fefac6",
+  "exposure": 0.96,
+  "rim": "#fdfac9",
   "rim_strength": 0.75,
   "rim_dir": [
    0.8,
@@ -140,32 +132,30 @@
   "contact": 0.45
  },
  "citadel": {
-  "ambient": "#534c71",
+  "ambient": "#454a59",
   "ambient_strength": 0.42,
-  "exposure": 0.94,
-  "rim": "#b6aed6",
+  "exposure": 0.93,
+  "rim": "#a8afbf",
   "rim_strength": 0.75,
   "rim_dir": [
    -0.8,
    -0.6
   ],
   "feet_dark": 0.14,
-  "shade": 0.2,
-  "contact": 0.45
+  "shade": 0.2
  },
  "oldstones": {
-  "ambient": "#8b8994",
+  "ambient": "#798081",
   "ambient_strength": 0.42,
-  "exposure": 0.97,
-  "rim": "#d4d2dd",
+  "exposure": 0.96,
+  "rim": "#dce8f0",
   "rim_strength": 0.75,
   "rim_dir": [
-   -0.8,
+   0.8,
    -0.6
   ],
   "feet_dark": 0.14,
-  "shade": 0.2,
-  "contact": 0.45
+  "shade": 0.2
  },
  "quay": {
   "ambient": "#3f392f",
@@ -182,18 +172,17 @@
   "contact": 0.45
  },
  "montsaintmichel": {
-  "ambient": "#b5c7a9",
+  "ambient": "#adb99a",
   "ambient_strength": 0.42,
-  "exposure": 1.0,
-  "rim": "#e8f1d8",
+  "exposure": 0.99,
+  "rim": "#faf8dd",
   "rim_strength": 0.75,
   "rim_dir": [
    0.8,
    -0.6
   ],
   "feet_dark": 0.14,
-  "shade": 0.2,
-  "contact": 0.45
+  "shade": 0.2
  },
  "harlech": {
   "ambient": "#6e7062",
@@ -220,8 +209,7 @@
    -0.6
   ],
   "feet_dark": 0.14,
-  "shade": 0.2,
-  "contact": 0.45
+  "shade": 0.2
  },
  "hohenwerfen": {
   "ambient": "#868d91",
@@ -234,8 +222,7 @@
    -0.6
   ],
   "feet_dark": 0.14,
-  "shade": 0.2,
-  "contact": 0.45
+  "shade": 0.2
  },
  "grove": {
   "ambient": "#404e37",
@@ -248,8 +235,7 @@
    -0.6
   ],
   "feet_dark": 0.14,
-  "shade": 0.2,
-  "contact": 0.45
+  "shade": 0.2
  },
  "fleet": {
   "ambient": "#50423b",

@@ -219,6 +219,9 @@
   "edges": 0.45,
   "front": 0.36,
   "pool": 0.14,
+  "mute": 0.03,
+  "contrast": 0.25,
+  "sink": 0.1,
   "lights": [
    {
     "id": "sun",

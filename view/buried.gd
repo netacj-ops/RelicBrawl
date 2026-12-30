@@ -9,9 +9,9 @@ const DIR := "res://art/fx/buried/"
 const ART := Effects.ART
 const WOOD: PackedStringArray = ["quay", "fleet"]  # floors of planks: pictures of their own
 ## What the grey pictures are multiplied by, near the tone of each map's drawn deck.
-const STONE := {"castle": Color("9d9fc4"), "causeway": Color("a9a6ac"), "citadel": Color("a196c8"), "cloudstep": Color("b2c0b4"),
+const STONE := {"castle": Color("9aa4c0"), "causeway": Color("a87868"), "citadel": Color("8c98ac"), "cloudstep": Color("b2c0b4"),
 	"colosseum": Color("f2a562"), "fjord": Color("a9c0da"), "hotgates": Color("e6ac78"), "montsaintmichel": Color("a9c094"),
-	"oldstones": Color("adaab8"), "pyramid": Color("b4b09a"), "quay": Color("a8825e"), "steppe": Color("cfb988"), "swamp": Color("96ac84"), "temple": Color("ffe2b0"),
+	"oldstones": Color("a8b0b6"), "pyramid": Color("b4b09a"), "quay": Color("a8825e"), "steppe": Color("cfb988"), "swamp": Color("96ac84"), "temple": Color("ffe2b0"),
 	"harlech": Color("aaa68c"), "hohenwerfen": Color("b2b8c4"), "malbork": Color("a47258"), "grove": Color("93a07a"), "fleet": Color("8c7c6a")}
 const WIDER := [0.6, 0.28]  # the share of his time left at which the hole breaks wider, and at which he is nearly out
 const BURST: PackedInt32Array = [0, 1, 3, 6, 9, 13, 18]  # ticks its drawings start on, and its end

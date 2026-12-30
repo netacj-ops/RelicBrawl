@@ -47,6 +47,15 @@
    "parallax": 0.1
   },
   {
+   "file": "bare.png",
+   "at": [
+    74,
+    286
+   ],
+   "parallax": 1.0,
+   "platforms": false
+  },
+  {
    "file": "glow.png",
    "at": [
     518,
@@ -138,7 +147,17 @@
     61,
     300
    ],
-   "parallax": 1.0
+   "parallax": 1.0,
+   "platforms": true
+  },
+  {
+   "file": "main_bare.png",
+   "at": [
+    61,
+    388
+   ],
+   "parallax": 1.0,
+   "platforms": false
   },
   {
    "file": "foot.png",
@@ -167,8 +186,7 @@
    -0.6
   ],
   "feet_dark": 0.14,
-  "shade": 0.2,
-  "contact": 0.45
+  "shade": 0.2
  },
  "mood": {
   "dir": [
@@ -194,6 +212,9 @@
   "edges": 0.55,
   "front": 0.4,
   "pool": 0.12,
+  "mute": 0.02,
+  "contrast": 0.15,
+  "sink": 0.06,
   "lights": [
    {
     "id": "basket",

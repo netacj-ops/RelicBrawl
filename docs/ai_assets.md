@@ -2279,7 +2279,7 @@ His trails (`art/fx/huscarl/`, `tools/art/fx/jarl_trails.py`) are **not** AI art
 
 `foot.png` (moving grass or water at the deck's foot: Hot Gates, Steppe, Quay, Mont-Saint-Michel) is **AI art** too: two more drawings of the same painting from the same model, only its grass or water moved on. Mont-Saint-Michel's blown blades (`weather.png`, `weather_far.png`) are cut from one more picture of the same model. `glow.png` is the painting's own light.
 
-Their weather and mist are **not** AI art: pixelfx frames (MIT; petals, snow, rain, fog and fireflies) in each map's colour. Nothing that moves is drawn by script.
+Their weather and mist are **not** AI art: pixelfx frames (MIT; petals, snow, rain, fog and fireflies) in each map's colour. Nothing that moves is drawn by script. The Castle's petals were turned from pink to a pale white by script (2026-12-29).
 
 ## The Shaolin's fighting art (2026-12-22)
 
@@ -2423,3 +2423,17 @@ Their mist, rain, snow, leaves, motes and sparks, and the moving flames (`blaze*
 ## The Summit at Dawn and Smugglers' Cave (2026-12-29)
 
 `art/stages/{pyramid,quay}/`: `far.png`, `main.png`, `glow.png`, `thumb.png`, the cave's `glitter*.png`, `lamps.png` and `sling.png`, and `art/ui/close/{pyramid,quay}.png`. **AI art**: one whole painting a map with its deck in it, and the cave's cargo sling, drawn with Google's Nano Banana 2.1, cut and reduced to a palette by `tools/art/stages/build_maps6.py`. Mist, dust, motes, birds and the bowls' flames (`blaze1.png`) are **not** AI art: pixelfx frames (MIT) in the maps' colours.
+
+## The Sea of Grass, the Citadel of Lamps and the Drowned Causeway, painted anew (2026-12-29)
+
+`art/stages/{steppe,citadel,causeway}/`: `far.png`, `main.png`, `glow.png`, `thumb.png`, the citadel's `lamps.png`, the causeway's `glitter*.png`, and `art/ui/close/{steppe,citadel}.png`. **AI art**: one whole painting a map with its deck in it, drawn with Google's Nano Banana 2.1, cut and reduced to a palette by `tools/art/stages/build_maps6.py`. Mist, dust, motes, blown grass and rain are **not** AI art: pixelfx frames (MIT) in the maps' colours. The Causeway's older picture still stands behind the title, the menus and its win screen.
+
+`art/stages/{citadel,hohenwerfen,malbork,grove}/bare.png` and `main_bare.png`, `art/ui/close/<map>_bare.png`: the same four maps for a match without platforms. **AI art**: Google's Nano Banana 2.1 was given each map's own painting and took the platforms out, 29 December 2026, 0 credits; only the spots where they stood are used, cut by `tools/art/stages/build_maps6.py` and `tools/art/ui/pack_close.py`.
+
+## Five more maps painted anew: the Temple, the Castle, the Hot Gates, the Monastery and the Old Stones (2026-12-29)
+
+`art/stages/{temple,castle,hotgates,cloudstep,oldstones}/`: `far.png`, `main.png`, `glow.png`, `thumb.png`, the Hot Gates' `glitter*.png`, and `art/ui/close/<map>.png`. **AI art**: one whole painting a map with its deck in it, drawn with Google's Nano Banana 2.1, cut and reduced to a palette by `tools/art/stages/build_maps6.py`. The Old Stones' sky and heather and the Castle's blossoms were made less purple by script (hue and saturation only). Mist, dust, sand, motes and petals are **not** AI art: pixelfx frames (MIT) in the maps' colours.
+
+## The last four painted anew: Mont-Saint-Michel, the Fjord, the Swamp and the Colosseum (2026-12-29)
+
+`art/stages/{montsaintmichel,fjord,swamp,colosseum}/`: `far.png`, `main.png`, `glow.png`, `thumb.png`, and `art/ui/close/<map>.png`. **AI art**: whole paintings by Google's Nano Banana 2.1, cut by `tools/art/stages/build_maps6.py` as the maps above. The Citadel's sky was turned from violet to blue by script, and the Causeway got a little cold mist behind the dark end of its deck. Mist, snow, dust, motes and blown grass are pixelfx frames (MIT). `art/ui/close/causeway.png` is now cut from the new Causeway; the old one, which the title and the menus show, is `dusk.png` with `dusk_shine.png`.

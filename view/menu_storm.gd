@@ -7,7 +7,7 @@ extends Node2D
 
 const DIR := "res://art/ui/select/"
 const MIST_W := 1280.0
-const PLATE: Texture2D = preload(CloseView.DIR + "causeway.png")
+const PLATE: Texture2D = preload(CloseView.DIR + "dusk.png")
 const SHADE: Texture2D = preload(MenuScene.DIR + "shade.png")
 const BOWL: Texture2D = preload(DIR + "bowl.png")
 const ARMY: Texture2D = preload(DIR + "army.png")
@@ -169,6 +169,6 @@ static func man(on: Node, fighter: String, x: float, left: bool) -> FramePlayer:
 			CloseView.mirror(wet, f.body.texture, f.body.region_rect, f.body.offset, 5.0, CloseView.EDGE - STAND, k, 1.0))
 	f.add_child(wet)
 	f.set_meta("wet", wet)
-	Lighting.Shade.under(f, "causeway")
+	Lighting.Shade.under(f, "dusk")
 	on.add_child(f)
 	return f

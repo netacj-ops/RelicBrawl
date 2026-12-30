@@ -535,10 +535,10 @@ func test_the_layers_glide_as_the_view_pans() -> void:
 	assert_eq(back, 0, "no layer ever steps back against the pan")
 
 
-## The owner's option B for the causeway: its art reaches 64 world px past each side, so the camera may go there,
+## The causeway is painted to the edge of the widest view, 112 world px past each side, so the camera may go there,
 ## and a fighter at either end of the floor is framed with room, not half off the screen. Other stages keep FRAME.
 func test_the_causeway_camera_reaches_its_wider_art() -> void:
-	assert_eq(StageView.span("causeway"), Rect2(-64, -27, 608, 297))
+	assert_eq(StageView.span("causeway"), Rect2(-112, -56, 704, 360))
 	assert_eq(StageView.span("colosseum"), StageView.UNPAINTED if not StageView.info("colosseum").has("wide") else FRAME)
 	var sim := Sim.new(2, 1, 3)
 	for i in 2:
@@ -554,24 +554,24 @@ func test_the_causeway_camera_reaches_its_wider_art() -> void:
 	assert_gt(cam.view.end.x, 500.0, "and past x 480 on the right")
 
 
-## Attack audit #62: the name tags and arrows shake with the world, and the causeway's bridge, which ends at the
-## picture's edges, reaches SHAKE_PAD past them, so the shake shows no notch.
+## Attack audit #62: the name tags and arrows shake with the world, and the plate reaches SHAKE_PAD past its map's painted
+## edges, so the shake shows no notch. The Summit's deck ends inside its painting: no strip of it upside down under it.
 func test_the_shake_moves_the_tags_and_shows_no_layer_edge() -> void:
 	var game: Node2D = load("res://view/main.tscn").instantiate()
 	add_child_autofree(game)
 	game._set_stage("causeway")
 	game._look(Vector2(7, -5))
 	assert_eq(game.hud.world.origin, game.camera.transform().origin + Vector2(7, -5))
-	var main_layer: StageView.Layer = null
+	var plate: StageView.Layer = null
 	for c in game.stage.get_children():
 		var layer := c as StageView.Layer
-		if layer.tex.resource_path.ends_with("main.png"):
-			main_layer = layer
-	assert_not_null(main_layer)
-	var drawn := Rect2(main_layer.at, main_layer.cell_size())
-	assert_eq(main_layer.pieces().map(func(p: Array) -> Rect2: return p[0]).reduce(func(a: Rect2, b: Rect2) -> Rect2: return a.merge(b)),
-		drawn.grow_individual(StageView.SHAKE_PAD, 0, StageView.SHAKE_PAD, StageView.SHAKE_PAD), "left, right and bottom: the bridge's picture reaches all three")
-	for id: String in ["pyramid", "quay"]:  # their decks end inside the painting: no strip of it upside down under them
+		if layer.tex.resource_path.ends_with("/far.png"):
+			plate = layer
+	assert_not_null(plate)
+	var drawn := Rect2(plate.at, plate.cell_size())
+	assert_eq(plate.pieces().map(func(p: Array) -> Rect2: return p[0]).reduce(func(a: Rect2, b: Rect2) -> Rect2: return a.merge(b)),
+		drawn.grow(StageView.SHAKE_PAD), "on all four sides")
+	for id: String in ["pyramid", "quay"]:
 		game.stage.show_stage(id)
 		for c in game.stage.get_children():
 			var layer := c as StageView.Layer
