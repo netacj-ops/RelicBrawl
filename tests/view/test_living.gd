@@ -100,6 +100,7 @@ func test_a_loop_shows_picture_after_picture_and_closes() -> void:
 	var m: ShaderMaterial = layer._paint
 	assert_eq(layer.cell_size(), Vector2(20, 10), "drawn as large as one picture")
 	assert_true(layer.full, "Simple shows the still painting")
+	assert_false((autofree(StageView.Layer.new(sheet, {"file": "x_0.png", "at": [3, 4], "full": false, "loop": {"cell": [20, 10], "count": 5, "ticks": 5, "palette": "x"}}, false)) as StageView.Layer).full, "unless its map says it moves there too")
 	var seen := []
 	for f in [0, 4, 5, 10, 15, 20, 25]:
 		layer.live(f, 1.0, [] as Array[Vector4])
