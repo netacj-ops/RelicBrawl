@@ -272,7 +272,7 @@ The sim decides the move on the frame an Attack or Smash press is used (§4.5). 
 | Crouch | down past 84 (0.66) | | `squat_stick_y` | SURE |
 | Stick jump (only with `TAP_JUMP`) | up past 89 (0.7) | 3 | `jump_stick_y`, `jump_flick_y` | SURE |
 | A stick jump stays a full hop | up past 95 (0.75) at take-off | | `jump_neutral_y` | LIKELY |
-| Fast fall (falling, the stick moving down) | down past 84 (0.66) | 4 | `dive_cont_value`, `dive_flick_frame_value` | SURE |
+| Fast fall (falling, the stick moving down) | down past 100 (0.79); Ultimate's 84 within 4 came by accident (the owner, 29 Dec 2026) | 3 | `dive_cont_value`, `dive_flick_frame_value` | P |
 | Fast fall just after a ledge drop | down past 108 (0.85) | 2 | `cliff_dive_cont_value`, `cliff_dive_flick_frame_value` | LIKELY |
 | Drop through a thin platform | down past 87 (0.6875) | 6 | `pass_stick_y`, `pass_flick_y` | SURE |
 | Ledge grab refused | down past 84 (0.66) | | `cliff_catch_cancel_stick_y` | SURE |
@@ -530,6 +530,7 @@ Rules for both files:
 | `no_body`, `low`, `safe` | optional | `{from, to}`: no push body, so he passes through fighters (unlike `close_in`); the crouch's hurtboxes, or with `"flat": true` those of a slide, lower still; intangible |
 | `aim_turn` | optional | A back stick on `aim_frame` turns him round, and a sideways one counts as straight |
 | `in`, `held` | on a special's movement entry (`in`) or any hitbox | `"in": "ground"` or `"air"`: it counts only there. `"held": {from, to}`: the hitbox is out only if the move was held that many frames (`to` may be left out). Two hitboxes with one `id` may share a frame when they can never be out together |
+| `floor` | on any hitbox | It is out only while the floor he stands on reaches this many px before him: for a fire that runs along it |
 | `steer` | on a special's movement entry | The speed a full stick adds to `vx`, either way |
 | `full_vx`, `full_vy` | on a movement entry with a `vy`, of a special with a `hold` | `vx` and `vy` at the longest hold; a shorter one goes evenly between |
 | `air_len`, `helpless_drift`, `on_land` | special only | It ends on this frame in the air; the % of his air speed in the helpless fall; the special that landing in it starts |
@@ -1395,11 +1396,11 @@ A landing next to an edge never starts a teeter.
   - `fast_fall == 0`;
   - the fighter moved down last step, `vy > 0` (`vy == 0` at the peak is not enough);
   - `vy < _t.fast_fall`;
-  - §2.3's fast-fall stick: down ≥ 84 with `y_age <= 4`.
+  - §2.3's fast-fall stick: down ≥ 100 with `y_age <= 3`.
 
   While `ledge_drop > 0`, he needs §2.3's "just after a ledge drop" stick instead: down ≥ 108 with `y_age <= 2` (06; LIKELY). `_let_go()` (a drop, a hang timeout or a trump) sets `ledge_drop = LEDGE_REGRAB` (44, *unverified*); it counts down like `ledge_cooldown`. A hit's ledge lockout (§5) does not ask for the harder flick (the Fable audit's L1, answering the owner question in docs/handoff/mvp-build.md: the drop has its own timer).
 
-  There is never a fast fall in TUMBLE or HITSTUN (07 §1.7; LIKELY). Starting an aerial ends a fast fall: `fast_fall = 0`, `vy = mini(vy, fall_max)`. A new fast fall can follow (W; SURE).
+  There is never a fast fall in TUMBLE or HITSTUN (07 §1.7; LIKELY). Starting an aerial ends a fast fall: `fast_fall = 0`, `vy = mini(vy, fall_max)`. It spends the down flick, so only a new one falls fast in the move, and a fast fall no more than 5 frames old gives its speed back too (`slow_vy`).
 - **Thin platforms.** In AIR, a fighter holding down ≥ `fall_through_stick` passes through thin platforms; the landing test sees only the main platform (W; LIKELY). The value 87 is *unverified*. This does not apply in AIR_ATTACK (W) or in TUMBLE.
 - **`top_fall`** (new field, §7). In air physics, after `vy` is set: if `vy >= fall_max`, `top_fall = mini(top_fall + 1, AGE_CAP)`; otherwise 0. A fast fall counts. It is set to 0 on a landing, a ledge grab and in `spawn()`.
 
@@ -2111,6 +2112,7 @@ Append to `Fighter.FIELDS`, in this order, after `prev_input`. All are integers.
 | `stale` | 0 | His stale queue: 9 slots of 7 bits, slot 0 (newest) in bits 0 to 6. In each slot, bits 0 to 5 = move id + 1 (0 = empty; the pummel and the throws follow his last move) and bit 6 = the entry came from a shield hit |
 | `smash_dir` | 0 | Direction of the last Smash press: 0 none (forward), 1 up, 2 down, 3 left, 4 right (`InputFrame.C_*`). Set on the frame of a Smash press, and on every later frame `SMASH` is still held with a direction. 5 to 8: the same directions + `TILT_AIM` (4), from the Tilt or Special stick; an Attack press with no direction clears those |
 | `flicks` | 0xFFFFF | The waiting dodge and dash flicks: five 4-bit ages, dodge left (bits 0 to 3), right (4 to 7) and down (8 to 11), dash left (12 to 15) and right (16 to 19), `NO_PRESS` = none (§4.5) |
+| `slow_vy` | 0 | His `vy` as the last fast fall began (§4.7.6) |
 | `top_fall` | 0 | Frames in a row the fighter has fallen at `fall_max` or faster (a fast fall counts). 0 on the ground, on a ledge and after a hit. Decides a heavy landing (§4.7.7) |
 | `invincibility` | 0 | Frames left of respawn invincibility: hits connect but do nothing (§4.7.9, §5). Counts down like `invuln`, stands still while frozen |
 

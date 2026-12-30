@@ -45,8 +45,9 @@ func after_each() -> void:
 	InputReader._left.clear()
 	InputReader.taps.clear()
 	InputReader.hushed.clear()
-	for axis in 4:
+	for axis in 6:
 		_axis(axis, 0.0)
+	InputReader.mouse_down.clear()
 	Menu.on_pad = false
 	Menu.last_pad = -1
 	if FileAccess.file_exists(path):
@@ -131,6 +132,23 @@ func test_off_leaves_a_players_own_buttons_alone() -> void:
 	var b: Dictionary = _pad().binds
 	assert_eq([b.down, b.mod], [[DOWN], ["joy:7"]], "down moves in any case; his own walk button stays")
 	assert_eq(b.special, [SPECIAL], "a way of the stick that is off plays nothing")
+
+
+func test_a_step_past_off_leaves_a_changed_pad_as_it_was() -> void:
+	Bindings.assign(_pad(), "attack", "joy:7")
+	Bindings.add(_pad(), "jump", "stick:6")
+	var before: Dictionary = _pad().duplicate(true)
+	for mode: String in ["off", "smash"]:
+		Bindings.set_stick(_pad(), "right_stick", mode)
+	assert_eq(_pad(), before, "the trigger shields again and the stick's own code is back")
+	Bindings.set_stick(_pad(), "left_stick", false)
+	Bindings.set_stick(_pad(), "right_stick", "off")
+	Bindings.assign(_pad(), "special", "joy:8")  # changed since, as after a visit: no way back to a copy
+	Bindings.set_stick(_pad(), "left_stick", true)
+	Bindings.set_stick(_pad(), "right_stick", "smash")
+	var b: Dictionary = _pad().binds
+	assert_eq([b.left, b.down, b.mod, b.smash, b.special], [[], [], [], [], ["joy:8"]], "the stand-ins are gone, his change stays")
+	assert_true(WALK in b.grab and SMASH in b.shield and DOWN in b.taunt, "and are back with Grab, Shield and Taunt")
 
 
 func test_a_stick_that_is_off_does_nothing_in_a_fight() -> void:
@@ -219,13 +237,20 @@ func test_every_attack_comes_out_with_the_d_pad_alone() -> void:
 	_hold([RIGHT], 25)
 	_hold([RIGHT, ATTACK], 2)
 	assert_eq(_move(), "dash_attack")
-	var air := {"nair": [ATTACK], "fair": [RIGHT, ATTACK], "bair": [LEFT, ATTACK], "uair": [WALK, UP, ATTACK], "dair": [SMASH, DOWN]}  # down and Attack is a down air too, falling fast
+	var air := {"nair": [ATTACK], "fair": [RIGHT, ATTACK], "bair": [LEFT, ATTACK], "uair": [WALK, UP, ATTACK], "dair": [SMASH, DOWN]}
 	for want: String in air:
 		_fight(true)
 		_hold([], 2)
 		var jumps: int = f.jumps_left
 		_hold(air[want], 2)
 		assert_eq([f.state, _move(), f.fast_fall, f.jumps_left], [S.AIR_ATTACK, want, 0, jumps], want)
+	_fight(true)
+	_hold([], 2)
+	_hold([DOWN, ATTACK], 8)
+	assert_eq([_move(), f.fast_fall], ["dair", 0], "down and Attack is a down air too, held on or not")
+	_hold([], 3)
+	_hold([DOWN], 1)
+	assert_eq([_move(), f.fast_fall], ["dair", 1], "down again: a fast fall")
 
 
 func test_every_special_comes_out_with_the_d_pad_alone() -> void:
@@ -330,10 +355,31 @@ func test_the_screen_takes_a_stick_direction_and_names_it() -> void:
 	screen._rows["attack"].pressed.emit()
 	_axis(JOY_AXIS_LEFT_X, 0.9)
 	assert_eq([screen.capturing, _pad().binds.attack], ["attack", [ATTACK]], "a stick that is off is no input")
+	assert_string_contains(screen.message.text, "stick is off", "and he is told")
 	screen._end("")
 	Bindings.players = Bindings.defaults()
 	assert_eq(Bindings.load_file(), "")
 	assert_eq([_pad().left_stick, _pad().binds.up], [false, [UP]], "kept between visits")
+
+
+func test_a_direction_given_its_own_stick_way_stays_the_sticks() -> void:
+	InputReader.seats[0] = DEVICE
+	var screen: ControlsScreen = add_child_autofree(ControlsScreen.new())
+	await wait_process_frames(2)
+	screen._pick_kind("pad")
+	screen._capture("jump", true)
+	_axis(JOY_AXIS_LEFT_Y, 0.9)
+	assert_string_contains(screen.message.text, "Warning: Down has no input now")
+	await wait_process_frames(2)
+	assert_true(Menu.Held.quiet, "still pushed: no step yet")
+	_axis(JOY_AXIS_LEFT_Y, 0.0)
+	await wait_process_frames(2)
+	assert_false(Menu.Held.quiet, "let go: the stick steps again")
+	screen._capture("down")
+	_axis(JOY_AXIS_LEFT_Y, 0.9)
+	assert_eq([_pad().binds.down, screen._rows["down"].text], [[], "Left stick"], "the stick's own again")
+	assert_false(_pad().binds.jump.has("stick:3"), "taken from Jump")
+	assert_eq(InputFrame.stick_y(_frame(["stick:3"], {JOY_AXIS_LEFT_Y: 40})), 40, "a small push is a small one")
 
 
 # --- pause ---
@@ -355,6 +401,36 @@ func test_pause_on_a_button_of_his_own() -> void:
 	game._physics_process(1.0 / 60.0)
 	game.pause._input(p)
 	assert_null(game.pause, "and P again goes on")
+
+
+func test_pause_on_a_trigger_or_a_mouse_button_closes_it_too() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))
+	game.picker.chosen.emit("swamp")
+	InputReader.seats[0] = DEVICE
+	Bindings.assign(_pad(), "pause", SMASH)
+	game._physics_process(1.0 / 60.0)
+	_axis(JOY_AXIS_TRIGGER_LEFT, 0.8)
+	game._physics_process(1.0 / 60.0)
+	assert_not_null(game.pause, "the trigger pauses")
+	_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	assert_not_null(game.pause, "the same pull, further: still paused")
+	_axis(JOY_AXIS_TRIGGER_LEFT, 0.0)
+	_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	assert_null(game.pause, "pulled again: on with the fight")
+	game._physics_process(1.0 / 60.0)
+	assert_null(game.pause, "and that pull does not pause it once more")
+	_axis(JOY_AXIS_TRIGGER_LEFT, 0.0)
+	Bindings.assign(Bindings.device(0, "keys"), "pause", "mouse:%d" % MOUSE_BUTTON_XBUTTON1)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_XBUTTON1
+	click.pressed = true
+	game._unhandled_input(click)
+	game._physics_process(1.0 / 60.0)
+	assert_not_null(game.pause, "a mouse button pauses")
+	game.pause._input(click)
+	assert_null(game.pause, "and closes it")
 
 
 # --- saved files and hints ---

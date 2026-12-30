@@ -669,7 +669,7 @@ func _screen_open() -> bool:
 func _pick_stage(hosting := false, ask := false) -> void:
 	_close_menu()
 	var pick: int = MatchRules.StagePick.PLAYERS if Training.on else rules.stage_pick
-	var many: int = net.people(Array(net.net.peers())) if _camp else (_want if _want > 0 else count)
+	var many: int = net.people(Array(net.net.peers())) if _camp else (_party + 1 if hosting else (_want if _want > 0 else count))
 	var maps := PackedStringArray(Array(StageView.IDS).filter(func(id: String) -> bool: return Stage.holds(id, many)))
 	if pick == MatchRules.StagePick.RANDOM and not ask:  # the rules' stage choice: no screen, a stage is drawn
 		_stage_chosen(StageSelect.draw(stage_id, maps), hosting)
@@ -899,7 +899,8 @@ func _pick_fighters(then: Callable, online := false, back := Callable()) -> void
 			_save_last()
 		if _camp:
 			_take_pick()
-		FramePlayer.fit(chose)
+		if net == null:  # with a room open _read_picks sizes the sheets by everybody in it
+			FramePlayer.fit(chose)
 		_warming = chose  # read while the next screen (the stage select, the lobby) is up
 		_close_menu()
 		(_pick_stage if _camp else then).call())
@@ -1094,6 +1095,8 @@ func _invite() -> void:
 
 
 func _open_camp(link: Transport = null) -> void:
+	if sim.winner() != -1:
+		_restart()  # as _open_menu: the last fight's results must not open under the room
 	_open_net("", link)
 	net.rules = _match_rules()
 	_camp = true
@@ -1119,19 +1122,23 @@ func _tick_camp() -> void:
 	if net.over != "":
 		var why: String = net.over
 		_break_camp()
+		if picker != null:  # back to the fire, which says why: else a CPU stands in for the friend without a word
+			_pick_fighters(_pick_stage, false, _rules_back(false))
 		if chooser != null:
 			chooser.tell(why.get_slice("\n", 0))
 		return
 	if net.notice != "" and chooser != null:
 		chooser.tell(net.notice)
-	net.notice = ""
+		net.notice = ""
 	if chooser == null:
 		return
 	net.more.clear()  # the host counts them, or too many come in; their fighters are told once they are picked (_take_pick)
 	for s in range(1, chooser.own):
 		net.more.append({"fighter": net.fighter, "name": PlayerNames.list[s], "alt": -1})
 	var guests: Array[Dictionary] = []
-	for seat in net.net.peers():
+	var linked: PackedInt32Array = net.net.peers()
+	linked.sort()  # they come as they were linked; the match goes by seat
+	for seat in linked:
 		if net._links.has(seat):
 			guests.append({"fighter": net._picks.get(seat, "knight"), "name": net._names.get(seat, ""), "alt": net._alts.get(seat, -1)})
 			guests.append_array(net._more_of(seat))

@@ -448,18 +448,23 @@ func _play(others: PackedInt32Array, local_input: int, others_input := PackedInt
 			_frozen[seat] = true  # this peer stopped hearing from him
 			print("NET seat %d lost seat %d at frame %d: %s" % [net.me, seat, session.sim.frame, "silent" if seat in others else "disconnected"])
 	# one other person: once he is gone nobody plays on in this room; nor once it is decided and all left together
+	var alone: bool = _live().is_empty()  # friends here fighting on already: nobody is left who could drop them
 	var last: bool = _live().size() == 1 or (_reopened and _out("") == "")
 	var open: bool = open_to_join()  # before the drops are settled: with everyone gone the host is always among them
 	_settle_drops()
 	if over != "":
 		return false
-	if _live().is_empty() and session.locals.size() == 1:  # friends on one computer fight on, with the CPU in the others' places
+	# Friends on one computer fight on, with the CPU in the others' places; not when it was their own window that stood still.
+	if _live().is_empty() and (session.locals.size() == 1 or (not alone and _out("") != "")):
 		if last and net.me == 0 and net.reopen(_pages(_seats)):
 			_to_lobby()
 			return false
 		# A guest may get back in: the host goes back to his lobby (above), or their match goes on without him.
-		return _end(_out("Everyone else left the game" + ("\nIf it was only the connection, join again with code %s%s" % [net.code, " when their match ends" if _pages(_seats).size() > 2 else ""] if open and net.me != 0 else ""),
-			_back_in(open, " when their match ends" if _pages(_seats).size() > 2 else "")))
+		var later: String = " when their match ends" if _seats.size() - session.locals.size() > 1 else ""  # two or more play on
+		return _end(_out("Everyone else left the game" + ("\nIf it was only the connection, join again with code %s%s" % [net.code, later] if open and net.me != 0 else ""),
+			_back_in(open, later)))
+	if _live().is_empty() and net.me != 0 and net.peers().is_empty():
+		net.close()  # cut off, and they fight on: their seat in the room is free for the others' rematch
 	_say_waiting(others)
 	if not _reopened and session.decided():
 		_reopen()
