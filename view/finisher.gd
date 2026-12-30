@@ -401,7 +401,7 @@ func _stop() -> void:
 
 ## Once a sim step, before anyone else hears its events. `state_of`(k): the saved state frame k started from, [] if it
 ## is gone; `confirmed`: the last final frame. Online the hits and throws are net/rollback.gd take_blows()'s, so all roll alike. dress(i, node) gives the node fighter i's light and colours.
-func step(events: Array[Dictionary], sim: Sim, confirmed: int, state_of: Callable, dress: Callable) -> void:
+func _t_step(events: Array[Dictionary], sim: Sim, confirmed: int, state_of: Callable, dress: Callable) -> void:
 	if not shows():
 		if not _show.is_empty() or not others.is_empty() or (floor_blood != null and floor_blood._view != null) or _grip >= 0 or not _blow.is_empty():  # switched off in a fight, or in the freeze before the show
 			clear()
@@ -590,7 +590,7 @@ func dark(sim: Sim) -> float:
 
 
 ## The view's lean, radians: into the blow in the freeze, thrown the other way as it breaks.
-func tilt(sim: Sim) -> float:
+func _t_tilt(sim: Sim) -> float:
 	var one: Dictionary = _show if not _show.is_empty() else _blow
 	if one.is_empty() or not Effects.SHAKE_ON:
 		return 0.0
@@ -602,7 +602,7 @@ func tilt(sim: Sim) -> float:
 
 
 ## The view thrown along the blow, world px.
-func jerk(sim: Sim) -> Vector2:
+func _t_jerk(sim: Sim) -> Vector2:
 	var t: int = sim.frame - int(_show.open) if not _show.is_empty() else -1
 	return -_show.way * JERK * float(_show.power) * pow(0.8, t) if t >= 0 and t < 24 and Effects.SHAKE_ON else Vector2.ZERO
 
@@ -758,7 +758,7 @@ func winner_x(sim: Sim) -> float:
 
 
 ## The cues, each once, as its frame comes; then the flight, a tick a sim frame.
-func _cues(sim: Sim) -> void:
+func _t__cues(sim: Sim) -> void:
 	var s := _show
 	var part: int = _part_at()
 	var at: Vector2 = middle()
@@ -810,7 +810,7 @@ func _cues(sim: Sim) -> void:
 
 ## Frame t of the tear, `far` of it gone: the part the blow takes along goes off slowly, then fast; between the two the flesh is
 ## drawn long, and it bleeds. By then he hangs on nothing but that.
-func _tear(sim: Sim, t: int, far: float) -> void:
+func _t__tear(sim: Sim, t: int, far: float) -> void:
 	var s := _show
 	if t == 0:
 		var along: Vector2 = Vector2.RIGHT if s.across else Vector2.DOWN  # the wound's length
@@ -907,7 +907,7 @@ func _crushed(sim: Sim) -> void:
 
 ## The parting: every chunk goes out from his middle, one of three WAYS, and takes his own launch along. Heavy fighters and
 ## big pieces slower; a hard blow far faster, a soft one lets them drop close by.
-func _part(sim: Sim) -> void:
+func _t__part(sim: Sim) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = _show.seed
 	var kind: String = "crush" if _show.flat >= 0 else "line" if _show.has("line") else "torn" if _show.torn else "across" if _show.across else "down"
@@ -1096,7 +1096,7 @@ func _dust(at: Vector2, side: float, late := 0.0) -> void:
 
 
 ## One frame of the flight, dt of it in the show's time.
-func _fly(sim: Sim, dt: float) -> void:
+func _t__fly(sim: Sim, dt: float) -> void:
 	_show.clock += dt
 	_rush.step(fx.view)
 	for k in _show.chunks.size():
@@ -1150,7 +1150,7 @@ func _spit(at: Vector2, way: Vector2, fast: float, wide: float, n: int, thick: f
 
 
 ## The torn ends pump: SURGES, each weaker, every one a ribbon that breaks up.
-func _pump(dt: float) -> void:
+func _t__pump(dt: float) -> void:
 	for one: Dictionary in _show.get("pumps", []):
 		one.age += dt
 		var beat: float = one.age / BEAT
@@ -1162,7 +1162,7 @@ func _pump(dt: float) -> void:
 
 
 ## What flies trails a line of blood: his pieces, some of the small ones, the loose end of a rope.
-func _trail() -> void:
+func _t__trail() -> void:
 	if _show.flown > TRAILS:
 		return
 	for k in _show.chunks.size() + _show.bits.size():
@@ -1179,7 +1179,7 @@ func _trail() -> void:
 
 
 ## The liquid flies on, and where it comes down it stains, and splashes up and to the sides.
-func _wet(sim: Sim, dt: float) -> void:
+func _t__wet(sim: Sim, dt: float) -> void:
 	var stains: int = 1 if _few() else 4  # a frame, at the most
 	var crowns: int = 1 if _few() else 4
 	for one: Array in _liquid.step(sim.stage, dt):
@@ -1196,7 +1196,7 @@ func _wet(sim: Sim, dt: float) -> void:
 
 ## Where he lies it goes on running out of him: the pools under him spread and meet, run on the way he was struck, and over the deck's
 ## edge it falls in threads.
-func _pool(sim: Sim) -> void:
+func _t__pool(sim: Sim) -> void:
 	var now: int = _show.flown
 	if boss != null or now < 14 or now > POOLED:
 		return
@@ -1224,7 +1224,7 @@ func _on_brink(sim: Sim, c: Dictionary, near: float) -> bool:
 
 
 ## A chunk or a bit: it flies, comes down hard, hops `hops` times low, and lies. A weapon sticks. One at the camera is GoreRush's.
-func _tumble(sim: Sim, c: Dictionary, dt: float) -> void:
+func _t__tumble(sim: Sim, c: Dictionary, dt: float) -> void:
 	if c.rest or c.near >= 0.0:
 		return
 	if c.get("skids", false):
@@ -1343,7 +1343,7 @@ func _heard(slot: String, at: Vector2, big: bool, instead := {}) -> void:
 	_sound(slot, instead, at)
 
 
-func _drip(sim: Sim, dt: float) -> void:
+func _t__drip(sim: Sim, dt: float) -> void:
 	var left: Array = []
 	for d: Dictionary in _show.drops:
 		var age: float = d.age + dt
@@ -1383,7 +1383,7 @@ func _moved(sim: Sim, one: Dictionary, low: float, dt: float, slack := 0.0) -> b
 
 
 ## Every drawn frame: the halves' or the chunks' drawings of this moment, in the fighter's own light.
-func place(sim: Sim, frames: Array = []) -> void:
+func _t_place(sim: Sim, frames: Array = []) -> void:
 	_frames = frames
 	for one: Finisher in others.values():
 		one.place(sim, frames)
@@ -1455,7 +1455,7 @@ func _bent(k: int, from: Vector2) -> Vector2:
 
 
 ## Him as he was struck, in two: the same picture, torn at his middle, its edge another one each frame, under flesh (_draw_air()).
-func _place_halves(frames: Array) -> void:
+func _t__place_halves(frames: Array) -> void:
 	var torn: bool = _show.has("off") and _show.chunks.is_empty() and _show.who < frames.size() and (frames[_show.who] as FramePlayer).body != null
 	for half in _halves:
 		half.visible = torn
@@ -1511,7 +1511,7 @@ static func _some(k: int) -> float:
 
 ## Shows cell c of the fighter's sheet, its point `hold` on `at` (world px), turned; `ground`: his ground point from the
 ## cell's corner, so a chunk is lit as it was on the body.
-func _draw_part(node: FramePlayer, c: Array, hold: Vector2, ground: Vector2, at: Vector2, turn: float, size := Vector2.ONE) -> void:
+func _t__draw_part(node: FramePlayer, c: Array, hold: Vector2, ground: Vector2, at: Vector2, turn: float, size := Vector2.ONE) -> void:
 	var own: Dictionary = _show.own
 	var body: Sprite2D = node.body
 	body.texture = _art[own.file]
@@ -1531,7 +1531,7 @@ func _draw_part(node: FramePlayer, c: Array, hold: Vector2, ground: Vector2, at:
 
 
 ## The puddles on the thin platforms, on the fighters' own pixel size as all the blood.
-func _draw_floor() -> void:
+func _t__draw_floor() -> void:
 	if _show.is_empty():
 		return
 	var s: Dictionary = fx.sheets.gore_puddles
@@ -1541,7 +1541,7 @@ func _draw_floor() -> void:
 
 
 ## The small ones until they come down: behind the fighters, none over the winner's face.
-func _draw_far() -> void:
+func _t__draw_far() -> void:
 	for b: Dictionary in _show.get("bits", []):
 		if b.hit == 0:
 			_piece(b.cell, b.at, b.turn, _pale if b.bone else _rush.tint, _behind)
@@ -1549,7 +1549,7 @@ func _draw_far() -> void:
 
 ## What flies: the small bones and scraps, the strands, the fine drops and the mist, the drops (their cells go from short to
 ## long: the faster the longer) along their flight, and where one lands its splash.
-func _draw_air() -> void:
+func _t__draw_air() -> void:
 	var one: Dictionary = _show if not _show.is_empty() else _blow
 	if _grip >= 0 and not one.is_empty():
 		var s: Dictionary = fx.sheets.gore_streak
@@ -1583,3 +1583,119 @@ func _piece(cell: Rect2, at: Vector2, turn: float, tint: Color, on_to: Node2D = 
 func _blood(s: Dictionary, k: int, at: Vector2, angle: float, flip := 1.0, tint := Color.WHITE) -> void:
 	_top.draw_set_transform((at * 2.0).round(), angle, Vector2(TEXEL * flip, TEXEL))
 	_top.draw_texture_rect_region(s.tex, Rect2(-s.anchor, s.cell), Rect2(Vector2(k * s.cell.x, 0), s.cell), tint)
+
+
+func step(events: Array[Dictionary], sim: Sim, confirmed: int, state_of: Callable, dress: Callable) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_step(events, sim, confirmed, state_of, dress)
+	preload("res://view/_probe.gd").add("finisher.step", Time.get_ticks_usec() - _t0)
+
+
+func place(sim: Sim, frames: Array = []) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_place(sim, frames)
+	preload("res://view/_probe.gd").add("finisher.place", Time.get_ticks_usec() - _t0)
+
+
+func _cues(sim: Sim) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__cues(sim)
+	preload("res://view/_probe.gd").add("finisher._cues", Time.get_ticks_usec() - _t0)
+
+
+func _fly(sim: Sim, dt: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__fly(sim, dt)
+	preload("res://view/_probe.gd").add("finisher._fly", Time.get_ticks_usec() - _t0)
+
+
+func _tear(sim: Sim, t: int, far: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__tear(sim, t, far)
+	preload("res://view/_probe.gd").add("finisher._tear", Time.get_ticks_usec() - _t0)
+
+
+func _wet(sim: Sim, dt: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__wet(sim, dt)
+	preload("res://view/_probe.gd").add("finisher._wet", Time.get_ticks_usec() - _t0)
+
+
+func _drip(sim: Sim, dt: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__drip(sim, dt)
+	preload("res://view/_probe.gd").add("finisher._drip", Time.get_ticks_usec() - _t0)
+
+
+func _trail() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__trail()
+	preload("res://view/_probe.gd").add("finisher._trail", Time.get_ticks_usec() - _t0)
+
+
+func _pump(dt: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__pump(dt)
+	preload("res://view/_probe.gd").add("finisher._pump", Time.get_ticks_usec() - _t0)
+
+
+func _part(sim: Sim) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__part(sim)
+	preload("res://view/_probe.gd").add("finisher._part", Time.get_ticks_usec() - _t0)
+
+
+func _pool(sim: Sim) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__pool(sim)
+	preload("res://view/_probe.gd").add("finisher._pool", Time.get_ticks_usec() - _t0)
+
+
+func _tumble(sim: Sim, c: Dictionary, dt: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__tumble(sim, c, dt)
+	preload("res://view/_probe.gd").add("finisher._tumble", Time.get_ticks_usec() - _t0)
+
+
+func _draw_air() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__draw_air()
+	preload("res://view/_probe.gd").add("finisher._draw_air", Time.get_ticks_usec() - _t0)
+
+
+func _draw_far() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__draw_far()
+	preload("res://view/_probe.gd").add("finisher._draw_far", Time.get_ticks_usec() - _t0)
+
+
+func _draw_floor() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__draw_floor()
+	preload("res://view/_probe.gd").add("finisher._draw_floor", Time.get_ticks_usec() - _t0)
+
+
+func _place_halves(frames: Array) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__place_halves(frames)
+	preload("res://view/_probe.gd").add("finisher._place_halves", Time.get_ticks_usec() - _t0)
+
+
+func _draw_part(node: FramePlayer, c: Array, hold: Vector2, ground: Vector2, at: Vector2, turn: float, size := Vector2.ONE) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__draw_part(node, c, hold, ground, at, turn, size)
+	preload("res://view/_probe.gd").add("finisher._draw_part", Time.get_ticks_usec() - _t0)
+
+
+func tilt(sim: Sim) -> float:
+	var _t0 := Time.get_ticks_usec()
+	var _r: float = _t_tilt(sim)
+	preload("res://view/_probe.gd").add("finisher.tilt", Time.get_ticks_usec() - _t0)
+	return _r
+
+
+func jerk(sim: Sim) -> Vector2:
+	var _t0 := Time.get_ticks_usec()
+	var _r: Vector2 = _t_jerk(sim)
+	preload("res://view/_probe.gd").add("finisher.jerk", Time.get_ticks_usec() - _t0)
+	return _r
