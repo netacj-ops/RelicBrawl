@@ -26,6 +26,8 @@ const QUAD := Vector2(400, 21)  # a shadow's piece of floor: 3 px over the floor
 const WARM := Color(1.0, 0.72, 0.42)  # a spark's light, whatever the map's
 const FLASH_REACH := 80.0
 const FLASH_FRAMES := 8
+const RISE := 0.26  # of what is missing, each frame
+const FALL := 0.11
 const GLOWS := "res://content/attack_lights.json"
 const SHARP := preload("res://view/sharp_pixels.gdshader")
 const GRADE := preload("res://art/shaders/stage_grade.gdshader")
@@ -41,6 +43,7 @@ var _mood: Dictionary = {}  # the block shown; {} = none
 var _level := -1
 var _floor := Rect2()  # the main floor's top line, view px: x and width, y; its height is the face a shadow falls on
 var _flash := {}  # {at: view px, f: the frame it came, life, strength}
+var _ticks := 0  # frames drawn: the flicker's clock, which goes on in a hit's freeze
 var _fire := {}  # the strongest light an attack throws now: {at: view px, colour, strength, reach}; {} = none
 static var _glows: Dictionary = {}  # content/attack_lights.json, read once
 var _now := 0
@@ -190,7 +193,7 @@ func heard(events: Array[Dictionary], frame: int) -> void:
 	for e in events:
 		if String(e.type) == "hit" and int(e.get("damage", 0)) > 0:
 			_flash = {at = Vector2(float(e.get("x", 0)), float(e.get("y", 0))) / Fighter.SUB * VIEW, f = int(e.get("f", frame)),
-				life = FLASH_FRAMES + mini(int(e.get("hitlag", 0)), 12), strength = clampf(int(e.damage) / 12.0, 0.5, 1.0)}
+				life = 2 * (FLASH_FRAMES + mini(int(e.get("hitlag", 0)), 12)), strength = clampf(int(e.damage) / 12.0, 0.5, 1.0)}
 	_glow.queue_redraw()
 
 
@@ -230,19 +233,40 @@ func attack_light(frames: Array, sim: Sim) -> Dictionary:
 				for step: Array in rule.held:
 					if f.charge >= int(step[0]):
 						strength = float(step[1])
-			strength *= minf(1.0, (int(d[1]) - int(rule.get("from", 0)) + 1) / 4.0)  # in over four frames: no flash
-			strength *= 1.0 - 0.12 * absf(sin(float(sim.frame / 4) * 12.9898))  # a flicker, small and slow
 			if strength > float(best.get("strength", 0.0)):
-				best = {at = at, colour = Color(String(rule.colour)), strength = strength, reach = float(rule.reach), own = bool(rule.get("sword_fire", false))}
+				best = {at = at, colour = Color(String(rule.colour)), strength = strength, reach = float(rule.reach), own = bool(rule.get("sword_fire", false)),
+					flicker = bool(rule.get("flicker", false))}
 	return best
 
 
-## How strong the hit's light is now: three flat steps over its life.
+## The light shown, a frame nearer to the one wanted: it rises in about 8 frames and dies away in about 25, slower toward its
+## end, also after its move is over or was cut off; a new light takes the old one's place and colour over a few frames.
+func _eased(have: Dictionary, want: Dictionary) -> Dictionary:
+	_ticks += 1
+	var base: float = float(have.get("base", 0.0))
+	var goal: float = float(want.get("strength", 0.0))
+	base += (goal - base) * (RISE if goal > base else FALL)
+	if base < 0.01 and goal <= 0.0:
+		return {}
+	if have.is_empty():
+		have = want.duplicate()
+	elif not want.is_empty():
+		have.at = (have.at as Vector2).lerp(want.at, 0.3)
+		have.colour = (have.colour as Color).lerp(want.colour, 0.2)
+		have.reach = lerpf(float(have.reach), float(want.reach), 0.2)
+		have.own = want.own
+		have.flicker = want.flicker
+	have.base = base
+	have.strength = base * (1.0 - 0.07 * (0.5 + 0.5 * sin(_ticks * 0.31) * sin(_ticks * 0.113))) if have.flicker else base  # a fire breathes: no jumps
+	return have
+
+
+## How strong the hit's light is now: there at once, then dying away, slower toward its end.
 func flash_now() -> float:
 	if _flash.is_empty() or _mood.is_empty():
 		return 0.0
 	var age: float = float(_now - int(_flash.f)) / int(_flash.life)
-	return float(_flash.strength) * (0.0 if age < 0.0 or age >= 1.0 else 1.0 if age < 0.5 else 0.6 if age < 0.75 else 0.3)
+	return float(_flash.strength) * (0.0 if age < 0.0 or age >= 1.0 else (1.0 - age) * (1.0 - age))
 
 
 ## After the fighters are placed: each one's shadow under him, and the hit's light on him.
@@ -250,7 +274,7 @@ func follow(frames: Array, sim: Sim) -> void:
 	var lit: float = flash_now()
 	var cast: Dictionary = _mood.get("cast", {})
 	var was: bool = not _fire.is_empty()
-	_fire = attack_light(frames, sim) if _level == FULL and not _mood.is_empty() else {}
+	_fire = _eased(_fire, attack_light(frames, sim)) if _level == FULL and not _mood.is_empty() else {}
 	if was or not _fire.is_empty():
 		_glow.queue_redraw()
 	if grade != null and grade.shader == GRADE:  # where the floor line is on the screen now, for the haze and the foreground
@@ -351,7 +375,7 @@ func _draw_glow() -> void:
 	var lit: float = flash_now()
 	var y: float = _floor.position.y
 	if not _fire.is_empty() and _level == FULL and _fire.at.x > _floor.position.x and _fire.at.x < _floor.end.x and _fire.at.y > y - 220.0:
-		var half: float = float(_fire.reach) * 0.8  # the attack's light on the floor under it, the same three flat steps
+		var half: float = float(_fire.reach) * 0.8  # the attack's light on the floor under it
 		_glow.draw_set_transform(Vector2(_fire.at.x, y + 4.0).round(), 0.0, Vector2(1.0, 11.0 / half))
 		for r: float in [1.0, 0.775, 0.548]:
 			_glow.draw_circle(Vector2.ZERO, half * r, Color(_fire.colour, 0.07 * float(_fire.strength)))

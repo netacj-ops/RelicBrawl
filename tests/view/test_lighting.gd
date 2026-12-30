@@ -133,18 +133,29 @@ func test_a_move_that_gives_light_lights_the_other_fighter_the_floor_and_the_map
 	f.state_frame = 1
 	assert_true(light.attack_light(game.frames, game.sim).is_empty(), "not before its frames")
 	f.state_frame = 2
-	assert_lt(float(light.attack_light(game.frames, game.sim).strength), 0.2, "it comes in softly: no flash")
-	f.state_frame = 12
 	var glow: Dictionary = light.attack_light(game.frames, game.sim)
-	assert_between(float(glow.strength), 0.43, 0.5, "in full, less a small flicker")
+	assert_eq(float(glow.strength), 0.5, "what it shall come to")
 	assert_gt(glow.at.x, game.frames[0].position.x, "before him, he faces right")
 	light.follow(game.frames, game.sim)
+	assert_lt(float(light._fire.strength), 0.2, "it comes in softly: no flash")
+	var last: float = light._fire.strength
+	for n in 12:
+		light.follow(game.frames, game.sim)
+		assert_lt(float(light._fire.strength) - last, 0.12, "no jump between two frames")
+		last = light._fire.strength
+	assert_gt(last, 0.45, "in full after its rise")
 	var foe := game.frames[1].body.material as ShaderMaterial
 	assert_gt((foe.get_shader_parameter("flash") as Color).a, 0.0, "on the other fighter")
 	assert_gt((light.grade.get_shader_parameter("glow") as Vector4).w, 0.0, "on the map behind them")
 	f.state_frame = 30
-	assert_true(light.attack_light(game.frames, game.sim).is_empty(), "gone with the effect")
+	assert_true(light.attack_light(game.frames, game.sim).is_empty(), "the move gives none any more")
+	light.follow(game.frames, game.sim)
+	assert_between(float(light._fire.strength), last - 0.08, last - 0.01, "and its light dies away, no cut")
+	for n in 45:
+		light.follow(game.frames, game.sim)
+	assert_true(light._fire.is_empty(), "gone")
 	f.state_frame = 12
+	light.follow(game.frames, game.sim)
 	Lighting.mode = Lighting.SIMPLE
 	light._process(0.0)
 	light.follow(game.frames, game.sim)
