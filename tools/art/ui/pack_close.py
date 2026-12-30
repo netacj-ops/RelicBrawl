@@ -34,7 +34,7 @@ def bare(im, clean, name):
     """The drawing without its platforms: their spots (build_maps6.py, SPEC "bare") from the clean picture of it."""
     sys.path.insert(0, str(ROOT / "tools/art/stages"))
     import build_maps6 as b
-    k = 1 if b.drawn_at_size(b.SPEC[name], 0) else im.width / 960  # a drawing used at its size has them in its own px
+    k = im.width / (b.SPEC[name]["size"][0] if "size" in b.SPEC[name] else 960)  # its outlines are in px of that width
     spot = Image.new("L", im.size)
     for one in b.SPEC[name]["bare"]:
         ImageDraw.Draw(spot).polygon([(x * k, y * k) for x, y in one], fill=255)

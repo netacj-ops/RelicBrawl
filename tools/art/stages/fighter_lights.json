@@ -150,8 +150,7 @@
    -0.6
   ],
   "feet_dark": 0.14,
-  "shade": 0.2,
-  "contact": 0.45
+  "shade": 0.2
  },
  "oldstones": {
   "ambient": "#8b8994",
@@ -220,8 +219,7 @@
    -0.6
   ],
   "feet_dark": 0.14,
-  "shade": 0.2,
-  "contact": 0.45
+  "shade": 0.2
  },
  "hohenwerfen": {
   "ambient": "#868d91",
@@ -234,8 +232,7 @@
    -0.6
   ],
   "feet_dark": 0.14,
-  "shade": 0.2,
-  "contact": 0.45
+  "shade": 0.2
  },
  "grove": {
   "ambient": "#404e37",
@@ -248,8 +245,7 @@
    -0.6
   ],
   "feet_dark": 0.14,
-  "shade": 0.2,
-  "contact": 0.45
+  "shade": 0.2
  },
  "fleet": {
   "ambient": "#50423b",

@@ -105,6 +105,8 @@ SPEC = {
             "mist": w(MIST, 1, "#c8b888", 0.4, 0.3, 0, 0.3, 330), "weather_far": w(SAND, 0.6, "#e8d8a0", 0.5, 0.6, 0.1, 0.35),
             "weather": w(PETALS, 0.25, "#d8c080", 0.8, 1.1, 0.25, 0.8, most=20)}),  # blown grass
     "citadel": dict(name="Citadel of Lamps", main=[80, 400], thin=[[96, 179, 157], [299, 374, 120]], room=(160, 112, 68), size=(1280, 720), foot="mist", glow="#f0b860",
+        bare=[[(338, 408), (530, 408), (530, 488), (542, 492), (542, 521), (328, 521), (328, 492), (338, 488)],
+              [(748, 333), (920, 333), (920, 488), (932, 492), (932, 521), (743, 521), (743, 492), (748, 488)]],
         sun={"period": 230, "min": 0.15, "max": 0.3}, lamps=[(94, 172, 130, 0.3), (396, 500, 44, 0.4), (604, 502, 44, 0.4)],
         mood={"dir": [-0.86, -0.51], "key": "#f8cc84", "lit": 1.06, "ambient": "#5a5278", "ambient_strength": 0.42, "exposure": 0.73, "shadow": "#16122a",
               "shade": 0.52, "outline": 0.6, "cast": {"lean": 0.55, "alpha": 0.62}, "haze": ["#7a6e9c", 0.12], "edges": 0.55, "front": 0.4, "pool": 0.12, "mute": 0.02, "contrast": 0.15, "sink": 0.06,
@@ -144,7 +146,7 @@ SPEC = {
             "mist": w(MIST, 1, "#8c989e", 0.4, -0.2, 0, 0.5, 330), "weather_far": w(RAIN, 1, "#8c9aa0", 0.5, -0.4, 6.0, 0.22),
             "spray": w(SAND, 0.8, "#c8d4d4", 0.6, -0.7, -0.12, 0.3), "weather": w(RAIN, 1, "#a8b4b8", 0.8, -0.6, 9.0, 0.34)}),
     "hohenwerfen": dict(name="Hohenwerfen, the Winter Pass", short="Hohenwerfen", main=[57, 423], thin=[[166, 314, 154]], room=ROOM, foot="mist",
-        bare=[[(356, 283), (606, 283), (606, 350), (742, 350), (752, 377), (206, 377), (216, 350), (356, 350)]],  # and all of the snow on the wall: it came back a little otherwise
+        bare=[[(356, 283), (606, 283), (606, 350), (742, 350), (754, 377), (754, 406), (204, 406), (204, 377), (216, 350), (356, 350)]],  # and all of the snow on the wall: it came back a little otherwise
         sun={"period": 1800, "min": 0.75, "max": 0.95},
         mood={"dir": [0.9, -0.44], "key": "#e8b088", "ambient": "#8c98a8", "exposure": 0.78, "shadow": "#2c3440", "shade": 0.46,
               "cast": {"lean": -0.62, "alpha": 0.52}, "haze": ["#c8ccd2", 0.14], "edges": 0.34, "front": 0.3, "lit": 1.06, "pool": 0.1, "mute": 0.03, "contrast": 0.25, "sink": 0.1,
