@@ -176,7 +176,7 @@ func _charges_to_finish(who: String, at: int, up := 0, held := 130) -> int:
 
 ## The owner, 23 December: two full charges from 0 % never knock out, three may.
 func test_two_full_charges_do_not_finish() -> void:
-	for who: String in ["huscarl", "knight", "chief", "monk", "shinobi", "medjay", "jaguar", "celtic_champion"]:  # all on the roster
+	for who: String in ["huscarl", "knight", "chief", "monk", "shinobi", "medjay", "jaguar", "celtic_champion", "pirate"]:  # all on the roster
 		var at_n: Array = [[240, 0], [350, 0], [385, 0], [385, 25]].map(func(c: Array) -> int: return _charges_to_finish(who, c[0], c[1]))
 		gut.p("%s: centre, 40 px, 5 px from the edge, there in the air: full charge %s" % [who, at_n])
 		assert_gte(at_n.min(), 3, who)

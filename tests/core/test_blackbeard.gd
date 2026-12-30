@@ -71,7 +71,7 @@ func _shot(f: Fighter) -> String:
 func test_his_file_is_good_and_he_is_not_on_the_roster() -> void:
 	assert_eq(Moves.from_file("res://content/moves/cutlass.json").errors, PackedStringArray())
 	assert_eq(_sim().fighters[0]._t.weight, 98)
-	assert_false(WHO in Sim.fighter_list())
+	assert_true(WHO in Sim.fighter_list())
 
 
 func test_every_move_ends_by_itself() -> void:

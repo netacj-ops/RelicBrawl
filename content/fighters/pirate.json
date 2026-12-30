@@ -1,7 +1,6 @@
 {
   "name": "pirate",
-  "draft": true,
-  "_note": "See gladiator.json. Blackbeard, off the roster until he is drawn: medium, weight 98, run 3.5, air 2.4 px a frame, falls like the Gladiator, jumps a little lower.",
+  "_note": "See gladiator.json. Blackbeard: medium, weight 98, run 3.5, air 2.4 px a frame, falls like the Gladiator, jumps a little lower.",
   "moves": "cutlass",
   "frames": "art/frames/pirate/pirate.json",
   "tuning": {"weight": 98, "size": 103, "push_weight": 54, "walk_speed": 276, "dash_speed": 986, "run_speed": 896, "air_speed": 614, "short_hop": 962, "full_hop_boost": 2442, "full_hop_rise": 930, "air_jump": 1374}

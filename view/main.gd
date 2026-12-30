@@ -2656,7 +2656,7 @@ const ALTS := {
 	"medjay": {"base": ["746860", "cc543e"], "dyes": ["red black", "blue white", "green gold", "white blue", "gold black", "ember black", "ice dark"]},  # his kilt, dark, and the red cloth before it
 	"jaguar": {"base": ["9d7a5e", "3f664c"], "dyes": ["red black", "blue white", "green gold", "white blue", "black gold", "ember black", "ice dark"]},  # his quilted cotton; his belt, its cloth and his feathers
 	"celtic_champion": {"base": ["303c33"], "dyes": ["red", "blue", "gold", "white", "steel", "ember", "ice"]},  # his cloak, dark green
-	"pirate": {"base": ["602d2b"], "dyes": ["blue", "green", "gold", "white", "steel", "ember", "ice"]},  # his waistcoat and scarf, dark red
+	"pirate": {"base": ["602d2b"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his waistcoat and scarf, dark red
 }
 ## The colour of ALTS nearest each seat's own (P3's gold has none: he takes the first one left).
 const ALT_SEATS: PackedInt32Array = [1, 2, 0, 3]
