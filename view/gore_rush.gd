@@ -95,7 +95,7 @@ func _drop(p: Vector2, v: Vector2, z: float, dz: float, some: int, fine: bool) -
 
 
 ## Blood torn off behind a piece, and slower.
-func _shed(t: Dictionary) -> void:
+func _t__shed(t: Dictionary) -> void:
 	for k in int(t.sheds):
 		var n: int = t.age * 5 + k * 3 + int(t.half.x * 10.0)
 		var side: Vector2 = Vector2.from_angle(n * 2.4)
@@ -103,12 +103,12 @@ func _shed(t: Dictionary) -> void:
 
 
 ## The same off a piece that stays in the arena, at `at` world px.
-func shed(at: Vector2, v: Vector2, half: Vector2, age: int, sheds: int) -> void:
+func _t_shed(at: Vector2, v: Vector2, half: Vector2, age: int, sheds: int) -> void:
 	_shed({p = at - _middle, v = v, z = 1.0, dz = 0.0, half = half, age = age, sheds = sheds})
 
 
 ## One sim frame.
-func step(view: Rect2) -> void:
+func _t_step(view: Rect2) -> void:
 	_middle = view.get_center()
 	for t: Dictionary in things:
 		if t.gone:
@@ -148,7 +148,7 @@ func fling(at: Vector2, v: Vector2, link: float, thick: int, some: int) -> void:
 
 
 ## dt of the ropes' fall: they stretch, but not for long, and lie where they come down.
-func whip(stage: Stage, dt: float) -> void:
+func _t_whip(stage: Stage, dt: float) -> void:
 	for r: Dictionary in ropes:
 		if r.rest:
 			continue
@@ -186,13 +186,13 @@ func whip(stage: Stage, dt: float) -> void:
 		_coils.queue_redraw()
 
 
-func place() -> void:
+func _t_place() -> void:
 	_wake.queue_redraw()
 	_threads.queue_redraw()
 	_front.queue_redraw()
 
 
-func _draw_wake() -> void:
+func _t__draw_wake() -> void:
 	for t: Dictionary in things:
 		if t.gone or t.age < 2:
 			continue
@@ -207,7 +207,7 @@ func _put(on: Node2D, t: Dictionary, at: Vector2, size: float, turn: float, shad
 
 
 ## Round slices close together, all of one layer before the next, so it is one gut and not a string of beads; it bulges, never twice alike.
-func _draw_ropes() -> void:
+func _t__draw_ropes() -> void:
 	for r: Dictionary in ropes:
 		var at := stamps(r)
 		for part in 4:
@@ -219,7 +219,7 @@ func _draw_ropes() -> void:
 
 
 ## Where rope r's slices are, art px: along a smooth line through its points, in coils that open as it is drawn long.
-static func stamps(r: Dictionary) -> PackedVector2Array:
+static func _t_stamps(r: Dictionary) -> PackedVector2Array:
 	var p: PackedVector2Array = r.p
 	var out := PackedVector2Array()
 	for k in LINKS - 1:
@@ -234,7 +234,7 @@ static func stamps(r: Dictionary) -> PackedVector2Array:
 	return out
 
 
-func _draw_front() -> void:
+func _t__draw_front() -> void:
 	for d: Dictionary in drops:
 		var v: Vector2 = (d.v + d.p * d.dz / d.z) / d.z  # as it is seen
 		var size: float = minf(1.0 / d.z, DROP_MOST)
@@ -253,7 +253,7 @@ func _draw_front() -> void:
 			_put(_front, t, t.at, t.size, t.turn, t.get("tint", tint))
 
 
-func _draw_strands() -> void:
+func _t__draw_strands() -> void:
 	var made: Array = ribbons(strands)
 	var order := PackedInt32Array()
 	for k: int in range(0, made[0].size(), 4):
@@ -264,7 +264,7 @@ func _draw_strands() -> void:
 
 ## All of these strands as four corners a stretch, and their colours: first every rim, then the dark middles, then the wet along
 ## the side the light comes from.
-func ribbons(of: Array) -> Array:
+func _t_ribbons(of: Array) -> Array:
 	var lines: Array = of.map(_line)
 	var points := PackedVector2Array()
 	var colours := PackedColorArray()
@@ -296,7 +296,7 @@ func ribbons(of: Array) -> Array:
 
 ## One strand's way and how wide it is there (under 0: it has parted), art px: in lumps and thin necks, thin in its middle, thinner the
 ## longer it is drawn. It sags more and more, and drawn far its necks part; snapped in its middle, both ends whip back.
-func _line(s: Dictionary) -> Dictionary:
+func _t__line(s: Dictionary) -> Dictionary:
 	var at := PackedVector2Array()
 	var wide := PackedFloat32Array()
 	var a: Vector2 = s.a.at * 2.0
@@ -336,3 +336,78 @@ static func _waves_of(some: float) -> PackedVector4Array:
 			out.append(Vector4(0.45 * sin(u * 24.0 + some * 5.0) + 0.35 * sin(u * 55.0 + some * 3.0) + 0.2 * sin(u * 93.0 + some * 7.0), 1.6 * sin(u * 17.0 + some), sin(u * 12.0), cos(u * 12.0)))
 		_waves[some] = out
 	return _waves[some]
+
+
+func step(view: Rect2) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_step(view)
+	preload("res://view/_probe.gd").add("gore_rush.step", Time.get_ticks_usec() - _t0)
+
+
+func whip(stage: Stage, dt: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_whip(stage, dt)
+	preload("res://view/_probe.gd").add("gore_rush.whip", Time.get_ticks_usec() - _t0)
+
+
+func place() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_place()
+	preload("res://view/_probe.gd").add("gore_rush.place", Time.get_ticks_usec() - _t0)
+
+
+func _draw_wake() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__draw_wake()
+	preload("res://view/_probe.gd").add("gore_rush._draw_wake", Time.get_ticks_usec() - _t0)
+
+
+func _draw_ropes() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__draw_ropes()
+	preload("res://view/_probe.gd").add("gore_rush._draw_ropes", Time.get_ticks_usec() - _t0)
+
+
+func _draw_front() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__draw_front()
+	preload("res://view/_probe.gd").add("gore_rush._draw_front", Time.get_ticks_usec() - _t0)
+
+
+func _draw_strands() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__draw_strands()
+	preload("res://view/_probe.gd").add("gore_rush._draw_strands", Time.get_ticks_usec() - _t0)
+
+
+func ribbons(of: Array) -> Array:
+	var _t0 := Time.get_ticks_usec()
+	var _r: Array = _t_ribbons(of)
+	preload("res://view/_probe.gd").add("gore_rush.ribbons", Time.get_ticks_usec() - _t0)
+	return _r
+
+
+func _line(s: Dictionary) -> Dictionary:
+	var _t0 := Time.get_ticks_usec()
+	var _r: Dictionary = _t__line(s)
+	preload("res://view/_probe.gd").add("gore_rush._line", Time.get_ticks_usec() - _t0)
+	return _r
+
+
+static func stamps(r: Dictionary) -> PackedVector2Array:
+	var _t0 := Time.get_ticks_usec()
+	var _r: PackedVector2Array = _t_stamps(r)
+	preload("res://view/_probe.gd").add("gore_rush.stamps", Time.get_ticks_usec() - _t0)
+	return _r
+
+
+func _shed(t: Dictionary) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__shed(t)
+	preload("res://view/_probe.gd").add("gore_rush._shed", Time.get_ticks_usec() - _t0)
+
+
+func shed(at: Vector2, v: Vector2, half: Vector2, age: int, sheds: int) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_shed(at, v, half, age, sheds)
+	preload("res://view/_probe.gd").add("gore_rush.shed", Time.get_ticks_usec() - _t0)

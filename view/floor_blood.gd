@@ -69,7 +69,7 @@ static func pick(s: Dictionary, big: bool, some: int, rows: int) -> int:
 
 
 ## Something came down at `at` (world px), `off` art px before the floor's line.
-func stain(stage: Stage, sheets: Dictionary, at: Vector2, off: float, big: bool, some: int) -> void:
+func _t_stain(stage: Stage, sheets: Dictionary, at: Vector2, off: float, big: bool, some: int) -> void:
 	var deck: Array = DECK.get(stage.id, EDGE)
 	if _view == null:
 		_left = Vector2(stage.floor_left, stage.floor_y) * 2.0 / Fighter.SUB + Vector2(0, deck[0])
@@ -108,7 +108,7 @@ func _put(tex: Texture2D, from: Rect2i, to: Vector2i) -> void:
 
 
 ## Every drawn frame: the puddles spread a size at a time, then what goes over the edge creeps down; what is new is painted.
-func _process(_delta: float) -> void:
+func _t__process(_delta: float) -> void:
 	var skip: bool = _drew and not RenderingServer.render_loop_enabled  # one undrawn picture (view/main.gd) would lose what is painted
 	_drew = RenderingServer.render_loop_enabled  # two in a row: norender=1, where it goes on as ever, so its lists empty
 	if _view == null or skip:
@@ -134,13 +134,37 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 
-func _paint() -> void:
+func _t__paint() -> void:
 	for w: Dictionary in _wet:
 		_brush.draw_texture_rect_region(w.tex, Rect2(w.to, w.from.size), Rect2(w.from))
 	_wet.clear()
 
 
-func _draw() -> void:
+func _t__draw() -> void:
 	if _view != null:
 		draw_set_transform(_left.round(), 0.0, Vector2(TEXEL, TEXEL))
 		draw_texture(_view.get_texture(), Vector2.ZERO, Color(1, 1, 1, pale))
+
+
+func _process(_delta: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__process(_delta)
+	preload("res://view/_probe.gd").add("floor_blood._process", Time.get_ticks_usec() - _t0)
+
+
+func _paint() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__paint()
+	preload("res://view/_probe.gd").add("floor_blood._paint", Time.get_ticks_usec() - _t0)
+
+
+func stain(stage: Stage, sheets: Dictionary, at: Vector2, off: float, big: bool, some: int) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_stain(stage, sheets, at, off, big, some)
+	preload("res://view/_probe.gd").add("floor_blood.stain", Time.get_ticks_usec() - _t0)
+
+
+func _draw() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__draw()
+	preload("res://view/_probe.gd").add("floor_blood._draw", Time.get_ticks_usec() - _t0)
