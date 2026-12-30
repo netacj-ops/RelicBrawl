@@ -82,7 +82,7 @@ func replaces(move: String) -> bool:
 func follow(fighters: Array) -> void:
 	_clock += 1
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return not (b.rule.get("ride", false) or b.rule.get("loop", false) or b.rule.has("roll")))  # made anew below
-	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return not b.rule.has("charge") or fighters[b.who].state == Fighter.State.SPECIAL)  # struck: what he gathered is gone
+	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return not b.rule.has("charge") or (fighters[b.who].state == Fighter.State.SPECIAL and fighters[b.who].state_frame <= fighters[b.who]._now().hold_at + 1))  # let go or struck: gone
 	for b in _bursts:
 		if b.rule.has("charge"):  # drawn to his hand, wherever he drifts
 			b.at = Vector2(fighters[b.who].x, fighters[b.who].y) / Fighter.SUB + _spot(b.rule.at, 0, fighters[b.who].facing)

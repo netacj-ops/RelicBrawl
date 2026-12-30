@@ -14,7 +14,7 @@ const SPRUNG := 18.0  # ticks after it sprang off a head in which it comes from 
 ## While he holds it: from which charge, ticks a drawing, and the drawings by turns [strip, which one], "" its usual one.
 const WILD := [[0, 14, [["", 0], ["pet_cling", 0]]], [18, 9, [["pet_cling", 0], ["pet_stand", 10], ["", 0], ["pet_lean_f", 0]]],
 	[40, 6, [["pet_stand", 10], ["pet_stand", 5], ["pet_cling", 0], ["pet_punch", 1]]], [60, 4, [["pet_punch", 5], ["pet_punch", 5], ["pet_punch", 5], ["pet_stand", 10], ["pet_stand", 5], ["pet_punch", 1]]]]
-const HAND := {"throw": [Vector2(28, -183), Vector2(24, -186)], "hang": [Vector2(45, -196), Vector2(45, -203)]}  # px of his drawing: where it holds on to his raised hand, and stands on it
+const HAND := {"throw": [Vector2(28, -183), Vector2(28, -182)], "hang": [Vector2(45, -196), Vector2(49, -197)]}  # px of his drawing: where it holds on to his raised hand, and stands on it
 var fighters: Array[Fighter] = []  # all of them, from main.gd: it sits on another's head
 const NECK: PackedStringArray = ["neck", "flat"]
 const COMES := 4  # ticks from where it ran to the foot it climbs from

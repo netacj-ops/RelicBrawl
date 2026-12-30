@@ -340,7 +340,6 @@ const BEAR_LOADS := {18: [["whiff_light", -7.0, 0.6]], 45: [["thump", -5.0, 0.8]
 const BEAR_DOWN := 25
 ## The monkey grows wild on his hand: it chatters, higher and louder, and screeches once it is full; held on it only chatters.
 const PET_LOADS := {18: [["whiff_light", -9.0, 1.05]], 40: [["whiff_light", -6.0, 1.15]], 60: [["thump", -3.0, 1.12], ["metal_tick", -9.0, 1.3]], 96: [["whiff_light", -9.0, 1.2]], 120: [["whiff_light", -9.0, 1.2]]}
-const PET_TEETH := {true: Vector2(11, -54.5), false: Vector2(16, -58.5)}  # world px: its open mouth then, on the ground and in the air
 const LOADS := {"pirate/nspecial": PET_LOADS, "celtic_champion/nspecial": BEAR_LOADS, "knight/nspecial": BURN_LOADS, "huscarl/nspecial": TRUCE_LOADS, "monk/nspecial": CHI}
 const TRUCE_SOUNDS := [["clank", 0.0, 0.33], ["metal_ring", 0.0, 0.55], ["thump", 2.0, 0.7], ["mat_steel", 0.0, 1.0]]
 ## A hit's sound by its knockback, four sizes (Smash's): the tick small and high, the tick, the ring and the thump,
@@ -1328,9 +1327,6 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 				for s: Array in LOADS[key][at]:
 					var c := _own_cue(key, i, [0, s[0], s[1], s[2]])
 					_play(c[1], c[2], i, Vector2(f.x, f.y) / Fighter.SUB, c[3])
-	if key == "pirate/nspecial" and f.state_frame == f._now().hold_at and f.charge >= Fighter.PET_FULL and f.charge < Fighter.PET_FULL + 8 and not _again([key, "glint", i], frame):
-		var teeth: Vector2 = PET_TEETH[f.ground >= 0]
-		_sheet("fastfall_glint", Vector2(f.x, f.y) / Fighter.SUB + Vector2(teeth.x * f.facing, teeth.y), Color(1.0, 0.95, 0.8, 0.8))
 	if f.charging() and f.charge % GEAR_EVERY == 0:
 		_play_own("gear", 0.0, i, f, frame)
 	if not f.charging():  # the blow falls: its gleam does not hang where the blade was

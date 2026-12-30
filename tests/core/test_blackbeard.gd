@@ -222,21 +222,26 @@ func test_the_longer_he_holds_the_farther_it_flies() -> void:
 	for up: int in [0, 60]:
 		var far := []
 		for charge: int in [0, 30, 60, 130]:
-			var sim := _sim(-200, 200)
+			var sim := _sim(-30, 130)  # the foe behind him
 			var me: Fighter = sim.fighters[0]
 			me.facing = 1
-			_put(sim, 0, 120, up)
+			_put(sim, 0, 130, up)
+			me.facing = 1
 			_step(sim, _in(SP), 2)
 			if charge > 0:
 				_step(sim, _in(SP), 11 + charge)
 				assert_eq([me.charge, me.shot, me.state], [charge, 0, S.SPECIAL], "held %d" % charge)
 			if up > 0:
 				_put_up(sim, me, up)
-			while me.shot == 0:
-				_step(sim, N, 1)
+			for t in 30:
+				if me.shot == 0:
+					_step(sim, N, 1)
 			var from: int = me.shot_x
-			while _shot(me) != "monkey_home":
+			var flew := 0
+			while _shot(me) != "monkey_home" and flew < 90:
 				_step(sim, N, 1)
+				flew += 1
+			assert_lt(flew, 90, "it comes down")
 			far.append((me.shot_x - from) / SUB)
 		gut.p("MONKEY FAR from %d up: %s" % [up, far])
 		assert_between(far[2] * 100 / far[0], 165, 195, "full from %d up" % up)
@@ -249,6 +254,7 @@ func test_the_longer_he_holds_the_farther_it_flies() -> void:
 func _put_up(sim: Sim, f: Fighter, up: int) -> void:
 	f.y = sim.stage.floor_y - up * SUB
 	f.vy = 0
+	f.ground = -1
 
 
 func test_a_charged_monkey_scratches_longer_and_kicks_harder() -> void:
