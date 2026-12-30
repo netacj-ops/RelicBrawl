@@ -251,7 +251,7 @@ func test_dust_takes_the_grounds_colour() -> void:
 	for e in fx._fx:
 		colours[e.kind] = e.colour
 	assert_eq([colours.get("land_dust"), colours.get("edge_slip"), colours.get("dash_dust")], [Color.WHITE, tint, Color.WHITE], "the slip; the ground sheets have their own colours (Effects.GROUNDS)")
-	assert_eq(colours.get("shield_break"), Effects.BREAK_TINT, "nothing else")
+	assert_eq(colours.get("truce_sparks"), Effects.BREAK_TINT, "nothing else")
 	for id: String in DUSTS:
 		assert_eq(Effects.dust_of(StageView.info(id)).to_html(false), DUSTS[id], "art/stages/%s/stage.json" % id)
 
