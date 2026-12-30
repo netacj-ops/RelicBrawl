@@ -240,6 +240,56 @@ func test_the_highlanders_wolf_flames_counter_and_ancestor() -> void:
 	assert_eq(Sfx.like("celtic_champion_aura"), "jump", "never cuts a blow short")
 
 
+func test_blackbeards_pistol_monkey_rum_and_ship() -> void:
+	var fx := _effects("pirate", ["hit", "slice", "spike", "monkey_chatter", "monkey_screech", "monkey_catch", "monkey_scratch", "monkey_yelp", "monkey_feet", "pistol_blast", "plank_spring", "ship_crash", "rum_glass", "rum_splash", "rum_catch", "rum_burn"])
+	var said := func(got: Dictionary, slot: String) -> Array: return got.keys().filter(func(k: int) -> bool: return got[k].any(func(h: Array) -> bool: return h[0] == "pirate_" + slot))
+	for row: Array in [["sspecial", "pistol_blast", 18], ["dsmash", "pistol_blast", 19], ["uspecial", "plank_spring", 10], ["utilt", "ship_crash", 18], ["ftilt", "monkey_screech", 8]]:
+		assert_eq(said.call(_through(fx, "pirate", row[0]), row[1]), [row[2]], "%s: %s" % [row[0], row[1]])
+	assert_eq([_hit(fx, 40, 30, "jab1")[0][0], _hit(fx, 80, 120, "dair", PackedStringArray(["meteor", "sweetspot"]))[0][0]], ["pirate_slice", "pirate_spike"])
+	var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray(["pirate", "ronin"]))
+	var f: Fighter = sim.fighters[0]
+	var none: Array[Dictionary] = []
+	var way := func(name: String, to: int, start: int) -> Dictionary:
+		var out := {}
+		f.shot = f._moves.names.find(name)
+		f.shot_left = 300
+		for k in to:
+			f.shot_age = k
+			fx.heard.clear()
+			fx.step(none, sim.fighters, start + k)
+			if not fx.heard.is_empty():
+				out[k] = fx.heard.duplicate(true)
+		return out
+	fx.clear()
+	f.shot_age = 9
+	fx.step(none, sim.fighters, 999)
+	var on: Dictionary = way.call("monkey_on", 70, 1000)
+	assert_eq([said.call(on, "monkey_catch"), said.call(on, "monkey_scratch")], [[0], [10, 20, 30, 40, 50, 60]])
+	var home: Dictionary = way.call("monkey_home", 60, 1100)
+	assert_eq([said.call(home, "monkey_yelp"), said.call(home, "monkey_feet").slice(0, 2)], [[0], [46, 52]])
+	var ev := func(type: String, frame: int) -> Array:
+		fx.heard.clear()
+		fx.step([{"type": type, "player": 0, "target": 1, "x": 0, "y": 0}] as Array[Dictionary], sim.fighters, frame)
+		return fx.heard.map(func(h: Array) -> String: return h[0])
+	f.shot = 0
+	assert_eq(ev.call("shot_back", 1200), ["pirate_monkey_catch"])
+	f.shot = f._moves.names.find("bottle")
+	f.shot_left = -10
+	assert_eq(ev.call("shot_end", 1300), ["pirate_rum_glass", "pirate_rum_splash"])
+	f.shot = 0
+	f.shot_left = 0
+	assert_eq(ev.call("shot_back", 1400), [], "a new bottle is no monkey")
+	assert_eq(ev.call("ignite", 1500), ["pirate_rum_catch"])
+	f.set_wet(1, -60)
+	var burns := []
+	for k in 60:
+		fx.heard.clear()
+		fx.step(none, sim.fighters, 3000 + k)
+		if fx.heard.any(func(h: Array) -> bool: return h[0] == "pirate_rum_burn"):
+			burns.append(k)
+	assert_eq(burns, [0, 24, 48], "the flames run on")
+
+
 ## The owner, 2026-12-23: "the Shinobi's weapon, the swinging doesn't have a sound."
 func test_every_swing_of_the_shinobi_is_heard_and_the_chain_with_the_ball() -> void:
 	var fx := _effects("shinobi", ["swing_light", "swing_heavy", "swing_big", "chain", "chain_long"])
