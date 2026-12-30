@@ -407,6 +407,7 @@ func _ready() -> void:
 		RenderingServer.render_loop_enabled = false  # the headless test runs several games on one PC
 		visible = false  # and nothing is drawn either: the Compatibility renderer builds GL buffers for every circle and
 		hud.visible = false  # polygon as it is drawn, even with the render loop off, and in software GL that ate the frame
+	_for_this_visit(_param("size"), _param("light"))
 	match _opening(_param("join"), _param("host"), OS.get_cmdline_user_args(), _left):
 		"join":
 			_open_menu()
@@ -1037,6 +1038,13 @@ func _set_stage(id: String, thin: bool = rules.platforms) -> void:
 			p.set_light(Lighting.of(id))
 	effects.dust_tint = Effects.dust_of(StageView.info(id))  # its ground's dust
 	_look()  # the new layers take the camera's view
+
+
+## For measuring: ?size=full keeps the large picture, ?light=full, simple or off sets the light, both until the page is
+## closed. Nothing is saved or sent; any other word does nothing.
+static func _for_this_visit(size: String, light: String) -> void:
+	DrawSize.held = size == "full"
+	Lighting.only = Lighting.NAMES.find(light.capitalize())
 
 
 ## A word from the page's address in a browser (?name=value), or from the command line (name=value).
