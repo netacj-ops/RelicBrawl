@@ -67,7 +67,6 @@ func _process(_delta: float) -> void:
 func judge(delta: float) -> void:
 	if busy or covered or held:
 		return
-		return
 	if _settle > 0.0:
 		_settle -= delta
 		return
