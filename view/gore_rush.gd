@@ -123,12 +123,17 @@ func step(view: Rect2) -> void:
 		t.gone = t.z <= PAST or not view.grow(t.half.length() * t.size).has_point(t.at)
 		if not t.gone:
 			_shed(t)
+	var left: Array[Dictionary] = []
 	for d: Dictionary in drops:
 		d.age += 1
-		d.v.y += 0.22
-		d.p += d.v
+		var v: Vector2 = d.v
+		v.y += 0.22
+		d.v = v
+		d.p += v
 		d.z -= d.dz
-	drops = drops.filter(func(d: Dictionary) -> bool: return d.age < d.life and d.z > 0.15)
+		if d.age < d.life and d.z > 0.15:
+			left.append(d)
+	drops = left
 	for s: Dictionary in strands:
 		s.age += 1
 		if s.age < s.snap and s.a.at.distance_to(s.b.at) > 48.0 + 9.0 * fposmod(s.some, 3.0):
@@ -210,11 +215,16 @@ func _put(on: Node2D, t: Dictionary, at: Vector2, size: float, turn: float, shad
 func _draw_ropes() -> void:
 	for r: Dictionary in ropes:
 		var at := stamps(r)
+		var big := PackedFloat64Array()
+		big.resize(at.size())
+		for k in at.size():
+			big[k] = 1.0 + 0.24 * sin(k * 0.47 + float(r.link)) + 0.13 * sin(k * 1.31)
 		for part in 4:
 			var c: Array = GUT[r.thick][part]
 			var cell := Rect2(c[0], c[1], c[2], c[3])
+			var one: Vector2 = cell.size * Finisher.TEXEL
 			for k in range(0, at.size(), 1 + int(part == 3)):
-				var size: Vector2 = cell.size * Finisher.TEXEL * (1.0 + 0.24 * sin(k * 0.47 + float(r.link)) + 0.13 * sin(k * 1.31))
+				var size: Vector2 = one * big[k]
 				_coils.draw_texture_rect_region(guts, Rect2(at[k] - size / 2.0, size), cell, tint)
 
 
@@ -255,42 +265,63 @@ func _draw_front() -> void:
 
 func _draw_strands() -> void:
 	var made: Array = ribbons(strands)
-	var order := PackedInt32Array()
-	for k: int in range(0, made[0].size(), 4):
-		order.append_array(PackedInt32Array([k, k + 1, k + 2, k, k + 2, k + 3]))
-	if not order.is_empty():
-		RenderingServer.canvas_item_add_triangle_array(_threads.get_canvas_item(), order, made[0], made[1])  # all of them in one draw
+	if not made[0].is_empty():
+		RenderingServer.canvas_item_add_triangle_array(_threads.get_canvas_item(), Liquid.corners(made[0].size() / 4), made[0], made[1])  # all of them in one draw
 
 
 ## All of these strands as four corners a stretch, and their colours: first every rim, then the dark middles, then the wet along
 ## the side the light comes from.
 func ribbons(of: Array) -> Array:
 	var lines: Array = of.map(_line)
-	var points := PackedVector2Array()
+	var points := PackedVector2Array()  # as long as it can get, filled by index
 	var colours := PackedColorArray()
 	var px: float = Finisher.TEXEL
+	var most := 0
+	for line: Dictionary in lines:  # which way across it is, toward the light: once for all three layers
+		var at: PackedVector2Array = line.at
+		var across := PackedVector2Array()
+		var last: int = at.size() - 1
+		across.resize(at.size())
+		for q in at.size():
+			var side: Vector2 = (at[mini(q + 1, last)] - at[maxi(q - 1, 0)]).orthogonal().normalized()
+			across[q] = side if side.dot(Vector2(-0.5, -0.85)) > 0.0 else -side
+		line.across = across
+		most += maxi(last, 0) * 12
+	points.resize(most)
+	colours.resize(most)
+	var m := 0
+	var wet: Color = WET * tint
 	for layer in 3:
 		var n := 0
+		var thin: Color = [REDS[0], REDS[2], REDS[3]][layer] * tint
+		var thick: Color = REDS[1] * tint if layer == 1 else thin
+		var more: float = px * 0.8 if layer == 0 else 0.0
+		var under: float = 0.35 if layer == 2 else -1.0
 		for line: Dictionary in lines:
 			var at: PackedVector2Array = line.at
 			var wide: PackedFloat32Array = line.wide
+			var across: PackedVector2Array = line.across
 			for k in range(1, at.size()):
-				if wide[k] < 0.0 or wide[k - 1] < 0.0 or (layer == 2 and wide[k] < 1.6 * px):
+				var w: float = wide[k]
+				if w < 0.0 or wide[k - 1] < 0.0 or (layer == 2 and w < 1.6 * px):
 					continue
-				var c: Color = [REDS[0], REDS[1] if wide[k] > 2.0 * px else REDS[2], REDS[3]][layer]
+				var c: Color = thick if w > 2.0 * px else thin
 				n += 1
 				if layer == 2 and n % 9 == 4:
-					c = WET
-				var ends: Array[Vector2] = []
-				for m: int in [k - 1, k]:
-					var side: Vector2 = (at[mini(m + 1, at.size() - 1)] - at[maxi(m - 1, 0)]).orthogonal().normalized()
-					side *= 1.0 if side.dot(Vector2(-0.5, -0.85)) > 0.0 else -1.0
-					var half: float = wide[m] / 2.0 + (px * 0.8 if layer == 0 else 0.0)
-					ends.append(at[m] + side * half)
-					ends.append(at[m] - side * half if layer < 2 else at[m] + side * half * 0.35)
-				points.append_array(PackedVector2Array([ends[0], ends[1], ends[3], ends[2]]))
-				c *= tint
-				colours.append_array(PackedColorArray([c, c, c, c]))
+					c = wet
+				var from: Vector2 = across[k - 1] * (wide[k - 1] / 2.0 + more)
+				var to: Vector2 = across[k] * (w / 2.0 + more)
+				points[m] = at[k - 1] + from
+				points[m + 1] = at[k - 1] + from * under
+				points[m + 2] = at[k] + to * under
+				points[m + 3] = at[k] + to
+				colours[m] = c
+				colours[m + 1] = c
+				colours[m + 2] = c
+				colours[m + 3] = c
+				m += 4
+	points.resize(m)
+	colours.resize(m)
 	return [points, colours]
 
 
