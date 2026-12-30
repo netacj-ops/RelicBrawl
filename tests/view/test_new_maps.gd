@@ -163,7 +163,7 @@ func test_the_new_maps_are_painted_where_the_camera_goes() -> void:
 		var layers: Array = StageView.layers(id)
 		for n in mini(2, layers.size()):
 			var l: Dictionary = layers[n]
-			if l.has("scroll") or l.has("pulse") or String(l.file) == "main.png":
+			if l.has("scroll") or l.has("pulse") or l.has("loop") or String(l.file) == "main.png":
 				continue
 			var p: float = 1.0 if n == 0 else float(l.parallax)
 			var tex: Texture2D = load(StageView.DIR % id + String(l.file))

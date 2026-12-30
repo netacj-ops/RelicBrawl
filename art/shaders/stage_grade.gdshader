@@ -19,6 +19,7 @@ uniform float back = 1.0;           // how much of a fighter's or a hit's light 
 uniform float under = 1.0;          // and how much of it the far painting takes under the floor line: 1 ground at the deck's foot, 0 clouds far below
 uniform float far = 0.0;            // 1 on the far painting's layer (view/stage_view.gd)
 uniform float water = 0.0;          // 1 on a layer of water: a light over it is drawn down it in a streak, on the crests
+uniform float offing = 0.0;         // on water: this many art px over the floor line it is far off and takes no fighter's light, like the still sea painted beside it; 0 = near all over
 uniform float wide = 1.7778;        // the screen's width over its height
 uniform vec2 line = vec2(2.0, 1.0);  // the floor line on the screen (SCREEN_UV) and how many art px the screen is tall there
 
@@ -50,10 +51,11 @@ void fragment() {
 		// The far painting holds the sky and the ground at the deck's foot alike: over the floor line it is far, under it near.
 		float low = clamp((px + 40.0) * 0.0125, 0.0, 1.0);  // from 40 px over the floor line to 40 under it, eased: a short straight ramp showed as a level band in the mist
 		float takes = mix(mix(mix(0.3, 1.0, step(0.9, c.a)), 1.0, max(back, water)), mix(back, under, low * low * (3.0 - 2.0 * low)), far);
+		float close = offing > 0.0 ? smoothstep(-offing, 60.0 - offing, px) : 1.0;
 		if (glow.w > 0.0) {  // the attack light as it was, only where the moving lights are off
 			vec2 g = (SCREEN_UV - glow.xy) * vec2(line.y * wide, line.y);
 			float near_it = clamp(1.0 - dot(g, g) * glow.z, 0.0, 1.0);
-			c.rgb += c.rgb * glow_c * (glow.w * near_it * near_it * takes);  // the map's own colours brighter: no wash of light over it
+			c.rgb += c.rgb * glow_c * (glow.w * near_it * near_it * takes * close);  // the map's own colours brighter: no wash of light over it
 		}
 		if (any_light * takes > 0.0 && all(greaterThanEqual(SCREEN_UV, lit.xy)) && all(lessThanEqual(SCREEN_UV, lit.zw + vec2(0.0, 0.28 * step(0.001, water))))) {  // nothing lit on the map, or this pixel beyond every light's reach: no read
 			float bright = dot(c.rgb, vec3(0.299, 0.587, 0.114));
@@ -67,6 +69,7 @@ void fragment() {
 				}
 			}
 			by /= max(1.0, max(by.r, max(by.g, by.b)));  // capped as a whole, so it keeps its colour
+			by *= close;  // after the cap: before it the strong light of a charge came in at once, on a level line
 			c.rgb += ((c.rgb + vec3(0.10, 0.07, 0.04)) * by * (1.0 - bright * bright));  // capped as a whole, so it keeps its colour (channel by channel it went olive); what is bright already takes less: no burnt-out sky  // the map's own colours brighter and warmer; a breath of the light's own colour on what is dark
 			c.b = mix(c.b, min(c.b, c.g), clamp(by.r - by.b, 0.0, 1.0));  // a fire on blue ground: amber or brown, never purple or pink. Blue goes out where the warm light lands
 		}
