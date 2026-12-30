@@ -151,7 +151,8 @@ func _draw_front() -> void:
 			_put(_front, t, t.at, t.size, t.turn, t.get("tint", tint))
 
 
-## Dark, in lumps and thin necks, thinner the longer it is drawn; snapped in its middle, both ends whip back.
+## Dark, in lumps and thin necks, thinner the longer it is drawn. It hangs lower and lower, and drawn far its necks part: long
+## drops are left between the ends; snapped in its middle, both ends whip back.
 func _draw_strand(s: Dictionary) -> void:
 	var a: Vector2 = s.a.at * 2.0
 	var b: Vector2 = s.b.at * 2.0
@@ -162,16 +163,21 @@ func _draw_strand(s: Dictionary) -> void:
 	var thick: float = clampf(330.0 / (far + 40.0), 1.6, 5.0) / px  # drawn px
 	var torn: float = 0.5 * clampf((s.age - s.snap) / WHIP, 0.0, 1.0) + (0.03 if s.age >= s.snap else 0.0)
 	var bow: Vector2 = (b - a).orthogonal().normalized() * minf(far * 0.16, 16.0) * (1.0 if fposmod(s.some, 2.0) < 1.0 else -1.0)
-	var steps: int = clampi(int(far / (px * 2.0)), 8, 130)
+	var steps: int = clampi(int(far / px), 8, 260)
+	var hang: float = minf(far * 0.25, 10.0 + 5.0 * s.age)
+	var part: float = lerpf(-1.1, 0.0, clampf((far - 50.0) / 130.0, 0.0, 1.0))  # a neck thinner than this has parted
 	for shade in 2:  # its dark rim first
 		for k in steps + 1:
 			var u: float = float(k) / steps
 			if torn > 0.0 and absf(u - 0.5) < torn:
 				continue
 			var mid: float = 4.0 * u * (1.0 - u)
-			var lump: float = 0.66 + 0.24 * sin(u * 8.0 + s.some * 5.0) + 0.2 * sin(u * 19.0 + s.some * 3.0 + s.age * 0.3)
+			var neck: float = 0.5 * sin(u * 9.0 + s.some * 5.0) + 0.3 * sin(u * 23.0 + s.some * 3.0) + 0.2 * sin(u * 41.0 + s.some * 7.0)
+			if neck < part and absf(u - 0.5) < 0.44:
+				continue
+			var lump: float = 0.8 + 0.6 * neck
 			var wide: float = maxf(roundf(thick * lump * (0.7 + 0.6 * absf(u - 0.5)) * (1.0 - 1.2 * torn)), 1.0)
-			var at: Vector2 = a.lerp(b, u) + bow * mid + Vector2(sin(u * 17.0 + s.some) * 1.6, mid * minf(far * 0.1, 12.0) + sin(u * 12.0 + s.age * 0.7) * (1.0 + 5.0 * torn))
+			var at: Vector2 = a.lerp(b, u) + bow * mid + Vector2(sin(u * 17.0 + s.some) * 1.6, mid * hang + sin(u * 12.0 + s.age * 0.7) * (1.0 + 5.0 * torn))
 			at = at.snappedf(px) - Vector2.ONE * px * wide / 2.0
 			if shade == 0:
 				_front.draw_rect(Rect2(at - Vector2.ONE * px, Vector2.ONE * px * (wide + 2.0)), REDS[0] * tint)
