@@ -6,6 +6,7 @@ extends FighterProps
 
 const BLOWS: PackedStringArray = ["punch", "kick"]  # its own blows run by his move's ticks
 const REACHES := 4  # ticks from his fist to the ledge
+const HAULS := 10  # the tick of the pull on which it stands up there and heaves
 const CLINGS := 18.0  # view px: it hangs before the one it rides, not inside him; made up over CLINGS ticks when it has pushed off
 const STRIPS := {"monkey": "pet_fly", "monkey_air": "pet_fly", "monkey_on": "pet_on", "monkey_off": "pet_off", "monkey_ball": "pet_ball", "monkey_up": "pet_up",
 	"monkey_down": "pet_head", "monkey_spring": "pet_spring", "monkey_back": "pet_back"}
@@ -178,7 +179,8 @@ func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictio
 		_how = ""
 		_link = ""
 		_pet.z_index = _who.z_index + 1
-		_put(_pet, "pet_haul", f.state_frame, fist.lerp(Vector2(f.hook_x, f.hook_y) / Fighter.SUB * 2.0, minf(float(f.state_frame) / REACHES, 1.0)).round(), -f.facing)
+		var t: int = maxi(f.state_frame, HAULS) if f.state_frame >= REACHES and f.y < f.hook_y else f.state_frame  # it hangs down over the edge only to one below it
+		_put(_pet, "pet_haul", t, fist.lerp(Vector2(f.hook_x, f.hook_y) / Fighter.SUB * 2.0, minf(float(f.state_frame) / REACHES, 1.0)).round(), -f.facing)
 		return
 	if how != _how and not fresh:
 		_link = link(_how, how)
