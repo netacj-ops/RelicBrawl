@@ -175,6 +175,9 @@ func test_his_normals_reach_as_far_as_his_table_says() -> void:
 		var far := 0
 		for h in moves.get_move(Moves.NAMES.find(name)).hitboxes:
 			far = maxi(far, maxi(h.x, h.x2) + h.r)
+		if name == "jab3":  # the kick is short, he steps into it
+			for m in moves.get_move(Moves.NAMES.find(name)).movement:
+				far += (m.y - m.x + 1) * m.z / SUB if m.y < 7 else 0  # before the blow
 		assert_eq(far, goal[name], name)
 	var back := 0
 	for h in moves.get_move(Moves.NAMES.find("bair")).hitboxes:
@@ -186,3 +189,13 @@ func test_the_late_down_air_spikes() -> void:
 	var dair: Moves.Move = _sim().fighters[0]._moves.get_move(Moves.NAMES.find("dair"))
 	assert_eq([dair.hitboxes[0].angle, dair.hitboxes[1].angle], [60, 270])
 	assert_lt(dair.hitboxes[0].damage, dair.hitboxes[1].damage)
+
+
+## The fist lifts whoever stands before him into the blade, which is drawn a little behind his middle.
+func test_the_up_tilt_strikes_twice() -> void:
+	for foe: String in ["knight", WHO, "huscarl"]:
+		for gap in [14, 18]:
+			var sim := _sim(gap, foe)
+			_step(sim, N, 2)
+			sim.fighters[0]._start_attack(Moves.id_of("utilt"), 1)
+			assert_eq(_hits(_step(sim, N, 40)).size(), 2, "%s at %d" % [foe, gap])
