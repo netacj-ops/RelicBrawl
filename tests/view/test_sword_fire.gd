@@ -94,7 +94,7 @@ func test_the_slashes_leave_light_flames_that_go_out() -> void:
 		var rings := 0
 		var sparks := 0
 		var lit := false
-		for t in 25:
+		for t in 45:  # his foe's freeze with it
 			_go(game, N, 1)
 			var fire: SwordFire = _fire(game)
 			if fire != null:
@@ -107,7 +107,7 @@ func test_the_slashes_leave_light_flames_that_go_out() -> void:
 		await wait_process_frames(2)  # it is drawn
 		_go(game, N, 110)
 		var fire: SwordFire = _fire(game)
-		assert_eq([fire._rings.size(), fire._cut, fire._steel.size(), fire._motes.size()], [0, 0, 0, 0], move)
+		assert_eq([fire._rings.size(), fire._bursts.size(), fire._cut, fire._steel.size(), fire._motes.size()], [0, 0, 0, 0, 0], move)
 		assert_false(game.frames[0]._lit, move)
 
 

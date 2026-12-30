@@ -70,6 +70,7 @@ D = {
     42: ("SB42", 1, 973, dict(near=117, far=450), 440, (672, 834, 998, 842)),
     43: ("SB43", 1, 973, dict(near=117, far=450), 436, (554, 804, 228, 948)),
     44: ("SB44", 1, 973, dict(near=117, far=450), 428, (624, 762, 964, 912)),
+    45: ("SB45", 1, 973, dict(near=117, far=450), 428, (611, 742, 985, 745)),
     46: ("SB46", 1, 953, dict(near=409, far=614), 466, (432, 280, 876, 286)),
     47: ("SB47", .97, 968, dict(far=286, near=619), 538, (564, 410, 186, 432)),
     48: ("SB48", 1, 968, dict(far=286, near=619), 548, (724, 454, 990, 362)),
@@ -91,7 +92,7 @@ CHAIN = {
     "slash_4_back": (41, [*STEP4, (11, 46, FAR), (14, 47, NEAR), (15, 48, NEAR), (21, 49, NEAR), (25, 50, NEAR), (33, 51, NEAR)], (48,), 14,
                      {"damage": 75, "angle": 42, "bkb": 62, "kbg": 62, "hitlag": 130}),
     "slash_4_up": (38, [*STEP4, (11, 36, FAR), (12, 37, FAR), (18, 38, FAR), (22, 39, FAR), (30, 40, FAR)], (37,), None, {"damage": 70, "angle": 88, "bkb": 58, "kbg": 62, "hitlag": 130}),
-    "slash_4_down": (38, [*STEP4, (11, 41, FAR), (12, 42, FAR), (18, 43, FAR), (22, 44, FAR)], (42,), None, {"damage": 70, "angle": 28, "bkb": 58, "kbg": 58, "hitlag": 130}),
+    "slash_4_down": (38, [*STEP4, (11, 41, FAR), (12, 42, FAR), (18, 45, FAR), (24, 44, FAR)], (42,), None, {"damage": 70, "angle": 28, "bkb": 58, "kbg": 58, "hitlag": 130}),
 }
 START = {"slash_2": "sspecial", "slash_3": "slash_2", "slash_4": "slash_3", "slash_4_back": "slash_3", "slash_4_up": "slash_3", "slash_4_down": "slash_3"}
 
