@@ -4,11 +4,12 @@ extends Node2D
 ## multi-layered"). The flames' foot is this node's place. `want` is its heat, 0 low embers to 1 a roaring pit; hotter it is taller, whiter
 ## at heart, throws more sparks and lights farther (fire()). It answers: whoosh() when somebody joins (the flames duck, shoot up, a
 ## wave of light runs out), puff() for a chip put down, in the player's colour for a moment, gust() for a pointer passing fast.
-## Back to front: light on the ground, the pit, the flames, the burning wood, low flames licking round it, the stones before them,
-## sparks and tongues, smoke. The flames stay in the gap between the two inner fighters. All of it eases and may be started again any time.
+## Back to front: light on the ground, the coals in the painted pit, the flames, low flames licking round their foot,
+## sparks and tongues, smoke. It is the camp's one light. All of it eases and may be started again any time.
 ## It breathes, slowly (breath()), and everything it lights with it. Reduced motion: a still flame that hardly swells. A slow PC: no smoke, fewer sparks.
 
-const ROOM := Vector2(176, 264)  # the flames', px
+const ROOM := Vector2(116, 176)  # the flames', px
+const K := ROOM.x / 176.0  # the first flames were so wide: what is beside the middle goes with it
 const DOTS := ROOM  # as fine as the picture round it
 const COALS := 2.0  # the flames' lowest row over their foot
 const DUCK := 6  # ticks the flames draw in before they shoot up
@@ -52,8 +53,6 @@ void fragment() {
 	COLOR = f > 0.0 && up > 0.09 * d * d ? c : vec4(0.0);
 }"""
 
-var pit: Texture2D
-var wood: Texture2D
 var want := 0.3
 var heat := 0.1
 var hush := 0  # ticks it holds its breath
@@ -69,37 +68,27 @@ var _calm := Transition.reduced
 var ground := Node2D.new()  # its light on the ground: SelectScene puts it under the logs and the fighters
 var _bed := Node2D.new()
 var _flames := Node2D.new()
-var _wood := Node2D.new()
 var _licks := Node2D.new()
-var _front := Node2D.new()
 var _light := Node2D.new()
 var _smoke := Node2D.new()
 
 
-func _init(picture: Texture2D, logs: Texture2D = null) -> void:
-	pit = picture
-	wood = logs
+func _init() -> void:
 	for n: Node2D in [ground, _light]:
 		n.material = MenuFx.additive()
-	for n: Node2D in [_bed, _wood, _front]:
-		var sharp := ShaderMaterial.new()
-		sharp.shader = CloseView.SHARP
-		n.material = sharp
 	var burning := ShaderMaterial.new()
 	burning.shader = Transition.shader(FLAMES)
 	burning.set_shader_parameter("dots", DOTS)
 	_flames.material = burning
 	_licks.material = burning
 	ground.draw.connect(_draw_ground)
-	_bed.draw.connect(_draw_pit.bind(_bed, false))
+	_bed.draw.connect(_draw_coals)
 	_flames.draw.connect(_draw_flames)
-	_wood.draw.connect(_draw_wood)
 	_licks.draw.connect(_draw_licks)
-	_front.draw.connect(_draw_pit.bind(_front, true))
 	_light.draw.connect(_draw_light)
 	_smoke.draw.connect(_draw_smoke)
 	ground.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	for n: Node2D in [_bed, _flames, _wood, _licks, _front, _light, _smoke]:
+	for n: Node2D in [_bed, _flames, _licks, _light, _smoke]:
 		n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		add_child(n)
 
@@ -151,7 +140,7 @@ func tick() -> void:
 	_tinted *= 0.94
 	_bend_by = (_bend_by - _bend * 0.09) * 0.86
 	_bend += _bend_by
-	for n: Node2D in [ground, _bed, _flames, _wood, _licks, _front, _light, _smoke]:
+	for n: Node2D in [ground, _bed, _flames, _licks, _light, _smoke]:
 		n.queue_redraw()
 
 
@@ -163,7 +152,7 @@ func _high() -> float:
 func _draw_ground() -> void:
 	var f := maxf(fire() - 0.15, 0.0)  # a low fire's is in the picture
 	var ink := MenuFx.EMBER.lerp(tint, 0.45 * _tinted)
-	MenuFx.glow(ground, Vector2(0, -8), Vector2(560 + 420 * f, 120 + 60 * f), ink, 0.45 * f)
+	MenuFx.glow(ground, Vector2(0, -8), Vector2(460 + 300 * f, 110 + 50 * f), ink, 0.28 * f)
 	var age: float = (_t - _whooshed - DUCK) / 26.0
 	if age > 0.0 and age < 1.0 and not _calm:  # the wave of hot light
 		var u: float = 1.0 - pow(1.0 - age, 2.0)
@@ -171,19 +160,10 @@ func _draw_ground() -> void:
 		MenuFx.glow(ground, Vector2(0, -8), Vector2(200 + 1500 * u, 60 + 380 * u), MenuFx.EMBER, 0.45 * (1.0 - age))
 
 
-## The pit's picture; `front`: only its stones before the flames.
-func _draw_pit(on: Node2D, front: bool) -> void:
-	var lit: float = 0.86 + 0.4 * fire()
-	var ink := Color(lit, lit * 0.96, lit * 0.9)
-	var at := SelectScene.place("camp_pit") - SelectScene.HEARTH
-	var size := Vector2(pit.get_size())
-	if front:
-		on.draw_texture_rect_region(pit, Rect2(at.x, 4, size.x, size.y + at.y - 4.0), Rect2(0, 4.0 - at.y, size.x, size.y + at.y - 4.0), ink)
-		return
-	on.draw_texture(pit, at, ink)
-	for k in 14:  # the coals
-		var spot := Vector2((k * 37 % 80) - 40, -14 + (k * 23 % 15))
-		MenuFx.speck(on, spot, Color(1.0, 0.26 + 0.3 * fire() + 0.16 * sin(_t * 0.03 + k * 1.7), 0.12, 0.7))
+func _draw_coals() -> void:
+	for k in 14:
+		var spot := Vector2((k * 37 % 70) - 35, -10 + (k * 23 % 13))
+		MenuFx.speck(_bed, spot, Color(1.0, 0.26 + 0.3 * fire() + 0.16 * sin(_t * 0.03 + k * 1.7), 0.12, 0.7))
 
 
 func _draw_flames() -> void:
@@ -195,13 +175,6 @@ func _draw_flames() -> void:
 	_burn_on(_flames, [[8.0, 0.0, -6.0, 1.0], [0.0, 0.0, -8.0, 1.0], [1.0, -17.0, -4.0, 0.5], [2.0, 18.0, -4.0, 0.44]])
 
 
-## The wood, dark against the flames; it glows as the fire breathes.
-func _draw_wood() -> void:
-	if wood != null:
-		var lit: float = 0.8 + 0.3 * fire()
-		_wood.draw_texture(wood, SelectScene.place("camp_wood") - SelectScene.HEARTH, Color(lit * 1.1, lit, lit * 0.95))
-
-
 func _draw_licks() -> void:
 	_burn_on(_licks, [[3.0, -31.0, -3.0, 0.1], [4.0, 26.0, -1.0, 0.14], [5.0, -4.0, 2.0, 0.08], [6.0, -17.0, 0.0, 0.05], [7.0, 11.0, 1.0, 0.1]])
 
@@ -209,7 +182,7 @@ func _draw_licks() -> void:
 ## Flames on a node: which (8 and up: the wide slow ones), how far beside, how far down, how high.
 func _burn_on(on: Node2D, flames: Array) -> void:
 	for f: Array in flames:
-		var r := Rect2(Vector2(f[1] - ROOM.x / 2.0, f[2] - COALS - ROOM.y), ROOM)
+		var r := Rect2(Vector2(roundf(f[1] * K) - ROOM.x / 2.0, f[2] - COALS - ROOM.y), ROOM)
 		var ink := Color(MenuFx.EMBER.lerp(tint, 0.7 * _tinted), clampf((_high() / ROOM.y - 0.18) / 0.55 * f[3] / 1.6, 0.0, 1.0))
 		on.draw_polygon([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)], [ink, ink, ink, ink],
 				[Vector2(f[0], 0), Vector2(f[0] + 0.999, 0), Vector2(f[0] + 0.999, 1), Vector2(f[0], 1)])
@@ -218,17 +191,17 @@ func _burn_on(on: Node2D, flames: Array) -> void:
 ## The heart, the sparks and what tears off.
 func _draw_light() -> void:
 	var f := fire()
-	MenuFx.glow(_light, Vector2(0, -COALS - 24.0), Vector2(150, 150 + 40 * f), MenuFx.EMBER.lerp(MenuFx.PALE, 0.4), 0.34 * f)
+	MenuFx.glow(_light, Vector2(0, -COALS - 24.0), Vector2(120, 130 + 40 * f), MenuFx.EMBER.lerp(MenuFx.PALE, 0.4), 0.34 * f)
 	if _calm:
 		return
 	for k in int((8 + 34 * minf(f, 1.0)) / (2 if DrawSize.low else 1)):
 		var life: int = 80 + (k * 37) % 70
 		var u: float = float((_t + k * 53) % life) / life
-		var at := Vector2(((k * 17) % 53) - 26 + sin(_t * 0.04 + k * 2.0) * 12.0 * u + _bend * 160.0 * u, -COALS - 20.0 - u * (_high() * 0.8 + (k * 13) % 80))
+		var at := Vector2(((k * 17) % 53 - 26) * K + sin(_t * 0.04 + k * 2.0) * 12.0 * u + _bend * 160.0 * u, -COALS - 20.0 - u * (_high() * 0.8 + (k * 13) % 80))
 		MenuFx.speck(_light, at, Color(MenuFx.EMBER.lerp(MenuFx.PALE, 1.0 - u), sin(u * PI) * clampf(0.3 + f, 0.0, 1.0)))
 	for k in 7:  # small ones that fly far up, past the banners
 		var u: float = fposmod((_t + k * 61) / 340.0, 1.0)
-		_light.draw_rect(Rect2(Vector2(((k * 41) % 60 - 30) * (1.0 + 2.2 * u) + 22.0 * sin(_t * 0.017 + k * 1.3) * u + _bend * 260.0 * u, -COALS - 60.0 - 430.0 * u).round(), Vector2.ONE), Color(1.0, 0.72, 0.36, 0.75 * sin(PI * minf(u * 1.05, 1.0)) * clampf(0.4 + f, 0.0, 1.0)))
+		_light.draw_rect(Rect2(Vector2(((k * 41) % 60 - 30) * K * (1.0 + 2.2 * u) + 22.0 * sin(_t * 0.017 + k * 1.3) * u + _bend * 260.0 * u, -COALS - 60.0 - 430.0 * u).round(), Vector2.ONE), Color(1.0, 0.72, 0.36, 0.75 * sin(PI * minf(u * 1.05, 1.0)) * clampf(0.4 + f, 0.0, 1.0)))
 	var out: float = (_t - _whooshed - DUCK) / 30.0
 	if out > 0.0 and out < 1.0:  # a ring of sparks runs out low over the ground
 		var far: float = 60.0 + 250.0 * (1.0 - pow(1.0 - out, 2.0))

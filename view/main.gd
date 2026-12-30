@@ -32,7 +32,7 @@ extends Node2D
 signal match_over(summary: Dictionary)
 
 const PLAYER_COLOURS: Array[Color] = [Color("d94040"), Color("4070d9"), Color("e0c030"), Color("40b050"),  # PLAN §2.1
-	Color("f0ece4"), Color("7fdcf0"), Color("f2a0c8"), Color("8a50c8")]  # five to eight, as the fighter select has them
+	Color("f0ece4"), Color("7fdcf0"), Color("e8843a"), Color("8a97a8")]  # five to eight, as the fighter select has them
 const PAUSE_HOLD := 60  # the rules' Pause off: Start or Esc held this many frames still opens the pause, so nobody is trapped
 const DECIDER_WAIT := 120  # online: this long after the results were due and no sudden death came (the one in charge saw somebody go or come): a draw
 const DECIDERS := 2  # a tie starts a sudden death, and that one's tie one more; then it is a draw
@@ -2579,35 +2579,30 @@ func alt_tint(i: int) -> Color:
 	return Color.WHITE
 
 
-## The ramp of EN7's alternates nearest each seat's colour (P3's gold has none: he takes the first one left).
-const ALT_RAMPS: PackedStringArray = ["oxblood", "indigo", "", "olive"]
-## Each fighter's three other colours. `cloth`: tools/art/atlas/cloth.py has marked his cloth in his sheets, and the colour
-## goes on it times how bright it is drawn times this number. `from`: the drawn colours swapped one for one (for a fighter whose cloth is not marked).
+## The dyes (the owner: "less pink and purple. Get cool colors in there"): bold and warlike, but dyed cloth, as they look in the lit folds.
+const DYES := {"red": "8a1f22", "blue": "2b4274", "green": "2f5e38", "gold": "b98a2e", "white": "d8cfb8", "black": "2d2c33", "ember": "c2581e", "ice": "93bccd", "steel": "77828f", "dark": "4c5661"}
+## Each fighter's seven other colours: a dye for his cloth, and where he has a second cloth or trim a small accent for that. tools/art/atlas/cloth.py
+## has marked both in his sheets. `base`: what colour they are as drawn, in their lit folds. The dye nearest his own look is left out.
 const ALTS := {
-	"knight": {"cloth": 1.0, "oxblood": ["cf3a33"], "indigo": ["4661cf"], "olive": ["4f9a45"]},  # his surcoat
-	"chief": {"cloth": 1.25, "oxblood": ["ac2f28"], "indigo": ["3f55b0"], "olive": ["447f3b"]},  # his buckskin, dyed: deeper than the others' cloth
-	"huscarl": {"cloth": 2.6, "oxblood": ["e0372f"], "indigo": ["4468f0"], "olive": ["eab030"]},  # his cloak, near black as drawn and green already: gold for the third
-	"monk": {"cloth": 1.45, "oxblood": ["d83a34"], "indigo": ["4666e0"], "olive": ["4c9f48"]},  # his robe
-	"shinobi": {"cloth": 3.2, "oxblood": ["e8261c", "ffc648"], "indigo": ["2058f4", "ffc648"], "olive": ["26b23e", "ffc648"], "white": ["e6f0fc", "ffc648"], "gold": ["f6b41c", "fff4d0"]},  # his suit, near black, and what is steel on it
-	"medjay": {"cloth": 1.7, "oxblood": ["d83028", "f4e6c8"], "indigo": ["2c58e0", "ffc648"], "olive": ["2ca058", "ffc648"], "white": ["f4ecdc", "3c70f4"], "gold": ["f4b028", "30909c"]},  # his kilt, and the red cloth hanging before it
-	"jaguar": {"cloth": 2.2, "oxblood": ["d83028", "ffd060"], "indigo": ["2c58e0", "ffd060"], "olive": ["9040e0", "ffd060"], "white": ["f4ecdc", "ff5a40"], "gold": ["f4b028", "ff5a40"]},  # his belt, its cloth and his green feathers: green as drawn, so violet for the third; and his blue feathers
-	"celtic_champion": {"cloth": 2.0, "oxblood": ["d83a34"], "indigo": ["4666e0"], "olive": ["eab030"]},  # his cloak, green as drawn: gold for the third
+	"knight": {"base": ["f6e1bd"], "dyes": ["red", "blue", "green", "gold", "black", "ember", "ice"]},  # his surcoat, white as drawn
+	"chief": {"base": ["ae764f"], "dyes": ["red", "blue", "green", "white", "black", "ember", "ice"]},  # his buckskin
+	"huscarl": {"base": ["333133"], "dyes": ["red", "blue", "gold", "green", "white", "ember", "ice"]},  # his cloak, near black
+	"monk": {"base": ["835031"], "dyes": ["red", "blue", "green", "gold", "white", "black", "ice"]},  # his robe, saffron
+	"shinobi": {"base": ["413f42", "777676"], "dyes": ["red gold", "blue gold", "green gold", "white blue", "gold white", "ember black", "ice dark"]},  # his suit, near black, and what is steel on it
+	"medjay": {"base": ["746860", "cc543e"], "dyes": ["red black", "blue white", "green gold", "white blue", "gold black", "ember black", "ice dark"]},  # his kilt, dark, and the red cloth before it
+	"jaguar": {"base": ["9d7a5e", "3f664c"], "dyes": ["red black", "blue white", "green gold", "white blue", "black gold", "ember black", "ice dark"]},  # his quilted cotton; his belt, its cloth and his feathers
+	"celtic_champion": {"base": ["303c33"], "dyes": ["red", "blue", "gold", "white", "steel", "ember", "ice"]},  # his cloak, dark green
 }
+## The colour of ALTS nearest each seat's own (P3's gold has none: he takes the first one left).
+const ALT_SEATS: PackedInt32Array = [1, 2, 0, 3]
 
 
-## The colours a player picks from on the fighter select (FighterSelect.alts): as drawn, then ALTS' ramps; the last two only
-## where a fighter has them (alt_count).
-const ALT_PICKS: PackedStringArray = ["", "oxblood", "indigo", "olive", "white", "gold"]
-## With five and more in a match everybody has eight colours: these after his own, on his cloth alone. The last two for a fighter who has six.
-const ALT_CROWD: PackedStringArray = ["f4ecdc", "8a4ae0", "f07fb4", "2fb0b0"]
-
-
-## How many of ALT_PICKS `fighter` has.
+## How many colours a player picks from on the fighter select (FighterSelect.alts): as drawn, then ALTS' own.
 static func alt_count(fighter: String) -> int:
-	return 6 if ALTS.get(fighter, {}).has("gold") else 4
+	return 1 + ALTS[fighter].dyes.size() if ALTS.has(fighter) else 4
 
 
-## Seat i's picked colour, a place in ALT_PICKS, or -1: dealt out as before (a later player on a fighter takes a ramp).
+## Seat i's picked colour, 0 as drawn or a place in his ALTS from 1 on, or -1: dealt out as before (a later player on a fighter takes a ramp).
 ## This match's rules carry every seat's (MatchRules.alts, online too) once the sim has them; until then the select's
 ## own picks count offline, and online nobody's does.
 func alt_of(i: int) -> int:
@@ -2618,23 +2613,22 @@ func alt_of(i: int) -> int:
 	return picks_now[i] if i < picks_now.size() and picks_now[i] >= 0 and picks_now[i] < (alt_count(sim.fighter_names[i]) if sim.fighters.size() <= 4 else MAX_PLAYERS) else -1
 
 
-## `fighter` in colour `pick` of ALT_PICKS, as FramePlayer.set_alt() takes it: {from, to} as PackedVector3Array and
-## cloth. Colour 0 swaps nothing; {} for a fighter with no ramps.
+## `fighter` in colour `pick`, as FramePlayer.set_alt() takes it: {from, to, base} as PackedVector3Array and cloth, 1 where it is
+## dyed. Colour 0 swaps nothing; {} for a fighter with no other colours.
 static func alt_look(fighter: String, pick: int) -> Dictionary:
-	if not ALTS.has(fighter) or pick < 0 or pick >= MAX_PLAYERS:
+	if not ALTS.has(fighter) or pick < 0 or pick >= alt_count(fighter):
 		return {}
-	var alt: Dictionary = ALTS[fighter]
-	var from := PackedVector3Array()
 	var to := PackedVector3Array()
 	if pick == 0:
-		return {from = from, to = to}
-	for hex: String in alt.get("from", []):
-		var a := Color(hex)
-		from.append(Vector3(a.r, a.g, a.b))
-	for hex: String in (alt[ALT_PICKS[pick]] if pick < alt_count(fighter) else [ALT_CROWD[pick - 4]]):
-		var b := Color(hex)
-		to.append(Vector3(b.r, b.g, b.b))
-	return {from = from, to = to, cloth = alt.get("cloth", 0.0)}
+		return {from = PackedVector3Array(), to = to}
+	for dye: String in (ALTS[fighter].dyes[pick - 1] as String).split(" "):
+		to.append(_rgb(DYES[dye]))
+	return {from = PackedVector3Array(), to = to, cloth = 1.0, base = PackedVector3Array((ALTS[fighter].base as Array).map(_rgb))}
+
+
+static func _rgb(hex: String) -> Vector3:
+	var c := Color(hex)
+	return Vector3(c.r, c.g, c.b)
 
 
 ## A later player on the same fighter has only his cloth recoloured to a ramp, not the whole sprite tinted: the tint
@@ -2657,24 +2651,24 @@ func alt_swap(i: int) -> Dictionary:
 		return alt_look(names[i], worn.find_key(i))
 	if same.find(i) >= 4:  # past his own three alternates
 		return alt_look(names[i], same.find(i))
-	var taken := PackedStringArray()  # the ramps the earlier alternates on his fighter took, in seat order
+	var taken := PackedInt32Array()  # the colours the earlier alternates on his fighter took, in seat order
 	for j in i:
 		if names[j] == names[i] and names.find(names[j]) != j:
-			taken.append(_ramp(j, taken))
+			taken.append(_dealt(j, taken))
 	if names.find(names[i]) == i:
 		return {}
-	return alt_look(names[i], ALT_PICKS.find(_ramp(i, taken)))
+	return alt_look(names[i], _dealt(i, taken))
 
 
-## Seat i's ramp: his own, or the first not `taken`.
-func _ramp(i: int, taken: PackedStringArray) -> String:
-	var own: String = ALT_RAMPS[i % ALT_RAMPS.size()]
-	if own != "" and not taken.has(own):
+## Seat i's dealt colour: his own, or the first not `taken`.
+func _dealt(i: int, taken: PackedInt32Array) -> int:
+	var own: int = ALT_SEATS[i % ALT_SEATS.size()]
+	if own > 0 and not taken.has(own):
 		return own
-	for r: String in ["oxblood", "indigo", "olive"]:
-		if not taken.has(r):
-			return r
-	return "oxblood"  # never: from the fifth on one fighter alt_swap() deals the rest
+	for c in range(1, MAX_PLAYERS):
+		if not taken.has(c):
+			return c
+	return 1  # never: from the fifth on one fighter alt_swap() deals the rest
 
 
 ## The window lost focus: a release may never come, so no mouse button or tap stays held (attack audit #65), and a

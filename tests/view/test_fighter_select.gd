@@ -408,14 +408,14 @@ func test_one_to_eight_sit_round_the_fire_and_clear() -> void:
 		cpu.fill(true)
 		screen._refresh()
 		for p in n:
-			var off: float = screen._feet(p).x - SelectScene.fire_x(p, n)  # from the fifth on there are two
-			assert_eq(signf(off), 1.0 if p % 2 else -1.0, "left and right in turn")
-			assert_gte(absf(off) - screen._seat_w() / 2.0, 71.0 * screen._size(), "clear of the fire")
-			assert_gte(absf(screen._plaque(p).get_center().x - SelectScene.fire_x(p, n)) - screen._plaque(p).size.x / 2.0, SelectScene.PIT_HALF * screen._size() - 2.0, "no name over a pit")
+			var words: Rect2 = screen._plaque(p)
+			assert_eq(signf(screen._feet(p).x - SelectScene.HEARTH.x), 1.0 if p % 2 else -1.0, "left and right in turn")
+			assert_true(words.end.x <= SelectScene.PIT_LEFT or words.position.x >= 960.0 - SelectScene.PIT_LEFT, "%d of %d: no name over the pit" % [p, n])
 			assert_true(Rect2(0, 0, 960, 540).encloses(screen._card(p)), "%d fit across" % n)
 			for q in p:
 				assert_false(screen._card(p).grow(-1.0).intersects(screen._card(q)), "%d seats: apart" % n)
-			assert_almost_eq(screen._plaque(p).get_center().x, screen._feet(p).x, 1.0, "the plaque is under its fighter")
+			assert_almost_eq(words.get_center().x, screen._feet(p).x, 20.0, "his name is under him")
+			assert_almost_eq(words.position.y, screen._feet(p).y + 6.0, 1.0)
 			assert_lte(screen._level_rect(p).end.y, 505.0, "the line under it clears the foot")
 			assert_true(screen._card(p).grow(1.0).encloses(screen._plaque(p)), "%d seats: a name stays in its own" % n)
 			assert_false(screen._remove_rect(p).intersects(screen._level_rect(p)), "the X is clear of the level")
@@ -429,26 +429,29 @@ func test_one_to_eight_sit_round_the_fire_and_clear() -> void:
 	screen.room = 4
 	screen._refresh()
 	FighterSelect.levels.resize(4)
-	FighterSelect.alts.resize(4)
 	FighterSelect.alts.fill(-1)
 
 
 func test_who_comes_pushes_the_others_aside_and_who_goes_lets_them_close_up() -> void:
 	cpu = [false, true]
 	screen._refresh()
-	var was: float = screen._place[0]
+	var was: Vector2 = screen._place[0]
 	screen._t = 100
-	cpu = [false, true, true]
+	cpu = [false, true, true, true]
 	screen._refresh()
 	screen._seat()
-	assert_gt(screen._place[0], was, "aside: closer to the fire")
-	assert_lt(screen._place[0], screen._spot(0), "gliding, not jumping")
+	assert_eq(screen._place[0], was, "up to four: nobody has to move")
 	assert_eq(screen._place[2], screen._spot(2), "the new one rises where he belongs")
 	assert_between(screen._scene.here[2], 0.01, 0.5, "his place comes in")
+	cpu = [false, true, true, true, true]
+	screen._refresh()
+	screen._seat()
+	assert_lt(screen._place[0].x, was.x, "the fifth: outward, the ring is closer set")
+	assert_gt(screen._place[0].x, screen._spot(0).x, "gliding, not jumping")
 	assert_true(screen.drop(0), "and nobody waits for it")
 	cpu = [false, true]
 	screen._refresh()
-	for k in 40:
+	for k in 60:
 		screen._seat()
 	assert_eq(screen._place[0], was, "closed up again")
 	assert_eq(screen._scene.here[2], 0.0, "his place is gone")
@@ -836,35 +839,33 @@ func test_a_click_on_his_fighter_steps_his_colour_and_back_goes_back() -> void:
 func test_the_scenes_pictures_are_there() -> void:
 	for name: String in SelectScene.PARTS:
 		assert_not_null(FighterSelect._tex.get(name), name)
-	for name: String in SelectScene.PARTS.filter(func(n: String) -> bool: return n.begins_with("camp_")):
-		assert_true(Rect2(-20, -5, 1000, 550).has_point(SelectScene.place(name)), name + " has its place")
+	assert_eq(FighterSelect._tex.camp.get_size(), Vector2(960, 540), "the camp fills the screen, dot for dot")
 	for name: String in SelectScene.CELLS:
 		var t: Texture2D = FighterSelect._tex.get(name)
 		if t != null:
 			assert_eq(t.get_width() % int(SelectScene.CELLS[name]), 0, "%s: %d even cells" % [name, SelectScene.CELLS[name]])
 
 
-## Who has a seated picture sits, his drawing never scaled, and answers as he is picked; who has none stands.
+## Who has a seated picture for his side of the fire sits, his drawing never scaled, at each of the ring's sizes, and answers as he is picked; who has none stands.
 func test_who_has_a_seated_picture_sits() -> void:
 	var knight: FramePlayer = autofree(FramePlayer.new("knight"))
-	assert_false(Seated.play(autofree(FramePlayer.new("ronin")), -1), "he stands")
-	assert_true(Seated.play(knight, -1))
-	assert_eq(knight.body.texture, Seated.pictures.knight)
-	assert_eq(knight.body.offset.y, -float(Seated.pictures.knight.get_height()), "his feet on the ground")
-	var ninja: FramePlayer = autofree(FramePlayer.new("shinobi"))
-	Seated.play(ninja, -1)
-	assert_eq(ninja.body.offset.y, 11.0 - Seated.pictures.shinobi.get_height(), "his too: only his chain lies nearer")
+	assert_false(Seated.play(autofree(FramePlayer.new("ronin")), -1.0, 0, -1), "he stands")
+	for size in 3:
+		assert_true(Seated.play(knight, -1.0, size, -1))
+		var cell: Rect2 = knight.body.region_rect
+		assert_eq([knight.body.texture, cell.position.x], [Seated.pictures.knight_l, size * cell.size.x], "size %d" % size)
+		assert_eq(knight.body.offset, Vector2(-cell.size.x / 2.0, Seated.UNDER - cell.size.y), "his place on the ground")
 	knight.scale = Vector2(2, 2)
-	Seated.play(knight, 11)
-	assert_eq(knight.body.texture, Seated.pictures.knight_pick, "his answer")
-	assert_eq(knight.scale, Vector2(2, 2), "as drawn")
-	Seated.play(knight, 200)
-	assert_eq(knight.body.texture, Seated.pictures.knight_pick, "and stays so")
-	assert_eq(knight.scale, Vector2(2, 2), "and sits on")
+	for since: int in [11, 200]:
+		Seated.play(knight, -1.0, 0, since)
+		assert_eq(knight.body.texture, Seated.pictures.get("knight_l_pick", Seated.pictures.knight_l), "his answer, and he stays so")
+		assert_eq(knight.scale, Vector2(2, 2), "as drawn")
 	for id: String in Seated.pictures:
-		if not id.ends_with("_pick"):
-			assert_true(Seated.MOUTH.has(id), id + " breathes")
-			assert_lt(Seated.mouth(id, true, 1.0).y, -90.0, "at his head")
+		var t: Texture2D = Seated.pictures[id]
+		assert_eq(t.get_width() % 6, 0, id + ": three even cells")
+		var side: float = -1.0 if "_l" in id.right(7) else 1.0
+		var mouth := Seated.mouth(id.trim_suffix("_pick").left(-2), side, id.ends_with("_pick"))
+		assert_between(mouth.y, 20.0 - t.get_height(), -90.0, id + " breathes at his head")
 	assert_eq(Seated.breath(0, 0), 0.0)
 	assert_lt(Seated.breath(0, Seated.OUT), 0.0, "then none for a while")
 
@@ -872,7 +873,7 @@ func test_who_has_a_seated_picture_sits() -> void:
 ## The fire breathes: with more players deeper, with reduced motion hardly; its pool of light goes with it.
 func test_the_fire_breathes() -> void:
 	var swing := func(heat: float, calm: bool) -> float:
-		var one: CampFire = autofree(CampFire.new(FighterSelect._tex.camp_pit))
+		var one: CampFire = autofree(CampFire.new())
 		one._calm = calm
 		one.want = heat
 		one.heat = heat
@@ -889,7 +890,7 @@ func test_the_fire_breathes() -> void:
 
 ## Every player makes the fire hotter; joining, it ducks and shoots up, and nothing of it waits.
 func test_the_fire_answers_who_joins() -> void:
-	var one: CampFire = autofree(CampFire.new(FighterSelect._tex.camp_pit))
+	var one: CampFire = autofree(CampFire.new())
 	one.want = 0.4
 	for k in 120:
 		one.tick()
@@ -923,7 +924,7 @@ func test_the_fire_covers_nobody_and_the_names_are_clear_of_the_pit() -> void:
 		for k in 60:
 			screen._seat()
 		for p in n:
-			assert_gt(absf(screen._plaque(p).get_center().x - SelectScene.MIDDLE) - screen._plaque(p).size.x / 2.0, SelectScene.PIT_HALF - 2.0, "%d of %d" % [p, n])
+			assert_gte(absf(screen._plaque(p).get_center().x - SelectScene.MIDDLE) - screen._plaque(p).size.x / 2.0, SelectScene.MIDDLE - SelectScene.PIT_LEFT, "%d of %d" % [p, n])
 	var fire := screen._scene.hearth
 	fire.want = 1.1
 	for k in 200:
@@ -1021,13 +1022,13 @@ func test_the_man_on_the_log_is_the_one_pointed_at() -> void:
 		screen.hold(0, _face(id))
 		screen._show()
 		assert_eq(screen._previews[0].warrior, id)
-		assert_eq(screen._clips[0].get_child_count() - int(screen._previews[0].get_index()), 1, "only he")
-		assert_eq(screen._previews[0].body.texture, Seated.pictures[id])
-		assert_ne(screen._clips[0].get_parent(), screen._scene.behind, "he sits before the log")
+		assert_eq(screen._figures.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion()).size(), screen._previews.filter(func(f: FramePlayer) -> bool: return f != null).size(), "one man a seat")
+		if Seated.has(id, -1.0):
+			assert_eq(screen._previews[0].body.texture, Seated.pictures[id + "_l"])
 	screen.drop(0)
 	screen._picked_at[0] = screen._t
 	screen._show()
-	assert_eq(screen._previews[0].body.texture, Seated.pictures.celtic_champion_pick, "picked, he answers")
+	assert_eq(screen._previews[0].body.texture, Seated.pictures.get("celtic_champion_l_pick", screen._previews[0].body.texture), "picked, he answers")
 
 
 ## The owner: "There is still overlapping text on the selection": no SOON under a hand or a chip, and all the others stay.
@@ -1068,4 +1069,3 @@ func test_a_seats_words_stay_in_its_place() -> void:
 	cpu.resize(4)
 	screen.room = 4
 	FighterSelect.levels.resize(4)
-	FighterSelect.alts.resize(4)

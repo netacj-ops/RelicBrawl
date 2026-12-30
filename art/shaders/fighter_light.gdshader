@@ -31,8 +31,9 @@ uniform float body_half = 22.0;           // px from the ground point to the bod
 uniform int alt_count = 0;                // a mirror match's later player: these drawn colours swapped (main.gd alt_swap)
 uniform vec3 alt_from[9];
 uniform vec3 alt_to[9];
-uniform float alt_cloth = 0.0;            // his cloth, marked in his sheets by tools/art/atlas/cloth.py (alpha 254 for 255), takes alt_to[0], this many times as bright as drawn; 0 = as drawn
-uniform bool alt_gold = false;            // and his steel fittings, alpha 253, take alt_to[1]
+uniform float alt_cloth = 0.0;            // over 0: his cloth, marked in his sheets by tools/art/atlas/cloth.py (alpha 254 for 255), is dyed alt_to[0]; 0 = as drawn
+uniform bool alt_gold = false;            // and his second cloth or trim, alpha 253, alt_to[1]
+uniform vec3 alt_base[2];                 // what colour the two are as drawn, in their lit folds
 uniform float strong = 0.0;               // 1: the map's key light on him (view/lighting.gd), the block below; 0: the light as it was
 uniform vec3 key = vec3(1.0);             // the key light's colour: his outline toward it and his lit side
 uniform float key_strength = 0.9;
@@ -58,6 +59,14 @@ void vertex() {
 	modulate_c = COLOR;
 }
 
+// a cloth of another colour in the drawing's own light: how light and how warm each px is against the cloth's own colour stays, so its folds and outline do
+vec3 dyed(vec3 texel, vec3 base, vec3 dye) {
+	const vec3 LUMA = vec3(0.299, 0.587, 0.114);
+	float g = dot(texel, LUMA) / max(dot(base, LUMA), 0.001);
+	vec3 own = texel / max(base, vec3(0.001)) / max(g, 0.001);
+	return clamp(dye * min(g, 0.5 + 0.5 * g) * mix(vec3(1.0), own, 0.4), 0.0, 1.0);
+}
+
 void fragment() {
 	// sharp-bilinear (the camera zooms the world up to 1.5x; the fighters are linearly filtered): a texel's inside is
 	// flat, only its edges blend, over one screen pixel; at 1x (fw 1) it is the texel itself, and a finer drawing's texels blend
@@ -79,10 +88,10 @@ void fragment() {
 		}
 	}
 	if (alt_cloth > 0.0 && drawn.a > 0.994 && drawn.a < 0.998) {
-		c.rgb = min(alt_to[0] * max(texel.r, max(texel.g, texel.b)) * alt_cloth, vec3(1.0)) * modulate_c.rgb;
+		c.rgb = dyed(texel, alt_base[0], alt_to[0]) * modulate_c.rgb;
 	}
 	if (alt_gold && drawn.a > 0.990 && drawn.a < 0.994) {
-		c.rgb = alt_to[1] * max(texel.r, max(texel.g, texel.b)) * modulate_c.rgb;
+		c.rgb = dyed(texel, alt_base[1], alt_to[1]) * modulate_c.rgb;
 	}
 	vec2 d = normalize(vec2(rim_dir.x * facing, rim_dir.y));
 	vec2 kept = round(size * TEXTURE_PIXEL_SIZE * 2.0) / 2.0;  // 1, or 0.5 where the sheet is read at half size (FramePlayer.fit)
