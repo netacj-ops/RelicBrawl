@@ -80,7 +80,10 @@ var _was := 0  # his frame of it a step ago
 var _grounded := false
 var _power := 0.0
 var _flames: Array[Dictionary] = []  # the swing, tongue by tongue: {at, v, way (its angle), long, shape, age, life, front}
-var _tips: Array[Dictionary] = []  # the way of the point, close together, the oldest first: {tip, inner, age, behind}
+var _tips: Array[Dictionary] = []  # the way of the point, close together, the oldest first: {tip, inner, age, behind, thin (how wide it is laid), with_him}
+var _licks: Array = []  # tongues over the corner where the swing ends at the point, as _held
+var _swept := Vector2.ZERO  # which way the point came there
+var _way := Vector2.ZERO  # how far he went this step
 var _drawn_back: Array[Dictionary] = []  # its way back before the blow: {tip, age}
 var _grow := 0.0  # how near the blow is, 0 to 1
 var _heat := Sprite2D.new()  # the glowing blade, on his drawing
@@ -251,6 +254,7 @@ func _go(drawn: FramePlayer, i: int, sim: Sim, anim: String, t: int, floor_there
 		_at = drawn.position
 	var way: Vector2 = drawn.position - _at
 	_at = drawn.position
+	_way = way if way.length() < JUMP else Vector2.ZERO
 	_face = f.facing
 	_grounded = f.ground >= 0
 	var on: bool = _doing(f) and f.charge >= Effects.BURN_STEPS[0]
@@ -304,6 +308,7 @@ func _slash(drawn: FramePlayer, f: Fighter, sim: Sim, i: int, anim: String, t: i
 	_cut_was = Vector2i(f.move, f.state_frame) if not cut.is_empty() else Vector2i(-1, 0)
 	_steel.clear()
 	_held.clear()
+	_licks.clear()
 	_cut = 0
 	_grow = 0.0 if cut.is_empty() else _grown(f)
 	var hot: float = 0.0 if cut.is_empty() else minf(lerpf(0.35, 1.0, _grow), clampf((f._now().len - 1 - f.state_frame) / 9.0, 0.0, 1.0))
@@ -344,14 +349,29 @@ func _slash(drawn: FramePlayer, f: Fighter, sim: Sim, i: int, anim: String, t: i
 			_swing(_steel_was[0], _steel_was[1] - _steel_was[0], now[0], now[1] - now[0], how[0], how[1])
 		if since == 0:
 			_drawn_back.clear()
-			_trace(_steel_was[0], _steel_was[1] - _steel_was[0], now[0], now[1] - now[0], how[0])
-		elif since > 0 and since <= (FLIES if thrust else 3):
-			_trace(_steel_was[0], _steel_was[1] - _steel_was[0], now[0], now[1] - now[0], 0.0, 0.0, 0.0 if thrust else 3.0)  # it swings out
+		if thrust and since > 0:  # its swing upward goes with him, a streak of its own stays where he flew
+			for m in _tips:
+				if m.with_him:
+					m.tip += _way
+					m.inner += _way
+			if redrawn and since < FLIES:
+				_trace(_between.bind(_steel_was[0] + _way, _steel_was[1] - _steel_was[0], now[0], now[1] - now[0], 0.0), 0.0, 8.0 if _tips.is_empty() else 2.0, 0.0, true)
+			if since >= 5 and since < FLIES and _way.length() > 4.0:
+				_streak(now)
+		elif since == 0 and not thrust:
+			_trace(_between.bind(_steel_was[0], _steel_was[1] - _steel_was[0], now[0], now[1] - now[0], how[0]), 0.25, 8.0)
+		elif since > 0 and since <= 3 and not thrust:
+			_trace(_between.bind(_steel_was[0], _steel_was[1] - _steel_was[0], now[0], now[1] - now[0], 0.0), 0.0, 0.0, 3.0)  # it swings out
 		elif since < -1 and redrawn and _tips.is_empty():
 			_draw_back(_between.bind(_steel_was[0], _steel_was[1] - _steel_was[0], now[0], now[1] - now[0], 0.0))
 	_burn(now)
 	_steel_was = now
 	var out: int = f.state_frame - _struck(cut)
+	if out >= 0 and out < 6 and f._now().hold_at < 0:
+		for k in 3:
+			var beat: int = _frame / 3 + k * 5
+			_licks.append([now[0].lerp(now[1], 0.8 + 0.09 * k) - _swept * 3.0, (_swept * (0.5 + 0.5 * _rough(beat)) + (now[1] - now[0]).normalized() * 0.4 * k).angle(),
+				(13.0 + 13.0 * _rough(beat * 3)) * CUT_HIGH[_cut - 1] * (1.0 - out / 7.0), beat, 0.1 + 0.4 * _rough(beat * 7)])
 	if out >= 0 and out < 5 and f.hitlag == 0:
 		for k in 2 + _cut + int(_cut == 4) * 2:
 			_spark(now[0].lerp(now[1], _dice.randf_range(0.7, 1.0)), cut[1] * _dice.randf_range(0.8, 2.8) + Vector2(0, _dice.randf_range(-1.1, 0.4)))
@@ -415,9 +435,13 @@ func _draw_back(blade: Callable) -> void:
 		_drawn_back.append({tip = b[0] + b[1], age = 3.0 * (1.0 - (k + 1.0) / n)})
 
 
-## The line its point draws on that way, from `from` on, and the sparks it sheds. `old`: how old it is laid if it only follows the blow.
-func _trace(hilt: Vector2, off: Vector2, hilt_to: Vector2, off_to: Vector2, bend: float, from := 0.25, old := 0.0) -> void:
-	var blade := _between.bind(hilt, off, hilt_to, off_to, bend)
+## The line its point draws on that way, from `from` on, and the sparks it sheds: laid `old` ticks old at the blade, `spread` more at its tail.
+## The blow's own (from > 0) bends in and thins where it ends, so it runs into the blade and makes no corner with it.
+func _trace(blade: Callable, from: float, spread: float, old := 0.0, with_him := false) -> void:
+	if from > 0.0:
+		var last: Array = blade.call(1.0)
+		var before: Array = blade.call(0.95)
+		_swept = (last[0] + last[1] - before[0] - before[1]).normalized()
 	var n: int = maxi(1, ceili(_far(blade) / 1.5))
 	var sparks: float = (9.0 + 4.5 * _cut + 6.0 * int(_cut == 4) if from > 0.0 else 3.0 + _cut) * (1.0 if Lighting.level() == Lighting.FULL else 0.5)
 	for k in n:
@@ -429,12 +453,23 @@ func _trace(hilt: Vector2, off: Vector2, hilt_to: Vector2, off_to: Vector2, bend
 			if from > 0.0:
 				_tips.clear()
 			continue
-		_tips.append({behind = behind, tip = tip, inner = b[0] + b[1] * 0.5, age = (1.0 - u) / (1.0 - from) * 8.0 if from > 0.0 else old + (1.0 - u) * float(old == 0.0)})
+		var ends: float = clampf((u - 0.7) / 0.3, 0.0, 1.0) if from > 0.0 else 0.0
+		_tips.append({behind = behind, with_him = with_him, thin = 1.0 - 0.65 * ends, tip = tip - b[1] * 0.24 * ends * ends, inner = b[0] + b[1] * 0.5, age = old + (1.0 - u) / (1.0 - from) * spread})
 		if _dice.randf() < sparks / n:
 			var b_was: Array = blade.call(maxf(0.0, u - 0.04))
 			var way: Vector2 = (tip - b_was[0] - b_was[1]).normalized()
 			_motes.append({at = tip, v = way.rotated(_dice.randf_range(-0.35, 0.35)) * _dice.randf_range(1.2, 4.2), part = "", age = 0, ticks = 0, front = true, fall = 0.09,
 				life = _dice.randi_range(9, 18), size = 2.0})
+
+
+## Behind the flying blade, under its edge: short and thin, along the way he flies.
+func _streak(now: Array[Vector2]) -> void:
+	var along: Vector2 = (now[1] - now[0]).normalized()
+	var at: Vector2 = now[0].lerp(now[1], 0.6) + along.orthogonal() * 7.0 * _face
+	var n: int = ceili(_way.length() / 1.5)
+	for k in n:
+		var p: Vector2 = at - _way * (1.0 - (k + 1.0) / n)
+		_tips.append({behind = true, with_him = false, thin = 0.6, tip = p, inner = p, age = 6.0 - (k + 1.0) / n})
 
 
 ## The blade went over from one drawing to the next (`hilt` and what the point is off it): the fire it leaves on its way, the oldest where it
@@ -583,6 +618,8 @@ func _draw_on(canvas: Node2D, behind: bool) -> void:
 	if Lighting.level() == Lighting.FULL:
 		_sheet(canvas, behind)
 	_line(canvas, behind)
+	if not behind:
+		_put_tongues(canvas, _licks)
 	if _step >= 2 and _trail < 0 and _was < HIT and not _blade.is_empty():
 		_on_blade(canvas, behind)
 	if _trail >= 0 and not behind:
@@ -596,7 +633,7 @@ func _sheet(canvas: Node2D, behind: bool) -> void:
 	for k in range(4, _tips.size(), 4):
 		var a: Dictionary = _tips[k - 4]
 		var b: Dictionary = _tips[k]
-		if b.behind != behind or (a.tip as Vector2).distance_to(b.tip) > 20.0:
+		if b.behind != behind or b.inner == b.tip or a.inner == a.tip or (a.tip as Vector2).distance_to(b.tip) > 20.0:
 			continue
 		var old: float = sqrt(1.0 - a.age / TIP_LIFE)
 		var new: float = sqrt(1.0 - b.age / TIP_LIFE)
@@ -611,7 +648,7 @@ func _line(canvas: Node2D, behind: bool) -> void:
 	for layer in 3:
 		for m in _tips:
 			var fresh: float = 1.0 - m.age / TIP_LIFE
-			var wide: int = ceili(fresh * (6.4 if _cut < 4 else 8.0) * LINE[layer])
+			var wide: int = ceili(fresh * (6.4 if _cut < 4 else 8.0) * m.thin * LINE[layer])
 			if m.behind != behind or layer > 0 and wide < 2:
 				continue
 			canvas.draw_rect(Rect2(((m.tip as Vector2) - Vector2(wide, wide) / 2.0).round(), Vector2(wide, wide)), EMBERS[clampi(3 - layer + int((1.0 - fresh) * 3.0), 0, 4)])
@@ -642,6 +679,10 @@ func _lay(canvas: Node2D, behind: bool) -> void:
 			all.append(h)
 		elif j % 3 == 2:  # a few lick round the edge
 			all.append([h[0], h[1], h[2] * 0.45, h[3] + 1, h[4] + 0.15])
+	_put_tongues(canvas, all)
+
+
+func _put_tongues(canvas: Node2D, all: Array) -> void:
 	for layer in 4:
 		for h: Array in all:
 			var c: Color = HEAT[clampi(int(h[4] * 5.0), 0, 4)][layer]
