@@ -11,12 +11,12 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / "art/ui/close"
-CUT = {  # map: its drawing, and where the screen lies in it
-    "montsaintmichel": ("W7_montsaintmichel", 205, 86), "cloudstep": ("W1_cloudstep", 205, 86), "hotgates": ("W2_hotgates", 205, 86), "temple": ("W15_temple", 205, 82), "castle": ("W16_castle", 205, 88),
-    "steppe": ("W3_steppe", 208, 71), "citadel": ("W4_citadel", 205, 86), "oldstones": ("W5_oldstones", 205, 86),
-    "quay": ("W6_quay", 340, 52), "pyramid": ("W13_pyramid", 206, 85), "harlech": ("W8_harlech", 330, 108), "hohenwerfen": ("W9_hohenwerfen", 150, 63),
-    "malbork": ("W10_malbork", 130, 108), "grove": ("W11_grove", 240, 121), "fleet": ("W12_fleet", 230, 90), "fjord": ("W17_fjord", 205, 84), "swamp": ("W18_swamp", 205, 86),
-    "colosseum": ("W19_colosseum", 205, 90), "causeway": ("W14_causeway", 208, 76)}
+CUT = {  # map: its drawing, and where the screen lies in it: its deck reaches to the screen's right side, where the others stand behind the winner
+    "montsaintmichel": ("W7_montsaintmichel", 37, 86), "cloudstep": ("W1_cloudstep", 39, 86), "hotgates": ("W2_hotgates", 0, 86), "temple": ("W15_temple", 32, 82), "castle": ("W16_castle", 39, 88),
+    "steppe": ("W3_steppe", 67, 71), "citadel": ("W4_citadel", 72, 86), "oldstones": ("W5_oldstones", 48, 86),
+    "quay": ("W6_quay", 177, 52), "pyramid": ("W13_pyramid", 43, 85), "harlech": ("W8_harlech", 154, 108), "hohenwerfen": ("W9_hohenwerfen", 105, 63),
+    "malbork": ("W10_malbork", 130, 108), "grove": ("W11_grove", 153, 121), "fleet": ("W12_fleet", 95, 90), "fjord": ("W17_fjord", 37, 84), "swamp": ("W18_swamp", 42, 86),
+    "colosseum": ("W19_colosseum", 29, 90), "causeway": ("W14_causeway", 208, 76)}
 DEEP = 372, 122  # the old Causeway's: the title shows the same drawing at 0.5928
 BACK, EDGE = 430, 495  # the back and the front edge of the bridge's deck on the screen
 DARK = 18, 10, 12

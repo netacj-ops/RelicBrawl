@@ -2279,7 +2279,7 @@ His trails (`art/fx/huscarl/`, `tools/art/fx/jarl_trails.py`) are **not** AI art
 
 `foot.png` (moving grass or water at the deck's foot: Hot Gates, Steppe, Quay, Mont-Saint-Michel) is **AI art** too: two more drawings of the same painting from the same model, only its grass or water moved on. Mont-Saint-Michel's blown blades (`weather.png`, `weather_far.png`) are cut from one more picture of the same model. `glow.png` is the painting's own light.
 
-Their weather and mist are **not** AI art: pixelfx frames (MIT; petals, snow, rain, fog and fireflies) in each map's colour. Nothing that moves is drawn by script.
+Their weather and mist are **not** AI art: pixelfx frames (MIT; petals, snow, rain, fog and fireflies) in each map's colour. Nothing that moves is drawn by script. The Castle's petals were turned from pink to a pale white by script (2026-12-29).
 
 ## The Shaolin's fighting art (2026-12-22)
 
@@ -2436,3 +2436,7 @@ Their mist, rain, snow, leaves, motes and sparks, and the moving flames (`blaze*
 ## The last four painted anew: Mont-Saint-Michel, the Fjord, the Swamp and the Colosseum (2026-12-29)
 
 `art/stages/{montsaintmichel,fjord,swamp,colosseum}/`: `far.png`, `main.png`, `glow.png`, `thumb.png`, and `art/ui/close/<map>.png`. **AI art**: whole paintings by Google's Nano Banana 2.1, cut by `tools/art/stages/build_maps6.py` as the maps above. The Citadel's sky was turned from violet to blue by script, and the Causeway got a little cold mist behind the dark end of its deck. Mist, snow, dust, motes and blown grass are pixelfx frames (MIT). `art/ui/close/causeway.png` is now cut from the new Causeway; the old one, which the title and the menus show, is `dusk.png` with `dusk_shine.png`.
+
+## Living maps: Harlech, Hohenwerfen, Malbork, the Grove, the Fleet, the Cave and the Summit (2026-12-29)
+
+`malbork/leaves.png`, `grove/leaves.png` and `pyramid/near.png` are the leaves and seeds of the other living maps in these maps' colours, `quay/drop.png`, `flakes.png`, `sparks.png`, `flies.png` and `powder.png` are pixelfx frames (MIT). Malbork's large oak leaf `oak.png` is **AI art** (Google's Nano Banana 2.1). `moves.png` and Malbork's `lamps*.png` are made by script from the paintings. `sky.png` and `clouds.png` of Harlech, Hohenwerfen, Malbork, the Fleet and the Summit, the open sky and the clouds that pass over it, are **AI art** (Google's Nano Banana 2.1).

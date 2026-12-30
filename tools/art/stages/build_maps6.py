@@ -130,12 +130,12 @@ SPEC = {
         bare=[[(338, 408), (530, 408), (530, 488), (542, 492), (542, 521), (328, 521), (328, 492), (338, 488)],
               [(748, 333), (920, 333), (920, 488), (932, 492), (932, 521), (743, 521), (743, 492), (748, 488)]],
         sun={"period": 230, "min": 0.15, "max": 0.3}, lamps=[(94, 172, 130, 0.3), (396, 500, 44, 0.4), (604, 502, 44, 0.4)],
-        mood={"dir": [-0.86, -0.51], "key": "#f8cc84", "lit": 1.06, "ambient": "#5a5278", "ambient_strength": 0.42, "exposure": 0.73, "shadow": "#16122a",
-              "shade": 0.52, "outline": 0.6, "cast": {"lean": 0.55, "alpha": 0.62}, "haze": ["#7a6e9c", 0.12], "edges": 0.55, "front": 0.4, "pool": 0.12, "mute": 0.02, "contrast": 0.15, "sink": 0.06,
+        mood={"dir": [-0.86, -0.51], "key": "#f8cc84", "lit": 1.06, "ambient": "#4e5a74", "ambient_strength": 0.42, "exposure": 0.78, "shadow": "#10162a",
+              "shade": 0.52, "outline": 0.68, "cast": {"lean": 0.55, "alpha": 0.62}, "haze": ["#6c7e9c", 0.12], "edges": 0.55, "front": 0.4, "pool": 0.12, "mute": 0.02, "contrast": 0.15, "sink": 0.06,
               "lights": [{"id": "lamp", "kind": "fire", "at": [47, 85], "colour": "#fdc870", "reach": 420, "strength": 1.0, "wave": [0.93, 1.0, 2.2]},
-                         {"id": "moon", "kind": "moon", "at": [153, 52], "colour": "#a8a0c8", "reach": 420, "strength": 0.3}]},
+                         {"id": "moon", "kind": "moon", "at": [153, 52], "colour": "#a4b2cc", "reach": 420, "strength": 0.3}]},
         weather={
-            "mist": w(MIST, 1, "#6a6088", 0.4, 0.12, 0, 0.4, 330),
+            "mist": w(MIST, 1, "#5c6c88", 0.4, 0.12, 0, 0.4, 330),
             "weather_far": w(MOTES0, 0.35, "#e09040", 0.5, 0, 0, 1, 0, {**FLIES, "phase": 0.0}),  # lantern motes
             "weather": w(MOTES1, 0.35, "#f0a850", 0.8, 0, 0, 1, 0, {**FLIES, "period": 170, "phase": 0.5})}),
     "oldstones": dict(name="Ring of the Old Stones", short="Old Stones", main=[90, 390], thin=[[106, 178, 155], [301, 375, 155]],
@@ -261,7 +261,7 @@ SPEC = {
             "weather": w(MOTES0, 0.2, "#ffc078", 0.8, 0.12, -0.12, 0.6)}),
     "causeway": dict(name="The Drowned Causeway", main=[0, 480], thin=[], room=ROOM, size=(1408, 792), walk_off=True, dust="#9aa39a", keep=("rain.png",), glitter=(380, 600),
         glow="#e05d4c", sun={"period": 1500, "min": 0.1, "max": 0.35},
-        mood={"dir": [0.89, -0.45], "key": "#f08a68", "lit": 1.1, "ambient": "#5e4c4c", "ambient_strength": 0.45, "exposure": 0.76, "shadow": "#1c1216",
+        mood={"dir": [0.89, -0.45], "key": "#f08a68", "lit": 1.1, "ambient": "#5e4c4c", "ambient_strength": 0.52, "exposure": 0.84, "shadow": "#1c1216",
               "shade": 0.5, "outline": 0.65, "cast": {"lean": -0.6, "alpha": 0.64}, "haze": ["#8c5a50", 0.14], "edges": 0.5, "front": 0.4, "pool": 0.12, "mute": 0.02, "contrast": 0.15, "sink": 0.06,
               "lights": [{"id": "sun", "kind": "sun", "at": [424, 106], "colour": "#e05d4c", "reach": 460, "strength": 1.0}]},
         weather={
