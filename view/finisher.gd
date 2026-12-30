@@ -32,7 +32,7 @@ const TEAR := 6  # frames he is torn in two the way the blow goes, from the firs
 const TEETH := 22  # of the torn edge, in ROWS he bends
 const ROWS := 9
 const FAT: Array[float] = [0.5, 0.2, 0.32, 0.22, 0.55, 0.18, 0.36, 0.25, 0.42]  # the threads of flesh he hangs together by, how thick,
-const ROOTS: Array[Vector2] = [Vector2(-9, -6), Vector2(-8.4, -9), Vector2(-3, -5.4), Vector2(-2, 1), Vector2(-1.4, -4.6), Vector2(1, 1.8), Vector2(7.4, 3), Vector2(8, 8.6), Vector2(8.8, 7.8)]  # where along the wound each hangs, above and below: in bunches,
+const ROOTS: Array[Vector2] = [Vector2(-9.2, -9.8), Vector2(-8.2, -7), Vector2(-4.4, -6), Vector2(-3.2, -2), Vector2(-2.2, -0.6), Vector2(1.8, 0.6), Vector2(5.8, 3.4), Vector2(8, 7.2), Vector2(9.2, 9.6)]  # where along the wound each hangs, above and below: in bunches, in their order: crossed they look braided,
 const HOLDS: Array[int] = [99, 2, 4, 3, 99, 1, 5, 3, 99]  # and the frame each snaps; the last ones when he bursts
 const TORN_FAR := 46.0  # world px the part the blow takes along is off by then
 const SLOW_FROM := 5  # frames after the parting: the short slow beat, SLOW frames at PACE; the harder the blow the shorter, at last none (_slow())
@@ -788,7 +788,7 @@ func _tear(sim: Sim, t: int, far: float) -> void:
 		for k in FAT.size():
 			var ends: Array = [wound[0] + along * ROOTS[k].x * wound[1], wound[0] + along * ROOTS[k].y * wound[1]]
 			s.rims.append([{at = ends[0], from = ends[0]}, {at = ends[1], from = ends[1]}])
-			_rush.strands.append({a = s.rims[k][0], b = s.rims[k][1], age = 0, snap = HOLDS[k], some = k * 1.7, fat = FAT[k], side = 0.35 * sin(k * 2.2)})
+			_rush.strands.append({a = s.rims[k][0], b = s.rims[k][1], age = 0, snap = HOLDS[k], some = k * 1.7, fat = FAT[k], side = (0.09 * (k - 4) + 0.05 * sin(k * 2.2)) * (1.0 if s.across else s.face)})
 	s.off = [_torn_off(far), s.way * TORN_FAR * 0.3 * pow(far, 1.6)]  # the legs drag after it
 	var over: float = signf(s.way.x) if absf(s.way.x) > 0.05 else s.face
 	s.turns = [over * (0.25 + 1.4 * far), over * (0.1 + 0.7 * far)] if s.across else [over * 0.7 * far, over * 0.25 * far]
