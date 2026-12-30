@@ -201,7 +201,7 @@ static func seat(p: int, n: int) -> Vector2:
 
 
 ## How large he is there, as a place in SIZE.
-static func cell(p: int, n: int) -> int:
+static func cut(p: int, n: int) -> int:
 	return SEATS[ring(n)][p / 2][2]
 
 

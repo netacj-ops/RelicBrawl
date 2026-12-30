@@ -1155,7 +1155,7 @@ func _show() -> void:
 					look.cloth = Seated.CLOTH.get(want, look.cloth)
 				_previews[p].set_alt(look)
 			var since: int = _t - _picked_at[p] if picked[p] and _picked_at[p] >= 0 else -1
-			if not Seated.play(_previews[p], _side(p), SelectScene.cell(p, _cpu.size()), maxi(since, 99) if _cpu[p] and _is_down(p) else since, _t - _swapped[p]):
+			if not Seated.play(_previews[p], _side(p), SelectScene.cut(p, _cpu.size()), maxi(since, 99) if _cpu[p] and _is_down(p) else since, _t - _swapped[p]):
 				Poses.answer(_previews[p], since, _t)
 			_previews[p].modulate = (Color(0.17, 0.2, 0.25) if gone else Color(0.84, 0.84, 0.87)).lerp(Color.WHITE, 0.0 if gone else clampf(_lit[p] + 0.6 * maxf(_scene.hearth.surge(), 0.0), 0.0, 1.0)) * Color(1, 1, 1, _scene.here[p])  # in the dusk until his chip is down
 			if sits:
@@ -1227,7 +1227,7 @@ func _open() -> bool:
 
 ## How large seat p's fighter is, 1 the nearest of up to four: smaller farther back and as more join (his picture is packed at each size).
 func _size(p: int) -> float:
-	return SelectScene.SIZE[SelectScene.cell(p, _cpu.size())]
+	return SelectScene.SIZE[SelectScene.cut(p, _cpu.size())]
 
 
 func _seat_w() -> float:

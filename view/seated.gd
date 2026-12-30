@@ -49,7 +49,7 @@ static func shine(m: ShaderMaterial, fire: float) -> void:
 	m.set_shader_parameter("rim_strength", 0.12 + 0.24 * f)
 
 
-## Puts up f's picture for his side of the fire at size `cell` (SelectScene.cell), `since` ticks after he was picked (-1 not),
+## Puts up f's picture for his side of the fire at size `cell` (SelectScene.cut), `since` ticks after he was picked (-1 not),
 ## `age` after he came. False when he has none: he stands.
 static func play(f: FramePlayer, side: float, cell: int, since: int, age := SETTLE) -> bool:
 	var name := _name(f.warrior, side)
