@@ -68,14 +68,17 @@ const HIGH := 14.0  # px a chip in the hand is over the faces
 const DRAG := 10.0  # px the mouse or a finger moves with the button down before it is a drag
 const LIGHT := {"ambient": "#6f94a0", "ambient_strength": 0.34, "exposure": 0.92, "rim": "#ffb468", "rim_strength": 0.5, "rim_dir": [0.8, -0.6], "shade": 0.22}
 ## The faces: cool in the dusk, warm in a fire's light. The colour they are drawn with is the light on them, its alpha how
-## near it is; it comes from below, catches their lower edges. Even dots at any size.
+## near it is; it comes from below, catches their lower edges. Even dots at any size. One still downloading is dark and
+## greyish and gets his colours from below as his files come in: UV.x is so many whole pictures too far, 1 none in yet to COMING all.
+const COMING := 64
 const FACES := """
 shader_type canvas_item;
 varying vec4 light;
 void vertex() { light = COLOR; }
 void fragment() {
 	vec2 size = vec2(textureSize(TEXTURE, 0));
-	vec2 uv = UV * size;
+	float come = floor(UV.x);
+	vec2 uv = vec2(fract(UV.x), UV.y) * size;
 	vec2 seam = floor(uv + 0.5);
 	vec2 even = seam + clamp((uv - seam) / max(fwidth(uv), vec2(1e-5)), -0.5, 0.5);
 	vec4 c = texture(TEXTURE, even / size);
@@ -85,6 +88,10 @@ void fragment() {
 	lit += c.rgb * light.rgb * low * (0.22 + 0.75 * light.a);
 	float edge = 1.0 - texture(TEXTURE, here + vec2(1.0, 1.0) / size).a;
 	lit += light.rgb * edge * light.a * 0.45 * step(here.x, 0.96);
+	if (come > 0.5) {
+		float line = 1.0 - (come - 1.0) / 63.0 * 1.25;
+		lit = mix(mix(lit, vec3(dot(lit, vec3(0.3, 0.59, 0.11))), 0.65) * vec3(0.46, 0.49, 0.52), lit, smoothstep(line, line + 0.25, here.y));
+	}
 	if (light.a <= 0.001) {
 		lit = c.rgb * vec3(0.30, 0.25, 0.29);  // not in the game yet: no light reaches him
 	}
@@ -158,6 +165,7 @@ var _high := PackedFloat32Array([HIGH, HIGH, HIGH, HIGH, HIGH, HIGH, HIGH, HIGH]
 var _fall := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])
 var _landed: Array[bool] = [true, true, true, true, true, true, true, true]  # it touched down since it was dropped
 var _bursts := MenuFx.Bursts.new()  # what a chip, a colour, somebody joining knock loose
+var _in: Array[float] = []  # how much of each face has its colours: his files that are in, eased
 var _lit := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])  # how far each fighter is out of the dusk
 var _names: Array[Label] = [null, null, null, null, null, null, null, null]  # each seat's big word
 var _said: Array = [[], [], [], [], [], [], [], []]  # what it says: [word, ramp, size]
@@ -195,6 +203,7 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	room = mini(_main().MAX_PLAYERS, MOST)
 	_grid = GRID.duplicate()
 	_grid.resize(RANDOM_SLOT)
+	_in.assign(range(RANDOM_SLOT + 1).map(_fetched))
 	Ahead.beside = false  # all of it now: with a thread reading, this would only turn until it is done
 	while warm_next():
 		pass
@@ -497,6 +506,11 @@ func _is_down(p: int) -> bool:
 	return (picked[p] or _cpu[p]) and p != _mouse_cpu and not p in _focus
 
 
+## How much of the fighter on slot n is in, 0 to 1; not all of it until he can be picked.
+func _fetched(n: int) -> float:
+	return minf(Packs.part(PackedStringArray([_grid[n]])) / 100.0, 0.9) if n < RANDOM_SLOT and Packs.missing(_grid[n]) else 1.0
+
+
 ## The light a tick on: every value eases from where it is.
 func _shine(ready: bool) -> void:
 	var over := {}  # the faces under a chip still in the hand
@@ -507,6 +521,7 @@ func _shine(ready: bool) -> void:
 		var on: bool = n in over
 		_warm[n] += (float(on) - _warm[n]) * (0.4 if on else 0.09)
 		_hue[n] = _hue[n].lerp(SelectScene.FIRE.lerp(_light(over[n]), 0.6) if on else SelectScene.FIRE, 0.3 if on else 0.06)
+		_in[n] = _fetched(n) if Transition.reduced else move_toward(lerpf(_in[n], _fetched(n), 0.06), _fetched(n), 0.002)
 		_dip_by[n] = (_dip_by[n] - _dip[n] * 0.3) * 0.72
 		_dip[n] = 0.0 if Transition.reduced else _dip[n] + _dip_by[n]
 		_gold[n] = move_toward(_gold[n], float(range(_cpu.size()).any(func(p: int) -> bool: return _is_down(p) and _slot_of(cursor[p]) == n)), 0.12)
@@ -1401,7 +1416,8 @@ func _draw_faces() -> void:
 		var at := _slot(n).get_center() - size / 2.0 if id == RANDOM else SelectScene.place("face_" + id)
 		var far: float = 0.0 if Transition.reduced else 0.03 * sin(_t * 0.11 + n * 1.3)  # the fires' flicker, a breath apart
 		var near: float = clampf(_warm[n] + 0.10 + far + 0.10 * maxf(_scene.hearth.surge(), 0.0), 0.0, 1.0)
-		_faces.draw_texture_rect(art, Rect2(at + Vector2(_lean(n, at.y + size.y / 2.0), roundf(_dip[n] - 3.0 * _warm[n])), size), false, Color(_hue[n], near) if _id_at(n) >= 0 else Color(0, 0, 0, 0))
+		var come: float = 1.0 + roundf(_in[n] * (COMING - 1)) if _in[n] < 1.0 else 0.0
+		_faces.draw_texture_rect_region(art, Rect2(at + Vector2(_lean(n, at.y + size.y / 2.0), roundf(_dip[n] - 3.0 * _warm[n])), size), Rect2(Vector2(come * art.get_width(), 0), art.get_size()), Color(_hue[n], near) if _id_at(n) >= 0 else Color(0, 0, 0, 0), false, false)
 
 
 ## The light over the fighters: a little of his colour at each one's feet, the hands' on the faces, a landing's ring and sparks.
@@ -1455,7 +1471,7 @@ func _soon(p: int) -> String:
 		return ""
 	if _at[p] != RANDOM_SLOT and _id_at(_at[p]) < 0:
 		return "SOON"  # not in the game yet
-	return "LOADING %d" % Packs.part(PackedStringArray([_ids[cursor[p]]])) if Packs.missing(_ids[cursor[p]]) else ""
+	return "LOADING" if Packs.missing(_ids[cursor[p]]) else ""
 
 
 ## Seat p's big word: the fighter under his chip, one not in the game yet too.
@@ -1642,8 +1658,6 @@ func _draw_top() -> void:
 			_carve(_top, _slot(n).position + Vector2(SLOT.x / 2.0, 34), "?", 30, CloseView.QUIET, CloseView.UNDER)
 		elif _id_at(n) < 0:
 			_pixels(_top, Vector2(_slot(n).get_center().x + _lean(n, _slot(n).end.y), _slot(n).end.y - 14.0), "SOON", Color("a88f62"), CloseView.UNDER)
-		elif _id_at(n) >= 0 and Packs.missing(_grid[n]):
-			_line(Vector2(_slot(n).get_center().x, _slot(n).position.y + 56), "%d" % Packs.part(PackedStringArray([_grid[n]])), Tempest.CREAM)
 	_carve(_top, _slot(RANDOM_SLOT).get_center() + Vector2(0, -1 + _dip[RANDOM_SLOT] - 4.0 * _warm[RANDOM_SLOT]), "?", 28, Color("e3d3a0"), Color("1e0a0c"))
 	for p in _cpu.size():
 		_draw_seat(p)
