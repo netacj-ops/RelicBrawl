@@ -7,17 +7,17 @@ extends RefCounted
 ## respawning one at his respawn point, where his platform comes down (Melee's rule). View only: main.gd calls follow()
 ## after each sim step, and nothing the sim, the inputs or the online code read comes from here.
 
-const FRAME := Rect2(-24, -27, 528, 297)  # world px: the widest view, a tenth over the 480 x 270 the maps are painted for (the owner: "a little too zoomed in")
+const FRAME := Rect2(-80, -56, 640, 360)  # world px: the widest view, on a map painted that far (the owner: "more on the sides, tops and bottoms"); a map not yet painted on gives less (widest())
 const VIEW := Vector2(960, 540)  # the view's px
-const MAX_ZOOM := 1.375  # 384 px wide: the nearest view is FRAME's size / this (ours: Ultimate's per-stage distances were not found)
+const MAX_ZOOM := 5.0 / 3.0  # 384 px wide: the nearest view is FRAME's size / this (ours: Ultimate's per-stage distances were not found)
 const ROOM := Rect2(-80, -76, 160, 140)  # world px round a fighter's centre that the camera frames (ours)
 const BODY := Rect2(-24, -32, 48, 64)  # round his centre: the view widens fast to keep it in view (ours)
 const FOLLOW := 0.08  # each frame the view goes this share of the way to its framing (ours)
 const FINISH_OUT := 0.3  # the same after the finish's close-up, while its look lasts: the launch is seen (ours)
 const CATCH_UP := 12.0  # world px an edge may move in a frame to keep a BODY in view, so never a cut (ours)
 const FINISH_CLOSE_UP := true  # false: no close-up on the finishing blow (the one switch for its sample)
-const FINISH_ZOOM := 2.2  # 240 px wide: the finishing blow's close-up shows FRAME's size / this, round its victim: whole art pixels (ours)
-const AFTER_ZOOM := 1.5  # the finishing blow's pieces landing, until the results
+const FINISH_ZOOM := 8.0 / 3.0  # 240 px wide: the finishing blow's close-up shows FRAME's size / this, round its victim: whole art pixels (ours)
+const AFTER_ZOOM := 20.0 / 11.0  # the finishing blow's pieces landing, until the results
 const FINISH_IN := 8  # frames the close-up takes to come in, eased (VFX_KO_SPEC_v2 §4.2)
 const FINISH_DIM := 0.30  # the stage's dim under the finish, Tempest.INK's share; 0.0: no dim (its one switch)
 const DIM_IN := 4  # frames the dim takes to come in, and to go
@@ -25,7 +25,7 @@ const DIM_OUT := 10
 const OFFLINE := 1 << 62  # `confirmed` offline: every frame is final, so the finish shows at once
 
 var view := FRAME  # the world px on screen
-var span := FRAME  # world px the view may show: FRAME, wider on a stage whose art reaches past the screen (its "wide")
+var span := FRAME  # world px the view may show: as far as the stage is painted (StageView.span), wider than the view on the longest
 var confirmed := OFFLINE  # online, the session's last frame every peer's input is known for (main.gd sets it)
 var dim := 0.0  # the stage's dim now, 0 to FINISH_DIM: main.gd darkens the stage layer by it, under fighters and effects
 var home := Rect2()  # the view the pause camera (wander()) left; the next follow() or reset() goes back to it. No area: none
@@ -91,7 +91,7 @@ func follow(sim: Sim) -> void:
 func wander(by: Vector2, zoom := 1.0) -> void:
 	if not home.has_area():
 		home = view
-	var w: float = clampf(view.size.x / zoom, FRAME.size.x / FINISH_ZOOM, FRAME.size.x)
+	var w: float = clampf(view.size.x / zoom, FRAME.size.x / FINISH_ZOOM, widest())
 	var size := Vector2(w, w / VIEW.aspect())
 	view = Rect2((view.get_center() + by - size / 2.0).clamp(span.position, span.end - size), size)
 
@@ -180,7 +180,7 @@ func framing(sim: Sim) -> Rect2:
 		if _shown(sim, i) and not (show != null and show.has(i)):
 			var room := Rect2(_centre(sim, i) - Vector2(0, _lift(sim, i)) + ROOM.position, ROOM.size)
 			box = box.merge(room) if box.has_area() else room
-	return _fit(box.intersection(span) if box.has_area() else FRAME)
+	return _fit(box.intersection(span) if box.has_area() else span)
 
 
 ## True while the finishing blow's close-up is on: read from the sim's saved state every frame (Sim.finish_left and
@@ -205,9 +205,14 @@ func transform() -> Transform2D:
 	return Transform2D(0.0, Vector2(k, k), 0.0, -view.position * k)
 
 
-## The smallest view of the screen's shape round r, no nearer than MAX_ZOOM and no wider than FRAME, moved inside span.
+## The widest view here, world px across: FRAME's, or what `span` has room for.
+func widest() -> float:
+	return minf(FRAME.size.x, minf(span.size.x, span.size.y * VIEW.aspect()))
+
+
+## The smallest view of the screen's shape round r, no nearer than MAX_ZOOM and no wider than widest(), moved inside span.
 func _fit(r: Rect2) -> Rect2:
-	var w: float = clampf(maxf(r.size.x, r.size.y * VIEW.aspect()), FRAME.size.x / MAX_ZOOM, FRAME.size.x)
+	var w: float = clampf(maxf(r.size.x, r.size.y * VIEW.aspect()), FRAME.size.x / MAX_ZOOM, widest())
 	var size := Vector2(w, w / VIEW.aspect())
 	return Rect2((r.get_center() - size / 2.0).clamp(span.position, span.end - size), size)
 
