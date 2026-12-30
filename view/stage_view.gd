@@ -77,7 +77,13 @@ static func info(id: String) -> Dictionary:
 ## Stage `id`'s layers as drawn: one with "trial" only when the trial looks are on (true) or off (false), "platforms" the same.
 static func layers(id: String, trial: bool = TRIAL_LOOKS, thin := true) -> Array:
 	var all: Array = info(id).get("layers", [])
-	return all.filter(func(l: Dictionary) -> bool: return bool(l.get("trial", trial)) == trial and bool(l.get("platforms", thin)) == thin)
+	all = all.filter(func(l: Dictionary) -> bool: return bool(l.get("trial", trial)) == trial and bool(l.get("platforms", thin)) == thin)
+	if not Packs.coming("map/" + id):
+		return all
+	return all.filter(func(l: Dictionary) -> bool: return not l.has("loop")).map(func(l: Dictionary) -> Dictionary:  # what lives of it is still on its way (tools/net/cut_pck.py): it stands still
+		var still: Dictionary = l.duplicate()
+		still.erase("alive")
+		return still)
 
 
 ## World px stage `id`'s camera may show: UNPAINTED, or its art's "wide" where that is more (art px, 2 a world px).

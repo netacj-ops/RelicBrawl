@@ -26,8 +26,8 @@ FILES_MOST = 5000  # pieces at most (Cloudflare: 20,000 files a Worker version o
 LIST = re.compile(r"pieces: JSON\.parse\('(\[.*?\])'\)")
 LATER = re.compile(r"LATER = JSON\.parse\('(\[.*?\])'\)")
 # Title first. Everything is in the first pack but the fighters' own folders (art/frames/<id>/, art/fx/<id>/) and own
-# sounds (art/sfx/own/<id>_*): nine tenths of a fighter's weight. The maps (5 MB together) and the shared music stay
-# in the first pack; each map's song (art/music/<map>/song.ogg) is a pack of its own. These few files of a fighter's folders are read as the game starts and stay in it too:
+# sounds (art/sfx/own/<id>_*): nine tenths of a fighter's weight. The still maps and the shared music stay
+# in the first pack; each map's song (art/music/<map>/song.ogg) is a pack of its own, and what lives of a map with its win screen (living()) another. These few files of a fighter's folders are read as the game starts and stay in it too:
 FIRST_ALSO = {"art/fx/monk/aura.png", "art/fx/monk/aura.json", "art/frames/huscarl/carry.json"}
 # The title opens on the first of its recorded fights (PAIRS in view/title_screen.gd); these come behind it, each a pack of its own:
 TITLE_LATER = {"knight_chief", "shinobi_monk"}
@@ -139,9 +139,23 @@ def name_of(path: bytes) -> str:
     return path.rstrip(b"\0").decode("utf-8").removeprefix("res://")
 
 
-def group_of(source: str, fighters: set) -> str:
-    """The pack a file of the game goes in: "" the first, "fighter/<id>", "title/<pair>", "song/<map>" or "air/maps"."""
+def living(folder: str, stage: dict, names: set) -> set:
+    """What only a fight shows of a map (StageView.living_files, and its loops' first sheets): the rest of it stands still without them."""
+    out = set()
+    for l in stage.get("layers", []):
+        if "alive" in l:
+            out |= {l["alive"].get(k) for k in ("mask", "sky")} | {l["alive"].get("clouds", {}).get("file")}
+        if "loop" in l:
+            stem = re.escape(folder + l["file"].removesuffix("0.png"))
+            out |= {l["file"], l["loop"]["palette"]} | {n.removeprefix(folder) for n in names if re.fullmatch(stem + r"\d+\.png", n)}
+    return {folder + f for f in out - {l["file"] for l in stage.get("layers", []) if "loop" not in l} if f}
+
+
+def group_of(source: str, fighters: set, maps: dict = {}) -> str:
+    """The pack a file of the game goes in: "" the first, "fighter/<id>", "title/<pair>", "song/<map>", "map/<map>" or "air/maps"."""
     plain = source.removesuffix(".import")
+    if plain in maps:
+        return "map/" + maps[plain]
     song = re.fullmatch(r"art/music/([a-z0-9_]+)/song\.ogg", plain)
     if song:
         return "song/" + song.group(1)
@@ -172,13 +186,20 @@ def split(pack: bytes) -> dict:
         if n.endswith(".import"):
             for target in re.findall(r'path(?:\.\w+)?="res://([^"]+)"', pack[f[1]:f[1] + f[2]].decode("utf-8", "replace")):
                 made[target] = n
+    maps: dict = {}  # a map's file -> the map: what of it lives, and its picture on the win screen
+    plain = {n.removesuffix(".import") for n in names}
+    for f, n in zip(files, names):
+        found = re.fullmatch(r"(art/stages/([a-z0-9_]+)/)stage\.json", n)
+        if found:
+            close = {"art/ui/close/%s%s.png" % (found.group(2), bare) for bare in ("", "_bare")}
+            maps |= {p: found.group(2) for p in living(found.group(1), json.loads(pack[f[1]:f[1] + f[2]]), plain) | close}
     starts = sorted({f[1] for f in files}) + [directory]
     after = {s: starts[k + 1] for k, s in enumerate(starts[:-1])}
     groups: dict = {}
     twice = 0
     for f, n in zip(files, names):
         source = made.get(n, n)
-        groups.setdefault(group_of(source, fighters), []).append(f)
+        groups.setdefault(group_of(source, fighters, maps), []).append(f)
         if source.removesuffix(".import") in TWICE:
             groups.setdefault(TWICE[source.removesuffix(".import")], []).append(f)
             twice += 1
@@ -238,7 +259,8 @@ def cut_first(folder: pathlib.Path, repo: pathlib.Path | None) -> None:
     men = [p for p in order if p[0].startswith("fighter/")]
     songs = [p for p in order if p[0].startswith("song/")]  # last: until one is here the shared piece plays (view/music.gd)
     air = [p for p in order if p[0].startswith("air/")]  # after them: nothing waits for it
-    order = men[:3] + [p for p in order if p not in men + songs + air] + men[3:] + songs + air
+    maps = [p for p in order if p[0].startswith("map/")]  # till one is here the map stands still
+    order = men[:3] + [p for p in order if p not in men + maps + songs + air] + men[3:] + maps + songs + air
     later = [[group, len(data), digest(data)[:16], pieces_of(data)] for group, data in order]
     write_list(folder, digest(first)[:16], len(first), pieces_of(first), later)
     check(folder, first)
@@ -341,12 +363,14 @@ def self_test() -> None:
     names_a = {digest(a[x:y]) for x, y in cuts(a)}
     kept = sum(y - x for x, y in cuts(b) if digest(b[x:y]) in names_a)
     assert kept > 0.95 * len(b), "one small file more must leave nearly every piece as it was: %d of %d" % (kept, len(b))
+    LIVE = ["stages/quay/moves", "stages/quay/sky", "stages/quay/sea_0", "stages/quay/sea_1", "stages/quay/p", "ui/close/quay"]
     # title first: a pack as the web export writes it (v3: the directory at the end, 32-byte padding)
     named = {"view/main.gdc": b"code", "art/frames/chief/chief.json": b"{}", "art/frames/chief/sheet_0.png.import": b'path="res://.godot/imported/sheet_0.png-ab.ctex"',
         ".godot/imported/sheet_0.png-ab.ctex": content(1, 5000), "art/sfx/own/chief_hit_0.wav.import": b'path="res://.godot/imported/chief_hit_0.wav-cd.sample"',
         ".godot/imported/chief_hit_0.wav-cd.sample": content(2, 700), "art/frames/monk/monk.json": b"{}", "art/fx/monk/aura.png.import": b'path="res://.godot/imported/aura.png-ef.ctex"',
         ".godot/imported/aura.png-ef.ctex": content(3, 900), "art/stages/quay/far.png.import": b'path="res://.godot/imported/far.png-01.ctex"',
-        ".godot/imported/far.png-01.ctex": content(4, 3000), "art/stages/quay/stage.json": b"{}", "art/stages/causeway/rain.png.import": b'path="res://.godot/imported/rain.png-02.ctex"',
+        ".godot/imported/far.png-01.ctex": content(4, 3000), "art/stages/quay/stage.json": b'{"layers":[{"file":"far.png","alive":{"mask":"moves.png","sky":"sky.png"}},{"file":"sea_0.png","loop":{"palette":"p.png"}}]}',
+        **{"art/%s.png.import" % n: b'path="res://.godot/imported/%s.png-09.ctex"' % n.split("/")[-1].encode() for n in LIVE}, **{".godot/imported/%s.png-09.ctex" % n.split("/")[-1]: content(9 + k, 800) for k, n in enumerate(LIVE)}, "art/stages/causeway/rain.png.import": b'path="res://.godot/imported/rain.png-02.ctex"',
         ".godot/imported/rain.png-02.ctex": content(5, 100), "art/ui/empty.txt": b"",
         "art/frames/shinobi/chain.json": b"[]", "art/frames/shinobi/chain.png.import": b'path="res://.godot/imported/chain.png-03.ctex"',
         ".godot/imported/chain.png-03.ctex": content(6, 300000), "art/ui/title/monk_huscarl.json": b"{}", "art/ui/title/shinobi_monk.json": b"{}",
@@ -362,7 +386,8 @@ def self_test() -> None:
     whole = b"GDPC" + struct.pack("<5I", 3, 4, 7, 2, 2) + struct.pack("<QQ", 112, 112 + len(data)) + bytes(72) + data + listing
     packs = split(whole)
     where = {name_of(f[0]): group for group, made in packs.items() for f in entries(made)[2]}
-    assert set(packs) == {"", "fighter/chief", "fighter/monk", "fighter/shinobi", "title/shinobi_monk", "air/maps"}, set(packs)
+    assert set(packs) == {"", "fighter/chief", "fighter/monk", "fighter/shinobi", "title/shinobi_monk", "air/maps", "map/quay"}, set(packs)
+    assert {n for n, g in where.items() if g == "map/quay"} == {f % n for k in LIVE for f, n in (("art/%s.png.import", k), (".godot/imported/%s.png-09.ctex", k.split("/")[-1]))}
     assert where[".godot/imported/air_quay_0.ogg-05.oggvorbisstr"] == where["art/sfx/own/air_quay_0.ogg.import"] == "air/maps"
     fight = {name_of(f[0]) for f in entries(packs["title/shinobi_monk"])[2]}
     chain = {"art/frames/shinobi/chain.json", "art/frames/shinobi/chain.png.import", ".godot/imported/chain.png-03.ctex"}

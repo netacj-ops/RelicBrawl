@@ -191,6 +191,7 @@ var _ahead := {}  # path -> picture: a fighter's small pictures, read with his s
 var _stage_ahead := {}  # the same for the one stage the host has told (NetGame.room_stage): let go when he tells another
 var _stage_told := ""
 var _stage_files := PackedStringArray()
+var _still := false  # the map was shown before what lives of it had come in (Packs, "map/<id>")
 var _warming := PackedStringArray()  # fighters whose strips are still being read, a few a frame (_warm_some)
 var _booted := false  # _ready is done: a fight made after this is warmed up (_warm_up)
 var _moves_at := 0  # the next pick whose moves the stage select reads (Sim.read_ahead)
@@ -1030,6 +1031,9 @@ func _save_last() -> void:
 
 func _set_stage(id: String, thin: bool = rules.platforms) -> void:
 	stage_id = id
+	_still = Packs.coming("map/" + id)
+	if _still:
+		Packs.hurry("map/" + id)
 	stage.show_stage(id, thin)
 	birds.clear()  # the old map's, over a held fight
 	ambience.show_map(id)
@@ -1542,6 +1546,15 @@ func _warm_next() -> bool:
 			return SwordFire._tex != null
 	if _read_one(stage_files(stage_id).slice(StageView.layers(stage_id).size()), _ahead):  # the map's birds and the HUD's bursts: small, kept
 		return true  # they were read at the first bird and the first lost stock, in the fight
+	if _still and (versus != null or loader != null) and not Packs.coming("map/" + stage_id):  # what lives of the map came in under the splash
+		if not _read_one(stage_files(stage_id, stage.platforms) + StageView.living_files(stage_id, stage.platforms), _stage_ahead):
+			_still = false
+			stage.show_stage(stage_id, stage.platforms)
+			stage.stage.hazards = sim.rules.hazards
+			lighting.show_stage(stage_id, stage.stage)
+			_look()  # the new layers take the camera's view
+			_stage_ahead.clear()  # the map holds them now
+		return true
 	return effects.sound.warm_next()
 
 
@@ -1581,8 +1594,11 @@ static func _read_one(paths: PackedStringArray, held: Dictionary) -> bool:
 ## never two: with the one on screen that is no more than the start itself held for a moment.
 func _read_stage_ahead() -> bool:
 	var told: String = net.room_stage if net != null else ""
-	if told != _stage_told:
-		_stage_told = told
+	var all: String = told + (" still" if told != "" and Packs.coming("map/" + told) else "")
+	if all != _stage_told:
+		_stage_told = all
+		if all != told:
+			Packs.hurry("map/" + told)
 		_stage_ahead.clear()
 		_stage_files = stage_files(told, net.rules.platforms) if told != "" else PackedStringArray()
 		if told != "":

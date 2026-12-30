@@ -347,6 +347,8 @@ func _show() -> void:
 	_slid = 0
 	_read.clear()
 	_rest = -1 if random else REST
+	if not random:
+		Packs.hurry("map/" + _ids[cursor])
 	_canvas.queue_redraw()
 
 
