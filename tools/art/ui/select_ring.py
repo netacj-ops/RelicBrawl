@@ -52,10 +52,10 @@ MEN = {
 # his other colours' cloth, as in the fight (tools/art/atlas/cloth.py): [mark; a hue, or None: every shade of the garment, its edge found on the drawing's own lines; outlines; what lies over them]
 CLOTH = {
     "knight_l": [
-        (MARK, None, [[(374, 398), (392, 402), (412, 408), (424, 400), (424, 420), (416, 440), (398, 438), (382, 424), (374, 410)], [(312, 372), (326, 388), (328, 420), (350, 452), (366, 478), (420, 480), (450, 474), (436, 488), (408, 492), (376, 502), (344, 524), (330, 546), (300, 538), (294, 510), (300, 470), (300, 420)]], []),
+        (MARK, None, [[(373, 399), (386, 409), (402, 413), (414, 409), (423, 402), (421, 425), (414, 438), (402, 445), (386, 443), (378, 430), (374, 412)], [(312, 372), (326, 388), (328, 420), (350, 452), (366, 478), (420, 480), (450, 474), (436, 488), (408, 492), (376, 502), (344, 524), (330, 546), (300, 538), (294, 510), (300, 470), (300, 420)], [(330, 480), (420, 478), (450, 474), (437, 494), (419, 514), (413, 498), (396, 494), (384, 499), (372, 512), (352, 527), (340, 520)]], [[(346, 527), (351, 509), (361, 498), (373, 494), (385, 496), (395, 501), (390, 512), (370, 530)]]),
     ],
     "knight_l_pick": [
-        (MARK, None, [[(369, 372), (384, 392), (398, 396), (416, 382), (420, 398), (416, 432), (398, 438), (382, 430), (372, 412)], [(303, 402), (312, 420), (318, 446), (338, 470), (350, 480), (420, 480), (452, 476), (446, 488), (430, 502), (398, 498), (368, 502), (350, 516), (338, 542), (318, 547), (298, 526), (302, 480)]], []),
+        (MARK, None, [[(368, 384), (380, 394), (398, 398), (414, 390), (419, 398), (417, 412), (410, 425), (402, 433), (392, 438), (384, 434), (376, 426), (370, 410)], [(303, 402), (312, 420), (318, 446), (338, 470), (350, 480), (420, 480), (452, 476), (446, 488), (430, 502), (398, 498), (368, 502), (350, 516), (338, 542), (318, 547), (298, 526), (302, 480)], [(330, 482), (420, 480), (452, 476), (438, 494), (423, 512), (416, 504), (400, 497), (384, 500), (372, 512), (357, 522), (340, 520)], [(306, 412), (316, 430), (330, 440), (344, 458), (352, 480), (330, 482), (308, 470)]], [[(345, 525), (349, 513), (357, 502), (371, 495), (384, 496), (391, 500), (388, 515), (370, 530)]]),
     ],
     "knight_r": [
         (MARK, None, [[(1004, 420), (1022, 427), (1036, 423), (1047, 417), (1044, 450), (1027, 455), (1011, 450)], [(1106, 450), (1112, 423), (1119, 430), (1124, 457), (1124, 485), (1101, 487), (1077, 490), (1071, 487), (1077, 473), (1087, 457)], [(974, 487), (991, 492), (1031, 495), (1031, 507), (1017, 512), (1009, 518), (1006, 523), (994, 513)], [(1051, 505), (1077, 498), (1104, 500), (1126, 493), (1129, 523), (1126, 543), (1111, 558), (1097, 557), (1081, 533), (1071, 513)]], []),
@@ -173,7 +173,7 @@ GAPS = {
     "celtic_champion_l": [[(456, 622), (481, 605), (482, 648), (487, 664), (470, 654), (452, 646)]],
     "celtic_champion_r": [[(908, 603), (928, 606), (946, 605), (948, 620), (935, 632), (912, 632)], [(978, 618), (1000, 627), (1022, 637), (1045, 643), (1052, 650), (1000, 650), (980, 650)]],
     "huscarl_l_pick": [[(475, 406), (490, 403), (492, 420), (488, 434), (480, 427)]],
-    "huscarl_l": [[(463, 399), (476, 399), (476, 422), (470, 420), (462, 411)], [(429, 610), (440, 601), (452, 609), (462, 612), (462, 650), (441, 650), (427, 630)]],
+    "huscarl_l": [[(460, 398), (478, 398), (478, 425), (468, 424), (460, 415)], [(429, 610), (440, 601), (452, 609), (462, 612), (462, 650), (441, 650), (427, 630)]],
     "huscarl_r": [[(946, 606), (976, 600), (979, 632), (978, 642), (925, 642), (925, 630), (943, 628)], [(1012, 612), (1030, 621), (1040, 627), (1052, 635), (1070, 641), (1080, 653), (1092, 659), (1088, 670), (1013, 675), (1008, 675), (1010, 640)]],
     "huscarl_r_pick": [[(952, 606), (975, 602), (978, 632), (970, 640), (925, 637), (925, 630), (940, 625), (943, 612)], [(1010, 614), (1022, 623), (1048, 629), (1052, 637), (1070, 641), (1080, 653), (1097, 658), (1090, 668), (1012, 668), (1010, 640)]],
     "shinobi_r": [[(1111, 586), (1130, 590), (1115, 600), (1117, 636), (1111, 638)]],
@@ -222,6 +222,7 @@ def cloths(a, name):  # 255, and MARK or GOLD on his cloth. A garment placed by 
         else:
             deep = nd.binary_erosion(on, iterations=4); thin = nd.binary_erosion(on, iterations=1) & ~nd.binary_dilation(deep, iterations=8)
             seeds = np.where(deep | thin, 1, np.where(nd.binary_dilation(on, iterations=4) & ~inside(over), 0, 2)).astype("int16"); on = nd.binary_fill_holes(nd.watershed_ift(edges, seeds) == 1) & ~inside(over)
+        if name.startswith("knight"): on = nd.binary_dilation(on, iterations=3, mask=on | (v > .3))  # his surcoat's pale hem, up to its dark outline
         marks[on] = mark
     return marks
 
@@ -229,6 +230,14 @@ def cloths(a, name):  # 255, and MARK or GOLD on his cloth. A garment placed by 
 def by_fire(a, m, way):  # the fire's warm side and the night's on him, round and without steps: from how his outline turns to it
     soft = nd.gaussian_filter(m.astype(float), 16.); dy, dx = np.gradient(soft); to = np.clip((-dx * way - dy * .15) * 38, -1, 1)[..., None]
     return np.clip(a * (1 + np.maximum(to, 0) * FIRE_SIDE + np.maximum(-to, 0) * NIGHT_SIDE), 0, 255)
+
+
+def floor(m, fx, fy):  # the line he stands on, for his shadow: from the lowest of him to the next that touches the ground, how far under his place it is there and how steep
+    xs = np.where(m.any(0))[0]; low = np.array([np.where(m[:, x])[0].max() for x in xs]).astype(float); hull = []
+    for x, y in zip(xs, low):
+        while len(hull) > 1 and (hull[-1][0] - hull[-2][0]) * (y - hull[-2][1]) - (hull[-1][1] - hull[-2][1]) * (x - hull[-2][0]) >= 0: hull.pop()
+        hull.append((x, y))
+    a, b = max(((p, q) for p, q in zip(hull, hull[1:]) if abs(q[1] - p[1]) < .6 * (q[0] - p[0])), key=lambda e: e[1][0] - e[0][0]); slope = (b[1] - a[1]) / (b[0] - a[0]); return a[1] + slope * (fx - a[0]) - fy, slope
 
 
 def pack(folder):
@@ -248,7 +257,7 @@ def pack(folder):
             for t2, q in marks_of.items(): c[at_least((down(wide(q)) > .5) & (alpha > .5), 5), 3] = t2
             cells.append(c)
         Image.fromarray(np.clip(np.concatenate(cells, 1), 0, 255).astype("uint8")).save(OUT / f"sit_{name}.png", optimize=True)
-        mouths[name] = [round((mouth[0] - fx) * ks[0]), round((mouth[1] - fy) * ks[0])]; print(name, 2 * half, high, [int((c[..., 3] == MARK).sum()) for c in cells], [int((c[..., 3] == GOLD).sum()) for c in cells])
+        (low, slope) = floor(m, fx, fy); mouths[name] = [round((mouth[0] - fx) * ks[0]), round((mouth[1] - fy) * ks[0]), round(low * ks[0], 1), round(slope, 3)]; print(name, mouths[name], 2 * half, high, [int((c[..., 3] == MARK).sum()) for c in cells], [int((c[..., 3] == GOLD).sum()) for c in cells])
     (OUT / "sit.json").write_text(json.dumps(mouths, separators=(",", ":")) + "\n", newline="\n")
 
 

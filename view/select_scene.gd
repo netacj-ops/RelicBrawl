@@ -117,7 +117,7 @@ var _calm := Transition.reduced
 var _back := Node2D.new()
 var _mid := Node2D.new()
 var grass := Node2D.new()  # over all of that, in fog
-var shades: Array[Lighting.Shade] = []  # the shadows the fire throws
+var shades: Array[Sprite2D] = []  # the shadows the fire throws
 var _fires := Node2D.new()
 var _glow := Node2D.new()
 var _ground := Node2D.new()  # what is dark under the men
@@ -173,7 +173,9 @@ func _init(pictures: Dictionary) -> void:
 	for n: CanvasItem in [_back, _fires, _mid, air[0], _glow, hearth.ground, _ground, air[1]]:
 		add_child(n)
 	for p in MOST:
-		var s := Lighting.Shade.new()
+		var s := Sprite2D.new()
+		s.centered = false
+		s.region_enabled = true
 		s.visible = false
 		s.show_behind_parent = true  # under the logs
 		_ground.add_child(s)
@@ -279,20 +281,22 @@ func _draw_ground() -> void:
 	_ground.draw_set_transform(Vector2.ZERO)
 
 
-## The shadow the fire throws of seat p's man `f`, flat on the ground away from it, at every level of the Lighting. Those behind the fire
-## would throw theirs up the picture, where they sit before it: it lies along the ground beside them.
+## The shadow the fire throws of seat p's man `f`: his own drawing laid flat, away from the fire, from the line his feet stand on (Seated.ground),
+## at every level of the Lighting. It lies behind that line, never along it: there it was a thin streak across the ring.
 func cast(p: int, f: FramePlayer) -> void:
-	var s: Lighting.Shade = shades[p]
+	var s := shades[p]
 	s.visible = f != null and f.body.texture != null and here[p] > 0.01
 	if not s.visible:
 		return
+	s.texture = f.body.texture
+	s.region_rect = f.body.region_rect
+	s.offset = f.body.offset
+	s.modulate = Color(Color("04070e"), 0.5 * here[p])
 	var off := feet[p] - HEARTH
-	var long: float = 1.25 - 0.4 * minf(hearth.fire(), 1.2)  # the lower it burns the longer
-	s.position = feet[p]
-	s.modulate.a = here[p]
-	s.show_of(f.body.texture, f.body.region_rect, f.body.offset, 1.0, false)
-	for set_to: Array in [["lean", signf(off.x) * long], ["fall", clampf(off.y / 400.0, 0.05, 0.11) * long], ["dark", 0.42], ["colour", Color("04070e")], ["fine", Lighting.level() == Lighting.FULL]]:
-		(s.material as ShaderMaterial).set_shader_parameter(set_to[0], set_to[1])
+	var on := Seated.ground(f, signf(off.x)) * Vector2(sizes[p], 1.0)  # how far under his place the line is there, and how steep
+	var lean: float = signf(off.x) * (0.8 - 0.25 * minf(hearth.fire(), 1.2))  # the lower it burns the longer
+	var fall: float = on.y * lean - maxf(on.y * lean - absf(lean) * off.y / absf(off.x), 0.22)
+	s.transform = Transform2D(Vector2(1.0 + lean * on.y, on.y * (1.0 + fall)), Vector2(-lean, -fall), feet[p] + Vector2(lean, 1.0 + fall) * on.x)
 
 
 ## The grass he has his feet in: a few tufts before his soles, always the same ones at a place.

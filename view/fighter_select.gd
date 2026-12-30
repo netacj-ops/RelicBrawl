@@ -1159,6 +1159,7 @@ func _show() -> void:
 				var look: Dictionary = _main().alt_look(want, wear)
 				if sits and look.has("cloth"):
 					look.base = PackedVector3Array((Seated.BASE.get(want, _main().ALTS[want].base) as Array).map(_main()._rgb))
+					look.to = PackedVector3Array(Array(look.to).map(func(to: Vector3) -> Vector3: return _main()._rgb(Seated.GOLD) if to == _main()._rgb(_main().DYES.gold) else to))
 				_previews[p].set_alt(look)
 			var since: int = _t - _picked_at[p] if picked[p] and _picked_at[p] >= 0 else -1
 			if not Seated.play(_previews[p], _side(p), SelectScene.cut(p, _cpu.size()), maxi(since, 99) if _cpu[p] and _is_down(p) else since, _t - _swapped[p]):

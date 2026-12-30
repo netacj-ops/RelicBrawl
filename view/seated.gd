@@ -13,9 +13,11 @@ const OUT := 95  # and one hangs in the air so long
 ## What colour his cloth is as drawn here, by night and fire, for his other colours (main.gd ALTS has the same for his sheets)
 const BASE := {"knight": ["98765a"], "monk": ["d0793f"], "huscarl": ["34372c"], "medjay": ["5e544f", "dc784f"], "chief": ["93664a"], "shinobi": ["4a3a31", "887b71"],
 	"celtic_champion": ["2f372d"], "jaguar": ["8a6951", "465f4e"]}
+## The night's blue-green on him turns old gold to olive: here it is dyed so much warmer (main.gd DYES)
+const GOLD := "d0822a"
 
 static var pictures: Dictionary = {}  # "<fighter>_l", "_r" and the same with "_pick" -> its picture (FighterSelect.warm_next)
-static var _mouths: Dictionary = {}  # sit.json: from his place to his mouth, px at the largest size
+static var _mouths: Dictionary = {}  # sit.json: from his place to his mouth, how far under his place the ground is, px at the largest size; how steep it is there
 
 
 static func _name(warrior: String, side: float) -> String:
@@ -78,6 +80,14 @@ static func mouth(warrior: String, side: float, picked: bool) -> Vector2:
 		_mouths = JSON.parse_string(FileAccess.get_file_as_string(SelectScene.DIR + "sit.json"))
 	var m: Array = _mouths.get(_name(warrior, side) + ("_pick" if picked else ""), _mouths.get(_name(warrior, side), [0, -120]))
 	return Vector2(m[0], m[1])
+
+
+## The ground his feet stand on in the picture `f` shows: how far under his place it is there, px at the largest size, and how steep.
+static func ground(f: FramePlayer, side: float) -> Vector2:
+	mouth(f.warrior, side, false)
+	var name := _name(f.warrior, side)
+	var m: Array = _mouths.get(name + "_pick" if f.body.texture == pictures.get(name + "_pick") else name, [0, 0, 0, 0])
+	return Vector2(m[2], m[3])
 
 
 ## Seat p's breath at tick t, 0 to 1 from the mouth until it is gone; under 0 between two.
