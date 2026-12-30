@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cjfhijeevv43j"
-path="res://.godot/imported/crests.png-869d4d2a4f1b0f8c6eecbc1037b6d6cf.ctex"
+uid="uid://b36t12exq67l"
+path="res://.godot/imported/glitter0.png-b5b7a3eac695cf39240c810967a7eef5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/hotgates/crests.png"
-dest_files=["res://.godot/imported/crests.png-869d4d2a4f1b0f8c6eecbc1037b6d6cf.ctex"]
+source_file="res://art/stages/hotgates/glitter0.png"
+dest_files=["res://.godot/imported/glitter0.png-b5b7a3eac695cf39240c810967a7eef5.ctex"]
 
 [params]
 

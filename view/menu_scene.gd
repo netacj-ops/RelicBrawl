@@ -8,8 +8,8 @@ extends Control
 ## words, hints and rain it shares with the win screen: view/close_view.gd.
 
 const DIR := "res://art/ui/menu/"
-const PLATE: Texture2D = preload(CloseView.DIR + "causeway.png")
-const SHINE: Texture2D = preload(CloseView.DIR + "causeway_shine.png")
+const PLATE: Texture2D = preload(CloseView.DIR + "dusk.png")
+const SHINE: Texture2D = preload(CloseView.DIR + "dusk_shine.png")
 const SHADE: Texture2D = preload(DIR + "shade.png")
 const WORDS: Texture2D = preload(DIR + "words.png")
 const MEN: Texture2D = preload(DIR + "men.png")

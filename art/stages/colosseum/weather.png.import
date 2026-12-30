@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://m3cpmkbluc8r"
-path="res://.godot/imported/gust_rain.png-15b855a7b671ddf08b1508763cc6753f.ctex"
+uid="uid://bn6gqxo6jrvpb"
+path="res://.godot/imported/weather.png-be25639553399a763ded207118e0409c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/oldstones/gust_rain.png"
-dest_files=["res://.godot/imported/gust_rain.png-15b855a7b671ddf08b1508763cc6753f.ctex"]
+source_file="res://art/stages/colosseum/weather.png"
+dest_files=["res://.godot/imported/weather.png-be25639553399a763ded207118e0409c.ctex"]
 
 [params]
 

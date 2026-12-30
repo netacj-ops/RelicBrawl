@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c847tbpxal3m2"
-path="res://.godot/imported/foot.png-5a3e576797bcfa1614bd49e3bc8106a8.ctex"
+uid="uid://b40sl0jniotrv"
+path="res://.godot/imported/weather_far.png-2821bc9ae56ffaf6e472fe89d76923cc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/hotgates/foot.png"
-dest_files=["res://.godot/imported/foot.png-5a3e576797bcfa1614bd49e3bc8106a8.ctex"]
+source_file="res://art/stages/colosseum/weather_far.png"
+dest_files=["res://.godot/imported/weather_far.png-2821bc9ae56ffaf6e472fe89d76923cc.ctex"]
 
 [params]
 

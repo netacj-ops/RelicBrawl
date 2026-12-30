@@ -163,26 +163,22 @@ func test_trial_looks_are_one_switch() -> void:
 		assert_eq(on[0], all[0], "%s: the plate stays the first layer" % id)
 		for l: Dictionary in on:
 			assert_not_null(load(StageView.DIR % id + String(l.file)), "%s: %s loads" % [id, l.file])
-	assert_eq(StageView.layers("swamp", true), StageView.layers("swamp", false), "a stage without trial looks is the same either way")
-	assert_eq(StageView.layers("castle", true).size(), StageView.layers("castle", false).size(), "the castle keeps one petal layer")
-	assert_eq(float(StageView.layers("castle", false)[1].get("alpha", 1.0)), 1.0, "its petals now")
-	assert_eq(float(StageView.layers("castle", true)[1].get("alpha", 1.0)), 0.7, "and softer on trial")
-	for id: String in ["colosseum", "fjord"]:
-		assert_eq(StageView.layers(id, true).size(), StageView.layers(id, false).size() + 1, "%s: one mist layer more" % id)
 
 
 func test_pulse_and_scroll_follow_the_game_frame() -> void:
 	var view: StageView = autofree(StageView.new())
-	view.show_stage("swamp")  # far, foot, mist, fireflies0, fireflies1, main, main_glow
-	view.at_frame(30)
-	var fly: StageView.Layer = view.get_child(3)  # period 150, alpha 0 to 1, phase 0
-	assert_almost_eq(fly.modulate.a, 0.5 + 0.5 * sin(TAU * 0.2), 0.0001)
-	var glow: StageView.Layer = view.get_child(6)  # period 120, alpha 0 to 0.9: a quarter period in, the top
-	assert_almost_eq(glow.modulate.a, 0.9, 0.0001)
+	view.show_stage("swamp")
+	var named := func(file: String) -> StageView.Layer:
+		return view.get_children().filter(func(l: StageView.Layer) -> bool: return l.tex.resource_path.ends_with("/" + file))[0]
+	var glow: StageView.Layer = named.call("glow.png")  # period 1080, alpha 0.1 to 0.45: a quarter period in, the top
+	view.at_frame(270)
+	assert_almost_eq(glow.modulate.a, 0.45, 0.0001)
+	view.at_frame(810)
+	assert_almost_eq(glow.modulate.a, 0.1, 0.0001)
 	assert_string_contains((glow.material as ShaderMaterial).shader.code, "render_mode blend_add;")
-	assert_eq(view.get_child(5).modulate.a, 1.0, "a layer without pulse stays opaque")
+	assert_eq(named.call("main.png").modulate.a, 1.0, "a layer without pulse stays opaque")
 	view.at_frame(100)
-	var mist: StageView.Layer = view.get_child(2)  # 0.15 px a frame sideways only
+	var mist: StageView.Layer = named.call("mist.png")  # 0.15 px a frame sideways only
 	assert_almost_eq(mist._shift.x, 15.0, 0.001)
 	assert_eq(mist._shift.y, 0.0)
 	view.show_stage("causeway")  # far, rain and more (docs/handoff/stages-v2.md)

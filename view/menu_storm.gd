@@ -7,7 +7,7 @@ extends Node2D
 
 const DIR := "res://art/ui/select/"
 const MIST_W := 1280.0
-const PLATE: Texture2D = preload(CloseView.DIR + "causeway.png")
+const PLATE: Texture2D = preload(CloseView.DIR + "dusk.png")
 const SHADE: Texture2D = preload(MenuScene.DIR + "shade.png")
 const BOWL: Texture2D = preload(DIR + "bowl.png")
 const ARMY: Texture2D = preload(DIR + "army.png")

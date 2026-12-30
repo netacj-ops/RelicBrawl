@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmkunkhsqcovq"
-path="res://.godot/imported/foot.png-86819b9fbf5067fcdac09e18f8529640.ctex"
+uid="uid://xpo3i1f01230"
+path="res://.godot/imported/glow.png-2b17074efa48e8f42144a5fffeaf5f16.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/montsaintmichel/foot.png"
-dest_files=["res://.godot/imported/foot.png-86819b9fbf5067fcdac09e18f8529640.ctex"]
+source_file="res://art/stages/castle/glow.png"
+dest_files=["res://.godot/imported/glow.png-2b17074efa48e8f42144a5fffeaf5f16.ctex"]
 
 [params]
 

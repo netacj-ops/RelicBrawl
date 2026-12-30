@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b120l85rpao57"
-path="res://.godot/imported/gull.png-a3a2444e8512f33f62bf7e8c4191d1e6.ctex"
+uid="uid://rtx1pemq8sof"
+path="res://.godot/imported/bare.png-f4d2a93fb6fb85b218501e4d95b0e408.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/colosseum/gull.png"
-dest_files=["res://.godot/imported/gull.png-a3a2444e8512f33f62bf7e8c4191d1e6.ctex"]
+source_file="res://art/stages/cloudstep/bare.png"
+dest_files=["res://.godot/imported/bare.png-f4d2a93fb6fb85b218501e4d95b0e408.ctex"]
 
 [params]
 

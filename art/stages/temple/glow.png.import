@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cluqhrytldr1v"
-path="res://.godot/imported/crests.png-f0bf4190f726864f45c2b87606222a92.ctex"
+uid="uid://r6y76n1y8x0s"
+path="res://.godot/imported/glow.png-8adcb990fef4d169bb6a738152a422c2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/montsaintmichel/crests.png"
-dest_files=["res://.godot/imported/crests.png-f0bf4190f726864f45c2b87606222a92.ctex"]
+source_file="res://art/stages/temple/glow.png"
+dest_files=["res://.godot/imported/glow.png-8adcb990fef4d169bb6a738152a422c2.ctex"]
 
 [params]
 
