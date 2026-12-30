@@ -47,6 +47,7 @@ uniform sampler2D sheet : filter_nearest, repeat_disable;
 uniform sampler2D palette : filter_nearest, repeat_disable;
 uniform vec2 cell = vec2(1.0);
 uniform vec2 corner = vec2(0.0);  // the picture's, on its sheet
+uniform bool dots = false;       // dust, leaves, mist: each px is only itself, one read, not up to four
 
 vec4 one(ivec2 p) {
 	int n = int(texelFetch(sheet, clamp(p, ivec2(0), ivec2(cell) - 1) + ivec2(corner), 0).r * 255.0 + 0.5);
@@ -55,6 +56,10 @@ vec4 one(ivec2 p) {
 }
 
 vec4 looped(vec2 at) {  // numbers cannot be blended by the filter, so their colours are here, and only where two px meet
+	if (dots) {
+		vec4 k = one(ivec2(floor(at)));
+		return vec4(k.rgb / max(k.a, 0.001), k.a);
+	}
 	vec2 s = at - 0.5;
 	ivec2 p = ivec2(floor(s));
 	vec2 t = fract(s);

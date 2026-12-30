@@ -16,7 +16,7 @@ extends Node2D
 ## `alive`, on far.png: {"mask": file, "light": [least, most, period], "sky": file, "clouds": {"file", "at": [x, y], "drift"}}: its light swells and
 ##   its clouds pass (over "sky", the same painting without them, shown instead of it) inside its own draw (view/living.gdshaderinc) where the mask (tools/art/stages/moves.py) says so, `at` in far.png's px, `drift` px a frame.
 ## `loop`: a closed loop of whole pictures of a part of the painting (tools/art/stages/loops.py makes it), still with reduced motion: {"cell": [w, h],
-##   "count": n, "ticks": game frames a picture stays, "palette": file}; `file` is the first sheet, "<name>_0.png", the next is "_1".
+##   "count": n, "ticks": game frames a picture stays, "palette": file}; `file` is the first sheet, "<name>_0.png", the next is "_1"; "dots": true for dust and mist, whose px need no soft edge: one read each.
 ## `bits`: many small drawings of one strip (`frames`), each on its own way, from the frame alone: {"count": n, "area": [x, y, w, h]}
 ##   strews them, "spots": [[x, y], ...] puts them (its "foot", px of the cell from the left, else the middle, and the cell's lower edge, "under" px deeper, are there). "does": "fly" drifts at "speed": [x, y] px a frame,
 ##   a gust adds "push" and they flutter by "flutter": [px, period]; "loop" plays;
@@ -205,6 +205,7 @@ func _own(layer: Layer, l: Dictionary, dir: String) -> ShaderMaterial:
 		m.set_shader_parameter("palette", load(dir + String(l.loop.palette)))
 		m.set_shader_parameter("cell", Vector2(l.loop.cell[0], l.loop.cell[1]))
 		m.set_shader_parameter("water", 1.0 if l.loop.get("water", false) else 0.0)  # a loop the map marks as water: lights run down it in streaks (stage_grade.gdshader)
+		m.set_shader_parameter("dots", l.loop.get("dots", false))
 		var stem: String = dir + String(l.file).trim_suffix("0.png")
 		layer.sheets = [layer.tex]
 		while layer.sheets.size() * layer.a_sheet() < int(l.loop.count):
