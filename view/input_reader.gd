@@ -87,15 +87,15 @@ static func has_pad(player: int) -> bool:
 
 ## This player's input now: his keyboard and his gamepad through his controls (view/bindings.gd), merged. `frozen`:
 ## his fighter is in his own hit freeze (hitlag > 0), where the sim does not age a press (decision 76), so neither does
-## light attack's memory.
-static func read(player: int, frozen := false) -> int:
+## light attack's memory. `in_aerial`: he is in AIR_ATTACK, where light attack leaves the push down whole (_pack).
+static func read(player: int, frozen := false, in_aerial := false) -> int:
 	var pad: int = _pad(player)
-	var keys: int = keys_frame(Bindings.device(player, "keys"), _held.bind(-1), player * 2, frozen) if player < Bindings.KEYBOARDS else -1
+	var keys: int = keys_frame(Bindings.device(player, "keys"), _held.bind(-1), player * 2, frozen, in_aerial) if player < Bindings.KEYBOARDS else -1
 	if keys >= 0 and (InputFrame.buttons(keys) != 0 or InputFrame.stick_x(keys) != 0 or InputFrame.stick_y(keys) != 0):
 		keys_used[player] = Engine.get_process_frames()
 	if pad < 0:
 		return keys if keys >= 0 else InputFrame.NEUTRAL
-	var from_pad: int = pad_frame(Bindings.device(player, "pad"), _held.bind(pad), _stick.bind(pad), player * 2 + 1, frozen)
+	var from_pad: int = pad_frame(Bindings.device(player, "pad"), _held.bind(pad), _stick.bind(pad), player * 2 + 1, frozen, in_aerial)
 	if InputFrame.buttons(from_pad) != 0 or maxi(absi(InputFrame.stick_x(from_pad)), absi(InputFrame.stick_y(from_pad))) >= RIGHT_PUSHED:  # no drift
 		pads_used[player] = Engine.get_process_frames()
 	return from_pad if keys < 0 else merge(keys, from_pad)
@@ -129,12 +129,12 @@ static func move(from: int, to: int) -> void:
 ## Online every local device is this one player's: player 1's keyboard and gamepad, merged with every other seated pad
 ## (decision 156 may have seated a lone pad as player 2, and online only player 1 is read). Player 1's name brings its
 ## own controls to every pad; without them each pad plays by its seat's, never by the name that last sat there.
-static func read_online(frozen := false) -> int:
-	var mine: int = read(0, frozen)
+static func read_online(frozen := false, in_aerial := false) -> int:
+	var mine: int = read(0, frozen, in_aerial)
 	for s in range(1, seats.size()):
 		if seats[s] >= 0:
 			var dev: Dictionary = Bindings.players[s].pad if Bindings.of_name(0).is_empty() else Bindings.device(0, "pad")
-			mine = merge(mine, pad_frame(dev, _held.bind(seats[s]), _stick.bind(seats[s]), s * 2 + 1, frozen))
+			mine = merge(mine, pad_frame(dev, _held.bind(seats[s]), _stick.bind(seats[s]), s * 2 + 1, frozen, in_aerial))
 	return mine
 
 
@@ -160,8 +160,8 @@ static func _pad(player: int) -> int:
 ## right stick: aimed by up, then down, then left, then right, and while it is held the stick's y reads 0 (W and S
 ## only aim: no drop, no crouch). `slot` is the device's memory (light attack's, _attack_waits, and last key wins,
 ## _last_wins), read() gives player * 2; -1 (one frame on its own) holds the stick only while Attack is held and
-## cancels opposite keys. `frozen` as for read().
-static func keys_frame(dev: Dictionary, down: Callable, slot := -1, frozen := false) -> int:
+## cancels opposite keys. `frozen` and `in_aerial` as for read().
+static func keys_frame(dev: Dictionary, down: Callable, slot := -1, frozen := false, in_aerial := false) -> int:
 	var b: int = _buttons(dev, down)
 	var held: Array = _last_wins(slot, dev.binds.left.any(down), dev.binds.right.any(down), dev.binds.up.any(down),
 		dev.binds.down.any(down))
@@ -184,7 +184,7 @@ static func keys_frame(dev: Dictionary, down: Callable, slot := -1, frozen := fa
 			sy = 0  # Smash let go before W or S: no fresh flick, so no jump, drop or fast fall (attack audit #17)
 		else:
 			_aimed.erase(slot)
-	return _pack(dev, b, sx, sy, c, slot, frozen)
+	return _pack(dev, b, sx, sy, c, slot, frozen, in_aerial)
 
 
 ## The direction of the smash direction held (Bindings.SMASHES), or C_NONE.
@@ -226,8 +226,8 @@ static func _winner(last: int, minus_new: bool, plus_new: bool) -> int:
 ## aerial in the air) or a directed special, never a smash. The left stick stays its own. A button bound to Smash works as the keyboard's
 ## Smash key, aimed with the left stick. Buttons bound to the directions push the left stick all the way, Walk modifier held
 ## keeps it at MODIFIER, and a stick that is off, or a way of one with an action of its own, pushes nothing. `down(code)` says whether a button or trigger is held, `axis(JoyAxis)` gives a
-## stick axis as -127..127. `slot` and `frozen` as for keys_frame (read() gives player * 2 + 1).
-static func pad_frame(dev: Dictionary, down: Callable, axis: Callable, slot := -1, frozen := false) -> int:
+## stick axis as -127..127. `slot`, `frozen` and `in_aerial` as for keys_frame (read() gives player * 2 + 1).
+static func pad_frame(dev: Dictionary, down: Callable, axis: Callable, slot := -1, frozen := false, in_aerial := false) -> int:
 	var b: int = _buttons(dev, down)
 	var sx: int = _own_push(dev, JOY_AXIS_LEFT_X, axis)
 	var sy: int = _own_push(dev, JOY_AXIS_LEFT_Y, axis)
@@ -260,7 +260,7 @@ static func pad_frame(dev: Dictionary, down: Callable, axis: Callable, slot := -
 			sy = 0  # as on the keyboard: a button that aimed the smash is no fresh flick once Smash is let go
 		else:
 			_aimed.erase(slot)
-	return _pack(dev, b, sx, sy, c, slot, frozen)
+	return _pack(dev, b, sx, sy, c, slot, frozen, in_aerial)
 
 
 ## A left stick axis's own push: none while the stick is off or that way has an action of its own.
@@ -281,13 +281,14 @@ static func _buttons(dev: Dictionary, down: Callable) -> int:
 
 
 ## The device's switches: light attack keeps the stick at MODIFIER while an Attack press may still be used (so Attack
-## never smashes or jumps), tap jump sets TAP_JUMP.
-static func _pack(dev: Dictionary, b: int, sx: int, sy: int, c: int, slot: int, frozen := false) -> int:
+## never smashes or jumps), tap jump sets TAP_JUMP. In an aerial the push down is whole: the press is used, and it is a
+## fast fall (Fighter.DIVE_STICK).
+static func _pack(dev: Dictionary, b: int, sx: int, sy: int, c: int, slot: int, frozen := false, in_aerial := false) -> int:
 	var attack: bool = (b & InputFrame.ATTACK) != 0
 	var waits: bool = _attack_waits(slot, attack, frozen) if slot >= 0 else attack  # every frame: the memory must not go stale while the switch is off
 	if dev.light_attack and waits:
 		sx = clampi(sx, -MODIFIER, MODIFIER)
-		sy = clampi(sy, -MODIFIER, MODIFIER)
+		sy = clampi(sy, -MODIFIER, 127 if in_aerial else MODIFIER)
 	return InputFrame.pack(b, sx, sy, c, dev.tap_jump)
 
 

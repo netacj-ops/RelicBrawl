@@ -1196,8 +1196,10 @@ func _net_tick() -> void:
 	var away: bool = controls != null or chooser != null  # F8's screen: its keys are not the fighter's
 	var mine := PackedInt32Array()
 	for k in 1 + net.more.size():
-		var frozen: bool = net.session != null and net.session.sim.fighters[net.session.local + k].hitlag > 0
-		mine.append(InputFrame.NEUTRAL if away else (InputReader.read_online(frozen) if net.more.is_empty() else InputReader.read(k, frozen)))
+		var he: Fighter = net.session.sim.fighters[net.session.local + k] if net.session != null else null
+		var frozen: bool = he != null and he.hitlag > 0
+		var in_aerial: bool = he != null and he.state == Fighter.State.AIR_ATTACK
+		mine.append(InputFrame.NEUTRAL if away else (InputReader.read_online(frozen, in_aerial) if net.more.is_empty() else InputReader.read(k, frozen, in_aerial)))
 	var stepped: bool = net.tick(mine[0], mine.slice(1))
 	if not stepped:  # the session dropped this read (the lobby, a stall): light attack's memory ages only with the frames the sim gets
 		InputReader._attack = memory
@@ -1904,7 +1906,8 @@ func _advance() -> void:
 					inputs[i] = Bot.think(sim, i, cpu_mode, FighterSelect.levels[i])
 				else:
 					var frozen: bool = sim.fighters[i].hitlag > 0
-					inputs[i] = InputReader.read(i, frozen) if solo == "" else InputReader.read_online(frozen)  # alone he plays with whatever he holds
+					var in_aerial: bool = sim.fighters[i].state == Fighter.State.AIR_ATTACK
+					inputs[i] = InputReader.read(i, frozen, in_aerial) if solo == "" else InputReader.read_online(frozen, in_aerial)  # alone he plays with whatever he holds
 		Training.hold_damage(sim)  # the dummy's damage, if one is picked: offline only, as this is
 		Replays.record(self, inputs)
 		sim.step(inputs)

@@ -151,6 +151,20 @@ func test_a_step_past_off_leaves_a_changed_pad_as_it_was() -> void:
 	assert_true(WALK in b.grab and SMASH in b.shield and DOWN in b.taunt, "and are back with Grab, Shield and Taunt")
 
 
+## His own trigger on Smash is the very code the stick's stand-in would be: it is his after Off and on, whatever else changed.
+func test_his_own_smash_trigger_stays_past_off() -> void:
+	Bindings.assign(_pad(), "smash", SMASH)
+	var before: Dictionary = _pad().duplicate(true)
+	for mode: String in ["off", "smash"]:
+		Bindings.set_stick(_pad(), "right_stick", mode)
+	assert_eq(_pad(), before)
+	assert_false(Bindings._before_off.has("right_stick"), "a copy is used once")
+	Bindings.set_stick(_pad(), "right_stick", "off")
+	Bindings.assign(_pad(), "special", "joy:8")
+	Bindings.set_stick(_pad(), "right_stick", "smash")
+	assert_eq([_pad().binds.smash, _pad().binds.shield, _pad().binds.special], [[SMASH], before.binds.shield, ["joy:8"]], "changed since")
+
+
 func test_a_stick_that_is_off_does_nothing_in_a_fight() -> void:
 	_off()
 	var all := {JOY_AXIS_LEFT_X: 127, JOY_AXIS_LEFT_Y: -127, JOY_AXIS_RIGHT_X: -127, JOY_AXIS_RIGHT_Y: 127}
