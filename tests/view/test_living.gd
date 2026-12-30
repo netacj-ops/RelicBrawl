@@ -103,7 +103,7 @@ func test_the_tufts_never_stand_still() -> void:
 
 func test_a_landing_shakes_the_tufts_near_it() -> void:
 	var winds: PackedFloat32Array = StageView.blow(40, 1.0)
-	var stirs: Array[Vector3] = [Vector3(400, 30, 1.0)]
+	var stirs: Array[Vector3] = [Vector3(400, 36, 1.0)]
 	var none: Array[Vector3] = []
 	assert_gt(StageView.bend_of(40, winds, 1.0, 420.0, 0.3, stirs), StageView.bend_of(40, winds, 1.0, 420.0, 0.3, none) + 0.5, "near")
 	assert_eq(StageView.bend_of(40, winds, 1.0, 700.0, 0.3, stirs), StageView.bend_of(40, winds, 1.0, 700.0, 0.3, none), "far off")
