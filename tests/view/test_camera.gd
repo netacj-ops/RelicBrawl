@@ -240,6 +240,7 @@ func test_a_great_move_gets_a_close_up_one_on_one_only() -> void:
 		var cam := FightCamera.new()
 		cam.reset(sim)
 		var start: float = cam.view.size.x
+		sim.fighter_names = PackedStringArray(["ronin", "ronin", "ronin", "ronin"])  # his is the forward smash
 		var by: Fighter = sim.fighters[0]
 		by.state = S.ATTACK
 		for id in range(0, 40):

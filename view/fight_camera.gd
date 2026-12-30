@@ -132,7 +132,7 @@ func follow(sim: Sim) -> void:
 		_settle()
 		return
 	if _beat(sim):
-		goal = _fit(_base.merge(goal))
+		goal = _base  # a BODY that would leave it still moves it
 	var shown: bool = look or (show != null and (show.middle() != Vector2.INF or show.stays()))  # the finishing blow keeps its own motion
 	if shown:
 		var rate: float = FINISH_OUT if look else FINISH_FOLLOW
