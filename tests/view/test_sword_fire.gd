@@ -85,6 +85,17 @@ func test_the_pictures_of_the_slashes_lie_in_their_sheet() -> void:
 	assert_eq(SwordFire._tongue(0.0, 0, 0.0), 0)
 
 
+## His glowing blade: one for every drawing of the chain, on the floor and in the air.
+func test_every_drawing_has_its_hot_blade() -> void:
+	SwordFire.warm()
+	var all := Rect2(Vector2.ZERO, SwordFire._heat_tex.get_size())
+	var anims: Dictionary = FramePlayer._read("knight", FramePlayer.PATH % ["knight", "knight.json"]).man.anims
+	for anim: String in SwordFire.CUTS.keys() + ["sspecial_air"]:
+		for r: Array in anims[anim].rects:
+			var c: Array = SwordFire._heats.get("%d,%d,%d" % [r[0], r[1], r[2]], [])
+			assert_true(not c.is_empty() and all.encloses(Rect2(c[0], c[1], c[2], c[3])), anim)
+
+
 ## Every slash: its swing while the blade strikes, light on both, and nothing burning once he stands again.
 func test_the_slashes_burn_and_go_out() -> void:
 	for move: String in SwordFire.CUTS:
@@ -96,6 +107,9 @@ func test_the_slashes_burn_and_go_out() -> void:
 		var flames := 0
 		var sparks := 0
 		var lit := false
+		var line := 0
+		var line_ticks := 0
+		var hot := false
 		for t in 45:  # his foe's freeze with it
 			_go(game, N, 1)
 			var fire: SwordFire = _fire(game)
@@ -103,14 +117,19 @@ func test_the_slashes_burn_and_go_out() -> void:
 				flames = maxi(flames, fire._flames.size())
 				sparks = maxi(sparks, fire._motes.size())
 				lit = lit or game.frames[0]._lit
+				line = maxi(line, fire._tips.size())
+				line_ticks += int(not fire._tips.is_empty() and f.hitlag == 0)
+				hot = hot or fire._heat.visible and fire._hot == 1.0
 			assert_true(f.state != Fighter.State.SPECIAL or fire != null and not fire._steel.is_empty() and fire._burns > 0.0, move + ": it burns on every frame")
 		assert_between(flames, 15, 120, move)
 		assert_gt(sparks, 4, move)
-		assert_true(lit, move)
+		assert_true(lit and hot, move)
+		assert_gt(line, 40, move + ": the line of its point")
+		assert_between(line_ticks, 6, 12, move + ": and it goes")
 		await wait_process_frames(2)  # it is drawn
 		_go(game, N, 110)
 		var fire: SwordFire = _fire(game)
-		assert_eq([fire._flames.size(), fire._held.size(), fire._cut, fire._steel.size(), fire._motes.size()], [0, 0, 0, 0, 0], move)
+		assert_eq([fire._flames.size(), fire._held.size(), fire._cut, fire._steel.size(), fire._motes.size(), fire._tips.size(), fire._heat.visible], [0, 0, 0, 0, 0, 0, false], move)
 		assert_false(game.frames[0]._lit, move)
 
 
