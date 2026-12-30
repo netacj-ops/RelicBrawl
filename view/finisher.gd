@@ -608,7 +608,7 @@ func _begin(sim: Sim, open: int, t: int, dress: Callable) -> void:
 	var lit := (parts.get_child(0) as FramePlayer).body.material as ShaderMaterial
 	if own.has("cloth") and lit != null:  # his scraps carry his cloth's mark: they take his colour, and nothing else of it
 		_top.material = lit.duplicate()
-		for key: String in ["ambient_strength", "rim_strength", "shade", "feet_dark", "zoom"]:
+		for key: String in ["strong", "ambient_strength", "rim_strength", "shade", "feet_dark", "zoom"]:
 			(_top.material as ShaderMaterial).set_shader_parameter(key, 0.0)
 		(_top.material as ShaderMaterial).set_shader_parameter("exposure", 1.0)
 	while warm_next(fx._kind(_blow.who)):  # read before the countdown (main.gd _warm_next): nothing is left here
