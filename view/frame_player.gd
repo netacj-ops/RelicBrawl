@@ -29,6 +29,8 @@ var slash: Sprite2D = null  # his slash arcs, a child so it moves, flips and bli
 var aura: Aura = null  # his chi aura, once he has had one (view/aura.gd)
 var sun: SunLight = null  # the Medjay's sand and sun (view/sun_light.gd)
 var wisps: Wisps = null  # the Highlander's ghostly particles (view/wisps.gd)
+var fire: SwordFire = null  # the Knight's burning sword, once he has charged it (view/sword_fire.gd)
+var _lit := false
 var bright := 0.0  # 0 to 1: how bright the map is, by its light: the aura is a touch clearer there
 var back: Sprite2D = null  # and what of a slash goes behind him: its sheet is the entry "<move>_back"
 var slash_fade := 1.0  # the fight sets it before play(): how strong both show
@@ -385,6 +387,14 @@ func set_sunk(deep: float) -> void:
 		(body.material as ShaderMaterial).set_shader_parameter("sunk", deep)
 	if stripes != null:
 		stripes.set_sunk(deep)
+
+
+## The light of a burning sword (view/sword_fire.gd) on the side of him toward it. `to`: the way there on the screen.
+func set_fire(to: Vector2, strong: float) -> void:
+	if body.material is ShaderMaterial and (strong > 0.0 or _lit):
+		_lit = strong > 0.0
+		(body.material as ShaderMaterial).set_shader_parameter("fire", strong)
+		(body.material as ShaderMaterial).set_shader_parameter("fire_dir", to)
 
 
 ## The blood of a finishing blow on his front and his weapon, 0 to 1.
