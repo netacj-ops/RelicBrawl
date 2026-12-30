@@ -166,6 +166,8 @@ def group_of(source: str, fighters: set, maps: dict = {}) -> str:
     fight = re.fullmatch(r"art/ui/title/([a-z0-9_]+)\.(?:png|json)", plain)
     if fight:
         return "title/" + fight.group(1) if fight.group(1) in TITLE_LATER else ""
+    if re.fullmatch(r"art/fx/move/rn(?:_[a-z0-9_]+)?\.png", plain):  # the Ronin's sheets lie among everybody's (main.gd's _packs_in lists them anew)
+        return "fighter/ronin" if "ronin" in fighters else ""
     found = re.match(r"art/(?:frames|fx)/([a-z0-9_]+)/", plain)
     if plain.startswith("art/sfx/own/"):  # <fighter>_<slot>_<n>: names have a "_" of their own
         own = [f for f in fighters if plain.startswith("art/sfx/own/%s_" % f)]
@@ -353,6 +355,7 @@ def self_test() -> None:
     who = {"knight", "celtic_champion"}
     assert [group_of("art/sfx/own/%s_hit_1.wav" % n, who) for n in ("celtic_champion", "knight", "finish")] == ["fighter/celtic_champion", "fighter/knight", ""]
     assert [group_of("art/music/%s.ogg" % n, who) for n in ("quay/song", "main_theme/full")] == ["song/quay", ""]
+    assert [group_of("art/fx/move/%s.png.import" % n, who | {"ronin"}) for n in ("rn", "rn_upb", "jag")] == ["fighter/ronin", "fighter/ronin", ""]
     files = [content(k, 300 + 7 * k) for k in range(400)] + [content(1000, 300_000), content(1001, 9_000_000)]
     a = pack_of(files)
     b = pack_of(files[:200] + [content(5000, 500)] + files[200:])  # one small file more in the middle

@@ -111,5 +111,5 @@ func test_every_fighters_cloth_is_marked_in_his_drawings() -> void:
 					var a := img.get_pixel(x, y).a8
 					marked += int(a == 254)
 					drawn += int(a > 0)
-			assert_between(marked / float(drawn), {"medjay": 0.015, "pirate": 0.03}.get(who, 0.04), 0.6, "%s %s" % [who, anim])  # a kilt, a waistcoat and sash under a coat: small
+			assert_between(marked / float(drawn), {"medjay": 0.015, "pirate": 0.03, "ronin": 0.03}.get(who, 0.04), 0.6, "%s %s" % [who, anim])  # a kilt, a waistcoat and sash under a coat, a sash and cords on armour: small
 

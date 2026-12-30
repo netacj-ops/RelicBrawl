@@ -171,8 +171,9 @@ func test_nothing_is_read_while_a_breeze_plays() -> void:
 func test_the_boot_draws_a_mesh_and_the_warm_up_reads_the_maps_small_pictures() -> void:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
 	var meshes: Node = game.get_node("MeshWarmUp")
-	var shaders: Array = meshes.get_children().map(func(tri: Node2D) -> Shader: return (tri.material as ShaderMaterial).shader if tri.material != null else null)
-	assert_eq(shaders, [MoveFx.GRID, null, Transition.shader(MenuStorm.FIRE_CODE), Transition.shader(SelectScene.FIRE_CODE), Transition.shader(CampFire.FLAMES)])
+	var shaders: Array = meshes.get_children().slice(0, 6).map(func(tri: Node2D) -> Shader: return (tri.material as ShaderMaterial).shader if tri.material != null else null)
+	assert_eq(shaders, [MoveFx.GRID, FramePlayer.LIGHT, null, Transition.shader(MenuStorm.FIRE_CODE), Transition.shader(SelectScene.FIRE_CODE), Transition.shader(CampFire.FLAMES)])
+	assert_true(meshes.get_child(6).material is CanvasItemMaterial and meshes.get_child(7) is ShockWave, "the finishing blow's: blood added up, the wave")
 	game._ahead.clear()
 	game._warming = PackedStringArray(["gladiator"])
 	game._warm_all()

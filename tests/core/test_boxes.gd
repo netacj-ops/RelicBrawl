@@ -12,12 +12,12 @@ func _tiny() -> Dictionary:
 
 ## The fighters baked by tools/art/boxes/bake.py, with a blade; the others (tools/art/boxes/bodies.py) have bodies only.
 func _baked() -> Array:
-	return ["gladiator", "ronin"]
+	return ["gladiator"]
 
 
 ## Every drawing the sim can ask for has a body, on the timing of his strips, and a corner where the picture has one.
 func test_the_bodies_follow_the_strips() -> void:
-	for who in ["celtic_champion", "chief", "huscarl", "jaguar", "knight", "medjay", "monk", "pirate", "shinobi"]:
+	for who in ["celtic_champion", "chief", "huscarl", "jaguar", "knight", "medjay", "monk", "pirate", "ronin", "shinobi"]:
 		var b := Boxes.from_file(who)
 		assert_eq(b.errors, PackedStringArray(), who)
 		var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/%s.json" % [who, who]))

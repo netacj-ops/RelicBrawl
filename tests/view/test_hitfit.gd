@@ -29,6 +29,8 @@ const RIM_ALLOWED: PackedStringArray = ["chief uair 2", "knight utilt 0", "knigh
 const BARE_ALLOWED: PackedStringArray = []
 
 var _images := {}  # res path -> Image
+var _rides := {}  # content/move_fx.json's moves, and its sheets (_on_trail)
+var _ride_sheets := {}
 
 
 func test_every_hitbox_centre_sits_on_the_drawing() -> void:
@@ -152,13 +154,14 @@ const WHIRLS: PackedStringArray = ["monk/nair", "monk/dsmash", "monk/uspecial", 
 func _off_sheets(fighter: String, moves: Moves, man: Dictionary, rim := false) -> PackedStringArray:
 	var gap := RIM if rim else GAP
 	var step := 2 if rim else 1
-	var fx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/%s/slash.json" % fighter)).slash
+	var own := "res://art/fx/%s/slash.json" % fighter
+	var fx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(own)).slash if FileAccess.file_exists(own) else {}
 	var chain: Dictionary = {}
 	if FileAccess.file_exists("res://art/frames/%s/chain.json" % fighter):
 		chain = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/chain.json" % fighter))
 	var bad := PackedStringArray()
 	for mv in moves.list:
-		if mv == null or mv.pet or mv.name in ["axe", "answer", "pot", "blast", "fist", "rain", "bottle"]:  # not his body: test_fighter_props.gd, test_shinobi.gd
+		if mv == null or mv.pet or mv.name in ["axe", "answer", "pot", "blast", "fist", "rain", "bottle", "beam"]:  # not his body: test_fighter_props.gd, test_shinobi.gd
 			continue
 		var s: Dictionary = fx.get(mv.name, fx.get(mv.name + "_back", {}))
 		var met := {}  # the centres that are on the drawing at some time,
@@ -208,6 +211,9 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary, rim := false) -
 						if _any_near(_image("res://art/fx/%s/%s" % [fighter, s.file]), Rect2i(Vector2i(k % cols, k / cols) * cell, cell), p / fine + Vector2(s.anchor[0], s.anchor[1]), gap / fine, step):
 							met[p] = true
 							continue
+					if fx.is_empty() and _on_trail("%s/%s" % [fighter, mv.name], f, p, gap, step):
+						met[p] = true
+						continue
 					if _on_chain(chain, anim, f, p / float(man.zoom), gap / float(man.zoom)) or (fighter == "chief" and _on_tossed_axe(anim, f, p, gap)):
 						met[p] = true
 						continue
@@ -216,6 +222,22 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary, rim := false) -
 			if not ("%s/%s" % [fighter, mv.name] in WHIRLS and met.has(o[0])):
 				bad.append(o[1])
 	return bad
+
+
+## The Ronin has no slash sheet: his blade's sweep between two drawings, and his serpent, are pictures that ride on him (content/move_fx.json).
+func _on_trail(move: String, f: int, p: Vector2, gap: float, step: int) -> bool:
+	if _rides.is_empty():
+		_rides = JSON.parse_string(FileAccess.get_file_as_string(MoveFx.RULES)).moves
+		_ride_sheets = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/move/fx.json")).fx
+	for r: Dictionary in _rides.get(move, []):
+		var n: int = f - int(r.get("from", 0))
+		var q: Dictionary = _ride_sheets.get(r.sheet, {})
+		if not r.get("ride", false) or not q.has("rects") or n < 0 or n >= int(r.ticks[-1]):
+			continue
+		var c: Array = q.rects[r.ticks.rfind_custom(func(t: float) -> bool: return t <= n)]
+		if _any_near(_image("res://art/fx/move/%s" % q.file), Rect2i(int(c[0]), int(c[1]), int(c[2]), int(c[3])), p / float(q.px) - Vector2(c[4], c[5]), gap / float(q.px), step):
+			return true
+	return false
 
 
 ## Eight points round each end of the area, without those on the side of its other end; art px from his feet.

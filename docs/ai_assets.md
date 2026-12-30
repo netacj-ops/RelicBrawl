@@ -2448,6 +2448,16 @@ Their mist, rain, snow, leaves, motes and sparks, and the moving flames (`blaze*
 
 `art/stages/{steppe,hotgates,colosseum,temple,castle,citadel,cloudstep,fjord,oldstones}/`: `sky.png` and `clouds.png`. **AI art**: Google's Nano Banana 2.1 painted each map's own sky once more without its clouds, and the clouds as pictures of their own; put together by script, in the colours of the map's own sky. The Castle's and the Citadel's clean skies were given the painting's light and dark again by script. `moves.png` is a mask, drawn by script.
 
+## The Ronin, drawn anew (2026-12-30)
+
+`art/frames/ronin/sheet_*.png`: **AI art**, 30 December 2026. Most rows were drawn one drawing at a time in Google Flow with Google's Nano Banana 2.1, each from his own main drawing (some also from another drawing of ours or a plain guide sketch); there is no record for each single picture. The look goes back to `art/reference/raw/warrior_ronin.png`: design picture supplied for the project, origin not recorded. The other moves (up tilt, second jab, grab, pummel and throws, forward, back and down air, the air down B and its landing, dash attack, win and the hurt drawings) are single pictures out of short clips made in Google Flow with Google's Veo 3.1 Lite (23 clips), first and last picture always our own; the blade in most of them is laid in by script from one of his drawings. Some pictures were finished by hand or script on the PC (parts joined, blade corrected). All keyed, sized and packed by script, his sash, cords and hakama marked by colour (`tools/art/atlas/cloth.py`). `sheet_*_light.png` and `blood.png` (where blood lies on him) are made by script from them. None of his older pictures is used.
+
+`art/fx/ko_glass/ronin.png`, his picture against the glass: **AI art**, drawn the same way.
+
+`art/fx/move/rn_serpent.png` and `rn_snake.png`, his spirit serpent: its body and head are **AI art**, drawn in Google Flow with Google's Nano Banana 2.1, cut, scaled and stretched along its way by script; the grains, mist and light round it are drawn by script alone. The other `rn*.png`, his sword trails, crescent, feathers, ash and scales: drawn by our own scripts (`tools/art/fx/ronin_bits.py` among them), no image model.
+
+`art/ui/select/sit_ronin_*.png` (his seats by the fire) and `art/ui/portraits/hud/ronin_sign.png` (his katana): **AI art**, drawn in Google Flow with Google's Nano Banana 2.1, reduced by `tools/art/ui/select_ring.py` and `tools/art/ui/hud_busts.py`, the sign's gold guard enlarged by script. `art/ui/portraits/hud/ronin_head.png` and `art/ui/raw/portraits/ronin.png` are cut by script from the first picture of him (`warrior_nodachi_samurai.png`, outside the repo): design picture supplied for the project, origin not recorded.
+
 ## A new sphinx for the Temple, and moving grounds (2026-12-30)
 
 `art/stages/temple/`: only the sphinx in `far.png`, `sky.png`, `thumb.png` and `art/ui/close/temple.png` is new. **AI art**: the whole painting was given to Google's Nano Banana 2.1 once more with the order to change the sphinx alone; only its part was taken over, in the map's own colours. `ground_*.png` of all maps that have them (sand, dust, leaves, petals, snow, mist on the ground) are **not** AI art: particles worked out by script (`tools/art/stages/grounds.py`). `malbork/leaves.png`, `linden.png`, a new `oak.png` and the leaves in `weather.png` and `weather_far.png`, in place of the older ones, are drawn by script too, and a quarter of the petals in `castle/petals.png` was taken out by script (`tools/art/stages/leaf_strips.py`), **not** AI art.
@@ -2459,3 +2469,5 @@ Their mist, rain, snow, leaves, motes and sparks, and the moving flames (`blaze*
 ## The finishing blow's flesh, blood and shockwave (2026-12-30)
 
 `art/fx/finish/guts.png`: **drawn by code**, no image model (`tools/art/fx/guts.py`). The cut sheets `art/fx/finish/<fighter>.png` are cut by script (`tools/art/fx/waist.py`, `arms.py`) from the fighters' own drawings named above. The flying blood and the wave of dust are made in the game by `art/shaders/liquid.gdshader`, `puddles.gdshader` and `shock_wave.gdshader`.
+
+`art/fx/finish/ronin.png`, the Ronin's finishing blow: cut by script from his own drawings (AI art, see above), his broken arm and his katana, the torn ends by `tools/art/fx/arms.py`. `art/fx/ko_glass/ronin.png`, his picture against the glass: from the same tool, cut and sized by script.

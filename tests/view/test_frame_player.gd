@@ -59,7 +59,7 @@ func test_a_sheet_fighters_drawings_match_his_moves() -> void:
 		var moves := Moves.from_file(Sim.MOVES_DIR + str(Sim.fighter_def(fighter).moves) + ".json")
 		var slash: Dictionary = _json("res://art/fx/%s/slash.json" % fighter).get("slash", {})
 		for mv in moves.list:
-			if mv == null or mv.pet or mv.name in ["axe", "pot", "blast", "fist", "rain", "bottle"]:  # the thrown weapon's own move, or the monkey's
+			if mv == null or mv.pet or mv.name in ["axe", "pot", "blast", "fist", "rain", "bottle", "beam"]:  # the thrown weapon's own move, or the monkey's
 				continue
 			var at := "%s %s" % [fighter, mv.name]
 			var e: Dictionary = man.anims.get(mv.name, {})
@@ -99,7 +99,7 @@ static func _drawn_apart(mv: Moves.Move, h: Moves.Hitbox) -> bool:
 
 
 static func _json(path: String) -> Dictionary:
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
 	return data if data is Dictionary else {}
 
 
@@ -113,7 +113,7 @@ func test_a_fighter_shows_his_own_frames_or_the_stand_in() -> void:
 	var p := FramePlayer.new("ronin")
 	add_child_autofree(p)
 	assert_eq(p.warrior, "ronin")
-	assert_true(p.play("run", 0), "the stand-in's until his new drawings are in")
+	assert_true(p.play("idle", 0), "his own")
 
 
 ## MVP §8.6: the bound, lying, the lock and every getup show their own drawings (the owner's "kind aclunky").
