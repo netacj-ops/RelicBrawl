@@ -324,6 +324,7 @@ func _slash(drawn: FramePlayer, f: Fighter, sim: Sim, i: int, anim: String, t: i
 			m.age += 2.0
 		for m in _tips:
 			m.age += 3.0
+		_tips = _tips.filter(func(m: Dictionary) -> bool: return m.age < TIP_LIFE)
 	for e in sim.events:
 		if e.type == "hit" and int(e.get("attacker", -1)) == i:
 			var at := Vector2(e.x, e.y) / Fighter.SUB * 2.0

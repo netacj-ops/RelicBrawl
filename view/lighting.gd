@@ -147,7 +147,9 @@ func _init() -> void:
 func warm() -> Array[Material]:
 	var graded := ShaderMaterial.new()
 	graded.shader = GRADE
-	return [_shadows[0].material, graded]
+	var living := ShaderMaterial.new()
+	living.shader = StageView._alive(GRADE, false)  # the maps' paintings
+	return [_shadows[0].material, graded, living]
 
 
 ## content/attack_lights.json, once, while a map is set up: nothing is read in a fight.
