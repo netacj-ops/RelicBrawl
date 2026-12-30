@@ -87,6 +87,7 @@ const KNOWN: Array[String] = [
 	"stage_select.gd:thumb",
 	"stage_select.gd:_read_next",
 	"stage_view.gd:info",
+	"stage_view.gd:_own",
 	"stage_view.gd:_sharp_add",
 	"stage_view.gd:show_stage",
 	"sun_light.gd:warm",
