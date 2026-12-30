@@ -115,8 +115,8 @@ func heard(events: Array[Dictionary], sim: Sim, confirmed := FightCamera.OFFLINE
 	for l in _later.filter(func(d: Dictionary) -> bool: return frame >= int(d.due)):
 		var g: Fighter = fighters[int(l.who)] if int(l.who) < fighters.size() else null
 		if l.what == "twinkle":
-			if not fx._again(["twinkle", l.who], frame) and fx._sheet("fastfall_glint",
-					Vector2(clampf(l.x, fx.view.position.x, fx.view.end.x), fx.view.position.y + TWINKLE_DOWN), Color(1, 1, 1, TWINKLE_ALPHA)):
+			if not fx._again(["twinkle", l.who], frame) and fx.specks(
+					Vector2(clampf(l.x, fx.view.position.x, fx.view.end.x), fx.view.position.y + TWINKLE_DOWN), TWINKLE_ALPHA):
 				fx._play("ko_chime", TWINKLE_DB, int(l.who), fx._fx[-1].at, TWINKLE_PITCH)
 		elif g != null and g.lives == int(l.lives) and g.state != Fighter.State.OUT and g.state != Fighter.State.RESPAWN \
 				and frame - _gasp_at >= GASP_EVERY:  # he lived: the 20 frames are longer than any rollback

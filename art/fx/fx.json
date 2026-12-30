@@ -1,231 +1,6 @@
 {
  "_note": "Hit and impact effects. Each sheet is `frames` cells of `cell` in a row; `anchor` is the cell px that goes on the event's point; each cell shows for `ticks` game frames. Code-drawn by pixelfx (MIT, see CREDITS_pixelfx.txt), made by tools/art/fx/build_pfx.py.",
  "fx": {
-    "gore_marks": {
-      "part": [0, 241, 1320, 88],
-      "file": "gore_marks.png",
-      "cell": [
-        88,
-        22
-      ],
-      "frames": 15,
-      "rows": 4,
-      "ticks": 1,
-      "anchor": [
-        44,
-        11
-      ],
-      "use": "the fight's blood on the floor: drops, splashes, pools, tails, smears, four sizes each as it spreads (view/gore.gd)",
-      "source": "tools/art/fx/gore.py"
-    },
-    "gore_bits": {
-      "part": [0, 0, 84, 5],
-      "file": "gore_bits.png",
-      "cell": [
-        7,
-        5
-      ],
-      "frames": 12,
-      "ticks": 1,
-      "anchor": [
-        3,
-        2
-      ],
-      "use": "scraps, a tooth, spit, prints of a bloody foot (view/gore.gd)",
-      "source": "tools/art/fx/gore.py"
-    },
-    "gore_splat": {
-      "part": [0, 548, 618, 51],
-      "file": "gore_splat.png",
-      "cell": [
-        103,
-        51
-      ],
-      "frames": 6,
-      "ticks": 2,
-      "anchor": [
-        55,
-        51
-      ],
-      "use": "an axe's hit: short and heavy, upward; turned along the blow (view/gore.gd)",
-      "source": "pixelfx water/splash, tools/art/fx/gore.py"
-    },
-    "gore_jet": {
-      "part": [0, 141, 876, 99],
-      "file": "gore_jet.png",
-      "cell": [
-        146,
-        33
-      ],
-      "frames": 6,
-      "rows": 3,
-      "ticks": 2,
-      "anchor": [
-        0,
-        3
-      ],
-      "use": "a blade's hit: a long spray along the blow, to the right, by its strength (view/gore.gd)",
-      "source": "pixelfx water/water-jet, tools/art/fx/gore.py"
-    },
-    "gore_puddles": {
-      "part": [0, 396, 1188, 100],
-      "file": "gore_puddles.png",
-      "cell": [
-        99,
-        25
-      ],
-      "frames": 12,
-      "rows": 4,
-      "ticks": 1,
-      "anchor": [
-        49,
-        12
-      ],
-      "sizes": [[6, 3], [9, 3], [11, 3], [17, 4], [21, 6], [27, 7], [38, 5], [52, 6], [40, 9], [54, 14], [68, 17], [84, 19]],
-      "use": "the finishing blow's puddles, four sizes each as it spreads (view/floor_blood.gd)",
-      "source": "drawn with Firefly: redesigns/finisher/raw/I_puddles.png"
-    },
-    "gore_burst": {
-      "part": [0, 6, 168, 34],
-      "file": "gore_burst.png",
-      "cell": [
-        42,
-        34
-      ],
-      "frames": 4,
-      "ticks": 2,
-      "anchor": [1, 17],
-      "use": "the finishing blow's spray along the blow, to the right (view/finisher.gd)",
-      "source": "drawn with Firefly: redesigns/finisher/raw/H_spray.png"
-    },
-    "gore_runs": {
-      "part": [0, 497, 144, 35],
-      "file": "gore_runs.png",
-      "cell": [
-        18,
-        35
-      ],
-      "frames": 8,
-      "ticks": 1,
-      "anchor": [
-        9,
-        0
-      ],
-      "use": "the finishing blow's blood running down the stage's front (view/floor_blood.gd)",
-      "source": "drawn with Firefly: redesigns/finisher/raw/H_runs.png"
-    },
-    "gore_streak": {
-      "part": [0, 640, 954, 39],
-      "file": "gore_streak.png",
-      "cell": [
-        159,
-        39
-      ],
-      "frames": 6,
-      "ticks": 2,
-      "anchor": [
-        0,
-        4
-      ],
-      "use": "the finishing blow, the freeze's streak along the blow, to the right (view/finisher.gd)",
-      "source": "pixelfx water/water-jet, redesigns/finisher/cut_pfx.py"
-    },
-    "gore_crown": {
-      "part": [0, 41, 660, 34],
-      "file": "gore_crown.png",
-      "cell": [
-        110,
-        34
-      ],
-      "frames": 6,
-      "ticks": 2,
-      "anchor": [
-        54,
-        28
-      ],
-      "use": "the finishing blow, the crush: thrown up all round (view/finisher.gd)",
-      "source": "pixelfx nature/acid-splash, redesigns/finisher/cut_pfx.py"
-    },
-    "gore_mist": {
-      "part": [0, 330, 900, 65],
-      "file": "gore_mist.png",
-      "cell": [
-        90,
-        65
-      ],
-      "frames": 10,
-      "ticks": 1,
-      "anchor": [
-        22,
-        32
-      ],
-      "use": "the finishing blow, the thin mist that drifts off, to the right (view/finisher.gd)",
-      "source": "pixelfx spawn/disintegrate, redesigns/finisher/cut_pfx.py"
-    },
-    "gore_fine": {
-      "part": [0, 101, 927, 39],
-      "file": "gore_fine.png",
-      "cell": [
-        103,
-        39
-      ],
-      "frames": 9,
-      "ticks": 2,
-      "anchor": [
-        55,
-        39
-      ],
-      "use": "the finishing blow, fine drops round a cut (view/finisher.gd)",
-      "source": "pixelfx water/splash, redesigns/finisher/cut_pfx.py"
-    },
-    "gore_splash": {
-      "part": [0, 533, 112, 14],
-      "file": "gore_splash.png",
-      "cell": [
-        28,
-        14
-      ],
-      "frames": 4,
-      "ticks": 1,
-      "anchor": [
-        14,
-        13
-      ],
-      "use": "where a drop lands (view/finisher.gd)",
-      "source": "drawn with Firefly: redesigns/finisher/raw/E_blood.png"
-    },
-    "gore_spray": {
-      "part": [0, 600, 184, 39],
-      "file": "gore_spray.png",
-      "cell": [
-        46,
-        39
-      ],
-      "frames": 4,
-      "ticks": 2,
-      "anchor": [
-        1,
-        19
-      ],
-      "use": "the finishing blow's strands, thrown to the right off a cut (view/finisher.gd)",
-      "source": "drawn with Firefly: redesigns/finisher/raw/E_blood.png"
-    },
-    "gore_drops": {
-      "part": [0, 76, 205, 24],
-      "file": "gore_drops.png",
-      "cell": [
-        41,
-        24
-      ],
-      "frames": 5,
-      "ticks": 1,
-      "anchor": [
-        20,
-        12
-      ],
-      "use": "the finishing blow's flying drops, short to long (view/finisher.gd)",
-      "source": "drawn with Firefly: redesigns/finisher/raw/E_blood.png"
-    },
   "hit_weak": {
    "file": "hit_weak.png",
    "cell": [
@@ -754,6 +529,21 @@
    "use": "the Knight's burning sword: the small fire on the floor, by its heat",
    "source": "pixelfx fire/torch"
   },
+  "kn_fire_3": {
+   "file": "kn_fire_3.png",
+   "cell": [
+    81,
+    67
+   ],
+   "frames": 20,
+   "ticks": 2,
+   "anchor": [
+    39,
+    65
+   ],
+   "use": "the Knight's burning sword: the small fire on the floor, by its heat",
+   "source": "pixelfx fire/torch"
+  },
   "kn_slam": {
    "file": "kn_slam.png",
    "cell": [
@@ -773,7 +563,7 @@
   "kn_cork": {
    "file": "kn_cork.png",
    "cell": [
-    72,
+    65,
     49
    ],
    "frames": 17,
@@ -781,7 +571,7 @@
    "ticks": 2,
    "alpha": 0.95,
    "anchor": [
-    36,
+    32,
     48
    ],
    "use": "the Knight's climb: the ribbon in the air, a row a piece of it",

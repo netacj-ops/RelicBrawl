@@ -8,36 +8,28 @@ extends Node2D
 const TURN := 16  # frames a turn of the axe
 const REST := Fighter.SHOT_REST
 const HAND_OVER := 12  # the last frames of the rest: the ancestor's arm gives it back
-const ARM := Vector2(-63.4, -58.2)  # the arm's middle from the ground point, its hand at his back hand
+const ARM := Vector2(-59, -54)  # the arm's middle from the ground point, its hand at his back hand
 const FADE_IN := [0.2, 0.4, 0.6, 0.75]  # the ancestor comes in hard steps, 2 frames each, and leaves over 10
 const STEP_OUT := 10
 ## His ancestor's drawing for a move, and the frame of the move his swing starts on (its blow then falls on the hit's frame).
 const REPEATS := {"fsmash": ["anc_fsmash", 19], "usmash": ["anc_usmash", 19], "dsmash": ["anc_dsmash", 17]}
 ## His answer to a counter is the larger ancestor, made whole before the Warchief: his ground point is so many view px ahead of him.
-const AHEAD := 62
+const AHEAD := 60
 const BLOW := [6, 10]  # the answer's frame his swing starts on, and that drawing's own; until then he takes shape, through the freeze too
 const ARC_FROM := 9  # the answer's frame his club comes over the top
 const SHAPING := [0.6, 0.75, 0.9, 0.95]  # how much he shows, 3 frames each
 const STRIKES := 10  # the answer's frame his club lands: the sparks
 const PARTS := 21  # the answer's frame he begins to tear apart: the wisps leave him again
-const FINE := ["axe_flecks", "anc_wisps", "anc_sparks", "anc_sparks"]  # the last is his twin's
+const FINE := ["axe_flecks", "anc_wisps", "anc_sparks"]
 const NOD_AT := 30  # of the taunt
-const NOD_X := -46  # view px: he nods from behind the Warchief's shoulder, not from inside him
-## While his thrown axe is out he shows one axe: the drawings that stand for his own then. The short ways between them (a turn, the
-## first steps, a landing) borrow the nearest. The rest of his moves keep both.
-const ONE_AXE := {"idle": "idle_one", "idle2": "idle_one", "turn": "idle_one", "walk": "walk_one", "run": "run_one", "dash": "run_one",
-	"jumpsquat": "land_one", "jump": "jump_one", "jump_back": "jump_one", "fall": "fall_one", "fastfall": "fall_one", "land": "land_one", "landing_lag": "land_one"}
-const AIR_THROW := 37  # from here on his throw in the air is drawn with both axes again
-## The fine marks of the smaller ancestors: the frame of his swing his club strikes on, and where, view px from his ground point.
-const SMACKS := {"anc_fsmash": [11, Vector2(69.7, -60.3)], "anc_usmash": [8, Vector2(-10.4, -90.5)], "anc_dsmash": [9, Vector2(-62.4, -54.1)]}
-const ARM_HAND := Vector2(26, 2)  # the hand of the arm that gives the axe back, from its middle
+const NOD_X := -44  # view px: he nods from behind the Warchief's shoulder, not from inside him
 const TOSS := [7, 17]  # the up air throws the axe over his head and catches it
-const TOSS_PATH: Array[Vector2] = [Vector2(40, -100), Vector2(32, -132), Vector2(12, -132), Vector2(8, -93)]
+const TOSS_PATH: Array[Vector2] = [Vector2(37, -92), Vector2(30, -122), Vector2(12, -122), Vector2(8, -86)]
 ## The vulture (redesigns/chief/up_b_vulture/clip.py is the clip the owner approved). Frames of the up special: it dives in from
 ## the first, its claws are over his hands from the second to the third, on which it lets go. Its two strips run on without a gap.
 const BIRD := [2, 13, 49]
-const FISTS := Vector2(10.3, -92.0)  # the middle of his two, from the ground point, in every drawing in which he hangs
-const CLAWS := Vector2(0, -19.1)  # the middle of its claws in its strips
+const FISTS := Vector2(9.5, -85.1)  # the middle of his two, from the ground point, in every drawing in which he hangs
+const CLAWS := Vector2(0, -17.7)  # the middle of its claws in its strips
 const DIVES := Vector3(150, 110, 1.6)  # from so far behind and above, and how steeply it levels out
 const FEATHERS := 66  # of its strip: the last few feathers, all that is left when he is hit in its claws
 const SEE_THROUGH := [[0, 0.45], [4, 0.62], [7, 0.78], [55, 0.7], [58, 0.62], [62, 0.55], [66, 0.5]]  # from this frame of its strip
@@ -45,12 +37,11 @@ const SEE_THROUGH := [[0, 0.45], [4, 0.62], [7, 0.78], [55, 0.7], [58, 0.62], [6
 ## place it is packed at, and played by the ball's clock (_roll_clock()): [strip, how much it shows, in the bounce too, the ball's frame it begins on].
 ## A new effect is a new strip and a line here.
 const ROLL := [["roll_wind", 0.85, false, 5], ["roll_wrap", 0.95, true, 0], ["roll_bird", 0.9, true, 0]]
-const ROLL_AT := 92.0
+const ROLL_AT := 85.1
 const HIT_STOP := 6  # the freeze of its hit
 const RING := "roll_ring"  # pressed out over the floor where the ball bounces; it stays there
 var front := Node2D.new()
 var back: FramePlayer  # the ancestor
-var _twin: FramePlayer  # the ancestor once more, turned round: the down smash is repeated on both sides
 var _arm: FramePlayer
 var _loose: FramePlayer  # the axe
 var _trail: FramePlayer  # the wind it leaves
@@ -61,11 +52,9 @@ var _claws: FramePlayer
 var _bird_t := -1  # the frame of its strip shown last; -1: it is not here
 var _bird_at := Vector2.ZERO  # where it let go of him, and which way it flew
 var _bird_way := 1
-var _wisp := 0  # frames his wisps have run
 var _in := 0  # frames the ancestor has been here
 var _out := 0  # frames left of his going
 var _clock := 0  # frames since his swing began: it runs on through a freeze, as his blow does
-var _twin_clock := 0
 var _seen := -1  # the sim frame last shown: a pause holds everything still
 var _turned := false  # the down smash's first blow landed: he repeats that one, on its side
 var mist := false  # true on the frame his ancestor comes or starts to go: main.gd has the effects lay mist at his feet
@@ -77,16 +66,11 @@ var _ring_at := Vector2.ZERO
 
 ## Null for a fighter who has none of it.
 static func make(who: FramePlayer) -> FighterProps:
-	if who.anims.has("pet_stand"):
-		return MonkeyProps.new(who)
 	return FighterProps.new(who.warrior) if who.anims.has("anc_answer") else null
 
 
 func _init(warrior: String) -> void:
-	if warrior == "":  # MonkeyProps has its own
-		return
 	back = FramePlayer.new(warrior)
-	_twin = FramePlayer.new(warrior)
 	_arm = FramePlayer.new(warrior)
 	_loose = FramePlayer.new(warrior)
 	_trail = FramePlayer.new(warrior)
@@ -99,7 +83,6 @@ func _init(warrior: String) -> void:
 		_roll.append(FramePlayer.new(warrior))
 		add_child(_roll[-1])
 	add_child(_arc)
-	add_child(_twin)
 	add_child(back)
 	add_child(_trail)  # behind every fighter: it hides nobody
 	for k in FINE.size():
@@ -117,25 +100,15 @@ func _init(warrior: String) -> void:
 
 
 func hide_all() -> void:
-	for n: Node2D in [back, _twin, _arc, _arm, _loose, _trail, _bird, _claws, _ring] + _roll + _fine:
+	for n: Node2D in [back, _arc, _arm, _loose, _trail, _bird, _claws, _ring] + _roll + _fine:
 		n.visible = false
 
 
 func set_light(light: Dictionary) -> void:
-	for n: FramePlayer in [back, _twin, _arm, _loose]:
+	for n: FramePlayer in [back, _arm, _loose]:
 		n.set_light(light)
 	for n: FramePlayer in [_arc, _trail, _bird, _claws, _ring] + _roll + _fine:  # no body of this world: the stage's light passes through it
 		n.set_light({})
-
-
-## [animation, frame] he is drawn with: his own, or while his thrown axe is out the ones with a single axe.
-func in_hand(f: Fighter, anim: String, t: int) -> Array:
-	if f.shot == 0:
-		return [anim, t]
-	if anim == "nspecial_air":
-		return [anim, mini(t, AIR_THROW - 1)]
-	var one: String = ONE_AXE.get(anim, "")
-	return [one, t] if back.anims.has(one) else [anim, t]
 
 
 ## Once a drawn frame. `at` is his drawn ground point, `anim` and `t` what he shows, `frame` the sim's.
@@ -181,12 +154,9 @@ func _axe(f: Fighter, at: Vector2, anim: String) -> void:
 				_put(_loose, "axe_stuck", gone, p, f.shot_dir, alpha)
 			else:
 				_put(_loose, "axe_spin", (f.shot_age + gone) % TURN, p + Vector2(-f.shot_dir * gone, gone * gone * 0.25), f.shot_dir, alpha)
-		elif anim.begins_with("nspecial") or anim == "idle":  # on the move he just has it again
+		elif anim.begins_with("nspecial"):  # later he is drawn with both axes again
 			var k: int = gone - (REST - HAND_OVER)
 			_put(_arm, "anc_arm", k * 20 / HAND_OVER, at + Vector2(ARM.x * f.facing, ARM.y), f.facing, FADE_IN[mini(k / 2, 3)])
-			if k < int(back.anims.anc_glint.len):
-				_fine[0].rotation = 0.0
-				_put(_fine[0], "anc_glint", k, _arm.position + Vector2(ARM_HAND.x * f.facing, ARM_HAND.y), f.facing)
 	elif anim == "uair" and f.state_frame > TOSS[0] and f.state_frame < TOSS[1]:
 		var u: float = float(f.state_frame - TOSS[0]) / (TOSS[1] - TOSS[0])
 		var q: Vector2 = TOSS_PATH[0].bezier_interpolate(TOSS_PATH[1], TOSS_PATH[2], TOSS_PATH[3], u)
@@ -212,7 +182,6 @@ func _ancestor(f: Fighter, at: Vector2, anim: String, steps: int) -> void:
 				from = 8
 				way = -way
 		_clock = _clock + steps if f.state_frame > from else 0
-		_twin_clock = _twin_clock + steps if f.state_frame > int(REPEATS.dsmash[1]) else 0  # it strikes with the areas, whichever blow landed
 		t = _clock
 	elif anim == "answer":
 		drawn = "anc_answer"
@@ -235,43 +204,19 @@ func _ancestor(f: Fighter, at: Vector2, anim: String, steps: int) -> void:
 		var swung: int = f.state_frame - ARC_FROM
 		if drawn == "anc_answer" and swung >= 0 and swung < int(_arc.anims.anc_arc.len):
 			_put(_arc, "anc_arc", swung, back.position, way)
-		_wisp = _in - 1
 		if drawn == "anc_answer":  # over the drawn shape, on their own time
-			_wisp = f.state_frame - PARTS if f.state_frame >= PARTS else _wisp
-			_spark(FINE[2], f.state_frame - STRIKES, back.position, way)
-		elif SMACKS.has(drawn):
-			_smack(2, drawn, t, way)
-			if drawn == "anc_dsmash":
-				_put(_twin, drawn, _twin_clock, back.position, -way, shows)
-				_smack(3, drawn, _twin_clock, -way)
-		_wisps()
+			var wisp: int = f.state_frame - PARTS if f.state_frame >= PARTS else _in - 1
+			if wisp < int(back.anims[FINE[1]].len):
+				_put(_fine[1], FINE[1], wisp, back.position, way)
+			var struck: int = f.state_frame - STRIKES
+			if struck >= 0 and struck < int(back.anims[FINE[2]].len):
+				_put(_fine[2], FINE[2], struck, back.position, way)
 	elif _out > 0:  # he stays where he was as he goes
 		mist = _in > 0
-		_wisp = 0 if _in > 0 and back.shown[0] != "anc_answer" else _wisp + steps  # they leave him as he goes
-		_wisps()
 		_out = maxi(_out - steps, 0)
 		_in = 0
 		back.modulate.a = FADE_IN[3] * ceilf(_out / 2.5) / 4.0
 		back.visible = _out > 0
-		_twin.modulate.a = back.modulate.a
-		_twin.visible = back.visible and back.shown[0] == "anc_dsmash"
-
-
-func _spark(anim: String, t: int, at: Vector2, way: int, n := 2) -> void:
-	if t >= 0 and t < int(back.anims[anim].len):
-		_put(_fine[n], anim, t, at, way)
-
-
-## Where the club of a smaller ancestor strikes; `n` is the player of FINE it is drawn with.
-func _smack(n: int, drawn: String, t: int, way: int) -> void:
-	_spark("anc_glint", t - SMACKS[drawn][0], back.position + Vector2(SMACKS[drawn][1].x * way, SMACKS[drawn][1].y), way, n)
-
-
-## Round the ancestor shown last, fewer round a smaller one.
-func _wisps() -> void:
-	var anim: String = FINE[1] if back.shown[0] == "anc_answer" else "anc_wisps_small"
-	if _wisp < int(back.anims[anim].len):
-		_put(_fine[1], anim, _wisp, back.position, int(back.scale.x))
 
 
 ## It comes down to his hands, holds them, and after the throw flies on by itself and breaks up. He is hit in its claws: gone at
