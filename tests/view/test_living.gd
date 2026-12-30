@@ -51,29 +51,41 @@ func test_what_lives_has_its_shader() -> void:
 					assert_eq(still.count(0), still.size(), "%s: nothing moves in a still part: run tools/art/stages/filled.py" % id)
 
 
-## Behind the deck and a sea the painting is not worked out: no such cell may show it, however the camera stands.
-func test_the_painting_is_left_out_only_where_the_deck_hides_it() -> void:
-	var view := _stage("fjord")
-	var far := view.get_child(0) as StageView.Layer
-	view.look(Rect2(100, 60, 480, 270))
-	var to: Vector4 = (far.material as ShaderMaterial).get_shader_parameter("to_cover")
-	var cover: Image = ((far.material as ShaderMaterial).get_shader_parameter("covered") as Texture2D).get_image()
-	var deck := (view.get_children().filter(func(l: StageView.Layer) -> bool: return l.tex.resource_path.ends_with("/main.png"))[0]) as StageView.Layer
-	var img: Image = deck.tex.get_image()
-	img.decompress()
-	var seen := 0
-	for at in [Vector2(300, 500), Vector2(480, 440), Vector2(480, 100), Vector2(700, 470), Vector2(20, 300)]:  # art px of the stage
-		var mine: Vector2 = (at - far.position) / far.scale.x
-		var cell := Vector2i((mine * to.z + Vector2(to.x, to.y)).floor())
-		assert_eq(cell, Vector2i(((at - far.edges.position) / StageView.BLOCK).floor()) + Vector2i.ONE, "%s" % at)
-		if cover.get_pixelv(cell).r > 0.5:
-			seen += 1
-			assert_eq(img.get_pixelv(Vector2i(at - deck.at)).a, 1.0, "%s: the deck stands there" % at)
-	assert_gt(seen, 0)
-	Transition.reduced = true  # and Simple: the seas are not there
-	view.look(Rect2(0, 0, 960, 540))
-	assert_eq(((far.material as ShaderMaterial).get_shader_parameter("to_cover") as Vector4).z, 0.0)
-	Transition.reduced = false
+## Behind the deck and a sea the painting is not drawn: whatever is left out lies under one of them, and where
+## the seas are not there (reduced motion), all of it is drawn.
+func test_the_painting_is_left_out_only_where_something_hides_it() -> void:
+	for id: String in ["fjord", "causeway", "fleet", "harlech"]:
+		var view := _stage(id)
+		var far := view.get_child(0) as StageView.Layer
+		var drawn := Image.create_empty(int(far.tex.get_width()), int(far.tex.get_height()), false, Image.FORMAT_L8)
+		for list: Array in far.alive.seen:
+			for k in range(0, list.size(), 4):
+				drawn.fill_rect(Rect2i(list[k], list[k + 1], list[k + 2], list[k + 3]), Color.WHITE)
+		var over: Array = view.get_children().filter(func(l: StageView.Layer) -> bool: return l.tex.resource_path.ends_with("/main.png") or l.loop.get("water", false))
+		var pictures: Array = over.map(func(l: StageView.Layer) -> Image:
+			var img: Image = l.tex.get_image()
+			img.decompress()
+			return img)
+		var left_out := 0
+		var bare := 0
+		for y in range(3, drawn.get_height(), 7):
+			for x in range(3, drawn.get_width(), 7):
+				if drawn.get_pixel(x, y).r > 0.5:
+					continue
+				left_out += 1
+				var hides := false
+				for n in over.size():
+					var p := Vector2i(Vector2(x, y) + far.at - over[n].at)
+					if Rect2i(Vector2i.ZERO, Vector2i(over[n].cell_size())).has_point(p):
+						var c: Color = pictures[n].get_pixelv(p)  # a sea's first picture: 0 is clear
+						hides = hides or (c.r > 0.0 if not over[n].loop.is_empty() else c.a == 1.0)
+				bare += int(not hides)
+		assert_gt(left_out, 0, id)
+		assert_eq(bare, 0, "%s: run tools/art/stages/filled.py" % id)
+		far.leave_out(true)
+		assert_true(far._seen, id)
+		far.leave_out(false)
+		assert_false(far._seen, "%s: whole again" % id)
 
 
 func test_the_clouds_pass_inside_the_paintings_own_draw() -> void:
@@ -100,6 +112,7 @@ func test_a_loop_shows_picture_after_picture_and_closes() -> void:
 	var m: ShaderMaterial = layer._paint
 	assert_eq(layer.cell_size(), Vector2(20, 10), "drawn as large as one picture")
 	assert_true(layer.full, "Simple shows the still painting")
+	assert_false((autofree(StageView.Layer.new(sheet, {"file": "x_0.png", "at": [3, 4], "full": false, "loop": {"cell": [20, 10], "count": 5, "ticks": 5, "palette": "x"}}, false)) as StageView.Layer).full, "unless its map says it moves there too")
 	var seen := []
 	for f in [0, 4, 5, 10, 15, 20, 25]:
 		layer.live(f, 1.0, [] as Array[Vector4])
@@ -115,7 +128,7 @@ func test_a_see_through_loop_is_mostly_empty() -> void:
 	assert_true(code.contains("vec4(k.rgb * k.a, k.a)"), "a loop's colours keep the alpha of their palette")
 	for id in StageView.IDS:
 		for l: Dictionary in StageView.layers(id):
-			if not l.has("loop"):
+			if not l.has("loop") or l.loop.get("water", false):  # a sea with its steam in it is full
 				continue
 			var palette: Image = (load(StageView.DIR % id + String(l.loop.palette)) as Texture2D).get_image()
 			if palette.detect_alpha() == Image.ALPHA_NONE:
