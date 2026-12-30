@@ -2,6 +2,7 @@ extends GutTest
 ## A fighter's drawings packed one by one (view/drawings.gd) show exactly what his whole sheets show.
 
 var who := ""
+var _compared := {}  # fighter -> pictures of his compared with his sheets
 
 
 func after_each() -> void:
@@ -68,11 +69,17 @@ func test_every_drawing_and_trail_is_the_sheets_own(of: Array = use_parameters(_
 		clear.blit_rect(files[p[0]], part, Vector2i.ONE * Drawings.EDGE)
 		if clear.get_data() != alone.get_data():
 			wrong.append(k)
-	gut.p("%s: %d shown, %d packed, %d differ" % [who, seen, one._drawings._where.size(), wrong.size()])
+	_compared[who] = one._drawings._where.size()
 	assert_gt(seen, 500)
 	assert_eq(wrong, [])
 	assert_lte(one._drawings._held, Drawings.KEEP)
 	DirAccess.remove_absolute(Drawings.from % [who, who])
+
+
+func test_every_fighter_was_compared() -> void:
+	var men := ["celtic_champion", "chief", "huscarl", "jaguar", "knight", "medjay", "monk", "shinobi"]
+	for id: String in men:
+		assert_gt(int(_compared.get(id, 0)), 300, id)
 
 
 ## The web export leaves out every sheet that is packed, by its name; one it does not know would go up twice. What is no
