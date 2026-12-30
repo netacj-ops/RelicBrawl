@@ -517,7 +517,7 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 			and absi(dx) <= _far(f._moves.get_move(Moves.NAMES.find("ftilt"))) - (9 - level) * 2
 			and t.x >= st.floor_left and t.x <= st.floor_right):  # not at one off the stage: its held stick would walk him off (rule 14)
 		return InputFrame.pack(InputFrame.ATTACK if press else 0, 60 * toward, 0)  # past REACH his side tilt's tip still lands
-	if (not safe and ground and f.state in ACT_STATES and f.state != S.RUN and dice < 45 and f.facing == toward and absi(dy) <= 12 and not t.shielding() and t.ground >= 0
+	if (_aims(f) and not safe and ground and f.state in ACT_STATES and f.state != S.RUN and dice < 45 and f.facing == toward and absi(dy) <= 12 and not t.shielding() and t.ground >= 0
 			and absi(dx) > reach + 25 and _far(f._moves.get_move(Moves.NAMES.find("dtilt"))) - absi(dx) in range((9 - level) * 2, 18)):  # his serpent bites from there with its head
 		return _tap(press, InputFrame.ATTACK, 0, 80)
 	if not ground:
@@ -1497,10 +1497,10 @@ static func _in_crouch(f: Fighter, t: Fighter, st: Stage) -> int:
 	return InputFrame.pack(InputFrame.SPECIAL if waits else 0, 0, 0)
 
 
-## One whose up special dashes any way the stick is held (the Ronin): the CPU's rules for his specials are from here to _in_blade.
+## One whose up special dashes any way the stick is held, and farther when it is held on (the Ronin; the Shinobi's goes any way too): the CPU's rules for his specials are from here to _in_blade.
 static func _aims(f: Fighter) -> bool:
 	var up: Moves.Move = _special(f, 2)
-	return up != null and up.any_way
+	return up != null and up.any_way and up.hold_go >= 0
 
 
 ## The stick held all the way toward (x, y).
