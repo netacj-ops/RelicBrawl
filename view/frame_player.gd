@@ -244,13 +244,14 @@ static func unpack_next(warrior: String) -> bool:
 	var f := FramePlayer.new(warrior)
 	var until: int = Time.get_ticks_usec() + 2000
 	var bytes := 0
+	var most: int = Drawings.share()
 	var found := false
 	for anim: String in FIRST if f._drawings != null else []:
 		for r: Array in f.anims[anim].rects if f.anims.has(anim) else []:
 			bytes += int(r[3]) * int(r[4]) * 5  # with his light picture and the clear edges
 			var sheet: String = f._sheets[int(r[0])]
 			var part := Rect2i(r[1], r[2], r[3], r[4])
-			if bytes > Drawings.KEEP * 3 / 4 or (found and Time.get_ticks_usec() > until) or f._drawings._shown.has(Drawings.key(sheet, part)):
+			if bytes > most or (found and Time.get_ticks_usec() > until) or f._drawings._shown.has(Drawings.key(sheet, part)):
 				continue
 			found = true
 			f._drawings.picture(sheet, part)

@@ -147,6 +147,7 @@ func test_nothing_common_is_unpacked_in_the_fight() -> void:
 	assert_eq(Drawings._unpacks, before, "the idle was ready")
 	store._shown.clear()
 	store._held = 0
+	one._followed = []
 	one.play("usmash", 0)
 	await wait_process_frames(2)
 	one.play("usmash", 0)
@@ -155,3 +156,32 @@ func test_nothing_common_is_unpacked_in_the_fight() -> void:
 	var r: Array = one.anims.usmash.rects[1]
 	assert_true(store._shown.has(Drawings.key(one._sheets[int(r[0])], Rect2i(r[1], r[2], r[3], r[4]))), "the next one waits")
 	DirAccess.remove_absolute(Drawings.from % [who, who])
+
+
+## Eight fighters share one store: over it the longest unseen goes, whoever's, and what was shown last stays.
+func test_all_fighters_share_one_store() -> void:
+	var kept: Array[WeakRef] = Drawings._stores
+	Drawings._stores = []
+	var men: Array[Drawings] = []
+	var size := Vector2i(512, 512)  # 1 MB each
+	var small: PackedByteArray = Image.create_empty(512, 512, false, Image.FORMAT_RGBA8).get_data().compress(FileAccess.COMPRESSION_ZSTD)
+	for i in 8:
+		var d := Drawings.new()
+		d._bytes = small
+		for n in 40:
+			d._where[str(n)] = [0, small.size()]
+		Drawings._stores.append(weakref(d))
+		men.append(d)
+	assert_eq(Drawings.share(), 15 << 20)
+	for d in men:
+		for n in 40:
+			d._unpacked(str(n), size)
+	var sum := 0
+	for d in men:
+		sum += d._held
+		assert_eq(d._held, d._shown.size() << 20)
+		assert_eq(d._seen.size(), d._shown.size())
+	assert_eq(sum, Drawings.ALL)
+	assert_eq(men[7]._shown.size(), 40, "the last one's loop is whole")
+	assert_eq(men[0]._shown.size(), 0)
+	Drawings._stores = kept

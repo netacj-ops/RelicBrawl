@@ -9,7 +9,8 @@ const FILE := "res://art/frames/%s/%s.drawings"
 const EDGE := 5  # clear texels round each drawing: the light looks 4 texels past his outline (fighter_light.gdshader)
 const LIGHT := 4  # a light picture is a quarter of its sheet each way (tools/art/atlas/light_map.py)
 const UNLIT := Color(0.5, 0.5, 0.0, 0.02)  # flat, no rim: past the light picture's end
-const KEEP := 40 << 20  # bytes of unpacked drawings a fighter keeps: some 170, more than the longest held move goes round in (37 MB); 320 MB with eight
+const KEEP := 40 << 20  # bytes of unpacked drawings a fighter keeps: some 170, more than the longest held move goes round in (37 MB)
+const ALL := 160 << 20  # and all fighters together: over it the longest unseen goes, whoever's, so a move that runs stays whole
 
 static var from := FILE  # the tests' own place
 static var in_memory := OS.has_feature("web")  # the browser holds the game's files in memory already: no second copy of them
@@ -18,6 +19,9 @@ var _start := 0  # where the packed drawings begin in it
 var _bytes: PackedByteArray  # elsewhere they are read once, so that no fight waits for the disk
 var _where: Dictionary  # "<sheet>|x|y|w|h" -> [offset, packed size]
 var _shown: Dictionary = {}  # key -> texture, the longest unseen first
+var _seen: Dictionary = {}  # key -> when it was last shown, on _clock
+static var _clock := 0
+static var _stores: Array[WeakRef] = []  # every fighter's
 var _held := 0
 static var _unpacks := -1  # the picture (Engine.get_process_frames()) in which one was last unpacked, whoever's
 
@@ -29,6 +33,8 @@ static func of(who: String) -> Drawings:
 		return null
 	var file := FileAccess.open(path, FileAccess.READ)
 	var d := Drawings.new()
+	_stores = _stores.filter(func(w: WeakRef) -> bool: return w.get_ref() != null)
+	_stores.append(weakref(d))
 	d._where = file.get_var()
 	d._start = file.get_position()
 	if in_memory:
@@ -91,12 +97,45 @@ func _unpacked(k: String, size: Vector2i) -> Texture2D:
 		tex = ImageTexture.create_from_image(Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, raw))
 		_held += raw.size()
 		while _held > KEEP and not _shown.is_empty():
-			for longest: String in _shown:
-				_held -= _shown[longest].get_width() * _shown[longest].get_height() * 4
-				_shown.erase(longest)
+			_drop()
+		while true:
+			var sum := 0
+			var last: Drawings = null
+			for w in _stores:
+				var d: Drawings = w.get_ref()
+				if d == null:
+					continue
+				sum += d._held
+				if not d._shown.is_empty() and (last == null or d._oldest() < last._oldest()):
+					last = d
+			if sum <= ALL or last == null:
 				break
+			last._drop()
+	_clock += 1
+	_seen[k] = _clock
 	_shown[k] = tex
 	return tex
+
+
+## When the longest unseen was last shown.
+func _oldest() -> int:
+	for k: String in _shown:
+		return _seen[k]
+	return _clock
+
+
+## The longest unseen goes.
+func _drop() -> void:
+	for k: String in _shown:
+		_held -= _shown[k].get_width() * _shown[k].get_height() * 4
+		_shown.erase(k)
+		_seen.erase(k)
+		return
+
+
+## How much of him is unpacked before a fight: a quarter of his share stays free for his moves.
+static func share() -> int:
+	return mini(KEEP, ALL / maxi(1, _stores.filter(func(w: WeakRef) -> bool: return w.get_ref() != null).size())) * 3 / 4
 
 
 func _packed(at: int, size: int) -> PackedByteArray:
