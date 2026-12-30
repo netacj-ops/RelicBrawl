@@ -851,7 +851,7 @@ Every number the owner may tweak. One entry per number:
 | Knockdown | getup_frames | 29 | 10 | 90 | 1 | frames | Getup length | U |
 | Knockdown | getup_invuln | 22 | 0 | 90 | 1 | frames | Getup safe frames | U |
 | Match | lives | 3 | 1 | 99 | 1 | count | Lives per player | U |
-| Stage | blast_left | -150 | -400 | -30 | 5 | px | Left KO line | E |
+| Stage | blast_left | -150 | -400 | -30 | 5 | px | Left KO line; Smugglers' Cave: -210, the nearest at which no plain throw from the picture's edge kills under 30 % (`Stage.OPEN_LEFT`) | E |
 | Stage | blast_right | 630 | 510 | 900 | 5 | px | Right KO line | E |
 | Stage | blast_top | -150 | -500 | -50 | 5 | px | Top KO line | E |
 | Stage | blast_bottom | 410 | 270 | 700 | 5 | px | Bottom KO line | E |
