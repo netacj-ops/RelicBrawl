@@ -389,13 +389,66 @@ func test_the_bottle_soaks_whom_it_hits_and_dries() -> void:
 	assert_eq(me.wet(1), 0)
 
 
-func test_the_down_smash_behind_him_lights_the_rum_too() -> void:
-	var sim := _sim(-30, 200)
+func test_the_down_smash_shot_lights_the_rum_and_the_blade_behind_him_does_not() -> void:
+	for gap: int in [30, -30]:
+		var sim := _sim(gap, 200)
+		var me: Fighter = sim.fighters[0]
+		me.facing = 1
+		me.set_wet(1, 200)
+		me._start_attack(Moves.id_of("dsmash"), 1)
+		assert_eq(_of(_step(sim, N, 60), "ignite").size(), 1 if gap > 0 else 0)
+
+
+## The ball of fire is the attack: from right against him to its rim, and at a full charge a little farther.
+func test_the_pistols_blast_hits_from_his_hand_to_its_rim() -> void:
+	var rim := []
+	for full in 2:
+		var far := 0
+		for gap in range(14, 90, 2):
+			var sim := _sim(gap, 200)
+			sim.fighters[0]._start_attack(Moves.id_of("dsmash"), 1)
+			var seen := _step(sim, _in(AT) if full == 1 else N, 66 * full)
+			seen.append_array(_step(sim, N, 18))
+			if _of(seen, "hit").is_empty():
+				break
+			far = gap
+		rim.append(far)
+	assert_between(rim[0], 55, 68)
+	assert_between(rim[1], rim[0] + 4, rim[0] + 8, "a quarter of its size more")
+
+
+func test_the_side_special_hits_hard_in_the_core_and_weaker_at_the_rim() -> void:
+	for up: int in [0, 60]:
+		var hurt := {}
+		for gap: int in [16, 46, 64, 84]:
+			var sim := _sim(gap, 200)
+			for i in 2:
+				_put(sim, i, 200 + i * gap, up)
+			var me: Fighter = sim.fighters[0]
+			me._start_special(_id(me, "sspecial"))
+			var hits := _of(_step(sim, N, 24), "hit")
+			hurt[gap] = 0 if hits.is_empty() else int(hits[0].damage)
+		assert_gt(hurt[46], hurt[64], "%d px up" % up)
+		assert_gt(hurt[16], 0, "against him")
+		assert_gt(hurt[64], 0, "the outer fire")
+		assert_eq(hurt[84], 0, "outside it")
+
+
+func test_the_back_throw_steps_past_and_stays_on_the_floor_at_the_edge() -> void:
+	var sim := _sim(16, 200)
 	var me: Fighter = sim.fighters[0]
+	var foe: Fighter = sim.fighters[1]
+	_put(sim, 0, sim.stage.floor_right / SUB - 24, 0)
+	_put(sim, 1, sim.stage.floor_right / SUB - 8, 0)
 	me.facing = 1
-	me.set_wet(1, 200)
-	me._start_attack(Moves.id_of("dsmash"), 1)
-	assert_eq(_of(_step(sim, N, 60), "ignite").size(), 1)
+	_step(sim, InputFrame.pack(InputFrame.GRAB, 0, 0), 2)
+	_step(sim, N, 14)
+	assert_eq(me.state, S.GRAB_HOLD)
+	_step(sim, _in(0, -127), 2)
+	_step(sim, N, 24)
+	assert_gt(foe.percent, 9000)
+	assert_eq(me.state, S.THROW)
+	assert_eq(me.ground, 0)
 
 
 func test_each_foe_has_his_own_rum() -> void:

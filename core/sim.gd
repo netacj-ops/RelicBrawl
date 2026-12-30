@@ -1957,13 +1957,14 @@ func hitboxes(i: int) -> Array[PackedInt32Array]:
 			continue
 		if h.floor_at > 0 and (f.ground < 0 or not stage.on_surface(f.ground, f.x + h.floor_at * f.facing * Fighter.SUB)):
 			continue
-		var ax: int = f.x + f.facing * h.x * Fighter.SUB
+		var more: int = h.r * h.grow * mini(f.charge, tuning.charge_max) * Fighter.SUB / (100 * tuning.charge_max)
+		var ax: int = f.x + f.facing * (h.x * Fighter.SUB + more)
 		var ay: int = f.y + h.y * Fighter.SUB
-		var bx: int = f.x + f.facing * h.x2 * Fighter.SUB
+		var bx: int = f.x + f.facing * (h.x2 * Fighter.SUB + more)
 		var by: int = f.y + h.y2 * Fighter.SUB
-		var was: Moves.Hitbox = _out_on(f, mv, h.id, f._f0) if sweeps else null
+		var was: Moves.Hitbox = _out_on(f, mv, h.id, f._f0) if sweeps and h.grow == 0 else null  # a blast hangs in the air: nothing to sweep
 		if was == null:
-			out.append(PackedInt32Array([ax, ay, bx, by, h.r * Fighter.SUB, n]))
+			out.append(PackedInt32Array([ax, ay, bx, by, h.r * Fighter.SUB + more, n]))
 			continue
 		var px: int = f._x0 + f._facing0 * was.x * Fighter.SUB
 		var py: int = f._y0 + was.y * Fighter.SUB

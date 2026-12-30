@@ -54,7 +54,7 @@ const SWING_A_BLOW: PackedStringArray = ["chief", "huscarl", "monk"]
 ## What a fighter's weapon sounds like on a body (steel: the others), and the moves that hit with a bare foot, hand or sleeve.
 const MATTER := {"gladiator": "mat_bronze", "monk": "mat_wood", "jaguar": "mat_wood"}
 const BARE: PackedStringArray = ["monk/dash_attack", "monk/usmash", "monk/bair", "monk/nspecial", "monk/sspecial", "monk/dspecial", "monk/slide_kick", "monk/dive"]
-const PAWS: PackedStringArray = ["pirate/monkey", "pirate/monkey_air", "pirate/monkey_on", "pirate/monkey_ball", "pirate/monkey_down", "pirate/ftilt", "pirate/bair", "pirate/dash_attack"]  # the monkey's hands and feet, his own boot: no blade's spark
+const PAWS: PackedStringArray = ["pirate/monkey", "pirate/monkey_air", "pirate/monkey_on", "pirate/monkey_ball", "pirate/monkey_down", "pirate/ftilt", "pirate/bair", "pirate/dash_attack", "pirate/sspecial"]  # the monkey's hands and feet, his own boot, the pistol's blast: no blade's spark
 ## The fighters' own sounds (Sfx.OWN), each used once its files are there, else today's shared ones as before. A swing's
 ## loudest point lies SWING_LEAD frames into its take (the cutting program sees to it), so it starts that long before the blow.
 const SWING_LEAD := {"swing_light": 3, "toss": 6, "swing_heavy": 8, "swing_big": 8}
@@ -64,7 +64,7 @@ const FULL_BLOWS := {"shinobi/jab3": {5: "chain"}, "shinobi/ftilt": {8: "chain"}
 	"shinobi/fair": {9: "chain"}, "shinobi/bair": {8: "chain"}, "shinobi/uair": {7: "chain"}, "shinobi/dair": {13: "chain"}, "shinobi/getup_attack": {18: "", 23: "chain"},
 	"shinobi/fsmash": {16: "chain_long"}, "shinobi/usmash": {11: "chain_long"}, "shinobi/dsmash": {8: "chain_long", 16: "chain"},
 	"medjay/nair": {6: "sand_whirl"}, "medjay/fair": {10: "sand_slice"}, "medjay/bair": {11: "sand_blast"}, "medjay/uair": {10: "sand_spout"}, "medjay/dair": {14: "sand_drill"},  # the sand goes with the blade
-	"pirate/dsmash": {13: ""}}  # behind him the pistol
+	"pirate/dsmash": {19: ""}}  # before him the pistol
 ## The moves whose swing rings (swing_big), from which charge: the smashes, and a special only when it is full.
 const RINGS := {"fsmash": 0, "usmash": 0, "dsmash": 0, "knight/nspecial": 90, "huscarl/nspecial": TRUCE_FULL}
 const OWN_HITS := {"shinobi/jab3": "ball", "shinobi/nair": "ball", "huscarl/jab1": "haft", "huscarl/jab2": "haft", "gladiator/jab2": "shield",
@@ -154,7 +154,7 @@ const OWN_ONLY := {"shinobi/nspecial": SPIN, "shinobi/nspecial_air": SPIN, "shin
 	# Blackbeard: his cutlass, the monkey (its sounds only while it is with him), the flintlock, the rum, the plank and the ghost ship
 	"pirate/jab_end": [[0, "voice", 0.0]], "pirate/ftilt": [[2, "monkey_chatter", -3.0], [8, "monkey_screech", -4.0]],
 	"pirate/utilt": [[0, "ship_creak", 0.0], [5, "ship_wave", 0.0], [18, "ship_crash", -3.0]], "pirate/dash_attack": [[3, "lunge", 0.0]],
-	"pirate/dsmash": [[8, "pistol_cock", -3.0], [19, "pistol_blast", -2.0], [23, "pistol_echo", -2.0]],
+	"pirate/dsmash": [[8, "pistol_cock", -3.0], [13, "pistol_blast", -2.0], [17, "pistol_echo", -2.0]],
 	"pirate/bair": [[4, "monkey_chatter", -4.0], [12, "monkey_screech", -5.0]], "pirate/dair": [[8, "voice", 2.0]], "pirate/ledge_attack": [[1, "gear", 5.0], [9, "swing_heavy", 2.0]],
 	"pirate/throw_f": [[2, "gear", 6.0], [7, "swing_heavy", 0.0], [13, "voice", 0.0]], "pirate/throw_b": [[3, "gear", 6.0], [9, "swing_light", 0.0], [12, "stab", 0.0], [24, "hit_light", 0.0]],
 	"pirate/throw_u": [[2, "gear", 6.0], [8, "swing_heavy", 0.0]], "pirate/throw_d": [[2, "gear", 6.0], [14, "swing_heavy", 0.0], [20, "voice", 0.0]],

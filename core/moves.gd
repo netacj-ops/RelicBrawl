@@ -248,6 +248,7 @@ class Hitbox:
 	var soak := 0                # frames it leaves him soaked
 	var burn := 0                # frames one whom it finds soaked burns
 	var floor_at := 0            # it is out only where his floor reaches this many px before him: a fire that runs along it; 0 = anywhere
+	var grow := 0                # % bigger at a full charge, away from him: a blast stays at the muzzle
 	var over := 0                # % more damage on one who already has more than 100 %; never on a shield
 
 
@@ -938,6 +939,8 @@ static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedSt
 		h.push = _num(d, "push", 1, 1600, at, errors)
 	if d.has("guard"):
 		h.guard = _num(d, "guard", 1, 300, at, errors)
+	if d.has("grow"):
+		h.grow = _num(d, "grow", 1, 100, at, errors)
 	if d.has("over"):
 		h.over = _num(d, "over", 1, 100, at, errors)
 	if d.has("soak"):

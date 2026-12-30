@@ -304,7 +304,7 @@ func _burst(i: int, f: Fighter, r: Dictionary, id: String, past: bool) -> void:
 		return
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.id != id or b.age > 8)  # a rollback starts it again: the first goes
 	_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, 0, f.facing), side = f.facing, age = f.state_frame - int(r.from), who = i, id = id,
-		colour = _floor_colour(r)})
+		big = 1.0 + float(r.get("grow", 0)) / 100.0 * minf(float(f.charge) / f._t.charge_max, 1.0), colour = _floor_colour(r)})  # `grow`: % bigger at a full charge, as its hit area (Moves.Hitbox.grow)
 
 
 ## One of the sheet's rows by turns, let go at his place of this frame. A rollback lets it go again: the first goes.
@@ -487,7 +487,7 @@ func _picture(canvas: Node2D, b: Dictionary) -> void:
 	while k < b.rule.ticks.size() - 2 and b.age >= int(b.rule.ticks[k + 1]):
 		k += 1
 	k = mini(int(b.get("frame", k)), int(s.frames) - 1)
-	var big: float = ART * s.px * float(b.rule.get("scale", 1.0))
+	var big: float = ART * s.px * float(b.rule.get("scale", 1.0)) * float(b.get("big", 1.0))
 	var turn := Transform2D(deg_to_rad(float(b.get("turn", b.rule.get("turn", 0.0)))), Vector2.ZERO)  # degrees down from ahead
 	var verts := PackedVector2Array()
 	var box: Array = s.rects[k] if not s.get("rects", []).is_empty() else []
