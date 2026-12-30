@@ -22,6 +22,7 @@ uniform vec2 dots = vec2(117.0, 176.0);
 uniform float bend = 0.0;  // to a side, by a wind
 uniform float hot = 0.0;   // the heart grows and whitens
 uniform float tint = 0.0;  // how much of COLOR it takes
+uniform float low = 0.0;   // no tip stands over a man's knees behind it
 float hash(vec2 p) { p = mod(p, 289.0); return fract(sin(p.x * 12.9898 + p.y * 78.233) * 43758.5453); }
 float noise(vec2 p) {
 	vec2 i = floor(p); vec2 f = p - i; f = f * f * (3.0 - 2.0 * f);
@@ -44,7 +45,7 @@ void fragment() {
 	}
 	float sp = t * (back ? 6.0 : 9.0);
 	float v = noise(vec2(g.x * 0.27 + id * 17.0, g.y * 0.065 + sp * 0.6)) * 0.6 + noise(vec2(g.x * 0.55 + id * 5.0, g.y * 0.14 + sp * 1.2)) * 0.4;
-	float f = 1.0 - h - d * d * (0.55 + 1.3 * h) + (v - 0.5) * (0.45 + 1.25 * h) - max(up - 0.8, 0.0) * 4.0 - (back ? 0.1 : 0.0);
+	float f = 1.0 - h - d * d * (0.55 + 1.3 * h) + (v - 0.5) * (0.45 + 1.25 * h) - max(up - mix(0.8, 0.36, low), 0.0) * mix(4.0, 12.0, low) - (back ? 0.1 : 0.0);
 	f -= (0.42 + 0.5 * (v - 0.5)) * (1.0 - smoothstep(0.0, 0.13, up));  // redder and torn where it leaves the wood
 	int level = clamp(int(floor(f * (7.5 + 2.5 * hot))) - (back || lick ? 1 : 0), 0, 6);
 	vec4 ramp[7] = {vec4(0.62, 0.27, 0.08, 0.38), vec4(0.83, 0.40, 0.12, 0.8), vec4(0.94, 0.55, 0.18, 1.0), vec4(0.98, 0.70, 0.30, 1.0), vec4(1.0, 0.83, 0.47, 1.0), vec4(1.0, 0.93, 0.68, 1.0), vec4(1.0, 0.98, 0.86, 1.0)};
@@ -55,6 +56,8 @@ void fragment() {
 
 var want := 0.3
 var heat := 0.1
+var low := 0.0  # 1: a man sits behind it, so it burns broad and low before him
+var _low := 0.0
 var hush := 0  # ticks it holds its breath
 var tint := MenuFx.EMBER  # a player's colour, for a moment
 var _tinted := 0.0
@@ -137,6 +140,7 @@ func tick() -> void:
 	hush = maxi(hush - 1, 0)
 	_burn += int(hush == 0)
 	heat = lerpf(heat, want, 0.05)
+	_low = lerpf(_low, low, 0.05)
 	_tinted *= 0.94
 	_bend_by = (_bend_by - _bend * 0.09) * 0.86
 	_bend += _bend_by
@@ -146,7 +150,7 @@ func tick() -> void:
 
 ## How high the flames stand, px.
 func _high() -> float:
-	return ROOM.y * minf(0.34 + 0.3 * fire() + (0.005 if _calm else 0.02 + 0.03 * heat) * breath(), 0.72)
+	return ROOM.y * minf(0.34 + 0.3 * fire() + (0.005 if _calm else 0.02 + 0.03 * heat) * breath(), 0.72) * (1.0 - 0.44 * _low)
 
 
 func _draw_ground() -> void:
@@ -172,6 +176,7 @@ func _draw_flames() -> void:
 	m.set_shader_parameter("bend", _bend)
 	m.set_shader_parameter("hot", clampf(fire() - 0.35, 0.0, 1.0))
 	m.set_shader_parameter("tint", 0.4 * _tinted)
+	m.set_shader_parameter("low", _low)
 	_burn_on(_flames, [[8.0, 0.0, -6.0, 1.0], [0.0, 0.0, -8.0, 1.0], [1.0, -17.0, -4.0, 0.5], [2.0, 18.0, -4.0, 0.44]])
 
 
@@ -197,11 +202,11 @@ func _draw_light() -> void:
 	for k in int((8 + 34 * minf(f, 1.0)) / (2 if DrawSize.low else 1)):
 		var life: int = 80 + (k * 37) % 70
 		var u: float = float((_t + k * 53) % life) / life
-		var at := Vector2(((k * 17) % 53 - 26) * K + sin(_t * 0.04 + k * 2.0) * 12.0 * u + _bend * 160.0 * u, -COALS - 20.0 - u * (_high() * 0.8 + (k * 13) % 80))
+		var at := Vector2(((k * 17) % 53 - 26) * K + sin(_t * 0.04 + k * 2.0) * 12.0 * u + _bend * 160.0 * u, -COALS - 20.0 - u * (_high() * 0.8 + (k * 13) % 80 * (1.0 - _low)))
 		MenuFx.speck(_light, at, Color(MenuFx.EMBER.lerp(MenuFx.PALE, 1.0 - u), sin(u * PI) * clampf(0.3 + f, 0.0, 1.0)))
-	for k in 7:  # small ones that fly far up, past the banners
+	for k in 7:  # small ones that fly far up, past the banners; none over a man behind it
 		var u: float = fposmod((_t + k * 61) / 340.0, 1.0)
-		_light.draw_rect(Rect2(Vector2(((k * 41) % 60 - 30) * K * (1.0 + 2.2 * u) + 22.0 * sin(_t * 0.017 + k * 1.3) * u + _bend * 260.0 * u, -COALS - 60.0 - 430.0 * u).round(), Vector2.ONE), Color(1.0, 0.72, 0.36, 0.75 * sin(PI * minf(u * 1.05, 1.0)) * clampf(0.4 + f, 0.0, 1.0)))
+		_light.draw_rect(Rect2(Vector2(((k * 41) % 60 - 30) * K * (1.0 + 2.2 * u) + 22.0 * sin(_t * 0.017 + k * 1.3) * u + _bend * 260.0 * u, -COALS - 60.0 - 430.0 * u).round(), Vector2.ONE), Color(1.0, 0.72, 0.36, 0.75 * (1.0 - _low) * sin(PI * minf(u * 1.05, 1.0)) * clampf(0.4 + f, 0.0, 1.0)))
 	var out: float = (_t - _whooshed - DUCK) / 30.0
 	if out > 0.0 and out < 1.0:  # a ring of sparks runs out low over the ground
 		var far: float = 60.0 + 250.0 * (1.0 - pow(1.0 - out, 2.0))
@@ -209,7 +214,7 @@ func _draw_light() -> void:
 			var turn: float = TAU * k / 26.0 + 0.1 * sin(k * 9.0)
 			MenuFx.speck(_light, Vector2(cos(turn) * far, sin(turn) * far * 0.2 - 10.0 - (k * 7) % 5 * 3.0 * sin(PI * out)), Color(MenuFx.PALE if k % 3 == 0 else MenuFx.EMBER, 1.0 - out))
 	var cell: int = (_t / 5) % 13  # six drawings of a tongue, then a rest
-	if cell < 6 and f > 0.4:
+	if cell < 6 and f > 0.4 and _low < 0.5:  # none before a man's hands
 		_light.draw_texture_rect_region(TONGUES, Rect2(Vector2([-22, 14, 2, -8][(_t / 65) % 4] - 17.0 + _bend * 90.0, -COALS - _high() * 0.62 - 27.0).round(), TONGUE), Rect2(Vector2(cell * TONGUE.x, 0), TONGUE), Color(1, 1, 1, 0.6 * clampf(f, 0.0, 1.0)))
 
 

@@ -44,6 +44,7 @@ const NAMES := {"hoplite": "Spartan", "huscarl": "Jarl", "celtic_champion": "Hig
 const COLS := 10
 const SLOT := SelectScene.FACE_STEP  # a face and the air about it
 const GRID_AT := SelectScene.FACES_AT
+const BESIDE := 36.0  # the flames and his boots: how far from the middle the words of the man behind the fire begin
 const FACE := Vector2(62, 68)  # the most a bust takes up, dot for dot (tools/art/ui/select_pack.py bakes it)
 const TILE := 64.0
 const RANDOM_SLOT := 2 * COLS  # the medallion under the open sky, between the lower row's halves
@@ -96,6 +97,7 @@ const PUSH := 64  # the stick steps a snapping chip once each time it is pushed 
 const DEAD := 24  # a free chip ignores a stick inside this
 const SPEED := 7.0  # a free chip's pixels a frame at full stick: the wall in 1.7 s
 const MIN_SEATS := 2
+const SMALL := 0.5  # the line under the names from five seats on: the menus' letters at half their size
 const MOUSE_RESTS := 180  # frames without the mouse after which it steers nobody's chip (_idle)
 const ARROWS := {KEY_LEFT: Vector2i.LEFT, KEY_RIGHT: Vector2i.RIGHT, KEY_UP: Vector2i.UP, KEY_DOWN: Vector2i.DOWN}  # player 1's too, while seat 2 is no person's
 
@@ -291,7 +293,7 @@ static func warm_next() -> bool:
 				_tex[name] = load(SelectScene.DIR + name + ".png")
 			return true
 	for id in GRID:
-		for also: String in ["_l", "_r", "_l_pick", "_r_pick"]:
+		for also: String in ["_l", "_r", "_c", "_l_pick", "_r_pick", "_c_pick"]:
 			if not Seated.pictures.has(id + also) and Tempest.has_file(SelectScene.DIR + "sit_" + id + also + ".png"):
 				if Ahead.come(SelectScene.DIR + "sit_" + id + also + ".png"):
 					Seated.pictures[id + also] = load(SelectScene.DIR + "sit_" + id + also + ".png")
@@ -514,6 +516,7 @@ func _shine(ready: bool) -> void:
 			_scene.hearth.puff(_light(p))
 			_bursts.add("embers", SelectScene.HEARTH - Vector2(0, 30), _light(p))
 		_lit[p] += (float(here and picked[p]) - _lit[p]) * 0.16
+	_scene.hearth.low = float(_cpu.size() % 2)
 	_scene.hearth.want = 0.3 + 0.075 * (_cpu.size() - 1) + 0.02 * picked.slice(0, _cpu.size()).count(true) + 0.06 * float(ready)
 	if ready and _ready_at == _t:
 		_scene.hearth.puff(SelectScene.FIRE)
@@ -1146,9 +1149,9 @@ func _show() -> void:
 			_seen[p] = want
 			_sat[p] = want if want != "" else _sat[p]
 		if _previews[p] != null:
-			_previews[p].scale = Vector2(2, 2) if sits else Vector2(-1.7 * _side(p), 1.7) * _size(p)  # who has no seated picture yet stands before his seat
+			_previews[p].scale = Vector2(2, 2) if sits else Vector2(1.7 if _side(p) <= 0.0 else -1.7, 1.7) * _size(p)  # who has no seated picture yet stands before his seat
 			_previews[p].position = _feet(p)
-			var by := "%s %d %d" % [sits, SelectScene.ring(_cpu.size()) * 10 + p / 2, Lighting.level()]
+			var by := "%s %s %d" % [sits, _spot(p), Lighting.level()]
 			if by != _lights[p]:  # his place in the ring or the setting is another
 				_lights[p] = by
 				_worn[p] = -2  # the light's material swaps his colours too
@@ -1241,8 +1244,10 @@ func _seat_w() -> float:
 	return SelectScene.SEAT_W[SelectScene.ring(_cpu.size())]
 
 
-## Which side of the fire seat p is on: -1 left, 1 right. They take turns, so nobody ever has to cross it.
+## Which side of the fire seat p is on: -1 left, 1 right, 0 behind it. They take turns, so nobody ever has to cross it.
 func _side(p: int) -> float:
+	if SelectScene.behind(p, _cpu.size()):
+		return 0.0
 	return -1.0 if p % 2 == 0 else 1.0
 
 
@@ -1268,11 +1273,11 @@ func _words_x(p: int) -> float:
 
 ## Where seat p's fighter's name stands, under his feet.
 func _plaque(p: int) -> Rect2:
-	var size := Vector2(minf(_seat_w() - 4.0, 2.0 * (absf(_words_x(p) - SelectScene.MIDDLE) - (SelectScene.MIDDLE - SelectScene.PIT_LEFT))), 20)
+	var size := Vector2(minf(_seat_w() - 4.0, 2.0 * (absf(_words_x(p) - SelectScene.MIDDLE) - (SelectScene.MIDDLE - SelectScene.PIT_LEFT if _side(p) != 0.0 else BESIDE))), 20)
 	return Rect2(Vector2(_words_x(p) - size.x / 2.0, _feet(p).y + 6.0), size)
 
 
-## The one small line under the name: [where it starts, how wide P1 or CPU is, how wide what follows is, in the smallest letters].
+## The one small line under the name: [where it starts, how wide P1 or CPU is, how wide what follows is, in the SMALL letters].
 func _row(p: int) -> Array:
 	var tag: String = _tag(p)
 	var said: String = _says(p)[0]
@@ -1280,8 +1285,8 @@ func _row(p: int) -> Array:
 	if _writes(p) != "":
 		more = MapScreen.hints_width([[_writes(p), "name"]])
 	var small: bool = _cpu.size() > 4 or PixelLetters.wide(tag) + 8.0 + more > _seat_w() - 4.0
-	var first: float = tag.length() * 6.0 if small else PixelLetters.wide(tag)
-	more = said.length() * 6.0 if small else more
+	var first: float = PixelLetters.wide(tag) * (SMALL if small else 1.0)
+	more = PixelLetters.wide(said) * SMALL if small else more
 	return [roundf(_words_x(p) - (first + (8.0 + more if more > 0.0 else 0.0)) / 2.0), first, more, small]
 
 
@@ -1683,8 +1688,10 @@ func _draw_seat(p: int) -> void:
 		PixelLetters.say(_top, 0.0, 0.0, word, Color(Tempest.GOLD if picked[p] else CloseView.QUIET, _scene.here[p]))
 		_top.draw_set_transform(Vector2.ZERO)
 	if row[3]:
-		_pixels(_top, Vector2(row[0] + row[1] / 2.0, y), _tag(p), ink, CloseView.UNDER)
-		_pixels(_top, Vector2(from + row[2] / 2.0, y), String(said[0]).to_upper(), said[1], CloseView.UNDER)
+		for word: Array in [[row[0], _tag(p), ink], [from, said[0], said[1]]]:
+			_top.draw_set_transform(Vector2(word[0], y).snappedf(0.75), 0.0, Vector2(SMALL, SMALL))
+			PixelLetters.say(_top, 0.0, 0.0, word[1], word[2])
+		_top.draw_set_transform(Vector2.ZERO)
 	else:
 		PixelLetters.say(_top, row[0], y, _tag(p), ink)
 		if _writes(p) != "":
@@ -1693,7 +1700,7 @@ func _draw_seat(p: int) -> void:
 			PixelLetters.say(_top, from, y, said[0], said[1])
 	if p == _edit_for and _t % 60 < 36:  # where the next letter goes
 		var typed: String = _edit.text.left(_edit.caret_column)
-		var at: float = from + (typed.length() * 6.0 if row[3] else PixelLetters.wide(typed + ".") - PixelLetters.wide("."))
+		var at: float = from + (PixelLetters.wide(typed + ".") - PixelLetters.wide(".")) * (SMALL if row[3] else 1.0)
 		_top.draw_rect(Rect2(roundf(at) + 1.0, y - 8.0, 2, 16), Tempest.CREAM)
 	if can_remove(p):
 		var at := _remove_rect(p).get_center()

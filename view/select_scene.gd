@@ -5,28 +5,33 @@ extends Node2D
 ## cluttered"): one painted camp, seen a little from above, with a ring of logs round one fire in its middle; the men sit in that ring,
 ## those farther back higher on the picture and smaller. The hotter the fire (hearth, view/camp_fire.gd), the farther its light reaches.
 ## The painted camp stands completely still (the owner: "the trees shift and the back picture shifting looked bad"): nothing of it
-## ever moves. What moves is alive of itself: fires, mist, moonlight between the leaves, fireflies, a leaf, the front grass's tips. Everything eases from where it is, so any change may come at any time.
+## ever moves. What moves is alive of itself: fires, mist, moonlight between the leaves, fireflies, a leaf. Everything eases from where it is, so any change may come at any time.
 ## The painting is calm and evenly lit; CAMP_LIGHT makes it night and lays the fire's light on it, whatever the Lighting setting.
 ## With reduced motion nothing drifts or flickers; on a PC that draws slowly (DrawSize.low) the near mist, leaves and fireflies go.
 
 const DIR := "res://art/ui/select/"
-const PARTS := ["camp", "seat", "grass_1", "grass_2", "grass_3", "grass_4", "grass_5", "grass_6", "mist_1", "mist_2", "mist_3", "coin", "hand"]
+const PARTS := ["camp", "log_0", "log_1", "log_2", "log_3", "seat", "seat_c", "seat_m", "grass_1", "grass_2", "grass_3", "grass_4", "grass_5", "grass_6", "mist_1", "mist_2", "mist_3", "coin", "hand"]
 const CELLS := {"coin": 7, "hand": 3}  # drawings side by side in a strip
 const FIRE := MenuFx.EMBER
 const MOST := 8  # FighterSelect.MOST
 ## THE LAYOUT: every place of the camp, all here, for the picture behind it: change these with it and nothing else.
-const HEARTH := Vector2(483, 396)  # the flames' foot in the pit
+const HEARTH := Vector2(483, 429)  # the flames' foot in the pit
 const MIDDLE := 480.0
 const PIT_LEFT := 418.0  # where the stones begin; no name comes nearer
-## The ring's left side, for up to four, six and eight; the right side is its mirror. The first two sit nearest to us across the
+## The ring's left side, for up to four, five, six, seven and eight; the right side is its mirror. The first two sit nearest to us across the
 ## fire, the next two farthest back, the others between: [where his place is, x, y; which of SIZE he has; the middle of the words under it, x]
 const SEATS := [
 	[[184, 442, 0, 170], [342, 405, 1, 350]],
+	[[180, 442, 0, 170], [318, 405, 1, 312]],
 	[[140, 452, 1, 140], [352, 390, 2, 354], [246, 421, 1, 246]],
+	[[126, 452, 1, 126], [330, 388, 2, 318], [226, 420, 1, 226]],
 	[[116, 453, 2, 116], [374, 389, 2, 374], [202, 431, 2, 202], [288, 406, 2, 288]]]
-const SEAT_W: Array[float] = [150.0, 100.0, 86.0]  # a seat's share of the ground
+## With an odd number the last to come sits in the middle behind the fire and faces us, his words beside his feet: the same four, for one, three, five and seven.
+const BEHIND := [[480, 388, 1, 625], [480, 365, 2, 612], [480, 365, 2, 566], [480, 365, 2, 556]]
+const SEAT_W: Array[float] = [150.0, 100.0, 100.0, 86.0, 86.0]  # a seat's share of the ground
 const SIZE: Array[float] = [1.0, 0.8509, 0.7368]  # the men's, tools/art/ui/select_ring.py SIZES
-const SEAT_FOOT := Vector2(84.4, 62.4)  # his place in seat.png, at the largest size
+const SEAT_FOOT := Vector2(90.4, 68.4)  # his place in seat.png, at the largest size
+const LOG_HIGH := 60.0  # of seat_c.png from its top to where the man behind the fire has his feet, at the largest size
 const FACES_AT := Vector2(47, 38)  # the first face's place; five on each banner, the open sky between them
 const FACE_STEP := Vector2(66.5, 73)
 const SKY := 202.5  # how wide it is
@@ -36,7 +41,7 @@ const TENT := Vector2(402, 246)  # the light in it
 const FLIES := 14
 const NEAR_FLIES := 8
 const FLY := Color(0.80, 0.96, 0.42)
-## The clumps nearest to us, each swaying on its foot in its own time: [picture, its left edge, its foot]
+## The clumps nearest to us; they stand still: [picture, its left edge, its foot]
 const GRASS := [[3, -14, 556], [2, 88, 560], [6, 178, 552], [4, 262, 562], [5, 640, 560], [1, 712, 566], [2, 812, 562], [3, 880, 556], [6, 560, 554]]
 
 const NIGHT := Color(0.86, 0.93, 0.97)
@@ -51,19 +56,21 @@ const MIST_W := 1280.0
 ## The night on the painting and the fire's light in it, both smooth: blue-green dark away from the fire, warm and strong by it, lying flat
 ## on the ground; the wood behind keeps the moon's grey. The stones before the flames are drawn with it too, so they do not stand out.
 const CAMP_LIGHT := """shader_type canvas_item;
-uniform vec2 fire = vec2(483.0, 396.0);
+uniform vec2 fire = vec2(483.0, 429.0);
 uniform float heat = 0.5;
 varying vec2 at;
-void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+varying float seen;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; seen = COLOR.a; }
 void fragment() {
 	vec2 size = vec2(textureSize(TEXTURE, 0));
 	vec2 uv = UV * size;
 	vec2 seam = floor(uv + 0.5);
-	vec3 c = texture(TEXTURE, (seam + clamp((uv - seam) / max(fwidth(uv), vec2(1e-5)), -0.5, 0.5)) / size).rgb;
+	vec4 px = texture(TEXTURE, (seam + clamp((uv - seam) / max(fwidth(uv), vec2(1e-5)), -0.5, 0.5)) / size);
+	vec3 c = px.rgb;
 	float near = clamp(1.0 - length((at - fire) / (vec2(450.0, 240.0) * (0.86 + 0.24 * heat))), 0.0, 1.0);
 	vec3 ground = mix(vec3(0.50, 0.65, 0.75), vec3(1.62, 1.15, 0.74), near * min(0.45 + 0.75 * heat, 1.25));
 	vec3 wood = vec3(0.70, 0.82, 0.90) + vec3(0.14, 0.07, 0.01) * heat * clamp(1.0 - abs(at.x - fire.x) / 420.0, 0.0, 1.0);
-	COLOR = vec4(c * mix(wood, ground, clamp((at.y - 264.0) / 68.0, 0.0, 1.0)), 1.0);
+	COLOR = vec4(c * mix(wood, ground, clamp((at.y - 264.0) / 68.0, 0.0, 1.0)), px.a * seen);
 }"""
 ## A fire: noise pulled upward, cut to dots (dots: how many across and up) and six steps of colour. UV.x's whole part tells one from
 ## the other, 8 and up the slower, wider one behind; COLOR is the colour on its edges alone, and in the alpha its strength (of 1.6).
@@ -109,7 +116,7 @@ var hearth: CampFire = null  # the caller puts it over the fighters
 var near := Node2D.new()  # additive too, over the fighters: the caller puts it in its place
 var fog := Node2D.new()  # what lies nearest: kettle, bags, ferns, the near mist, leaves
 var air: Array[MenuFx.Drift] = []  # ash far behind, embers before the woods, soft sparks near the eye: the caller puts the last in its place
-var _blow := 0.0  # the wind now, 0 to 1; what it moves is alive too: grass, flames, mist, leaves, never the painted camp
+var _blow := 0.0  # the wind now, 0 to 1; what it moves is alive too: flames, mist, leaves, never the painted camp
 var _blown := 0.0  # how far it has carried what hangs in it, in ticks of still air
 var _cloud := 0.0  # how much of one is before the moon
 var _t := 0
@@ -121,6 +128,8 @@ var shades: Array[Sprite2D] = []  # the shadows the fire throws
 var _fires := Node2D.new()
 var _glow := Node2D.new()
 var _ground := Node2D.new()  # what is dark under the men
+var _logs := Node2D.new()  # those they sit on, each there only with its man
+var _lying := PackedFloat32Array([0, 0, 0, 0, 0])  # how much each is there: the four painted ones, the one behind the fire
 
 
 ## Where a picture's corner goes.
@@ -140,8 +149,9 @@ func _init(pictures: Dictionary) -> void:
 	tex = pictures
 	var lit := ShaderMaterial.new()
 	lit.shader = Transition.shader(CAMP_LIGHT)
-	_back.material = lit
-	_back.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	for n: Node2D in [_back, _logs]:
+		n.material = lit
+		n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	hearth = CampFire.new()
 	hearth.position = HEARTH
 	hearth.ground.position = HEARTH
@@ -161,6 +171,8 @@ func _init(pictures: Dictionary) -> void:
 	_back.draw.connect(_draw_back)
 	_mid.draw.connect(_draw_mid)
 	_ground.draw.connect(_draw_ground)
+	_logs.draw.connect(_draw_logs)
+	_ground.add_child(_logs)
 	_glow.draw.connect(_draw_glow)
 	near.draw.connect(_draw_near)
 	fog.draw.connect(_draw_fog)
@@ -193,23 +205,33 @@ func cell(on: CanvasItem, name: String, k: int, foot: Vector2, high: float, ink 
 
 ## How many sit there, as a place in SEATS and SEAT_W.
 static func ring(n: int) -> int:
-	return 0 if n <= 4 else (1 if n <= 6 else 2)
+	return clampi(n - 4, 0, 4)
+
+
+## Whether seat p of n is the one behind the fire.
+static func behind(p: int, n: int) -> bool:
+	return n % 2 == 1 and p == n - 1
+
+
+## Seat p of n, as in SEATS.
+static func _at(p: int, n: int) -> Array:
+	return BEHIND[n / 2] if behind(p, n) else SEATS[ring(n)][p / 2]
 
 
 ## Seat p's place among n.
 static func seat(p: int, n: int) -> Vector2:
-	var s: Array = SEATS[ring(n)][p / 2]
+	var s := _at(p, n)
 	return Vector2(s[0] if p % 2 == 0 else 960 - s[0], s[1])
 
 
 ## How large he is there, as a place in SIZE.
 static func cut(p: int, n: int) -> int:
-	return SEATS[ring(n)][p / 2][2]
+	return _at(p, n)[2]
 
 
 ## How far beside it the middle of his words is.
 static func aside(p: int, n: int) -> float:
-	var s: Array = SEATS[ring(n)][p / 2]
+	var s := _at(p, n)
 	return float(s[3] - s[0]) * (1.0 if p % 2 == 0 else -1.0)
 
 
@@ -228,7 +250,13 @@ func tick() -> void:
 	for a in air:
 		a.strength = 0.5 + 0.5 * minf(hearth.fire(), 1.2)
 	(_back.material as ShaderMaterial).set_shader_parameter("heat", clampf(hearth.fire(), 0.0, 1.3))
-	for n: Node2D in [_mid, _fires, _glow, _ground, near, fog, grass]:
+	for k in _lying.size():
+		var there := false
+		for p in MOST:
+			if here[p] > 0.01 and (absf(feet[p].x - MIDDLE) < 12.0 if k == 4 else (p == k and absf(feet[p].x - MIDDLE) > 60.0 and (k > 1 or sizes[p] > 0.8))):
+				there = true
+		_lying[k] = float(there) if _calm or _t == 1 else move_toward(_lying[k], float(there), 0.06)
+	for n: Node2D in [_mid, _fires, _glow, _ground, _logs, near, fog, grass]:
 		n.queue_redraw()
 
 
@@ -267,18 +295,36 @@ func _draw_fires() -> void:
 			[Vector2(0, 0), Vector2(0.999, 0), Vector2(0.999, 1), Vector2(0, 1)])
 
 
-## The seat under a man of the middle seats, where no painted log lies, and of the outer ones with seven and eight, whose log lies in the dark: a short log, a little to his outer side (seat.png).
+## The short log under a man of the middle seats, where none was painted, and of the outer ones with eight, whose log lies in the dark (seat.png), a little to his outer side.
 func _draw_ground() -> void:
 	var t: Texture2D = tex.seat
 	var room := Vector2(t.get_width() / 3.0, t.get_height())
 	for p: int in [6, 7, 4, 5, 0, 1]:
-		if here[p] <= 0.01 or (p < 2 and sizes[p] > 0.8):
+		if here[p] <= 0.01 or (p < 2 and sizes[p] > 0.8) or absf(feet[p].x - MIDDLE) < 60.0:
 			continue
 		var side: float = 1.0 if p % 2 == 0 else -1.0
 		var from := Rect2(Vector2(room.x * (0 if sizes[p] > 0.9 else (1 if sizes[p] > 0.8 else 2)), 0), room)
 		_ground.draw_set_transform(feet[p], 0.0, Vector2(side, 1))
 		_ground.draw_texture_rect_region(t, Rect2(Vector2(-SEAT_FOOT.x * sizes[p], -SEAT_FOOT.y * sizes[p]).round(), room), from, _in_light(0.8, here[p]))
 	_ground.draw_set_transform(Vector2.ZERO)
+
+
+## The logs that are part of the painting, in its light: each comes and goes with who sits on it.
+func _draw_logs() -> void:
+	if _lying[4] > 0.0:
+		var foot := Vector2(MIDDLE, BEHIND[1][1])
+		var size: int = BEHIND[1][2]
+		for p in MOST:
+			if here[p] > 0.01 and absf(feet[p].x - MIDDLE) < 12.0:
+				foot.y = feet[p].y
+				size = 0 if sizes[p] > 0.9 else (1 if sizes[p] > 0.8 else 2)
+		var room := Vector2(tex.seat_c.get_width() / 3.0, tex.seat_c.get_height())
+		var at := (foot - Vector2(room.x / 2.0, LOG_HIGH * SIZE[size])).round()
+		_logs.draw_texture_rect_region(tex.seat_c, Rect2(at, room), Rect2(Vector2(room.x * size, 0), room), Color(1, 1, 1, _lying[4] * (1.0 - _lying[2])))
+		_logs.draw_texture(tex.seat_m, Vector2(MIDDLE - tex.seat_m.get_width() / 2.0, at.y).round(), Color(1, 1, 1, _lying[4] * _lying[2]))  # a shorter one between the two painted ones
+	for k in 4:
+		if _lying[k] > 0.0:
+			_logs.draw_texture(tex["log_%d" % k], place("log_%d" % k), Color(1, 1, 1, _lying[k]))
 
 
 ## The shadow the fire throws of seat p's man `f`: his own drawing laid flat, away from the fire, from the line his feet stand on (Seated.ground),
@@ -293,9 +339,9 @@ func cast(p: int, f: FramePlayer) -> void:
 	s.offset = f.body.offset
 	s.modulate = Color(Color("04070e"), 0.5 * here[p])
 	var off := feet[p] - HEARTH
-	var on := Seated.ground(f, signf(off.x)) * Vector2(sizes[p], 1.0)  # how far under his place the line is there, and how steep
-	var lean: float = signf(off.x) * (0.8 - 0.25 * minf(hearth.fire(), 1.2))  # the lower it burns the longer
-	var fall: float = on.y * lean - maxf(on.y * lean - absf(lean) * off.y / absf(off.x), 0.22)
+	var on := Seated.ground(f, 0.0 if absf(feet[p].x - MIDDLE) < 12.0 else signf(off.x)) * Vector2(sizes[p], 1.0)  # how far under his place the line is there, and how steep
+	var lean: float = clampf(off.x / 60.0, -1.0, 1.0) * (0.8 - 0.25 * minf(hearth.fire(), 1.2))  # the lower it burns the longer
+	var fall: float = on.y * lean - clampf(on.y * lean - absf(lean) * off.y / maxf(absf(off.x), 60.0), 0.22, 0.6)
 	s.transform = Transform2D(Vector2(1.0 + lean * on.y, on.y * (1.0 + fall)), Vector2(-lean, -fall), feet[p] + Vector2(lean, 1.0 + fall) * on.x)
 
 
@@ -384,10 +430,7 @@ func _draw_grass() -> void:
 	for k in GRASS.size():
 		var g: Array = GRASS[k]
 		var t: Texture2D = tex["grass_%d" % g[0]]
-		var lean: float = 0.0 if _calm else 1.4 * sin(_t * 0.019 + k * 1.7) + 0.8 * sin(_t * 0.047 + k * 2.9) + _blow * (15.0 + 5.0 * sin(_t * 0.16 + k * 1.3))  # px at its tips
-		grass.draw_set_transform_matrix(Transform2D(Vector2.RIGHT, Vector2(-lean / t.get_height(), 1.0), Vector2(g[1], g[2])))
-		grass.draw_texture(t, Vector2(0, -t.get_height()), _in_light(0.5) * NEAREST)
-	grass.draw_set_transform_matrix(Transform2D.IDENTITY)
+		grass.draw_texture(t, Vector2(g[1], g[2] - t.get_height()), _in_light(0.5) * NEAREST)
 	if not _calm and not DrawSize.low:
 		for k in 4:  # and close to the eye, large and out of focus
 			MenuFx.glow(grass, _carried(k, 1.9, 370.0, 140.0), Vector2(46, 20), Color("8a5a26"), 0.7 * _blow)

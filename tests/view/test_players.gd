@@ -181,8 +181,11 @@ func test_nobody_at_the_fire_reaches_into_the_band() -> void:
 		if data.is_compressed():
 			data.decompress()
 		var wide: int = data.get_width() / 3
-		for n: int in [4, 6, 8]:
-			for p in range(0 if id.trim_suffix("_pick").ends_with("_l") else 1, n, 2):
+		var side: String = id.trim_suffix("_pick").right(2)
+		for n in range(1, 9):
+			for p in n:
+				if side != ("_c" if SelectScene.behind(p, n) else ("_l" if p % 2 == 0 else "_r")):
+					continue
 				var top: int = data.get_region(Rect2i(wide * SelectScene.cut(p, n), 0, wide, data.get_height())).get_used_rect().position.y
 				var at: float = SelectScene.seat(p, n).y + Seated.UNDER - data.get_height() + top
 				assert_gte(at, FighterSelect.BANNER.end.y, "%s in seat %d of %d" % [id, p, n])

@@ -494,8 +494,20 @@ func _open_pause(by := -1, sound := true) -> void:
 		_close_menu()
 		_restart())
 	pause.fighters.connect(func() -> void:
-		_pick_fighters(_restart, false, _open_pause.bind(by, false))
-		_held = true)  # same stage; its back, to this pause
+		var was: Array = [picks.duplicate(), wins.duplicate(), _want, _loser, _turn, _unplugged.duplicate()]
+		var back := func() -> void:  # to this pause: the fight goes on as it was, whatever was chosen on the way to the stage select
+			picks = was[0]
+			wins = was[1]
+			_want = was[2]
+			_loser = was[3]
+			_turn = was[4]
+			for s: int in was[5]:
+				if not InputReader.has_pad(s) and not s in _unplugged:
+					_unplugged.append(s)
+			_unplugged.sort()
+			_open_pause(by, false)
+		_pick_fighters(_pick_stage.bind(false, true, back), false, back)  # as the button there says; this fight's stage is marked, so one more press stays on it
+		_held = true)
 	pause.volume_changed.connect(Music.set_volume.bind(false))  # the bus at once, saved once the panel closes (decision 127)
 	pause.tree_exiting.connect(func() -> void:
 		if Music.unsaved:
@@ -666,8 +678,8 @@ func _screen_open() -> bool:
 
 ## The stage select: from the menu's Local play or Host online, or Esc after a win. A pick starts a fight there, or
 ## hosts a room that fights there; back, the fighter select. The rules' Random skips it on the way to a fight, but not
-## for who asks to see it (`ask`: the results' Choose a stage, Esc after a win).
-func _pick_stage(hosting := false, ask := false) -> void:
+## for who asks to see it (`ask`: the results' Choose a stage, Esc after a win, the pause). `back`: the fighter select's back.
+func _pick_stage(hosting := false, ask := false, back := Callable()) -> void:
 	_close_menu()
 	var pick: int = MatchRules.StagePick.PLAYERS if Training.on else rules.stage_pick
 	var many: int = net.people(Array(net.net.peers())) if _camp else (_party + 1 if hosting else (_want if _want > 0 else count))
@@ -676,6 +688,8 @@ func _pick_stage(hosting := false, ask := false) -> void:
 		_stage_chosen(StageSelect.draw(stage_id, maps), hosting)
 		return
 	var by_score: bool = rules.mode == MatchRules.Mode.TIME and not Training.on
+	if back.is_valid():
+		StageSelect.random_pick = ""  # from a fight: its own stage is marked, though Random drew it
 	picker = StageSelect.new(stage_id, lives_arg if lives_arg > 0 else tuning.lives, MatchClock.minutes, by_score, maps)
 	picker.platforms = rules.platforms
 	picker.online = Training.on  # training has no rules to pick; a host picks the room's, which his start message carries
@@ -691,7 +705,7 @@ func _pick_stage(hosting := false, ask := false) -> void:
 		_stage_chosen(id, hosting))
 	picker.back.connect(func() -> void:  # back a step, as on Ultimate (audit #33), keeping the stocks and the time picked
 		keep.call()
-		_pick_fighters(_pick_stage.bind(hosting), hosting, _rules_back(hosting)))
+		_pick_fighters(_pick_stage.bind(hosting, ask and back.is_valid(), back), hosting, back if back.is_valid() else _rules_back(hosting)))
 	add_child(picker)
 
 
