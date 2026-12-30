@@ -96,11 +96,11 @@ static func set_mode(value: int) -> void:
 		file.store_string(JSON.stringify({"mode": NAMES[mode]}))
 
 
-## What is shown: the player's setting, and no more than Simple on a PC that turned out slow (view/draw_size.gd).
+## What is shown: the player's own setting (or the page's ?light=) and nothing else. A PC that turns out slow in a fight keeps
+## its light: the whole map changing by itself, in and out, was worse than the pace it won. A slow PC's player chooses Simple.
 static func level() -> int:
 	load_file()
-	var now: int = mode if only < 0 else only
-	return mini(now, SIMPLE) if DrawSize.low else now  # shortcut: the slow PC's step for the picture's size is reused; its own step before that one, once the cost is measured on a real graphics card
+	return mode if only < 0 else only
 
 
 ## Stage `id`'s block, whole; {} for a map that has none yet.
@@ -295,7 +295,7 @@ func show_stage(id: String, layout: Stage) -> void:
 
 
 func _process(_delta: float) -> void:
-	if _id != "" and level() != _level:  # the setting, or the PC turned out slow
+	if _id != "" and level() != _level:  # the player changed the setting
 		_level = level()
 		relit.emit()
 
@@ -354,7 +354,7 @@ func attack_light(frames: Array, sim: Sim) -> Dictionary:
 					if f.charge >= int(step[0]):
 						strength = float(step[1])
 			if strength > float(best.get("strength", 0.0)):
-				best = {at = at, colour = Color(String(rule.colour)), strength = strength, reach = float(rule.reach), own = bool(rule.get("sword_fire", false)),
+				best = {src = "%d/%s" % [i, "shot" if d[2] else "body"], at = at, colour = Color(String(rule.colour)), strength = strength, reach = float(rule.reach), own = bool(rule.get("sword_fire", false)),
 					flicker = bool(rule.get("flicker", false))}
 	return best
 
@@ -364,6 +364,12 @@ func attack_light(frames: Array, sim: Sim) -> Dictionary:
 func _eased(have: Dictionary, want: Dictionary) -> Dictionary:
 	_ticks += 1
 	var base: float = float(have.get("base", 0.0))
+	if not have.is_empty() and not want.is_empty() and have.get("src") != want.get("src"):  # another fighter's light, or his shot's, is the strongest now
+		if base > 0.06:  # the old one goes out where it is, quickly, then the new one rises at its own place: one light sliding across the map between two fighters read as a fault
+			have.base = base * 0.6
+			have.strength = have.base
+			return have
+		have = want.duplicate()
 	var goal: float = float(want.get("strength", 0.0))
 	base += (goal - base) * (RISE if goal > base else FALL)
 	if base < 0.01 and goal <= 0.0:
