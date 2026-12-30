@@ -172,8 +172,10 @@ static func keys_frame(dev: Dictionary, down: Callable, slot := -1, frozen := fa
 	var m: int = MODIFIER if dev.binds.mod.any(down) else 127
 	var sx: int = (m if right else 0) - (m if left else 0)
 	var sy: int = (m if dn else 0) - (m if up else 0)
-	var c: int = InputFrame.C_NONE
-	if b & InputFrame.SMASH:
+	var c: int = _smash_way(dev, down)
+	if c != InputFrame.C_NONE:
+		b |= InputFrame.SMASH  # aimed by its own key: the direction keys stay the stick, as beside a pad's right stick
+	elif b & InputFrame.SMASH:
 		c = InputFrame.C_UP if up else (InputFrame.C_DOWN if dn else (InputFrame.C_LEFT if left else (InputFrame.C_RIGHT if right else InputFrame.C_NONE)))
 		sy = 0
 		_aimed[slot] = up or dn
@@ -183,6 +185,14 @@ static func keys_frame(dev: Dictionary, down: Callable, slot := -1, frozen := fa
 		else:
 			_aimed.erase(slot)
 	return _pack(dev, b, sx, sy, c, slot, frozen)
+
+
+## The direction of the smash direction held (Bindings.SMASHES), or C_NONE.
+static func _smash_way(dev: Dictionary, down: Callable) -> int:
+	for i in Bindings.SMASHES.size():
+		if dev.binds[Bindings.SMASHES[i]].any(down):
+			return InputFrame.C_UP + i
+	return InputFrame.C_NONE
 
 
 ## Last key pressed wins on opposite directions (decision 157): while left and right (or up and down) are both held,
@@ -214,26 +224,49 @@ static func _winner(last: int, minus_new: bool, plus_new: bool) -> int:
 ## axis, a tie up or down) by the pad's mode (decision 159, Ultimate's C-stick setting): "smash" holds Smash aimed that
 ## way; "tilt" and "special" hold Attack or Special aimed that way, which the sim reads as a push of AIM_STICK: a tilt (an
 ## aerial in the air) or a directed special, never a smash. The left stick stays its own. A button bound to Smash works as the keyboard's
-## Smash key, aimed with the left stick. `down(code)` says whether a button or trigger is held, `axis(JoyAxis)` gives a
+## Smash key, aimed with the left stick. Buttons bound to the directions push the left stick all the way, Walk modifier held
+## keeps it at MODIFIER, and a stick that is off, or a way of one with an action of its own, pushes nothing. `down(code)` says whether a button or trigger is held, `axis(JoyAxis)` gives a
 ## stick axis as -127..127. `slot` and `frozen` as for keys_frame (read() gives player * 2 + 1).
 static func pad_frame(dev: Dictionary, down: Callable, axis: Callable, slot := -1, frozen := false) -> int:
 	var b: int = _buttons(dev, down)
-	var sx: int = axis.call(JOY_AXIS_LEFT_X)
-	var sy: int = axis.call(JOY_AXIS_LEFT_Y)
+	var sx: int = _own_push(dev, JOY_AXIS_LEFT_X, axis)
+	var sy: int = _own_push(dev, JOY_AXIS_LEFT_Y, axis)
+	var held: Array = _last_wins(slot, dev.binds.left.any(down), dev.binds.right.any(down), dev.binds.up.any(down),
+		dev.binds.down.any(down))
+	if held[0] or held[1]:
+		sx = 127 * (int(held[1]) - int(held[0]))
+	if held[2] or held[3]:
+		sy = 127 * (int(held[3]) - int(held[2]))
+	if dev.binds.mod.any(down):
+		sx = clampi(sx, -MODIFIER, MODIFIER)
+		sy = clampi(sy, -MODIFIER, MODIFIER)
 	var rx: int = axis.call(JOY_AXIS_RIGHT_X)
 	var ry: int = axis.call(JOY_AXIS_RIGHT_Y)
-	var c: int = InputFrame.C_NONE
-	var mode: String = dev.get("right_stick", "smash")
-	if maxi(absi(rx), absi(ry)) >= RIGHT_PUSHED and mode != "smash":
-		b |= InputFrame.ATTACK if mode == "tilt" else InputFrame.SPECIAL
-		c = _aim(rx, ry)
-	elif maxi(absi(rx), absi(ry)) >= RIGHT_PUSHED:
+	var c: int = _smash_way(dev, down)
+	var mode: String = dev.right_stick
+	var pushed: bool = maxi(absi(rx), absi(ry)) >= RIGHT_PUSHED and mode != "off" \
+		and Bindings.action_of(dev, "stick:%d" % [0, 6, 7, 4, 5][_aim(rx, ry)]) == ""
+	if c != InputFrame.C_NONE:
 		b |= InputFrame.SMASH
+	elif pushed:
+		b |= {"smash": InputFrame.SMASH, "tilt": InputFrame.ATTACK, "special": InputFrame.SPECIAL}[mode]
 		c = _aim(rx, ry)
 	elif b & InputFrame.SMASH:
 		c = _aim(sx, sy) if maxi(absi(sx), absi(sy)) >= RIGHT_PUSHED else InputFrame.C_NONE
 		sy = 0
+		_aimed[slot] = held[2] or held[3]
+	elif _aimed.get(slot, false):
+		if held[2] or held[3]:
+			sy = 0  # as on the keyboard: a button that aimed the smash is no fresh flick once Smash is let go
+		else:
+			_aimed.erase(slot)
 	return _pack(dev, b, sx, sy, c, slot, frozen)
+
+
+## A left stick axis's own push: none while the stick is off or that way has an action of its own.
+static func _own_push(dev: Dictionary, at: int, axis: Callable) -> int:
+	var v: int = axis.call(at)
+	return 0 if v == 0 or Bindings.stick_off(dev, at) or Bindings.action_of(dev, "stick:%d" % (at * 2 + int(v > 0))) != "" else v
 
 
 ## The bound buttons held, and JUMP_BOTH while two jump inputs are (a short hop).
@@ -286,6 +319,12 @@ static func hush() -> void:
 	for device: int in Input.get_connected_joypads() + seats.filter(func(d: int) -> bool: return d >= 0):
 		for b: JoyButton in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_BACK, JOY_BUTTON_START]:
 			_hush("joy:%d@%d" % [b, device])
+	for s in seats.size():
+		for code: String in Bindings.device(s, "pad").binds.pause if seats[s] >= 0 else []:
+			_hush("%s@%d" % [code, seats[s]])
+	for p in Bindings.KEYBOARDS:
+		for code: String in Bindings.device(p, "keys").binds.pause:
+			_hush(code)
 	for k: int in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE] + Bindings.keys_of("attack") + Bindings.keys_of("special"):
 		_hush("key:%d" % k)
 
@@ -295,6 +334,26 @@ static func _hush(code: String) -> void:
 		hushed.append(code)
 
 
+## Whether the input bound to Pause is held on the gamepad in seat `by`, or with `by` under 0 on either keyboard.
+static func pausing(by: int) -> bool:
+	if by >= 0:
+		return seats[by] >= 0 and Bindings.device(by, "pad").binds.pause.any(_held.bind(seats[by]))
+	return range(Bindings.KEYBOARDS).any(func(p: int) -> bool: return Bindings.device(p, "keys").binds.pause.any(_held.bind(-1)))
+
+
+## Whether the player in this gamepad's seat turned the stick of `axis` off: no screen may take its pushes.
+static func stick_off(device: int, axis: int) -> bool:
+	var s: int = seats.find(device) if device >= 0 else -1
+	return s >= 0 and Bindings.stick_off(Bindings.device(s, "pad"), axis)
+
+
+## A gamepad's left stick as the menus read it.
+static func lean(device: int) -> Vector2:
+	if stick_off(device, JOY_AXIS_LEFT_X):
+		return Vector2.ZERO
+	return Vector2(Input.get_joy_axis(device, JOY_AXIS_LEFT_X), Input.get_joy_axis(device, JOY_AXIS_LEFT_Y))
+
+
 ## Once a tick, screens or not: a hushed code that was let go counts again.
 static func wake() -> void:
 	for code in hushed.duplicate():
@@ -302,7 +361,7 @@ static func wake() -> void:
 			hushed.remove_at(hushed.find(code))
 
 
-## Whether a code is held on the real devices; `pad` is the gamepad's device for "joy:" and "axis:" codes. A mouse
+## Whether a code is held on the real devices; `pad` is the gamepad's device for "joy:", "axis:" and "stick:" codes. A mouse
 ## button counts only when its press went to the fight (mouse_down). A key or click pressed since the last tick counts
 ## too (taps): the devices are read once a tick, after the drawn frame's events, so a tap let go in the frame it went
 ## down in would never reach the sim.
@@ -325,6 +384,8 @@ static func _down(code: String, pad: int) -> bool:
 			return Input.is_joy_button_pressed(pad, n as JoyButton)
 		"axis":
 			return Input.get_joy_axis(pad, n as JoyAxis) >= TRIGGER
+		"stick":
+			return Input.get_joy_axis(pad, (n / 2) as JoyAxis) * (1.0 if n % 2 == 1 else -1.0) >= TRIGGER
 	return false
 
 
