@@ -168,7 +168,7 @@ func test_every_seated_picture_has_cloth_to_dye() -> void:
 			cloth += int(bytes[k] == 254)
 			second += int(bytes[k] == 253)
 		assert_gt(cloth, int(least.get(who, 250)), id + ": his cloth is marked")
-		if Main.alt_look(who, 1).to.size() > 1:
+		if Main.alt_look(who, 1).to.size() > 1 and who != "shinobi":  # his few steel buckles are a dot or two, or behind his arm
 			assert_gt(second, 0, id + ": and what takes his second colour")
 
 
@@ -185,7 +185,9 @@ func test_the_man_at_the_fire_wears_what_the_fight_will_show() -> void:
 		for k in Main.alt_count(id):
 			for p in 2:
 				var m := screen._previews[p].body.material as ShaderMaterial
-				assert_eq(m.get_shader_parameter("alt_to"), game.alt_swap(p).to, "%s, seat %d, colour %d" % [id, p, FighterSelect.alts[p]])
+				var gold := Main._rgb(Main.DYES.gold)  # warmer by the fire: the night's light would make it olive
+				var to: Array = Array(game.alt_swap(p).to).map(func(c: Vector3) -> Vector3: return Main._rgb(Seated.GOLD) if c == gold else c)
+				assert_eq(Array(m.get_shader_parameter("alt_to")), to, "%s, seat %d, colour %d" % [id, p, FighterSelect.alts[p]])
 				assert_eq(m.get_shader_parameter("alt_cloth") > 0.0, FighterSelect.alts[p] > 0)
 			assert_ne(FighterSelect.alts[0], FighterSelect.alts[1], "two of one fighter: two colours")
 			_tap(0, InputFrame.pack(0, RIGHT, 0))
