@@ -105,7 +105,7 @@ GUSTS = {
               "front": [low("foot_dust.png", 456, -0.3, -0.4, 0.08, 0.45)]},
     # no wind under these trees: the mist breathes and the water stirs, no more; it is full as it is
     "swamp": {"wind": {"mist.png": (0.4, 0.3), "foot.png": (0.4, 0.1)}},
-    "causeway": {"wind": {"rain.png": (-1.4, 0.1), "mist.png": (-1.2, 0.15), "weather_far.png": (-1.0, 0.1)}, "rain": ((128, 92, 88), (214, 170, 160)), "near": [driven(0.25)]},
+    "causeway": {"wind": {"rain.png": (-1.4, 0.1), "mist.png": (-0.4, 0.15), "weather_far.png": (-0.4, 0.1)}, "rain": ((128, 92, 88), (214, 170, 160)), "near": [driven(0.25)]},
 }
 
 

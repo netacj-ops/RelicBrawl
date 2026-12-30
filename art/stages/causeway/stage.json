@@ -65,22 +65,22 @@
   {
    "file": "mist.png",
    "at": [0, 330],
-   "parallax": 0.4,
+   "parallax": 1.0,
    "scroll": -0.2,
    "alpha": 0.4,
    "wind": {
-    "push": -1.2,
+    "push": -0.4,
     "alpha": 0.15
    }
   },
   {
    "file": "weather_far.png",
    "at": [0, 250],
-   "parallax": 0.25,
+   "parallax": 1.0,
    "scroll": -0.12,
    "alpha": 0.12,
    "wind": {
-    "push": -1.0,
+    "push": -0.4,
     "alpha": 0.1
    }
   },
