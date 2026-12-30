@@ -54,6 +54,9 @@ func flash(i: int, frame: int) -> int:
 func full_at(i: int, f: Fighter) -> int:
 	if f.state != Fighter.State.SPECIAL or not fx._doing(f).begins_with("nspecial") or f._moves.sun >= 0 or f._now().hold_max <= 0:
 		return 0
+	var shot: int = f._now().shot
+	if shot >= 0 and f._moves.list[shot].pet:
+		return Fighter.PET_FULL  # its last LOADS only chatter on
 	var loads: Dictionary = Effects.LOADS.get("%s/nspecial" % fx._kind(i), {})
 	return int(loads.keys().max()) if not loads.is_empty() else f._now().hold_max
 

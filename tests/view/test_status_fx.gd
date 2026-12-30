@@ -82,6 +82,14 @@ func test_a_charge_draws_no_line_round_him() -> void:
 	assert_gt(float(now.fill), 0.0, "but he does show it")
 
 
+func test_the_full_sign_of_the_monkey_is_where_it_is_full() -> void:
+	var sim := Sim.new(2, 1, 3, Tuning.from_file(), null, PackedStringArray(["pirate", "chief"]))
+	var f: Fighter = sim.fighters[0]
+	f.state = S.SPECIAL
+	f.move = f._moves.names.find("nspecial")
+	assert_eq(add_child_autofree(Effects.new()).status.full_at(0, f), Fighter.PET_FULL)
+
+
 func test_no_circle_on_a_body_no_blow_has_struck() -> void:
 	var fx := Effects.new()
 	fx.colours = [Color.RED, Color.BLUE] as Array[Color]

@@ -199,6 +199,10 @@ func test_the_moves_list_is_made_from_the_move_data() -> void:
 			if mv != null and mv.on_land >= 0 and not m.list[mv.on_land].hitboxes.is_empty():
 				var lands: Array = m.list[mv.on_land].hitboxes.map(func(h: Moves.Hitbox) -> int: return h.damage)
 				assert_string_contains(by[mv.name].facts, MovesList.percent(lands.max()), "%s: the blow %s lands with" % [who, mv.name])
+	var says := func(who: String, move: String) -> String: return MovesList.rows(who).filter(func(r: Dictionary) -> bool: return r.move == move)[0].facts
+	assert_string_contains(says.call("pirate", "nspecial"), "12.2%, up to 22%", "the monkey's whole ride")
+	assert_string_contains(says.call("pirate", "nspecial"), "hold to charge")
+	assert_string_contains(says.call("monk", "uspecial"), "hold for more", "it gathers nothing")
 	assert_eq(MovesList.rows("nobody"), [] as Array[Dictionary])
 	assert_eq(MovesList.percent(210), "21%")
 	assert_eq(MovesList.percent(135), "13.5%")
