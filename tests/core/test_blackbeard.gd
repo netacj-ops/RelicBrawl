@@ -317,7 +317,7 @@ func test_the_ball_on_a_head_presses_one_down_who_stands() -> void:
 func test_the_ball_on_a_head_spikes_one_in_the_air() -> void:
 	for foe: String in ["shinobi", "medjay", "knight"]:
 		var line := ""
-		for percent: int in [0, 40, 60, 80, 100]:
+		for percent: int in [0, 40, 60, 80, 100, 120, 140]:
 			var sim := _down_on(foe, percent, 0, 20, 60)
 			var g: Fighter = sim.fighters[1]
 			var hits := 0
