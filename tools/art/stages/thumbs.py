@@ -26,6 +26,8 @@ def scene(folder, man):
     for L in man["layers"]:
         if L.get("platforms") is False:  # its picture without the platforms
             continue
+        if L.get("loop") or L.get("bits"):  # these move in a fight only
+            continue
         if L.get("trial"):  # a trial look (view/stage_view.gd TRIAL_LOOKS) is not the stage's tile yet
             continue
         src = np.array(Image.open(folder / L["file"]).convert("RGBA")).astype(float)
@@ -46,7 +48,7 @@ def palette(folder, man):
     """The colours of the stage's own pictures (opaque pixels), as a PIL palette image; a layer of more than 64 (the
     castle's petals) gives its 32 that stand for it best, so its few pink petals keep their pink."""
     cols = set()
-    for f in [L["file"] for L in man["layers"] if not L.get("trial") and L.get("platforms") is not False]:
+    for f in [L["file"] for L in man["layers"] if not L.get("trial") and not L.get("loop") and not L.get("bits") and L.get("platforms") is not False]:
         a = np.array(Image.open(folder / f).convert("RGBA")).reshape(-1, 4)
         own = {tuple(c[:3]) for c in np.unique(a[a[:, 3] > 0], axis=0)}
         if len(own) > 64:
