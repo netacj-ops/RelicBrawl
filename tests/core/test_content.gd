@@ -209,18 +209,18 @@ func test_tuning_defaults_equal_the_code() -> void:
 
 # --- KOs (§10's KO test, §14 target 6) ---
 
-func test_forward_smash_kos_between_90_and_140_at_centre_stage() -> void:
+func test_forward_smash_kos_between_90_and_150_at_centre_stage() -> void:
 	if not _moves_loaded():
 		return
-	assert_between(_lowest_ko(215, InputFrame.C_RIGHT), 90, 140,  # 25 px: inside the drawn stab (hitbox pick 2)
+	assert_between(_lowest_ko(215, InputFrame.C_RIGHT), 90, 150,  # 25 px: inside the drawn stab (hitbox pick 2)
 			"fsmash's lowest KO % at centre stage (the model: 128; -1 = none up to 200)")
 
 
-## Measured with the wider kill lines of 23 December; the owner on the later kills: "I'm okay with that".
+## Measured with the bigger maps' kill lines of 29 December.
 func test_other_kill_moves_ko_in_their_bands() -> void:
 	if not _moves_loaded():
 		return
-	assert_between(_lowest_ko(236, InputFrame.C_UP), 120, 140, "usmash's lowest KO % (the model: 125, before the wider kill lines; -1 = none)")
+	assert_between(_lowest_ko(236, InputFrame.C_UP), 130, 155, "usmash's lowest KO % (the model: 125, before the kill lines went out; -1 = none)")
 	assert_between(_lowest_ko(210, InputFrame.C_DOWN), 140, 165, "dsmash's lowest KO % (the model: 145; -1 = none)")
 	assert_between(_lowest_ko(215, InputFrame.C_LEFT, true), 135, 155,
 			"bair's lowest KO % from the air (the model: 136; -1 = none)")
