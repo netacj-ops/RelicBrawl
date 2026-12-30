@@ -14,7 +14,7 @@ import json
 import sys
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -351,9 +351,35 @@ def drawings(fighter):
     return out
 
 
+def by_hand(fighter):
+    """Corner points of the second cloth where the finder fails (cloth_hand.json), by sheet and place: "only" replaces what it found, "add" and "off" mend it."""
+    man = json.loads((ROOT / "art/frames" / fighter / (fighter + ".json")).read_text(encoding="utf-8"))
+    out = {}
+    for name, hand in json.loads(Path(__file__).with_name("cloth_hand.json").read_text(encoding="utf-8")).get(fighter, {}).items():
+        anim, k = name.split()
+        r = [int(n) for n in man["anims"][anim]["rects"][int(k)]]
+        if r[3:5] == hand["size"]:
+            out[(man["sheets"][r[0]],) + tuple(r[1:5])] = hand
+        else:
+            print("drawn anew, its marks by hand no longer fit:", fighter, name)
+    return out
+
+
+def mend(cell, gold, on, hand):
+    def inside(mode):
+        im = Image.new("1", (cell.shape[1], cell.shape[0]))
+        for points in hand.get(mode, []):
+            ImageDraw.Draw(im).polygon([tuple(p) for p in points], fill=1, outline=1)
+        return np.array(im)
+    v = cell[..., :3].max(-1)
+    cloth = (inside("only") | inside("add")) & (cell[..., 3] > 0) & (v > 25) & (v < 143) & ~on  # not its black lines, nor the blade before it
+    return cloth if "only" in hand else (gold | cloth) & ~inside("off")
+
+
 def mark(fighter, check=False):
     stale = 0
     worn = WORN[fighter]
+    hands = by_hand(fighter)
     for file, rects in sorted(drawings(fighter).items()):
         im = Image.open(file)
         assert im.mode == "RGBA", file
@@ -373,6 +399,8 @@ def mark(fighter, check=False):
             gold = enlarged(cell, worn["gold"], k) if "gold" in worn else None
             if "blue" in worn:
                 gold = gold | enlarged(cell, worn["blue"], k)
+            if (file.name, x, y, w, h) in hands:
+                gold = mend(cell, gold, on, hands[file.name, x, y, w, h])
             cell[..., 3][on] = MARK
             if gold is not None:
                 cell[..., 3][gold] = GOLD
