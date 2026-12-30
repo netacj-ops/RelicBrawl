@@ -228,7 +228,7 @@ static var _left := false  # an online session was left in this run; kept across
 
 ## A cloud transition (view/transition.gd) whenever the screen on top changes; checked after input and the step, so
 ## it is there before the new screen is first drawn. The pause panel is part of the fight: none for it.
-func _process(_delta: float) -> void:
+func _t__process(_delta: float) -> void:
 	var drew: bool = not _gap  # never two undrawn in a row
 	_end_gap()
 	# in a menu offline a thread reads, and nothing at all for a moment after a press
@@ -1784,7 +1784,7 @@ func _pad_hint() -> String:
 	return "Gamepad: " + ("click the game, then " if OS.has_feature("web") else "") + "press any button on it to join"
 
 
-func _physics_process(_delta: float) -> void:
+func _t__physics_process(_delta: float) -> void:
 	Input.flush_buffered_events()  # Godot's web loop reads the pad after emptying its buffer: without this every press waits a page frame
 	InputReader.wake()
 	for by: int in [PausePanel.KEYBOARD] + range(InputReader.seats.size()):  # Pause on an input of the player's own; Start and Esc are _unhandled_input's
@@ -2024,7 +2024,7 @@ func _next_match() -> void:
 ## Training (view/training.gd) may hold the step back (its speed and frame step) and hears it; a watched replay
 ## (view/replays.gd) feeds its recorded inputs in place of the readers and the bots, at its own speed; every other
 ## offline fight's inputs are recorded for "Save replay".
-func _advance() -> void:
+func _t__advance() -> void:
 	if is_instance_valid(Replays.screen):  # the replay list is open over the fight
 		return
 	if Replays.play_sim != null and sim != Replays.play_sim:  # Again or a restart during a replay: it plays from its start
@@ -2054,7 +2054,7 @@ func _advance() -> void:
 
 
 ## After a new frame: the key hint's clock, the win's frame, the step's events to the effects, the camera, the cycles' phases.
-func _after_step() -> void:
+func _t__after_step() -> void:
 	_ticks += 1  # fight frames only: the menu and the stage select cover the hint
 	if sim.winner() == -1:
 		_won_at = -1  # online, a guessed win can be taken back (docs/net/DESIGN.md §3)
@@ -2149,7 +2149,7 @@ func _pads_of(i: int) -> Array:
 ## Shows the camera's view: this node (the world) moves and zooms, the stage's layers by their parallax; the HUD's
 ## arrows and the KO bursts take its edges. `shake` is the screen shake in view px. Not rounded, and the project does
 ## not snap 2D to whole px: either would make the layers judder a px against the zoomed world as the view pans.
-func _look(shake := Vector2.ZERO) -> void:
+func _t__look(shake := Vector2.ZERO) -> void:
 	var t: Transform2D = camera.transform()
 	var lean: float = finisher.tilt(sim)
 	var fill: float = 1.0 + absf(lean) * 1.9  # the leaning picture still covers the screen's corners
@@ -2657,7 +2657,7 @@ func _touch(f: Fighter) -> float:
 
 
 ## Shows fighter i with drawn frames when they have the animation, else with the paper doll.
-func _place(i: int) -> void:
+func _t__place(i: int) -> void:
 	var drawn: FramePlayer = frames[i]
 	var doll: Doll = dolls[i].doll
 	if finisher.holds(i, sim):
@@ -3072,7 +3072,7 @@ func _leave() -> void:
 	get_tree().reload_current_scene()
 
 
-func _draw() -> void:
+func _t__draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(VIEW_SCALE, VIEW_SCALE))  # everything below in world pixels
 	var st: Stage = sim.stage
 	var sub := float(Fighter.SUB)
@@ -3242,3 +3242,45 @@ func _overlay_text() -> PackedStringArray:
 			lines.append("      drawing %s  baked: %s" % ["-" if shown.is_empty() else "%s f%02d" % shown,
 				"no boxes file" if baked == null else ("no, fixed boxes" if not on else ("steady set" if baked.anims[shown[0]].steady else "this drawing"))])
 	return lines
+
+
+func _physics_process(_delta: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__physics_process(_delta)
+	preload("res://view/_probe.gd").add("main._physics_process", Time.get_ticks_usec() - _t0)
+
+
+func _process(_delta: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__process(_delta)
+	preload("res://view/_probe.gd").add("main._process", Time.get_ticks_usec() - _t0)
+
+
+func _draw() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__draw()
+	preload("res://view/_probe.gd").add("main._draw", Time.get_ticks_usec() - _t0)
+
+
+func _advance() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__advance()
+	preload("res://view/_probe.gd").add("main._advance", Time.get_ticks_usec() - _t0)
+
+
+func _after_step() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__after_step()
+	preload("res://view/_probe.gd").add("main._after_step", Time.get_ticks_usec() - _t0)
+
+
+func _place(i: int) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__place(i)
+	preload("res://view/_probe.gd").add("main._place", Time.get_ticks_usec() - _t0)
+
+
+func _look(shake := Vector2.ZERO) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__look(shake)
+	preload("res://view/_probe.gd").add("main._look", Time.get_ticks_usec() - _t0)

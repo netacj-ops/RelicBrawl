@@ -140,7 +140,7 @@ func _free(s: Dictionary) -> void:
 
 ## Once a sim step, after Effects.step(): this step's events (online a KO comes once confirmed, its own frame in `f`:
 ## the show starts where it would be by now). dress(i, node) gives the node fighter i's light and colours.
-func heard(events: Array[Dictionary], sim: Sim, dress: Callable) -> void:
+func _t_heard(events: Array[Dictionary], sim: Sim, dress: Callable) -> void:
 	for e in events:
 		if e.type == "ko" and takes(e):
 			_start(e, sim, dress)
@@ -298,7 +298,7 @@ func _layers(s: Dictionary, which: Array, at: Vector2, db := 0.0) -> void:
 
 
 ## Every drawn frame: each one where the sim's frame has him. The view's shares, so the camera's moves do not carry him off.
-func place(sim: Sim) -> void:
+func _t_place(sim: Sim) -> void:
 	for s in _shows:
 		var t: float = float(sim.frame - int(s.f))
 		var node: FramePlayer = s.node
@@ -449,3 +449,15 @@ func _draw() -> void:
 ## A point of the view, in shares of it, as world px.
 func _in_view(share: Vector2) -> Vector2:
 	return fx.view.position + share * fx.view.size
+
+
+func heard(events: Array[Dictionary], sim: Sim, dress: Callable) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_heard(events, sim, dress)
+	preload("res://view/_probe.gd").add("ko_show.heard", Time.get_ticks_usec() - _t0)
+
+
+func place(sim: Sim) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_place(sim)
+	preload("res://view/_probe.gd").add("ko_show.place", Time.get_ticks_usec() - _t0)
