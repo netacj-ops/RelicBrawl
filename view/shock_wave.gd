@@ -11,7 +11,6 @@ const PACE := 0.12  # how soon it is spent: the way left shrinks by this share a
 const STIRS := 90  # frames until the map is still again
 
 static var _all: MultiMesh
-var _drawn := false  # once, unseen, before any fight: its shader is made then
 
 
 func _init() -> void:
@@ -31,16 +30,12 @@ func _init() -> void:
 	material.shader = preload("res://art/shaders/shock_wave.gdshader")
 
 
-func _ready() -> void:
-	RenderingServer.frame_post_draw.connect(func() -> void: _drawn = true, CONNECT_ONE_SHOT)
-
-
 ## Shows `wave` ({at, way, age, size, light, blood} or {}) over `stage`; `ground` is the map's id.
 func place(wave: Dictionary, stage: Stage, ground: String) -> void:
-	visible = not _drawn or (not wave.is_empty() and wave.age < LIFE)
-	if not visible or wave.is_empty():
+	visible = not wave.is_empty() and wave.age < LIFE
+	if not visible:
 		return
-	_all.visible_instance_count = int(GRAINS * (0.6 if wave.size < 1.0 else 1.0) * (1.0 if Lighting.level() == Lighting.FULL else 0.5))
+	_all.visible_instance_count = int(GRAINS * (0.6 if wave.size < 1.0 else 1.0) * (1.0 if Lighting.level() == Lighting.FULL and not DrawSize.low else 0.5))
 	position = wave.at
 	var m := material as ShaderMaterial
 	m.set_shader_parameter("age", float(wave.age))

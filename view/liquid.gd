@@ -38,7 +38,7 @@ var _first := 0  # all before it are gone
 var _field: SubViewport  # open(): the match's own only
 var _brush: Node2D
 var _seen: Node2D
-var _made: Array = [PackedVector2Array()]
+var _of: Array = []  # all the liquids there are
 var _px := PIXEL
 var _from := Vector2.ZERO
 
@@ -208,16 +208,11 @@ func open() -> void:
 		_drop = ImageTexture.create_from_image(img)
 
 
-## Every drawn frame: `of`, all the liquids there are, in `view` (world px).
+## Every step: `of`, all the liquids there are, in `view` (world px). They are added up in _paint(), once a drawn picture.
 func show_all(of: Array, view: Rect2) -> void:
-	_made = [PackedVector2Array(), PackedColorArray(), PackedVector2Array()]
-	for one: Liquid in of:
-		if one.alive > 0 or not one.loose.is_empty():
-			var its: Array = one.mesh()
-			for k in 3:
-				_made[k].append_array(its[k])
-	_seen.visible = not _made[0].is_empty()
-	if not _seen.visible:
+	_of = of.filter(func(one: Liquid) -> bool: return one.alive > 0 or not one.loose.is_empty())
+	_seen.visible = not _of.is_empty()
+	if not _seen.is_visible_in_tree():  # nor behind the menu
 		return
 	_px = PIXEL * ceilf(view.size.x * 2.0 / PIXEL / FIELD.x)
 	_from = (view.position * 2.0 / _px).floor()
@@ -230,9 +225,15 @@ func show_all(of: Array, view: Rect2) -> void:
 
 
 func _paint() -> void:
-	if not _made[0].is_empty():
-		_draws_with(_made[0].size() / 4)
-		RenderingServer.canvas_item_add_triangle_array(_brush.get_canvas_item(), _order.slice(0, _made[0].size() / 4 * 6), _made[0], _made[1], _made[2], PackedInt32Array(), PackedFloat32Array(), _drop.get_rid())
+	var made: Array = [PackedVector2Array(), PackedColorArray(), PackedVector2Array()]
+	for one: Variant in _of:
+		if is_instance_valid(one):
+			var its: Array = one.mesh()
+			for k in 3:
+				made[k].append_array(its[k])
+	if not made[0].is_empty():
+		_draws_with(made[0].size() / 4)
+		RenderingServer.canvas_item_add_triangle_array(_brush.get_canvas_item(), _order.slice(0, made[0].size() / 4 * 6), made[0], made[1], made[2], PackedInt32Array(), PackedFloat32Array(), _drop.get_rid())
 
 
 func _show() -> void:

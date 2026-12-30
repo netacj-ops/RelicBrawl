@@ -156,6 +156,7 @@ func whip(stage: Stage, dt: float) -> void:
 		var o: PackedVector2Array = r.o
 		var on: float = dt / float(r.dt) * pow(0.982, dt)
 		var most := 0.0
+		var high := INF
 		var link: float = r.link * lerpf(1.0, 0.5, smoothstep(5.0, 30.0, r.age))  # it draws itself together again
 		for k in LINKS:
 			var v: Vector2 = (p[k] - o[k]) * on + Vector2(0, 0.5 * dt * dt)
@@ -176,11 +177,12 @@ func whip(stage: Stage, dt: float) -> void:
 					p[k] = Vector2(lerpf(o[k].x, p[k].x, 0.55), stage.surface_y(g) / float(Fighter.SUB) - 0.4)
 					o[k].y = p[k].y
 			most = maxf(most, p[k].distance_to(o[k]))
+			high = minf(high, p[k].y)
 		r.p = p
 		r.o = o
 		r.dt = dt
 		r.age += dt
-		r.rest = r.age > 20.0 and most < 0.12 * dt
+		r.rest = (r.age > 20.0 and most < 0.12 * dt) or high > stage.blast_bottom / float(Fighter.SUB)  # or it fell past the deck, out of sight
 		_coils.queue_redraw()
 
 

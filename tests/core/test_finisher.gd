@@ -227,7 +227,9 @@ func test_while_others_fight_on() -> void:
 				var one: Dictionary = s.others[1]._show
 				seen.open += 1
 				seen.most = maxi(seen.most, one.chunks.size() + one.bits.size() + one.drops.size())
-				seen.blood = maxf(seen.blood, s.stained(0)))
+				seen.blood = maxf(seen.blood, s.stained(0))
+				if one.done == 2:
+					assert_true(s._liquid.z_index < Doll.Z_SPAN and s._liquid.tint == s.others[1]._liquid.tint, "his blood behind them, in his light"))
 		assert_gt(seen.open, Finisher.FADE, "it was shown")
 		assert_lte(seen.most, 10 + Finisher.FEW_BITS + Finisher.FEW_DROPS)
 		assert_eq(seen.blood, 1.0)
@@ -630,6 +632,10 @@ func test_the_guts_whip_and_lie() -> void:
 	for at: Vector2 in r.p:
 		assert_almost_eq(at.y, floor_y, 3.0)
 	assert_lt(GoreRush.stamps(r).size(), 200)
+	rush.fling(Vector2(stage.floor_right / float(SUB) + 60.0, floor_y), Vector2(6, -5), 7.0, 0, 1)
+	for _n in 200:
+		rush.whip(stage, 1.0)
+	assert_true(rush.ropes[1].rest, "one that misses the deck is not drawn for ever")
 
 
 ## The shockwave pushes what is loose on the map off as it passes, and lets it come back; without one nothing moves.
@@ -661,9 +667,19 @@ func test_the_wave_without_blood() -> void:
 		assert_true(show._show.is_empty())
 		if not show.wave(sim).is_empty():
 			seen.append(show.wave(sim)))
-	Gore.mode = was
 	assert_eq(seen.size(), ShockWave.STIRS)
 	assert_false(seen.is_empty() or seen[0].blood)
+	assert_true(not seen.is_empty() and seen[0].size == 1.0)
+	var beside := []
+	var show := _play(3, MatchRules.new(), 260, func(sim: Sim, one: Finisher) -> void:
+		beside.append(one.wave(sim).get("size", 0.6)))
+	assert_eq([beside.min(), beside.max(), show._bare.get("size")], [0.6, 0.6, 0.6], "a small one while others fight on")
+	show._grip = 3
+	show._blow = {who = 1}
+	var none: Array[Dictionary] = []
+	show.step(none, null, 0, Callable(), Callable())
+	assert_eq([show._grip, show._blow], [-1, {}], "switched off in the freeze: no dark left")
+	Gore.mode = was
 
 
 ## A fighter without drawings cut across the waist is cut down the middle by such a blow.

@@ -112,7 +112,7 @@ static var _over_top := false  # flight()'s last answer goes over the top line
 const FLESH := 29  # of the GUTS; what comes after are bones
 const KO_UNDER := -8.0  # dB: the KO's boom, crowd, bell and horn leave the landings to be heard
 const WET := {12: "finish_gush", 20: "finish_patter", 34: "finish_drip", 52: "finish_drip", 98: "finish_drip"}  # frames after the burst: the blood comes down
-const LOUD := {"finish_smack": 9.0, "finish_poosh": 7.0, "finish_rip": 9.0, "finish_splat": 2.0, "finish_slap": 2.0, "finish_click": 2.0, "finish_drip": 2.0, "finish_gush": 7.0, "finish_patter": 6.0, "finish_boom": 5.0}  # dB; the others 4: the smack over all, the blow's own hit too
+const LOUD := {"finish_smack": 9.0, "finish_poosh": 7.0, "finish_rip": 9.0, "finish_splat": 2.0, "finish_slap": 2.0, "finish_click": 2.0, "finish_drip": 2.0, "finish_gush": 7.0, "finish_patter": 6.0, "finish_boom": 9.0}  # dB; the others 4: the smack over all, the blow's own hit too
 const MOST_HEARD := 14  # landings of small ones; FEW_HEARD in the short version
 const FEW_HEARD := 6
 
@@ -393,7 +393,7 @@ func _stop() -> void:
 ## is gone; `confirmed`: the last final frame. dress(i, node) gives the node fighter i's light and colours.
 func step(events: Array[Dictionary], sim: Sim, confirmed: int, state_of: Callable, dress: Callable) -> void:
 	if not shows():
-		if not _show.is_empty() or not others.is_empty() or (floor_blood != null and floor_blood._view != null):  # switched off in a fight
+		if not _show.is_empty() or not others.is_empty() or (floor_blood != null and floor_blood._view != null) or _grip >= 0 or not _blow.is_empty():  # switched off in a fight, or in the freeze before the show
 			clear()
 		if on:
 			_blast(events, sim)
@@ -434,22 +434,25 @@ func _blast(events: Array[Dictionary], sim: Sim) -> void:
 			_due.erase(int(e.player))
 			var view: Rect2 = fx.view.grow(-IN)
 			var over: Vector2 = (Vector2(float(e.x), float(e.y)) / Fighter.SUB).clamp(view.position, view.end)
-			_bare = {at = over, way = (view.get_center() - over).normalized(), f = sim.frame}
-			_sound("finish_wave", {}, Vector2.INF, int(e.player))
+			_bare = {at = over, way = (view.get_center() - over).normalized(), f = sim.frame, size = 1.0 if last(sim, int(e.player)) else 0.6}
+			_sound("finish_wave", {}, Vector2.INF, int(e.player), _bare.size < 1.0)
 
 
 ## The shockwave now, for the map, the light and its own grains: {} or {at: art px, way, age: frames since the burst, size, light, blood}.
 func wave(sim: Sim) -> Dictionary:
-	var light: Color = Color(String((Lighting.of(fx.ground) if fx.ground != "" else {}).get("key", "#ffe2b8")))
 	if not _show.is_empty() and _show.done == 2 and _show.flown < ShockWave.STIRS:
-		return {at = _show.burst_at * 2.0, way = _show.way, age = _show.flown, size = 1.0 if boss == null else 0.6, light = light, blood = true}
+		return {at = _show.burst_at * 2.0, way = _show.way, age = _show.flown, size = 1.0 if boss == null else 0.6, light = _key(), blood = true}
 	for one: Finisher in others.values():
 		var its: Dictionary = one.wave(sim)
 		if not its.is_empty():
 			return its
 	if not _bare.is_empty() and sim.frame - int(_bare.f) in range(ShockWave.STIRS):
-		return {at = _bare.at * 2.0, way = _bare.way, age = sim.frame - int(_bare.f), size = 1.0, light = light, blood = false}
+		return {at = _bare.at * 2.0, way = _bare.way, age = sim.frame - int(_bare.f), size = _bare.size, light = _key(), blood = false}
 	return {}
+
+
+func _key() -> Color:
+	return Color(String((Lighting.of(fx.ground) if fx.ground != "" else {}).get("key", "#ffe2b8")))
 
 
 ## Who shows fighter t's end: this one the match's last, else one of `others`.
@@ -773,6 +776,7 @@ func _cues(sim: Sim) -> void:
 		_tear(sim, t, float(t + 1) / part)
 	if s.flat >= 0 and s.done == 1:
 		_drip(sim, 1.0)
+		_wet(sim, 1.0)
 	if s.done == 1 and t >= part:
 		s.done = 2
 		_part(sim)
@@ -865,11 +869,11 @@ func _jolt(size: Array, way: Vector2) -> void:
 
 
 ## Its own sound; the licensed files come in only at an export, without them the ones there are.
-func _sound(slot: String, instead: Dictionary, at: Vector2, who := -1) -> void:
+func _sound(slot: String, instead: Dictionary, at: Vector2, who := -1, aside := false) -> void:
 	if who < 0:
 		who = _show.who
 	if fx.sound.takes.has(slot):
-		fx._play(slot, LOUD.get("finish_rip" if slot.begins_with("finish_rip") else slot, 4.0) - (6.0 if slot in ["finish_wave", "finish_boom"] and boss != null else 0.0), who, at)
+		fx._play(slot, LOUD.get("finish_rip" if slot.begins_with("finish_rip") else slot, 4.0) - (6.0 if slot in ["finish_wave", "finish_boom"] and (boss != null or aside) else 0.0), who, at)
 		return
 	for other: String in instead:
 		fx._play(other, instead[other], who, at)
@@ -1369,6 +1373,11 @@ func place(sim: Sim, frames: Array = []) -> void:
 	_rush.behind(not _show.is_empty() and _show.done == 2)
 	_rush.place()
 	_liquid.z_index = _rush._threads.z_index - 1
+	if _show.is_empty():  # this one draws the blood of the others too: in their light, behind who fights on
+		for one: Finisher in others.values():
+			if not one._show.is_empty():
+				_liquid.tint = one._liquid.tint
+				_liquid.z_index = mini(_liquid.z_index, one._liquid.z_index)
 	_liquid.loose = _show.get("drops", []).filter(func(d: Dictionary) -> bool: return not d.down).map(func(d: Dictionary) -> Array: return [d.at, d.v, [0.6, 0.85, 1.5][int(d.some) % 3], d.off * minf(d.age / 20.0, 1.0)])
 	_liquid.queue_redraw()
 	if boss == null and _liquid._field != null:
