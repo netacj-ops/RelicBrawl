@@ -74,7 +74,10 @@ func test_the_draw_cut_grows_with_the_hold_and_only_above_half_a_beam_leaves_it(
 	assert_eq(far.size(), 1, "above half: the beam flies")
 	if not far.is_empty():
 		assert_lt(int(far[0].damage), last / 2, "and is far weaker than the sword")
-	assert_eq(_hits(_held(_sim(230), _in(SP), 62, 90)).size(), 0, "it fades")
+	var wide := _sim(200)
+	_put(wide, 0, 120, 0)
+	_put(wide, 1, 350, 0)
+	assert_eq(_hits(_held(wide, _in(SP), 62, 90)).size(), 0, "it fades")
 
 
 func test_a_shield_stops_the_beam() -> void:
@@ -90,8 +93,8 @@ func test_the_dash_is_straight_goes_farther_when_held_and_cuts_the_one_in_the_wa
 	var ran: Array[int] = []
 	for held: int in [0, 30, 62]:
 		var sim := _sim(-60)  # nobody ahead of him
-		_put(sim, 0, 150, 0)  # far from the edge
-		_put(sim, 1, 60, 0)
+		_put(sim, 0, 140, 0)  # the floor goes from 90 to 390
+		_put(sim, 1, 100, 0)
 		var from: int = sim.fighters[0].x
 		_held(sim, way, held, 45)
 		ran.append((sim.fighters[0].x - from) / SUB)
