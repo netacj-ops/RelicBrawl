@@ -316,7 +316,7 @@ func test_the_cpu_uses_every_special_and_stays_on_the_stage() -> void:
 			wet += _of(sim.events, "soaked").size()
 			alone += sim.events.filter(func(e: Dictionary) -> bool: return e.type == "ko" and e.player == 0 and e.attacker < 0).size()
 		assert_lte(alone, 1, "falls nobody dealt, seed %d" % n)
-	for move: String in ["nspecial", "sspecial", "uspecial", "dspecial", "dspecial_air"]:
+	for move: String in ["nspecial", "sspecial", "dspecial", "dspecial_air"]:  # uspecial: only once he is off, see below
 		assert_true(used.has(move), move)
 	assert_gt(wet, 0, "the bottle finds its man")
 
@@ -335,6 +335,7 @@ func test_the_cpu_runs_in_on_one_it_has_soaked_and_lights_him() -> void:
 func test_the_cpu_brings_him_home() -> void:
 	for level: int in [1, 9]:
 		var lost := []
+		var pulled := false
 		for side in 2:
 			for out: int in [30, 60, 90]:
 				for down: int in [-30, 20, 50]:
@@ -346,8 +347,10 @@ func test_the_cpu_brings_him_home() -> void:
 					me.state = S.AIR
 					for k in 300:
 						sim.step(PackedInt32Array([Bot.think(sim, 0, Bot.Mode.FIGHT, level), N]))
+						pulled = pulled or _doing(me) == "uspecial"
 						if me.lives < 9 or me.ground >= 0 or me.state == S.LEDGE_HANG:
 							break
 					if me.lives < 9:
 						lost.append([side, out, down])
 		assert_eq(lost, [], "level %d" % level)
+		assert_true(pulled, "uspecial, level %d" % level)
