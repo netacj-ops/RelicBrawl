@@ -835,7 +835,7 @@ func _tint(c: Array) -> Color:
 
 ## The map's light on what is not drawn as a fighter: its colour a little, and how dark it is there. `pale`: as on a fighter's shaded side.
 func _light(pale := false) -> Color:
-	var light: Dictionary = Lighting.of(fx.ground)  # not read off his material: a chain or stripes on him turn its colours white
+	var light: Dictionary = Lighting.of(fx.ground) if fx.ground != "" else {}  # not read off his material: a chain or stripes on him turn its colours white
 	var c: Color = Color.WHITE.lerp(Color(String(light.get("key", "#ffffff"))), 0.55 if pale else 0.35) * float(light.get("exposure", 1.0))
 	if pale and light.has("ambient"):
 		c = c * lerpf(0.62, 1.0, smoothstep(0.28, 0.6, Color(String(light.ambient)).get_luminance()))
