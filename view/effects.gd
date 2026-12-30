@@ -320,6 +320,7 @@ var stage: Stage  # set by main.gd: no dust where there is no floor
 var ground := ""  # the stage's id, set by main.gd: what its floor raises (GROUNDS); "" or unknown: the old tan dust
 var dust_tint := Color.WHITE  # the stage's "dust" (its stage.json, dust_of()), set by main.gd: white is the sheets as drawn
 var feedback := Feedback.new(self)  # the small answers to the fight (view/feedback.gd); main.gd feeds it each step
+var status := StatusCues.new(self)  # the sparks of armour, dodges, charges, techs (view/status_cues.gd)
 var moments := Moments.new()  # and the big ones' own sounds (view/moments.gd)
 var view := SCREEN:  # the camera's view in world px (main.gd): a KO bursts on its edge and stays there as it moves
 	set(v):
@@ -706,6 +707,9 @@ func _blade(i: int) -> String:
 
 ## A hit's (or a throw's) sounds, its spark by tier, its shake and, behind a heavy launch, its smoke.
 func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
+	if StatusCues.on_armour(e, fighters):  # it does not move him: a mark and a sound of its own
+		status.armour_hit(e, at)
+		return
 	var kb: int = int(e.kb)
 	var who: int = int(e.get("attacker", -1))
 	var drop := 6.0 if int(e.damage) == 0 else 0.0
@@ -1459,6 +1463,7 @@ func withdraw(keys: Array) -> void:
 		return
 	feedback.withdraw(keys)
 	moments.withdraw(keys)
+	status.withdraw(keys)
 	var keep := func(x: Dictionary) -> bool: return x.age >= WITHDRAW_AGE or x.key == null or not keys.has(x.key)
 	_fx = _fx.filter(keep)
 	_shakes = _shakes.filter(func(x: Dictionary) -> bool: return x.key == null or not keys.has(x.key) or (x.age >= WITHDRAW_AGE and x.left < x.total))
@@ -1485,6 +1490,7 @@ func calm() -> bool:
 func clear() -> void:
 	feedback.clear()
 	moments.clear()
+	status.clear()
 	_fx.clear()
 	shield_hits.clear()
 	shimmer.fill(0)

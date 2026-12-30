@@ -26,6 +26,7 @@ const FULL_MOST := 4  # different fighters a browser page has the memory for at 
 static var tight := OS.has_feature("web")  # a browser page; the game on a PC keeps every drawing whole
 static var half := false  # his sheets are read at half their width and height now (fit())
 var slash: Sprite2D = null  # his slash arcs, a child so it moves, flips and blinks with him; null without slash.json
+var status: StatusGlow = null  # what state he is in, once he has shown one (view/status_glow.gd)
 var aura: Aura = null  # his chi aura, once he has had one (view/aura.gd)
 var sun: SunLight = null  # the Medjay's sand and sun (view/sun_light.gd)
 var wisps: Wisps = null  # the Highlander's ghostly particles (view/wisps.gd)
