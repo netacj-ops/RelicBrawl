@@ -56,7 +56,7 @@ const FOOT_END := 936.0
 const FOOT_Y := 530.0
 const BANNER := Rect2(0, 191, 960, 42)  # READY TO FIGHT's ribbon: covers no face and no seat
 ## The colours of seats five to eight, after the game's own four: apart in lightness too, for eyes that see no red or green.
-const MORE: Array[Color] = [Color("f0ece4"), Color("7fdcf0"), Color("f2a0c8"), Color("8a50c8")]
+const MORE: Array[Color] = [Color("f0ece4"), Color("7fdcf0"), Color("e8843a"), Color("8a97a8")]
 const ART := "res://art/ui/arena/%s.png"
 const STEP := 2  # game frames a held frame of motion lasts: 30 a second
 const SHAKE := [4, -4, 3, -3, 2, -2, 1, -1]  # a refused chip's head-shake, a STEP each
