@@ -29,8 +29,8 @@
       "hitboxes": [
         {"id": 0, "from": 5, "to": 5, "x": 6, "y": -20, "x2": 28, "y2": -17, "r": 9, "damage": 20, "angle": 361, "bkb": 25, "kbg": 15, "hitlag": 100, "flip": "F", "tags": [], "stun": 15},
         {"id": 0, "from": 6, "to": 6, "x": 6, "y": -20, "x2": 30, "y2": -22, "r": 9, "damage": 20, "angle": 361, "bkb": 25, "kbg": 15, "hitlag": 100, "flip": "F", "tags": [], "stun": 15},
-        {"id": 1, "from": 5, "to": 5, "x": 35, "y": -15, "x2": 35, "y2": -15, "r": 9, "damage": 20, "angle": 180, "bkb": 25, "kbg": 15, "hitlag": 100, "flip": "F", "tags": [], "stun": 15},
-        {"id": 1, "from": 6, "to": 6, "x": 37, "y": -24, "x2": 37, "y2": -24, "r": 9, "damage": 20, "angle": 180, "bkb": 25, "kbg": 15, "hitlag": 100, "flip": "F", "tags": [], "stun": 15}
+        {"id": 1, "from": 5, "to": 5, "x": 35, "y": -15, "r": 9, "damage": 20, "angle": 180, "bkb": 25, "kbg": 15, "hitlag": 100, "flip": "F", "tags": [], "stun": 15},
+        {"id": 1, "from": 6, "to": 6, "x": 37, "y": -24, "r": 9, "damage": 20, "angle": 180, "bkb": 25, "kbg": 15, "hitlag": 100, "flip": "F", "tags": [], "stun": 15}
       ]
     },
     "jab3": {
@@ -55,9 +55,9 @@
         {"id": 0, "from": 6, "to": 6, "x": 15, "y": -32, "x2": 21, "y2": -41, "r": 9, "damage": 60, "angle": 95, "bkb": 45, "kbg": 55, "hitlag": 100, "flip": "POS", "tags": []},
         {"id": 0, "from": 7, "to": 7, "x": 14, "y": -35, "x2": 19, "y2": -45, "r": 9, "damage": 60, "angle": 95, "bkb": 45, "kbg": 55, "hitlag": 100, "flip": "POS", "tags": []},
         {"id": 0, "from": 8, "to": 9, "x": 9, "y": -42, "x2": 9, "y2": -51, "r": 9, "damage": 50, "angle": 95, "bkb": 40, "kbg": 55, "hitlag": 100, "flip": "POS", "tags": ["late"]},
-        {"id": 1, "from": 6, "to": 6, "x": 27, "y": -49, "x2": 27, "y2": -49, "r": 9, "damage": 90, "angle": 88, "bkb": 40, "kbg": 85, "hitlag": 125, "flip": "POS", "tags": ["sweetspot"]},
-        {"id": 1, "from": 7, "to": 7, "x": 24, "y": -53, "x2": 24, "y2": -53, "r": 9, "damage": 90, "angle": 88, "bkb": 40, "kbg": 85, "hitlag": 125, "flip": "POS", "tags": ["sweetspot"]},
-        {"id": 1, "from": 8, "to": 9, "x": 9, "y": -61, "x2": 9, "y2": -61, "r": 9, "damage": 90, "angle": 88, "bkb": 40, "kbg": 85, "hitlag": 125, "flip": "POS", "tags": ["sweetspot"]}
+        {"id": 1, "from": 6, "to": 6, "x": 27, "y": -49, "r": 9, "damage": 90, "angle": 88, "bkb": 40, "kbg": 85, "hitlag": 125, "flip": "POS", "tags": ["sweetspot"]},
+        {"id": 1, "from": 7, "to": 7, "x": 24, "y": -53, "r": 9, "damage": 90, "angle": 88, "bkb": 40, "kbg": 85, "hitlag": 125, "flip": "POS", "tags": ["sweetspot"]},
+        {"id": 1, "from": 8, "to": 9, "x": 9, "y": -61, "r": 9, "damage": 90, "angle": 88, "bkb": 40, "kbg": 85, "hitlag": 125, "flip": "POS", "tags": ["sweetspot"]}
       ]
     },
     "dtilt": {
@@ -143,8 +143,8 @@
         {"id": 0, "from": 5, "to": 5, "x": 18, "y": -22, "x2": 27, "y2": -26, "r": 9, "damage": 75, "angle": 80, "bkb": 35, "kbg": 62, "hitlag": 100, "flip": "POS", "tags": []},
         {"id": 0, "from": 6, "to": 7, "x": 16, "y": -30, "x2": 15, "y2": -37, "r": 10, "damage": 75, "angle": 80, "bkb": 35, "kbg": 62, "hitlag": 100, "flip": "POS", "tags": []},
         {"id": 0, "from": 8, "to": 8, "x": 8, "y": -44, "x2": -14, "y2": -44, "r": 10, "damage": 75, "angle": 80, "bkb": 35, "kbg": 62, "hitlag": 100, "flip": "POS", "tags": ["late"]},
-        {"id": 1, "from": 5, "to": 5, "x": 35, "y": -31, "x2": 35, "y2": -31, "r": 9, "damage": 110, "angle": 85, "bkb": 30, "kbg": 80, "hitlag": 125, "flip": "POS", "tags": ["sweetspot"]},
-        {"id": 1, "from": 6, "to": 7, "x": 14, "y": -48, "x2": 14, "y2": -48, "r": 10, "damage": 110, "angle": 85, "bkb": 30, "kbg": 80, "hitlag": 125, "flip": "POS", "tags": ["sweetspot"]},
+        {"id": 1, "from": 5, "to": 5, "x": 35, "y": -31, "r": 9, "damage": 110, "angle": 85, "bkb": 30, "kbg": 80, "hitlag": 125, "flip": "POS", "tags": ["sweetspot"]},
+        {"id": 1, "from": 6, "to": 7, "x": 14, "y": -48, "r": 10, "damage": 110, "angle": 85, "bkb": 30, "kbg": 80, "hitlag": 125, "flip": "POS", "tags": ["sweetspot"]},
         {"id": 1, "from": 8, "to": 8, "x": -18, "y": -40, "x2": -28, "y2": -28, "r": 9, "damage": 75, "angle": 80, "bkb": 35, "kbg": 62, "hitlag": 100, "flip": "POS", "tags": ["late"]}
       ]
     },
