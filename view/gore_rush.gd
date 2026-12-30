@@ -17,7 +17,7 @@ const KINDS := 4
 const WAVES := 1024  # places along a strand its waves are known at
 const ROPES := 3  # guts flung out whole
 const LINKS := 9  # points along one
-const BULGE := 3.0  # drawn px from one stamp of it to the next
+const BULGE := 3.4  # drawn px from one stamp of it to the next
 const GUT := [[[236, 52, 11, 11], [1, 88, 11, 11]], [[14, 88, 9, 9], [25, 88, 9, 9]], [[36, 88, 9, 9], [47, 88, 9, 9]]]  # a round slice of one in guts.png, three thicknesses: its rim, its middle (tools/art/fx/guts.py)
 const WHIP := 6.0  # frames a snapped strand takes to run back to its ends
 
