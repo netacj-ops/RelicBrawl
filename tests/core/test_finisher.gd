@@ -461,6 +461,7 @@ func test_most_blows_send_nothing_at_the_camera() -> void:
 	var seen := {}
 	var dear := {true: 0, false: 0}  # the most drawn in one picture
 	var red := {true: 0, false: 0}
+	var strand := {true: 0, false: 0}  # of it the strands' squares
 	var stay := 0
 	var of := 0
 	for one_seed in 24:
@@ -489,7 +490,9 @@ func test_most_blows_send_nothing_at_the_camera() -> void:
 			assert_true(rush or show._rush.drops.all(func(d: Dictionary) -> bool: return d.z == 1.0), "nothing comes nearer")
 			var blood: int = show._rush.drops.size() + show._show.drops.size()
 			red[rush] = maxi(red[rush], blood)
-			dear[rush] = maxi(dear[rush], blood + show._show.bits.size() + show._rush.things.filter(func(t: Dictionary) -> bool: return not t.gone).size() * (1 + GoreRush.GHOSTS.size()))
+			var hang: int = show._rush.strands.reduce(func(sum: int, s: Dictionary) -> int: return sum + show._rush.squares(s).size(), 0)
+			strand[rush] = maxi(strand[rush], hang)
+			dear[rush] = maxi(dear[rush], hang + blood + show._show.bits.size() + show._rush.things.filter(func(t: Dictionary) -> bool: return not t.gone).size() * (1 + GoreRush.GHOSTS.size()))
 		for _n in 0 if rush else Finisher.BURST - 24:
 			show._fly(sim, 1.0)
 			show._show.flown += 1
@@ -498,9 +501,9 @@ func test_most_blows_send_nothing_at_the_camera() -> void:
 		show.free()
 	assert_gt(stay, of * 9 / 10, "nearly all of him lies on the deck: %d of %d" % [stay, of])
 	assert_eq(seen.size(), 2, "both kinds")
-	gut.p("drawn %s, blood %s" % [dear, red])
+	gut.p("drawn %s, of it strands %s, blood %s" % [dear, strand, red])
 	assert_gte(red[false], red[true])
-	assert_lte(dear[false], dear[true])
+	assert_lte(dear[false], dear[true] * 1.1)  # the strands are the same ones, now a little longer, now shorter
 	Gore.mode = was
 
 

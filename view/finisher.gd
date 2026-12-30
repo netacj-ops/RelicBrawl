@@ -827,7 +827,7 @@ func _part(sim: Sim) -> void:
 		_rush.throw({half = half, turn = dice.randf() * 360.0, spin = dice.randf_range(18.0, 40.0) * (1 - 2 * (k % 2)), sheds = k % 2, drawn = false, tint = _tint(c), tex = _art.get(c[0]), cell = Rect2(c[1], c[2], c[3], c[4]), zoom = TEXEL, flip = 1.0},
 			mid + Vector2(dice.randf_range(-12, 12), dice.randf_range(-20, 20)), free.rotated((fposmod(k * 0.618, 1.0) - 0.5) * 5.2), 11.0 + 9.0 * fposmod(k * 0.382, 1.0), GoreRush.most(half, fx.view, lerpf(8.0, 2.5, fposmod(k * 0.382, 1.0))), fx.view)
 	_rush.burst(mid, _show.way, 14 if _few() else 46, clampf(_show.power, 0.8, 1.5), dice, rush)
-	for k in 1 if _few() else 4:  # what still holds the parts together, until it snaps
+	for k in 1 if _few() else GoreRush.STRANDS:  # what still holds the parts together, until it snaps
 		var a: int = [0, 3, 1, 4][k]
 		if a < _show.chunks.size() and _show.chunks.size() > 2:
 			_rush.strands.append({a = _show.chunks[a], b = _show.chunks[1 if a != 1 else 2], age = 0, snap = 6 + k, some = k * 1.7})
