@@ -175,7 +175,7 @@ func show_stage(id: String, thin := true) -> void:
 			var add := ShaderMaterial.new()
 			add.shader = _sharp_add()
 			layer.material = add
-		elif living and (l.has("alive") or l.has("loop")):
+		elif living and (l.has("alive") or l.has("loop") or (l.get("bits", {}) as Dictionary).has("bend")):
 			layer.material = _own(layer, l, DIR % id)
 		else:
 			layer.use_parent_material = true  # main.gd's even pixels under the camera's zoom; the stage select has none
@@ -183,10 +183,13 @@ func show_stage(id: String, thin := true) -> void:
 	at_frame(0)
 
 
-## The material of a layer that lives: _process() keeps it like the stage's own.
+## The material of a layer that lives (a tuft's says so to the shader: tuft = 1): _process() keeps it like the stage's own.
 func _own(layer: Layer, l: Dictionary, dir: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = _alive((material as ShaderMaterial).shader, l.has("loop"))
+	m.shader = layer.shaded((material as ShaderMaterial).shader)
+	if layer.bits.has("bend"):
+		m.set_shader_parameter("tuft", 1.0)
+		return m
 	if l.has("loop"):
 		m.set_shader_parameter("palette", load(dir + String(l.loop.palette)))
 		m.set_shader_parameter("cell", Vector2(l.loop.cell[0], l.loop.cell[1]))
@@ -211,10 +214,10 @@ func _process(_delta: float) -> void:
 		var layer := c as Layer
 		if layer.full:
 			layer.visible = _full()
-		if layer.alive.is_empty() and layer.loop.is_empty():
+		if layer.alive.is_empty() and layer.loop.is_empty() and not layer.bits.has("bend"):
 			continue
 		var m := layer.material as ShaderMaterial
-		var of: Shader = _alive(own.shader, layer.alive.is_empty())
+		var of: Shader = layer.shaded(own.shader)
 		if m.shader != of:
 			m.shader = of
 		for key in PASSED:
@@ -409,6 +412,10 @@ class Layer extends Node2D:
 		gale = float(wind.get("alpha", 0.0))
 		calm = modulate.a
 		filled = l.get("filled", [])
+
+	## The stage's shader `of` as this layer needs it.
+	func shaded(of: Shader) -> Shader:
+		return of if bits.has("bend") else StageView._alive(of, not loop.is_empty())
 
 	## The px rects `filled` (x, y, w, h, ...) of a picture `size` large, drawn as its `shown` pieces are (pieces()).
 	static func mesh_of(filled: Array, size: Vector2, shown: Array) -> ArrayMesh:
