@@ -1,0 +1,107 @@
+extends SceneTree
+## What each layer of three maps costs to draw, Full, the picture at 1920 x 1080.
+var view: RID
+
+
+func _init() -> void:
+	_run()
+
+
+func _cost(off: Array) -> float:
+	var draw: Array = []
+	for i in 44:
+		await process_frame
+		for n: CanvasItem in off:
+			n.visible = false
+		await RenderingServer.frame_post_draw
+		if i >= 8:
+			draw.append(RenderingServer.viewport_get_measured_render_time_gpu(view))
+		for n: CanvasItem in off:
+			n.visible = true
+	draw.sort()
+	return draw[draw.size() / 2]
+
+
+func _run() -> void:
+	_live("before")
+	Rumble._loaded = true
+	Rumble.on = false
+	DrawSize._slow = 9.0
+	var game: Node = load("res://view/main.tscn").instantiate()
+	root.add_child(game)
+	for i in 60:
+		await process_frame
+	game._close_menu()
+	if game.title != null:
+		game.title.start.emit()
+		for i in 60:
+			await process_frame
+		game._close_menu()
+	view = root.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(view, true)
+	var paper := CanvasLayer.new()  # the same work in both versions: how fast this machine is
+	var speck := ImageTexture.create_from_image(Image.create(64, 64, false, Image.FORMAT_RGBA8))
+	for k in 12:
+		var t := TextureRect.new()
+		t.texture = speck
+		t.size = Vector2(960, 540)
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		paper.add_child(t)
+	for round_of in 1:
+		for id: String in StageView.IDS:
+			_fight(game, id, [])
+			while game.sim.frame < 20:
+				await process_frame
+			var ms: float = await _cost([])
+			print("NEW %s %.1f" % [id, ms])
+		game.visible = false
+		root.add_child(paper)
+		var same: float = await _cost([])
+		print("NEW reference %.1f" % same)
+		root.remove_child(paper)
+		game.visible = true
+	for id: String in ["citadel", "malbork", "quay", "fleet"]:
+		_fight(game, id, [])
+		while game.sim.frame < 20:
+			await process_frame
+		var most: float = await _cost([])
+		var line := "LAYER %s all %.1f:" % [id, most]
+		for layer: CanvasItem in game.stage.get_children():
+			if layer.visible:
+				var without: float = await _cost([layer])
+				line += " %s %.1f," % [layer.tex.resource_path.get_file(), most - without]
+		print(line)
+	_live("after")
+	quit()
+
+
+func _fight(game: Node, id: String, cpu: Array[int]) -> void:
+	game.picks = PackedStringArray(["knight", "medjay"])
+	game._want = 2
+	game.seed_value = 5
+	game._seed_given = true
+	game._set_stage(id)
+	game._restart()
+	game.cpu_args.assign(cpu)
+	game.sim.start_left = 0
+
+
+## The release on this very machine: fetched, imported from this one's own cache, and measured by the same script.
+func _live(step: String) -> void:
+	var out: Array = []
+	var game := ProjectSettings.globalize_path("res://")
+	var sh := """
+cd "$1/.."
+if [ ! -d live ]; then
+git init -q live; cd live; git remote add origin https://github.com/netacj-ops/RelicBrawl.git
+git sparse-checkout set --no-cone '/*' '!/art/reference/' '!/art/models/'
+git fetch -q --depth 1 --filter=blob:none origin 802fd01b2fc37cde6232cb86a137b51550fe6e21 2>&1 || true
+git checkout -q FETCH_HEAD 2>&1; git log -1 --format=%h
+cp -r .res://_film/game/.godot .godot; mkdir -p _film; cp .res://_film/game/_film/live.gd _film/film.gd
+"$2" --headless --path . --import > /dev/null 2>&1; cd ..
+fi
+"$2" --path live --rendering-driver opengl3 --audio-driver Dummy --resolution 1920x1080 --write-movie /tmp/live.avi --fixed-fps 60 -s res://_film/film.gd 2>&1 | grep -aE "LIVE|ERROR|OpenGL" | head -60
+rm -f /tmp/live.avi
+"""
+	OS.execute("bash", ["-c", sh, "x", game, OS.get_executable_path()], out, true)
+	print("== live ", step, "\n", "".join(out))
