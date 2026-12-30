@@ -30,7 +30,7 @@ const CUTS := {
 	"sspecial": [1, Vector2(1, 0.1), [[11, "near_flat", Vector2(29, -79), 75, 0, -1], [15, "far_flat", Vector2(25, -81), 68, 0, 1]]],
 	"slash_2": [2, Vector2(1, 0.1), [[10, "far_flat", Vector2(10, -81), 73, 0, -1], [14, "near_flat", Vector2(8, -81), 73, 0, 1]]],
 	"slash_3": [3, Vector2(1, 0.1), [[11, "near_flat", Vector2(29, -91), 75, 0, -1], [15, "far_flat", Vector2(25, -93), 68, 0, 1]]],
-	"slash_4": [4, Vector2(1, 0.0), [[11, "far_flat", Vector2(12, -89), 77, 0, -1], [13, "near_flat", Vector2(10, -87), 77, 0, 1]]],
+	"slash_4": [4, Vector2(1, 0.0), [[11, "far_flat", Vector2(12, -89), 77, 0, -1], [14, "near_flat", Vector2(10, -87), 77, 0, 1]]],
 	"slash_4_back": [4, Vector2(1, -0.3), [[14, "far_flat", Vector2(8, -89), 73, -8, -1], [17, "near_flat", Vector2(6, -87), 73, -8, 1]]],
 	"slash_4_up": [4, Vector2(0.15, -1), [[11, "far", Vector2(8, -95), 64, 0, 1]]],
 	"slash_4_down": [4, Vector2(0.9, 0.3), [[11, "near", Vector2(37, -73), 64, -80, 1]]],
@@ -421,7 +421,7 @@ func _swing(canvas: Node2D, r: Dictionary) -> void:
 			continue
 		var a := _way_of(r, float(j) / BITS)
 		var b := _way_of(r, float(j + 1) / BITS)
-		var part: String = "hot" if r.slash == 4 and age < 4.0 else "full" if age < life * 0.6 else "small"
+		var part: String = "full" if age < life * 0.6 else "small"
 		var high: float = CUT_HIGH[r.slash - 1] * (0.55 if age < 1.0 else lerpf(1.0, 0.45, age / life)) * (0.55 if near else 0.9)
 		_stand(canvas, part, int(r.age / 3) + j / 4, a, b, _lean_of(b - a, ((a + b) / 2.0 - r.at).normalized()) * high, 0.95, Vector2(j % 4, j % 4 + 1) / 4.0)
 

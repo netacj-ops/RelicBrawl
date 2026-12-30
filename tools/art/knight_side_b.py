@@ -7,7 +7,7 @@
 
 Then tools/art/boxes/bodies.py knight --only <the moves>. A new cut of all his sheets by fine.py takes these in too.
 Whole drawings only. A drawing is set down by the heel of the foot that stands, so no foot slides: how far he steps is what is
-drawn, and the sim moves him by it on the tick the drawing changes. The fourth slash's first three drawings are the same for
+drawn, and the sim moves him by it on the tick the drawing changes. The fourth slash's first four drawings are the same for
 every way it goes. The slash back is drawn to the right; he turns round on its 14th tick, and the game mirrors him.
 """
 import json
@@ -77,19 +77,31 @@ D = {
     49: ("SB49", 1, 968, dict(far=286, near=619), 562, (390, 444, 104, 342)),
     50: ("SB50", 1, 968, dict(far=286, near=619), 548, (648, 532, 648, 228)),
     51: ("SB51", 1, 968, dict(far=286, near=619), 548, (686, 606, 928, 388)),
+    # from here on: drawn between two others
+    52: ("SB52", .97, 963, dict(far=543), 528, (614, 446, 287, 262)),
+    53: ("SB53", .86, 971, dict(far=304, near=647), 530, (560, 434, 272, 460)),
+    54: ("SB54", .88, 973, dict(far=307, near=559), 528, (588, 379, 492, 55)),
+    55: ("SB55", 1, 953, dict(near=543), 528, (540, 290, 219, 487)),
+    56: ("SB56", .95, 973, dict(near=276, far=588), 556, (608, 334, 377, 98)),
+    57: ("SB57", 1, 968, dict(near=286, far=619), 556, (442, 424, 442, 53)),
+    58: ("SB58", 1, 948, dict(far=619), 556, (651, 440, 209, 344)),
+    59: ("SB59", 1, 973, dict(far=170, near=450), 446, (553, 328, 518, 14)),
+    60: ("SB60_b", 1, 968, dict(near=250, far=619), 554, (371, 383, 371, 43)),
+    61: ("SB61", 1, 968, dict(far=286, near=619), 548, (571, 422, 571, 70)),
+    62: ("SB62", .87, 973, dict(far=327, near=558), 532, (600, 481, 319, 221)),
 }
 FAR, NEAR = "far", "near"
-STEP4 = [(0, 8, NEAR), (3, 29, NEAR), (6, 30, NEAR)]
+STEP4 = [(0, 8, NEAR), (2, 55, NEAR), (4, 29, NEAR), (6, 30, NEAR)]
 # move: (length, [first tick, drawing, the foot that stands], the drawings that strike, the tick he turns round on, what it does)
 CHAIN = {
-    "sspecial": (36, [(0, 1, FAR), (3, 2, FAR), (7, 3, FAR), (11, 4, NEAR), (12, 5, NEAR), (16, 6, NEAR), (18, 7, NEAR), (24, 17, NEAR), (30, 18, NEAR)], (5, 6), None,
+    "sspecial": (36, [(0, 1, FAR), (2, 52, FAR), (4, 2, FAR), (7, 3, FAR), (9, 53, NEAR), (11, 4, NEAR), (12, 5, NEAR), (16, 6, NEAR), (18, 54, NEAR), (19, 7, NEAR), (22, 62, NEAR), (26, 17, NEAR), (31, 18, NEAR)], (5, 6), None,
                  {"damage": 30, "angle": 42, "bkb": 56, "kbg": 0, "hitlag": 90, "steady": True}),
-    "slash_2": (33, [(0, 8, NEAR), (3, 9, NEAR), (6, 10, NEAR), (10, 11, FAR), (11, 12, FAR), (15, 13, FAR), (17, 14, FAR), (22, 15, FAR), (27, 16, FAR)], (12, 13), None,
+    "slash_2": (33, [(0, 8, NEAR), (2, 55, NEAR), (4, 9, NEAR), (6, 10, NEAR), (8, 56, FAR), (10, 11, FAR), (11, 12, FAR), (15, 13, FAR), (17, 57, FAR), (19, 14, FAR), (22, 15, FAR), (27, 16, FAR)], (12, 13), None,
                 {"damage": 30, "angle": 55, "bkb": 57, "kbg": 0, "hitlag": 90, "steady": True}),
-    "slash_3": (35, [(0, 19, FAR), (3, 20, FAR), (7, 21, FAR), (11, 22, NEAR), (12, 23, NEAR), (16, 24, NEAR), (18, 25, NEAR), (23, 26, NEAR), (29, 27, NEAR)], (23, 24), None,
+    "slash_3": (35, [(0, 19, FAR), (2, 58, FAR), (4, 20, FAR), (7, 21, FAR), (11, 22, NEAR), (12, 23, NEAR), (16, 24, NEAR), (18, 59, NEAR), (19, 25, NEAR), (22, 62, NEAR), (25, 26, NEAR), (30, 27, NEAR)], (23, 24), None,
                 {"damage": 40, "angle": 58, "bkb": 57, "kbg": 0, "hitlag": 100, "steady": True}),
-    "slash_4": (38, [*STEP4, (11, 31, FAR), (12, 32, FAR), (18, 33, FAR), (22, 34, FAR), (30, 35, FAR)], (32,), None, {"damage": 75, "angle": 40, "bkb": 62, "kbg": 62, "hitlag": 130}),
-    "slash_4_back": (41, [*STEP4, (11, 46, FAR), (14, 47, NEAR), (15, 48, NEAR), (21, 49, NEAR), (25, 50, NEAR), (33, 51, NEAR)], (48,), 14,
+    "slash_4": (38, [*STEP4, (11, 31, FAR), (12, 32, FAR), (18, 60, FAR), (20, 33, FAR), (24, 34, FAR), (31, 35, FAR)], (32,), None, {"damage": 75, "angle": 40, "bkb": 62, "kbg": 62, "hitlag": 130}),
+    "slash_4_back": (41, [*STEP4, (11, 46, FAR), (14, 47, NEAR), (15, 48, NEAR), (21, 61, NEAR), (23, 49, NEAR), (27, 50, NEAR), (34, 51, NEAR)], (48,), 14,
                      {"damage": 75, "angle": 42, "bkb": 62, "kbg": 62, "hitlag": 130}),
     "slash_4_up": (38, [*STEP4, (11, 36, FAR), (12, 37, FAR), (18, 38, FAR), (22, 39, FAR), (30, 40, FAR)], (37,), None, {"damage": 70, "angle": 88, "bkb": 58, "kbg": 62, "hitlag": 130}),
     "slash_4_down": (38, [*STEP4, (11, 41, FAR), (12, 42, FAR), (18, 45, FAR), (24, 44, FAR)], (42,), None, {"damage": 70, "angle": 28, "bkb": 58, "kbg": 58, "hitlag": 130}),
@@ -109,7 +121,7 @@ def laid(name, feet):
             feet[NEAR] = feet[FAR] + (heels[NEAR] - heels[FAR]) / k
         if not struck:
             front = feet[foot] - way * HEEL
-            at = 0.0 if not rows else front if t >= snap or n == 46 else feet[foot] + (belt - heels[foot]) / k - BELT
+            at = 0.0 if not rows else front if t >= snap or n == 46 else max(at, feet[foot] + (belt - heels[foot]) / k - BELT)  # never back a step
         struck = struck or n in strikes
         x = heels[foot] + way * (at - feet[foot]) * k
         rows.append((t, file, k / 2 * SIZE, x, sole, at, [round(v) for v in ((blade[0] - x) / k * 2, (blade[1] - sole) / k * 2, (blade[2] - x) / k * 2, (blade[3] - sole) / k * 2)]))
