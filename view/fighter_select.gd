@@ -80,7 +80,7 @@ void fragment() {
 	float come = floor(UV.x);
 	vec2 uv = vec2(fract(UV.x), UV.y) * size;
 	vec2 seam = floor(uv + 0.5);
-	vec2 even = seam + clamp((uv - seam) / max(fwidth(uv), vec2(1e-5)), -0.5, 0.5);
+	vec2 even = seam + clamp((uv - seam) / max(fwidth(UV * size), vec2(1e-5)), -0.5, 0.5);
 	vec4 c = texture(TEXTURE, even / size);
 	vec2 here = (floor(uv) + 0.5) / size;
 	float low = smoothstep(0.15, 0.95, here.y);
