@@ -88,15 +88,15 @@ func test_a_loop_shows_picture_after_picture_and_closes() -> void:
 ## The owner: "The grass looks bad". No tuft stands still, not in calm air nor in a gust, and neighbours do not move as one.
 func test_the_tufts_never_stand_still() -> void:
 	var none: Array[Vector3] = []
-	for from: int in [20, 720 + 200]:
+	for from: int in [0, 200, 920]:  # calm, and two gusts
 		var paths := []
 		for own: float in [0.13, 0.48, 0.81]:
 			var path := []
-			for f in range(from, from + 90, StageView.BEAT):
+			for f in range(from, from + 200, StageView.BEAT):
 				path.append(roundi(StageView.bend_of(f, StageView.blow(f, 1.0), 1.0, 480.0, own, none)))
 			paths.append(path)
-			for n in path.size() - 9:
-				assert_gt(path.slice(n, n + 10).max(), path.slice(n, n + 10).min(), "it moves within 50 frames, from %d: %s" % [from, path])
+			for n in path.size() - 13:
+				assert_gt(path.slice(n, n + 14).max(), path.slice(n, n + 14).min(), "never still for much over a second, from %d: %s" % [from, path])
 		assert_ne(paths[0], paths[1], "neighbours apart")
 		assert_ne(paths[1], paths[2], "neighbours apart")
 

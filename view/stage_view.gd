@@ -260,8 +260,8 @@ static func blow_at(winds: PackedFloat32Array, x: float) -> float:
 static func bend_of(f: int, winds: PackedFloat32Array, way: float, x: float, own: float, stirs: Array[Vector3]) -> float:
 	var w: float = blow_at(winds, x - way * 100.0 * own)  # up to 12 frames after its neighbour
 	var turn: float = TAU * own * 7.0
-	var sway: float = 0.65 * sin(f * TAU / (84.0 + 40.0 * own) + turn) + 0.35 * sin(f * TAU / (40.0 + 14.0 * own) + turn * 1.7)
-	var out: float = 3.1 * w + sway * (1.1 + 0.8 * w)
+	var sway: float = 0.65 * sin(f * TAU / (66.0 + 24.0 * own) + turn) + 0.35 * sin(f * TAU / (36.0 + 10.0 * own) + turn * 1.7)
+	var out: float = 0.5 + 2.0 * w + sway * (1.4 + 0.4 * w)
 	for s in stirs:
 		var far: float = absf(x - s.x)
 		var t: float = f - s.y - far / 6.0  # it runs outward
