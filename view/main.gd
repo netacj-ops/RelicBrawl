@@ -705,8 +705,10 @@ func _pick_stage(hosting := false, ask := false, back := Callable()) -> void:
 		_stage_chosen(id, hosting))
 	picker.back.connect(func() -> void:  # back a step, as on Ultimate (audit #33), keeping the stocks and the time picked
 		keep.call()
-		_pick_fighters(_pick_stage.bind(hosting, ask and back.is_valid(), back), hosting, back if back.is_valid() else _rules_back(hosting)))
+		_pick_fighters(_pick_stage.bind(hosting, ask and back.is_valid(), back), hosting, back if back.is_valid() else _rules_back(hosting))
+		_held = back.is_valid())
 	add_child(picker)
+	_held = back.is_valid()  # from the pause: its fight still waits under this screen
 
 
 ## A stage is picked, on the select or by the rules' Random: the fight there, or the room that fights there.
@@ -1559,6 +1561,11 @@ func _read_stage_ahead() -> bool:
 		_stage_told = told
 		_stage_ahead.clear()
 		_stage_files = stage_files(told, net.rules.platforms) if told != "" else PackedStringArray()
+		for l: Dictionary in (StageView.layers(told, StageView.TRIAL_LOOKS, net.rules.platforms) if told != "" else []):
+			if l.has("alive"):  # what a fight shows of the painting: its sky, its clouds and what moves
+				for file: String in [l.alive.mask, l.alive.get("sky", ""), l.alive.get("clouds", {}).get("file", "")]:
+					if file != "":
+						_stage_files.append(StageView.DIR % told + file)
 	return net != null and (net.session == null or (net.session.decided() and (results != null or _screen_open()))) and _read_one(_stage_files, _stage_ahead)
 
 
