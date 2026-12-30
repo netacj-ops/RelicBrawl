@@ -29,7 +29,7 @@ const SPARK_HOLD := true  # decision 4: in the freeze the spark rests on its hol
 const DARK_EDGE := 0.4  # an effect with `edge`: Tempest.INK at this alpha, 1 art px round the drawn cell
 ## Screen shake by spark tier, [kick px on the impact frame, main px, main frames], world px; the main shake starts as the
 ## freeze ends. No row is over SHAKE_MAX.
-const SHAKES: Array = [[0, 0, 0], [0, 0, 0], [1, 0, 0], [2, 3, 12], [2, 4, 18]]
+const SHAKES: Array = [[0, 0, 0], [0, 0, 0], [1, 0, 0], [2, 2, 10], [2, 4, 18]]
 const SHAKE_KO: Array = [0, 3, 14]  # half the finish's: the owner's rule is subtle (Fable look review #5, option B)
 const SHAKE_FINISH: Array = [3, 5, 14]
 const SHAKE_MAX := 5.0
