@@ -636,8 +636,8 @@ class Held extends Node:
 	## With nothing focused the stage select, the rules and the pages of How to play read the stick themselves.
 	func _stick(event: InputEvent) -> void:
 		var stick := event as InputEventJoypadMotion
-		if stick != null and stick.axis <= JOY_AXIS_RIGHT_Y and InputReader.stick_off(stick.device, stick.axis):
-			stick.axis_value = 0.0  # a stick its player turned off: the screens get this same event next, and see it at rest
+		if stick != null and stick.axis <= JOY_AXIS_RIGHT_Y and not quiet and InputReader.stick_off(stick.device, stick.axis):
+			stick.axis_value = 0.0  # a stick its player turned off: the screens get this same event next, and see it at rest; the controls screen, waiting for an input, says that it is off
 		if stick == null or stick.axis > JOY_AXIS_LEFT_Y:
 			return
 		var v: Vector2 = _sticks.get(stick.device, Vector2.ZERO)
@@ -675,8 +675,17 @@ class Held extends Node:
 		if _for >= WAIT.x and (_for - WAIT.x) % WAIT.y == 0:
 			get_viewport().push_input(_press(now[0], now[1]))  # the d-pad's press again: every screen knows it, the stick's too
 
+	static func _pads() -> Array:
+		return (InputReader.seats + Input.get_connected_joypads() + [Menu.last_pad]).filter(func(d: int) -> bool: return d >= 0)  # the owner: "Let anyone control the menu if connected"
+
+	## No d-pad held and every left stick let go.
+	static func at_rest() -> bool:
+		return held().is_empty() and _pads().all(func(d: int) -> bool:
+			var v: Vector2 = InputReader.lean(d).abs()
+			return maxf(v.x, v.y) < LET_GO)
+
 	static func held() -> Array:
-		for device: int in (InputReader.seats + Input.get_connected_joypads() + [Menu.last_pad]).filter(func(d: int) -> bool: return d >= 0):  # the owner: "Let anyone control the menu if connected"
+		for device: int in _pads():
 			var v: Vector2 = InputReader.lean(device)
 			for d in DIRS:
 				if Input.is_joy_button_pressed(device, d) or v.dot(AIMS[d]) > STICK:
