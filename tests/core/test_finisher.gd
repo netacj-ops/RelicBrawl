@@ -141,6 +141,21 @@ func _play(players: int, rules: MatchRules, frames: int, each: Callable) -> Fini
 	return show
 
 
+## He stays struck, as last drawn, till the frame he bursts: never upright and whole in between.
+func test_he_is_held_till_he_bursts() -> void:
+	var stamina := MatchRules.new()
+	stamina.mode = MatchRules.Mode.STAMINA
+	for rules: MatchRules in [MatchRules.new(), stamina]:
+		var seen := {}
+		_play(2, rules, 200, func(sim: Sim, show: Finisher) -> void:
+			if not show.has(1):
+				return
+			var burst: bool = not show._show.chunks.is_empty()
+			seen[burst] = true
+			assert_eq([show.holds(1, sim), show._show.node.get_child(0).visible], [not burst, false], "frame %d" % sim.frame))
+		assert_eq(seen.size(), 2, "held, then in pieces")
+
+
 ## A blow that was to get it and could not promise it: he bursts at the line instead, inside the view, and nobody is bloody.
 ## Without a foe's blow behind it, or after a later one that was not to get it, the KO plays as ever.
 func test_at_the_line() -> void:

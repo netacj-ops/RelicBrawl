@@ -618,9 +618,9 @@ func _begin(sim: Sim, open: int, t: int, dress: Callable) -> void:
 	_show.across = _show.across and own.has("across")  # not every fighter is drawn cut across the waist: then down the middle
 
 
-## True while main.gd leaves fighter i as last drawn: held on the blow, the cut not open yet.
+## True while main.gd leaves fighter i as last drawn, struck: from the blow till he bursts, or is crushed.
 func holds(i: int, sim: Sim) -> bool:
-	return (not _show.is_empty() and _show.who == i and sim.frame < int(_show.open)) or (others.has(i) and others[i].holds(i, sim))
+	return (not _show.is_empty() and _show.who == i and not _show.has("line") and (sim.frame < int(_show.open) or (_show.flat < 0 and _show.chunks.is_empty()))) or (others.has(i) and others[i].holds(i, sim))
 
 
 ## True while fighter i is not drawn, framed or marked where the sim has them: the show does it, till the KO.
@@ -1047,12 +1047,9 @@ func place(sim: Sim) -> void:
 	for k in _show.node.get_child_count():
 		var node: FramePlayer = _show.node.get_child(k)
 		if k == 0:
-			node.visible = t >= 0 and _show.sure and _show.chunks.is_empty()
-			if node.visible and _show.flat >= 0:
+			node.visible = t >= 0 and _show.sure and _show.chunks.is_empty() and _show.flat >= 0  # crushed; else holds() keeps him struck
+			if node.visible:
 				_draw_part(node, own.flat, Vector2(own.flat[4], own.flat[5]), Vector2(own.flat[4], own.flat[5]), _show.at, 0.0, SQUASH[t] if t < SQUASH.size() else Vector2.ONE)
-			elif node.visible:
-				var c: Array = own["across" if _show.across else "down"][int(t >= 1)]
-				_draw_part(node, c, Vector2(c[4], c[5]), Vector2(c[4], c[5]), _show.at, 0.0)
 			continue
 		node.visible = k <= _show.chunks.size()
 		if node.visible:
