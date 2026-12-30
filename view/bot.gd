@@ -842,13 +842,14 @@ static func _countering(t: Fighter, react: int) -> bool:
 	return t.state == S.SPECIAL and not t._now().pockets and t.state_frame >= react and t.state_frame <= t._moves.get_move(t.move).counter.y
 
 
-## A shot of another fighter's, out `react` frames or more, that comes at him where he stands.
+## A shot of another fighter's, out `react` frames or more, that comes at him where he stands. The monkey on its way home strikes nobody; a bomb
+## has no areas either, but its blast does.
 static func _shot_comes(sim: Sim, me: int, react: int) -> bool:
 	var f: Fighter = sim.fighters[me]
 	for i in sim.fighters.size():
 		var o: Fighter = sim.fighters[i]
 		var gap: int = (f.x - o.shot_x) * o.shot_dir / SUB
-		if (i != me and o.shot != 0 and not o._moves.get_move(o.shot).hitboxes.is_empty() and o.shot_left > 0 and o.shot_age >= react and gap >= 0 and gap <= SHOT_SEEN
+		if (i != me and o.shot != 0 and not (o._moves.get_move(o.shot).pet and o._moves.get_move(o.shot).hitboxes.is_empty()) and o.shot_left > 0 and o.shot_age >= react and gap >= 0 and gap <= SHOT_SEEN
 				and absi(f.y - Fighter.HEIGHT / 2 - o.shot_y) < Fighter.HEIGHT and not _mate(sim, me, i, true)):
 			return true
 	return false

@@ -132,7 +132,7 @@ func stand(fighter: String) -> void:
 ## Under the words and the fire's near light.
 func _place(fighter: String, x: float, left: bool) -> FramePlayer:
 	var f := MenuStorm.man(self, fighter, x, left)
-	f.play("idle", 0)
+	f.play(Poses.stand(f), 0)
 	move_child(f, (_canvas if _storm == null else _storm.front).get_index())
 	return f
 
@@ -164,7 +164,7 @@ func _process(delta: float) -> void:
 
 ## His drawing at tick t.
 func _pose(t: int) -> void:
-	_man.play("idle", t)
+	_man.play(Poses.stand(_man), t)
 
 
 ## The band to line r, at once; its end shoots out over SLIDE frames, or with `at_once` not even that.

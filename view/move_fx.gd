@@ -228,7 +228,7 @@ func _shot(i: int, f: Fighter) -> void:
 			continue
 		var id := "%d/%s/%d" % [i, name, k]
 		var here := at + _spot(r.at, f.shot_age, f.shot_dir)
-		if r.has("skin") and (HIDE.get(_fx._kind(f.hook_x), "cloth") != r.skin or (r.skin == "bare" and not Finisher.on)):
+		if r.has("skin") and (HIDE.get(_fx._kind(f.hook_x), "cloth") != r.skin or (r.skin == "bare" and not Finisher.shows())):
 			continue
 		if r.get("ride", false):  # by the shot's own age: it waits when the shot does
 			if f.shot_age < int(r.ticks[-1]):

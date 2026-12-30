@@ -40,11 +40,16 @@ static func idle2_frame(t: int, idle_len: int, idle2_len: int) -> int:
 	return p if p >= 0 else -1
 
 
+## How he stands outside a fight. Blackbeard's idle holds up a fist for the monkey, and only a fight has one.
+static func stand(f: FramePlayer) -> String:
+	return "idle_away" if f.anims.has("idle_away") else "idle"
+
+
 ## A preview's answer: `since` frames after his pick (or the splash's slam) he plays his second idle once, if he has
 ## one drawn; before it, after it and without one, his idle at `t`.
 static func answer(f: FramePlayer, since: int, t: int) -> void:
-	if ANSWER and since >= 0 and f.anims.has("idle2") and since < int(f.anims["idle2"].len) and f.play("idle2", since):
+	if ANSWER and since >= 0 and stand(f) == "idle" and f.anims.has("idle2") and since < int(f.anims["idle2"].len) and f.play("idle2", since):
 		if since == SWISH.get(f.warrior, -1):
 			Sfx.ui("whiff_light_0", SWISH_DB)
 		return
-	f.play("idle", t)
+	f.play(stand(f), t)
