@@ -51,7 +51,7 @@ func test_the_pictures_go_with_them() -> void:
 			assert_eq(on, off, id)
 		var view: StageView = autofree(StageView.new())
 		view.show_stage(id, false)
-		assert_eq([view.get_child_count(), view.stage.platforms.size()], [off.filter(func(l: Dictionary) -> bool: return not l.has("bits")).size(), 0], id)  # those only in a fight
+		assert_eq([view.get_child_count(), view.stage.platforms.size()], [off.filter(func(l: Dictionary) -> bool: return not l.has("bits") and not l.has("loop")).size(), 0], id)  # those only in a fight
 
 
 func test_the_stage_select_turns_them_off_and_greys_it_on_a_map_without() -> void:
