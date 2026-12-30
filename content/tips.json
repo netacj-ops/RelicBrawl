@@ -133,7 +133,7 @@
 			"A full hop from the floor reaches the timber stage."
 		],
 		"malbork": [
-			"Two platforms, both as high as each other.",
+			"Two timber stages, one at each end of the floor.",
 			"Tap down on a timber stage to drop through it."
 		],
 		"grove": [
@@ -142,7 +142,7 @@
 		],
 		"fleet": [
 			"This floor is 330 across, from ledge to ledge.",
-			"The splinters past the ledges hold nobody: grab the deck."
+			"Two platforms hang on ropes: a yard and a cargo net."
 		]
 	}
 }

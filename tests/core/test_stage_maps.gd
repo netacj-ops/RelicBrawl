@@ -87,8 +87,8 @@ func test_every_map_places_eight() -> void:
 	assert_eq(all.filter(Stage.holds.bind(4)).size(), 19)
 	assert_eq(all.filter(Stage.holds.bind(5)).size(), 19)
 	assert_eq(all.filter(func(id: String) -> bool: return not Stage.holds(id, 6)), ["hotgates"])
-	assert_eq(all.filter(Stage.holds.bind(8)), ["causeway", "cloudstep", "steppe", "citadel", "oldstones", "quay", "harlech", "hohenwerfen", "malbork", "grove"])
-	assert_eq(all.filter(Stage.holds.bind(7)), all.filter(Stage.holds.bind(8)) + ["fleet"])
+	assert_eq(all.filter(Stage.holds.bind(8)), ["causeway", "cloudstep", "steppe", "citadel", "oldstones", "quay", "harlech", "hohenwerfen", "malbork", "grove", "fleet"])
+	assert_eq(all.filter(Stage.holds.bind(7)), all.filter(Stage.holds.bind(8)))
 
 
 func test_a_fighter_lands_on_each_platform_jumps_up_through_it_and_drops_with_a_flick() -> void:

@@ -683,7 +683,7 @@ func test_the_tips_that_compare_are_still_true() -> void:
 	var wide := {}
 	for id in StageView.IDS:
 		var s := Stage.new(id)
-		assert_eq(s.platforms.size(), {"citadel": 2, "cloudstep": 3, "oldstones": 2, "quay": 1, "hohenwerfen": 1, "malbork": 2, "grove": 1}.get(id, 0), "%s: its platforms" % id)
+		assert_eq(s.platforms.size(), {"citadel": 2, "cloudstep": 3, "oldstones": 2, "quay": 1, "hohenwerfen": 1, "malbork": 2, "grove": 1, "fleet": 2}.get(id, 0), "%s: its platforms" % id)
 		wide[id] = (s.floor_right - s.floor_left) / Stage.SUB
 		assert_eq(s.walk_off, id == "causeway")
 		assert_true(id == "temple" or s.floor_y > Stage.new("temple").floor_y, "the temple's floor is the highest")

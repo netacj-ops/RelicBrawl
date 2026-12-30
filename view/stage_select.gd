@@ -26,8 +26,9 @@ const GRID_MANY := Vector2(540, 80)
 const STEP_MANY := Vector2(129, 82)
 const MOST := 16  # from this many: four across, 20 places
 const COLUMNS_MOST := 4
-const TILE_MOST := Vector2(96, 54)
-const STEP_MOST := Vector2(101, 82)
+const TILE_MOST := Vector2(100, 56)
+const GRID_MOST := Vector2(536, 80)
+const STEP_MOST := Vector2(103, 82)
 const POOL_MIN := 2  # Random keeps this many stages at least
 const POOL_KEYS := [KEY_X]
 const POOL_BUTTONS := [JOY_BUTTON_X]  # the left face button
@@ -66,9 +67,9 @@ var by_score := false  # a Time match: a clock always, and no stocks to pick
 var minutes := 0  # the match's time limit, 0 = none: view/main.gd reads it on `chosen`
 var _ids: PackedStringArray  # the stages offered, then Random
 var _names := PackedStringArray()
-const SHORT := {"colosseum": "Colosseum", "temple": "Sun Temple", "castle": "Castle", "pyramid": "Pyramid", "causeway": "Causeway",
+const SHORT := {"colosseum": "Colosseum", "temple": "Temple", "castle": "Castle", "pyramid": "Pyramid", "causeway": "Causeway",
 	"fjord": "Fjord", "steppe": "Grass Sea", "swamp": "Swamp", "montsaintmichel": "St-Michel", "hotgates": "Hot Gates", "citadel": "Citadel", "cloudstep": "Monastery",
-	"oldstones": "Old Stones", "quay": "The Quay",
+	"oldstones": "Stones", "quay": "The Quay",
 	"harlech": "Harlech", "hohenwerfen": "Snow Pass", "malbork": "Malbork", "grove": "The Grove", "fleet": "The Fleet"}  # on the small pictures; the whole name stands under the big one
 var _labels := PackedStringArray()  # the names on the tiles
 var _thumbs: Array[Texture2D] = []
@@ -327,7 +328,7 @@ func _columns() -> int:
 
 func _tile(k: int) -> Rect2:
 	if _ids.size() >= MOST:
-		return Rect2(GRID_MANY + STEP_MOST * Vector2(k % COLUMNS_MOST, k / COLUMNS_MOST), TILE_MOST)
+		return Rect2(GRID_MOST + STEP_MOST * Vector2(k % COLUMNS_MOST, k / COLUMNS_MOST), TILE_MOST)
 	if _ids.size() >= MANY:
 		return Rect2(GRID_MANY + STEP_MANY * Vector2(k % COLUMNS_MANY, k / COLUMNS_MANY), TILE_MANY)
 	return Rect2(GRID + STEP * Vector2(k % COLUMNS, k / COLUMNS), TILE)

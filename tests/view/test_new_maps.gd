@@ -19,7 +19,7 @@ func _maps() -> Array:
 func _paint(id: String) -> Image:
 	var all := Image.create(960, 540, false, Image.FORMAT_RGBA8)
 	for l: Dictionary in StageView.layers(id):
-		if String(l.file) in ["main.png", "sling.png"]:
+		if String(l.file) in ["main.png", "sling.png", "hung.png"]:
 			var img := Image.load_from_file(ProjectSettings.globalize_path(StageView.DIR % id + String(l.file)))
 			img.convert(Image.FORMAT_RGBA8)
 			all.blend_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i(int(l.at[0]), int(l.at[1])))

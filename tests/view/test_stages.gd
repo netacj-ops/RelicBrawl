@@ -251,7 +251,7 @@ func test_the_select_picks_on_the_confirm_press() -> void:
 	_button(sel, JOY_BUTTON_DPAD_DOWN)
 	_button(sel, JOY_BUTTON_B)  # Attack, the right face button
 	_button(sel, JOY_BUTTON_B, false)
-	assert_signal_emitted_with_parameters(sel, "chosen", ["castle"])
+	assert_signal_emitted_with_parameters(sel, "chosen", ["pyramid"])
 	assert_signal_emit_count(sel, "chosen", 2)
 	sel.cursor = StageView.IDS.size()  # Random, after the stages
 	_key(sel, KEY_KP_1)  # keyboard 2's Attack
@@ -282,10 +282,12 @@ func test_one_stick_push_moves_one_tile() -> void:
 	assert_eq(sel.cursor, 2, "back to the centre and pushed again: the next tile")
 	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.0)
 	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.9)
-	assert_eq(sel.cursor, 0, "and once more: round")
+	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.0)
+	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.9)
+	assert_eq(sel.cursor, 0, "and twice more: round")
 	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.0)
 	_stick(sel, 0, JOY_AXIS_LEFT_Y, 0.8)
-	assert_eq(sel.cursor, 3, "pushed down: the row below")
+	assert_eq(sel.cursor, 4, "pushed down: the row below")
 
 
 func test_the_mouse_points_and_clicks() -> void:

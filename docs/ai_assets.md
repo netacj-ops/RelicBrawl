@@ -2415,6 +2415,6 @@ Not made by an image model: `ribbon.png` and `light.png` there (`tools/art/ui/se
 
 ## Five large maps (2026-12-29)
 
-`art/stages/{harlech,hohenwerfen,malbork,grove,fleet}/`: `far.png`, `main.png`, `glow.png`, the thumbnails and `art/ui/close/<map>.png`. **AI art**: one whole painting a map with its deck in it, drawn with Google's Nano Banana 2.1; stages, trunk and ledges set on the layout by script (`tools/art/stages/mend_large.py`), cut and reduced to a palette by `tools/art/stages/build_maps6.py`. The owner on the first four: "Those maps look fire."; the fifth has the owner's yes too.
+`art/stages/{harlech,hohenwerfen,malbork,grove,fleet}/`: `far.png`, `main.png`, `glow.png`, the thumbnails, the Fleet's hanging platforms (`hung.png`), the sea's own light strokes (`glitter*.png`) and `art/ui/close/<map>.png`. **AI art**: one whole painting a map with its deck in it, drawn with Google's Nano Banana 2.1; stages, trunk and ledges set on the layout by script (`tools/art/stages/mend_large.py`), cut and reduced to a palette by `tools/art/stages/build_maps6.py`. The owner on the first four: "Those maps look fire."; the fifth has the owner's yes too.
 
 Their mist, rain, snow, leaves, motes and sparks, and the moving flames (`blaze*.png`) are **not** AI art: pixelfx frames (MIT) in each map's colour.

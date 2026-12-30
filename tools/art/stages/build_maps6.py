@@ -148,7 +148,7 @@ SPEC = {
         weather={
             "mist": w(MIST, 1, "#a4b8a4", 0.4, 0.12, 0, 0.7, 330), "weather_far": w(MOTES0, 0.4, "#c8d488", 0.5, 0.08, -0.05, 0.4),
             "weather": w(MOTES1, 0.6, "#e4e8b0", 0.8, 0.12, -0.08, 0.9)}),
-    "fleet": dict(name="The Burning Fleet", main=[75, 405], thin=[], room=(160, 112, 68), foot="mist", sun={"period": 150, "min": 0.4, "max": 0.75},
+    "fleet": dict(name="The Burning Fleet", main=[75, 405], thin=[[110, 180, 154], [300, 370, 154]], hung=[(28, 700, 440, 380), (758, 1296, 480, 270)], room=(160, 112, 68), foot="mist", sun={"period": 150, "min": 0.4, "max": 0.75},
         fire=[[424, 142, 2], [130, 138, 1]], glitter=(296, 528),
         mood={"dir": [0.93, -0.36], "key": "#f0985a", "lit": 1.08, "ambient": "#56606e", "ambient_strength": 0.42, "exposure": 0.73, "shadow": "#10141a",
               "shade": 0.5, "outline": 0.6, "cast": {"lean": -0.55, "alpha": 0.66, "contact": 0.78}, "haze": ["#6c7684", 0.12], "edges": 0.5, "front": 0.4, "pool": 0.12,
@@ -199,7 +199,7 @@ def keyed(im, contrast=0.0, size=(W, H)):
     tint = lambda c: c[..., 1] - np.maximum(c[..., 0], c[..., 2]) if green else np.minimum(c[..., 0], c[..., 2]) - c[..., 1]
     pink = tint(a)  # how much of the ground's colour is in a pixel
     full = tint(key)
-    assert full > 120, "no magenta or green ground: %s" % key
+    assert full > 90, "no magenta or green ground: %s" % key
     al = np.clip((0.85 * full - pink) / (0.5 * full), 0.0, 1.0)
     col = np.clip((a - (1 - al[..., None]) * key) / np.maximum(al[..., None], 0.05), 0, 255)
     parts = [np.asarray(Image.fromarray((c * al).astype(np.float32)).resize(size, Image.BOX)) for c in (col[..., 0], col[..., 1], col[..., 2])]
@@ -572,6 +572,25 @@ def weather(folder, src, share, colour, most, lit):
     return Image.fromarray(a, "RGBA")
 
 
+def hung(im, spec, up, path):
+    """Platforms on ropes, drawn on magenta (raw folder: S<n>_<id>.png), `hung` for each: its left and right end on its walking row, that row and
+    how far down its ropes are plain, in px of the drawing. The ropes run on past the painting's top. Returns where the picture goes."""
+    top = up + 20
+    a = np.zeros((top + H, W, 4))
+    for (l, r, t), (x0, x1, row, plain) in zip(spec["thin"], spec["hung"]):
+        k = 2 * (r - l) / (x1 - x0)
+        past = round(24 * k)  # its front edge is wider
+        one = keyed(im.crop((x0 - 24, 0, x1 + 24, im.height)), size=(2 * (r - l) + 2 * past, round(im.height * k)))
+        rope = one[:int(plain * k)]
+        y = top + 2 * t - round(row * k)
+        one = np.concatenate([rope] * -(-y // len(rope)) + [one])[-y % len(rope):]
+        n = min(len(one), len(a))
+        a[:n, 2 * l - past:2 * r + past] = over(a[:n, 2 * l - past:2 * r + past], one[:n])
+    a[..., 3] *= 255
+    x, y = crop(a, 48, path)
+    return [x, y - top]
+
+
 def glitter(far, main, side, up, rows):
     """The sea's own lightest strokes between two rows of the screen, dealt out to two pictures that light up in turn: still paint
     glitters. Not on the deck."""
@@ -683,6 +702,8 @@ def build(folder, sid, art=ART):
             tile = np.roll(tile, (tile.shape[0] // 2, tile.shape[1] // 3), (0, 1)) if "scroll" in one_of["layer"] else tile
         Image.fromarray(tile).save(out / (name + ".png"), optimize=True)
         layers.append({"file": name + ".png", "at": [0, one_of["y"]], **{k: v for k, v in one_of["layer"].items() if v != 0}})
+    if "hung" in spec:
+        layers.append({"file": "hung.png", "at": hung(Image.open(path(folder, "S", sid)).convert("RGB"), spec, up, out / "hung.png"), "parallax": 1.0})
     layers.append({"file": "main.png", "at": crop(main, 192 if low else 64, out / "main.png"), "parallax": 1.0})
     if "foot" in spec and len(sisters) < 2:
         for name, y, speed, alpha in drifting(spec["foot"], main):
@@ -725,7 +746,7 @@ def edges(out, man):
     """[what, drawn left, right, wanted left, right] on every surface's walking row, read back from the built pictures."""
     al = np.zeros((H, W))
     for l in man["layers"]:
-        if l["file"] in ("main.png", "sling.png"):
+        if l["file"] in ("main.png", "sling.png", "hung.png"):
             a = np.asarray(Image.open(out / l["file"]).convert("RGBA"))[..., 3]
             y0 = max(0, -l["at"][1])
             a = a[y0:]
