@@ -14,13 +14,13 @@ extends Node2D
 ## to move ... multi-layered VFX"), in a fight only (`living`): "way": -1 in the map's file turns its wind to the left. A gust
 ## travels over the map (blow()), and all of this goes by it:
 ## `alive`: the painted ground itself moves (view/living.gdshaderinc) where the map's mask says so: {"mask": file, "mask_at": [x, y],
-##   "grass": [far row, near row, a near tuft's height, px its tips go], "water": [far row, near row, px a near wave lifts, its length],
+##   "grass": [far row, near row, a near tuft's height, px its tips go], "water": [far row, near row, px a near wave lifts, its length, how fast (1)],
 ##   "light": [least, most, period]}, rows and px in art px.
 ## A cloud bank is a picture with `scroll` and `wrap`; "size" makes it smaller.
 ## `bits`: many small drawings of one strip (`frames`), each on its own way, from the frame alone: {"count": n, "area": [x, y, w, h]}
 ##   strews them, "spots": [[x, y], ...] puts them (its "foot", px of the cell from the left, else the middle, and the cell's lower edge are there). "does": "fly" drifts at "speed": [x, y] px a frame,
 ##   a gust adds "push" and they flutter by "flutter": [px, period]; "bend" is a tuft, the wind there picks the cell; "loop" plays;
-##   "once" plays and starts again elsewhere after up to "rest" frames; "plunge" plays where a fighter falls through the row "row".
+##   "once" plays, drifting at "speed", and starts again elsewhere after up to "rest" frames; "plunge" plays where a fighter falls through the row "row".
 ##   "flip" mirrors, "sizes": [least, most].
 ## "full": true is left out below full Lighting and with reduced motion.
 ## The fight's layout is core/stage.gd's for the id (Sim.new takes it), which each `geometry` must equal
@@ -39,7 +39,7 @@ const SHAKE_PAD := 16.0  # art px the screen shake moves the widest view at most
 const UNPAINTED := Rect2(-24, -27, 528, 297)  # world px
 const SIDE_BAND := 140.0
 const SKY_BAND := Vector2(0, 130)
-const SKY_BANDS := {"castle": Vector2(0, 72), "temple": Vector2(125, 230), "swamp": Vector2(0, 100)}
+const SKY_BANDS := {}
 ## The swarm's trial looks (tools/art/stages/stage_touches.py): haze behind the causeway's fighters, softer petals on the
 ## castle, drifting dust on the colosseum and blown snow on the fjord. Off until the owner has seen the before and after.
 const TRIAL_LOOKS := false
@@ -91,6 +91,13 @@ static func span(id: String) -> Rect2:
 	var each: float = maxf(float(wide.get("art_px_each_side", 0)) / 2.0, -UNPAINTED.position.x)
 	var up: float = maxf(float(wide.get("art_px_top", 0)) / 2.0, -UNPAINTED.position.y)
 	return Rect2(Vector2.ZERO, SCREEN / 2.0).grow_individual(each, up, each, float(wide.get("art_px_bottom", 0)) / 2.0)
+
+
+## Art px stage `id`'s pictures reach at most: SCREEN, and what its "wide" adds.
+static func painted(id: String) -> Rect2:
+	var wide: Dictionary = info(id).get("wide", {})
+	var each: float = wide.get("art_px_each_side", 0)
+	return Rect2(Vector2.ZERO, SCREEN).grow_individual(each, wide.get("art_px_top", 0), each, wide.get("art_px_bottom", 0))
 
 
 ## How stage `id`'s still layers are stretched to the widest view: [across, down], each a list of (art px, where it is
@@ -158,6 +165,7 @@ func show_stage(id: String, thin := true) -> void:
 			continue  # Godot has printed which file; the rest of the stage still draws
 		var layer := Layer.new(tex, l, n == 0)
 		layer.knots = knots
+		layer.edges = painted(id)
 		if l.get("blend", "") == "add":  # added light, with the same even pixels as the rest (attack audit #63)
 			var add := ShaderMaterial.new()
 			add.shader = _sharp_add()
@@ -183,6 +191,8 @@ func _ground(l: Dictionary, dir: String) -> ShaderMaterial:
 		if a.has(part[0]):
 			var v: Array = a[part[0]]
 			m.set_shader_parameter(part[1], Vector4(v[0], v[1], v[2], v[3]))
+			if v.size() > 4:
+				m.set_shader_parameter("pace", float(v[4]))
 	return m
 
 
@@ -340,6 +350,7 @@ class Layer extends Node2D:
 	var _winds := PackedFloat32Array()
 	var _way := 1.0
 	var _falls: Array[Vector4] = []
+	var edges := Rect2(Vector2.ZERO, SCREEN)  # StageView.painted()
 	var _shift := Vector2.ZERO
 	var _cell := 0
 	var filled: Array
@@ -513,6 +524,7 @@ class Layer extends Node2D:
 						var turn: int = k + 97 * (t / long)
 						where = Vector2(area[0] + area[2] * _own(turn, 1), area[1] + area[3] * _own(turn, 2))
 					cell = t % long / ticks
+					where += Vector2(_way * float(bits.get("speed", [0.0])[0]) * (t % long), 0.0)
 					if cell >= cells:
 						continue
 			out.append([where.round(), cell, lerpf(sizes[0], sizes[1], _own(k, 4)), flip])
@@ -558,30 +570,30 @@ class Layer extends Node2D:
 					draw_texture(tex, from + Vector2(ox, oy))
 
 	## A still layer's picture as drawn, each piece as [where, its part of the picture]: stretched by `knots`, and an edge
-	## that reaches the screen's goes on mirrored SHAKE_PAD px further out (a part of negative size: flipped), corners too, so
+	## that reaches its map's painted edge goes on mirrored SHAKE_PAD px further out (a part of negative size: flipped), corners too, so
 	## the shake shows no notch where the picture ends (attack audit #62), and no streaks.
 	func pieces() -> Array:
 		var size: Vector2 = cell_size()
 		var out := []
-		for y: PackedFloat32Array in _cuts(at.y, size.y, knots[1], SCREEN.y):
-			for x: PackedFloat32Array in _cuts(at.x, size.x, knots[0], SCREEN.x):
+		for y: PackedFloat32Array in _cuts(at.y, size.y, knots[1], edges.position.y, edges.end.y):
+			for x: PackedFloat32Array in _cuts(at.x, size.x, knots[0], edges.position.x, edges.end.x):
 				out.append([Rect2(x[0], y[0], x[1] - x[0], y[1] - y[0]), Rect2(_cell * size.x + x[2], y[2], x[3], y[3])])  # from the shown cell
 		return out
 
 	## One way of pieces(): [drawn from, drawn to, from in the picture, how much of it] for a picture `size` long at `from`.
-	static func _cuts(from: float, size: float, ks: PackedVector2Array, screen: float) -> Array[PackedFloat32Array]:
+	static func _cuts(from: float, size: float, ks: PackedVector2Array, first: float, last: float) -> Array[PackedFloat32Array]:
 		var ends := PackedFloat32Array([from])
 		for k: Vector2 in ks:
 			if k.x > from and k.x < from + size:
 				ends.append(k.x)
 		ends.append(from + size)
 		var out: Array[PackedFloat32Array] = []
-		if from <= 0.0:
+		if from <= first:
 			var a: float = _drawn(from, ks)
 			out.append(PackedFloat32Array([a - SHAKE_PAD, a, 0.0, -SHAKE_PAD]))
 		for n in ends.size() - 1:
 			out.append(PackedFloat32Array([_drawn(ends[n], ks), _drawn(ends[n + 1], ks), ends[n] - from, ends[n + 1] - ends[n]]))
-		if from + size >= screen:
+		if from + size >= last:
 			var b: float = _drawn(from + size, ks)
 			out.append(PackedFloat32Array([b, b + SHAKE_PAD, size - SHAKE_PAD, -SHAKE_PAD]))
 		return out

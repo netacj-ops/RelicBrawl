@@ -348,10 +348,11 @@ func test_the_layers_follow_by_their_parallax_and_never_show_an_edge() -> void:
 						drawn = drawn.merge(piece[0])
 				var shown: Rect2 = (world * layer.transform) * drawn
 				var why := "%s %s at %s: %s" % [id, layer.tex.resource_path.get_file(), view, shown]
-				# a side of the fixed screen it covers, it covers in every view, and with the shake's 12 px
-				if raw.position.x <= 0.0 and raw.end.x >= SCREEN.end.x:
+				# a side of its map's painting it covers, it covers in every view, and with the shake's 12 px
+				var all := StageView.painted(id)
+				if raw.position.x <= all.position.x and raw.end.x >= all.end.x:
 					assert_true(shown.position.x <= -12.0 and shown.end.x >= SCREEN.end.x + 12.0, why)
-				if raw.position.y <= 0.0 and raw.end.y >= SCREEN.end.y:
+				if raw.position.y <= all.position.y and raw.end.y >= all.end.y:
 					assert_true(shown.position.y <= -12.0 and shown.end.y >= SCREEN.end.y + 12.0, why)
 	# the contract: a layer takes its parallax share of the camera's move and of its zoom
 	var swamp: StageView = autofree(StageView.new())
@@ -553,23 +554,29 @@ func test_the_causeway_camera_reaches_its_wider_art() -> void:
 	assert_gt(cam.view.end.x, 500.0, "and past x 480 on the right")
 
 
-## Attack audit #62: the name tags and arrows shake with the world, and the causeway's bridge, which ends at the
-## picture's edges, reaches SHAKE_PAD past them, so the shake shows no notch.
+## Attack audit #62: the name tags and arrows shake with the world, and the plate reaches SHAKE_PAD past its map's painted
+## edges, so the shake shows no notch. The Summit's deck ends inside its painting: no strip of it upside down under it.
 func test_the_shake_moves_the_tags_and_shows_no_layer_edge() -> void:
 	var game: Node2D = load("res://view/main.tscn").instantiate()
 	add_child_autofree(game)
 	game._set_stage("causeway")
 	game._look(Vector2(7, -5))
 	assert_eq(game.hud.world.origin, game.camera.transform().origin + Vector2(7, -5))
-	var main_layer: StageView.Layer = null
+	var plate: StageView.Layer = null
 	for c in game.stage.get_children():
 		var layer := c as StageView.Layer
-		if layer.tex.resource_path.ends_with("main.png"):
-			main_layer = layer
-	assert_not_null(main_layer)
-	var drawn := Rect2(main_layer.at, main_layer.cell_size())
-	assert_eq(main_layer.pieces().map(func(p: Array) -> Rect2: return p[0]).reduce(func(a: Rect2, b: Rect2) -> Rect2: return a.merge(b)),
-		drawn.grow_individual(StageView.SHAKE_PAD, 0, StageView.SHAKE_PAD, StageView.SHAKE_PAD), "left, right and bottom: the bridge's picture reaches all three")
+		if layer.plate:
+			plate = layer
+	assert_not_null(plate)
+	var drawn := Rect2(plate.at, plate.cell_size())
+	assert_eq(plate.pieces().map(func(p: Array) -> Rect2: return p[0]).reduce(func(a: Rect2, b: Rect2) -> Rect2: return a.merge(b)),
+		drawn.grow(StageView.SHAKE_PAD), "on all four sides")
+	for id: String in ["pyramid", "quay"]:
+		game.stage.show_stage(id)
+		for c in game.stage.get_children():
+			var layer := c as StageView.Layer
+			if layer.tex.resource_path.ends_with("main.png"):
+				assert_eq(layer.pieces().filter(func(p: Array) -> bool: return p[1].size.y < 0.0), [], id + ": nothing upside down")
 
 
 ## The visual audit: a respawning fighter and his tag are framed where he is drawn, the platform up high, with the

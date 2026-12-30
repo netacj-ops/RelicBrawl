@@ -278,7 +278,7 @@ const GROUNDS := {"colosseum": ["billow", Color("ecbe8c")], "temple": ["billow",
 	"castle": ["grit", Color("b4b8d4")], "pyramid": ["billow", Color("d2c8a6")], "causeway": ["splash", Color("d8b0a4")],
 	"swamp": ["soft", Color("9cb488")],
 	"cloudstep": ["grit", Color("c6d6ca")], "hotgates": ["billow", Color("dca37c")], "steppe": ["billow", Color("d6c08c")],
-	"citadel": ["grit", Color("b8a4c0")], "oldstones": ["splash", Color("c0bcc8")], "quay": ["grit", Color("b08c68")],
+	"citadel": ["grit", Color("b8a4c0")], "oldstones": ["soft", Color("b4bcb8")], "quay": ["grit", Color("b08c68")],
 	"montsaintmichel": ["soft", Color("c4d6b0")],
 	"harlech": ["splash", Color("bcc2ba")], "hohenwerfen": ["powder", Color("eceef4")], "malbork": ["grit", Color("c8a490")], "grove": ["soft", Color("b2c48e")],
 	"fleet": ["grit", Color("b0a498")]}

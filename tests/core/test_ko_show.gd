@@ -112,7 +112,7 @@ func test_the_spot_is_away_from_the_others_and_the_time_is_the_same() -> void:
 
 func test_he_goes_behind_what_is_in_view() -> void:
 	var all := Rect2(0, 0, 480, 270)
-	assert_almost_eq(KoShow.ridge("colosseum", 480), 232.0, 0.001)
+	assert_almost_eq(KoShow.ridge("colosseum", 480), 203.0, 0.001)
 	assert_eq(KoShow.ridge("montsaintmichel", 100), INF, "open sky")
 	for id: String in KoShow.RIDGES:
 		assert_false(StageView.info(id).is_empty(), id)

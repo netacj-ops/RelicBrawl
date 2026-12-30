@@ -7,11 +7,11 @@ extends Node2D
 const TEXEL := 0.4432  # as Finisher.TEXEL
 ## The top of each stage's drawn deck, art px from the floor's line: its back, its front edge, and how far in from the
 ## floor's ends it is free (the quay's posts). The old stones' and the citadel's pillars stand on the back of theirs.
-const DECK := {"castle": [-15, 15, 0], "causeway": [-10, 6, 0], "citadel": [-19, 13, 0], "cloudstep": [-14, 18, 0],
-	"colosseum": [-14, 14, 0], "fjord": [-17, 19, 0], "hotgates": [-14, 14, 0], "montsaintmichel": [-15, 13, 0],
-	"oldstones": [-6, 13, 0], "pyramid": [-21, 21, 0], "quay": [-21, 21, 0], "steppe": [-22, 14, 0], "temple": [-14, 13, 0],
+const DECK := {"castle": [-21, 16, 0], "causeway": [-10, 6, 0], "citadel": [-19, 13, 0], "cloudstep": [-17, 21, 0],
+	"colosseum": [-15, 15, 0], "fjord": [-18, 19, 0], "swamp": [-18, 14, 0], "hotgates": [-19, 14, 0], "montsaintmichel": [-14, 13, 0],
+	"oldstones": [-4, 15, 0], "pyramid": [-21, 21, 0], "quay": [-21, 21, 0], "steppe": [-22, 14, 0], "temple": [-16, 13, 0],
 	"harlech": [-19, 19, 0], "hohenwerfen": [-15, 15, 0], "malbork": [-10, 11, 0], "grove": [-14, 10, 0], "fleet": [-22, 20, 12]}
-const EDGE := [0, 3, 0]  # the swamp's, seen from the front
+const EDGE := [0, 3, 0]  # a deck without an entry
 const SLANT := 1.4  # the deck is this much narrower at each end for a px farther back
 const STEPS := 4  # sizes each puddle grows through, under one another in the sheet
 const GROW := 5  # frames from one to the next
