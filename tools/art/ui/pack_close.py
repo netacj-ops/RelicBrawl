@@ -15,7 +15,7 @@ OUT = ROOT / "art/ui/close"
 STAGES = ROOT / "art/stages"
 CUT = {  # map: its drawing, and where the screen lies in it
     "montsaintmichel": ("W7_montsaintmichel", 250, 98), "cloudstep": ("W1_cloudstep", 230, 112), "hotgates": ("W2_hotgates", 150, 106),
-    "steppe": ("W3_steppe", 312, 100), "citadel": ("W4_citadel", 290, 108), "oldstones": ("W5_oldstones", 238, 116),
+    "steppe": ("W3_steppe", 208, 71), "citadel": ("W4_citadel", 205, 86), "oldstones": ("W5_oldstones", 238, 116),
     "quay": ("W6_quay", 340, 52), "pyramid": ("W13_pyramid", 206, 85), "harlech": ("W8_harlech", 330, 108), "hohenwerfen": ("W9_hohenwerfen", 150, 63),
     "malbork": ("W10_malbork", 130, 108), "grove": ("W11_grove", 240, 121), "fleet": ("W12_fleet", 230, 90), "fjord": ("V_fjord", 240, 108), "swamp": ("V_swamp", 214, 104)}
 OLD = {"colosseum": 340, "temple": 330, "castle": 330}  # map: where its deck starts

@@ -2422,3 +2422,7 @@ Their mist, rain, snow, leaves, motes and sparks, and the moving flames (`blaze*
 ## The Summit at Dawn and Smugglers' Cave (2026-12-29)
 
 `art/stages/{pyramid,quay}/`: `far.png`, `main.png`, `glow.png`, `thumb.png`, the cave's `glitter*.png`, `lamps.png` and `sling.png`, and `art/ui/close/{pyramid,quay}.png`. **AI art**: one whole painting a map with its deck in it, and the cave's cargo sling, drawn with Google's Nano Banana 2.1, cut and reduced to a palette by `tools/art/stages/build_maps6.py`. Mist, dust, motes, birds and the bowls' flames (`blaze1.png`) are **not** AI art: pixelfx frames (MIT) in the maps' colours.
+
+## The Sea of Grass, the Citadel of Lamps and the Drowned Causeway, painted anew (2026-12-29)
+
+`art/stages/{steppe,citadel,causeway}/`: `far.png`, `main.png`, `glow.png`, `thumb.png`, the citadel's `lamps.png`, the causeway's `glitter*.png`, and `art/ui/close/{steppe,citadel}.png`. **AI art**: one whole painting a map with its deck in it, drawn with Google's Nano Banana 2.1, cut and reduced to a palette by `tools/art/stages/build_maps6.py`. Mist, dust, motes, blown grass and rain are **not** AI art: pixelfx frames (MIT) in the maps' colours. The Causeway's older picture still stands behind the title, the menus and its win screen.

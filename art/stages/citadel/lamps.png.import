@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ihmfp2arsqga"
-path="res://.godot/imported/foot.png-64550514e6cf61d5a4a3a2f1a11e8997.ctex"
+uid="uid://bb48n10onvij2"
+path="res://.godot/imported/lamps.png-92239659cac31c90e989765e8753e19b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/steppe/foot.png"
-dest_files=["res://.godot/imported/foot.png-64550514e6cf61d5a4a3a2f1a11e8997.ctex"]
+source_file="res://art/stages/citadel/lamps.png"
+dest_files=["res://.godot/imported/lamps.png-92239659cac31c90e989765e8753e19b.ctex"]
 
 [params]
 

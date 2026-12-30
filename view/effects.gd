@@ -275,10 +275,10 @@ const TRAIL_SLOW := 2.5
 const TRAIL_GAPS: PackedFloat32Array = [10.0, 13.0, 16.0]  # world px of travel between puffs, by puff size
 ## What each stage's floor is and its dust's colour: [the ground sheets' shape, the tint on their near-white].
 const GROUNDS := {"colosseum": ["billow", Color("ecbe8c")], "temple": ["billow", Color("e6cba0")], "fjord": ["powder", Color("eef4fc")],
-	"castle": ["grit", Color("b4b8d4")], "pyramid": ["billow", Color("d2c8a6")], "causeway": ["splash", Color("d8c4c8")],
+	"castle": ["grit", Color("b4b8d4")], "pyramid": ["billow", Color("d2c8a6")], "causeway": ["splash", Color("d8b0a4")],
 	"swamp": ["soft", Color("9cb488")],
 	"cloudstep": ["grit", Color("c6d6ca")], "hotgates": ["billow", Color("dca37c")], "steppe": ["billow", Color("d6c08c")],
-	"citadel": ["grit", Color("b2a8da")], "oldstones": ["splash", Color("c0bcc8")], "quay": ["grit", Color("b08c68")],
+	"citadel": ["grit", Color("b8a4c0")], "oldstones": ["splash", Color("c0bcc8")], "quay": ["grit", Color("b08c68")],
 	"montsaintmichel": ["soft", Color("c4d6b0")],
 	"harlech": ["splash", Color("bcc2ba")], "hohenwerfen": ["powder", Color("eceef4")], "malbork": ["grit", Color("c8a490")], "grove": ["soft", Color("b2c48e")],
 	"fleet": ["grit", Color("b0a498")]}
