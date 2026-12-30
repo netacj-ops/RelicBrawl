@@ -697,6 +697,35 @@ func test_online_a_withdrawn_hit_leaves_the_effects() -> void:
 	await wait_process_frames(1)
 
 
+## Online the finishing blow is rolled from the blow as it truly was, never from this screen's guess of it (net/rollback.gd take_blows()).
+func test_online_the_finishing_blow_takes_no_guess() -> void:
+	var game := _game()
+	var hub := LoopbackTransport.hub(5, 0, 0, 0)
+	game._go_online("", LoopbackTransport.new(hub, 0))
+	var guest := NetGame.new(Tuning.from_file(), Moves.from_file(), LoopbackTransport.new(hub, 1), Bot.think.bind(Bot.Mode.FIGHT))
+	for g: NetGame in [game.net, guest]:
+		g._begin(11, 0, 1, PackedInt32Array([0, 1]))
+	LoopbackTransport.step(hub)
+	game._physics_process(1.0 / 60.0)
+	var hit := {"type": "hit", "attacker": 0, "target": 1, "x": 500, "y": 500, "part": 0, "damage": 9000, "kb": 80, "angle": 4500, "hitlag": 6,
+		"tumble": true, "move": 0, "n": 1, "tags": PackedStringArray(), "f": -1, "key": "guessed"}
+	var truly: Dictionary = hit.merged({"x": 537}, true)
+	Finisher.force = true
+	for from: String in ["the guess", "the truth"]:
+		if from == "the guess":
+			game.net.session._events.append(hit)
+		else:
+			game.net.session._blows.push_front(truly)
+		game.sim.fighters[1].lives = 1
+		game.effects.names = PackedStringArray(["knight", "huscarl"])
+		var at: int = game.sim.frame
+		game._physics_process(1.0 / 60.0)
+		assert_eq(game.sim.frame, at + 1, "it stepped")
+		assert_eq(game.finisher._due.get(1, {}).get("seed"), null if from == "the guess" else Finisher._seed(truly, game.sim), from)
+	Finisher.force = false
+	await wait_process_frames(1)
+
+
 ## Overhaul W1-13. The frame time (and an alarm past 1/60 s) is on the F1 overlay, which overlay=1 opens; off by default.
 func test_the_frame_time_is_on_the_overlay_and_off_by_default() -> void:
 	var game := _game()
