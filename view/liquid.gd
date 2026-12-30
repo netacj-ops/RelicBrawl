@@ -8,12 +8,13 @@ const MOST := 600  # points in the air at once; FEW with little blood or while o
 const FEW := 200
 const LIFE := 80.0
 const MIST := 0.5  # art px: a point this thin is spray, soon gone
-const TENSION := 0.018  # how linked points draw together
-const REST := 3.0  # world px: links longer than this are drawn thinner than their points
+const TENSION := 0.045  # how linked points draw together
+const REST := 4.0  # world px: links longer than this are drawn thinner than their points
 const PIXEL := 0.6648  # art px a pixel of it is: one and a half of the fighters', as the shockwave's
 const FIELD := Vector2i(1536, 896)  # of these pixels
 const SOFT := 1.85  # a drop fades out this much farther than it is seen (art/shaders/liquid.gdshader)
 const STRONG := Color(0.6, 0, 0)
+const TAIL := Color(0.38, 0, 0)
 const FULL: PackedColorArray = [STRONG, STRONG, STRONG, STRONG, STRONG, STRONG, STRONG, STRONG]
 const ACROSS: PackedVector2Array = [Vector2(0.5, 0), Vector2(0.5, 1), Vector2(0.5, 1), Vector2(0.5, 0), Vector2(0.5, 0), Vector2(0.5, 1), Vector2(0.5, 1), Vector2(0.5, 0)]
 const MIDDLE: PackedVector2Array = [Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5)]
@@ -101,7 +102,7 @@ func gush(at: Vector2, way: Vector2, fast: float, fan: float, lines: int, long: 
 			var across: float = float(i) / (lines - 1) - 0.5 if lines > 1 else 0.0
 			var one: float = fposmod(some * 0.37 + i * 0.618, 1.0)
 			var to: Vector2 = way.rotated(across * fan + 0.16 * sin(j * 0.8 + some + i * 2.1))
-			var speed: float = fast * lerpf(1.0, 0.18, u) * (0.75 + 0.4 * one) + 0.5 * sin(j * 2.3 + i)
+			var speed: float = fast * lerpf(1.0, 0.3, u) * (0.75 + 0.4 * one) + 0.5 * sin(j * 2.3 + i)
 			next = add(at + to * 3.0 * (1.0 - u) + to.orthogonal() * across * 4.0, to * speed + Vector2.from_angle(j * 2.4 + i * 1.3 + some) * 0.7, thick * (0.55 + 0.65 * fposmod(one + j * 0.382, 1.0)) * (1.0 - 0.45 * absf(across)), last[i], next if i > 0 else -1, deep)
 			last[i] = next
 
@@ -123,14 +124,14 @@ func step(stage: Stage, dt: float) -> Array:
 		var u: int = up[i]
 		if u >= 0:
 			var to: Vector2 = p[u] - p[i]
-			if r[u] <= 0.0 or to.length() > (5.0 + 4.5 * thick) * (0.6 + 0.8 * fposmod(i * 0.618, 1.0)):
+			if r[u] <= 0.0 or to.length() > (2.5 + 5.0 * thick) * (0.6 + 0.8 * fposmod(i * 0.618, 1.0)):
 				down[u] = -1
 				up[i] = -1
 			else:
 				with += to * TENSION * dt
 				v[u] -= to * TENSION * dt
 		var by: int = beside[i]
-		if by >= 0 and (r[by] <= 0.0 or p[by].distance_to(p[i]) > 7.0 + 9.0 * fposmod(i * 0.382, 1.0)):
+		if by >= 0 and (r[by] <= 0.0 or p[by].distance_to(p[i]) > 10.0 + 12.0 * fposmod(i * 0.382, 1.0)):
 			beside[i] = -1
 		v[i] = with
 		var was: Vector2 = p[i]
@@ -263,7 +264,7 @@ func mesh() -> Array:
 		var drawn: float = along.length() / (2.0 if u >= 0 and d >= 0 else 1.0)
 		var neck: float = clampf((drawn - REST) / 9.0, 0.0, 0.75) * (0.5 + 0.5 * sin(i * 2.2))  # before it breaks it runs together in beads
 		var half: float = maxf(thick * clampf(sqrt(REST / (drawn + 0.5)), 0.35, 1.0) * (1.0 - neck), 0.45)
-		side[i] = along.orthogonal().normalized() * half * SOFT * (0.4 if d < 0 else 1.0)
+		side[i] = along.orthogonal().normalized() * half * SOFT * (0.35 if d < 0 else 0.6 if u < 0 else 1.0)
 		if u < 0:
 			_one(here, v[i], half * 1.2, points, much, uvs)
 			continue
@@ -294,7 +295,7 @@ func _bend(a: Vector2, c: Vector2, d: int, u: int) -> Vector2:
 
 
 static func _film(a: Vector2, b: Vector2) -> float:
-	return 0.3 * clampf(2.1 - a.distance_to(b) * 0.085, 0.0, 1.5)
+	return 0.3 * clampf(2.2 - a.distance_to(b) * 0.06, 0.0, 1.5)
 
 
 ## A drop: round, and drawn out behind the faster it is.
@@ -307,8 +308,8 @@ func _one(here: Vector2, with: Vector2, thick: float, points: PackedVector2Array
 	if fast < 2.0:
 		return
 	var way: Vector2 = with / fast
-	var out: Vector2 = way.orthogonal() * wide * 0.9
-	var tail: Vector2 = here - way * (thick + minf(fast * 0.7, thick * 3.0))
+	var out: Vector2 = way.orthogonal() * wide * 0.8
+	var tail: Vector2 = here - way * (thick + minf(fast * 0.8, thick * 3.4))
 	points.append_array(PackedVector2Array([here - out, here + out, tail + out * 0.3, tail - out * 0.3]))
-	much.append_array(PackedColorArray([STRONG, STRONG, Color(0.35, 0, 0), Color(0.35, 0, 0)]))
+	much.append_array(PackedColorArray([TAIL, TAIL, TAIL, TAIL]))
 	uvs.append_array(PackedVector2Array([Vector2(0.5, 0), Vector2(0.5, 1), Vector2(0.5, 1), Vector2(0.5, 0)]))

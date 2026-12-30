@@ -821,9 +821,9 @@ func _tear(sim: Sim, t: int, far: float) -> void:
 		_sound("finish_rip_" + ("short_" + way if _few() else "%s_%s" % ["crush" if s.torn else "axe" if s.axe else "blade", way if s.across else "d"]), {}, Vector2.INF)
 	if t == 0:  # the first gushes, out of both edges, and a breath of spray
 		var fast: float = 9.0 + 5.0 * float(s.power)
-		_liquid.gush(mid, s.way, fast, 0.9, 2 if _few() else 4, 5 if _few() else 8, 2.6, s.seed % 9)
+		_liquid.gush(mid, s.way, fast, 0.9, 2 if _few() else 4, 5 if _few() else 8, 3.3, s.seed % 9)
 		if not _few():
-			_liquid.gush(mid, s.way.rotated(-0.7 * over), fast * 0.7, 0.4, 2, 7, 1.7, s.seed % 9 + 4)
+			_liquid.gush(mid, s.way.rotated(-0.7 * over), fast * 0.7, 0.4, 2, 7, 2.2, s.seed % 9 + 4)
 		_spit(mid, s.way, fast * 1.3, 0.6, 12 if _few() else 26, 0.42)
 		s.pumps = []
 		for k in 1 if _few() else 4:
@@ -992,7 +992,7 @@ func _part(sim: Sim) -> void:
 	var gush: float = 13.0 * clampf(_show.power, 0.8, 1.5)
 	for k in 2 if _few() else 6:  # the big ones: four ahead, one to a side, one back
 		var to: Vector2 = _goes(k, floored).rotated([-0.12, 0.42, -0.6, 0.12, -1.7, 2.6][k])
-		_liquid.gush(mid, to, gush * [1.25, 0.85, 1.0, 0.6, 0.6, 0.45][k], [0.5, 0.7, 0.3, 1.1, 0.6, 0.8][k], [4, 3, 2, 4, 2, 2][k] / (2 if _few() else 1), [10, 8, 11, 7, 6, 5][k] / (2 if _few() else 1), [3.4, 2.5, 1.9, 3.0, 1.9, 1.6][k], _show.seed % 11 + k * 1.3, FloorBlood.deep(fx.stage.id if fx.stage != null else "", k))
+		_liquid.gush(mid, to, gush * [1.25, 0.85, 1.0, 0.6, 0.6, 0.45][k], [0.5, 0.7, 0.3, 1.1, 0.6, 0.8][k], [4, 3, 2, 4, 2, 2][k] / (2 if _few() else 1), [10, 8, 11, 7, 6, 5][k] / (2 if _few() else 1), [4.6, 3.3, 2.4, 4.0, 2.4, 2.0][k], _show.seed % 11 + k * 1.3, FloorBlood.deep(fx.stage.id if fx.stage != null else "", k))
 	for k in 2:
 		_spit(mid, _goes(k, floored), gush * 1.3, [0.75, PI][k], (30 if k == 0 else 10) / (2 if _few() else 1), 1.0)
 		_spit(mid, _goes(k, floored), gush * 1.6, [0.9, PI][k], (30 if k == 0 else 12) / (2 if _few() else 1), 0.42)
