@@ -2441,3 +2441,7 @@ Their mist, rain, snow, leaves, motes and sparks, and the moving flames (`blaze*
 ## Living maps: Harlech, Hohenwerfen, Malbork, the Grove, the Fleet, the Cave and the Summit (2026-12-29)
 
 `malbork/leaves.png`, `grove/leaves.png` and `pyramid/near.png` are the leaves and seeds of the other living maps in these maps' colours, `quay/drop.png`, `flakes.png`, `sparks.png`, `flies.png` and `powder.png` are pixelfx frames (MIT). Malbork's large oak leaf `oak.png` is **AI art** (Google's Nano Banana 2.1). `moves.png` and Malbork's `lamps*.png` are made by script from the paintings. `sky.png` and `clouds.png` of Harlech, Hohenwerfen, Malbork, the Fleet and the Summit, the open sky and the clouds that pass over it, are **AI art** (Google's Nano Banana 2.1).
+
+## Moving clouds on seven maps (2026-12-29)
+
+`art/stages/{steppe,hotgates,colosseum,temple,castle,citadel,cloudstep}/`: `sky.png` and `clouds.png`. **AI art**: Google's Nano Banana 2.1 painted each map's own sky once more without its clouds, and the clouds as pictures of their own; put together by script, in the colours of the map's own sky. The Castle's and the Citadel's clean skies were given the painting's light and dark again by script. `moves.png` is a mask, drawn by script.
