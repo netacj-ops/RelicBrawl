@@ -72,7 +72,7 @@ def covered(folder: Path, stage: dict) -> np.ndarray:
     far = stage["layers"][0]
     solid = np.zeros(Image.open(folder / far["file"]).size[::-1], bool)
     for layer in stage["layers"][1:]:
-        if layer.get("parallax", 1) != 1 or set(layer) - PLAIN - {"loop"}:
+        if layer.get("parallax", 1) != 1 or set(layer) - PLAIN - ({"loop", "full"} if "loop" in layer else set()):
             continue  # it moves, fades, or is not always there
         if "loop" in layer:
             seen = np.asarray(Image.open(folder / layer["loop"]["palette"]).convert("RGBA"))[0, :, 3] == 255

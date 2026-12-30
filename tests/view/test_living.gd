@@ -51,8 +51,8 @@ func test_what_lives_has_its_shader() -> void:
 					assert_eq(still.count(0), still.size(), "%s: nothing moves in a still part: run tools/art/stages/filled.py" % id)
 
 
-## Behind the deck and a sea the painting is not drawn: whatever is left out lies under one of them, and in Simple, where
-## the seas are not there, all of it is drawn.
+## Behind the deck and a sea the painting is not drawn: whatever is left out lies under one of them, and where
+## the seas are not there (reduced motion), all of it is drawn.
 func test_the_painting_is_left_out_only_where_something_hides_it() -> void:
 	for id: String in ["fjord", "causeway", "fleet", "harlech"]:
 		var view := _stage(id)
