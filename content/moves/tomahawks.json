@@ -23,7 +23,7 @@
     "utilt": {"kind": "tilt", "len": 30, "iasa": 30, "hitboxes": [
       {"id": 0, "from": 6, "to": 7, "x": 6, "y": -46, "x2": -3, "y2": -51, "r": 9, "damage": 65, "angle": 88, "bkb": 50, "kbg": 70, "hitlag": 100, "flip": "POS", "tags": []},
       {"id": 0, "from": 8, "to": 9, "x": -6, "y": -47, "x2": 1, "y2": -50, "r": 9, "damage": 65, "angle": 88, "bkb": 50, "kbg": 70, "hitlag": 100, "flip": "POS", "tags": []},
-      {"id": 1, "from": 6, "to": 7, "x": 16, "y": -36, "r": 8, "damage": 65, "angle": 88, "bkb": 50, "kbg": 70, "hitlag": 100, "flip": "POS", "tags": []}]},
+      {"id": 1, "from": 6, "to": 7, "x": 16, "y": -37, "r": 8, "damage": 65, "angle": 88, "bkb": 50, "kbg": 70, "hitlag": 100, "flip": "POS", "tags": []}]},
     "dtilt": {"kind": "tilt", "len": 24, "iasa": 24, "iasa_hit": 21, "hitboxes": [
       {"id": 0, "from": 5, "to": 5, "x": 15, "y": -6, "x2": 26, "y2": -6, "r": 7, "damage": 46, "angle": 78, "bkb": 42, "kbg": 45, "hitlag": 100, "flip": "POS", "tags": []},
       {"id": 0, "from": 6, "to": 6, "x": 15, "y": -5, "x2": 22, "y2": -4, "r": 7, "damage": 46, "angle": 78, "bkb": 42, "kbg": 45, "hitlag": 100, "flip": "POS", "tags": []},
