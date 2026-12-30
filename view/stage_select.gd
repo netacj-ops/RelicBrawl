@@ -5,6 +5,7 @@ extends MapScreen
 ## view/bindings.gd), the pad's right face button or Start fight there; Esc, a keyboard's Special key or the pad's
 ## bottom button go back. The mouse points and clicks. A confirm acts on its press; the fight does not take
 ## it before it is let go (InputReader.hush()). Q and E, - and +, the pad's shoulders or a click on its arrows set the stocks (offline).
+## P, a press of the pad's right stick or a click takes the platforms off every stage, or puts them back.
 ## Each tile has its name; under the preview a layout tag and the floor's outline from core/stage.gd (decision 147).
 ## Random never draws the stage just played, and the select reopens on Random after Random picked.
 ## From 9 tiles on the grid is three across with smaller tiles (15 places), from 16 four across (20 places: 19 stages and Random). X or the pad's left face button takes the
@@ -51,6 +52,9 @@ const STOCKS_MAX := 99  # the tuning's own limit for lives
 const TIME := Rect2(270, 428, 250, 36)  # the time picker beside it (view/match_clock.gd): the left half steps back, the right on
 const TIME_KEYS := {KEY_T: 1}
 const TIME_BUTTONS := {JOY_BUTTON_Y: 1}  # the top face button
+const PLATFORMS := Rect2(56, 466, 250, 36)  # with them or the main deck alone, under those two
+const PLATFORM_KEYS := [KEY_P]
+const PLATFORM_BUTTONS := [JOY_BUTTON_RIGHT_STICK]
 const INFO := true  # decision 147's look: tile names and the layout tag (false: as before)
 const IRON := [Color("191112"), Color("4a3d3a"), Color("2b2222")]  # a picture's frame: its edge, its lit side, the iron
 const GILT := [Color("191112"), Color("fce5ac"), Color("d69e54")]  # and the chosen one's
@@ -64,6 +68,7 @@ var cursor := 0
 var stocks := 3  # the lives each fighter starts with: view/main.gd reads it on `chosen`
 var online := false  # no rules to pick (training): no stocks or time picker
 var by_score := false  # a Time match: a clock always, and no stocks to pick
+var platforms := true  # false: every stage without its platforms, Random's too; view/main.gd reads it on `chosen`
 var minutes := 0  # the match's time limit, 0 = none: view/main.gd reads it on `chosen`
 var _ids: PackedStringArray  # the stages offered, then Random
 var _names := PackedStringArray()
@@ -133,7 +138,7 @@ func _physics_process(_delta: float) -> void:
 		_rest -= 1
 	elif _rest == 0 and not _read_next() and (Transition.fresh.is_empty() or not Transition.touching):
 		_rest = -1
-		_preview.show_stage(_ids[cursor])
+		_preview.show_stage(_ids[cursor], platforms)
 		_clip.show()
 	if _clip.visible:
 		_preview.at_frame(_frame)
@@ -141,7 +146,7 @@ func _physics_process(_delta: float) -> void:
 
 ## Reads one more picture of the preview; false once all are in.
 func _read_next() -> bool:
-	for l: Dictionary in StageView.layers(_ids[cursor]):
+	for l: Dictionary in StageView.layers(_ids[cursor], StageView.TRIAL_LOOKS, platforms):
 		var path: String = StageView.DIR % _ids[cursor] + String(l.file)
 		if not _read.has(path):
 			if Ahead.come(path):
@@ -192,10 +197,10 @@ func _out_count() -> int:
 
 
 ## Stage `id`'s one-line layout tag, from the sim's own layout.
-static func layout_tag(id: String) -> String:
+static func layout_tag(id: String, thin := true) -> String:
 	if id == RANDOM:
 		return "Any stage but the one just played"
-	var s := Stage.new(id)
+	var s := Stage.new(id, thin)
 	var tag: String = "Walk-off, no ledges" if s.walk_off else ("Walk-off left, ledge right" if Stage.OPEN_LEFT.has(id) else "Ledges at both ends")
 	if not s.platforms.is_empty():
 		tag += ", %d platform%s" % [s.platforms.size(), "" if s.platforms.size() == 1 else "s"]
@@ -231,6 +236,20 @@ func add_time(d: int) -> void:
 	_canvas.queue_redraw()
 
 
+## The platforms off or on; a stage that has none has nothing to choose.
+func toggle_platforms() -> void:
+	if not _has_platforms():
+		Tempest.Sound.play("back")
+		return
+	platforms = not platforms
+	Tempest.Sound.play("move")
+	_show()
+
+
+func _has_platforms() -> bool:
+	return _ids[cursor] == RANDOM or Stage.THIN.has(_ids[cursor])
+
+
 func _input(event: InputEvent) -> void:
 	if is_queued_for_deletion():
 		return  # picked or left already
@@ -243,6 +262,10 @@ func _input(event: InputEvent) -> void:
 		if key.pressed and not key.echo and k in POOL_KEYS and not ok and not cancel:
 			get_viewport().set_input_as_handled()
 			toggle_pool()
+			return
+		if key.pressed and not key.echo and k in PLATFORM_KEYS and not ok and not cancel:
+			get_viewport().set_input_as_handled()
+			toggle_platforms()
 			return
 		if key.pressed and not key.echo and TIME_KEYS.has(k) and not ok and not cancel:
 			get_viewport().set_input_as_handled()
@@ -266,6 +289,8 @@ func _input(event: InputEvent) -> void:
 			add_stocks(STOCK_BUTTONS[b])
 		if TIME_BUTTONS.has(b):
 			add_time(TIME_BUTTONS[b])
+		if b in PLATFORM_BUTTONS:
+			toggle_platforms()
 		if b in POOL_BUTTONS:
 			toggle_pool()
 		if b in CONFIRM_BUTTONS:
@@ -297,6 +322,8 @@ func _input(event: InputEvent) -> void:
 			add_stocks(-1 if click.position.x < STOCKS.get_center().x else 1)
 		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT and TIME.has_point(click.position):
 			add_time(-1 if click.position.x < TIME.get_center().x else 1)
+		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT and PLATFORMS.has_point(click.position):
+			toggle_platforms()
 		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT and k >= 0:
 			get_viewport().set_input_as_handled()
 			confirm()
@@ -354,13 +381,18 @@ func _draw_screen() -> void:
 			_draw_tile(k, _tile(k))
 	_draw_tile(cursor, _tile(cursor))  # over its neighbours
 	if INFO:
-		_pixels(LABEL_X, PREVIEW.end.y + 55.0, layout_tag(_ids[cursor]), QUIET)
+		_pixels(LABEL_X, PREVIEW.end.y + 55.0, layout_tag(_ids[cursor], platforms), QUIET)
 	var stocked: bool = not online and not by_score
 	var timed: bool = MatchClock.CLOCK and not online
 	if stocked:
 		_draw_rule(STOCKS, "Stocks", str(stocks))
 	if timed:
 		_draw_rule(TIME, "Time limit", MatchClock.label(minutes).trim_prefix("TIME  "))
+	if _has_platforms():
+		_draw_rule(PLATFORMS, "Platforms", "On" if platforms else "Off")
+	else:
+		_pixels(PLATFORMS.position.x, PLATFORMS.get_center().y, "Platforms", CAPTION)
+		_carve(PLATFORMS.get_center().x + 6.0, PLATFORMS.get_center().y, "None", 24, CAPTION)
 	draw_foot(hints(stocked, timed))
 
 
@@ -370,6 +402,8 @@ func hints(stocked: bool, timed: bool) -> Array:
 		out.append(["%s %s" % [button(JOY_BUTTON_LEFT_SHOULDER), button(JOY_BUTTON_RIGHT_SHOULDER)] if Menu.on_pad else "Q E", "stocks"])  # the shoulders
 	if timed:
 		out.append([button(JOY_BUTTON_Y) if Menu.on_pad else "T", "time"])
+	if _has_platforms():
+		out.append([button(PLATFORM_BUTTONS[0]) if Menu.on_pad else "P", "platforms"])
 	out.append([button(JOY_BUTTON_X) if Menu.on_pad else "X", "random pool"])
 	out.append([button(JOY_BUTTON_B) if Menu.on_pad else "Enter", "confirm"])
 	out.append([button(JOY_BUTTON_A) if Menu.on_pad else "Esc", "back"])

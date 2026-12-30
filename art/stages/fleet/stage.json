@@ -166,7 +166,8 @@
     220,
     -132
    ],
-   "parallax": 1.0
+   "parallax": 1.0,
+   "platforms": true
   },
   {
    "file": "main.png",

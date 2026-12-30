@@ -46,6 +46,15 @@
    "parallax": 0.1
   },
   {
+   "file": "bare.png",
+   "at": [
+    163,
+    216
+   ],
+   "parallax": 1.0,
+   "platforms": false
+  },
+  {
    "file": "glow.png",
    "at": [
     75,
@@ -152,7 +161,17 @@
     142,
     231
    ],
-   "parallax": 1.0
+   "parallax": 1.0,
+   "platforms": true
+  },
+  {
+   "file": "main_bare.png",
+   "at": [
+    142,
+    381
+   ],
+   "parallax": 1.0,
+   "platforms": false
   },
   {
    "file": "foot.png",
@@ -181,8 +200,7 @@
    -0.6
   ],
   "feet_dark": 0.14,
-  "shade": 0.2,
-  "contact": 0.45
+  "shade": 0.2
  },
  "mood": {
   "dir": [

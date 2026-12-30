@@ -6,6 +6,8 @@ Pictures in the raw folder, 16:9, n the map's place in MAPS:
   G<n>_<id>.png  the deck with its platforms on flat magenta or green; until it is there plain slabs stand in ("stand_in")
   W<n>_<id>.png  or, in place of both, one painting with its deck in it, as the seven have; WHOLE says where its deck is
   W<n>_<id>_2.png, _3.png  the same painting with only its grass, water or cloud drawn further on: the deck's foot then moves
+  W<n>_<id>_clean.png  the same painting without the platforms that are painted into it, for a match without them; SPEC's "bare" says where
+                 they are: polygons round each with its legs and shadow, in the px of WHOLE. Only those spots are taken from it
   L_blades.png   loose grass blades on flat magenta, for Mont-Saint-Michel's wind; until then small pixelfx petals in green
   pfx/           pixelfx frames, from pfx_frames.mjs
 Drop one in and run this again. All of it goes through pixel(), so backdrop, deck and platforms have one pixel grid.
@@ -103,6 +105,8 @@ SPEC = {
             "mist": w(MIST, 1, "#c8b888", 0.4, 0.3, 0, 0.3, 330), "weather_far": w(SAND, 0.6, "#e8d8a0", 0.5, 0.6, 0.1, 0.35),
             "weather": w(PETALS, 0.25, "#d8c080", 0.8, 1.1, 0.25, 0.8, most=20)}),  # blown grass
     "citadel": dict(name="Citadel of Lamps", main=[80, 400], thin=[[96, 179, 157], [299, 374, 120]], room=(160, 112, 68), size=(1280, 720), foot="mist", glow="#f0b860",
+        bare=[[(338, 408), (530, 408), (530, 488), (542, 492), (542, 521), (328, 521), (328, 492), (338, 488)],
+              [(748, 333), (920, 333), (920, 488), (932, 492), (932, 521), (743, 521), (743, 492), (748, 488)]],
         sun={"period": 230, "min": 0.15, "max": 0.3}, lamps=[(94, 172, 130, 0.3), (396, 500, 44, 0.4), (604, 502, 44, 0.4)],
         mood={"dir": [-0.86, -0.51], "key": "#f8cc84", "lit": 1.06, "ambient": "#5a5278", "ambient_strength": 0.42, "exposure": 0.73, "shadow": "#16122a",
               "shade": 0.52, "outline": 0.6, "cast": {"lean": 0.55, "alpha": 0.62}, "haze": ["#7a6e9c", 0.12], "edges": 0.55, "front": 0.4, "pool": 0.12, "mute": 0.02, "contrast": 0.15, "sink": 0.06,
@@ -142,6 +146,7 @@ SPEC = {
             "mist": w(MIST, 1, "#8c989e", 0.4, -0.2, 0, 0.5, 330), "weather_far": w(RAIN, 1, "#8c9aa0", 0.5, -0.4, 6.0, 0.22),
             "spray": w(SAND, 0.8, "#c8d4d4", 0.6, -0.7, -0.12, 0.3), "weather": w(RAIN, 1, "#a8b4b8", 0.8, -0.6, 9.0, 0.34)}),
     "hohenwerfen": dict(name="Hohenwerfen, the Winter Pass", short="Hohenwerfen", main=[57, 423], thin=[[166, 314, 154]], room=ROOM, foot="mist",
+        bare=[[(356, 283), (606, 283), (606, 350), (742, 350), (754, 377), (754, 406), (204, 406), (204, 377), (216, 350), (356, 350)]],  # and all of the snow on the wall: it came back a little otherwise
         sun={"period": 1800, "min": 0.75, "max": 0.95},
         mood={"dir": [0.9, -0.44], "key": "#e8b088", "ambient": "#8c98a8", "exposure": 0.78, "shadow": "#2c3440", "shade": 0.46,
               "cast": {"lean": -0.62, "alpha": 0.52}, "haze": ["#c8ccd2", 0.14], "edges": 0.34, "front": 0.3, "lit": 1.06, "pool": 0.1, "mute": 0.03, "contrast": 0.25, "sink": 0.1,
@@ -150,6 +155,8 @@ SPEC = {
             "mist": w(MIST, 1, "#c0c8d0", 0.4, -0.15, 0, 0.6, 330), "weather_far": w(SNOW, 1, "#d4dae4", 0.5, -0.2, 0.45, 0.7),
             "weather": w(SNOW, 1, "#f0f0ee", 0.8, -0.35, 0.8, 0.85)}),
     "malbork": dict(name="Malbork, the Brick Courtyard", short="Malbork", main=[36, 444], thin=[[57, 152, 154], [328, 423, 154]], room=ROOM, foot="mist",
+        bare=[[(198, 318), (364, 318), (364, 384), (372, 386), (372, 407), (194, 407), (194, 386), (198, 384)],
+              [(600, 318), (764, 318), (764, 384), (770, 386), (770, 407), (604, 407), (600, 384)]],
         sun={"period": 130, "min": 0.55, "max": 0.8}, fire=[[27, 99, 2]],
         mood={"dir": [-0.9, -0.44], "key": "#f0a860", "lit": 1.08, "ambient": "#5c5a62", "ambient_strength": 0.42, "exposure": 0.72, "shadow": "#14100e",
               "shade": 0.5, "outline": 0.6, "cast": {"lean": 0.5, "alpha": 0.68}, "haze": ["#7c8088", 0.12], "edges": 0.55, "front": 0.4, "pool": 0.12, "mute": 0.02, "contrast": 0.15, "sink": 0.06,
@@ -160,7 +167,8 @@ SPEC = {
         weather={
             "mist": w(MIST, 1, "#8a929a", 0.4, 0.15, 0, 0.5, 330), "weather_far": w(LEAVES, 0.05, "#7a4226", 0.5, 0.5, 0.4, 0.8),
             "weather": w(LEAVES, 0.04, "#98522c", 0.8, 0.8, 0.6, 0.9)}),
-    "grove": dict(name="The Hidden Grove", main=[32, 448], thin=[[56, 196, 154]], room=ROOM, foot="mist", sun={"period": 480, "min": 0.3, "max": 0.9},
+    "grove": dict(name="The Hidden Grove", main=[32, 448], thin=[[56, 196, 154]], room=ROOM, foot="mist",
+        bare=[[(205, 328), (422, 328), (422, 380), (426, 400), (418, 416), (190, 416), (176, 404), (182, 392), (204, 384)]], sun={"period": 480, "min": 0.3, "max": 0.9},
         mood={"dir": [0.6, -0.8], "key": "#e4e8b0", "ambient": "#7c9080", "exposure": 0.74, "shadow": "#18261c", "shade": 0.48, "outline": 0.4,
               "cast": {"lean": -0.35, "alpha": 0.56}, "haze": ["#a8bca0", 0.14], "edges": 0.42, "front": 0.36, "lit": 1.08, "pool": 0.12, "mute": 0.03, "contrast": 0.25, "sink": 0.1,
               "lights": [{"id": "sun", "kind": "sun", "at": [417, -49], "colour": "#e4e8b0", "reach": 420, "strength": 1.0, "wave": [0.8, 1.0, 8]}]},
@@ -440,20 +448,27 @@ def backdrop(im, side, up):
     return flat(a)
 
 
+def onto(spec, box):
+    """How a W picture lies on the screen: px of the screen a px of it at 960 wide, and the screen's corner in those."""
+    row, outline = box
+    shape = Image.new("L", (W, H))
+    ImageDraw.Draw(shape).polygon(outline, fill=1)
+    left, right = run(np.asarray(shape)[row])
+    l, r = spec["main"][0] * 2, spec["main"][1] * 2
+    k = (r - l) / (right - left)
+    return k, round((left + right) / 2 * k - (l + r) / 2), round(row * k) - spec.get("floor", FLOOR)
+
+
 def whole(im, spec, box, side, up, pad=0, low=0):
     """A painting with its deck in it, as the seven have: scaled evenly and moved so that the deck lies on the layout, what that
     uncovers mirrored on; main.png is the deck cut from it, so weather passes behind it. `pad`: px at 960 wide that
     the picture itself reaches past each side of the screen. (far, main, lift)."""
     row, outline = box
     floor = spec.get("floor", FLOOR)
-    shape = Image.new("L", (W, H))
-    ImageDraw.Draw(shape).polygon(outline, fill=1)
-    left, right = run(np.asarray(shape)[row])
     l, r = spec["main"][0] * 2, spec["main"][1] * 2
-    k = (r - l) / (right - left)  # px of the screen a px of the picture at 960 wide
+    k, x, y = onto(spec, box)
     wide = (W + 2 * pad) * k
     im = im.resize((round(wide), round(wide * im.height / im.width)), Image.LANCZOS)
-    x, y = round((left + right) / 2 * k - (l + r) / 2), round(row * k) - floor
     a = np.asarray(im)
     turn = lambda v, n: np.where((v := np.abs(v)) >= n, 2 * (n - 1) - v, v)
     rows = np.arange(-up, H + low) + y
@@ -470,6 +485,35 @@ def whole(im, spec, box, side, up, pad=0, low=0):
     ImageDraw.Draw(shape).polygon([(px * k - x, py * k - y) for px, py in outline], fill=1)
     on = np.asarray(shape, float)[..., None]
     return far, np.dstack([np.asarray(far, float)[up:up + H, side:side + W] * on, on]), floor - int(np.where(on.sum(axis=(1, 2)) > (r - l) / 2)[0][0])  # what stands on it is narrower
+
+
+def bare(im, clean, spec, box, side, up, low, main, lift, out):
+    """The painting without its platforms: bare.png, their spots from the clean picture with a soft edge, for over far.png, and
+    main_bare.png, the deck without what stands on it. Their two layers."""
+    clean = clean.convert("RGB").resize(im.size, Image.LANCZOS)
+    if drawn_at_size(spec, side):
+        far, deck, _ = placed(clean, spec, box)
+        k, x, y = 1, 0, 0
+    else:
+        far, deck, _ = whole(clean, spec, box, side, up, low=low)
+        k, x, y = onto(spec, box)
+        x, y = x - side, y - up
+    spot = Image.new("L", far.size)
+    for one in spec["bare"]:
+        ImageDraw.Draw(spot).polygon([(px * k - x, py * k - y) for px, py in one], fill=255)
+    soft = np.asarray(spot.filter(ImageFilter.GaussianBlur(2)), float)[..., None]
+    x, y = crop(np.dstack([np.asarray(far, float), soft]), 192, out / "bare.png")
+    if len(main) == H:
+        soft = soft[up:up + H, side:side + W]
+        corner = (0, 0)
+    else:
+        corner = (side, up)
+    deck[..., :3] = main[..., :3] * (1 - soft / 255) + deck[..., :3] * soft / 255
+    deck[..., 3] = main[..., 3]
+    deck[:spec.get("floor", FLOOR) - lift + corner[1], :, 3] = 0
+    dx, dy = crop(deck, 192, out / "main_bare.png")
+    return [{"file": "bare.png", "at": [x - side, y - up], "parallax": 1.0, "platforms": False},
+            {"file": "main_bare.png", "at": [dx - corner[0], dy - corner[1]], "parallax": 1.0, "platforms": False}]
 
 
 def glow(far, colour, up=None):
@@ -632,6 +676,11 @@ def hung(im, spec, up, path):
     return [x, y - top]
 
 
+def drawn_at_size(spec, side):
+    """Whether the map's painting goes through placed(): its outline is in its own px."""
+    return "size" in spec or spec["main"][0] * 2 < -side
+
+
 def placed(im, spec, box):
     """A painting drawn on the ground plan: only brought to `size`, the rows over the widest view cut off above and below, nothing is moved; the outline in
     its px then. As whole(), but `main` is as large as the painting."""
@@ -731,7 +780,7 @@ def build(folder, sid, art=ART):
     sling = None
     if one:
         im, box = Image.open(one).convert("RGB"), WHOLE["W%d" % (MAPS.index(sid) + 1)]
-        far, main, lift = placed(im, spec, box) if m[0] * 2 < -side or "size" in spec else whole(im, spec, box, side, up, low=low)
+        far, main, lift = placed(im, spec, box) if drawn_at_size(spec, side) else whole(im, spec, box, side, up, low=low)
         if "floats" in spec:  # its platforms hang free, drawn apart in the G picture
             _, sling, _, floats = fit(evenly(Image.open(deck).convert("RGB"), spec, say), spec, say)
             main = over(floats, main)
@@ -778,11 +827,14 @@ def build(folder, sid, art=ART):
         Image.fromarray(tile).save(out / (name + ".png"), optimize=True)
         layers.append({"file": name + ".png", "at": [0, one_of["y"]], **{k: v for k, v in one_of["layer"].items() if v != 0}})
     if "hung" in spec and "sling" not in spec:
-        layers.append({"file": "hung.png", "at": hung(Image.open(path(folder, "S", sid)).convert("RGB"), spec, up, out / "hung.png"), "parallax": 1.0})
+        layers.append({"file": "hung.png", "at": hung(Image.open(path(folder, "S", sid)).convert("RGB"), spec, up, out / "hung.png"), "parallax": 1.0, "platforms": True})
+    clean = one.with_name(one.stem + "_clean.png") if one else None
+    off = bare(im, Image.open(clean), spec, box, side, up, low, main, lift, out) if "bare" in spec and clean.exists() else []
+    layers[1:1] = off[:1]
     x, y = crop(main, 192 if low else 64, out / "main.png")
     if len(main) > H:  # placed()
         x, y, main = x - side, y - up, main[up:up + H, side:side + W]
-    layers.append({"file": "main.png", "at": [x, y], "parallax": 1.0})
+    layers += [{"file": "main.png", "at": [x, y], "parallax": 1.0, **({"platforms": True} if off else {})}, *off[1:]]
     if "foot" in spec and len(sisters) < 2:
         for name, y, speed, alpha in drifting(spec["foot"], main):
             weather(folder, MIST, 1, "rim", 999, lit).save(out / (name + ".png"), optimize=True)
@@ -791,10 +843,10 @@ def build(folder, sid, art=ART):
         sling[..., 3] *= 255
         tall = np.concatenate([np.repeat(sling[:1], 110, axis=0), sling])  # its ropes run on above the screen, where the camera can go
         x, y = crop(tall, 32, out / "sling.png")
-        layers.append({"file": "sling.png", "at": [x, y - 110], "parallax": 1.0, "follow": spec["sling"]})
+        layers.append({"file": "sling.png", "at": [x, y - 110], "parallax": 1.0, "platforms": True, "follow": spec["sling"]})
     elif "sling" in spec:
         at = hung(Image.open(path(folder, "S", sid)).convert("RGB"), spec, up, out / "sling.png")
-        layers.append({"file": "sling.png", "at": at, "parallax": 1.0, "follow": spec["sling"]})
+        layers.append({"file": "sling.png", "at": at, "parallax": 1.0, "platforms": True, "follow": spec["sling"]})
     man = {"_note": "Made by tools/art/stages/build_maps6.py; run it again when a picture is added. Same format as the other "
                     "stages; geometry.platforms are core/stage.gd's thin platforms, [left, right, top]. stand_in: the deck is "
                     "not drawn yet, plain slabs on the layout stand in.",

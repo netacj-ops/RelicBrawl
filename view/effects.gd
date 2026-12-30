@@ -1435,7 +1435,7 @@ func _dust(fighters: Array, frame := -1) -> void:
 			_sheet("ledge_catch", Vector2(f.x + f.facing * Fighter.HANG_X, f.y - Fighter.HANG_Y) / Fighter.SUB)
 		if f.fast_fall == 1 and _was_ff[i] == 0:  # Ultimate's twinkle as a fast fall starts; it stays where he was
 			var glint_at := Vector2(f.x, f.y) / Fighter.SUB - Vector2(0.0, GLINT_UP)
-			_sheet("fastfall_glint", glint_at)  # drawn pale violet: untinted
+			_sheet("fastfall_glint", glint_at, Color(1.0, 1.0, 0.75))  # drawn pale violet: bone white now
 		if _trails.has(i) and f.hitlag == 0:  # the launch smoke: only once his body moves
 			var tr: Dictionary = _trails[i]
 			var body := Vector2(f.x, f.y - Fighter.HEIGHT / 2) / Fighter.SUB

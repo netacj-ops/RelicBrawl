@@ -8,7 +8,7 @@ import json
 import sys
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / "art/ui/close"
@@ -28,6 +28,17 @@ DARK = 18, 10, 12
 
 def save(im, name):
     im.quantize(200, dither=0).save(OUT / (name + ".png"), optimize=True)
+
+
+def bare(im, clean, name):
+    """The drawing without its platforms: their spots (build_maps6.py, SPEC "bare") from the clean picture of it."""
+    sys.path.insert(0, str(ROOT / "tools/art/stages"))
+    import build_maps6 as b
+    k = im.width / (b.SPEC[name]["size"][0] if "size" in b.SPEC[name] else 960)  # its outlines are in px of that width
+    spot = Image.new("L", im.size)
+    for one in b.SPEC[name]["bare"]:
+        ImageDraw.Draw(spot).polygon([(x * k, y * k) for x, y in one], fill=255)
+    return Image.composite(clean.convert("RGB").resize(im.size, Image.LANCZOS), im, spot.filter(ImageFilter.GaussianBlur(2)))
 
 
 def sharp(im):
@@ -84,7 +95,10 @@ if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     raw, deep = Path(sys.argv[1]), Path(sys.argv[2])
     for name, (file, x, y) in CUT.items():
-        save(sharp(Image.open(raw / (file + ".png")).convert("RGB").crop((x, y, x + 960, y + 540))), name)
+        im, clean = Image.open(raw / (file + ".png")).convert("RGB"), raw / (file + "_clean.png")
+        save(sharp(im.crop((x, y, x + 960, y + 540))), name)
+        if clean.exists():
+            save(sharp(bare(im, Image.open(clean), name).crop((x, y, x + 960, y + 540))), name + "_bare")
     for name, x in OLD.items():
         save(old_map(name, x), name)
     causeway(raw, deep)

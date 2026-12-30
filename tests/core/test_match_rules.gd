@@ -84,7 +84,7 @@ func test_new_rules_are_the_game_as_it_was() -> void:
 	var r := MatchRules.new()
 	assert_eq([r.mode, r.lives, r.time, r.hp, r.launch, r.first_to, r.stage_pick], [MatchRules.Mode.STOCK, 0, 0, 150, 100, 1,
 		MatchRules.StagePick.PLAYERS])
-	assert_eq([r.team_attack, r.hazards, r.sudden_death, r.sudden, r.pause], [false, true, true, false, true])
+	assert_eq([r.team_attack, r.hazards, r.platforms, r.sudden_death, r.sudden, r.pause], [false, true, true, true, false, true])
 	assert_eq([r.start.size(), r.teams.size(), r.seats.size(), r.alts.size()], [0, 0, 0, 0])
 	assert_not_null(Sim.new(2).rules, "a sim always has rules")
 	var tuning := Tuning.new()
@@ -112,11 +112,11 @@ func test_a_dictionary_from_elsewhere_is_clamped_and_a_wrong_type_is_the_default
 
 func test_the_rules_go_through_json_whole() -> void:
 	var r := _rules({"mode": 1, "lives": 7, "time": 7200, "hp": 200, "start": [0, 150], "teams": [0, 1, 1, 0], "team_attack": true,
-		"launch": 150, "hazards": false, "sudden_death": false, "sudden": true, "seats": [1, 3], "alts": [2, -1],
+		"launch": 150, "hazards": false, "platforms": false, "sudden_death": false, "sudden": true, "seats": [1, 3], "alts": [2, -1],
 		"first_to": 3, "stage_pick": 3, "pause": false})
 	var back: Variant = JSON.parse_string(JSON.stringify(r.to_dict()))
 	assert_eq(MatchRules.from_dict(back).to_dict(), r.to_dict(), "JSON's floats read as the whole numbers they are")
-	assert_eq(r.to_dict().size(), 16, "every value is in it")
+	assert_eq(r.to_dict().size(), 17, "every value is in it")
 
 
 func test_the_sim_keeps_its_own_copy_of_the_rules() -> void:

@@ -169,6 +169,7 @@
     -132
    ],
    "parallax": 1.0,
+   "platforms": true,
    "follow": 0
   }
  ],

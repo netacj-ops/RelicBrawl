@@ -677,9 +677,11 @@ func _pick_stage(hosting := false, ask := false) -> void:
 		return
 	var by_score: bool = rules.mode == MatchRules.Mode.TIME and not Training.on
 	picker = StageSelect.new(stage_id, lives_arg if lives_arg > 0 else tuning.lives, MatchClock.minutes, by_score, maps)
+	picker.platforms = rules.platforms
 	picker.online = Training.on  # training has no rules to pick; a host picks the room's, which his start message carries
 	picker.picker_seat = _picker_seat(pick)
 	var keep := func() -> void:
+		rules.platforms = picker.platforms
 		lives_arg = picker.stocks  # the stocks picked (decision 149); _restart and _go_online read lives_arg
 		MatchClock.minutes = picker.minutes  # and the time limit
 		if ask_rules and not Training.on and OS.get_cmdline_user_args().is_empty():  # as _ready reads it
@@ -751,7 +753,9 @@ func _rules_back(hosting: bool) -> Callable:
 ## it ships; a solo mode sets `rules` itself. `_decide`: this one is a sudden death between those seats.
 func _match_rules() -> MatchRules:
 	if Training.on:
-		return MatchRules.new()
+		var free := MatchRules.new()
+		free.platforms = rules.platforms
+		return free
 	var r := MatchRules.from_dict(rules.to_dict())
 	r.lives = lives_arg
 	r.time = MatchClock.minutes * 3600
@@ -996,9 +1000,9 @@ func _save_last() -> void:
 		file.close()
 
 
-func _set_stage(id: String) -> void:
+func _set_stage(id: String, thin: bool = rules.platforms) -> void:
 	stage_id = id
-	stage.show_stage(id)
+	stage.show_stage(id, thin)
 	birds.clear()  # the old map's, over a held fight
 	ambience.show_map(id)
 	lighting.show_stage(id, stage.stage)
@@ -1220,7 +1224,7 @@ func _net_tick() -> void:
 			_close_menu()  # opened in the lobby, or a fighter not chosen in time: he would stand still behind it
 		var first: Dictionary = InputReader._attack.duplicate() if stepped else {}  # it took this read as its first input
 		sim = net.session.sim
-		_set_stage(net.stage_id)
+		_set_stage(net.stage_id, sim.rules.platforms)
 		count = sim.fighters.size()
 		_reset_view()
 		for slot: int in first:  # so a held Attack is a fresh press to its fighters, as to the sim (MVP §2.2)
@@ -1398,6 +1402,8 @@ func _reset_view() -> void:
 	camera.reset(sim)
 	_look()
 	hud.sim = sim
+	if stage.platforms != sim.rules.platforms:  # a replay's or a solo mode's rules, not the ones picked here
+		_set_stage(stage_id, sim.rules.platforms)
 	stage.stage.hazards = sim.rules.hazards  # the drawn platform stands when the real one does
 	_show_fighters()
 	if _booted:  # a fight, not the one made behind the title at boot
@@ -1506,9 +1512,9 @@ static func _extras(id: String) -> PackedStringArray:
 
 
 ## Every picture a match on stage `id` shows that is not a fighter's: its layers, its birds, the HUD's three effects.
-static func stage_files(id: String) -> PackedStringArray:
+static func stage_files(id: String, thin := true) -> PackedStringArray:
 	var out := PackedStringArray()
-	for l: Dictionary in StageView.layers(id):
+	for l: Dictionary in StageView.layers(id, StageView.TRIAL_LOOKS, thin):
 		out.append(StageView.DIR % id + String(l.file))
 	if Birds.KINDS.has(id):
 		for sheet: String in ["fly", "hit"]:
@@ -1538,7 +1544,7 @@ func _read_stage_ahead() -> bool:
 	if told != _stage_told:
 		_stage_told = told
 		_stage_ahead.clear()
-		_stage_files = stage_files(told) if told != "" else PackedStringArray()
+		_stage_files = stage_files(told, net.rules.platforms) if told != "" else PackedStringArray()
 	return net != null and (net.session == null or (net.session.decided() and (results != null or _screen_open()))) and _read_one(_stage_files, _stage_ahead)
 
 

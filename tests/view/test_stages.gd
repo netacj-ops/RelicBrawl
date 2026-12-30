@@ -159,7 +159,7 @@ func test_trial_looks_are_one_switch() -> void:
 		var all: Array = StageView.info(id).get("layers", [])
 		var off: Array = StageView.layers(id, false)
 		var on: Array = StageView.layers(id, true)
-		assert_eq(off, all.filter(func(l: Dictionary) -> bool: return not l.get("trial", false)), "%s: off, no trial layer" % id)
+		assert_eq(off, all.filter(func(l: Dictionary) -> bool: return not l.get("trial", false) and l.get("platforms", true)), "%s: off, no trial layer" % id)
 		assert_eq(on[0], all[0], "%s: the plate stays the first layer" % id)
 		for l: Dictionary in on:
 			assert_not_null(load(StageView.DIR % id + String(l.file)), "%s: %s loads" % [id, l.file])

@@ -63,6 +63,7 @@ var line: Label = null  # online: who is choosing a fighter, who has taken anoth
 var men := {}  # player -> his FramePlayer here; view/main.gd gives them the colours they fought in
 var _figure: FramePlayer  # the winner's
 var _stage := "causeway"
+var _bare := false  # it was fought without the stage's platforms
 var _light := "dusk"  # whose light is on it: the Causeway's close picture is still the old one at dusk
 var _stats: MatchStats = null  # the match's numbers (view/match_stats.gd), or null
 var _tally: Array = []  # [KOs scored, falls nobody caused] by player (the HUD's count), or empty
@@ -96,6 +97,7 @@ var _weather: Array[Node2D] = []
 func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, names := PackedStringArray(), bots: Array[bool] = [],
 		tally: Array = [], extra := {}) -> void:
 	_stage = extra.get("stage", _stage)
+	_bare = not sim.rules.platforms
 	_light = "dusk" if _stage == "causeway" else _stage
 	_stats = extra.get("stats")
 	_tally = tally if sim.fighters.size() > 2 and tally.size() == 2 else []
@@ -221,7 +223,8 @@ func _place(root: Control) -> void:
 	var sharp := ShaderMaterial.new()
 	sharp.shader = CloseView.SHARP
 	Lighting.dress(sharp, Lighting.block(_light))
-	var files := [_stage if ResourceLoader.exists(CloseView.DIR + _stage + ".png") else "causeway"]
+	var own: String = _stage + "_bare" if _bare and ResourceLoader.exists(CloseView.DIR + _stage + "_bare.png") else _stage
+	var files := [own if ResourceLoader.exists(CloseView.DIR + own + ".png") else "causeway"]
 	if _stage == "causeway":
 		files.append("causeway_shine")
 	for file: String in files:
@@ -230,7 +233,7 @@ func _place(root: Control) -> void:
 		s.centered = false
 		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		s.material = sharp
-		if file != _stage:
+		if file == "causeway_shine":
 			s.position.y = CloseView.EDGE - s.texture.get_height()
 			s.modulate.a = 0.75
 		root.add_child(s)

@@ -18,6 +18,7 @@ var teams := PackedInt32Array()       # team 0 or 1 per seat; empty = free for a
 var team_attack := false
 var launch := 100                     # 50..200 step 10 (Tuning.launch_rate)
 var hazards := true
+var platforms := true                # off: every stage is its main deck alone (the stage select's choice)
 var sudden_death := true              # a tie starts a decider
 var sudden := false                   # THIS match is a decider
 var seats := PackedInt32Array()       # decider: the seats that fight; empty = all
@@ -30,7 +31,7 @@ var pause := true                     # view only
 ## Plain ints, bools and arrays: for JSON (the start message, user://rules.json) and from_dict.
 func to_dict() -> Dictionary:
 	return {"mode": int(mode), "lives": lives, "time": time, "hp": hp, "start": Array(start), "teams": Array(teams),
-		"team_attack": team_attack, "launch": launch, "hazards": hazards, "sudden_death": sudden_death, "sudden": sudden,
+		"team_attack": team_attack, "launch": launch, "hazards": hazards, "platforms": platforms, "sudden_death": sudden_death, "sudden": sudden,
 		"seats": Array(seats), "alts": Array(alts), "first_to": first_to, "stage_pick": int(stage_pick), "pause": pause}
 
 
@@ -47,6 +48,7 @@ static func from_dict(d: Dictionary) -> MatchRules:
 	r.team_attack = _bool(d.get("team_attack"), false)
 	r.launch = _int(d.get("launch"), 100, 50, 200) / 10 * 10
 	r.hazards = _bool(d.get("hazards"), true)
+	r.platforms = _bool(d.get("platforms"), true)
 	r.sudden_death = _bool(d.get("sudden_death"), true)
 	r.sudden = _bool(d.get("sudden"), false)
 	r.seats = _ints(d.get("seats"), 0, 0, SEATS - 1)

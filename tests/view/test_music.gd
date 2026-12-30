@@ -55,11 +55,19 @@ func test_each_piece_loops_its_five_stems_of_one_length_on_the_music_bus() -> vo
 			assert_almost_eq(s.get_length(), length, 0.0001, id + ": one length, the stems stay aligned")
 
 
+const BORROWED := {"harlech": "oldstones", "hohenwerfen": "cloudstep", "malbork": "castle", "grove": "swamp", "fleet": "quay"}
+
+
 func test_each_map_has_its_song_read_when_its_fight_starts() -> void:
 	var m := _music()
 	for stage: String in StageView.IDS:
-		if stage in ["montsaintmichel", "harlech", "hohenwerfen", "malbork", "grove", "fleet"]:
+		if stage == "montsaintmichel":
 			assert_false(m.table.stages.has(stage), "no song of its own yet")
+			continue
+		if BORROWED.has(stage):  # another map's song until they have their own
+			assert_eq(m.table.stages[stage], BORROWED[stage])
+			m.set_state("fight_start", stage)
+			assert_eq(m.piece, BORROWED[stage], stage)
 			continue
 		var id: String = m.table.stages[stage]
 		assert_eq(id, "main_theme" if stage == "causeway" else stage)
