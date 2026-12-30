@@ -813,7 +813,7 @@ func _meter(i: int) -> void:
 	var who_label: String = labels[i] if i < labels.size() else "P%d" % (i + 1)
 	var letters: Font = Tempest.crisp()
 	who_label = who_label.replace("  ", " ").to_upper()
-	var room: float = box.size.x if narrow else minf(_pitch() - 2.0, VIEW.x - 4.0 - box.position.x) - NAME_X  # the fifth's ends at the screen's edge
+	var room: float = box.size.x if narrow else minf(_pitch() - 6.0, VIEW.x - 4.0 - box.position.x) - NAME_X  # the fifth's ends at the screen's edge
 	var size := NAME_SIZE
 	if narrow:  # one size for all of them, so the longest fits
 		size = TIGHT_NAME if sim.fighters.size() == 6 else TIGHT_NAME - 1
