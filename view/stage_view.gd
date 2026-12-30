@@ -18,7 +18,7 @@ extends Node2D
 ##   "light": [least, most, period]}, rows and px in art px.
 ## A cloud bank is a picture with `scroll` and `wrap`; "size" makes it smaller.
 ## `bits`: many small drawings of one strip (`frames`), each on its own way, from the frame alone: {"count": n, "area": [x, y, w, h]}
-##   strews them, "spots": [[x, y], ...] puts them (a drawing's foot, its middle, is there). "does": "fly" drifts at "speed": [x, y] px a frame,
+##   strews them, "spots": [[x, y], ...] puts them (its "foot", px of the cell from the left, else the middle, and the cell's lower edge are there). "does": "fly" drifts at "speed": [x, y] px a frame,
 ##   a gust adds "push" and they flutter by "flutter": [px, period]; "bend" is a tuft, the wind there picks the cell; "loop" plays;
 ##   "once" plays and starts again elsewhere after up to "rest" frames; "plunge" plays where a fighter falls through the row "row".
 ##   "flip" mirrors, "sizes": [least, most].
@@ -522,7 +522,8 @@ class Layer extends Node2D:
 			for b: Array in bits_now():
 				var big: Vector2 = (one * float(b[2])).round()
 				var of := Rect2(Vector2(int(b[1]) * one.x, 0.0), Vector2(-one.x if b[3] else one.x, one.y))
-				draw_texture_rect_region(tex, Rect2((b[0] as Vector2) - Vector2(roundf(big.x / 2.0), big.y), big), of)
+				var foot: float = float(bits.get("foot", one.x / 2.0)) * float(b[2])
+				draw_texture_rect_region(tex, Rect2((b[0] as Vector2) - Vector2(roundf(big.x - foot if b[3] else foot), big.y), big), of)
 			return
 		if dark_strength > 0.0:
 			draw_texture(dark, dark_at - dark.get_size() / 2.0, Color(1, 1, 1, dark_strength))
