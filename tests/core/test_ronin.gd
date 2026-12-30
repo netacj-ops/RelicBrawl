@@ -50,7 +50,7 @@ func _doing(f: Fighter) -> String:
 
 ## A press held `held` frames past the frame he waits on, then `after` frames without a button.
 func _held(sim: Sim, way: int, held: int, after: int) -> Array[Dictionary]:
-	var at: int = sim.fighters[0]._moves.get_move(16 if way == SP else 17).hold_at
+	var at: int = sim.fighters[0]._moves.get_move(16 if way == _in(SP) else 17).hold_at
 	var seen := _step(sim, way, at + 1 + held)
 	seen.append_array(_step(sim, N, after))
 	return seen
@@ -64,22 +64,22 @@ func test_his_file_is_good() -> void:
 func test_the_draw_cut_grows_with_the_hold_and_only_above_half_a_beam_leaves_it() -> void:
 	var last := 0
 	for held: int in [0, 20, 40, 59]:
-		var near := _hits(_held(_sim(38), SP, held, 40))
+		var near := _hits(_held(_sim(38), _in(SP), held, 40))
 		assert_eq(near.size(), 1, "held %d: the sword or the beam, never both" % held)
 		if not near.is_empty():
 			assert_gt(int(near[0].damage), last, "held %d is harder" % held)
 			last = int(near[0].damage)
-	assert_eq(_hits(_held(_sim(100), SP, 25, 60)).size(), 0, "half a charge: the sword alone")
-	var far := _hits(_held(_sim(100), SP, 40, 60))
+	assert_eq(_hits(_held(_sim(100), _in(SP), 25, 60)).size(), 0, "half a charge: the sword alone")
+	var far := _hits(_held(_sim(100), _in(SP), 40, 60))
 	assert_eq(far.size(), 1, "above half: the beam flies")
 	if not far.is_empty():
 		assert_lt(int(far[0].damage), last / 2, "and is far weaker than the sword")
-	assert_eq(_hits(_held(_sim(230), SP, 59, 90)).size(), 0, "it fades")
+	assert_eq(_hits(_held(_sim(230), _in(SP), 59, 90)).size(), 0, "it fades")
 
 
 func test_a_shield_stops_the_beam() -> void:
 	var sim := _sim(100)
-	_step(sim, SP, 50, _in(InputFrame.SHIELD))
+	_step(sim, _in(SP), 50, _in(InputFrame.SHIELD))
 	var seen := _step(sim, N, 45, _in(InputFrame.SHIELD))
 	assert_eq(_hits(seen).size(), 0)
 	assert_true(seen.any(func(e: Dictionary) -> bool: return e.type == "shield_hit"))
@@ -90,6 +90,7 @@ func test_the_dash_is_straight_goes_farther_when_held_and_cuts_the_one_in_the_wa
 	var ran: Array[int] = []
 	for held: int in [0, 30, 59]:
 		var sim := _sim(-60)  # nobody ahead of him
+		_put(sim, 0, 150, 0)  # far from the edge
 		var from: int = sim.fighters[0].x
 		_held(sim, way, held, 45)
 		ran.append((sim.fighters[0].x - from) / SUB)

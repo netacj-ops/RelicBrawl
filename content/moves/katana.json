@@ -87,9 +87,9 @@
     "usmash": {
       "_note": "One stab straight up: narrow, very high, strongest at the tip.", "kind": "smash", "len": 58, "iasa": 54, "iasa_hit": 46, "charge": 6,
       "hitboxes": [
-        {"id": 0, "from": 13, "to": 15, "x": 4, "y": -84, "x2": 4, "y2": -78, "r": 6, "damage": 165, "angle": 88, "bkb": 38, "kbg": 84, "hitlag": 120, "flip": "F", "tags": ["sweetspot"]},
-        {"id": 1, "from": 13, "to": 15, "x": 4, "y": -72, "x2": 4, "y2": -46, "r": 6, "damage": 130, "angle": 86, "bkb": 36, "kbg": 76, "hitlag": 100, "flip": "F", "tags": []},
-        {"id": 2, "from": 13, "to": 14, "x": 5, "y": -34, "r": 9, "damage": 90, "angle": 84, "bkb": 40, "kbg": 60, "hitlag": 100, "flip": "F", "tags": ["sourspot"]}
+        {"id": 0, "from": 13, "to": 15, "x": 4, "y": -84, "x2": 4, "y2": -78, "r": 6, "damage": 165, "angle": 88, "bkb": 38, "kbg": 84, "hitlag": 120, "flip": "POS", "tags": ["sweetspot"]},
+        {"id": 1, "from": 13, "to": 15, "x": 4, "y": -72, "x2": 4, "y2": -46, "r": 6, "damage": 130, "angle": 86, "bkb": 36, "kbg": 76, "hitlag": 100, "flip": "POS", "tags": []},
+        {"id": 2, "from": 13, "to": 14, "x": 5, "y": -34, "r": 9, "damage": 90, "angle": 84, "bkb": 40, "kbg": 60, "hitlag": 100, "flip": "POS", "tags": ["sourspot"]}
       ]
     },
     "dsmash": {
