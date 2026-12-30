@@ -487,7 +487,7 @@ func test_the_start_carries_every_seats_colour() -> void:
 	_run(30)
 	for g: NetGame in [_games[0], _games[2]]:
 		assert_eq(Array(g.session.sim.rules.alts), [1, 1], "seat %d keeps his" % g.net.me)
-	for bad: Array in [[7.0, 5], [-9.0, -1], [1e30, 5], [0.5, -1], ["2", -1], [null, -1], [2.0, 2]]:
+	for bad: Array in [[7.0, 7], [-9.0, -1], [1e30, 7], [0.5, -1], ["2", -1], [null, -1], [2.0, 2]]:
 		_games[0]._guest_said(2, {"links": 2.0, "alt": bad[0]})
 		assert_eq(_games[0]._alts[2], bad[1], "told %s" % [bad[0]])
 
@@ -1009,9 +1009,9 @@ func test_everybody_hears_the_next_stage_before_it_starts() -> void:
 	_games[0].rules.stage_pick = MatchRules.StagePick.RANDOM
 	_games[0].confirm()
 	_run(30)
-	var next: String = _games[0]._next_stage()
+	var next: String = _games[0]._next_stage(_games.size())
 	assert_ne(next, "temple", "Random: drawn before the rematch")
-	assert_eq(_games[0]._next_stage(), next, "and once")
+	assert_eq(_games[0]._next_stage(_games.size()), next, "and once")
 	_games[0]._ticks = 2  # the tick the lobby message goes out on
 	_games[0]._tell_picks(PackedInt32Array([1]))
 	_run(10)
