@@ -176,7 +176,7 @@ func message() -> String:
 
 
 ## Once per physics frame, after the sim stepped (or not, when paused).
-func tick() -> void:
+func _t_tick() -> void:
 	_message_left = maxi(_message_left - 1, 0)
 	_results_for = _results_for + 1 if results else 0
 	var n: int = sim.fighters.size()
@@ -1142,3 +1142,9 @@ func _text_centred(at: Vector2, s: String, size: int, colour: Color, head := fal
 	var f: Font = _head if head else _font
 	var w: float = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	_text(at - Vector2(w / 2, 0), s, size, colour, Color.BLACK, f)
+
+
+func tick() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_tick()
+	preload("res://view/_probe.gd").add("hud.tick", Time.get_ticks_usec() - _t0)

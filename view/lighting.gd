@@ -488,7 +488,7 @@ func _bear_of(sim: Sim) -> int:
 
 
 ## After the fighters are placed: each one's shadow under him, and the hit's light on him.
-func follow(frames: Array, sim: Sim) -> void:
+func _t_follow(frames: Array, sim: Sim) -> void:
 	var lit: float = flash_now()
 	_bear = _bear_of(sim)
 	var was: bool = not _fire.is_empty()
@@ -768,3 +768,9 @@ class Shade extends Node2D:
 	func _draw() -> void:
 		if tex != null:
 			draw_texture_rect(tex, Rect2(-Lighting.QUAD.x / 2.0, -3.0, Lighting.QUAD.x, Lighting.QUAD.y), false)
+
+
+func follow(frames: Array, sim: Sim) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_follow(frames, sim)
+	preload("res://view/_probe.gd").add("lighting.follow", Time.get_ticks_usec() - _t0)

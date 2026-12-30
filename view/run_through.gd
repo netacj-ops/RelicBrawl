@@ -42,7 +42,7 @@ static func at(f: Fighter) -> int:
 
 
 ## Once a sim step.
-func step(sim: Sim) -> void:
+func _t_step(sim: Sim) -> void:
 	if not Finisher.shows():
 		if not _bare or not _sprays.is_empty() or not _drops.is_empty():  # switched off as it flew
 			_bare = true
@@ -162,3 +162,9 @@ func _draw() -> void:
 func _put(s: Dictionary, k: int, where: Vector2, angle: float, flip: float, row := 0, flip_y := 1.0) -> void:
 	draw_set_transform((where * 2.0).round(), angle, Vector2(Finisher.TEXEL * flip, Finisher.TEXEL * flip_y))
 	draw_texture_rect_region(s.tex, Rect2(-s.anchor, s.cell), Rect2(Vector2(k, row) * s.cell, s.cell))
+
+
+func step(sim: Sim) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_step(sim)
+	preload("res://view/_probe.gd").add("run_through.step", Time.get_ticks_usec() - _t0)
