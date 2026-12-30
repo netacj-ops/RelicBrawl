@@ -2056,7 +2056,11 @@ func _after_step() -> void:
 		_won_at = sim.frame
 	# online, every frame the tick stepped, a rollback's re-steps too (net/rollback.gd take_events)
 	var events: Array[Dictionary] = sim.events if net == null or net.session == null else net.session.take_events()
-	finisher.step(events, sim, FightCamera.OFFLINE if net == null or net.session == null else net.session.confirmed(), _state_of, _dress)
+	var sure: Array[Dictionary] = events
+	if net != null and net.session != null:  # it rolls from a blow's own numbers: the true ones, the same on every screen
+		sure = net.session.take_blows()
+		sure.append_array(events.filter(func(e: Dictionary) -> bool: return e.type == "ko"))
+	finisher.step(sure, sim, FightCamera.OFFLINE if net == null or net.session == null else net.session.confirmed(), _state_of, _dress)
 	decisive.step(events, sim)
 	KoShow.tag(events, sim)
 	effects.stage = sim.stage

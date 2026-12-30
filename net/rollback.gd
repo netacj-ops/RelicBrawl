@@ -238,7 +238,7 @@ func _step() -> void:
 		_blows.pop_back()
 	for e in sim.events:
 		if e.type in ["hit", "throw"]:
-			_blows.append(e.merged({"f": f}))
+			_blows.append({"f": f, "move": sim.fighters[int(e.attacker)].move}.merged(e))  # a throw names no move: read later it may be another
 		var key: String = event_key(f, e)
 		_stale.erase(key)  # made again by this re-step: it stands
 		if not _shown.has(key):
