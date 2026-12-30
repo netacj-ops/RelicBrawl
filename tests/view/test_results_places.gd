@@ -340,6 +340,14 @@ func test_the_win_screen_on_every_map() -> void:
 		for t in range(int(a.len), int(a.len) + 400, 7):
 			var tick: int = ResultsScreen.pose_tick(a, key, t)
 			assert_between(tick, int(a.at[ResultsScreen.BREATH.get(key, [a.at.size() - 1])[0]]), int(a.len) - 1, "%s: then only its last drawings" % who)
+		var sim := Sim.new(2, 1, 3, null, null, PackedStringArray([who, "monk"]))
+		sim.fighters[1].lives = 0
+		var won: ResultsScreen = add_child_autofree(ResultsScreen.new(sim, [Color.RED, Color.BLUE] as Array[Color], 3, false))
+		var dot: float = won._figure.scale.y * won._figure.body.scale.x
+		assert_has([2.0, 1.5], snappedf(dot, 0.001), "%s: whole steps, and larger than those behind him" % who)
+		assert_between(won._figure.position.y, ResultsScreen.STAND, ResultsScreen.LOW, who)
+		for r: Array in a.rects:
+			assert_gt(won._figure.position.y + float(r[6]) * dot, 0.0, "%s: no drawing of his victory goes off the top" % who)
 	var screen: ResultsScreen = add_child_autofree(ResultsScreen.new(_sim(2), [Color.RED, Color.BLUE] as Array[Color], 3, true, PackedStringArray(), [] as Array[bool], [], {"stage": "quay"}))
 	screen.tell("Press Esc or Back again to leave", "Room code:  ABCD")
 	assert_string_contains(_labels(screen), "Press Esc or Back again to leave")
