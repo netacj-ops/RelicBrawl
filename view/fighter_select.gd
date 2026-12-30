@@ -114,8 +114,8 @@ var _cpu: Array[bool] = []
 var _focus: Array[int] = [-1, -1, -1, -1, -1, -1, -1, -1]  # the CPU seat each player edits by pad or keys (Shield steps it), -1 none
 var _held: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO]  # the way each player pushes, stick, d-pad or keys
 var _held_for := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0])  # and for how many frames
-static var levels: Array[int] = [9, 9, 9, 9]  # each seat's CPU level, 1-9 (Bot.think's level); a click on it steps it
-static var alts := PackedInt32Array([-1, -1, -1, -1])  # each seat's colour, 0 = as drawn; -1 = none picked, dealt out in the fight (main.gd alt_of)
+static var levels: Array[int] = [9, 9, 9, 9, 9, 9, 9, 9]  # each seat's CPU level, 1-9 (Bot.think's level); a click on it steps it
+static var alts := PackedInt32Array([-1, -1, -1, -1, -1, -1, -1, -1])  # each seat's colour, 0 = as drawn; -1 = none picked, dealt out in the fight (main.gd alt_of)
 static var _game: Variant = null  # view/main.gd, for its alt_look() and alt_count(); loaded when first needed, as main.gd names this class
 var _worn := PackedInt32Array([-2, -2, -2, -2, -2, -2, -2, -2])  # the colour each seat's figure wears now
 var _last := PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL])
@@ -390,8 +390,8 @@ func _seat() -> void:
 
 ## Somebody took seat p, or a CPU was put there: his place on a log, and the fire shoots up.
 func _came(p: int) -> void:
-	_scene.hearth.whoosh()
-	_bursts.add("whoosh", SelectScene.HEARTH - Vector2(0, 30), SelectScene.FIRE)
+	_scene.fire_of(p).whoosh()
+	_bursts.add("whoosh", SelectScene.fire_at(p, _cpu.size()) - Vector2(0, 30), SelectScene.FIRE)
 	CampSound.whoosh()
 	_bursts.add("join", _feet(p), colours[p])
 
@@ -462,14 +462,15 @@ func _shine(ready: bool) -> void:
 	for p in room:
 		var here: bool = p < _cpu.size()
 		if here and _dropped[p] == _t:
-			_scene.hearth.puff(_light(p))
-			_bursts.add("embers", SelectScene.HEARTH - Vector2(0, 30), _light(p))
+			_scene.fire_of(p).puff(_light(p))
+			_bursts.add("embers", SelectScene.fire_at(p, _cpu.size()) - Vector2(0, 30), _light(p))
 		_lit[p] += (float(here and picked[p]) - _lit[p]) * 0.16
 	_scene.hearth.want = 0.3 + 0.075 * (_cpu.size() - 1) + 0.02 * picked.slice(0, _cpu.size()).count(true) + 0.06 * float(ready)
 	if ready and _ready_at == _t:
-		_scene.hearth.puff(SelectScene.FIRE)
-		for side: float in [-30.0, 0.0, 30.0]:
-			_bursts.add("embers", SelectScene.HEARTH + Vector2(side, -30), SelectScene.FIRE)
+		for p in range(0, _cpu.size(), 4):  # each fire
+			_scene.fire_of(p).puff(SelectScene.FIRE)
+			for side: float in [-30.0, 0.0, 30.0]:
+				_bursts.add("embers", SelectScene.fire_at(p, _cpu.size()) + Vector2(side, -30), SelectScene.FIRE)
 	_scene.tick()
 	_dusk.modulate.a = 1.0 - minf(_t / 14.0, 1.0)
 
@@ -678,9 +679,9 @@ static func _main() -> Variant:
 	return _game
 
 
-## How many colours the fighter under seat p's chip has.
+## How many colours the fighter under seat p's chip has: with more than four players one for each of them.
 func _colours(p: int) -> int:
-	return _main().alt_count(_ids[cursor[p]])
+	return _main().alt_count(_ids[cursor[p]]) if _cpu.size() <= 4 else _main().MAX_PLAYERS
 
 
 ## Seat p's colour is one nobody else on his fighter holds: his own if it is free, else the first free. Random has
@@ -845,7 +846,7 @@ func confirm() -> void:
 	for p in range(out.size(), alts.size()):
 		alts[p] = -1  # an empty seat has none
 	for p in out.size():  # Random's fighter is known now: he takes the first colour free on it
-		var free: Array = range(_main().alt_count(out[p])).filter(func(c: int) -> bool:
+		var free: Array = range(_main().alt_count(out[p]) if _cpu.size() <= 4 else _main().MAX_PLAYERS).filter(func(c: int) -> bool:
 			return not range(out.size()).any(func(q: int) -> bool: return q != p and out[q] == out[p] and alts[q] == c))
 		if alts[p] < 0 and not free.is_empty():
 			alts[p] = free[0]
@@ -1105,10 +1106,10 @@ func _show() -> void:
 				Poses.answer(_previews[p], since, _t)
 			_previews[p].modulate = (Color(0.17, 0.2, 0.25) if gone else Color(0.88, 0.86, 0.86)).lerp(Color.WHITE, 0.0 if gone else clampf(_lit[p] + 0.6 * maxf(_scene.hearth.surge(), 0.0), 0.0, 1.0)) * Color(1, 1, 1, _scene.here[p])  # in the dusk until his chip is down
 			var lit := _previews[p].body.material as ShaderMaterial
-			lit.set_shader_parameter("rim_dir", Vector2(0.9 if _place[p] < 480.0 else -0.9, -0.3))  # the fire is between them
+			lit.set_shader_parameter("rim_dir", Vector2(0.9 if _place[p] < SelectScene.fire_x(p, _cpu.size()) else -0.9, -0.3))  # the fire is between them
 			lit.set_shader_parameter("moon", Color(0.60, 0.78, 1.0, 0.24))
 			lit.set_shader_parameter("shade", 0.22)
-			lit.set_shader_parameter("rim_strength", clampf(_scene.hearth.fire() * (0.9 + 0.4 * _lit[p]) * (1.1 - absf(_place[p] - 480.0) / 1200.0), 0.0, 1.0))
+			lit.set_shader_parameter("rim_strength", clampf(_scene.hearth.fire() * (0.9 + 0.4 * _lit[p]) * (1.1 - absf(_place[p] - SelectScene.fire_x(p, _cpu.size())) / 1200.0), 0.0, 1.0))
 	_say_names()
 	_canvas.queue_redraw()
 	_faces.queue_redraw()
@@ -1187,9 +1188,9 @@ func _side(p: int) -> float:
 	return -1.0 if p % 2 == 0 else 1.0
 
 
-## Where seat p's fighter belongs: the first two by the fire, each later one outside them.
+## Where seat p's fighter belongs: the first two by the fire, the next two outside them; from the fifth on at a second fire.
 func _spot(p: int) -> float:
-	return SelectScene.MIDDLE + _side(p) * (SelectScene.INNER[clampi(_cpu.size(), 1, MOST) - 1] + p / 2 * _seat_w())
+	return SelectScene.fire_x(p, _cpu.size()) + _side(p) * (SelectScene.INNER[clampi(_cpu.size(), 1, MOST) - 1] + p % 4 / 2 * _seat_w())
 
 
 ## Seat p's share of the ground.
@@ -1211,7 +1212,7 @@ func _niche(p: int) -> Rect2:
 ## Where seat p's fighter's name stands, under his feet.
 func _plaque(p: int) -> Rect2:
 	var size := Vector2(minf(_seat_w() - 10.0, 150.0), 20)
-	size.x = minf(size.x, 2.0 * (absf(_spot(p) - SelectScene.MIDDLE) - SelectScene.PIT_HALF))
+	size.x = minf(size.x, 2.0 * (absf(_spot(p) - SelectScene.fire_x(p, _cpu.size())) - SelectScene.PIT_HALF * _size()))
 	return Rect2(Vector2(_feet(p).x - size.x / 2.0, FEET_Y + 6), size)
 
 

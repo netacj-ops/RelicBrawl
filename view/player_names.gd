@@ -3,7 +3,7 @@ extends RefCounted
 ## Each player's name (the owner: "pick your name ... name tags that float over each player like smash"): set on
 ## the fighter select (view/fighter_select.gd), kept in user://names.json, shown on his tag and his meter. A name is
 ## at most MAX letters, digits and spaces; clean() is the only way one gets in, from the keyboard, the file or
-## another player online. "" = the default, "P1" to "P4".
+## another player online. "" = the default, "P1" to "P8".
 ## `names` is the saved list a player steps through (up to KEPT; a typed name joins it): a name is a profile, his
 ## controls can follow it (view/bindings.gd, `named`).
 
@@ -12,10 +12,16 @@ const SCAN := 64  # clean() reads at most this many characters
 const PRESETS: PackedStringArray = ["", "ACE", "BLADE", "VIPER", "TITAN", "GHOST", "RAVEN", "STORM", "WOLF", "NOVA"]  # a pad picks from these ("" = P1...)
 
 static var path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://names.json"  # "": nothing read or kept; tests point it elsewhere
-static var list := PackedStringArray(["", "", "", ""])
-const VERSION := 2  # 2: {"version", "seats", "names"}; before it the file was the four seats' names alone
+static var list := _nobody()
+const VERSION := 2  # 2: {"version", "seats", "names"}; before it the file was the seats' names alone
 const KEPT := 16
 static var names: PackedStringArray = PRESETS.slice(1)  # the saved list; a file from before it has the presets
+
+
+static func _nobody() -> PackedStringArray:
+	var out := PackedStringArray()
+	out.resize(MatchRules.SEATS)
+	return out
 
 
 ## Letters, digits and single spaces, at most MAX, trimmed. Anything else is dropped, so nothing odd ever shows.
@@ -29,7 +35,7 @@ static func clean(text: String) -> String:
 	return out.substr(0, MAX).strip_edges()
 
 
-## What player i is called: his name, or "P1" to "P4".
+## What player i is called: his name, or "P1" to "P8".
 static func shown(i: int) -> String:
 	return list[i] if i < list.size() and list[i] != "" else "P%d" % (i + 1)
 
@@ -61,7 +67,7 @@ static func cycle(i: int, step: int) -> void:
 
 ## Reads `path`: no file or a bad one = the defaults. Every name goes through clean().
 static func load_file() -> void:
-	list = PackedStringArray(["", "", "", ""])
+	list = _nobody()
 	names = PRESETS.slice(1)
 	var json := JSON.new()  # not JSON.parse_string: a bad file is no error worth printing
 	if not FileAccess.file_exists(path) or json.parse(FileAccess.get_file_as_string(path)) != OK:
@@ -73,8 +79,8 @@ static func load_file() -> void:
 			if name is String and names.size() < KEPT:
 				keep(clean(name))
 		data = data.get("seats")
-	if data is Array:  # the four seats; all there was in a file from before the list
-		for i in mini(data.size(), 4):
+	if data is Array:  # the seats (four in an older file); all there was in a file from before the list
+		for i in mini(data.size(), list.size()):
 			list[i] = clean(data[i]) if data[i] is String else ""
 			keep(list[i])
 

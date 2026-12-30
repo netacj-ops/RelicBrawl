@@ -105,7 +105,7 @@ func test_time_stocks_and_launch_step_inside_their_ranges() -> void:
 func test_teams_and_handicap_open_their_rows() -> void:
 	var s := _screen()
 	s.change("teams", 1)
-	assert_eq(Array(s.rules.teams), [0, 1, 0, 1], "A, B, A, B")
+	assert_eq(Array(s.rules.teams), [0, 1, 0, 1, 0, 1, 0, 1], "A, B, A, B")
 	assert_eq(_values(s).get("Team of P2"), "B")
 	assert_eq(s.value("team_attack"), "off")
 	s.change("team1", 1)
@@ -190,10 +190,10 @@ func test_a_file_with_too_few_seats_is_filled_up() -> void:
 	short.teams = PackedInt32Array([1])
 	short.start = PackedInt32Array([50, 20])
 	var s := _screen(short)
-	assert_eq([Array(s.rules.teams), Array(s.rules.start)], [[1, 1, 0, 1], [50, 20, 0, 0]])
+	assert_eq([Array(s.rules.teams), Array(s.rules.start)], [[1, 1, 0, 1, 0, 1, 0, 1], [50, 20, 0, 0, 0, 0, 0, 0]])
 	assert_eq([_values(s).get("Team of P4"), _values(s).get("Start damage P4")], ["B", "0 %"])
 	RulesScreen.sets[0] = short.to_dict()
-	assert_eq(RulesScreen._set_rules(1).teams.size(), 4, "a saved set too")
+	assert_eq(RulesScreen._set_rules(1).teams.size(), 8, "a saved set too")
 
 
 func _click(s: RulesScreen, at: Vector2) -> void:

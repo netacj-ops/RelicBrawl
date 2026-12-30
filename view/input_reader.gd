@@ -2,8 +2,8 @@ class_name InputReader
 extends RefCounted
 ## Turns real devices into InputFrame ints (MVP §2.1, §2.2), through each player's controls (view/bindings.gd). Lives
 ## outside core/: the sim never touches devices, and a remap never changes what an InputFrame means.
-## Player 1 = keyboard 1 and the first gamepad to join, player 2 = keyboard 2 and the second, players 3 and 4 = the
-## third and fourth, except that a pad skips a seat whose keyboard has been played (decision 156: a lone pad against
+## Player 1 = keyboard 1 and the first gamepad to join, player 2 = keyboard 2 and the second, players 3 to 8 = the
+## third to eighth, except that a pad skips a seat whose keyboard has been played (decision 156: a lone pad against
 ## keyboard 1 is player 2). A gamepad joins with its first button press (join()) and keeps its seat until it is unplugged
 ## (leave()), so plugging one in or out never moves another player, and a device that only looks like a gamepad
 ## never takes a seat. Both devices at once: buttons are OR-ed and the larger left-stick push wins, the pad on a tie.
@@ -15,7 +15,7 @@ const TRIGGER := 0.5  # shield past half
 const BUTTON_KEYS := {"jump": InputFrame.JUMP, "attack": InputFrame.ATTACK, "smash": InputFrame.SMASH,
 	"shield": InputFrame.SHIELD, "special": InputFrame.SPECIAL, "grab": InputFrame.GRAB, "taunt": InputFrame.TAUNT}
 
-static var seats: Array[int] = [-1, -1, -1, -1]  # the gamepad device in each player's seat, -1 = none
+static var seats: Array[int] = [-1, -1, -1, -1, -1, -1, -1, -1]  # the gamepad device in each player's seat, -1 = none
 static var mouse_down: Array[int] = []  # mouse buttons pressed on the fight, not on the tuning panel or a menu (view/main.gd)
 static var _sent: Dictionary = {}  # pad * 8 + axis -> the stick value last given (steady())
 static var taps: Array[String] = []  # codes pressed on the fight since the last tick, held or let go already (view/main.gd)
@@ -27,7 +27,7 @@ static var _left := {}  # an unplugged gamepad's device -> the seat it had, kept
 static var _dirs := {}  # last key wins: slot -> [left, right, up, down held last frame, x winner, y winner (-1, 0, 1)]
 static var keys_used: Array[int] = [-KEYS_FRESH - 1, -KEYS_FRESH - 1]  # the process frame a keyboard last gave a button or a push through read()
 const KEYS_FRESH := 600  # a keyboard that gave input this many frames ago (10 s) is still a player's: a stray click expires
-static var pads_used: Array[int] = [-KEYS_FRESH - 1, -KEYS_FRESH - 1, -KEYS_FRESH - 1, -KEYS_FRESH - 1]  # the same for the gamepad in each seat
+static var pads_used: Array[int] = [-KEYS_FRESH - 1, -KEYS_FRESH - 1, -KEYS_FRESH - 1, -KEYS_FRESH - 1, -KEYS_FRESH - 1, -KEYS_FRESH - 1, -KEYS_FRESH - 1, -KEYS_FRESH - 1]  # the same for the gamepad in each seat
 
 
 ## A keyboard's seat is a player's if it gave input in the last KEYS_FRESH frames (decision 156).
@@ -37,7 +37,7 @@ static func played(keyboard: int) -> bool:
 
 ## Seats a gamepad: back in the seat it was unplugged from if that is still free, else the lowest free seat whose
 ## keyboard has not been played (keys_used), else the lowest free seat. Returns
-## the seat, or -1 if it already has one or all four are taken.
+## the seat, or -1 if it already has one or all are taken.
 ## shortcut: a pad is known by its device number, which Godot may hand another pad after both were unplugged; key it on the
 ## pad's GUID too if same-model pads get mixed up.
 static func join(device: int) -> int:
@@ -80,7 +80,7 @@ static func device_name(player: int) -> String:
 	return " + ".join(names) if not names.is_empty() else "none"
 
 
-## True when a gamepad drives this player (the CPU takes players 3 and 4 when not).
+## True when a gamepad drives this player (the CPU takes players 3 to 8 when not).
 static func has_pad(player: int) -> bool:
 	return _pad(player) >= 0
 
