@@ -160,10 +160,15 @@ const CANCEL_ATTACK_FROM := 44    # the hitstun cancel by an aerial: from this s
 const CANCEL_ATTACK_SPEED := 1071 # under this launch speed (2.0 u)
 const DOWN_BOUND := 25            # a knockdown's bound; a lock ends lying here
 const TECH_WINDOW := 11           # the tech: Shield pressed this many frames or fewer before a tumble meets the floor (Ultimate's 11); 0 = no teching
-const TECH_LOCK := 40             # a Shield press in a tumble counts for the tech only this long after the last one that did: mashing techs nothing
-const TECH_SPEED_MAX := 0         # a launch this fast or faster cannot be teched on a wall or the underside; 0 = no limit (Ultimate's 6 u would be 3212: a wiki figure, unsure)
+const TECH_LOCK := 28             # a Shield press in a tumble counts for the tech only this long after the last one that did: mashing techs nothing (no_rapid_frame_value; 40 is Melee's and Brawl's)
+const TECH_SPEED_MAX := 3212      # a launch this fast or faster cannot be teched on a wall or the underside: Ultimate's 6 u (invalid_passive_speed); 0 = no limit
 const TECH_WALL_INTANGIBLE := 20  # a wall tech's intangible frames (Ultimate's 1-20),
 const TECH_CEIL_INTANGIBLE := 17  # and a tech under the stage's (1-17)
+const TECH_FRAMES := 26           # a floor tech in place,
+const TECH_ROLL_FRAMES := 40      # and one that rolls: longer than the roll of one who lay down;
+const TECH_FLOOR_INTANGIBLE := 20 # both safe on frames 1-20
+const DODGE_TECH_FRAMES := 15     # an air dodge out of a tumble that meets the floor in its first 15 frames techs (air_escape_passive_trigger_frame)
+const FROM_TUMBLE := 1            # `land_lag` during such a dodge; 2 in any other
 const WALL_JUMP := true           # everybody jumps off the main platform's sides: a sideways flick away from the wall he touches
 const WALL_JUMP_RISE: Array[int] = [80, 64, 51, 41, 33]  # % of his air-jump speed, by how many he has done since he last stood or hung
 const WALL_JUMP_MAX := 5
@@ -195,6 +200,7 @@ const PARRY_LOCK := 3             # guard_damage_just_shield_disable_frame
 const PARRY_OFF := 99             # parry_lock for a drop that began inside the lock: no parry until the shield goes up again
 const PARRY_LAG_ATTACKER := 14
 const PARRY_LAG_DEFENDER := 11    # 3 frames fewer: the defender acts first
+const PARRY_LAG_THROWN := -1      # his freeze when what he parried was thrown (usual projectiles; +8 is only for a few smashes that count as one): its thrower does not freeze
 const PARRY_PUSH := 15
 # The grab (research [04]), Ultimate's values unless marked. Holds and mashing count thousandths of a frame.
 const GRAB_IMMUNE := 60           # invalid_capture_frame: after a release or a throw nobody can grab him
@@ -208,7 +214,8 @@ const EDGE_SLIP_FRAMES := 26   # [06]: a weak hit carries him off an edge with h
 const EDGE_SLIP_DRIFT := 8     # he drifts from this frame of the slip
 const REBOUND_MAX := 58        # [09] N1: a clank's rebound, floor((d + 4) x 15/8) frames, at most 58
 const CLANK_RANGE := 9000      # two grounded hits within 9 % of each other both lose
-const STOOL_WAIT := 8          # tread_jump_disable_frame: no footstool for 8 frames after one
+const STOOL_WAIT := 8          # tread_jump_disable_frame: no footstool for 8 frames after one,
+const STOOL_AFTER_ATTACK := 16 # and for 16 after an attack ends (tread_jump_disable_frame_after_attack)
 const STOOL_GROUND := 20       # shortcut: "frozen briefly" (W); its length was not found, tune it in playtests
 const TREAD_FALL_FRAMES := 36  # tread_fall_recovery_frame median: the stepped-on fighter acts from here
 const STOOL_W := 12            # px either side of his head a jumper's feet may be (tread_range_w 7 + add 2, scaled)
@@ -346,6 +353,7 @@ var shot_mask := 0     # as hit_mask
 var charges := CHARGES # whirls he has left in this life: one goes as a whirl starts
 var lifts := 0         # presses that have lifted him in this whirl; in a move with "turns" the frames of his turn left
 var sleeve := 0        # frames until his cooldown is over (Moves.Move.cooldown), or: he still keeps the thrown weapon he took (Moves.Move.pockets); its blow is in
+var resting := 0       # frames until a special with a `rest` is his again; apart from `sleeve`, so the Medjay's fist and rain do not lock each other
 var sleeve_blow := 0   # here, tenths of a %, until he takes another: `caught` is for the answers given at once. For one who gathers
 					   # the sun's power (Moves.sun) his bar stands here instead: frames gathered, below 0 the frames of power left
 var came := -1         # LANDING: the move he came down in, FELL out of a helpless fall, else -1 (the landing's drawing)
@@ -355,7 +363,7 @@ var kb_speed := 0      # launch speed along kb_angle
 var kb_angle := 0      # hundredths of a degree, world
 var shield_hp := 50000 # thousandths
 var dodged := 0        # 0 no air dodge used, 1 a plain one, 2 one with a direction
-var land_lag := 2      # how long this LANDING lasts
+var land_lag := 2      # how long this LANDING, or this getup or tech roll, lasts; in an air dodge FROM_TUMBLE or 2
 var guard_hits := 0    # hits blocked in a row, 0 to 10
 var shield_wait := 0   # frames before the shield regrows
 var parry_lock := 0    # frames left in which a drop gives no parry (PARRY_LOCK after a block, PARRY_OFF for this drop)
@@ -368,7 +376,7 @@ var no_grab_from := 0  # player number + 1 of the attacker who may not grab him 
 var no_grab_wait := 0
 var hold_armour := 0   # HELD: damage others dealt him in this hold, thousandths of a %
 var catch_wait := 0    # SHIELD: frames before a shield grab, after shieldstun
-var stool_wait := 0    # frames before he may footstool again
+var stool_wait := 0    # frames before he may footstool again: over 0 after a footstool, under 0 after an attack
 var _stool := -1       # set by the Sim before each step: the fighter under his feet he may footstool, or -1
 var _stooled := -1     # this step's footstool: whom he stepped on, or -1
 var rebound := 0       # the attacker's shield pushback, signed
@@ -407,7 +415,7 @@ const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_f
 	&"smash_dir", &"flicks", &"top_fall", &"invincibility", &"launched", &"parry_lock", &"parried",
 	&"grab_kind", &"partner", &"hold", &"grab_immune", &"no_grab_from", &"no_grab_wait", &"hold_armour", &"catch_wait", &"stool_wait", &"out_frame", &"doomed", &"hit_frame",
 	&"hit_by", &"aim", &"air_used", &"helpless_drift", &"delay", &"caught", &"coup", &"ghost", &"hook_x", &"hook_y", &"hook_angle",
-	&"shot", &"shot_x", &"shot_y", &"shot_dir", &"shot_age", &"shot_left", &"shot_mask", &"stuck_wait", &"tech_wait", &"wall_jumps", &"charges", &"lifts", &"sleeve", &"sleeve_blow", &"came", &"slow_vy"]
+	&"shot", &"shot_x", &"shot_y", &"shot_dir", &"shot_age", &"shot_left", &"shot_mask", &"stuck_wait", &"tech_wait", &"wall_jumps", &"charges", &"lifts", &"sleeve", &"sleeve_blow", &"came", &"slow_vy", &"resting"]
 
 # Settings, not state: the Sim sets both before spawn(). A Fighter made by hand gets the defaults and no moves.
 var _t: Tuning
@@ -491,6 +499,7 @@ func spawn(px: int, py: int) -> void:
 	lifts = 0
 	sleeve = 0
 	sleeve_blow = 0
+	resting = 0
 	came = -1
 	hit_mask = 0
 	hitlag = 0
@@ -955,6 +964,8 @@ func _enter(s: int) -> void:
 		dodge_rest = DODGE_STALE_REST
 	if state == State.STUCK:
 		stuck_wait = STUCK_WAIT  # whichever way he came out
+	if attacking():
+		stool_wait = -STOOL_AFTER_ATTACK
 	if s == State.LANDING:
 		came = move if state == State.AIR_ATTACK or state == State.SPECIAL else (FELL if state == State.HELPLESS else -1)
 	state = s
@@ -1096,6 +1107,7 @@ func write_state(out: PackedInt64Array, at: int) -> void:
 	out[at + 93] = sleeve_blow
 	out[at + 94] = came
 	out[at + 95] = slow_vy
+	out[at + 96] = resting
 
 
 func read_state(src: PackedInt64Array, at: int) -> void:
@@ -1195,6 +1207,7 @@ func read_state(src: PackedInt64Array, at: int) -> void:
 	sleeve_blow = src[at + 93]
 	came = src[at + 94]
 	slow_vy = src[at + 95]
+	resting = src[at + 96]
 	_move0 = -1  # no sweep until the next step
 
 

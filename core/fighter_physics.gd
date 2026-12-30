@@ -322,8 +322,9 @@ func _land(stage: Stage, g: int) -> void:
 		kb_speed = 0
 		_enter(State.BREAK_DOWN)
 		return
-	if state == State.TUMBLE or state == State.TREAD_FALL:  # no floor bounce: he lies down (MVP §6.6; [07] 1.10)
-		var tech: bool = _techs()
+	var dodge_tech: bool = dodge != 0 and _dodge_techs()
+	if state == State.TUMBLE or state == State.TREAD_FALL or dodge_tech:  # no floor bounce: he lies down (MVP §6.6; [07] 1.10)
+		var tech: bool = dodge_tech or _techs()
 		vx = 0
 		stun = 0 if tech else _t.down_frames
 		locks = 0
@@ -365,6 +366,14 @@ func _land(stage: Stage, g: int) -> void:
 ## Not in the Sim's kill check, which flies the launch with no one steering.
 func _techs() -> bool:
 	return (state == State.TUMBLE or state == State.TREAD_FALL) and not _probe and tech_wait >= TECH_LOCK - TECH_WINDOW
+
+
+## An air dodge out of a tumble, begun close above the floor, was meant as the tech: the press is as fresh as a tech's, or
+## Shield is still held.
+## shortcut: the floor only; on a wall or under the stage Ultimate does the same, build it if players miss it
+func _dodge_techs() -> bool:
+	return land_lag == FROM_TUMBLE and state_frame < DODGE_TECH_FRAMES and not _probe \
+			and (tech_wait >= TECH_LOCK - TECH_WINDOW or InputFrame.held(_input, InputFrame.SHIELD))
 
 
 ## A launch at `speed` is too fast to tech on a wall or under the stage; `limit` 0 = none is.
@@ -418,7 +427,7 @@ func _wall_jump(side: int) -> void:
 	_enter(State.AIR)
 
 
-## He does not lie down: up at once with a getup's intangible frames, rolling the stick's way or in place. The
+## He does not lie down: up at once, rolling the stick's way or in place, with the tech's own length and safe frames. The
 ## press was the tech, so no shield comes of it.
 func _tech() -> void:
 	_use(InputFrame.SHIELD)
@@ -426,9 +435,11 @@ func _tech() -> void:
 	if absi(_sx) >= GETUP_STICK:
 		_spend(true, true)  # one push, one action, as lying's getup roll
 		_enter(State.GETUP_ROLL_F if _sx * facing > 0 else State.GETUP_ROLL_B)
-		invuln = GETUP_ROLL_F_INVULN if state == State.GETUP_ROLL_F else GETUP_ROLL_B_INVULN
+		land_lag = TECH_ROLL_FRAMES
 	else:
 		_enter(State.GETUP)
+		state_frame = maxi(_t.getup_frames - TECH_FRAMES, 0)  # the getup without its first frames
+	invuln = TECH_FLOOR_INTANGIBLE
 
 
 ## A launch kept as a slide along the ground, its sideways part only (MVP §6.3).

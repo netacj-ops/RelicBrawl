@@ -44,9 +44,9 @@ Wave 1 is Ultimate's game, rule for rule, for everything listed here (PLAN §3; 
 | Up special out of shield and out of the shield drop [03] | wave 2, docs/PARITY.md |
 | The shield lock by holding both shield buttons (the stick then only tilts the shield). Both triggers are Shield, and `InputFrame` has no free button bit for a second one [03, 01]. Wave 1 locks only with Special or Grab (§2.4) | wave 2, docs/PARITY.md |
 | Edge slip, built (EDGE_SLIP): grounded hitstun that carries a fighter off an edge with his back to it is a 26-frame slip with drift from frame 8; facing out, his hitstun goes on in the air (what Ultimate does there: UNSURE) [06]. Left: per-fighter lengths (24 to 30) | wave 2, docs/PARITY.md |
-| Projectile shieldstun (×0.29), extra shield damage, unblockable hitboxes, and hits that leave the target dizzy [03, 09] | wave 2, docs/PARITY.md |
+| Extra shield damage, unblockable hitboxes, and hits that leave the target dizzy [03, 09] | wave 2, docs/PARITY.md |
 | A shield-break flight that is not intangible in the last 5 s of a timed match [03] | wave 2, docs/PARITY.md |
-| Teching on the floor (in place, tech rolls) is built: Shield up to 11 frames before a tumble lands, 40-frame lock (`Fighter.TECH_WINDOW`, `TECH_LOCK`). Wall and ceiling techs, the wall-jump tech, the tech after a footstool fall and the wall jump are built too (`Fighter.TECH_WALL_INTANGIBLE`, `TECH_CEIL_INTANGIBLE`, `WALL_JUMP`). Still to come: an air dodge that becomes a tech [05] | wave 2, docs/PARITY.md |
+| Teching on the floor (in place, tech rolls) is built: Shield up to 11 frames before a tumble lands, 28-frame lock (`Fighter.TECH_WINDOW`, `TECH_LOCK`), 26 frames in place and 40 rolling, safe on 1 to 20 (`TECH_FRAMES`, `TECH_ROLL_FRAMES`). Wall and ceiling techs, the wall-jump tech, the tech after a footstool fall and the wall jump are built too (`Fighter.TECH_WALL_INTANGIBLE`, `TECH_CEIL_INTANGIBLE`, `WALL_JUMP`). An air dodge out of a tumble that meets the floor in its first 15 frames is a tech too (`DODGE_TECH_FRAMES`); on a wall or under the stage it is not yet [05] | wave 2, docs/PARITY.md |
 | Lying face down. Wave 1 lies face up only: one pose, with Mario's face-up getup numbers [05] | wave 2, docs/PARITY.md |
 | Reeling: a looks-only tumble, 30 % of the time from 100 % (needs `sim.rng`) [02] | wave 2, docs/PARITY.md |
 | Ledge attack (Attack or Special on the ledge: 55 frames, intangible to the end of its hitbox, 9 %, 45°, BKB 90, KBG 20, does not clank) [06] | wave 2, docs/PARITY.md |
@@ -2113,6 +2113,7 @@ Append to `Fighter.FIELDS`, in this order, after `prev_input`. All are integers.
 | `smash_dir` | 0 | Direction of the last Smash press: 0 none (forward), 1 up, 2 down, 3 left, 4 right (`InputFrame.C_*`). Set on the frame of a Smash press, and on every later frame `SMASH` is still held with a direction. 5 to 8: the same directions + `TILT_AIM` (4), from the Tilt or Special stick; an Attack press with no direction clears those |
 | `flicks` | 0xFFFFF | The waiting dodge and dash flicks: five 4-bit ages, dodge left (bits 0 to 3), right (4 to 7) and down (8 to 11), dash left (12 to 15) and right (16 to 19), `NO_PRESS` = none (§4.5) |
 | `slow_vy` | 0 | His `vy` as the last fast fall began (§4.7.6) |
+| `resting` | 0 | Frames until his specials with a `rest` are his again (the Medjay's fist: 40 after its end, ground and air together) |
 | `top_fall` | 0 | Frames in a row the fighter has fallen at `fall_max` or faster (a fast fall counts). 0 on the ground, on a ledge and after a hit. Decides a heavy landing (§4.7.7) |
 | `invincibility` | 0 | Frames left of respawn invincibility: hits connect but do nothing (§4.7.9, §5). Counts down like `invuln`, stands still while frozen |
 

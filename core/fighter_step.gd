@@ -48,10 +48,11 @@ func step(input: int, stage: Stage) -> void:
 	ledge_drop = maxi(ledge_drop - 1, 0)
 	grab_immune = maxi(grab_immune - 1, 0)
 	no_grab_wait = maxi(no_grab_wait - 1, 0)
-	stool_wait = maxi(stool_wait - 1, 0)
+	stool_wait = _approach(stool_wait, 0, 1)
 	stuck_wait = maxi(stuck_wait - 1, 0)
 	coup = maxi(coup - 1, 0)
 	sleeve = maxi(sleeve - 1, 0)
+	resting = maxi(resting - 1, 0)
 	if powered() and move != _moves.sun:  # setting it off costs none of it
 		sleeve_blow += 1
 	if ground < 0 and (state < State.LEDGE_HANG or state > State.LEDGE_ROLL):  # hanging is not air time: a long hang must not buy more intangibility

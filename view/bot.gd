@@ -308,7 +308,7 @@ static func _press_techs(f: Fighter, st: Stage, sx: int) -> bool:
 		if g._bounce > 0:
 			return true  # a wall
 		if g.state != S.TUMBLE:
-			return g.state != S.AIR_DODGE and g.state != S.LANDING  # LANDING: the dodge met the floor on its first frame
+			return g.state != S.AIR_DODGE  # one that met the floor on its first frame was the tech
 		if g.stun == 0:
 			return false
 	return false
@@ -1249,7 +1249,7 @@ static func _sun_fight(sim: Sim, me: int, t: Fighter, safe: bool, threat: bool, 
 	var d: int = absi(dx)
 	var over: bool = t.x >= st.floor_left and t.x <= st.floor_right
 	var runs: Moves.Move = _special(f, 1)
-	var fist: bool = (not safe and runs != null and runs.shot >= 0 and f.shot == 0 and d > _reach(f) and d <= _fist_far(f, runs) and dy >= -30 and dy <= 16
+	var fist: bool = (not safe and runs != null and runs.shot >= 0 and f.shot == 0 and f.resting == 0 and d > _reach(f) and d <= _fist_far(f, runs) and dy >= -30 and dy <= 16
 			and not t.shielding() and not t.intangible() and t.state != S.KNOCKDOWN and t.state != S.DOWN_DAMAGE)
 	if f.state == S.AIR:
 		if safe:

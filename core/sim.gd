@@ -1356,7 +1356,7 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 			continue
 		var h: Moves.Hitbox = r.h
 		r.parry = target.parrying()  # every hit of this frame in the window is parried (he leaves it after the loop)
-		r.lag = Combat.hitlag(r.d, h.hitlag, true, n, false, true, tuning) + (Fighter.PARRY_LAG_DEFENDER if r.parry else 0)
+		r.lag = Combat.hitlag(r.d, h.hitlag, true, n, false, true, tuning) + ((Fighter.PARRY_LAG_THROWN if r.thrown else Fighter.PARRY_LAG_DEFENDER) if r.parry else 0)
 		victim_lag[t] = maxi(victim_lag[t], r.lag)
 		if not r.thrown:
 			attacker_lag[r.a] = maxi(attacker_lag[r.a], Combat.hitlag(r.d, h.hitlag, true, n, false, false, tuning)
@@ -1365,8 +1365,8 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 			var pside: int = signi(target.x - r.a_x)
 			if pside == 0:
 				pside = r.a_facing
-			r.stun = Combat.shieldstun(r.d, r.kind, tuning)
-			r.push = Combat.shield_push(r.d, r.kind, tuning) * pside
+			r.stun = Combat.shieldstun(r.d, r.kind, tuning, r.thrown)
+			r.push = Combat.shield_push(r.d, r.kind, tuning, r.thrown) * pside
 			r.rebound = -pside * Combat.shield_rebound(r.d, tuning)
 			target.no_grab_from = r.a + 1  # this attacker may not grab him for 0.8 x the shieldstun (research [04] 1.4)
 			target.no_grab_wait = Fighter.NO_GRAB_RATE * r.stun / 10
@@ -1381,7 +1381,7 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 		r.broke = target.shield_hp <= 0
 		if r.broke:
 			var bside: int = signi(target.x - r.a_x) if target.x != r.a_x else r.a_facing
-			target.break_shield(Combat.shield_push(r.d, r.kind, tuning) * bside)  # the breaking hit's push carries him (decision 90)
+			target.break_shield(Combat.shield_push(r.d, r.kind, tuning, r.thrown) * bside)  # the breaking hit's push carries him (decision 90)
 			_credit(t, r.a)  # a KO from that push is the breaker's
 			broken = true
 			continue
@@ -1389,8 +1389,8 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 		var side: int = signi(target.x - r.a_x)
 		if side == 0:
 			side = r.a_facing
-		r.stun = Combat.shieldstun(r.d, r.kind, tuning)
-		r.push = (h.push if h.push > 0 else Combat.shield_push(r.d, r.kind, tuning)) * side
+		r.stun = Combat.shieldstun(r.d, r.kind, tuning, r.thrown)
+		r.push = (h.push if h.push > 0 else Combat.shield_push(r.d, r.kind, tuning, r.thrown)) * side
 		target.no_grab_from = r.a + 1  # this attacker may not grab him for 0.8 x (shieldstun + the 11-frame drop)
 		target.no_grab_wait = Fighter.NO_GRAB_RATE * (r.stun + Fighter.SHIELD_DROP_FRAMES) / 10
 		r.rebound = -side * Combat.shield_rebound(r.d, tuning)

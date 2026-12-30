@@ -193,3 +193,17 @@ func test_he_never_throws_himself_off_and_uses_his_specials() -> void:
 	assert_eq(", ".join(falls), "", "KO'd with no hit")
 	for who: String in ["nspecial", "sspecial", "uspecial", "dspecial", "dspecial_air"]:
 		assert_gt(used.get(who, 0), 0, who)
+
+
+func test_he_does_not_press_for_a_fist_that_rests() -> void:
+	var pressed := [0, 0]  # with the fist ready, and resting
+	for rests in 2:
+		for frame in 400:
+			var sim := _sim()
+			_stand(sim, 200, 65)
+			sim.frame = frame
+			sim.fighters[0].resting = 30 * rests
+			var input: int = Bot.think(sim, 0, FIGHT)
+			pressed[rests] += int(InputFrame.held(input, InputFrame.SPECIAL) and absi(InputFrame.stick_x(input)) > 60)
+	assert_gt(pressed[0], 0, "ready: he throws it now and then")
+	assert_eq(pressed[1], 0)

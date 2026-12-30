@@ -783,3 +783,36 @@ func test_a_shield_does_not_swallow_the_ancestor() -> void:
 		sim.fighters[1].x = sim.fighters[0].x + 24 * SUB
 		assert_eq(_of(_step(sim, N, 4, _in(InputFrame.SHIELD)), "shield_hit").size(), 1 if coup > 0 else 0)
 	assert_eq(worn[0], worn[1], "no ancestor in the blocked blow")
+
+
+## The axe's meeting with a foe who holds his shield, or lets go of it as it comes (`parry`): the sim on that step, and its event.
+func _axe_on_shield(parry: bool) -> Array:
+	var sim := _sim(110, 200)
+	var foe: Fighter = sim.fighters[1]
+	for k in 80:
+		foe.state = S.SHIELD_DROP if parry else S.SHIELD
+		foe.state_frame = 0 if parry else 5
+		foe.parry_lock = 0
+		foe.shield_hp = foe._t.shield_max  # the same bubble both times
+		var seen := _step(sim, _in(SP) if k < 20 else N, 1, N if parry else InputFrame.NEUTRAL | InputFrame.SHIELD)
+		var met := _of(seen, "parry" if parry else "shield_hit")
+		if not met.is_empty():
+			return [sim, met[0]]
+	return [sim, {}]
+
+
+func test_a_parried_axe_freezes_him_1_frame_less() -> void:
+	var blocked := _axe_on_shield(false)
+	var parried := _axe_on_shield(true)
+	assert_false(blocked[1].is_empty() or parried[1].is_empty(), "both met")
+	assert_eq(int(parried[1].hitlag) - int(blocked[1].hitlag), -1)
+	assert_eq(parried[0].fighters[1].hitlag, int(parried[1].hitlag))
+	assert_eq(parried[0].fighters[0].hitlag, 0, "the thrower does not freeze")
+
+
+## Ultimate's 0.29 for projectiles: a 10 % axe holds a shield 4 frames, a blow as strong 10.
+func test_a_blocked_axe_holds_the_shield_only_briefly() -> void:
+	var t := Tuning.new()
+	assert_eq([Combat.shieldstun(10000, Moves.Kind.SPECIAL, t, true), Combat.shieldstun(10000, Moves.Kind.SPECIAL, t)], [4, 10])
+	var met := _axe_on_shield(false)
+	assert_eq(met[0].fighters[1].stun, Combat.shieldstun(int(met[1].damage), Moves.Kind.SPECIAL, met[0].tuning, true))
