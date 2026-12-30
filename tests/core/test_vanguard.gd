@@ -122,7 +122,7 @@ func test_four_presses_all_strike_and_the_last_sends_him_off() -> void:
 
 func test_the_side_special_is_strongest_close_to_the_hand() -> void:
 	var dealt: Array[int] = []
-	for gap: int in [24, 58]:
+	for gap: int in [24, 62]:
 		var hits := _hits(_chain_one(_sim(gap)))
 		assert_eq(hits.size(), 1, "%d px" % gap)
 		dealt.append(0 if hits.is_empty() else int(hits[0].damage))
