@@ -38,6 +38,9 @@ ivec2 from(vec2 p, float tall) {
 	return ivec2(floor(at));
 }
 
+// Floor point q lies in his shadow. A macro: TEXTURE is read in fragment() only.
+#define IN_IT(q) (from(q, tall).x >= 0 && texelFetch(TEXTURE, ivec2(vec2(from(q, tall)) * kept), 0).a >= 0.5)
+
 void fragment() {
 	vec2 on = UV * quad - vec2(quad.x * 0.5, 3.0);
 	vec2 p = vec2(on.x, on.y * (quad.y - 3.0) / deep) / size;  // on a thin platform it lies flatter, as much of him in it
@@ -45,36 +48,35 @@ void fragment() {
 	float a = 0.0;
 	if (on.y <= deep && on.x >= span.x && on.x <= span.y) {
 		float tall = (ground.y - region.y) * zoom;
-		ivec2 s = from(p, tall);
-		if (s.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(s) * kept), 0).a >= 0.5) {
+		if (IN_IT(p)) {
 			float cover = 1.0;
 			if (fine) {
-				// no dashes and no streak one row thin: a neighbour 4 px along and one in the next row must be in shadow too. Away
-				// from his body both next rows: a thin blade, a chain or a flail out there would lie loose beside him. Right at his
-				// feet nothing is over it: that counts.
-				ivec2 l = from(p - vec2(4.0, 0.0), tall);
-				ivec2 r = from(p + vec2(4.0, 0.0), tall);
-				ivec2 u = from(p - vec2(0.0, 1.0), tall);
-				ivec2 b = from(p + vec2(0.0, 1.0), tall);
-				ivec2 l1 = from(p - vec2(1.0, 0.0), tall);
-				ivec2 r1 = from(p + vec2(1.0, 0.0), tall);
-				bool wide = (l.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(l) * kept), 0).a >= 0.5) || (r.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(r) * kept), 0).a >= 0.5);
-				float over = p.y <= 1.0 || (u.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(u) * kept), 0).a >= 0.5) ? 1.0 : 0.0;
-				float under = b.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(b) * kept), 0).a >= 0.5 ? 1.0 : 0.0;
-				float left = l1.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(l1) * kept), 0).a >= 0.5 ? 1.0 : 0.0;
-				float right = r1.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(r1) * kept), 0).a >= 0.5 ? 1.0 : 0.0;
-				// its outermost px half as dark: a softer edge, no blur
-				cover = wide && over + under > (abs(p.x - lean * p.y / fall) < 14.0 ? 0.5 : 1.5) ? 0.5 + 0.125 * (over + under + left + right) : 0.0;
+				// a clean edge: a px counts with most of the eight round it, so no comb lines, dots or one-row streaks; the row at
+				// the soles has nothing over it and counts as it is, so his shadow begins at each sole, as wide as the sole
+				float n = 0.0;
+				for (int j = -1; j <= 1; j++) {
+					for (int i = -1; i <= 1; i++) {
+						if ((i != 0 || j != 0) && IN_IT(p + vec2(float(i), float(j)))) {
+							n += 1.0;
+						}
+					}
+				}
+				n = p.y <= 1.0 ? n + 3.0 : n;
+				cover = n >= 4.0 ? 0.5 + 0.5 * clamp((n - 4.0) / 4.0, 0.0, 1.0) : 0.0;  // its outermost px half as dark: a softer edge, no blur
+				// beside his body only a broad piece counts: a blade's, a chain's or a flail's scrap would lie loose there
+				if (n < 8.0 && p.y > 6.0 && abs(p.x - lean * p.y / fall) >= 14.0 && !(IN_IT(p - vec2(2.0, 0.0))
+						&& IN_IT(p + vec2(2.0, 0.0)) && IN_IT(p - vec2(0.0, 2.0)) && IN_IT(p + vec2(0.0, 2.0)))) {
+					cover = 0.0;
+				}
 			}
 			float part = on.y / deep;  // fainter evenly down the piece of floor: in three flat steps it showed a straight line across
 			a = dark * cover * mix(1.0, 0.5, clamp(part, 0.0, 1.0));
 		}
-		if (planted && on.y < 12.0) {  // under each sole, straight down from it: his shadow begins at the foot itself, also the foot drawn higher or lower than the floor line
-			for (int k = 0; k < 3; k++) {
-				float up = k == 0 ? 1.0 : (k == 1 ? 2.5 : 4.0);
-				vec2 at = ground + vec2(on.x * facing, on.y - up) / zoom;
+		if (planted && on.y < 1.0) {  // a sole drawn a little over the floor line: straight down to the line, in the shadow's own tone, no box under it
+			for (int k = 1; k <= 4; k++) {
+				vec2 at = ground + vec2(on.x * facing, on.y - float(k)) / zoom;
 				if (at.x >= region.x && at.y >= region.y && at.x < region.x + region.z && at.y < region.y + region.w && texelFetch(TEXTURE, ivec2(floor(at) * kept), 0).a >= 0.5) {
-					a = max(a, dark * (1.0 - 0.2 * float(k)));
+					a = max(a, dark);
 					break;
 				}
 			}
