@@ -97,16 +97,16 @@ STEP4 = [(0, 8, NEAR), (3, 55, NEAR), (6, 29, NEAR), (11, 38, NEAR), (16, 30, NE
 # move: (length, [first tick, drawing, the foot that stands], the drawings that strike, the tick he turns round on, what it does)
 CHAIN = {
     "sspecial": (47, [(0, 1, FAR), (2, 52, FAR), (5, 2, FAR), (10, 3, FAR), (15, 53, NEAR), (17, 4, NEAR), (18, 5, NEAR), (22, 6, NEAR), (24, 54, NEAR), (25, 7, NEAR), (28, 62, NEAR), (33, 17, NEAR), (40, 18, NEAR)], (5, 6), None,
-                 {"damage": 40, "angle": 42, "bkb": 56, "kbg": 0, "hitlag": 45, "steady": True, "stun": 27}),
+                 {"damage": 40, "angle": 42, "bkb": 56, "kbg": 0, "hitlag": 45, "steady": True, "stun": 31}),
     "slash_2": (41, [(0, 8, NEAR), (2, 55, NEAR), (4, 9, NEAR), (8, 10, NEAR), (13, 56, FAR), (15, 11, FAR), (16, 12, FAR), (20, 13, FAR), (22, 57, FAR), (24, 14, FAR), (28, 15, FAR), (34, 16, FAR)], (12, 13), None,
-                {"damage": 40, "angle": 55, "bkb": 57, "kbg": 0, "hitlag": 45, "steady": True, "stun": 27}),
+                {"damage": 40, "angle": 55, "bkb": 57, "kbg": 0, "hitlag": 45, "steady": True, "stun": 31}),
     "slash_3": (42, [(0, 19, FAR), (2, 58, FAR), (5, 20, FAR), (9, 21, FAR), (15, 22, NEAR), (16, 23, NEAR), (20, 24, NEAR), (22, 59, NEAR), (23, 25, NEAR), (26, 62, NEAR), (30, 26, NEAR), (36, 27, NEAR)], (23, 24), None,
-                {"damage": 60, "angle": 58, "bkb": 57, "kbg": 0, "hitlag": 45, "steady": True, "stun": 35}),
-    "slash_4": (54, [*STEP4, (21, 31, FAR), (22, 32, FAR), (28, 60, FAR), (30, 33, FAR), (35, 34, FAR), (44, 35, FAR)], (32,), None, {"damage": 110, "angle": 40, "bkb": 62, "kbg": 62, "hitlag": 130}),
+                {"damage": 60, "angle": 58, "bkb": 57, "kbg": 0, "hitlag": 45, "steady": True, "stun": 36}),
+    "slash_4": (54, [*STEP4, (21, 31, FAR), (22, 32, FAR), (28, 60, FAR), (30, 33, FAR), (35, 34, FAR), (44, 35, FAR)], (32,), None, {"damage": 110, "angle": 40, "bkb": 62, "kbg": 78, "hitlag": 130}),
     "slash_4_back": (56, [*STEP4, (20, 46, FAR), (23, 47, NEAR), (24, 48, NEAR), (30, 61, NEAR), (32, 49, NEAR), (37, 50, NEAR), (46, 51, NEAR)], (48,), 23,
-                     {"damage": 110, "angle": 42, "bkb": 62, "kbg": 62, "hitlag": 130}),
-    "slash_4_up": (54, [*STEP4, (21, 36, FAR), (22, 37, FAR), (28, 38, FAR), (33, 39, FAR), (43, 40, FAR)], (37,), None, {"damage": 105, "angle": 88, "bkb": 58, "kbg": 62, "hitlag": 130}),
-    "slash_4_down": (54, [*STEP4, (21, 41, FAR), (22, 42, FAR), (28, 45, FAR), (36, 44, FAR)], (42,), None, {"damage": 105, "angle": 28, "bkb": 58, "kbg": 58, "hitlag": 130}),
+                     {"damage": 110, "angle": 42, "bkb": 62, "kbg": 80, "hitlag": 130}),
+    "slash_4_up": (54, [*STEP4, (21, 36, FAR), (22, 37, FAR), (28, 38, FAR), (33, 39, FAR), (43, 40, FAR)], (37,), None, {"damage": 105, "angle": 88, "bkb": 58, "kbg": 94, "hitlag": 130}),
+    "slash_4_down": (54, [*STEP4, (21, 41, FAR), (22, 42, FAR), (28, 45, FAR), (36, 44, FAR)], (42,), None, {"damage": 105, "angle": 28, "bkb": 58, "kbg": 75, "hitlag": 130}),
 }
 START = {"slash_2": "sspecial", "slash_3": "slash_2", "slash_4": "slash_3", "slash_4_back": "slash_3", "slash_4_up": "slash_3", "slash_4_down": "slash_3"}
 
@@ -213,10 +213,12 @@ def main():
             hx, hy = hx - (tx - hx) / long * 5, hy - (ty - hy) / long * 5  # his hands with it: one who stands close is struck too
             wide = HIGH if name in ("slash_3", "slash_4", "slash_4_back") else WIDE
             tx, ty = tx - (tx - hx) / long * (wide - WIDE), ty - (ty - hy) / long * (wide - WIDE) + 3 * (turn is not None)  # as far as the thin ones; the slash back slants up, so a little lower
+            if wide == HIGH:                                               # and with the flames under the blade: a foe who has just landed crouches
+                hy, ty = hy + 5, ty + 5
             boxes.append({"id": 0, "from": steps[i][0], "to": until[i], "x": round(hx), "y": round(hy), "x2": round(tx), "y2": round(ty), "r": wide, **does, "flip": "F",
                           "tags": ["sweetspot"] if name.startswith("slash_4") else []})
         if name == "slash_4_up":                                       # on its way up it goes through the one before him, where the slash before has put him
-            boxes.append({**boxes[0], "id": 1, "x": 10, "y": -41, "x2": 39, "y2": -44, "r": HIGH, "to": boxes[0]["from"] + 3, "tags": []})
+            boxes.append({**boxes[0], "id": 1, "x": 10, "y": -38, "x2": 39, "y2": -39, "r": HIGH, "to": boxes[0]["from"] + 3, "tags": []})
         head = {"kind": "special", "len": length, "iasa": length}
         if name == "sspecial":
             head |= {"air": "sspecial_air"}

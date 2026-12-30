@@ -4,7 +4,7 @@ is not) and coloured by its own light and dark, so its shape stays; round it, on
 
   python -B tools/art/fx/knight_heat.py [page.png]    the page: every drawing with it
 
-`cells`: "sheet,x,y" of a drawing's box -> [x, y, w, h, left, top], texels from his ground point as his own `rects`.
+`cells`: "sheet,x,y" of a drawing's box -> [x, y, w, h, left, top], texels from the corner of that box: he may stand elsewhere in it.
 """
 import json
 import sys
@@ -159,13 +159,13 @@ def main():
     assert len(pages) == 1
     sheet = np.zeros((pages[0][1], pages[0][0], 4), np.uint8)
     boxes = {}
-    for (key, g, left, top, _, _), (_, x, y) in zip(cells, spots):
+    for (key, g, left, top, _, r), (_, x, y) in zip(cells, spots):
         h, w = g.shape[:2]
         sheet[y:y + h, x:x + w] = g
-        boxes[key] = [int(v) for v in (x, y, w, h, left, top)]
+        boxes[key] = [int(v) for v in (x, y, w, h, left - r[5], top - r[6])]
     out = ROOT / "art/fx/knight"
     Image.fromarray(sheet).save(out / "heat.png", optimize=True)
-    (out / "heat.json").write_text(json.dumps({"_note": "His glowing blade (tools/art/fx/knight_heat.py): by the box of his drawing, [x, y, w, h, left, top].", "cells": boxes}) + "\n",
+    (out / "heat.json").write_text(json.dumps({"_note": "His glowing blade (tools/art/fx/knight_heat.py): by the box of his drawing, [x, y, w, h, left, top], from the corner of that box.", "cells": boxes}) + "\n",
                                    encoding="utf-8", newline="\n")
     print(sheet.shape, len(boxes))
     if len(sys.argv) > 1:

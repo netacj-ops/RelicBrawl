@@ -47,7 +47,7 @@ const SWUNG := 30.0  # view px its point goes in a tick: from here on the swing 
 const SLOTS := 13  # tongues along the blade
 const TIP_LIFE := 13.0  # ticks the line of the point stands
 const BACK_LIFE := 10.0  # and the thin one of the blade drawn back
-const SHEET: Array[Color] = [Color("#7a0f0c"), Color("#e0381a")]  # the red behind the line, inner and outer
+const SHEET: Array[Color] = [Color("#a3130c"), Color("#f0401a")]  # the red behind the line, inner and outer
 const LINE: PackedFloat32Array = [1.0, 0.62, 0.3]  # how wide its rim, orange and gold are
 const FASTEST := 15.0  # view px a tick, what the flames stream by at most
 ## By how much of a tongue's life is over: its rim, orange, yellow and heart; clear: no more of it.
@@ -58,7 +58,7 @@ const HEAT: Array = [[Color("#d8481c"), Color("#ff8a2a"), Color("#ffd257"), Colo
 static var _tex: Texture2D = null
 static var _tongue_tex: Texture2D = null
 static var _heat_tex: Texture2D = null
-static var _heats: Dictionary = {}  # "sheet,x,y" of his drawing -> [x, y, w, h, left, top] (heat.json)
+static var _heats: Dictionary = {}  # "sheet,x,y" of his drawing -> [x, y, w, h, left, top], from its corner (heat.json)
 static var _tongues: Dictionary = {}  # long, shapes, ways, layers, rects (tongues.json)
 static var _parts: Dictionary = {}  # name -> {rects, zoom}; a rect is [x, y, w, h, left, top], left and top from its point
 static var _soft: GradientTexture2D = null
@@ -80,7 +80,7 @@ var _was := 0  # his frame of it a step ago
 var _grounded := false
 var _power := 0.0
 var _flames: Array[Dictionary] = []  # the swing, tongue by tongue: {at, v, way (its angle), long, shape, age, life, front}
-var _tips: Array[Dictionary] = []  # the way of the point, close together, the oldest first: {tip, inner, age}
+var _tips: Array[Dictionary] = []  # the way of the point, close together, the oldest first: {tip, inner, age, behind}
 var _drawn_back: Array[Dictionary] = []  # its way back before the blow: {tip, age}
 var _grow := 0.0  # how near the blow is, 0 to 1
 var _heat := Sprite2D.new()  # the glowing blade, on his drawing
@@ -285,13 +285,14 @@ func _go(drawn: FramePlayer, i: int, sim: Sim, anim: String, t: int, floor_there
 ## His blade as glowing iron on the drawing he is shown in. It heats quickly and cools with the fire, darker as it does.
 func _glow(drawn: FramePlayer, f: Fighter, anim: String, t: int) -> void:
 	var cell: Array = []
+	var r: Array = []
 	if not _cutting(f).is_empty() and drawn.anims.has(anim) and drawn.anims[anim].has("rects"):
-		var r: Array = drawn.anims[anim].rects[FramePlayer.frame_at(drawn.anims[anim], t)]
+		r = drawn.anims[anim].rects[FramePlayer.frame_at(drawn.anims[anim], t)]
 		cell = _heats.get("%d,%d,%d" % [r[0], r[1], r[2]], [])
 	_heat.visible = not cell.is_empty() and _hot > 0.0
 	if _heat.visible:
 		_heat.region_rect = Rect2(cell[0], cell[1], cell[2], cell[3])
-		_heat.offset = Vector2(cell[4], cell[5])
+		_heat.offset = Vector2(r[5] + cell[4], r[6] + cell[5])
 		var white: float = 1.0 + 0.09 * _cut * _grow * _grow if f.state_frame < _struck(_cutting(f)) else 1.0  # hottest just before the blow
 		_heat.modulate = modulate * Color(white, white * lerpf(0.55, 1.0, _hot), white * lerpf(0.4, 1.0, _hot), _hot)
 
@@ -423,11 +424,12 @@ func _trace(hilt: Vector2, off: Vector2, hilt_to: Vector2, off_to: Vector2, bend
 		var u: float = lerpf(from, 1.0, (k + 1.0) / n)
 		var b: Array = blade.call(u)
 		var tip: Vector2 = b[0] + b[1]
-		if _over_him(tip):  # it shows from where it has left him, on the side he swings to
+		var behind: bool = _over_him(tip) and (tip.x - _at.x) * _face > 6.0
+		if _over_him(tip) and not behind:  # it shows from where it has left him, on the side he swings to; before his chest it passes behind him
 			if from > 0.0:
 				_tips.clear()
 			continue
-		_tips.append({tip = tip, inner = b[0] + b[1] * 0.5, age = (1.0 - u) / (1.0 - from) * 8.0 if from > 0.0 else old + (1.0 - u) * float(old == 0.0)})
+		_tips.append({behind = behind, tip = tip, inner = b[0] + b[1] * 0.5, age = (1.0 - u) / (1.0 - from) * 8.0 if from > 0.0 else old + (1.0 - u) * float(old == 0.0)})
 		if _dice.randf() < sparks / n:
 			var b_was: Array = blade.call(maxf(0.0, u - 0.04))
 			var way: Vector2 = (tip - b_was[0] - b_was[1]).normalized()
@@ -578,10 +580,9 @@ func _draw_on(canvas: Node2D, behind: bool) -> void:
 	if behind:
 		_line_back(canvas)
 	_lay(canvas, behind)
-	if not behind:
-		if Lighting.level() == Lighting.FULL:
-			_sheet(canvas)
-		_line(canvas)
+	if Lighting.level() == Lighting.FULL:
+		_sheet(canvas, behind)
+	_line(canvas, behind)
 	if _step >= 2 and _trail < 0 and _was < HIT and not _blade.is_empty():
 		_on_blade(canvas, behind)
 	if _trail >= 0 and not behind:
@@ -591,27 +592,27 @@ func _draw_on(canvas: Node2D, behind: bool) -> void:
 
 
 ## The red the outer blade leaves behind the line, over the flames: dark and clear at its inner edge, bright at the point, thinner with age.
-func _sheet(canvas: Node2D) -> void:
+func _sheet(canvas: Node2D, behind: bool) -> void:
 	for k in range(4, _tips.size(), 4):
 		var a: Dictionary = _tips[k - 4]
 		var b: Dictionary = _tips[k]
-		if (a.tip as Vector2).distance_to(b.tip) > 20.0:
+		if b.behind != behind or (a.tip as Vector2).distance_to(b.tip) > 20.0:
 			continue
-		var old: float = 1.0 - a.age / TIP_LIFE
-		var new: float = 1.0 - b.age / TIP_LIFE
+		var old: float = sqrt(1.0 - a.age / TIP_LIFE)
+		var new: float = sqrt(1.0 - b.age / TIP_LIFE)
 		var a_mid: Vector2 = (a.inner as Vector2).lerp(a.tip, 0.55)
 		var b_mid: Vector2 = (b.inner as Vector2).lerp(b.tip, 0.55)
-		canvas.draw_primitive([a.inner, b.inner, b_mid, a_mid], [Color(SHEET[0], 0), Color(SHEET[0], 0), Color(SHEET[0], new * 0.5), Color(SHEET[0], old * 0.5)], [])
-		canvas.draw_primitive([a_mid, b_mid, b.tip, a.tip], [Color(SHEET[0], old * 0.5), Color(SHEET[0], new * 0.5), Color(SHEET[1], new * 0.85), Color(SHEET[1], old * 0.85)], [])
+		canvas.draw_primitive([a.inner, b.inner, b_mid, a_mid], [Color(SHEET[0], 0), Color(SHEET[0], 0), Color(SHEET[0], new * 0.75), Color(SHEET[0], old * 0.75)], [])
+		canvas.draw_primitive([a_mid, b_mid, b.tip, a.tip], [Color(SHEET[0], old * 0.75), Color(SHEET[0], new * 0.75), Color(SHEET[1], new * 0.9), Color(SHEET[1], old * 0.9)], [])
 
 
 ## The line of the point: gold at the blade, orange, deep red and thin at its old end. The rims first.
-func _line(canvas: Node2D) -> void:
+func _line(canvas: Node2D, behind: bool) -> void:
 	for layer in 3:
 		for m in _tips:
 			var fresh: float = 1.0 - m.age / TIP_LIFE
 			var wide: int = ceili(fresh * (6.4 if _cut < 4 else 8.0) * LINE[layer])
-			if layer > 0 and wide < 2:
+			if m.behind != behind or layer > 0 and wide < 2:
 				continue
 			canvas.draw_rect(Rect2(((m.tip as Vector2) - Vector2(wide, wide) / 2.0).round(), Vector2(wide, wide)), EMBERS[clampi(3 - layer + int((1.0 - fresh) * 3.0), 0, 4)])
 

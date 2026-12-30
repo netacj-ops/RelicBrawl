@@ -54,7 +54,7 @@ func test_trace() -> void:
 
 
 func test_measure() -> void:
-	for set: Array in [["old", 0, 0], ["kbg", 72, 110], ["kbg", 84, 110], ["kbg", 96, 110]]:
+	for set: Array in [["now", 0, 0]]:
 		for way: String in ["slash_4", "slash_4_back", "slash_4_up", "slash_4_down"]:
 			var out_at := []
 			for who: String in ["shinobi", "monk", "huscarl", "jaguar"]:
@@ -73,9 +73,6 @@ func test_measure() -> void:
 					var kept := []
 					for h: Moves.Hitbox in mv.hitboxes:
 						kept.append([h.damage, h.kbg])
-						var side: bool = way in ["slash_4", "slash_4_back"]
-						h.damage = (75 if side else 70) if set[0] == "old" else (110 if side else 105)
-						h.kbg = (58 if way == "slash_4_down" else 62) if set[0] == "old" else set[1]
 					f._start_special(f._moves.names.find(way))
 					var out := false
 					for t in 300:
