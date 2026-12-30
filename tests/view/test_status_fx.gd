@@ -1,6 +1,6 @@
 extends GutTest
 ## A fighter's states at a glance (view/status_glow.gd, view/status_cues.gd): the glow is there on exactly the frames the sim
-## protects or armours him, no two states look alike, and a blow on armour has its own mark.
+## protects him, armour shows only when it is struck, no two states look alike, and a blow on armour has its own mark.
 
 const N := InputFrame.NEUTRAL
 const S := Fighter.State
@@ -55,7 +55,7 @@ func test_the_protection_ends_with_the_glow() -> void:
 	assert_eq(_what(f), "")
 
 
-func test_armour_glows_on_its_own_frames() -> void:
+func test_armour_alone_does_not_glow() -> void:
 	var sim := _sim()
 	var f: Fighter = sim.fighters[0]
 	var lit := 0
@@ -63,7 +63,8 @@ func test_armour_glows_on_its_own_frames() -> void:
 		sim.step(PackedInt32Array([SMASH_RIGHT if k == 0 else N, N]))
 		var mv: Moves.Move = f._now()
 		var on: bool = mv != null and f.state_frame >= mv.armour_from and f.state_frame <= mv.armour_to and mv.armour_from >= 0
-		assert_eq(_what(f) == "armour", on, "frame %d" % f.state_frame)
+		if on:
+			assert_eq(_what(f), "", "frame %d" % f.state_frame)
 		lit += int(on)
 	assert_gt(lit, 5)
 
@@ -89,7 +90,7 @@ func test_a_blow_on_armour_has_its_own_mark() -> void:
 
 
 func test_no_two_states_look_alike() -> void:
-	var all: Array[Color] = [StatusGlow.ARMOUR, StatusGlow.DODGE, StatusGlow.SAFE, StatusGlow.COUNTER, StatusGlow.CHARGE, StatusGlow.DEADLY, StatusGlow.HELPLESS, StatusCues.DAZED]
+	var all: Array[Color] = [StatusGlow.ARMOUR, StatusGlow.DODGE, StatusGlow.SAFE, StatusGlow.CHARGE, StatusGlow.DEADLY, StatusGlow.HELPLESS, StatusCues.DAZED]
 	for i in all.size():
 		for j in i:
 			assert_gt(absf(all[i].get_luminance() - all[j].get_luminance()), 0.05, "%d and %d differ in brightness" % [i, j])

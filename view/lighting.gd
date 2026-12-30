@@ -439,6 +439,7 @@ class Shade extends Node2D:
 		m.set_shader_parameter("region", Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
 		m.set_shader_parameter("zoom", zoom)
 		m.set_shader_parameter("facing", -1.0 if left else 1.0)
+		m.set_shader_parameter("planted", low > -0.5)
 		m.set_shader_parameter("size", lerpf(1.0, 0.5, high))
 		m.set_shader_parameter("dark", _dark * lerpf(1.0, 0.35, high))
 

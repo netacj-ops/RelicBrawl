@@ -1,7 +1,7 @@
 class_name StatusGlow
 extends Node2D
-## The state a fighter is in, on his body: armour, a dodge, the protection after a KO, a counter's guard, a charge, a launch that
-## kills, a helpless fall. look() reads it off the fighter alone, so it is there on exactly those frames, and a rollback cannot
+## The state a fighter is in, on his body: a dodge, the protection after a KO, a charge, a launch that kills, a helpless fall; armour
+## only when a blow lands on it, a counter's guard not at all (the owner: "just when it's used"). look() reads it off the fighter alone, so it is there on exactly those frames, and a rollback cannot
 ## leave it behind; it is also the one place another body light can take it from. Hangs on his FramePlayer as the Aura does. View
 ## only. The sparks and sounds: view/status_cues.gd.
 
@@ -11,7 +11,6 @@ const GLOW := preload("res://art/shaders/status_glow.gdshader")
 const ARMOUR := Color(0.94, 0.40, 0.05)
 const DODGE := Color(0.80, 0.94, 1.0)
 const SAFE := Color(0.36, 0.80, 0.55)
-const COUNTER := Color(0.25, 0.62, 0.85)
 const CHARGE := Color(1.0, 0.86, 0.42)
 const DEADLY := Color(0.72, 0.08, 0.04)
 const HELPLESS := Color(0.12, 0.11, 0.18)
@@ -62,11 +61,6 @@ static func look(f: Fighter, full := 0) -> Dictionary:
 		var left: int = maxi(f.invuln, f.invincibility)
 		var beat: float = 0.5 + 0.5 * cos((left if left > 0 else f.state_frame) * TAU / (12.0 if left > 0 and left <= HURRY else 24.0))
 		return {what = "safe", colour = SAFE, edge = 0.24 + 0.22 * beat, fill = 0.01 + 0.03 * beat, band = -1.0}
-	var mv: Moves.Move = f._now()
-	if mv != null and f.clanks() and Combat.armoured(0, mv, f.state_frame):
-		return {what = "armour", colour = ARMOUR, edge = 0.48, fill = 0.05, band = -1.0}
-	if f.countering():
-		return {what = "counter", colour = COUNTER, edge = 0.42, fill = 0.04, band = -1.0}
 	var much: float = charged(f, full)
 	if much > 0.0:
 		return {what = "charge", colour = CHARGE, edge = 0.08 + 0.34 * much, fill = 0.03 * much, band = -1.0}

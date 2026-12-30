@@ -51,7 +51,6 @@ var _drawings: Drawings = null  # his drawings one by one, in place of the textu
 static var _maps: Dictionary = {}  # the sheets' light maps (tools/art/atlas/light_map.py), by the sheet's path: one for all who show that fighter
 var _map: Texture2D = null  # the one of the sheet shown, or the cut of it under the drawing shown
 var _map_at := Vector2.ZERO  # where the texture shown begins in it, in the sheet's texels
-var formed := true  # false before set_light(): no light by his form, he is lit flat (a painting that has his light in it)
 var _sheets: Array = []  # file names; their textures are in _strips too, by file name
 var _slashes: Dictionary = {}  # move -> {file, cell, anchor, frames, ticks, start, cols?, tex}
 ## The fight sets it: his modulate (main.gd's alternate-player tint and invincibility blink) is undone on his slash, so
@@ -335,7 +334,7 @@ func _drawing(r: Array) -> Texture2D:
 ## His light map of the sheet shown goes to his light (art/shaders/fighter_light.gdshader): how his parts are rounded.
 func _form(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("form_map", _map)
-	m.set_shader_parameter("form_size", _map.get_size() if _map != null and formed else Vector2.ZERO)
+	m.set_shader_parameter("form_size", _map.get_size() if _map != null else Vector2.ZERO)
 	m.set_shader_parameter("form_at", _map_at)
 
 
@@ -440,6 +439,7 @@ func set_alt(swap: Dictionary) -> void:
 		m.set_shader_parameter("alt_from", swap.get("from", PackedVector3Array()))
 		m.set_shader_parameter("alt_to", swap.get("to", PackedVector3Array()))
 		m.set_shader_parameter("alt_cloth", swap.get("cloth", 0.0))
+		m.set_shader_parameter("alt_base", swap.get("base", PackedVector3Array()))
 		m.set_shader_parameter("alt_gold", swap.get("cloth", 0.0) > 0.0 and swap.to.size() > 1)
 
 

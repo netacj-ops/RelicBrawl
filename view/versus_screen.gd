@@ -99,7 +99,6 @@ func _physics_process(_delta: float) -> void:
 func _show() -> void:
 	for i in _fighters.size():
 		Poses.answer(_fighters[i], _t - SLAM - i * STAGGER, _t + i * 11)  # out of step with each other; from the slam each answers once
-		_fighters[i].get_meta("wet").queue_redraw()
 	_vs.visible = _t >= SLAM
 	var rise: Array = Tempest.Motion.RISE[8]  # it settles from 8 px low on held drawings
 	_vs.position.y = _vs.get_meta("top") + rise[clampi((_t - SLAM) / Tempest.Motion.TICKS, 0, rise.size() - 1)]
