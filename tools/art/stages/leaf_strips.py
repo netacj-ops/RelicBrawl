@@ -5,6 +5,9 @@ from scipy import ndimage as nd
 from PIL import Image
 S=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..','art','stages','')
 TONES=np.array([(52,38,28),(78,56,38),(104,76,48),(130,98,62)],float)
+own=np.unique(np.asarray(Image.open(S+'malbork/far.png').convert('RGB')).reshape(-1,3),axis=0).astype(float)
+snap=lambda c: own[np.abs(own-np.asarray(c,float)[...,None,:]).sum(-1).argmin(-1)]  # the painting's own colours only, so the map's tile keeps to 128
+TONES=snap(TONES)
 def leaf(kind,u,v):
     """inside?, near the rib? u along the leaf -1..1, v across"""
     if kind=='oak':
@@ -36,7 +39,7 @@ R=np.random.default_rng(4)
 def weather(name,kinds,dim):
     a=np.asarray(Image.open(S+'malbork/'+name).convert('RGBA')); lab,n=nd.label(nd.binary_dilation(a[...,3]>0,iterations=2)); to=Image.new('RGBA',a.shape[1::-1])
     for y,x in nd.center_of_mass(a[...,3]>0,lab,range(1,n+1)):
-        k=o[R.choice(kinds)]; c=k.shape[0]; f=R.integers(0,12)*c; cell=k[:,f:f+c].copy(); cell[...,:3]=(cell[...,:3]*dim).astype(np.uint8)
+        k=o[R.choice(kinds)]; c=k.shape[0]; f=R.integers(0,12)*c; cell=k[:,f:f+c].copy(); cell[...,:3]=snap(cell[...,:3]*dim)*(cell[...,3:]>0)
         to.alpha_composite(Image.fromarray(cell),(int(np.clip(x-c/2,0,a.shape[1]-c)),int(np.clip(y-c/2,0,a.shape[0]-c))))
     to.save(S+'malbork/'+name,optimize=True); print(name,n)
 weather('weather.png',(1,2,2),1.); weather('weather_far.png',(0,0,1),.72)
