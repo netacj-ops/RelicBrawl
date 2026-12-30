@@ -118,7 +118,7 @@ func _state(i: int, f: Fighter, sim: Sim, frame: int) -> void:
 	_weak[i] = weak
 	if f.state == S.DIZZY and frame % DAZE_EVERY == 0 and not fx._again(["daze", i, frame], frame):
 		var turn: float = frame / DAZE_LAP * TAU
-		if fx._sheet("shield_twinkle", feet + Vector2(9.0 * cos(turn), 3.0 * sin(turn) - Fighter.HEIGHT_PX - 4.0), DAZED):
+		if fx._sheet("shield_twinkle", feet + Vector2(9.0 * cos(turn), 3.0 * sin(turn) - Fighter.HEIGHT_PX * f._t.size / 100.0 - 4.0), DAZED):
 			fx._fx[-1].scale = 2.0
 	if f.state == S.AIR and f.jumps_left < _jumps[i] and f.vy < 0 and not fx.moving.rules.has("%s/double_jump" % fx._kind(i)) and not fx._again(["air_jump", i], frame):
 		if fx._sheet("launch_puff", feet, Color(1, 1, 1, 0.7)):
