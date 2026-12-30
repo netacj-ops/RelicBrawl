@@ -158,7 +158,7 @@ func test_every_whirl_of_the_thrown_sword_strikes_the_one_he_carries() -> void:
 		var sim := _sim(16, foe)
 		var seen := _step(sim, _in(SP, 0, -127), 1) + _step(sim, N, 150)
 		assert_eq(_hits(seen).size(), 8, "%s: six on the way up, the cut, the landing" % foe)
-		gut.p("%s: %d" % [foe, sim.fighters[1].percent])
+		gut.p("%s: %d, hits by %s" % [foe, sim.fighters[1].percent, _hits(seen).map(func(e: Dictionary) -> String: return sim.fighters[0]._moves.names[e.move])])
 
 
 func test_the_leg_falls_ahead_of_him_and_a_shield_stops_it() -> void:
@@ -195,8 +195,18 @@ func test_his_normals_reach_as_far_as_his_table_says() -> void:
 
 func test_the_late_down_air_spikes() -> void:
 	var dair: Moves.Move = _sim().fighters[0]._moves.get_move(Moves.NAMES.find("dair"))
-	assert_eq([dair.hitboxes[0].angle, dair.hitboxes[1].angle], [60, 270])
+	assert_eq(dair.hitboxes[1].angle, 270)
 	assert_lt(dair.hitboxes[0].damage, dair.hitboxes[1].damage)
+	for foe: String in [WHO, "knight", "huscarl"]:
+		for beside: int in [8, 14, 20]:  # the light blow draws him in under the blade
+			var sim := _sim(beside, foe)
+			_put(sim, 0, 200, 45)
+			sim.fighters[0].facing = 1
+			sim.fighters[0]._start_aerial(Moves.id_of("dair"))
+			var got := _hits(_step(sim, N, 45))
+			assert_eq(got.filter(func(e: Dictionary) -> bool: return "meteor" in e.tags).size(), 1, "%s, %d px beside him: the spike" % [foe, beside])
+			if beside > 8:  # right under him a big one stands short of the light blow, the spike alone strikes
+				assert_eq(got.size(), 2, "%s, %d px beside him" % [foe, beside])
 
 
 ## The first blow lifts whoever stands there into the second: the up tilt before him, the up smash on either side.
