@@ -614,3 +614,22 @@ func test_a_living_paintings_parts_overlap() -> void:
 	assert_eq(Array(got[Mesh.ARRAY_VERTEX]).map(func(p: Variant) -> Vector2: return Vector2(p.x, p.y)), [Vector2(7, 0), Vector2(20, 0), Vector2(20, 10), Vector2(7, 10),
 		Vector2(0, 0), Vector2(9, 0), Vector2(9, 10), Vector2(0, 10)])
 	assert_eq(Array(got[Mesh.ARRAY_CUSTOM0]), [1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0], "the still one is marked, the moving one is not")
+
+
+## The stage select reads ahead whatever the fight will show of the map under its cursor: nothing is left for the press.
+func test_the_select_reads_all_that_a_living_map_shows() -> void:
+	for id in StageView.IDS:
+		var told := PackedStringArray(StageView.layers(id).map(func(l: Dictionary) -> String: return StageView.DIR % id + String(l.file)))
+		told.append_array(StageView.living_files(id, true))
+		var stage: StageView = add_child_autofree(StageView.new())
+		stage.material = ShaderMaterial.new()
+		(stage.material as ShaderMaterial).shader = Lighting.SHARP
+		stage.living = true
+		stage.show_stage(id)
+		for layer in stage.get_children().filter(func(n: Node) -> bool: return n is StageView.Layer):
+			var shown: Array = [layer.tex, layer.clouds] + layer.sheets
+			if layer.material != null:
+				shown.append_array(["moves", "palette"].map(func(key: String) -> Variant: return (layer.material as ShaderMaterial).get_shader_parameter(key)))
+			for tex: Variant in shown:
+				if tex is Texture2D and (tex as Texture2D).resource_path != "":
+					assert_has(told, (tex as Texture2D).resource_path)

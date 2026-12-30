@@ -289,3 +289,15 @@ func test_the_setting_is_on_the_controls_screen() -> void:
 	assert_eq(Lighting.mode, Lighting.FULL, "round and round")
 	Bindings.path = real
 	Bindings.load_file()
+
+
+## The pool on the deck breathes with the sun by its strength alone: it was drawn anew as 48 polygons every step.
+func test_the_pool_on_the_deck_is_drawn_once() -> void:
+	var game := _fight("montsaintmichel")
+	var light: Lighting = game.lighting
+	await wait_process_frames(2)
+	watch_signals(light._pool)
+	_run(game, 30)
+	await wait_process_frames(2)
+	assert_signal_not_emitted(light._pool, "draw")
+	assert_almost_eq(light._pool.self_modulate.a, Lighting.level_of(light._lights[0], Engine.get_physics_frames()) / float(light._lights[0].strength), 0.01)

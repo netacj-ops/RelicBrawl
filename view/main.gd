@@ -301,6 +301,10 @@ func _ready() -> void:
 	add_child(sweep_layer)
 	add_child(draw_size)
 	Transition.warm(self)
+	for m in lighting.warm():
+		Transition.prime(get_node("PictureWarmUp"), m)
+	for m in lighting.warm(true):
+		Transition.prime(get_node("PictureWarmUp"), m, true)
 	if not get_window().window_input.is_connected(Ahead.heard):  # it stays: one listener for every game of a run
 		get_window().window_input.connect(Ahead.heard)
 	Menu.seat = _pad_join
@@ -1531,6 +1535,9 @@ func _warm_next() -> bool:
 		if FramePlayer.warm_next(fighter) or Finisher.warm_next(fighter) or Decisive.warm_next(fighter) or _read_one(_extras(fighter), _ahead) \
 				or (OWN_FX.has(fighter) and _read_one(PackedStringArray(OWN_FX[fighter]), _ahead)):
 			return true
+		if fighter == "knight" and SwordFire._tex == null:
+			SwordFire.warm()
+			return SwordFire._tex != null
 	if _read_one(stage_files(stage_id).slice(StageView.layers(stage_id).size()), _ahead):  # the map's birds and the HUD's bursts: small, kept
 		return true  # they were read at the first bird and the first lost stock, in the fight
 	return effects.sound.warm_next()
@@ -1576,11 +1583,8 @@ func _read_stage_ahead() -> bool:
 		_stage_told = told
 		_stage_ahead.clear()
 		_stage_files = stage_files(told, net.rules.platforms) if told != "" else PackedStringArray()
-		for l: Dictionary in (StageView.layers(told, StageView.TRIAL_LOOKS, net.rules.platforms) if told != "" else []):
-			if l.has("alive"):  # what a fight shows of the painting: its sky, its clouds and what moves
-				for file: String in [l.alive.mask, l.alive.get("sky", ""), l.alive.get("clouds", {}).get("file", "")]:
-					if file != "":
-						_stage_files.append(StageView.DIR % told + file)
+		if told != "":
+			_stage_files.append_array(StageView.living_files(told, net.rules.platforms))
 	return net != null and (net.session == null or (net.session.decided() and (results != null or _screen_open()))) and _read_one(_stage_files, _stage_ahead)
 
 
@@ -1597,10 +1601,6 @@ func _warm_up() -> void:
 	bubble.shader = BUBBLE
 	bubble.set_shader_parameter("px", 1.0)  # a bubble 1 art px across draws nothing
 	Transition.prime(hud, bubble)
-	for m in lighting.warm():
-		Transition.prime(hud, m)
-	for m in lighting.warm(true):
-		Transition.prime(hud, m, true)
 	if sim.fighters.any(func(f: Fighter) -> bool: return f._t.aura_from > 0):
 		Transition.prime(hud, Aura.warm())
 	if sim.fighter_names.has("celtic_champion"):
@@ -1608,8 +1608,6 @@ func _warm_up() -> void:
 	if sim.fighter_names.has("medjay"):
 		SunLight.warm()
 		Transition.prime(hud, Aura.warm())
-	if sim.fighter_names.has("knight"):
-		SwordFire.warm()
 
 
 ## What is left of the _warming fighters' art, in one block.
