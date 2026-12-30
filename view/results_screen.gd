@@ -286,7 +286,7 @@ func _stand(root: Control, sim: Sim, w: int, rows: Array) -> void:
 func _man(root: Control, i: int, light: Dictionary, at: Vector2, dot: float, turned: bool, won: bool) -> FramePlayer:
 	var f := FramePlayer.new(_sim_names[i] if i < _sim_names.size() and _sim_names[i] != "" else "knight")
 	f.set_light(light)
-	f.set_grounded(true)
+	Lighting.Shade.under(f, _stage)
 	f.position = at
 	var size: float = dot / f.body.scale.x if f.body != f else dot * 2.0  # the oldest drawings have dots twice as large
 	f.scale = Vector2(-size if turned else size, size)

@@ -39,7 +39,7 @@ func test_every_block_is_whole_and_keeps_the_fight_readable() -> void:
 func test_off_is_the_light_as_it_was() -> void:
 	for id: String in StageView.IDS:
 		var soft: Dictionary = Lighting.of(id)
-		assert_eq([float(soft.strong), float(soft.contact)], [0.0, 0.0], id + ": full, the soft light, and the cast shadow has the oval")
+		assert_eq(float(soft.strong), 0.0, id + ": full, the soft light")
 		assert_gt(float(soft.rim_dir[0]) * float(Lighting.block(id).dir[0]), 0.0, id + ": from the side the shadows fall away from")
 	Lighting.mode = Lighting.OFF
 	assert_eq(Lighting.of("colosseum"), StageView.info("colosseum").get("light", {}), "off")
@@ -59,12 +59,9 @@ func test_a_fighter_takes_his_own_share_of_the_maps_light() -> void:
 func test_simple_looks_at_no_outline_and_a_slow_pc_gets_it() -> void:
 	var castle: Dictionary = Lighting.block("castle")
 	assert_eq(float(Lighting.key_light(castle, true).reach), 1.0, "full: the bands follow his outline")
-	assert_eq(float(Lighting.of("castle").contact), 0.0, "and the cast shadow has the oval at his feet")
 	Lighting.mode = Lighting.SIMPLE
 	var simple: Dictionary = Lighting.key_light(castle, false)
 	assert_eq([float(simple.reach), float(simple.outline)], [0.0, 0.0], "no extra reads of his drawing")
-	assert_gt(float(simple.contact), 0.0, "the oval under his feet")
-	assert_gt(float(Lighting.of("castle").contact), 0.0, "the oval under his feet, as before")
 	Lighting.mode = Lighting.FULL
 	DrawSize.low = true
 	assert_eq(Lighting.level(), Lighting.SIMPLE, "the PC turned out slow")
@@ -105,18 +102,55 @@ func test_in_a_fight_each_level_shows_what_it_should() -> void:
 	game.sim.fighters[0].ground = -1
 	game.sim.fighters[0].y -= 40 * Fighter.SUB
 	_run(game, 1)
-	assert_gt(float((light._shadows[0].material as ShaderMaterial).get_shader_parameter("air")), 0.0, "in the air: the small oval under him")
+	var low: float = _cast(light, "size")
+	assert_eq(light._shadows[0].position.y, game.sim.stage.floor_y / float(Fighter.SUB) * 2.0, "in the air: his shadow stays on the floor")
+	assert_lt(low, 1.0, "smaller")
+	assert_lt(_cast(light, "dark"), float(Lighting.block("colosseum").cast.alpha), "and fainter")
+	game.sim.fighters[0].y -= 40 * Fighter.SUB
+	_run(game, 1)
+	assert_lt(_cast(light, "size"), low, "the higher the smaller")
 	Lighting.mode = Lighting.SIMPLE
 	light._process(0.0)
 	_run(game, 2)
-	assert_eq((game.frames[0].body.material as ShaderMaterial).get_shader_parameter("contact"), StageView.info("colosseum").light.contact, "simple, in the middle of the fight: the oval at his feet")
-	assert_false(light._shadows[0].visible, "no cast shadow")
+	assert_true(light._shadows[0].visible and light._shadows[1].visible, "simple, in the middle of the fight: the same shadows")
+	assert_false(bool((light._shadows[0].material as ShaderMaterial).get_shader_parameter("fine")), "by one read a px")
 	assert_eq(light.grade.shader, Lighting.SHARP, "and the stage as it was")
 	Lighting.mode = Lighting.OFF
 	light._process(0.0)
 	_run(game, 2)
 	assert_null((game.frames[0].body.material as ShaderMaterial).get_shader_parameter("strong"), "off: the light as it was")
 	assert_eq((game.frames[0].body.material as ShaderMaterial).get_shader_parameter("exposure"), StageView.info("colosseum").light.exposure)
+	assert_true(light._shadows[1].visible, "and the shadows still")
+
+
+func _cast(light: Lighting, key: String) -> float:
+	return float((light._shadows[0].material as ShaderMaterial).get_shader_parameter(key))
+
+
+func test_a_shadow_lies_on_what_is_under_him() -> void:
+	var game := _fight("oldstones")
+	var light: Lighting = game.lighting
+	_run(game, 2)
+	var f: Fighter = game.sim.fighters[0]
+	var stage: Stage = game.sim.stage
+	var p: Vector3i = stage.platforms[0]
+	for ground: int in [1, -1]:  # on the platform, then over it
+		f.state = Fighter.State.IDLE if ground > 0 else Fighter.State.AIR
+		f.ground = ground
+		f.x = p.x + 5 * Fighter.SUB
+		f.y = p.z - (0 if ground > 0 else 20 * Fighter.SUB)
+		game._place(0)
+		light.follow(game.frames, game.sim)
+		var s: Lighting.Shade = light._shadows[0]
+		assert_true(s.visible)
+		assert_eq(s.position.y, roundf(p.z * 2.0 / Fighter.SUB), "on the platform, not on the floor below")
+		assert_almost_eq(((s.material as ShaderMaterial).get_shader_parameter("span") as Vector2).x, -10.0, 1.5, "cut at its edge")
+		assert_eq(_cast(light, "deep"), Lighting.THIN, "nothing of it hangs under it")
+	f.x = stage.floor_left - 20 * Fighter.SUB
+	f.y = stage.floor_y - 20 * Fighter.SUB
+	game._place(0)
+	light.follow(game.frames, game.sim)
+	assert_false(light._shadows[0].visible, "past the ledge there is no floor under him")
 
 
 func test_a_hit_lights_the_fighters_for_a_moment() -> void:

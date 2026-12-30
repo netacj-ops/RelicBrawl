@@ -105,7 +105,7 @@ static func transform_of(fx: Dictionary, view: Rect2) -> Transform2D:
 
 func _blood() -> ShaderMaterial:
 	var light := _light.duplicate()
-	for key: String in ["shade", "contact", "feet_dark"]:
+	for key: String in ["shade", "feet_dark"]:
 		light.erase(key)
 	var m := FramePlayer.light_material(light)
 	if not _light.is_empty():
