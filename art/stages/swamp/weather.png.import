@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bjked4wmr5swa"
-path="res://.godot/imported/gust_glow.png-4e5ff6304a58f6d589fcb2766227092c.ctex"
+uid="uid://skv55gbgrntb"
+path="res://.godot/imported/weather.png-0b824c6536a3002652fea46bad0a23e2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/colosseum/gust_glow.png"
-dest_files=["res://.godot/imported/gust_glow.png-4e5ff6304a58f6d589fcb2766227092c.ctex"]
+source_file="res://art/stages/swamp/weather.png"
+dest_files=["res://.godot/imported/weather.png-0b824c6536a3002652fea46bad0a23e2.ctex"]
 
 [params]
 

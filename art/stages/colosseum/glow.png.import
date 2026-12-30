@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dit0y3hukjmpm"
-path="res://.godot/imported/embers.png-46a991996ebdcd1c0ec42d9d5e939f76.ctex"
+uid="uid://bgbaory7eqc3q"
+path="res://.godot/imported/glow.png-5bd651484e08f2ab31409feea0bc88ef.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/colosseum/embers.png"
-dest_files=["res://.godot/imported/embers.png-46a991996ebdcd1c0ec42d9d5e939f76.ctex"]
+source_file="res://art/stages/colosseum/glow.png"
+dest_files=["res://.godot/imported/glow.png-5bd651484e08f2ab31409feea0bc88ef.ctex"]
 
 [params]
 

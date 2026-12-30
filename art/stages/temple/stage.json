@@ -1,5 +1,5 @@
 {
- "_note": "Made by tools/art/stages/build_stages_v2.py in the owner's chosen look (the direction B title card). Same format as the other stages; main.png starts `lift` px above the collision line, so its `at` y is 400 - lift. Mist and particle tiles scroll and wrap as in docs/handoff/stages-wiring.md.",
+ "_note": "Made by tools/art/stages/build_maps6.py; run it again when a picture is added. Same format as the other stages; geometry.platforms are core/stage.gd's thin platforms, [left, right, top]. stand_in: the deck is not drawn yet, plain slabs on the layout stand in.",
  "name": "Temple of the Sun",
  "thumb": "thumb.png",
  "size": [
@@ -29,10 +29,25 @@
   {
    "file": "far.png",
    "at": [
-    0,
-    0
+    -160,
+    -112
    ],
    "parallax": 0.1
+  },
+  {
+   "file": "glow.png",
+   "at": [
+    309,
+    -88
+   ],
+   "parallax": 1.0,
+   "pulse": {
+    "period": 1500,
+    "min": 0.05,
+    "max": 0.25,
+    "phase": 0.0
+   },
+   "blend": "add"
   },
   {
    "file": "gust_wisps.png",
@@ -57,7 +72,7 @@
    "parallax": 0.8,
    "scroll": 0.8,
    "scroll_y": 0.15,
-   "alpha": 0.6,
+   "alpha": 0.5,
    "wind": {
     "push": 3.0,
     "alpha": 0.4
@@ -80,8 +95,8 @@
   {
    "file": "main.png",
    "at": [
-    180,
-    381
+    179,
+    380
    ],
    "parallax": 1.0
   },
@@ -100,21 +115,65 @@
    }
   }
  ],
- "lift": 19,
+ "lift": 16,
  "dust": "#efe6e0",
  "light": {
-  "ambient": "#e5c19a",
+  "ambient": "#a1815a",
   "ambient_strength": 0.42,
-  "exposure": 1.0,
-  "rim": "#fefbee",
+  "exposure": 0.96,
+  "rim": "#fefceb",
   "rim_strength": 0.75,
   "rim_dir": [
    0.8,
    -0.6
   ],
   "feet_dark": 0.14,
-  "shade": 0.2,
-  "contact": 0.45
+  "shade": 0.2
  },
- "mood": {"dir": [0.12, -0.99], "key": "#fff6e0", "ambient": "#e5c19a", "exposure": 0.8, "shadow": "#6a4a30", "shade": 0.55, "rim_px": 2, "cast": {"lean": -0.08, "alpha": 0.5, "contact": 0.65}, "haze": ["#fbe6c4", 0.12], "edges": 0.45, "front": 0.38, "shafts": {"from": [530, 20], "slope": [-0.2, 0.15], "alpha": 0.07}, "lit": 1.05, "pool": 0.2, "mute": 0.05, "contrast": 0.4, "sink": 0.16, "sky": 0.25}
+ "mood": {
+  "dir": [
+   0.12,
+   -0.99
+  ],
+  "key": "#fff0c8",
+  "lit": 1.05,
+  "ambient": "#a88c68",
+  "ambient_strength": 0.4,
+  "exposure": 0.78,
+  "shadow": "#4a3420",
+  "shade": 0.5,
+  "outline": 0.45,
+  "cast": {
+   "lean": -0.08,
+   "alpha": 0.56
+  },
+  "haze": [
+   "#ecd09c",
+   0.12
+  ],
+  "edges": 0.42,
+  "front": 0.34,
+  "pool": 0.12,
+  "mute": 0.03,
+  "contrast": 0.25,
+  "sink": 0.1,
+  "lights": [
+   {
+    "id": "sun",
+    "kind": "sun",
+    "at": [
+     272,
+     -1
+    ],
+    "colour": "#fff4d8",
+    "reach": 480,
+    "strength": 1.0
+   }
+  ]
+ },
+ "wide": {
+  "art_px_each_side": 160,
+  "art_px_top": 112,
+  "art_px_bottom": 68
+ }
 }

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://byov7pym1fp7j"
-path="res://.godot/imported/mist.png-ea0266b3f668cae7d82d62ad99d7f10e.ctex"
+uid="uid://gx6jowg0045u"
+path="res://.godot/imported/glitter1.png-a49606424cc5c93713db93b69f90ceed.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/fjord/mist.png"
-dest_files=["res://.godot/imported/mist.png-ea0266b3f668cae7d82d62ad99d7f10e.ctex"]
+source_file="res://art/stages/hotgates/glitter1.png"
+dest_files=["res://.godot/imported/glitter1.png-a49606424cc5c93713db93b69f90ceed.ctex"]
 
 [params]
 

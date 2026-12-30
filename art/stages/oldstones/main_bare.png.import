@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bwdmvb28asvss"
-path="res://.godot/imported/fireflies0.png-959510c78252e71a3fb8e68659990198.ctex"
+uid="uid://bacq35tbpl7fr"
+path="res://.godot/imported/main_bare.png-002efd2a6aeb7a68dcdaa07a33f561d1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/swamp/fireflies0.png"
-dest_files=["res://.godot/imported/fireflies0.png-959510c78252e71a3fb8e68659990198.ctex"]
+source_file="res://art/stages/oldstones/main_bare.png"
+dest_files=["res://.godot/imported/main_bare.png-002efd2a6aeb7a68dcdaa07a33f561d1.ctex"]
 
 [params]
 
