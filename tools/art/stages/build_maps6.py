@@ -8,7 +8,6 @@ Pictures in the raw folder, 16:9, n the map's place in MAPS:
   W<n>_<id>_2.png, _3.png  the same painting with only its grass, water or cloud drawn further on: the deck's foot then moves
   W<n>_<id>_clean.png  the same painting without the platforms that are painted into it, for a match without them; SPEC's "bare" says where
                  they are: polygons round each with its legs and shadow, in the px of WHOLE. Only those spots are taken from it
-  L_blades.png   loose grass blades on flat magenta, for Mont-Saint-Michel's wind; until then small pixelfx petals in green
   pfx/           pixelfx frames, from pfx_frames.mjs
 Drop one in and run this again. All of it goes through pixel(), so backdrop, deck and platforms have one pixel grid.
 The drawing is fitted to the layout's numbers (core/stage.gd DECKS and THIN), never the numbers to the drawing: each
@@ -86,7 +85,7 @@ WHOLE = {
     "W19": (516, [(374, 498), (907, 498), (917, 508), (941, 531), (941, 543), (940, 598), (341, 598), (341, 543), (339, 538), (339, 532), (362, 508)])}
 # All that moves is a pixelfx frame or a Firefly drawing (the owner: "all the art for the effects is made with firefly and pixel fx"):
 # three tiles of the seven that are pixelfx, and frames of pfx_frames.mjs in <raw>/pfx. The seven's other tiles were drawn by script.
-PETALS, SAND, RAIN, SNOW = "castle/petals", "temple/sand", "causeway/rain", "fjord/snow"
+SAND, RAIN, SNOW = "temple/sand", "causeway/rain", "fjord/snow"
 MIST, MOTES0, MOTES1, LEAVES = "fog", "flies0", "flies1", "leaves"
 GUST = lambda px: {"px": px, "period": 540}  # all of a map's wind swells together, 9 s
 FLIES = {"period": 210, "min": 0.0, "max": 0.8}
@@ -124,8 +123,7 @@ SPEC = {
               "shade": 0.5, "outline": 0.4, "cast": {"lean": -0.5, "alpha": 0.62}, "haze": ["#d8c488", 0.12], "edges": 0.45, "front": 0.36, "pool": 0.14, "mute": 0.03, "contrast": 0.25, "sink": 0.1,
               "lights": [{"id": "sun", "kind": "sun", "at": [433, 65], "colour": "#fdfcd4", "reach": 460, "strength": 1.0, "wave": [0.8, 1.0, 16]}]},
         weather={
-            "mist": w(MIST, 1, "#c8b888", 0.4, 0.3, 0, 0.3, 330), "weather_far": w(SAND, 0.6, "#e8d8a0", 0.5, 0.6, 0.1, 0.35),
-            "weather": w(PETALS, 0.25, "#d8c080", 0.8, 1.1, 0.25, 0.8, most=20)}),  # blown grass
+            "mist": w(MIST, 1, "#c8b888", 0.4, 0.3, 0, 0.3, 330), "weather_far": w(SAND, 0.6, "#e8d8a0", 0.5, 0.6, 0.1, 0.35)}),
     "citadel": dict(name="Citadel of Lamps", main=[80, 400], thin=[[96, 179, 157], [299, 374, 120]], room=(160, 112, 68), size=(1280, 720), foot="mist", glow="#f0b860",
         bare=[[(338, 408), (530, 408), (530, 488), (542, 492), (542, 521), (328, 521), (328, 492), (338, 488)],
               [(748, 333), (920, 333), (920, 488), (932, 492), (932, 521), (743, 521), (743, 492), (748, 488)]],
@@ -146,8 +144,7 @@ SPEC = {
               "shade": 0.5, "outline": 0.5, "cast": {"lean": -0.08, "alpha": 0.58}, "haze": ["#a8b8c0", 0.13], "edges": 0.5, "front": 0.38, "pool": 0.16, "mute": 0.03, "contrast": 0.25, "sink": 0.1,
               "lights": [{"id": "sky", "kind": "sun", "at": [262, 21], "colour": "#d6e0ea", "reach": 420, "strength": 1.0, "wave": [0.8, 1.0, 18]}]},
         weather={
-            "mist": w(MIST, 1, "#94a4ac", 0.4, 0.12, 0, 0.6, 335), "weather_far": w(MOTES0, 0.2, "#c4d0d4", 0.5, -0.2, 0.02, 0.3),  # seeds on the wind
-            "weather": w(PETALS, 0.12, "#a8a078", 0.8, -0.9, 0.2, 0.6, most=20)}),
+            "mist": w(MIST, 1, "#94a4ac", 0.4, 0.12, 0, 0.6, 335), "weather_far": w(MOTES0, 0.2, "#c4d0d4", 0.5, -0.2, 0.02, 0.3)}),  # seeds on the wind
     # the owner: "I like it running all the way to the side ... the bridge goes all the way to the left"
     "quay": dict(name="Smugglers' Cave", main=[-300, 450], thin=[[204, 276, 154]], sling=0, hung=[(83, 1292, 390, 290)], room=ROOM, foot="mist", glitter=(316, 600, 50), glow="#f7ce88",
         sun={"period": 1500, "min": 0.1, "max": 0.3},
@@ -165,10 +162,7 @@ SPEC = {
               "shade": 0.48, "outline": 0.45, "cast": {"lean": -0.42, "alpha": 0.54}, "haze": ["#d8e4c8", 0.12], "edges": 0.44, "front": 0.34, "pool": 0.14, "mute": 0.03, "contrast": 0.25, "sink": 0.1,
               "lights": [{"id": "sun", "kind": "sun", "at": [399, 54], "colour": "#fbfbed", "reach": 460, "strength": 1.0, "wave": [0.8, 1.0, 18]}]},
         weather={
-            "mist": w(MIST, 1, "rim", 0.4, 0.35, 0, 0.4, 335, gust=GUST(14)),
-            "weather_far": w("blades", 0.6, "#84a078", 0.5, 0.8, 0.08, 0.45, gust=GUST(30)),
-            "seeds": w(PETALS, 0.1, "#94ac80", 0.65, 1.1, 0.12, 0.6, most=9, gust=GUST(42)),
-            "weather": w("blades", 1, "#678659", 0.8, 1.4, 0.16, 0.7, gust=GUST(55))}),
+            "mist": w(MIST, 1, "rim", 0.4, 0.35, 0, 0.4, 335, gust=GUST(14))}),  # no blown grass: the owner turned it down
     # the large maps (the owner: "3 new historical medieval castle maps that are just larger in general"): `room` past the screen; `sun`: how its
     # light spot swells, a cloud that passes; `mood`: view/lighting.gd's block, "lights" its sources in world px
     "harlech": dict(name="Harlech, the Sea Castle", short="Harlech", main=[30, 450], thin=[], room=ROOM, foot="mist", glitter=(262, 380), sun={"period": 960, "min": 0.1, "max": 1.0},
@@ -642,15 +636,6 @@ def swaying(pictures, spec, box, side, pad=0):
 
 def moving(folder, src):
     """A 960 px wide RGBA tile of what blows or drifts, before its colour."""
-    if src == "blades":  # loose grass blades drawn on flat magenta
-        small = keyed(Image.open(Path(folder) / "L_blades.png").convert("RGB"), 0, (W // 7, H // 7))
-        a, dice = np.zeros((H, W, 4)), np.random.default_rng(5)
-        for n, at in enumerate(ndimage.find_objects(ndimage.label(small[..., 3] > 0, np.ones((3, 3)))[0])):  # one in each field of 5 x 5
-            one = small[at]
-            y, x = (int((k + dice.uniform(0.1, 0.8)) * size / 5) for k, size in ((n % 5, H), (n // 5 % 5, W)))
-            y, x = min(y, H - one.shape[0]), min(x, W - one.shape[1])
-            a[y:y + one.shape[0], x:x + one.shape[1]] = one
-        return np.dstack([a[..., :3], a[..., 3] * 255])
     frame = lambda name: np.asarray(Image.open(Path(folder) / "pfx" / (name + ".png")).convert("RGBA"), float)
     if src == MIST:
         a = np.tile(frame("fog_0")[92:178], (1, 3, 1))  # it wraps at its 320 px
@@ -682,11 +667,7 @@ def moving(folder, src):
                 row.append(a)
             rows.append(np.concatenate(row, axis=1))
         return np.concatenate(rows)
-    a = np.asarray(Image.open(ART / (src + ".png")).convert("RGBA"), float).copy()
-    if src == PETALS:  # laid out in cells of 320 x 135: without the petals cut there
-        lab, _ = ndimage.label(a[..., 3] > 0, np.ones((3, 3)))
-        a[np.isin(lab, np.unique(np.concatenate([lab[::135].ravel(), lab[134::135].ravel(), lab[:, ::320].ravel(), lab[:, 319::320].ravel()])))] = 0
-    return a
+    return np.asarray(Image.open(ART / (src + ".png")).convert("RGBA"), float).copy()
 
 
 def blaze(folder, x, y, big):
@@ -702,8 +683,6 @@ def blaze(folder, x, y, big):
 
 def weather(folder, src, share, colour, most, lit):
     """A weather tile that wraps, in this map's colour; `share` of its specks."""
-    if src == "blades" and not (Path(folder) / "L_blades.png").exists():
-        src, share, most = PETALS, share * 0.1, 20
     a = moving(folder, src)
     if share < 1:
         lab, n = ndimage.label(a[..., 3] > 0, np.ones((3, 3)))
@@ -863,7 +842,7 @@ def build(folder, sid, art=ART):
     layers = [{"file": "far.png", "at": [-side, -up], "parallax": 0.1},
               {"file": "glow.png", "at": [at[0] - side, at[1] - up], "parallax": 1.0,  # with the plate, which moves with the stage
                "pulse": {**spec.get("sun", {"period": 260, "min": 0.15, "max": 0.9}), "phase": 0.0}, "blend": "add"}]
-    sisters = [f for f in (one.with_name("%s_%d.png" % (one.stem, k)) for k in (2, 3)) if f.exists()] if one else []
+    sisters = [f for f in (one.with_name("%s_%d.png" % (one.stem, k)) for k in (2, 3)) if f.exists()] if one and sid not in ("steppe", "montsaintmichel") else []  # their grass stands still: the owner turned the swaying down
     if len(sisters) == 2:
         strip, y = swaying([Image.open(f).convert("RGB") for f in [one, *sisters]], spec, WHOLE["W%d" % (MAPS.index(sid) + 1)], side)
         strip.save(out / "foot.png", optimize=True)
