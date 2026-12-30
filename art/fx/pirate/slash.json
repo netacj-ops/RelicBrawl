@@ -159,12 +159,12 @@
   "dsmash": {
    "file": "dsmash.png",
    "cell": [
-    59,
-    77
+    37,
+    74
    ],
    "anchor": [
     95,
-    85
+    82
    ],
    "frames": 4,
    "ticks": 1,
