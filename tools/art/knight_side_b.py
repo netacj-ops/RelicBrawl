@@ -101,7 +101,7 @@ CHAIN = {
     "slash_2": (41, [(0, 8, NEAR), (2, 55, NEAR), (4, 9, NEAR), (8, 10, NEAR), (13, 56, FAR), (15, 11, FAR), (16, 12, FAR), (20, 13, FAR), (22, 57, FAR), (24, 14, FAR), (28, 15, FAR), (34, 16, FAR)], (12, 13), None,
                 {"damage": 40, "angle": 55, "bkb": 57, "kbg": 0, "hitlag": 45, "steady": True, "stun": 31}),
     "slash_3": (42, [(0, 19, FAR), (2, 58, FAR), (5, 20, FAR), (9, 21, FAR), (15, 22, NEAR), (16, 23, NEAR), (20, 24, NEAR), (22, 59, NEAR), (23, 25, NEAR), (26, 62, NEAR), (30, 26, NEAR), (36, 27, NEAR)], (23, 24), None,
-                {"damage": 60, "angle": 58, "bkb": 57, "kbg": 0, "hitlag": 45, "steady": True, "stun": 36}),
+                {"damage": 60, "angle": 62, "bkb": 57, "kbg": 0, "hitlag": 45, "steady": True, "stun": 36}),
     "slash_4": (54, [*STEP4, (21, 31, FAR), (22, 32, FAR), (28, 60, FAR), (30, 33, FAR), (35, 34, FAR), (44, 35, FAR)], (32,), None, {"damage": 110, "angle": 40, "bkb": 62, "kbg": 78, "hitlag": 130}),
     "slash_4_back": (56, [*STEP4, (20, 46, FAR), (23, 47, NEAR), (24, 48, NEAR), (30, 61, NEAR), (32, 49, NEAR), (37, 50, NEAR), (46, 51, NEAR)], (48,), 23,
                      {"damage": 110, "angle": 42, "bkb": 62, "kbg": 80, "hitlag": 130}),

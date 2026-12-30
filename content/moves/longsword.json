@@ -415,8 +415,8 @@
         {"from": 25, "to": 41, "vx": 0}
       ],
       "hitboxes": [
-        {"id": 0, "from": 16, "to": 19, "x": 24, "y": -40, "x2": 48, "y2": -40, "r": 9, "damage": 60, "angle": 58, "bkb": 57, "kbg": 0, "hitlag": 45, "steady": true, "stun": 36, "flip": "F", "tags": []},
-        {"id": 0, "from": 20, "to": 21, "x": 22, "y": -42, "x2": 46, "y2": -27, "r": 9, "damage": 60, "angle": 58, "bkb": 57, "kbg": 0, "hitlag": 45, "steady": true, "stun": 36, "flip": "F", "tags": []}
+        {"id": 0, "from": 16, "to": 19, "x": 24, "y": -40, "x2": 48, "y2": -40, "r": 9, "damage": 60, "angle": 62, "bkb": 57, "kbg": 0, "hitlag": 45, "steady": true, "stun": 36, "flip": "F", "tags": []},
+        {"id": 0, "from": 20, "to": 21, "x": 22, "y": -42, "x2": 46, "y2": -27, "r": 9, "damage": 60, "angle": 62, "bkb": 57, "kbg": 0, "hitlag": 45, "steady": true, "stun": 36, "flip": "F", "tags": []}
       ]
     },
     "slash_4": {
