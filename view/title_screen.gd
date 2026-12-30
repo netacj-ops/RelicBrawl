@@ -53,6 +53,9 @@ func _init() -> void:
 	add_to_group(&"cover")  # the focus sweep stays off the menu waiting under it (Tempest.FocusSweep.covered)
 	var bg := TextureRect.new()
 	bg.texture = Tempest.TITLE_BG
+	bg.material = Lighting.picture("title")
+	if bg.material != null:
+		bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # as the shader wants it
 	add_child(bg)
 	_sea.atlas = WAVES
 	_sea.region = Rect2(0, 0, 960, WAVES.get_height() / 3)
