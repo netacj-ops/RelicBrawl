@@ -422,7 +422,7 @@ func test_the_stage_and_the_fighters_keep_even_pixels_when_zoomed() -> void:
 	assert_eq(game.stage.texture_filter, CanvasItem.TEXTURE_FILTER_LINEAR)
 	for layer: CanvasItem in game.stage.get_children():
 		var light := layer.material as ShaderMaterial
-		assert_true(layer.use_parent_material or (light != null and ("blend_add" in light.shader.code or "alive(uv" in light.shader.code) and "fwidth" in light.shader.code),
+		assert_true(layer.use_parent_material or (light != null and ("blend_add" in light.shader.code or "living.gdshaderinc" in light.shader.code) and "fwidth" in light.shader.code),
 			"every layer through the shader; an additive light through its additive copy (attack audit #63), living ground through its own")
 	var preview: StageView = autofree(StageView.new())  # the stage select's: no material, drawn as before
 	preview.show_stage("swamp")

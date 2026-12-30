@@ -109,7 +109,7 @@ func test_every_new_map_matches_its_layout_and_has_its_pictures() -> void:
 		assert_lte(seen.size(), 128, "%s: its select picture in the map's own colours" % id)
 		var view: StageView = autofree(StageView.new())
 		view.show_stage(id)
-		var still: Array = StageView.layers(id).filter(func(l: Dictionary) -> bool: return not l.has("bits"))  # those only in a fight
+		var still: Array = StageView.layers(id).filter(func(l: Dictionary) -> bool: return not l.has("bits") and not l.has("loop"))  # those only in a fight
 		assert_eq(view.get_child_count(), still.size(), "%s: every picture loads" % id)
 		var over: Array = still.map(func(l: Dictionary) -> String: return String(l.file))
 		over = over.slice(over.find("main.png") + 1).filter(func(f: String) -> bool: return f not in ["foot_far.png", "foot.png", "wave.png"])

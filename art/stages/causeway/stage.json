@@ -15,32 +15,13 @@
    "parallax": 0.1,
    "alive": {
     "mask": "moves.png",
-    "mask_at": [-224, -112],
-    "light": [-0.05, 0.3, 1100]
-   }
-  },
-  {
-   "file": "clouds.png",
-   "at": [400, -112],
-   "parallax": 1.0,
-   "scroll": -0.06,
-   "alpha": 0.4
-  },
-  {
-   "file": "clouds.png",
-   "at": [-224, -112],
-   "parallax": 1.0,
-   "scroll": -0.16
-  },
-  {
-   "file": "front.png",
-   "at": [-224, 64],
-   "parallax": 1.0,
-   "alive": {
-    "mask": "moves.png",
-    "mask_at": [-224, -112],
-    "water": [386, 608, 4, 120],
-    "light": [-0.05, 0.3, 1100]
+    "light": [-0.05, 0.3, 1100],
+    "clouds": {
+     "file": "clouds.png",
+     "at": [0, 0],
+     "drift": -0.16
+    },
+    "sky": "sky.png"
    }
   },
   {
@@ -80,23 +61,6 @@
     "phase": 0.5
    },
    "blend": "add"
-  },
-  {
-   "file": "waves_far.png",
-   "at": [0, 0],
-   "parallax": 1.0,
-   "alpha": 1.0,
-   "frames": {
-    "cells": 8,
-    "ticks": 11
-   },
-   "bits": {
-    "does": "once",
-    "count": 4,
-    "area": [-230, 452, 170, 60],
-    "speed": [0.25, 0],
-    "rest": 140
-   }
   },
   {
    "file": "mist.png",
@@ -149,58 +113,6 @@
    "file": "main.png",
    "at": [-32, 390],
    "parallax": 1.0
-  },
-  {
-   "file": "waves_far.png",
-   "at": [0, 0],
-   "parallax": 1.0,
-   "alpha": 1.0,
-   "frames": {
-    "cells": 8,
-    "ticks": 10
-   },
-   "bits": {
-    "does": "once",
-    "count": 7,
-    "area": [-200, 518, 1360, 22],
-    "speed": [0.35, 0],
-    "rest": 120
-   }
-  },
-  {
-   "file": "waves.png",
-   "at": [0, 0],
-   "parallax": 1.0,
-   "alpha": 1.0,
-   "frames": {
-    "cells": 8,
-    "ticks": 9
-   },
-   "bits": {
-    "does": "once",
-    "count": 4,
-    "area": [-160, 560, 1280, 24],
-    "speed": [0.6, 0],
-    "rest": 110
-   }
-  },
-  {
-   "file": "waves.png",
-   "at": [0, 0],
-   "parallax": 1.0,
-   "alpha": 1.0,
-   "frames": {
-    "cells": 8,
-    "ticks": 8
-   },
-   "bits": {
-    "does": "once",
-    "count": 3,
-    "area": [-160, 590, 1280, 14],
-    "speed": [0.9, 0],
-    "rest": 90
-   },
-   "full": true
   },
   {
    "file": "splash.png",

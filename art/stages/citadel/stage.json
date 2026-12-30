@@ -15,8 +15,6 @@
    "parallax": 0.1,
    "alive": {
     "mask": "moves.png",
-    "mask_at": [-160, -112],
-    "grass": [330, 608, 50, 4],
     "light": [-0.05, 0.08, 170]
    }
   },
@@ -24,12 +22,7 @@
    "file": "bare.png",
    "at": [163, 216],
    "parallax": 1.0,
-   "platforms": false,
-   "alive": {
-    "mask": "moves.png",
-    "mask_at": [-160, -112],
-    "grass": [330, 608, 50, 4]
-   }
+   "platforms": false
   },
   {
    "file": "glow.png",
@@ -137,23 +130,13 @@
    "file": "main.png",
    "at": [142, 231],
    "parallax": 1.0,
-   "platforms": true,
-   "alive": {
-    "mask": "moves.png",
-    "mask_at": [-160, -112],
-    "grass": [330, 608, 50, 4]
-   }
+   "platforms": true
   },
   {
    "file": "main_bare.png",
    "at": [142, 381],
    "parallax": 1.0,
-   "platforms": false,
-   "alive": {
-    "mask": "moves.png",
-    "mask_at": [-160, -112],
-    "grass": [330, 608, 50, 4]
-   }
+   "platforms": false
   },
   {
    "file": "foot.png",

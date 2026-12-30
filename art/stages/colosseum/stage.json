@@ -15,7 +15,6 @@
    "parallax": 0.1,
    "alive": {
     "mask": "moves.png",
-    "mask_at": [-160, -112],
     "light": [-0.06, 0.16, 1080]
    }
   },

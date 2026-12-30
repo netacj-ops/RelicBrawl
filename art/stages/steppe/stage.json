@@ -15,8 +15,6 @@
    "parallax": 0.1,
    "alive": {
     "mask": "moves.png",
-    "mask_at": [-224, -112],
-    "grass": [330, 608, 64, 12],
     "light": [-0.04, 0.08, 1100]
    }
   },
@@ -101,12 +99,7 @@
   {
    "file": "main.png",
    "at": [104, 378],
-   "parallax": 1.0,
-   "alive": {
-    "mask": "moves.png",
-    "mask_at": [-224, -112],
-    "grass": [330, 608, 64, 12]
-   }
+   "parallax": 1.0
   },
   {
    "file": "tuft3.png",
