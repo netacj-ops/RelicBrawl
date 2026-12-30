@@ -15,7 +15,7 @@ static func _press(b: int, x := 0, y := 0) -> int:
 
 
 ## What the Ronin (p 0) and the struck one hold on frame f of a scene.
-static func _input(scene: String, p: int, f: int) -> int:
+static func _keys(scene: String, p: int, f: int) -> int:
 	if p == 1:
 		return _press(0, 90 if f % 40 < 20 else -60, 0) if scene == "chain" and f > 25 else N  # he steers against the drag
 	match scene:
@@ -63,7 +63,7 @@ func test_his_specials_are_the_same_on_both_machines() -> void:
 						if not silent:
 							r.read_packet(m[0], m[1])
 					if t < TICKS:
-						r.tick(_input(scene[0], k, r.sim.frame))
+						r.tick(_keys(scene[0], k, r.sim.frame))
 					else:
 						r._resim()
 						r._check()
