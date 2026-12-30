@@ -21,17 +21,25 @@ function open() {
 	return { Loader, at, later, beats, wait: (ms) => { clock += ms; letters = ""; beats.forEach((f) => f()); return letters; } };
 }
 
-for (const search of ["", "?a=1&shim=off"]) {  // the cut (SCISSOR_TEST) is known without asking the browser, until the context is lost; ?shim=off asks as before
-	const asked = [], set = [], heard = {};
-	class GL { enable(k) { set.push(k); } disable(k) { set.push(-k); } getParameter(k) { asked.push(k); return 7; } }
-	const at = page.indexOf("(function(P){if(!P||");
+for (const search of ["", "?a=1&shim=off"]) {  // the cut (SCISSOR_TEST) is known without asking the browser while the card keeps up, until the context is lost; ?shim=off asks as before
+	const asked = [], set = [], heard = {}, live = new Set();
+	let done = true;
+	class GL { enable(k) { set.push(k); } disable(k) { set.push(-k); } getParameter(k) { asked.push(k); return 7; }
+		fenceSync() { const f = {}; live.add(f); return f; } deleteSync(f) { live.delete(f); } getSyncParameter() { return done ? 37145 : 37144; } }
+	const at = page.indexOf("(function(P){var how=");
 	new Function("window", "WebGL2RenderingContext", "location", "addEventListener", page.slice(at, page.indexOf("</script>", at)))({ WebGL2RenderingContext: GL }, GL, { search }, (e, f) => { heard[e] = f; });
 	const gl = new GL(), cut = () => gl.getParameter(3089), all = [cut()];
 	gl.enable(3089); all.push(cut()); gl.disable(3042); all.push(cut()); gl.disable(3089); all.push(cut(), gl.getParameter(36006));
-	heard.webglcontextlost?.(); all.push(cut()); gl.enable(3089); heard.webglcontextrestored?.(); all.push(cut());
-	assert.deepEqual(all, search ? [7, 7, 7, 7, 7, 7, 7] : [7, true, true, false, 7, 7, 7]);
-	assert.deepEqual(set, [3089, -3042, -3089, 3089], "every order goes through");
-	assert.deepEqual(asked, search ? [3089, 3089, 3089, 3089, 36006, 3089, 3089] : [3089, 36006, 3089, 3089]);
+	assert.deepEqual(all, search ? [7, 7, 7, 7, 7] : [7, true, true, false, 7]);
+	assert.deepEqual(set, [3089, -3042, -3089], "every order goes through");
+	assert.deepEqual(asked, search ? [3089, 3089, 3089, 3089, 36006] : [3089, 36006]);
+	assert(live.size <= 2, "no fence is left behind");
+	done = false;
+	assert.equal(cut(), 7, "a slow card: asked, and so waited for");
+	assert.equal(live.size, 0);
+	done = true;
+	assert.equal(cut(), search ? 7 : false);
+	heard.webglcontextlost?.(); assert.equal(cut(), 7); gl.enable(3089); heard.webglcontextrestored?.(); assert.equal(cut(), 7, "after a lost context nothing is known");
 }
 
 {  // bytes in, glow on
