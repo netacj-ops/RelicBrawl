@@ -55,7 +55,7 @@ const BLOW_FROM := -288.0
 const STIR := 80  # frames the grass takes to calm after someone lands or dashes by it
 const STIR_FAR := 180.0  # art px it is felt
 const BEAT := 5  # game frames a picture stays, for all that sways: 12 a second
-const PASSED: PackedStringArray = ["edges", "front", "haze", "sky", "grade", "glow", "glow_c", "wide", "line"]  # the map's mood, handed on to a living layer's own material
+const PASSED: PackedStringArray = ["edges", "front", "haze", "sky", "grade", "glow", "glow_c", "wide", "line", "lights", "day"]  # the map's mood, handed on to a living layer's own material
 
 var living := false  # the fight's, set by main.gd: the menus' maps stand still
 var _way := 1.0
