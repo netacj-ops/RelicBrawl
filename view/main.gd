@@ -1536,7 +1536,9 @@ func _late() -> bool:
 	Packs.waits = Packs.words(ids)
 	if ids.is_empty():
 		return false
-	Packs.want(ids[0])
+	ids.reverse()
+	for id in ids:  # the first of them last, so he is next; all of them before the map picked, which stands still without its pack
+		Packs.want(id)
 	return true
 
 
