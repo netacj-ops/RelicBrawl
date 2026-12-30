@@ -525,8 +525,11 @@ func _assert_shown(game: Node2D, when: String) -> void:
 	assert_true(game.hud.world.is_equal_approx(t), "%s: the arrows from its view" % when)
 	assert_true(game.effects.view.is_equal_approx(cam.view), "%s: the KO bursts on its edges" % when)
 	var placed: StageView = autofree(StageView.new())
-	placed.show_stage(game.stage_id)
+	placed.living = game.stage.living  # the same layers as the fight's
+	placed.material = game.stage.material
+	placed.show_stage(game.stage_id, game.stage.platforms)
 	placed.look(Rect2(cam.view.position * 2.0, cam.view.size * 2.0))
+	assert_eq(game.stage.get_child_count(), placed.get_child_count(), "%s: every layer" % when)
 	for n in placed.get_child_count():
 		assert_true((game.stage.get_child(n) as Node2D).transform.is_equal_approx((placed.get_child(n) as Node2D).transform),
 			"%s: layer %d by its parallax" % [when, n])
