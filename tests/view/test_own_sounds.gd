@@ -270,7 +270,7 @@ func test_blackbeards_pistol_monkey_rum_and_ship() -> void:
 	f.shot_age = 9
 	fx.step(none, sim.fighters, 999)
 	var on: Dictionary = way.call("monkey_on", 70, 1000)
-	assert_eq([said.call(on, "monkey_catch"), said.call(on, "monkey_scratch")], [[0], [10, 20, 30, 40, 50, 60]])
+	assert_eq([said.call(on, "monkey_catch"), said.call(on, "monkey_scratch")], [[0], [9, 17, 25, 33]])
 	var home: Dictionary = way.call("monkey_home", 60, 1100)
 	assert_eq([said.call(home, "monkey_yelp"), said.call(home, "monkey_feet").slice(0, 2)], [[0], [46, 52]])
 	var ev := func(type: String, frame: int) -> Array:

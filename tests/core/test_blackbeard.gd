@@ -313,12 +313,12 @@ func test_the_ball_on_a_head_presses_one_down_who_stands() -> void:
 			gut.p("PUSH floor %s %d: free after %d, monkey back after %d" % [foe, percent, free, back])
 
 
-## Under the ledge over the pit: home again at low percent, lost at high.
+## Caught 10 to 30 px under the ledge, over the pit: home again at low percent, lost at high.
 func test_the_ball_on_a_head_spikes_one_in_the_air() -> void:
 	for foe: String in ["shinobi", "medjay", "knight"]:
 		var line := ""
 		for percent: int in [0, 40, 60, 80, 100]:
-			var sim := _down_on(foe, percent, 0, -5, 60)
+			var sim := _down_on(foe, percent, 0, 20, 60)
 			var g: Fighter = sim.fighters[1]
 			var hits := 0
 			var end := ""
@@ -329,7 +329,7 @@ func test_the_ball_on_a_head_spikes_one_in_the_air() -> void:
 					end = "lost" if g.lives < 9 else "home"
 					break
 			assert_eq(hits, 2, "%s %d: caught and spiked" % [foe, percent])
-			if percent <= 40 or (percent == 100 and foe != "knight"):
+			if percent <= 40 or percent == 100:
 				assert_eq(end, "home" if percent <= 40 else "lost", "%s %d" % [foe, percent])
 			line += " %d %s" % [percent, end]
 		gut.p("PUSH pit %s:%s" % [foe, line])
@@ -346,7 +346,7 @@ func test_a_shield_or_a_dodge_stops_the_monkey_on_a_head() -> void:
 	assert_eq(_of(seen, "hit").size(), 0, "a shield before the push")
 
 
-## He drops it on `foe`, who is `up` px over the floor: at x 150, or with 0 under the left ledge, 25 px out.
+## He drops it on `foe`, who is `up` px over the floor: at x 150, or with 0 beside the left ledge, 25 px out.
 func _down_on(foe: String, percent: int, x: int, up: int, over: int) -> Sim:
 	var sim := Sim.new(2, 1, 9, Tuning.from_file(), null, PackedStringArray([WHO, foe]), "")
 	sim.start_left = 0
