@@ -120,6 +120,53 @@ func test_a_hit_lights_the_fighters_for_a_moment() -> void:
 	assert_eq((body.get_shader_parameter("flash") as Color).a, 0.0, "and gone")
 
 
+func test_a_move_that_gives_light_lights_the_other_fighter_the_floor_and_the_map() -> void:
+	var game := _fight("castle")
+	var light: Lighting = game.lighting
+	_run(game, 2)
+	var f: Fighter = game.sim.fighters[0]
+	assert_true(light.attack_light(game.frames, game.sim).is_empty(), "nobody glows")
+	var key := "%s/%s" % [game.sim.fighter_names[0], f._moves.names[0]]
+	Lighting._glows[key] = {"colour": "#a8d4ff", "at": [20, -40], "reach": 100, "strength": 0.5, "from": 2, "to": 30}
+	f.state = Fighter.State.ATTACK
+	f.move = 0
+	f.state_frame = 1
+	assert_true(light.attack_light(game.frames, game.sim).is_empty(), "not before its frames")
+	f.state_frame = 2
+	var glow: Dictionary = light.attack_light(game.frames, game.sim)
+	assert_eq(float(glow.strength), 0.5, "what it shall come to")
+	assert_gt(glow.at.x, game.frames[0].position.x, "before him, he faces right")
+	light.follow(game.frames, game.sim)
+	assert_lt(float(light._fire.strength), 0.2, "it comes in softly: no flash")
+	var last: float = light._fire.strength
+	for n in 12:
+		light.follow(game.frames, game.sim)
+		assert_lt(float(light._fire.strength) - last, 0.12, "no jump between two frames")
+		last = light._fire.strength
+	assert_gt(last, 0.45, "in full after its rise")
+	var foe := game.frames[1].body.material as ShaderMaterial
+	assert_gt((foe.get_shader_parameter("flash") as Color).a, 0.0, "on the other fighter")
+	assert_gt((light.grade.get_shader_parameter("glow") as Vector4).w, 0.0, "on the map behind them")
+	f.state_frame = 30
+	assert_true(light.attack_light(game.frames, game.sim).is_empty(), "the move gives none any more")
+	light.follow(game.frames, game.sim)
+	assert_between(float(light._fire.strength), last - 0.08, last - 0.01, "and its light dies away, no cut")
+	for n in 45:
+		light.follow(game.frames, game.sim)
+	assert_true(light._fire.is_empty(), "gone")
+	f.state_frame = 12
+	light.follow(game.frames, game.sim)
+	Lighting.mode = Lighting.SIMPLE
+	light._process(0.0)
+	light.follow(game.frames, game.sim)
+	foe = game.frames[1].body.material as ShaderMaterial  # a new level gives him a new material
+	assert_eq((foe.get_shader_parameter("flash") as Color).a, 0.0, "simple: none")
+	Lighting._glows.erase(key)
+	for name: String in Lighting._glows:
+		if name != "_note":
+			assert_true(FileAccess.file_exists("res://content/fighters/%s.json" % name.get_slice("/", 0)), name + ": a fighter there is")
+
+
 ## The recordings must not change: the same fight, with blows, ends in the same state at every level.
 func test_the_sim_is_the_same_at_every_level() -> void:
 	var sums := []

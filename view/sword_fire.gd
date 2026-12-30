@@ -97,7 +97,11 @@ static func follow(drawn: FramePlayer, i: int, sim: Sim, anim: String, t: int, s
 	drawn.fire._go(drawn, i, sim, anim, t, floor_there)
 
 
-## The light of every burning sword on every fighter: strong on him who holds it, weaker the farther off.
+## The light of every burning sword on every fighter: strong on him who holds it, weaker the farther off. It rises and dies
+## away as the map's lights do (Lighting.RISE, FALL): no step when the charge reaches its next level or the move ends.
+static var _shown: Dictionary = {}  # fighter number -> [how strong it is shown, from where]
+
+
 static func light(frames: Array, sim: Sim) -> void:
 	for i in mini(frames.size(), sim.fighters.size()):
 		var g: Fighter = sim.fighters[i]
@@ -112,7 +116,14 @@ static func light(frames: Array, sim: Sim) -> void:
 			if k > most:
 				most = k
 				to = way.normalized()
-		frames[i].set_fire(to, most)
+		var was: Array = _shown.get(i, [0.0, to])
+		var now: float = float(was[0]) + (most - float(was[0])) * (Lighting.RISE if most > float(was[0]) else Lighting.FALL)
+		if most <= 0.0:
+			to = was[1]
+		elif float(was[0]) > 0.01:
+			to = (was[1] as Vector2).lerp(to, 0.3).normalized()
+		_shown[i] = [now if now >= 0.01 else 0.0, to]
+		frames[i].set_fire(to, float(_shown[i][0]))
 
 
 ## Where a fighter's fire burns, world px, and how bright it is, 0 to 1.
