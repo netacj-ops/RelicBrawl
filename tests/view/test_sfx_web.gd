@@ -27,5 +27,24 @@ func test_only_the_takes_of_this_fight_are_made_ready() -> void:
 	s._tried[his] = true
 	assert_eq(s.unwarmed(PackedStringArray(["knight"])).size(), 0, "each once")
 	assert_eq(s.unwarmed(PackedStringArray(["ronin"])).size(), 1, "his turn comes with his fight")
-	s.takes["jaguar_snake_bite"] = [AudioStreamWAV.new()]
-	assert_eq(s.unwarmed(PackedStringArray(["ronin"])).size(), 2, "and his serpent's voice")
+
+
+func test_the_ronins_sounds_are_known_and_wait_on_what_happens() -> void:
+	const E := preload("res://view/effects.gd")
+	for key: String in E.OWN_ONLY:
+		for c: Array in E.OWN_ONLY[key]:
+			assert_true(Sfx.OWN.has(c[1]), "%s: %s" % [key, c[1]])
+	var f: Fighter = Sim.new(2, 1, 9, Tuning.from_file(), null, PackedStringArray(["ronin", "gladiator"])).fighters[0]
+	f.ground = 0
+	f.state = Fighter.State.SPECIAL
+	f.move = f._moves.names.find("nspecial")
+	f.charge = 30
+	assert_true(E._unheard("beam", f), "a short hold sends no beam")
+	f.charge = 31
+	assert_false(E._unheard("beam", f))
+	f.move = f._moves.names.find("sspecial")
+	f.state_frame = 21
+	assert_false(E._unheard("swing_heavy", f) or E._unheard("skid", f))
+	f.state_frame = 28
+	f.ground = -1
+	assert_true(E._unheard("swing_heavy", f) and E._unheard("skid", f), "he met someone, and flies")

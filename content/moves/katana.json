@@ -235,10 +235,10 @@
       "_note": "The plunge (owner), the sword between his legs. Early it spikes, later it only pushes. On a head he bounces up and may dive again: from the second dive before he lands it is weaker. A miss that reaches the floor sticks there.", "kind": "special", "len": 60, "iasa": 56, "again": true, "on_hit": "dspecial_bounce", "on_land": "dspecial_land", "drift": 30,
       "movement": [{"from": 0, "to": 5, "vx": 0, "vy": -120}, {"from": 6, "to": 12, "vx": 0, "vy": -260}, {"from": 13, "to": 48, "vx": 0, "vy": 2100}],
       "hitboxes": [
-        {"id": 0, "from": 13, "to": 19, "x": 1, "y": -10, "x2": 2, "y2": 8, "r": 6, "damage": 130, "angle": 270, "bkb": 26, "kbg": 80, "hitlag": 130, "flip": "POS", "tags": ["meteor", "sweetspot"], "aim": "straight"},
-        {"id": 0, "from": 13, "to": 19, "x": 1, "y": -10, "x2": 2, "y2": 8, "r": 6, "damage": 80, "angle": 270, "bkb": 16, "kbg": 50, "hitlag": 100, "flip": "POS", "tags": ["meteor"], "aim": "down"},
-        {"id": 0, "from": 20, "to": 48, "x": 1, "y": -10, "x2": 2, "y2": 8, "r": 6, "damage": 80, "angle": 60, "bkb": 40, "kbg": 56, "hitlag": 90, "flip": "POS", "tags": ["late"], "aim": "straight"},
-        {"id": 0, "from": 20, "to": 48, "x": 1, "y": -10, "x2": 2, "y2": 8, "r": 6, "damage": 50, "angle": 60, "bkb": 34, "kbg": 44, "hitlag": 80, "flip": "POS", "tags": ["late"], "aim": "down"}
+        {"id": 0, "from": 13, "to": 21, "x": 1, "y": -10, "x2": 2, "y2": 8, "r": 6, "damage": 130, "angle": 270, "bkb": 26, "kbg": 80, "hitlag": 130, "flip": "POS", "tags": ["meteor", "sweetspot"], "aim": "straight"},
+        {"id": 0, "from": 13, "to": 21, "x": 1, "y": -10, "x2": 2, "y2": 8, "r": 6, "damage": 80, "angle": 270, "bkb": 16, "kbg": 50, "hitlag": 100, "flip": "POS", "tags": ["meteor"], "aim": "down"},
+        {"id": 0, "from": 22, "to": 48, "x": 1, "y": -10, "x2": 2, "y2": 8, "r": 6, "damage": 80, "angle": 60, "bkb": 40, "kbg": 56, "hitlag": 90, "flip": "POS", "tags": ["late"], "aim": "straight"},
+        {"id": 0, "from": 22, "to": 48, "x": 1, "y": -10, "x2": 2, "y2": 8, "r": 6, "damage": 50, "angle": 60, "bkb": 34, "kbg": 44, "hitlag": 80, "flip": "POS", "tags": ["late"], "aim": "down"}
       ]
     },
     "dspecial_bounce": {

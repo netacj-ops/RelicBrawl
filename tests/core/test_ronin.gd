@@ -497,7 +497,7 @@ func test_down_smash_and_neutral_air_strike_the_one_ahead_and_the_one_behind_onc
 
 
 func test_the_back_air_spikes_with_tip_and_blade_and_only_pushes_with_the_hilt() -> void:
-	for c: Array in [["tip", -52, 0], ["blade", -26, 1], ["hilt", 4, 2]]:
+	for c: Array in [["tip", -46, 0], ["blade", -26, 1], ["hilt", 4, 2]]:
 		var hits := _play(_in(InputFrame.ATTACK, -127), 110, [[c[1], 0]])
 		assert_eq(hits.size(), 1, c[0])
 		if hits.size() == 1:

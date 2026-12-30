@@ -64,10 +64,11 @@ const FULL_BLOWS := {"shinobi/jab3": {5: "chain"}, "shinobi/ftilt": {8: "chain"}
 	"shinobi/fair": {9: "chain"}, "shinobi/bair": {8: "chain"}, "shinobi/uair": {7: "chain"}, "shinobi/dair": {13: "chain"}, "shinobi/getup_attack": {18: "", 23: "chain"},
 	"shinobi/fsmash": {16: "chain_long"}, "shinobi/usmash": {11: "chain_long"}, "shinobi/dsmash": {8: "chain_long", 16: "chain"},
 	"medjay/nair": {6: "sand_whirl"}, "medjay/fair": {10: "sand_slice"}, "medjay/bair": {11: "sand_blast"}, "medjay/uair": {10: "sand_spout"}, "medjay/dair": {14: "sand_drill"},  # the sand goes with the blade
-	"pirate/dsmash": {19: ""}}  # before him the pistol
+	"pirate/dsmash": {19: ""}, "ronin/dtilt": {16: ""}, "ronin/dsmash": {13: ""}}  # before him the pistol
 ## The moves whose swing rings (swing_big), from which charge: the smashes, and a special only when it is full.
 const RINGS := {"fsmash": 0, "usmash": 0, "dsmash": 0, "knight/nspecial": 90, "huscarl/nspecial": TRUCE_FULL, "celtic_champion/nspecial": 90}
-const OWN_HITS := {"shinobi/jab3": "ball", "shinobi/nair": "ball", "huscarl/jab1": "haft", "huscarl/jab2": "haft", "gladiator/jab2": "shield",
+const OWN_HITS := {"ronin/jab1": "slice", "ronin/jab2": "slice", "ronin/dtilt": "slice", "ronin/beam": "slice", "ronin/usmash": "stab", "ronin/dspecial_air": "stab", "ronin/dsmash": "hit_light",
+	"shinobi/jab3": "ball", "shinobi/nair": "ball", "huscarl/jab1": "haft", "huscarl/jab2": "haft", "gladiator/jab2": "shield",
 	"medjay/nair": "sand_hit", "medjay/fair": "sand_hit", "medjay/bair": "sand_hit", "medjay/uair": "sand_hit", "medjay/dair": "sand_hit", "medjay/fist": "sand_hit", "medjay/dspecial_air": "sand_hit", "medjay/rain": "fire_burst",
 	"jaguar/jab1": "kick_hit", "jaguar/jab2": "kick_hit", "jaguar/jab3": "kick_hit", "jaguar/dtilt": "kick_hit", "jaguar/dair": "kick_hit", "jaguar/ledge_attack": "kick_hit", "jaguar/ftilt": "snake_bite",
 	"jaguar/dash_attack": "shield_bash", "jaguar/dash_drive": "shield_bash", "jaguar/bair": "shield_bash", "jaguar/uair": "shield_bash", "jaguar/fsmash": "boom_hit", "jaguar/dsmash": "boom_hit", "jaguar/slam_land": "boom_hit",
@@ -128,7 +129,26 @@ const OWN_ONLY := {"shinobi/nspecial": SPIN, "shinobi/nspecial_air": SPIN, "shin
 	"jaguar/nspecial_air": [[1, "growl", -2.0], [2, "bound", 4.0]],
 	"jaguar/leap_catch": [[4, "grab", 0.0], [15, "squeeze", 3.0], [16, "growl", 0.0], [28, "squeeze", 4.0], [40, "swing_heavy", 4.0], [46, "roar", 0.0]],
 	"jaguar/leap_catch_air": [[4, "grab", 0.0], [10, "squeeze", 3.0], [12, "growl", 0.0], [24, "swing_heavy", 4.0], [30, "roar", 0.0]],
-	"ronin/dtilt": [[2, "jaguar_rattle", 0.0], [18, "jaguar_snake_whip", 2.0], [22, "jaguar_snake_hiss", 0.0]],
+	"ronin/jab3": [[1, "gear", 3.0]],
+	"ronin/nair": [[1, "gear", 3.0]],
+	"ronin/dash_attack": [[2, "step", 3.0], [6, "lunge", 2.0], [32, "skid", -5.0]],
+	"ronin/dtilt": [[2, "snake_rise", 0.0], [13, "snake_whip", 2.0], [14, "snake_hiss", 0.0]],
+	"ronin/fair": [[0, "raven", 3.0], [8, "feathers", 0.0]],
+	"ronin/dsmash": [[8, "blade_floor", 0.0], [13, "throw", 4.0], [44, "gear", 3.0]],
+	"ronin/nspecial": [[1, "gear", 3.0], [1, "sheathe", 0.0], [11, "draw_cut", 2.0], [16, "voice", 0.0], [17, "beam", 0.0]],
+	"ronin/sspecial": [[1, "gear", 4.0], [11, "dash_rush", 2.0], [21, "swing_heavy", 2.0], [27, "voice", 0.0], [33, "skid", -4.0]],
+	"ronin/uspecial": [[1, "gear", 3.0], [7, "dash_up", 0.0], [8, "swing_light", 2.0]],
+	"ronin/uspecial_chain": [[0, "dash_up", 2.0], [0, "swing_light", 1.0], [5, "swing_light", 1.0], [11, "swing_light", 2.0], [13, "swing_heavy", 3.0], [20, "voice", 0.0]],
+	"ronin/dspecial": [[0, "leap", 2.0], [1, "gear", 4.0], [7, "voice", 0.0]],
+	"ronin/dspecial_air": [[2, "gear", 4.0], [6, "plunge", 2.0], [12, "voice", 0.0]],
+	"ronin/dspecial_bounce": [[0, "head_bounce", 2.0], [0, "leap", -4.0]],
+	"ronin/dspecial_land": [[0, "blade_floor", 2.0], [16, "gear", 5.0]],
+	"ronin/ledge_attack": [[1, "gear", 5.0], [9, "swing_heavy", 2.0]],
+	"ronin/throw_f": [[2, "gear", 6.0], [13, "throw", 4.0]],
+	"ronin/throw_b": [[2, "gear", 6.0], [7, "swing_heavy", 0.0], [14, "voice", 0.0]],
+	"ronin/throw_u": [[2, "gear", 6.0], [5, "lunge", 2.0], [11, "throw", 4.0]],
+	"ronin/throw_d": [[2, "gear", 6.0], [9, "swing_heavy", 0.0], [17, "stab", -3.0]],
+	"ronin/taunt": [[1, "draw", -10.0]],
 	"jaguar/sspecial": [[1, "rattle", 2.0], [12, "voice", 0.0], [16, "snake_punch", 3.0], [22, "snake_slam", 0.0], [24, "snake_hiss", 2.0]],
 	"jaguar/sspecial_air": [[1, "rattle", 2.0], [9, "snake_punch", 3.0], [15, "snake_hiss", 2.0]],
 	"jaguar/uspecial": [[1, "gear", 4.0], [3, "chain_throw", 3.0], [9, "monkeys", 0.0], [28, "monkeys_off", 0.0]],
@@ -182,7 +202,8 @@ const FIST := [[0, "sand_rise", 0.0], [1, "sand_form", 0.0], [5, "voice", -2.0],
 const FIST_FALLS := 18  # the age of the Medjay's fist from which it runs out as sand
 ## Sounds held as long as he holds: [from which frame, to which, a take every so many frames, slot, dB]. A take swells and fades over 47
 ## frames, so two run into one another; Sfx.CAP holds them to two.
-const HUMS := {"medjay/nspecial": [16, 16, 24, "sun_hum", 0.0], "medjay/uspecial": [6, 90, 24, "scarab_buzz", 0.0], "jaguar/nspecial": [16, 16, 24, "prowl", 0.0]}
+const HUMS := {"medjay/nspecial": [16, 16, 24, "sun_hum", 0.0], "medjay/uspecial": [6, 90, 24, "scarab_buzz", 0.0], "jaguar/nspecial": [16, 16, 24, "prowl", 0.0],
+	"ronin/nspecial": [10, 10, 24, "edge_hum", 0.0]}
 const EVENT_SOUNDS := {"rain_ball": "fire_throw", "rain_burst": "fire_burst", "sun_full": "sun_full", "sun_lost": "sun_lost", "sun_end": "sun_end", "chain": "chain_snag", "ignite": "rum_catch"}
 const LAND_SOUNDS := {"medjay/dair": "sand_land", "medjay/dspecial_air": "sand_land", "jaguar/dair": "stomp", "pirate/dair": "blade_floor"}  # he comes down out of this move
 const SHADOW := [[13, "vanish", 0.0], [26, "appear", 0.0]]
@@ -430,7 +451,7 @@ func _play(slot: String, db := 0.0, who := -1, at := Vector2.INF, pitch := 1.0) 
 
 ## Fighter i's own sound of a slot, or "" without its files.
 func _own(i: int, slot: String) -> String:
-	var own := slot if slot.begins_with("jaguar_") else _kind(i) + "_" + slot  # the Ronin's serpent has the voice of the Jaguar's
+	var own := _kind(i) + "_" + slot
 	return own if sound.takes.has(own) else ""
 
 
@@ -545,6 +566,8 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 					continue
 				if _own(int(e.get("attacker", -1)), "squeeze") != "":  # his arms close tighter
 					_play(_own(int(e.attacker), "squeeze"), 3.0, int(e.attacker), at)
+				elif _own(int(e.get("attacker", -1)), "headbutt") != "":
+					_play(_own(int(e.attacker), "headbutt"), 0.0, int(e.attacker), at)
 				else:
 					_play("hit_light", -6.0, int(e.get("attacker", -1)), at)
 				_gear(int(e.get("target", -1)), 6.0, at)
@@ -835,7 +858,7 @@ func _own_hit(e: Dictionary, key: String, heavy: bool, drop: float, at: Vector2)
 		return false
 	var tags: PackedStringArray = e.get("tags", PackedStringArray())
 	var step := hit_step(int(e.kb), tags)
-	var own := _own(who, OWN_HITS.get(key, "jaguar_snake_bite" if key == "ronin/dtilt" and tags.has("sweetspot") else "hit_heavy" if step >= 2 or (heavy and int(e.damage) >= HEAVY_DAMAGE) else "hit"))
+	var own := _own(who, "snake_bite" if key == "ronin/dtilt" and tags.has("sweetspot") else OWN_HITS.get(key, "hit_heavy" if step >= 2 or (heavy and int(e.damage) >= HEAVY_DAMAGE) else "hit"))
 	if own in ["", _own(who, "hit")] and (tags.has("sweetspot") or tags.has("late")) and _own(who, "ball") != "":  # the ball at the chain's end, not the blade
 		own = _own(who, "ball")
 	if tags.has("meteor") and _own(who, "spike") != "":
@@ -1295,7 +1318,7 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 			if _passed(k[0], from, f) and not _again([key, i, k[0], k[1]], frame):
 				_puff(i, f, k[1], k[2], k[3])
 		for c: Array in OWN_ONLY.get(key, []):
-			if _passed(c[0], from, f) and (f.pet_home() or not String(c[1]).begins_with("monkey_")):
+			if _passed(c[0], from, f) and (f.pet_home() or not String(c[1]).begins_with("monkey_")) and not (_kind(i) == "ronin" and _unheard(c[1], f)):
 				_play_own(c[1], c[2], i, f, frame, c[0])
 		for c: Array in CUES.get(key, []):
 			if String(c[1]).begins_with("whiff") and _kind(i) == "knight" and _own(i, "swing_heavy") != "":
@@ -1347,9 +1370,9 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 		_sun(i, f, key, frame)
 	elif _kind(i) == "pirate":
 		_monkey(i, f, frame)
-	elif _kind(i) == "jaguar":
-		_hold_hum(i, f, key, 0.25 * f.charge / 60.0, frame)  # he growls higher as he coils
-	elif _kind(i) != "ronin" and f.shot != 0 and f.shot_left > 0 and f.shot_age != _was_shot[i]:  # his beam does not whirl
+	elif _kind(i) in ["jaguar", "ronin"]:
+		_hold_hum(i, f, key, 0.25 * f.charge / 60.0, frame)  # he growls higher as he coils, the held edge rings higher
+	elif f.shot != 0 and f.shot_left > 0 and f.shot_age != _was_shot[i]:
 		var axe := Vector2(f.shot_x, f.shot_y) / Fighter.SUB
 		var was: int = _was_shot[i] if _was_shot[i] < f.shot_age else 0
 		if f.shot_age - was > 8:  # not a rollback's jump: he was not looked at before
@@ -1396,6 +1419,11 @@ func _burning(i: int, f: Fighter, fighters: Array, frame: int) -> void:
 		if f.wet(t) < 0 and frame >= 0 and _own(i, "rum_burn") != "" and absi(frame - int(_given.get(["burn", i, t], -999))) >= BURN_EVERY:
 			_given[["burn", i, t]] = frame
 			_play(_own(i, "rum_burn"), 0.0, i, Vector2(fighters[t].x, fighters[t].y - Fighter.HEIGHT / 2) / Fighter.SUB)
+
+
+## The Ronin's sounds that wait on what happens: no beam from a short hold, no sliding feet in the air, no last cut of a dash that met someone at once.
+static func _unheard(slot: String, f: Fighter) -> bool:
+	return slot == "beam" and f.charge < f._now().shot_held or slot == "skid" and f.ground < 0 or slot == "swing_heavy" and f.state == Fighter.State.SPECIAL and f._now().meet_go > 0 and f.state_frame >= f._now().meet_go
 
 
 ## A held sound of his (HUMS), its next take when it is due, `up` higher than cut.
