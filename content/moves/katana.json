@@ -201,17 +201,19 @@
       "_note": "The dash the way the stick is held (owner). Let go of at once: short, with one cut. Held: uspecial_chain. He is helpless after it.", "kind": "special", "len": 38, "iasa": 34, "hold": {"at": 6, "max": 8, "go": "uspecial_chain"}, "any_way": true, "helpless": true, "air_once": true, "landing_lag": 20, "helpless_drift": 70, "drift": 30, "slow_fall": 100, "ledge_from": 12,
       "movement": [{"from": 9, "to": 15, "vx": 0, "along": 2500}, {"from": 16, "to": 19, "vx": 0, "along": 900}],
       "hitboxes": [
-        {"id": 0, "from": 11, "to": 16, "x": 2, "y": -24, "x2": 24, "y2": -26, "r": 14, "damage": 90, "angle": 60, "bkb": 52, "kbg": 68, "hitlag": 110, "flip": "F", "tags": []}
+        {"id": 0, "from": 11, "to": 13, "x": 2, "y": -24, "x2": 32, "y2": -22, "r": 11, "damage": 90, "angle": 60, "bkb": 52, "kbg": 68, "hitlag": 110, "flip": "F", "tags": []},
+        {"id": 0, "from": 14, "to": 16, "x": 2, "y": -22, "x2": 27, "y2": -13, "r": 9, "damage": 90, "angle": 60, "bkb": 52, "kbg": 68, "hitlag": 110, "flip": "F", "tags": []},
+        {"id": 1, "from": 11, "to": 11, "x": 12, "y": -40, "x2": 24, "y2": -36, "r": 10, "damage": 90, "angle": 60, "bkb": 52, "kbg": 68, "hitlag": 110, "flip": "F", "tags": []}
       ]
     },
     "uspecial_chain": {
       "_note": "Held: a longer dash. Three quick cuts carry the struck one along, then one strong blow.", "kind": "special", "len": 46, "iasa": 42, "any_way": true, "helpless": true, "air_once": true, "landing_lag": 24, "helpless_drift": 60, "drift": 20, "slow_fall": 100, "ledge_from": 22, "rehit": [8, 14, 21], "drag": {"from": 2, "to": 20},
       "movement": [{"from": 1, "to": 18, "vx": 0, "along": 1750}, {"from": 19, "to": 24, "vx": 0, "along": 800}],
       "hitboxes": [
-        {"id": 0, "from": 2, "to": 4, "x": -2, "y": -24, "x2": 24, "y2": -26, "r": 14, "damage": 25, "angle": 80, "bkb": 30, "kbg": 0, "hitlag": 50, "flip": "F", "tags": [], "steady": true, "stun": 14, "sdi": 50},
-        {"id": 0, "from": 8, "to": 10, "x": -2, "y": -24, "x2": 24, "y2": -26, "r": 14, "damage": 25, "angle": 80, "bkb": 30, "kbg": 0, "hitlag": 50, "flip": "F", "tags": [], "steady": true, "stun": 14, "sdi": 50},
-        {"id": 0, "from": 14, "to": 16, "x": -2, "y": -24, "x2": 24, "y2": -26, "r": 14, "damage": 25, "angle": 80, "bkb": 30, "kbg": 0, "hitlag": 50, "flip": "F", "tags": [], "steady": true, "stun": 14, "sdi": 50},
-        {"id": 0, "from": 21, "to": 23, "x": 0, "y": -26, "x2": 30, "y2": -22, "r": 14, "damage": 70, "angle": 50, "bkb": 62, "kbg": 96, "hitlag": 150, "flip": "F", "tags": ["sweetspot"]}
+        {"id": 0, "from": 2, "to": 4, "x": -2, "y": -24, "x2": 30, "y2": -23, "r": 13, "damage": 25, "angle": 80, "bkb": 30, "kbg": 0, "hitlag": 50, "flip": "F", "tags": [], "steady": true, "stun": 14, "sdi": 50},
+        {"id": 0, "from": 8, "to": 10, "x": -2, "y": -23, "x2": 25, "y2": -32, "r": 13, "damage": 25, "angle": 80, "bkb": 30, "kbg": 0, "hitlag": 50, "flip": "F", "tags": [], "steady": true, "stun": 14, "sdi": 50},
+        {"id": 0, "from": 14, "to": 16, "x": -2, "y": -27, "x2": 25, "y2": -17, "r": 13, "damage": 25, "angle": 80, "bkb": 30, "kbg": 0, "hitlag": 50, "flip": "F", "tags": [], "steady": true, "stun": 14, "sdi": 50},
+        {"id": 0, "from": 21, "to": 23, "x": 2, "y": -30, "x2": 28, "y2": -16, "r": 14, "damage": 70, "angle": 50, "bkb": 62, "kbg": 96, "hitlag": 150, "flip": "F", "tags": ["sweetspot"]}
       ]
     },
     "dspecial": {
