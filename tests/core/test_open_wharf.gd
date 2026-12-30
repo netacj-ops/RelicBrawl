@@ -127,6 +127,20 @@ func test_the_cpu_comes_to_one_who_stands_near_the_left_line() -> void:
 	assert_eq(sim.fighters[1].lives, 9)
 
 
+func test_no_cpu_runs_or_strikes_itself_over_the_left_line() -> void:
+	for who: String in Sim.fighter_list():
+		for at: int in [-200, -225]:
+			for seed_value in [1, 2, 3]:
+				var sim := Sim.new(2, seed_value, 9, Tuning.from_file(), null, ["knight", who], MAP)
+				sim.start_left = 0
+				_on_floor(sim.fighters[1], 60, -1)
+				for k in 600:
+					if k % 60 == 0:
+						_on_floor(sim.fighters[0], at, 1)
+					sim.step(PackedInt32Array([N, Bot.think(sim, 1, Bot.Mode.FIGHT)]))
+				assert_eq(sim.fighters[1].lives, 9, "%s, the other at %d, seed %d" % [who, at, seed_value])
+
+
 func test_the_cpu_keeps_off_the_left_line() -> void:
 	for seed_value in [1, 2, 3]:
 		var sim := Sim.new(2, seed_value, 9, Tuning.from_file(), null, ["knight", "shinobi"], MAP)
