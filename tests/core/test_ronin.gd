@@ -63,7 +63,7 @@ func test_his_file_is_good() -> void:
 
 func test_the_draw_cut_grows_with_the_hold_and_only_above_half_a_beam_leaves_it() -> void:
 	var last := 0
-	for held: int in [0, 20, 40, 59]:
+	for held: int in [0, 20, 40, 62]:
 		var near := _hits(_held(_sim(38), _in(SP), held, 40))
 		assert_eq(near.size(), 1, "held %d: the sword or the beam, never both" % held)
 		if not near.is_empty():
@@ -74,7 +74,7 @@ func test_the_draw_cut_grows_with_the_hold_and_only_above_half_a_beam_leaves_it(
 	assert_eq(far.size(), 1, "above half: the beam flies")
 	if not far.is_empty():
 		assert_lt(int(far[0].damage), last / 2, "and is far weaker than the sword")
-	assert_eq(_hits(_held(_sim(230), _in(SP), 59, 90)).size(), 0, "it fades")
+	assert_eq(_hits(_held(_sim(230), _in(SP), 62, 90)).size(), 0, "it fades")
 
 
 func test_a_shield_stops_the_beam() -> void:
@@ -88,9 +88,10 @@ func test_a_shield_stops_the_beam() -> void:
 func test_the_dash_is_straight_goes_farther_when_held_and_cuts_the_one_in_the_way() -> void:
 	var way := _in(SP, 127)
 	var ran: Array[int] = []
-	for held: int in [0, 30, 59]:
+	for held: int in [0, 30, 62]:
 		var sim := _sim(-60)  # nobody ahead of him
 		_put(sim, 0, 150, 0)  # far from the edge
+		_put(sim, 1, 60, 0)
 		var from: int = sim.fighters[0].x
 		_held(sim, way, held, 45)
 		ran.append((sim.fighters[0].x - from) / SUB)
@@ -98,7 +99,7 @@ func test_the_dash_is_straight_goes_farther_when_held_and_cuts_the_one_in_the_wa
 	assert_lt(ran[0] + 15, ran[1])
 	assert_lt(ran[1] + 15, ran[2])
 	var hard: Array[int] = []
-	for held: int in [0, 59]:
+	for held: int in [0, 62]:
 		var hits := _hits(_held(_sim(70), way, held, 50))
 		assert_eq(hits.size(), 1, "one cut")
 		hard.append(int(hits[0].damage) if not hits.is_empty() else 0)
