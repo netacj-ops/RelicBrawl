@@ -2493,7 +2493,7 @@ func _shown_pos(i: int) -> Vector2:
 	return (Vector2(f.x, f.y) + (Vector2(net.session.ease_offset(i)) if net != null and net.session != null else Vector2.ZERO)) / float(Fighter.SUB) + _in_hand(i, by)
 
 
-## How far fighter i is drawn from the sim's place by the hand that holds him; let go it runs out over four frames, so he does not jump.
+## How far fighter i is drawn from the sim's place by the hand that holds him; let go it runs out over four frames, or 4 px a frame from farther out, so he does not jump.
 func _in_hand(i: int, by: Fighter) -> Vector2:
 	if _held_at.size() != sim.fighters.size():
 		_held_at.resize(sim.fighters.size())
@@ -2505,24 +2505,32 @@ func _in_hand(i: int, by: Fighter) -> Vector2:
 	var gone: int = sim.frame - int(_held_at[i].z)
 	if gone <= 0:  # a rollback: he was never held then
 		_held_at[i].z = -99
-	return Vector2(_held_at[i].x, _held_at[i].y) * (1.0 - gone / 4.0) if gone > 0 and gone < 4 else Vector2.ZERO
+	var over: float = maxf(4.0, absf(_held_at[i].x) / 4.0)
+	return Vector2(_held_at[i].x, _held_at[i].y) * (1.0 - gone / over) if gone > 0 and gone < over else Vector2.ZERO
 
 
-## Where the Ronin's hand has the one he holds while he throws: [his tick, world px ahead, world px up], at the last near the sim's own place, from where he flies.
-const IN_HAND: Array[Array] = [
-	[[0, 28, 0], [7, 25, 0], [11, 24, 3], [13, 19, 4]],
-	[[0, 28, 0], [4, 22, 0], [10, 16, 6], [15, 12, 10]],
-	[[0, 28, 0], [7, 25, 0], [9, 19, 10], [11, 16, 16]],
-	[[0, 28, 0], [6, 24, 7], [12, 23, 8], [14, 24, 0], [17, 20, 0]]]
+## Where a long arm has the one it holds, for each throw (ahead, back, up, down): [his tick, world px ahead, world px up]. The first is the hold,
+## the last near the sim's own place, from where he flies; only the Vanguard's back throw lets go behind him.
+const IN_HAND := {
+	"ronin": [
+		[[0, 28, 0], [7, 25, 0], [11, 24, 3], [13, 19, 4]],
+		[[0, 28, 0], [4, 22, 0], [10, 16, 6], [15, 12, 10]],
+		[[0, 28, 0], [7, 25, 0], [9, 19, 10], [11, 16, 16]],
+		[[0, 28, 0], [6, 24, 7], [12, 23, 8], [14, 24, 0], [17, 20, 0]]],
+	"han_vanguard": [  # shortcut: ahead and up stand in until those throws are drawn
+		[[0, 25, 0], [13, 19, 0]],
+		[[0, 25, 0], [5, 23, 0], [14, 8, 2], [16, -20, 2], [17, -24, 0]],
+		[[0, 25, 0], [14, 18, 8]],
+		[[0, 25, 0], [6, 21, 0], [18, 21, 0], [19, 18, 0]]]}
 
 
-## World px one held by the Ronin is drawn from where the sim has him: his arm is long, and nearer their heads would be in one place.
+## World px one held in IN_HAND is drawn from where the sim has him: the arm is long, and nearer their heads would be in one place.
 static func at_fist(by: Fighter, who: String) -> Vector2:
-	if who != "ronin":
+	if not IN_HAND.has(who):
 		return Vector2.ZERO
-	var at := Vector2(28.0, 0.0)
+	var at := Vector2(IN_HAND[who][0][0][1], 0.0)
 	if by.state == S.THROW:
-		var way: Array = IN_HAND[by.grab_kind]
+		var way: Array = IN_HAND[who][by.grab_kind]
 		for k in range(1, way.size()):
 			if by.state_frame <= way[k][0] or k == way.size() - 1:
 				var part := clampf((by.state_frame - way[k - 1][0]) / float(way[k][0] - way[k - 1][0]), 0.0, 1.0)
