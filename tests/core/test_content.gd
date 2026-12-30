@@ -50,7 +50,7 @@ var weapon := "short_sword"  # timings.json's class for `moves`
 # approved spike, and the getup attack's reach.
 const KATANA_OWNER_ITEMS: PackedStringArray = ["bair hitbox 0: angle 280 is not one of the band's [[28, 72], 361]", "bair hitbox 1: angle 280 is not one of the band's [[28, 72], 361]",
 	"bair hitbox 2: angle 280 is not one of the band's [[28, 72], 361]", "bair hitbox 3: angle 280 is not one of the band's [[28, 72], 361]",
-	"getup_attack hitbox 0: r is 12, outside the band 10 to 11", "getup_attack hitbox 1: r is 12, outside the band 10 to 11",
+	"jab3: first hit (from + 1) is 10, outside the band 3 to 8",  # a wind-up that can be read (30 Dec 2026)
 	"dtilt: first hit (from + 1) is 17, outside the band 3 to 13"]  # the serpent's wind-up (owner, 30 Dec 2026)
 # longsword.json's: the get-up attack's blows are as thin as the drawn sword (the hit area review, 23 Dec 2026).
 const LONGSWORD_ITEMS: PackedStringArray = ["getup_attack hitbox 0: r is 9, outside the band 10 to 11", "getup_attack hitbox 1: r is 9, outside the band 10 to 11"]

@@ -262,6 +262,22 @@ func test_the_turn_reaches_both_sides_the_kick_too_and_the_back_air_spikes_along
 		assert_false(h.tags.has("meteor"), "the down air is no spike")
 
 
+func test_the_second_jab_holds_a_foe_for_the_third() -> void:
+	for gap: int in [16, 26, 36]:
+		for percent: int in [0, 60, 150]:
+			var sim := _sim(gap)
+			var g: Fighter = sim.fighters[1]
+			g.percent = percent * 1000
+			var hits := 0
+			var free := 0
+			for k in 90:
+				free += int(hits == 2 and g.state != S.HITSTUN and g.state != S.TUMBLE)
+				hits += _hits(_step(sim, _in(InputFrame.ATTACK if k % 2 == 0 else 0), 1)).size()
+				if hits == 3:
+					break
+			assert_eq([hits, free], [3, 0], "%d px, %d %%: [hits, ticks he was free before the third]" % [gap, percent])
+
+
 func test_the_down_tilts_serpent_shoots_past_the_blade_and_strikes_once() -> void:
 	var got: Array[int] = []
 	for gap: int in [30, 62, 85]:  # the blade, the serpent's body, its head at full stretch
