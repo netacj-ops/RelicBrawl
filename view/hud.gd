@@ -819,10 +819,13 @@ func _meter(i: int) -> void:
 		size = TIGHT_NAME if sim.fighters.size() == 6 else TIGHT_NAME - 1
 		if sim.fighters.size() > 7:
 			who_label = who_label.replace(" CPU ", " ")
-	if letters.get_string_size(who_label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
+	var too_wide := func(s: String, px: int) -> bool: return letters.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room
+	while size > (TIGHT_NAME - 2 if narrow else TIGHT_NAME - 1) and too_wide.call(who_label, size):
 		size -= 1
-		if i < tags.size() and letters.get_string_size(who_label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
-			who_label = tags[i].to_upper()  # his face tells the fighter
+	if too_wide.call(who_label, size):
+		who_label = who_label.replace(" CPU ", " ")  # "HIGHLANDER 4"
+	if too_wide.call(who_label, size) and i < tags.size() and not (i < bots.size() and bots[i]):
+		who_label = tags[i].to_upper()  # a player's own long name: his face tells the fighter
 	var ink: Color = his.lightened(0.4)
 	who_label = _clip(who_label, size, room, letters)
 	var name_at: Vector2 = box.position + (Vector2(0, 14.0 - TIGHT_CROWN) if narrow else Vector2(NAME_X, -1))
