@@ -2,7 +2,8 @@
  "chance": {
   "heavy": 50,
   "other": 50,
-  "decisive": 25
+  "decisive": 25,
+  "rush": 33
  },
  "huscarl": {
   "file": "huscarl.png",

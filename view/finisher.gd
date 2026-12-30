@@ -49,7 +49,7 @@ const MOST_MARKS := 40
 const BITS := 16  # the small bones and scraps
 const FEW_DROPS := 20  # the same while others fight on: three of these at the most
 const FEW_BITS := 8
-const NEAR := 10  # small ones thrown at the camera with the big one or two (view/gore_rush.gd); FEW_NEAR in the short version
+const NEAR := 10  # small ones thrown at the camera with the big one (view/gore_rush.gd), if any are (rushes()); FEW_NEAR in the short version
 const FEW_NEAR := 3
 const INNARDS := 6  # torn pieces of him that fall and splash; FEW_INNARDS in the short version
 const FEW_INNARDS := 2
@@ -71,7 +71,7 @@ const POWER := Vector2(0.55, 1.9)  # the least and the most `power`: the blow's 
 const SPIKE := 0.35
 const LAUNCH := 0.063  # world px a frame he is launched at, a point of knockback (tuning's launch_speed): the pieces take it along
 ## How the chunks fly, three ways a kind of blow, by the blow itself, so everybody sees the same: [px a frame out from his
-## middle, with the blow, up, the spin, whether two big ones come past the camera, not one].
+## middle, with the blow, up, the spin, whether the short version too may send a big one past the camera].
 const WAYS := {
 	"across": [[4.0, 9.0, 3.0, 1.0, false], [6.0, 6.0, 7.0, 1.5, false], [8.0, 6.0, 4.0, 1.2, true]],
 	"down": [[7.0, 2.0, 2.0, 1.0, false], [4.0, 7.0, 2.0, 1.5, false], [9.0, 3.0, 3.0, 1.2, true]],
@@ -89,6 +89,7 @@ const REACH := 95 * Fighter.SUB
 
 static var on := true  # the player's own switch, "Finishing blows": this screen only
 static var force := false  # tests and films: every one that can be shown is
+static var force_rush := false  # tests and measurements: pieces come at the camera every time
 static var path := "user://finisher.cfg"
 static var _loaded := false
 static var _far := {}  # fighter -> _limits()
@@ -198,6 +199,11 @@ static func _from_above(e: Dictionary, sim: Sim) -> bool:
 ## Whether this blow gets it, if it can: by the hit itself, so by the match's seed and presses, the same for everybody and in every replay.
 static func rolls(e: Dictionary, sim: Sim) -> bool:
 	return force or posmod(hash([_seed(e, sim), "roll"]), 100) < int(drawn().get("chance", {}).get("heavy" if heavy(e, sim) else "other", 0))
+
+
+## Whether pieces of him come at the camera: now and then, by the blow's own seed, so everybody and every replay sees the same.
+static func rushes(from: int) -> bool:
+	return force_rush or posmod(hash([from, "rush"]), 100) < int(drawn().get("chance", {}).get("rush", 0))
 
 
 static func _seed(e: Dictionary, sim: Sim) -> int:
@@ -749,7 +755,8 @@ func _part(sim: Sim) -> void:
 	var snap: float = maxf(_show.power, 1.0)  # a hard blow's first frames are faster still, and spent as much sooner
 	var hops: int = 1 + int(_show.power > 1.1) + int(_show.power > 1.5)
 	var own: Dictionary = _show.own
-	var near: Array = [1, 2] if way[4] and not _few() else [dice.randi_range(1, 2)] if way[4] or not _few() else []  # never his head
+	var rush: bool = rushes(_show.seed)
+	var near: int = dice.randi_range(1, 2) if rush and (way[4] or not _few()) else -1  # one big piece at the most, never his head
 	var mid: Vector2 = middle() if kind != "crush" else _show.at - Vector2(0, 6)
 	var free: Vector2 = Vector2(_show.face, 0) if kind != "line" else _show.way  # away from the winner; from the line back into the picture
 	_rush.clear()
@@ -779,11 +786,11 @@ func _part(sim: Sim) -> void:
 		_show.chunks.append({at = _show.at + from, v = v, turn = lie if kind == "crush" else 0.0, spin = signf(v.x) * way[3] * dice.randf_range(9.0, 24.0) * float(_show.power), air = (BIG_AIR if big else SMALL_AIR) * sqrt(snap),
 			half = half, lie = lie, stick = float(weapon[1]) * _show.face if k == weapon[0] else INF,
 			big = big, hops = hops, hit = 0, rest = false, bleed = dice.randf(), near = -1.0})
-		if k in near:
+		if k == near:
 			var one: Dictionary = _show.chunks[-1]
 			var last: float = GoreRush.most(half, fx.view, 6.5)
 			one.merge({near = 0.0, spin = signf(one.spin) * dice.randf_range(16.0, 26.0), sheds = 1 if _few() else 3, drawn = true, tex = _art.get(own.file), cell = Rect2(c[0], c[1], c[2], c[3]), zoom = own.zoom, flip = _show.face}, true)
-			_rush.throw(one, one.at, free.rotated(dice.randf_range(0.35, 0.75) * (1.0 if k == near[0] else -1.0) * (-_show.face)), remap(_show.power, POWER.x, POWER.y, 17.0, 13.0) + (3.0 if k != near[0] else 0.0), last, fx.view)
+			_rush.throw(one, one.at, free.rotated(dice.randf_range(0.35, 0.75) * (-_show.face)), remap(_show.power, POWER.x, POWER.y, 17.0, 13.0), last, fx.view)
 	var bits: Array = own.get("bits", [])
 	var first: int = dice.randi()
 	var loose: Array = []
@@ -799,7 +806,7 @@ func _part(sim: Sim) -> void:
 		v *= snap
 		_show.bits.append({at = _show.at - Vector2(0, dice.randf_range(4.0, Fighter.HEIGHT_PX) if kind != "crush" else 4.0), v = v, air = BIT_AIR * sqrt(snap), turn = dice.randf() * 360.0, spin = signf(v.x) * dice.randf_range(14.0, 34.0),
 			half = Vector2(c[3], c[4]) * TEXEL / 4.0, lie = 90.0 if c[4] > c[3] else 0.0, stick = INF, big = false, hops = 0 if c[5] else 2, soft = c[5] == 1, hit = 0, rest = false, bleed = -99.0, near = -1.0, cell = c, wet = k >= loose.size() - guts})
-	for k in FEW_NEAR if _few() else NEAR:  # some near and quick, some far and slower
+	for k in (FEW_NEAR if _few() else NEAR) if rush else 0:  # some near and quick, some far and slower
 		var c: Array = GUTS[(k * 3 + first) % GUTS.size()] if k % 2 else bits[(k * 5 + first) % bits.size()] if not bits.is_empty() else GUTS[k % GUTS.size()]
 		var half := Vector2(c[3], c[4]) * TEXEL / 4.0
 		_rush.throw({half = half, turn = dice.randf() * 360.0, spin = dice.randf_range(18.0, 40.0) * (1 - 2 * (k % 2)), sheds = k % 2, drawn = false, tint = _tint(c), tex = _art.get(c[0]), cell = Rect2(c[1], c[2], c[3], c[4]), zoom = TEXEL, flip = 1.0},

@@ -401,6 +401,7 @@ func test_a_hard_blow_bursts_faster() -> void:
 ## What comes at the camera: every frame faster and bigger, out over an edge in 9 to 24 frames, the big ones never over more
 ## than a third of the picture and over a fifth for 5 frames at most; the short version throws less.
 func test_what_comes_at_the_camera() -> void:
+	Finisher.force_rush = true
 	var was: int = Gore.mode
 	var sim := Sim.new(2, 5, 1, Tuning.new(), null, PackedStringArray(["knight", "huscarl"]), "")
 	var floor_y: float = sim.stage.floor_y / float(SUB)
@@ -444,7 +445,38 @@ func test_what_comes_at_the_camera() -> void:
 	Gore.mode = was
 	for k in counts.size():
 		assert_eq(counts[k][0] - counts[k][1], Finisher.NEAR if k < counts.size() / 2 else Finisher.FEW_NEAR)
-		assert_between(counts[k][1], 1 if k < counts.size() / 2 else 0, 2 if k < counts.size() / 2 else 1)
+		assert_between(counts[k][1], 1 if k < counts.size() / 2 else 0, 1, "one big piece at the most")
+	Finisher.force_rush = false
+
+
+## Most blows send nothing at the camera: then every piece flies in the arena, and the blood stays.
+func test_most_blows_send_nothing_at_the_camera() -> void:
+	var was: int = Gore.mode
+	Gore.mode = Gore.FULL
+	var yes := 0
+	for k in 4000:
+		yes += int(Finisher.rushes(hash([k, 600])))
+	assert_almost_eq(yes / 40.0, float(Finisher.drawn().chance.rush), 4.0, "as often as finish.json says")
+	var sim := Sim.new(2, 5, 1, Tuning.new(), null, PackedStringArray(["knight", "huscarl"]), "")
+	var seen := {}
+	for one_seed in 24:
+		var show := Finisher.new()
+		show.fx = autofree(Effects.new())
+		show.fx.sheets = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/fx.json")).fx
+		show.fx.view = Effects.SCREEN
+		var own: Dictionary = Finisher.drawn().huscarl
+		show._show = {who = 1, by = 0, at = Vector2(240, sim.stage.floor_y / SUB - 30.0), way = Vector2.from_angle(-0.7), flat = -1, torn = false, across = true, power = 1.0, kb = 140.0, seed = one_seed, face = 1.0,
+			own = own, done = 2, clock = 0.0, flown = 0, chunks = [], bits = [], drops = [], sprays = [], marks = [], jets = []}
+		show._part(sim)
+		var rush: bool = Finisher.rushes(one_seed)
+		seen[rush] = true
+		assert_eq(show._show.chunks.size(), own.chunks.size(), "no piece is missing")
+		assert_eq(show._show.chunks.filter(func(c: Dictionary) -> bool: return c.near >= 0.0).size(), int(rush))
+		assert_eq(show._rush.things.size(), Finisher.NEAR + 1 if rush else 0)
+		assert_true(not show._rush.strands.is_empty() and not show._rush.drops.is_empty() and not show._show.bits.is_empty() and not show._show.drops.is_empty(), "blood, guts and strands")
+		show.free()
+	assert_eq(seen.size(), 2, "both kinds")
+	Gore.mode = was
 
 
 ## A fighter without drawings cut across the waist is cut down the middle by such a blow.
