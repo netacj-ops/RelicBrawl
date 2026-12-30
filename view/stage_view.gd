@@ -14,7 +14,7 @@ extends Node2D
 ## to move ... multi-layered VFX"), in a fight only (`living`): "way": -1 in the map's file turns its wind to the left.
 ## No little moving grass pieces: the owner turned them down twice.
 ## `alive`, on far.png: {"mask": file, "light": [least, most, period], "sky": file, "clouds": {"file", "at": [x, y], "drift"}}: its light swells and
-##   its clouds pass (over "sky", the same painting without them, shown instead of it) inside its own draw (view/living.gdshaderinc) where the mask (tools/art/stages/moves.py) says so, `at` in far.png's px, `drift` px a frame.
+##   its clouds pass (over "sky", the same painting without them, shown instead of it) inside its own draw (view/living.gdshaderinc) where the mask (tools/art/stages/moves.py) says so, `at` in far.png's px, `drift` px a frame ("one": true: without the slower bank behind them, for a map whose other parts cost much).
 ## `loop`: a closed loop of whole pictures of a part of the painting, in full light only (tools/art/stages/loops.py makes it): {"cell": [w, h],
 ##   "count": n, "ticks": game frames a picture stays, "palette": file}; `file` is the first sheet, "<name>_0.png", the next is "_1".
 ## `bits`: many small drawings of one strip (`frames`), each on its own way, from the frame alone: {"count": n, "area": [x, y, w, h]}
@@ -525,7 +525,7 @@ class Layer extends Node2D:
 				var by: float = float(alive.clouds.drift) * f
 				var long: float = clouds.get_width()
 				m.set_shader_parameter("drift", Vector3(fposmod(alive.clouds.at[0] + by, long), fposmod(alive.clouds.at[0] + 0.45 * long + 0.4 * by, long), alive.clouds.at[1]))
-				m.set_shader_parameter("behind", 0.45 if StageView._full() else 0.0)
+				m.set_shader_parameter("behind", 0.45 if StageView._full() and not alive.clouds.get("one", false) else 0.0)
 			if alive.has("light"):
 				var l: Array = alive.light  # clouds go by: slow, never even
 				var t: float = TAU * f / float(l[2])
