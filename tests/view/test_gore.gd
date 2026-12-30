@@ -60,8 +60,7 @@ func test_blood_stays_where_it_falls_up_to_a_limit_and_the_weapon_is_red_until_t
 	assert_gt(gore.marks.size(), 0)
 	assert_lte(gore.marks.filter(func(m: Dictionary) -> bool: return m.gone == 0).size(), Gore.MARKS[Gore.FULL])
 	assert_gt(gore.on_body(0, sim.fighters[0]).y, 0.5)
-	sim.fighters[0].lives -= 1
-	_run(at, [], 1)
+	_run(at, [{"type": "ko", "player": 0}], 1)  # his lives stay the same in a Time match
 	assert_eq(gore.on_body(0, sim.fighters[0]).y, 0.0, "washed off")
 
 
@@ -112,3 +111,36 @@ func test_every_map_of_blood_fits_its_sheet() -> void:
 			var drawn := Image.load_from_file(ProjectSettings.globalize_path(at + sheet))
 			var map := Image.load_from_file(ProjectSettings.globalize_path(at + sheet.get_basename() + "_blood.png"))
 			assert_eq(map.get_size(), Vector2i(ceili(drawn.get_width() / 4.0), ceili(drawn.get_height() / 4.0)), "%s: %s" % [who, sheet])
+
+
+func test_off_in_a_fight_takes_the_other_blood_away_too() -> void:
+	var at := _fight("celtic_champion")
+	var sim: Sim = at[0]
+	var show: Finisher = add_child_autofree(Finisher.new())
+	show.fx = at[1]._fx
+	var counter: RunThrough = add_child_autofree(RunThrough.new(at[1]._fx, show.floor_blood))
+	var none: Array[Dictionary] = []
+	counter._drop(Vector2(240, 100), Vector2.ZERO)
+	counter._spray("gore_burst", Vector2(240, 100), Vector2.UP)
+	show.floor_blood.stain(sim.stage, at[1]._fx.sheets, Vector2(240, sim.stage.floor_y / float(S)), 0.0, true, 1)
+	assert_not_null(show.floor_blood._view)
+	Gore.mode = Gore.OFF
+	counter.step(sim)
+	show.step(none, sim, 0, Callable(), Callable())
+	assert_eq([counter._drops.size(), counter._sprays.size(), show.floor_blood._view], [0, 0, null])
+
+
+## Online: a hit a rollback took back leaves nothing, and what an earlier one left stays.
+func test_a_hit_taken_back_takes_its_marks_and_the_red_with_it() -> void:
+	var at := _fight("celtic_champion")
+	var gore: Gore = at[1]
+	at[0].fighters[1].y = at[0].stage.floor_y  # he stands there: it runs out of him
+	_run(at, [_blow(at[0], 200).merged({"key": "a"})], 60)
+	var was: Array = [gore.marks.size(), gore._red[0]]
+	assert_gt(was[0], 0)
+	_run(at, [_blow(at[0], 200).merged({"key": "b"})], 3)
+	assert_gt(gore.marks.filter(func(m: Dictionary) -> bool: return m.get("key") == "b").size(), 0)
+	assert_gt(gore._red[0], was[1])
+	gore.withdraw(["b"])
+	assert_eq([gore.marks.size(), gore._drops.size(), gore._sprays.size()], [was[0], 0, 0])
+	assert_almost_eq(gore._red[0], was[1], 0.0001)

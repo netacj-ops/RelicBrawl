@@ -44,6 +44,9 @@ static func at(f: Fighter) -> int:
 ## Once a sim step.
 func step(sim: Sim) -> void:
 	if not Finisher.shows():
+		if not _bare or not _sprays.is_empty() or not _drops.is_empty():  # switched off as it flew
+			_bare = true
+			clear()
 		return
 	for i in sim.fighters.size():
 		var f: Fighter = sim.fighters[i]

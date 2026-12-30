@@ -88,6 +88,8 @@ func test_every_drawing_and_trail_is_the_sheets_own(of: Array = use_parameters(_
 	one.set_light({"dir": [1, 0]})  # and his light is given the drawing's blood map with its place on it
 	one.play("idle", 0)
 	var m: ShaderMaterial = one.body.material
+	assert_null(one._gore_map, "none unpacked for a clean man")
+	one.set_gore(Vector2(0.5, 0))
 	assert_eq([m.get_shader_parameter("gore_map"), m.get_shader_parameter("gore_worn"), m.get_shader_parameter("form_at")], [one._gore_map, one._worn.tex, one._map_at])
 	assert_not_null(one._gore_map, "his blood")
 	assert_eq(one.tip, whole._worn.tip, "his weapon drips the same")

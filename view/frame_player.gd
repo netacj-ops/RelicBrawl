@@ -264,7 +264,8 @@ static func unpack_next(warrior: String) -> bool:
 			found = true
 			f._drawings.picture(sheet, part)
 			f._drawings.light(sheet, part)
-			f._drawings.light(sheet, part, "blood")
+			if Gore.mode != Gore.OFF:  # ready for the first hit
+				f._drawings.light(sheet, part, "blood")
 	f.free()
 	return found
 
@@ -524,8 +525,20 @@ func set_blood(much: float) -> void:
 ## The blood on his body, 1 as at 100 %, and on his weapon, 0 to 1 (view/gore.gd).
 func set_gore(much: Vector2) -> void:
 	if body.material is ShaderMaterial and much != _gore:
+		var first: bool = _gore == Vector2.ZERO
 		_gore = much
 		(body.material as ShaderMaterial).set_shader_parameter("gore", much)
+		if first and not shown.is_empty() and not _sheets.is_empty():  # the drawing on show came without it
+			_gore_map = _bled(anims[shown[0]].rects[shown[1]])
+			_form(body.material)
+
+
+## Where the blood goes on drawing r: null while none is on him, so that nothing is unpacked for it.
+func _bled(r: Array) -> Texture2D:
+	if _worn.is_empty() or _gore == Vector2.ZERO:
+		return null
+	var sheet: String = _sheets[int(r[0])]
+	return _drawings.light(sheet, Rect2i(r[1], r[2], r[3], r[4]), "blood") if _drawings != null else _maps.get(PATH % [_folder, sheet] + "blood")
 
 
 ## The lowest texel of blood.png marked as his weapon: that picture lies over the first drawing of his idle.
@@ -596,18 +609,16 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 	else:
 		var r: Array = entry.rects[i]
 		var map: Texture2D = null
-		var bled: Texture2D = null
+		var bled: Texture2D = _bled(r)
 		if _drawings != null:
 			var part := Rect2i(r[1], r[2], r[3], r[4])
 			map = _drawings.light(_sheets[int(r[0])], part)
-			bled = _drawings.light(_sheets[int(r[0])], part, "blood") if not _worn.is_empty() else null
 			_map_at = Drawings.light_at(part)
 			body.texture = _drawing(r)
 			body.region_rect = Rect2(Drawings.EDGE, Drawings.EDGE, r[3], r[4])
 		else:
 			body.texture = _sheet(_sheets[int(r[0])])
 			map = _maps.get(PATH % [_folder, _sheets[int(r[0])]])
-			bled = _maps.get(PATH % [_folder, _sheets[int(r[0])]] + "blood")
 			body.region_rect = Rect2(r[1], r[2], r[3], r[4])
 		if _map != map or _gore_map != bled:
 			_map = map
