@@ -131,7 +131,7 @@ static func _alive(of: Shader, loop: bool) -> Shader:
 		var s := Shader.new()
 		s.code = of.code.replace("shader_type canvas_item;", "shader_type canvas_item;\n#include \"res://view/living.gdshaderinc\"" if loop else "shader_type canvas_item;\nrender_mode blend_disabled;  // the far painting is opaque, and behind all\n#include \"res://view/living.gdshaderinc\"") \
 				.replace("tint = COLOR;", "tint = COLOR;\n\tidle = CUSTOM0.x;\n\tbehind_px = VERTEX * to_cover.z + to_cover.xy;") \
-				.replace(SAMPLE, SAMPLE.replace("texture(TEXTURE, ", "looped(").trim_suffix(" / size)") + ")" if loop else "hidden() ? vec4(0.0) : over(%s, uv, fw)" % SAMPLE.replace("texture(", "textureLod(").trim_suffix(")") + ", 0.0)")
+				.replace(SAMPLE, SAMPLE.replace("texture(TEXTURE, ", "looped(").trim_suffix(" / size)") + ")" if loop else "hidden() ? vec4(0.0) : over(%s, uv, fw)" % (SAMPLE.replace("texture(", "textureLod(").trim_suffix(")") + ", 0.0)"))
 		_living[key] = s
 	return _living[key]
 
