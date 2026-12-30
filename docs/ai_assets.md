@@ -2436,3 +2436,7 @@ Their mist, rain, snow, leaves, motes and sparks, and the moving flames (`blaze*
 ## The last four painted anew: Mont-Saint-Michel, the Fjord, the Swamp and the Colosseum (2026-12-29)
 
 `art/stages/{montsaintmichel,fjord,swamp,colosseum}/`: `far.png`, `main.png`, `glow.png`, `thumb.png`, and `art/ui/close/<map>.png`. **AI art**: whole paintings by Google's Nano Banana 2.1, cut by `tools/art/stages/build_maps6.py` as the maps above. The Citadel's sky was turned from violet to blue by script, and the Causeway got a little cold mist behind the dark end of its deck. Mist, snow, dust, motes and blown grass are pixelfx frames (MIT). `art/ui/close/causeway.png` is now cut from the new Causeway; the old one, which the title and the menus show, is `dusk.png` with `dusk_shine.png`.
+
+## Moving clouds on six maps (2026-12-29)
+
+`art/stages/{steppe,hotgates,colosseum,temple,castle,citadel}/`: `sky.png` and `clouds.png`. **AI art**: Google's Nano Banana 2.1 painted each map's own sky once more without its clouds, and the clouds as pictures of their own; put together by script, in the colours of the map's own sky. The Castle's and the Citadel's clean skies were given the painting's light and dark again by script. `moves.png` is a mask, drawn by script.
