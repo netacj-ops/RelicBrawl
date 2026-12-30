@@ -793,6 +793,7 @@ func _axe_on_shield(parry: bool) -> Array:
 		foe.state = S.SHIELD_DROP if parry else S.SHIELD
 		foe.state_frame = 0 if parry else 5
 		foe.parry_lock = 0
+		foe.shield_hp = foe._t.shield_max  # the same bubble both times
 		var seen := _step(sim, _in(SP) if k < 20 else N, 1, N if parry else InputFrame.NEUTRAL | InputFrame.SHIELD)
 		var met := _of(seen, "parry" if parry else "shield_hit")
 		if not met.is_empty():
