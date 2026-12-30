@@ -111,7 +111,8 @@ static var _man: Dictionary = {}  # fighter -> {file, zoom, across (if drawn), d
 static var _over_top := false  # flight()'s last answer goes over the top line
 const FLESH := 29  # of the GUTS; what comes after are bones
 const KO_UNDER := -8.0  # dB: the KO's boom, crowd, bell and horn leave the landings to be heard
-const LOUD := {"finish_smack": 9.0, "finish_poosh": 7.0, "finish_rip": 9.0, "finish_splat": 2.0, "finish_slap": 2.0, "finish_click": 2.0, "finish_drip": 2.0}  # dB; the others 4: the smack over all, the blow's own hit too
+const WET := {12: "finish_gush", 20: "finish_patter", 34: "finish_drip", 52: "finish_drip", 98: "finish_drip"}  # frames after the burst: the blood comes down
+const LOUD := {"finish_smack": 9.0, "finish_poosh": 7.0, "finish_rip": 9.0, "finish_splat": 2.0, "finish_slap": 2.0, "finish_click": 2.0, "finish_drip": 2.0, "finish_gush": 7.0, "finish_patter": 6.0}  # dB; the others 4: the smack over all, the blow's own hit too
 const MOST_HEARD := 14  # landings of small ones; FEW_HEARD in the short version
 const FEW_HEARD := 6
 
@@ -786,8 +787,9 @@ func _cues(sim: Sim) -> void:
 		if s.flown == 2 and Sfx.KO_HYPE and boss == null:
 			for layer: Array in Sfx.ko_layers(sim.fighters, s.who):
 				fx._play(layer[0], layer[1] + KO_UNDER, s.who, at if layer[2] else Vector2.INF)
-		if s.flown == 75 and s.burst_at.x > sim.stage.floor_left / float(Fighter.SUB) and s.burst_at.x < sim.stage.floor_right / float(Fighter.SUB):
-			_sound("finish_drip", {}, Vector2(s.burst_at.x, sim.stage.floor_y / float(Fighter.SUB)))
+		if (s.flown == 75 or s.flown in WET and not _few()) and s.burst_at.x > sim.stage.floor_left / float(Fighter.SUB) and s.burst_at.x < sim.stage.floor_right / float(Fighter.SUB):
+			var x: float = clampf(s.burst_at.x + s.way.x * 90.0, sim.stage.floor_left / float(Fighter.SUB), sim.stage.floor_right / float(Fighter.SUB))  # where most of it comes down
+			_sound(WET.get(s.flown, "finish_drip"), {}, Vector2(x, sim.stage.floor_y / float(Fighter.SUB)))
 
 
 ## Frame t of the tear, `far` of it gone: the part the blow takes along goes off slowly, then fast; between the two the flesh is
