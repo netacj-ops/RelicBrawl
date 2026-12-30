@@ -195,15 +195,19 @@ func test_the_man_at_the_fire_wears_what_the_fight_will_show() -> void:
 		assert_eq(FighterSelect.alts[0], wore, "lifted and put down again: kept")
 
 
-func test_the_shinobi_has_six_colours_and_his_steel_turns_to_gold() -> void:
-	assert_eq([Main.alt_count("shinobi"), Main.alt_count("medjay"), Main.alt_count("jaguar"), Main.alt_count("gladiator"), Main.alt_count("nobody")], [6, 6, 6, 4, 4])
+func test_everybody_has_eight_colours_and_the_shinobis_steel_takes_an_accent() -> void:
+	assert_eq([Main.alt_count("shinobi"), Main.alt_count("medjay"), Main.alt_count("jaguar"), Main.alt_count("gladiator"), Main.alt_count("nobody")], [8, 8, 8, 4, 4])
+	for who: String in Main.ALTS:
+		for dyes: String in Main.ALTS[who].dyes:
+			assert_eq(dyes.split(" ").size(), Main.ALTS[who].base.size(), who + ": a dye for each cloth of his")
+			assert_true(Array(dyes.split(" ")).all(func(d: String) -> bool: return Main.DYES.has(d)), dyes)
 	assert_eq(Main.alt_look("gladiator", 4), {}, "no white for him")
 	_select(["shinobi", "gladiator", "gladiator", "gladiator"])
 	_tap(0, ATTACK)
 	var m := screen._previews[0].body.material as ShaderMaterial
 	assert_false(m.get_shader_parameter("alt_gold"), "as drawn")
 	_tap(0, InputFrame.pack(0, LEFT, 0))
-	assert_eq(FighterSelect.alts[0], 5, "one back from the first is the last, gold")
+	assert_eq(FighterSelect.alts[0], 7, "one back from the first is the last")
 	assert_true(m.get_shader_parameter("alt_gold"))
 	_tap(0, InputFrame.pack(0, RIGHT, 0))
 	assert_false(m.get_shader_parameter("alt_gold"), "as drawn again")
@@ -216,15 +220,15 @@ func test_the_fight_and_the_versus_screen_wear_the_picked_colour() -> void:
 	assert_eq(game.alt_swap(1).is_empty(), false, "nothing picked: dealt out as before")
 	assert_eq(game.alt_swap(0), {}, "and the first as drawn")
 	FighterSelect.alts = PackedInt32Array([2, 0, 3, -1])
-	var c := Color("4661cf")
-	assert_eq(game.alt_swap(0).to[0], Vector3(c.r, c.g, c.b), "P1 picked indigo, though he is the first Knight")
+	var c := Color(Main.DYES.blue)
+	assert_eq(game.alt_swap(0).to[0], Vector3(c.r, c.g, c.b), "P1 picked blue, though he is the first Knight")
 	var own: Dictionary = game.alt_swap(1)
 	assert_false(own.is_empty(), "P2 picked his fighter as drawn: no tint washes him (main.gd alt_tint is for {})")
 	assert_eq((own.to as PackedVector3Array).size(), 0, "and nothing is swapped")
-	c = Color("eab030")
+	c = Color(Main.DYES.gold)
 	assert_eq(game.alt_swap(2).to[0], Vector3(c.r, c.g, c.b), "the only Jarl in his third")
 	assert_eq(game.alt_of(3), -1, "P4 picked none: dealt")
-	c = Color("cf3a33")
+	c = Color(Main.DYES.red)
 	assert_eq(game.alt_swap(3).to[0], Vector3(c.r, c.g, c.b), "the first colour neither other Knight picked, never one of theirs")
 	assert_eq(Main.alt_look("nobody", 1), {}, "a fighter with no ramps")
 	assert_eq(Main.alt_look("knight", 9), {})
@@ -240,7 +244,7 @@ func test_two_seats_on_one_fighter_never_look_the_same_whatever_was_picked() -> 
 	game.sim.fighter_names = PackedStringArray(["knight", "knight"])
 	FighterSelect.alts = PackedInt32Array([0, 0, -1, -1])
 	assert_eq((game.alt_swap(0).to as PackedVector3Array).size(), 0, "he keeps the colour he picked")
-	var c := Color("cf3a33")
+	var c := Color(Main.DYES.red)
 	assert_eq(game.alt_swap(1).to[0], Vector3(c.r, c.g, c.b), "the foe takes the first one free")
 	game.sim = Sim.new(4, 1, 3)
 	for id: String in Main.ALTS:
@@ -266,7 +270,7 @@ func test_a_player_who_joins_late_is_dealt_a_free_colour_by_the_real_rules() -> 
 		assert_eq(Array(game.sim.rules.alts), [2, 0, -1, -1])
 		assert_eq(range(seats).map(game.alt_of), [2, 0, -1, -1].slice(0, seats))
 		for i in range(2, seats):
-			var c := Color(["cf3a33", "4f9a45"][i - 2])
+			var c := Color([Main.DYES.red, Main.DYES.green][i - 2])
 			assert_eq(game.alt_swap(i).to[0], Vector3(c.r, c.g, c.b), "of %d, player %d joined late" % [seats, i + 1])
 
 
@@ -284,10 +288,10 @@ func test_the_results_wear_the_colours_they_fought_in() -> void:
 	game.hud.tags = PackedStringArray(["P1", "CPU 2"])
 	game._open_results()
 	var ink := func(f: FramePlayer) -> Vector3: return (f.body.material as ShaderMaterial).get_shader_parameter("alt_to")[0]
-	var c := Color("cf3a33")
-	assert_eq(ink.call(game.results._figure), Vector3(c.r, c.g, c.b), "the winner in oxblood")
-	c = Color("4661cf")
-	assert_eq(ink.call(game.results.men[1]), Vector3(c.r, c.g, c.b), "the beaten in indigo")
+	var c := Color(Main.DYES.red)
+	assert_eq(ink.call(game.results._figure), Vector3(c.r, c.g, c.b), "the winner in red")
+	c = Color(Main.DYES.blue)
+	assert_eq(ink.call(game.results.men[1]), Vector3(c.r, c.g, c.b), "the beaten in blue")
 
 
 func test_the_colours_are_kept_in_the_last_file_and_an_old_file_still_loads() -> void:
