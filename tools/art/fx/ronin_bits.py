@@ -12,8 +12,6 @@ PX = 0.4432  # art px a texel
 HIGH, WIDE, BULGE = 62, 8, 15  # the crescent, art px
 FRONT = 8  # art px its front runs ahead of the shot's place
 BONE, STEEL, SLATE = (0xf6, 0xf3, 0xe8), (0xc6, 0xce, 0xd0), (0x7d, 0x8b, 0x95)
-FEATHER = [["......##", "...#####", ".######.", "#####...", "#......."], ["##...", ".###.", ".####", "..###", "...##", "....#"],
-           ["#.......", "#####...", ".######.", "...#####", "......##"], ["...##", ".###.", "####.", "###..", "##...", "#...."]]
 SMALL = [["##.", ".##", ".#."], [".##.", "####", ".##."]]  # ash, scale
 
 
@@ -33,6 +31,18 @@ def crescent(k):
     return im
 
 
+def feather(turn):
+    im = Image.new("RGBA", (17, 17))
+    for y in range(17):
+        for x in range(17):
+            along = (x - 8) * math.cos(turn) + (y - 8) * math.sin(turn)
+            across = (y - 8) * math.cos(turn) - (x - 8) * math.sin(turn)
+            u = (along + 8) / 16  # 0: the quill, 1: the tip
+            if 0 <= u <= 1 and abs(across) <= (0.6 if u < 0.2 else 3.1 * math.sin(math.pi * min(u * 1.1 - 0.1, 1)) ** 0.6 - 0.3 * (across > 0)):
+                im.putpixel((x, y), ((150, 150, 150) if abs(across) < 0.6 else (255, 255, 255)) + (255,))
+    return im.crop(im.getbbox())
+
+
 def shape(rows):
     im = Image.new("RGBA", (len(rows[0]), len(rows)))
     for y, row in enumerate(rows):
@@ -44,8 +54,8 @@ def shape(rows):
 
 def main():
     cores = [crescent(k) for k in range(5)]
-    bits = [shape(["####"] * 4)] + [shape(r) for r in FEATHER + SMALL]
-    sheet = Image.new("RGBA", (sum(c.width + 1 for c in cores), cores[0].height + 10))
+    bits = [shape(["####"] * 4)] + [feather(math.radians(t)) for t in (-20, 30, 75, 130)] + [shape(r) for r in SMALL]
+    sheet = Image.new("RGBA", (sum(c.width + 1 for c in cores), cores[0].height + 20))
     rects, x = {"rn_core": [], "rn_bits": []}, 0
     for c in cores:
         sheet.paste(c, (x, 0))

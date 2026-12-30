@@ -375,11 +375,13 @@ func test_the_monkeys_scratches_draw_no_blood_with_blood_off() -> void:
 func test_the_ronins_cut_lies_along_the_sweep_of_his_blade() -> void:
 	var s := _setup("ronin", {"ronin/fsmash": [{"sheet": "rn_bits", "grains": "rn_cut", "arc": [80, 80, 90, 0, 4], "from": 13, "ticks": [0, 16], "at": [0, 0]}]})
 	var move: MoveFx = s[1].moving
+	move.keep(PackedStringArray(["ronin"]))
 	_do(s[0].fighters[0], "fsmash", 13)
 	s[0].fighters[0].state = Fighter.State.ATTACK
 	s[1].step(NONE, s[0].fighters, 1)
 	var b: Dictionary = move._bursts[0]
-	move._grains(move, b, {"px": 0.4432, "tex": null, "rects": [[0, 0, 4, 4, -2, -2]]} if move.sheets.rn_bits.tex == null else move.sheets.rn_bits)
+	move._grains(move, b, move.sheets.rn_bits)
+	move._flush(move)
 	assert_eq(b.bits.size(), 22, "17 for 100 art px, the arc is 126 long")
 	for bit: Array in b.bits:
 		assert_between(bit[0].length(), 64.9, 80.1, "between the outer line and the innermost lane")

@@ -583,7 +583,7 @@ func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
 		c.a = float(g.get("strength", 1.0)) * (1.0 if u < 0.6 else 0.7 if u < 0.8 else 0.4)
 		var far: float = (p - bit[0]).length() + (float(g.get("run", 0)) if flown > 0.0 or not g.has("stay") else 0.0)
 		for j in tail + 1:  # shortcut: a tail is straight, so it is for bits with no `fall`
-			var back_by: float = j * size.x * s.px
+			var back_by: float = j * size.x * s.px / big
 			if j > 0 and back_by > far:
 				break
 			var q := p
@@ -599,7 +599,7 @@ func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
 
 ## Art px from the arc's middle, `far` art px along it from where the bit began.
 static func _on_arc(arc: Array, on: Vector3, far: float) -> Vector2:
-	var a: float = on.x + on.z * far * 2.0 / (float(arc[0]) + float(arc[1]))
+	var a: float = on.x + on.z * far / maxf(arc[0], arc[1])
 	return Vector2(cos(a) * (float(arc[0]) - on.y), -sin(a) * (float(arc[1]) - on.y))
 
 
