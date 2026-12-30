@@ -61,7 +61,7 @@ MEN = {
 }
 # the front views, front_<fighter>[_pick].png: how much larger than drawn, the mouth from the picture's middle and top
 FRONT = {f"{who}_c{pick}": (more, at) for who, more, at in [("knight", .509, (-4, 130)), ("medjay", .509, (0, 109)), ("huscarl", .509, (0, 98)), ("celtic_champion", .495, (-3, 150)),
-    ("chief", .5, (1, 168)), ("monk", .48, (10, 168)), ("jaguar", .509, (-2, 128)), ("shinobi", .5, (0, 130)), ("pirate", .505, (5, 117)), ("ronin", .44, (0, 173))] for pick in ("", "_pick")}
+    ("chief", .5, (1, 168)), ("monk", .48, (10, 168)), ("jaguar", .509, (-2, 128)), ("shinobi", .5, (0, 130)), ("pirate", .505, (5, 117)), ("ronin", .425, (0, 173))] for pick in ("", "_pick")}
 FRONT["pirate_c_pick"] = (.505, (5, 162))  # his cutlass up, over his hat
 # his other colours' cloth, as in the fight (tools/art/atlas/cloth.py): [mark; a hue, or None: every shade of the garment, its edge found on the drawing's own lines; outlines; what lies over them]
 CLOTH = {
