@@ -1184,7 +1184,7 @@ func _own_swings(key: String, from: int, i: int, f: Fighter, frame: int) -> bool
 			for wait: int in [mv.charge, mv.delay_at, mv.hold_at]:
 				if wait <= at:
 					start = maxi(start, wait + 1)
-			if _passed(start, from, f) and (ghost == 0 or (f.ghost == 1 and f.hit_mask & 15 == 0)):  # his ancestor's own, if he missed
+			if _passed(start, from, f) and (ghost == 0 or (f.ghost == 1 and f.hit_mask & Fighter.HIT_PLAYERS == 0)):  # his ancestor's own, if he missed
 				_skip = (SWING_LEAD[kind] - (at + 1 - start)) / 60.0
 				_play_once(own, 0.0 if ghost == 1 else float(swing[1]), i, f, frame, start, 0.76 if f.charge >= TRUCE_FULL and key == "huscarl/nspecial" else 1.0)
 				if FULL_BLOWS.has(key) and FULL_BLOWS[key][at + 1] != "":
@@ -1246,7 +1246,7 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 				if _passed(at, from, f):
 					_play_once(swing[0], swing[1], i, f, frame, at, 0.76 if f.charge >= TRUCE_FULL and key == "huscarl/nspecial" else 1.0)  # the loaded cut is lower
 			for at: int in blows[1]:
-				if _passed(at, from, f) and f.ghost == 1 and f.hit_mask & 15 == 0:  # his ancestor's own, if he missed
+				if _passed(at, from, f) and f.ghost == 1 and f.hit_mask & Fighter.HIT_PLAYERS == 0:  # his ancestor's own, if he missed
 					_play_once(swing[0], 0.0, i, f, frame, at)
 		if _kind(i) == "knight":
 			_knight(i, f, doing, from, frame)

@@ -669,7 +669,7 @@ func _screen_open() -> bool:
 func _pick_stage(hosting := false, ask := false) -> void:
 	_close_menu()
 	var pick: int = MatchRules.StagePick.PLAYERS if Training.on else rules.stage_pick
-	var many: int = net.people(Array(net.net.peers())) if _camp else (_want if _want > 0 else count)
+	var many: int = net.people(Array(net.net.peers())) if _camp else (_party + 1 if hosting else (_want if _want > 0 else count))
 	var maps := PackedStringArray(Array(StageView.IDS).filter(func(id: String) -> bool: return Stage.holds(id, many)))
 	if pick == MatchRules.StagePick.RANDOM and not ask:  # the rules' stage choice: no screen, a stage is drawn
 		_stage_chosen(StageSelect.draw(stage_id, maps), hosting)
@@ -899,7 +899,8 @@ func _pick_fighters(then: Callable, online := false, back := Callable()) -> void
 			_save_last()
 		if _camp:
 			_take_pick()
-		FramePlayer.fit(chose)
+		if net == null:  # with a room open _read_picks sizes the sheets by everybody in it
+			FramePlayer.fit(chose)
 		_warming = chose  # read while the next screen (the stage select, the lobby) is up
 		_close_menu()
 		(_pick_stage if _camp else then).call())
