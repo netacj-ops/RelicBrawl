@@ -17,6 +17,7 @@ func after_each() -> void:
 	Lighting.mode = _mode
 	Lighting.path = _path
 	DrawSize.low = false
+	Lighting.moving = true
 
 
 func test_every_block_is_whole_and_keeps_the_fight_readable() -> void:
@@ -202,7 +203,10 @@ func test_a_move_that_gives_light_lights_the_other_fighter_the_floor_and_the_map
 	assert_gt(last, 0.45, "in full after its rise")
 	var foe := game.frames[1].body.material as ShaderMaterial
 	assert_gt((foe.get_shader_parameter("flash") as Color).a, 0.0, "on the other fighter")
-	assert_gt((light.grade.get_shader_parameter("glow") as Vector4).w, 0.0, "on the map behind them")
+	# on the map behind them: his light is a spot in the light picture, which every near map layer reads (stage_grade.gdshader)
+	assert_eq(float(light.grade.get_shader_parameter("any_light")), 1.0, "the map's layers are told to read the light picture")
+	assert_eq(light.grade.get_shader_parameter("lights"), light._buf.get_texture(), "and it is the one they read")
+	assert_true(light._lamps.spots.any(func(spot: Array) -> bool: return (spot[2] as Color).b > (spot[2] as Color).r and (spot[0] as Vector2).x > 0.0), "his own blue light is in it, on the screen")
 	f.state_frame = 30
 	assert_true(light.attack_light(game.frames, game.sim).is_empty(), "the move gives none any more")
 	light.follow(game.frames, game.sim)
@@ -210,6 +214,17 @@ func test_a_move_that_gives_light_lights_the_other_fighter_the_floor_and_the_map
 	for n in 45:
 		light.follow(game.frames, game.sim)
 	assert_true(light._fire.is_empty(), "gone")
+	assert_false(light._lamps.spots.any(func(spot: Array) -> bool: return (spot[2] as Color).b > (spot[2] as Color).r), "and out of the picture: nothing lit, nothing there")
+	Lighting.moving = false  # the light picture switched off: the same move, and the promise above does not hold
+	light.show_stage("castle", game.sim.stage)
+	f.state_frame = 12
+	for n in 13:
+		light.follow(game.frames, game.sim)
+	assert_eq(float(light.grade.get_shader_parameter("any_light")), 0.0, "no light picture: the layers read nothing")
+	assert_true(light._lamps.spots.is_empty(), "and nothing is in it")
+	Lighting.moving = true
+	light.show_stage("castle", game.sim.stage)
+	light.forget()
 	f.state_frame = 12
 	light.follow(game.frames, game.sim)
 	Lighting.mode = Lighting.SIMPLE
