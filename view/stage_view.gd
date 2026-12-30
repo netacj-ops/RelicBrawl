@@ -15,7 +15,7 @@ extends Node2D
 ## No little moving grass pieces: the owner turned them down twice.
 ## `alive`, on far.png: {"mask": file, "light": [least, most, period], "sky": file, "clouds": {"file", "at": [x, y], "drift"}}: its light swells and
 ##   its clouds pass (over "sky", the same painting without them, shown instead of it) inside its own draw (view/living.gdshaderinc) where the mask (tools/art/stages/moves.py) says so, `at` in far.png's px, `drift` px a frame.
-## `loop`: a closed loop of whole pictures of a part of the painting, in full light only (tools/art/stages/loops.py makes it): {"cell": [w, h],
+## `loop`: a closed loop of whole pictures of a part of the painting (tools/art/stages/loops.py makes it); in full light only, unless its layer says "full": false, then in Simple light too, and still with reduced motion: {"cell": [w, h],
 ##   "count": n, "ticks": game frames a picture stays, "palette": file}; `file` is the first sheet, "<name>_0.png", the next is "_1".
 ## `bits`: many small drawings of one strip (`frames`), each on its own way, from the frame alone: {"count": n, "area": [x, y, w, h]}
 ##   strews them, "spots": [[x, y], ...] puts them (its "foot", px of the cell from the left, else the middle, and the cell's lower edge, "under" px deeper, are there). "does": "fly" drifts at "speed": [x, y] px a frame,
@@ -244,6 +244,8 @@ func _process(_delta: float) -> void:
 		var layer := c as Layer
 		if layer.full:
 			layer.visible = _full()
+		elif not layer.loop.is_empty():
+			layer.visible = not Transition.reduced  # in Simple light too, one draw each, without the lamps' light
 		if layer.alive.is_empty() and layer.loop.is_empty() and not layer.bits.has("bend"):
 			continue
 		var m := layer.material as ShaderMaterial
@@ -401,7 +403,7 @@ class Layer extends Node2D:
 		alive = l.get("alive", {})
 		bits = l.get("bits", {})
 		loop = l.get("loop", {})
-		full = l.get("full", false) or not loop.is_empty()
+		full = l.get("full", not loop.is_empty())
 		var wind: Dictionary = l.get("wind", {})
 		push = float(wind.get("push", 0.0))
 		gale = float(wind.get("alpha", 0.0))
@@ -510,7 +512,7 @@ class Layer extends Node2D:
 
 	## Game frame `f` for what lives here: the wind's way and who fell.
 	func live(f: int, way: float, falls: Array[Vector4]) -> void:
-		if not loop.is_empty() and not StageView._full():
+		if not loop.is_empty() and (Transition.reduced or full and not StageView._full()):
 			_picture = -1  # not shown: drawn at once when it is again
 		elif not loop.is_empty() and f / int(loop.ticks) % int(loop.count) != _picture:
 			_picture = f / int(loop.ticks) % int(loop.count)
