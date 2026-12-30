@@ -47,9 +47,10 @@ const TRAILS := 26
 const MOST_DROPS := 48  # in the air at once, and the spots on the floor: what a frame costs at the most
 const MOST_MARKS := 40
 const BITS := 16  # the small bones and scraps
+const MORE_DROPS := 36  # and in the place of the wake behind what comes at the camera, when nothing does
 const FEW_DROPS := 20  # the same while others fight on: three of these at the most
 const FEW_BITS := 8
-const NEAR := 10  # small ones thrown at the camera with the big one or two (view/gore_rush.gd); FEW_NEAR in the short version
+const NEAR := 10  # small ones thrown at the camera with the big one or two (view/gore_rush.gd), or into the arena when none are (rushes()); FEW_NEAR in the short version
 const FEW_NEAR := 3
 const INNARDS := 6  # torn pieces of him that fall and splash; FEW_INNARDS in the short version
 const FEW_INNARDS := 2
@@ -89,6 +90,7 @@ const REACH := 95 * Fighter.SUB
 
 static var on := true  # the player's own switch, "Finishing blows": this screen only
 static var force := false  # tests and films: every one that can be shown is
+static var force_rush := false  # tests and measurements: pieces come at the camera every time
 static var path := "user://finisher.cfg"
 static var _loaded := false
 static var _far := {}  # fighter -> _limits()
@@ -198,6 +200,11 @@ static func _from_above(e: Dictionary, sim: Sim) -> bool:
 ## Whether this blow gets it, if it can: by the hit itself, so by the match's seed and presses, the same for everybody and in every replay.
 static func rolls(e: Dictionary, sim: Sim) -> bool:
 	return force or posmod(hash([_seed(e, sim), "roll"]), 100) < int(drawn().get("chance", {}).get("heavy" if heavy(e, sim) else "other", 0))
+
+
+## Whether pieces of him come at the camera: only sometimes, by the blow's own seed, so everybody and every replay sees the same.
+static func rushes(from: int) -> bool:
+	return force_rush or posmod(hash([from, "rush"]), 100) < int(drawn().get("chance", {}).get("rush", 0))
 
 
 static func _seed(e: Dictionary, sim: Sim) -> int:
@@ -749,7 +756,8 @@ func _part(sim: Sim) -> void:
 	var snap: float = maxf(_show.power, 1.0)  # a hard blow's first frames are faster still, and spent as much sooner
 	var hops: int = 1 + int(_show.power > 1.1) + int(_show.power > 1.5)
 	var own: Dictionary = _show.own
-	var near: Array = [1, 2] if way[4] and not _few() else [dice.randi_range(1, 2)] if way[4] or not _few() else []  # never his head
+	var rush: bool = rushes(_show.seed)
+	var near: Array = [] if not rush else [1, 2] if way[4] and not _few() else [dice.randi_range(1, 2)] if way[4] or not _few() else []  # never his head
 	var mid: Vector2 = middle() if kind != "crush" else _show.at - Vector2(0, 6)
 	var free: Vector2 = Vector2(_show.face, 0) if kind != "line" else _show.way  # away from the winner; from the line back into the picture
 	_rush.clear()
@@ -784,34 +792,48 @@ func _part(sim: Sim) -> void:
 			var last: float = GoreRush.most(half, fx.view, 6.5)
 			one.merge({near = 0.0, spin = signf(one.spin) * dice.randf_range(16.0, 26.0), sheds = 1 if _few() else 3, drawn = true, tex = _art.get(own.file), cell = Rect2(c[0], c[1], c[2], c[3]), zoom = own.zoom, flip = _show.face}, true)
 			_rush.throw(one, one.at, free.rotated(dice.randf_range(0.35, 0.75) * (1.0 if k == near[0] else -1.0) * (-_show.face)), remap(_show.power, POWER.x, POWER.y, 17.0, 13.0) + (3.0 if k != near[0] else 0.0), last, fx.view)
+	if not rush:  # the two biggest to different sides, never one dark heap
+		var by_size: Array = _show.chunks.duplicate()
+		by_size.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.half.x * a.half.y > b.half.x * b.half.y)
+		for k in mini(2, by_size.size()):
+			by_size[k].sheds = 1 if _few() else 3
+		if by_size.size() > 1 and by_size[0].v.x * by_size[1].v.x > 0.0:
+			by_size[1].v.x *= -1.0
+			by_size[1].spin *= -1.0
+		_show.more = MORE_DROPS
 	var bits: Array = own.get("bits", [])
 	var first: int = dice.randi()
+	var extra: Array = range(FEW_NEAR if _few() else NEAR).map(func(k: int) -> Array:
+		return GUTS[(k * 3 + first) % GUTS.size()] if k % 2 else bits[(k * 5 + first) % bits.size()] if not bits.is_empty() else GUTS[k % GUTS.size()])
 	var loose: Array = []
 	for k in mini(FEW_BITS if _few() else BITS, bits.size()):
 		loose.append(bits[(k + first) % bits.size()])
 	var guts: int = FEW_INNARDS if _few() else INNARDS
 	for k in guts:
 		loose.append(GUTS[(k + first) % GUTS.size()])
+	if not rush:  # the same ones, at their own size: they fall, bounce and lie in their blood
+		loose += extra
+		guts += extra.size()
 	for k in loose.size():
 		var c: Array = loose[k]
 		var v: Vector2 = Vector2.from_angle(dice.randf_range(-PI, 0.0)) * Vector2(1.5, 1.0) * dice.randf_range(3.0, 7.0) * (2.0 if maxi(c[3], c[4]) < 24 else 1.3) * hard + along_v * way[1] * 0.7
 		v.y = maxf(v.y, -11.0 * clampf(hard, 1.0, 1.5))
 		v *= snap
 		_show.bits.append({at = _show.at - Vector2(0, dice.randf_range(4.0, Fighter.HEIGHT_PX) if kind != "crush" else 4.0), v = v, air = BIT_AIR * sqrt(snap), turn = dice.randf() * 360.0, spin = signf(v.x) * dice.randf_range(14.0, 34.0),
-			half = Vector2(c[3], c[4]) * TEXEL / 4.0, lie = 90.0 if c[4] > c[3] else 0.0, stick = INF, big = false, hops = 0 if c[5] else 2, soft = c[5] == 1, hit = 0, rest = false, bleed = -99.0, near = -1.0, cell = c, wet = k >= loose.size() - guts})
-	for k in FEW_NEAR if _few() else NEAR:  # some near and quick, some far and slower
-		var c: Array = GUTS[(k * 3 + first) % GUTS.size()] if k % 2 else bits[(k * 5 + first) % bits.size()] if not bits.is_empty() else GUTS[k % GUTS.size()]
+			half = Vector2(c[3], c[4]) * TEXEL / 4.0, lie = 90.0 if c[4] > c[3] else 0.0, stick = INF, big = false, hops = 0 if c[5] else 2, soft = c[5] == 1, hit = 0, rest = false, bleed = -99.0, near = -1.0, cell = c, wet = k >= loose.size() - guts, sheds = int(not rush and k >= loose.size() - extra.size() and k % 2 == 0)})
+	for k in extra.size() if rush else 0:  # some near and quick, some far and slower
+		var c: Array = extra[k]
 		var half := Vector2(c[3], c[4]) * TEXEL / 4.0
 		_rush.throw({half = half, turn = dice.randf() * 360.0, spin = dice.randf_range(18.0, 40.0) * (1 - 2 * (k % 2)), sheds = k % 2, drawn = false, tint = _tint(c), tex = _art.get(c[0]), cell = Rect2(c[1], c[2], c[3], c[4]), zoom = TEXEL, flip = 1.0},
 			mid + Vector2(dice.randf_range(-12, 12), dice.randf_range(-20, 20)), free.rotated((fposmod(k * 0.618, 1.0) - 0.5) * 5.2), 11.0 + 9.0 * fposmod(k * 0.382, 1.0), GoreRush.most(half, fx.view, lerpf(8.0, 2.5, fposmod(k * 0.382, 1.0))), fx.view)
-	_rush.burst(mid, _show.way, 14 if _few() else 46, clampf(_show.power, 0.8, 1.5), dice)
+	_rush.burst(mid, _show.way, 14 if _few() else 46, clampf(_show.power, 0.8, 1.5), dice, rush)
 	for k in 1 if _few() else 4:  # what still holds the parts together, until it snaps
 		var a: int = [0, 3, 1, 4][k]
 		if a < _show.chunks.size() and _show.chunks.size() > 2:
 			_rush.strands.append({a = _show.chunks[a], b = _show.chunks[1 if a != 1 else 2], age = 0, snap = 6 + k, some = k * 1.7})
 	for k: int in ([0, -1, 1] if kind == "crush" else []):  # these run together into one wide puddle
 		_mark(sim, _show.at + Vector2(13.0 * k, 0), 2.0 * k, true, _show.seed + k)
-	for k in DROPS:
+	for k in DROPS if rush or _few() else DROPS + MORE_DROPS:
 		_drop(mid, Vector2.from_angle(dice.randf_range(-PI, 0.3)) * dice.randf_range(2.0, 9.0) * float(_show.power) + along_v * way[1] * 0.4, k)
 	var gore: Array = own.get("gore", [4, 2]) if not _few() else [4, 2]
 	for k in mini(int(gore[0]), _show.chunks.size()):  # strands off the cut faces, back to where they were one
@@ -847,7 +869,7 @@ func _spray(sheet: String, at: Vector2, angle: float, late: float, chunk := -1) 
 
 
 func _drop(at: Vector2, v: Vector2, k: int) -> void:
-	if _show.drops.size() < (FEW_DROPS if _few() else MOST_DROPS):
+	if _show.drops.size() < (FEW_DROPS if _few() else MOST_DROPS + int(_show.get("more", 0))):
 		_show.drops.append({at = at, v = v, some = k, age = 0.0, down = false, off = FloorBlood.deep(fx.stage.id if fx.stage != null else "", k)})
 
 
@@ -887,6 +909,9 @@ func _fly(sim: Sim, dt: float) -> void:
 			_drop(c.at, c.v * 0.3, k + _show.flown)
 	for c: Dictionary in _show.bits:
 		_tumble(sim, c, dt)
+	for c: Dictionary in _show.chunks + _show.bits if _show.flown < TRAILS and _show.has("more") else []:
+		if c.hit == 0:
+			_rush.shed(c.at, c.v * dt, c.half, _show.flown, c.get("sheds", 0))
 	for j: Dictionary in _show.jets:
 		if _show.clock < j.from or _show.clock > j.to:
 			continue

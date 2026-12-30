@@ -129,6 +129,8 @@ func test_the_web_export_leaves_out_the_packed_sheets_only() -> void:
 		var trails := {}
 		for s: Dictionary in f._slashes.values():
 			trails[s.file] = true
+		if not DirAccess.dir_exists_absolute("res://art/fx/" + id):
+			continue  # no trail of his own yet
 		for file in DirAccess.get_files_at("res://art/fx/" + id):
 			if file.ends_with(".png") and left_out.call("art/fx/%s/%s" % [id, file]):
 				assert_true(trails.has(file), "%s: %s is left out, so it must be packed" % [id, file])
