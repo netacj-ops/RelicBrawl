@@ -127,6 +127,7 @@ const OWN_ONLY := {"shinobi/nspecial": SPIN, "shinobi/nspecial_air": SPIN, "shin
 	"jaguar/nspecial_air": [[1, "growl", -2.0], [2, "bound", 4.0]],
 	"jaguar/leap_catch": [[4, "grab", 0.0], [15, "squeeze", 3.0], [16, "growl", 0.0], [28, "squeeze", 4.0], [40, "swing_heavy", 4.0], [46, "roar", 0.0]],
 	"jaguar/leap_catch_air": [[4, "grab", 0.0], [10, "squeeze", 3.0], [12, "growl", 0.0], [24, "swing_heavy", 4.0], [30, "roar", 0.0]],
+	"ronin/dtilt": [[2, "jaguar_rattle", -4.0], [8, "jaguar_snake_whip", 2.0], [12, "jaguar_snake_hiss", 0.0]],
 	"jaguar/sspecial": [[1, "rattle", 2.0], [12, "voice", 0.0], [16, "snake_punch", 3.0], [22, "snake_slam", 0.0], [24, "snake_hiss", 2.0]],
 	"jaguar/sspecial_air": [[1, "rattle", 2.0], [9, "snake_punch", 3.0], [15, "snake_hiss", 2.0]],
 	"jaguar/uspecial": [[1, "gear", 4.0], [3, "chain_throw", 3.0], [9, "monkeys", 0.0], [28, "monkeys_off", 0.0]],
@@ -426,7 +427,7 @@ func _play(slot: String, db := 0.0, who := -1, at := Vector2.INF, pitch := 1.0) 
 
 ## Fighter i's own sound of a slot, or "" without its files.
 func _own(i: int, slot: String) -> String:
-	var own := _kind(i) + "_" + slot
+	var own := slot if slot.begins_with("jaguar_") else _kind(i) + "_" + slot  # the Ronin's serpent has the voice of the Jaguar's
 	return own if sound.takes.has(own) else ""
 
 
@@ -830,7 +831,7 @@ func _own_hit(e: Dictionary, key: String, heavy: bool, drop: float, at: Vector2)
 		return false
 	var tags: PackedStringArray = e.get("tags", PackedStringArray())
 	var step := hit_step(int(e.kb), tags)
-	var own := _own(who, OWN_HITS.get(key, "hit_heavy" if step >= 2 or (heavy and int(e.damage) >= HEAVY_DAMAGE) else "hit"))
+	var own := _own(who, OWN_HITS.get(key, "jaguar_snake_bite" if key == "ronin/dtilt" and tags.has("sweetspot") else "hit_heavy" if step >= 2 or (heavy and int(e.damage) >= HEAVY_DAMAGE) else "hit"))
 	if own in ["", _own(who, "hit")] and (tags.has("sweetspot") or tags.has("late")) and _own(who, "ball") != "":  # the ball at the chain's end, not the blade
 		own = _own(who, "ball")
 	if tags.has("meteor") and _own(who, "spike") != "":

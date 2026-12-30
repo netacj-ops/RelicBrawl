@@ -492,6 +492,9 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 			and absi(dx) <= _far(f._moves.get_move(Moves.NAMES.find("ftilt"))) - (9 - level) * 2
 			and t.x >= st.floor_left and t.x <= st.floor_right):  # not at one off the stage: its held stick would walk him off (rule 14)
 		return InputFrame.pack(InputFrame.ATTACK if press else 0, 60 * toward, 0)  # past REACH his side tilt's tip still lands
+	if (not safe and ground and f.state in ACT_STATES and f.state != S.RUN and dice < 45 and f.facing == toward and absi(dy) <= 12 and not t.shielding() and t.ground >= 0
+			and absi(dx) > reach + 15 and _far(f._moves.get_move(Moves.NAMES.find("dtilt"))) - absi(dx) in range((9 - level) * 2, 18)):  # his serpent bites from there with its head
+		return _tap(press, InputFrame.ATTACK, 0, 80)
 	if not ground:
 		var ahead: int = (st.floor_right - f.x if f.vx > 0 else f.x - st.floor_left) / SUB  # to the edge it is moving to
 		if not safe and absi(dx) <= reach and absi(dy) <= 34 and room >= AERIAL_ROOM and (f.vx == 0 or ahead >= AERIAL_ROOM):

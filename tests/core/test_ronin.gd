@@ -262,12 +262,43 @@ func test_the_turn_reaches_both_sides_the_kick_too_and_the_back_air_spikes_along
 		assert_false(h.tags.has("meteor"), "the down air is no spike")
 
 
-func test_the_down_tilts_serpent_bites_past_the_blade_and_strikes_once() -> void:
-	var near := _hits(_step(_sim(30), _in(InputFrame.ATTACK, 0, 60), 24))
-	var far := _hits(_step(_sim(52), _in(InputFrame.ATTACK, 0, 60), 24))
-	assert_eq([near.size(), far.size()], [1, 1], "once by the blade, once by the head")
-	if near.size() == 1 and far.size() == 1:
-		assert_gt(int(near[0].damage), int(far[0].damage), "the head is weaker")
+func test_the_down_tilts_serpent_shoots_past_the_blade_and_strikes_once() -> void:
+	var got: Array[int] = []
+	for gap: int in [30, 62, 85]:  # the blade, the serpent's body, its head at full stretch
+		var hits := _hits(_step(_sim(gap), _in(InputFrame.ATTACK, 0, 60), 34))
+		assert_eq(hits.size(), 1, "%d px: struck once" % gap)
+		got.append(int(hits[0].damage) if hits.size() == 1 else 0)
+	assert_gt(got[2], got[0], "the head bites harder than the blade: %s" % [got])
+	assert_gt(got[0], got[1], "and its body is weakest: %s" % [got])
+	assert_eq(_hits(_step(_sim(110), _in(InputFrame.ATTACK, 0, 60), 34)).size(), 0, "out of its reach")
+	var over := _sim(80)
+	_put(over, 1, 380, 16)
+	over.fighters[1].vy = -3 * SUB
+	assert_eq(_hits(_step(over, _in(InputFrame.ATTACK, 0, 60), 18)).size(), 0, "a jump clears it")
+
+
+func test_the_serpents_head_finishes_nobody_from_the_middle_before_140() -> void:
+	var least := 999
+	for percent in range(80, 301, 5):
+		var sim := _sim(85)
+		var g: Fighter = sim.fighters[1]
+		var mid: int = (sim.stage.floor_left + sim.stage.floor_right) / 2
+		sim.fighters[0].x = mid - 85 * SUB
+		g.x = mid
+		g.percent = percent * 1000
+		var lives: int = g.lives
+		assert_eq(_hits(_step(sim, _in(InputFrame.ATTACK, 0, 60), 34)).size(), 1, "%d %%: the head lands" % percent)
+		var from: int = g.y
+		for t in 300:
+			if g.lives < lives:
+				break
+			from = g.y
+			_step(sim, N, 1)
+		if g.lives < lives and from <= sim.stage.floor_y:  # flown out, not fallen off
+			least = percent
+			break
+	gut.p("SERPENT FINISH from the middle: %d %%" % least)
+	assert_gte(least, 140)
 
 
 func test_a_rollback_in_the_middle_of_each_special_changes_nothing() -> void:
