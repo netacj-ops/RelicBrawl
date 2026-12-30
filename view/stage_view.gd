@@ -298,7 +298,7 @@ class Layer extends Node2D:
 			var gone: float = move.x * f + push * blow.y + ahead
 			_shift = Vector2(fposmod(gone, cell_size().x), fposmod(move.y * f, cell_size().y))
 			if wrap > 0.0:  # it leaves past one side of the screen and comes back at the other
-				_shift.x = fposmod(at.x + cell_size().x + gone, wrap) - cell_size().x - at.x
+				_shift.x = fposmod(at.x + cell_size().x + 80.0 + gone, wrap) - cell_size().x - 80.0 - at.x  # 80 px out: the wide maps' view reaches 62 past the edge
 			queue_redraw()
 
 	func _draw() -> void:

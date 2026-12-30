@@ -1184,6 +1184,8 @@ func _own_swings(key: String, from: int, i: int, f: Fighter, frame: int) -> bool
 	if own == "":
 		return false
 	if OWN_ONLY.has(key) and f.state == Fighter.State.SPECIAL:  # his blows there have their own sounds
+		if kind == "swing_big" and _passed(17, from, f):  # the full bear rings too: its blow at 24, less the lead
+			_play_once(own, float(swing[1]), i, f, frame, 17)
 		return true
 	var mv: Moves.Move = f._moves.get_move(f.move)
 	var blows := _blows(key, mv)
@@ -1338,18 +1340,20 @@ static func bear_step(charge: int) -> int:
 	return 3 if charge >= BURN_STEPS[2] else 2 if charge >= BURN_STEPS[1] else 1 if charge >= BURN_STEPS[0] else 0
 
 
-static func bear_trail(anim: String, f: Fighter) -> String:
+static func bear_trail(anim: String, f: Fighter, stage: Stage = null) -> String:
 	var step := bear_step(f.charge)
 	if anim == "nspecial_hold":
 		return "nspecial_hold_%d" % step if step >= 2 else ""
 	if anim != "nspecial" or step == 0:
 		return ""
-	return "nspecial_%d%s" % [step, "_air" if step == 3 and f.ground < 0 else ""]  # no wisps along a floor he is not on
+	var floor_ahead: bool = f.ground >= 0 and (stage == null or stage.on_surface(f.ground, f.x + 48 * f.facing * Fighter.SUB))  # as its boxes' "floor"
+	return "nspecial_%d%s" % [step, "_air" if step == 3 and not floor_ahead else ""]  # no wisps along a floor that is not there
 
 
 ## Its full charge comes down on both paws: the floor's thud, deep, and a short shake.
 func _bear(i: int, f: Fighter, from: int, frame: int) -> void:
-	if f.charge < BURN_STEPS[2] or f.ground < 0 or not _passed(BEAR_DOWN, from, f) or _again(["bear", i], frame):
+	if f.charge < BURN_STEPS[2] or f.ground < 0 or not _passed(BEAR_DOWN, from, f) \
+			or (stage != null and not stage.on_surface(f.ground, f.x + 38 * f.facing * Fighter.SUB)) or _again(["bear", i], frame):
 		return
 	var feet := Vector2(f.x + 38 * f.facing * Fighter.SUB, f.y) / Fighter.SUB
 	_shake([1, 3, 10], Vector2.DOWN, -1)
@@ -1431,7 +1435,7 @@ func _dust(fighters: Array, frame := -1) -> void:
 			_sheet("ledge_catch", Vector2(f.x + f.facing * Fighter.HANG_X, f.y - Fighter.HANG_Y) / Fighter.SUB)
 		if f.fast_fall == 1 and _was_ff[i] == 0:  # Ultimate's twinkle as a fast fall starts; it stays where he was
 			var glint_at := Vector2(f.x, f.y) / Fighter.SUB - Vector2(0.0, GLINT_UP)
-			_sheet("fastfall_glint", glint_at)  # drawn pale violet: untinted
+			_sheet("fastfall_glint", glint_at, Color(1.0, 1.0, 0.75))  # drawn pale violet: bone white now
 		if _trails.has(i) and f.hitlag == 0:  # the launch smoke: only once his body moves
 			var tr: Dictionary = _trails[i]
 			var body := Vector2(f.x, f.y - Fighter.HEIGHT / 2) / Fighter.SUB
