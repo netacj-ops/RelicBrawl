@@ -1573,7 +1573,7 @@ func _late() -> bool:
 func _packs_in(ids: PackedStringArray) -> void:
 	for id in ids:
 		effects.sound.read_own(id)
-	if "ronin" in ids:  # his sheets of art/fx/move come with him: unknown until now (tools/net/cut_pck.py)
+	if Array(ids).any(func(id: String) -> bool: return OWN_FX.has(id)):  # his sheets of art/fx/move come with him: unknown until now (tools/net/cut_pck.py)
 		effects.moving.sheets = Effects.load_sheets(MoveFx.DIR)
 	if not ids.is_empty() and sim != null:
 		_show_fighters()
