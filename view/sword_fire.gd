@@ -27,11 +27,11 @@ const BURNS := 44  # ticks a foe struck by the flames sheds embers
 ## The slashes of his side special: which one of the chain, which way the sparks fly, and the rings: the tick it starts on, the picture, its middle
 ## (view px from his ground point, turned right), half its width, its turn in degrees, and the end the blade comes from (-1 the picture's left).
 const CUTS := {
-	"sspecial": [1, Vector2(1, 0.1), [[11, "near_flat", Vector2(29, -79), 75, 0, -1], [15, "far_flat", Vector2(25, -81), 68, 0, 1]]],
-	"slash_2": [2, Vector2(1, 0.1), [[10, "far_flat", Vector2(10, -81), 73, 0, -1], [14, "near_flat", Vector2(8, -81), 73, 0, 1]]],
-	"slash_3": [3, Vector2(1, 0.1), [[11, "near_flat", Vector2(29, -91), 75, 0, -1], [15, "far_flat", Vector2(25, -93), 68, 0, 1]]],
-	"slash_4": [4, Vector2(1, 0.0), [[11, "far_flat", Vector2(12, -89), 77, 0, -1], [14, "near_flat", Vector2(10, -87), 77, 0, 1]]],
-	"slash_4_back": [4, Vector2(1, -0.3), [[14, "far_flat", Vector2(8, -89), 73, -8, -1], [17, "near_flat", Vector2(6, -87), 73, -8, 1]]],
+	"sspecial": [1, Vector2(1, 0.1), [[11, "near_flat", Vector2(29, -79), 75, 0, -1]]],
+	"slash_2": [2, Vector2(1, 0.1), [[11, "near_flat", Vector2(8, -81), 73, 0, 1]]],
+	"slash_3": [3, Vector2(1, 0.1), [[11, "near_flat", Vector2(29, -91), 75, 0, -1]]],
+	"slash_4": [4, Vector2(1, 0.0), [[12, "near_flat", Vector2(10, -87), 77, 0, 1]]],
+	"slash_4_back": [4, Vector2(1, -0.3), [[15, "near_flat", Vector2(6, -87), 73, -8, 1]]],
 	"slash_4_up": [4, Vector2(0.15, -1), [[11, "far", Vector2(8, -95), 64, 0, 1]]],
 	"slash_4_down": [4, Vector2(0.9, 0.3), [[11, "near", Vector2(37, -73), 64, -80, 1]]],
 }
@@ -244,6 +244,7 @@ func _slash(drawn: FramePlayer, f: Fighter, sim: Sim, i: int, anim: String, t: i
 	_cut = cut[0]
 	for r: Array in cut[2]:
 		if r[0] > from and r[0] <= f.state_frame:
+			_rings.clear()  # one swing burns at a time
 			_rings.append({part = r[1], at = _at + r[2] * Vector2(_face, 1), face = _face, half = float(r[3]), turn = deg_to_rad(r[4]), from = r[5], slash = _cut, age = 0})
 	for e in sim.events:
 		if e.type == "hit" and int(e.get("attacker", -1)) == i:
@@ -413,7 +414,7 @@ func _way_of(r: Dictionary, u: float) -> Vector2:
 func _swing(canvas: Node2D, r: Dictionary) -> void:
 	var near: bool = String(r.part) == "near_flat"
 	for j in BITS:
-		var age: float = r.age - SWING * j / BITS
+		var age: float = r.age - (SWING if r.from > 0 else 3.0) * j / BITS  # to his front it snaps, back across him it runs with the blade
 		var life: float = 6.0 + 1.5 * r.slash - (j * 7 + r.slash * 3) % 4
 		if age < 0.0 or age >= life:
 			continue
