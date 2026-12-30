@@ -97,22 +97,35 @@ static func follow(drawn: FramePlayer, i: int, sim: Sim, anim: String, t: int, s
 	drawn.fire._go(drawn, i, sim, anim, t, floor_there)
 
 
-## The light of every burning sword on every fighter: strong on him who holds it, weaker the farther off.
+## The light of every burning sword on every fighter: strong on him who holds it, weaker the farther off. It rises and dies
+## away as the map's lights do (Lighting.RISE, FALL): no step when the charge reaches its next level or the move ends.
+static var _shown: Dictionary = {}  # fighter number -> [how strong it is shown, from where]
+
+
 static func light(frames: Array, sim: Sim) -> void:
 	for i in mini(frames.size(), sim.fighters.size()):
 		var g: Fighter = sim.fighters[i]
 		var most := 0.0
 		var to := Vector2.UP
-		for f: Fighter in sim.fighters:
-			var lamp := lamp_of(f)
+		for k in mini(sim.fighters.size(), sim.fighter_names.size()):
+			if sim.fighter_names[k] != "knight":  # others hold their neutral special too
+				continue
+			var lamp := lamp_of(sim.fighters[k])
 			if lamp[1] <= 0.0:
 				continue
 			var way: Vector2 = lamp[0] - Vector2(g.x, g.y - Fighter.HEIGHT / 2) / Fighter.SUB
-			var k: float = lamp[1] * clampf(1.15 - way.length() / REACH, 0.0, 1.0) * (0.92 + 0.08 * sin(sim.frame * 0.7) * sin(sim.frame * 0.23))
-			if k > most:
-				most = k
+			var here: float = lamp[1] * clampf(1.15 - way.length() / REACH, 0.0, 1.0) * (0.92 + 0.08 * sin(sim.frame * 0.7) * sin(sim.frame * 0.23))
+			if here > most:
+				most = here
 				to = way.normalized()
-		frames[i].set_fire(to, most)
+		var was: Array = _shown.get(i, [0.0, to])
+		var now: float = float(was[0]) + (most - float(was[0])) * (Lighting.RISE if most > float(was[0]) else Lighting.FALL)
+		if most <= 0.0:
+			to = was[1]
+		elif float(was[0]) > 0.01:
+			to = (was[1] as Vector2).lerp(to, 0.3).normalized()
+		_shown[i] = [now if now >= 0.01 else 0.0, to]
+		frames[i].set_fire(to, float(_shown[i][0]))
 
 
 ## Where a fighter's fire burns, world px, and how bright it is, 0 to 1.

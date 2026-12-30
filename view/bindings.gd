@@ -81,6 +81,7 @@ static var web := OS.has_feature("web")  # a browser keeps Ctrl and Meta (reserv
 static var _dropped := 0  # reserved codes the last load_file() left out
 static var players: Array[Dictionary] = defaults()  # per player {"keys": device (players 1 and 2), "pad": device}
 static var named := {}  # name -> {"keyboards": [keyboard 1's device, keyboard 2's], "pad": device, "rumble": bool}
+static var _before_off := {}  # a stick's field -> [the device it was turned off on, its binds since, its binds before]
 static var joy_names := {}  # tests name a pad here: device -> the name Input.get_joy_name() would give
 
 
@@ -410,17 +411,51 @@ static func move_name(dev: Dictionary) -> String:
 
 
 ## The left stick on or off, or the right stick's mode. A pad nobody remapped gets the default layout for its sticks, so
-## off and on again is as before; else a stick now off loses its codes and _fill() gives its part to other inputs.
+## off and on again is as before; else a stick now off loses its codes and _fill() gives its part to other inputs. On again,
+## a pad not changed since gets its binds from before; one that was gives back what _fill() gave.
 static func set_stick(dev: Dictionary, field: String, value: Variant) -> void:
+	var axis: int = JOY_AXIS_LEFT_X if field == "left_stick" else JOY_AXIS_RIGHT_X
+	var was_off: bool = stick_off(dev, axis)
 	var untouched: bool = dev.binds == _layout(dev)
+	var before: Dictionary = dev.binds.duplicate(true)
 	dev[field] = value
-	if untouched:
+	var on_again: bool = was_off and not stick_off(dev, axis)
+	var his := {}  # his binds before he turned it off
+	var last: Array = _before_off.get(field, [])
+	if on_again and not last.is_empty() and is_same(last[0], dev):
+		_before_off.erase(field)
+		his = last[2]
+		if last[1] == dev.binds:  # before `untouched`: his own trigger on Smash looks like the default layout's stand-in
+			dev.binds = his
+			return
+	if untouched and his.is_empty():
 		dev.binds = _layout(dev)
 		return
+	if on_again:
+		_give_back(dev, NO_LEFT_STICK if field == "left_stick" else NO_RIGHT_STICK, his)
 	for action: String in dev.binds:
 		dev.binds[action] = dev.binds[action].filter(func(code: String) -> bool:
 			return not (code.begins_with("stick:") and stick_off(dev, int(code.get_slice(":", 1)) / 2)))
 	_fill(dev)
+	if not was_off and stick_off(dev, axis):
+		_before_off[field] = [dev, dev.binds.duplicate(true), before]
+
+
+## Undoes _fill() for a stick that is on again: an action with nothing but its stand-in from `parts` returns it to the
+## action that has it by default. The taunt's stand-in belongs to none: it goes once the taunt has its d-pad again. What an
+## action had in `his` binds too, before the stick went off, is his own and stays.
+## shortcut: after a restart `his` is empty, and his own trigger on Smash is taken for the stand-in; save what _fill() gave if that is reported.
+static func _give_back(dev: Dictionary, parts: Dictionary, his: Dictionary) -> void:
+	var given: Array = parts.keys().filter(func(action: String) -> bool:
+		return dev.binds[action] == [parts[action]] and not parts[action] in his.get(action, []))
+	for action: String in given:
+		dev.binds[action] = []
+	for action: String in given:
+		var owner: Array = PAD_DEFAULT.keys().filter(func(a: String) -> bool: return parts[action] in PAD_DEFAULT[a])
+		if not owner.is_empty():
+			dev.binds[owner[0]].append(parts[action])
+		elif dev.binds[action].is_empty():
+			dev.binds[action] = [parts[action]]
 
 
 static func _layout(like: Dictionary) -> Dictionary:
