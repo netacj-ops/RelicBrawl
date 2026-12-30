@@ -2476,7 +2476,13 @@ func _anim(i: int, f: Fighter) -> Array:
 ## marker and his name plate all use it, so the snap the easing hides is not drawn under him.
 func _shown_pos(i: int) -> Vector2:
 	var f: Fighter = sim.fighters[i]
-	return (Vector2(f.x, f.y) + (Vector2(net.session.ease_offset(i)) if net != null and net.session != null else Vector2.ZERO)) / float(Fighter.SUB)
+	var by: Fighter = sim.fighters[f.partner - 1] if f.state == S.HELD and f.partner > 0 and f.partner <= sim.fighters.size() else null
+	return (Vector2(f.x, f.y) + (Vector2(net.session.ease_offset(i)) if net != null and net.session != null else Vector2.ZERO)) / float(Fighter.SUB) + Vector2(at_fist(by, _who(f.partner - 1)) if by != null else 0.0, 0.0)
+
+
+## World px one held by the Ronin is drawn further out than the sim has him: his arm is long, and nearer their heads would be in one place. As he throws he pulls him in.
+static func at_fist(by: Fighter, who: String) -> float:
+	return 0.0 if who != "ronin" else 12.0 * by.facing * (1.0 if by.state != S.THROW else maxf(1.0 - by.state_frame / 8.0, 0.0))
 
 
 ## Hud.raised: on top of his staff (a taunt marked "tall") the Shaolin is drawn at twice his height, and his name goes up with him; so it does while the monkey sits on a head.
