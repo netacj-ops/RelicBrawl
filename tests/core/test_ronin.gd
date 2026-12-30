@@ -518,16 +518,17 @@ func test_a_back_air_that_lands_early_costs_him_fourteen_ticks() -> void:
 
 func test_the_up_smash_is_hardest_at_its_tip() -> void:
 	var hard: Array[int] = []
-	for up: int in [80, 14]:
+	for up: int in [74, 14]:
 		var hits := _play(InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_UP), 0, [[4, up]])
 		assert_eq(hits.size(), 1, "%d px" % up)
 		hard.append(int(hits[0].damage) if hits.size() == 1 else 0)
 	assert_almost_eq(float(hard[0]) / maxf(hard[1], 1.0), 165.0 / 130.0, 0.03, "16.5 against 13 %%: %s" % [hard])
 
 
-func test_the_blade_strikes_all_along_its_way_up() -> void:
+func test_the_blade_strikes_all_along_its_way() -> void:
 	for c: Array in [["utilt", _in(InputFrame.ATTACK, 0, -60), 0, [[30, 0], [26, 40], [6, 58]]],
-			["uair", _in(InputFrame.ATTACK, 0, -127), 90, [[34, 10], [14, 48], [-26, 24]]]]:
+			["uair", _in(InputFrame.ATTACK, 0, -127), 90, [[34, 10], [14, 48], [-26, 24]]],
+			["fair", _in(InputFrame.ATTACK, 127), 90, [[12, 40], [32, 10]]], ["dair", _in(InputFrame.ATTACK, 0, 127), 90, [[-22, -20], [0, -40], [30, -15]]]]:
 		for at: Array in c[3]:
 			var hits := _play(c[1], c[2], [at])
 			assert_eq(hits.map(func(e: Dictionary) -> int: return e.move), [Moves.id_of(c[0])], "%s at %s" % [c[0], at])
