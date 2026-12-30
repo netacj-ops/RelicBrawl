@@ -112,3 +112,22 @@ func test_every_map_of_blood_fits_its_sheet() -> void:
 			var drawn := Image.load_from_file(ProjectSettings.globalize_path(at + sheet))
 			var map := Image.load_from_file(ProjectSettings.globalize_path(at + sheet.get_basename() + "_blood.png"))
 			assert_eq(map.get_size(), Vector2i(ceili(drawn.get_width() / 4.0), ceili(drawn.get_height() / 4.0)), "%s: %s" % [who, sheet])
+
+
+## Hits along a floor leave marks of many shapes; a tail points the way the drop flew, and drops on one place make one pool.
+func test_the_marks_differ() -> void:
+	var at := _fight("knight")
+	var gore: Gore = at[1]
+	_run(at, [], 1)
+	assert_eq(int(gore._fx.sheets.gore_marks.frames), Gore.HALF.size())
+	for k in 60:
+		gore._land(at[0], {at = Vector2(60.0 + 6.0 * k, 0), v = Vector2(3.0 if k % 2 else 0.0, 4.0), off = float(k % 5) * 5.0 - 10.0, some = k, big = k % 3 == 0}, 0)
+	var shapes := {}
+	for m in gore.marks:
+		shapes[m.cell] = true
+		assert_true(m.cell < Gore.TAIL or m.flip == 1.0, "the way it flew")
+	assert_gt(shapes.size(), 5, str(shapes.keys()))
+	gore.marks.clear()
+	for k in 12:
+		gore._land(at[0], {at = Vector2(200, 0), v = Vector2(0, 4), off = 0.0, some = 3 * k}, 0)
+	assert_eq([gore.marks.size(), gore.marks[0].cell], [1, 6])

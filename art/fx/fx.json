@@ -1,19 +1,20 @@
 {
  "_note": "Hit and impact effects. Each sheet is `frames` cells of `cell` in a row; `anchor` is the cell px that goes on the event's point; each cell shows for `ticks` game frames. Code-drawn by pixelfx (MIT, see CREDITS_pixelfx.txt), made by tools/art/fx/build_pfx.py.",
  "fx": {
-    "gore_smear": {
-      "file": "gore_smear.png",
+    "gore_marks": {
+      "file": "gore_marks.png",
       "cell": [
-        64,
-        7
+        88,
+        22
       ],
-      "frames": 4,
+      "frames": 15,
+      "rows": 4,
       "ticks": 1,
       "anchor": [
-        4,
-        3
+        44,
+        11
       ],
-      "use": "a mark someone slid through, drawn out to the right (view/gore.gd)",
+      "use": "the fight's blood on the floor: drops, splashes, pools, tails, smears, four sizes each as it spreads (view/gore.gd)",
       "source": "tools/art/fx/gore.py"
     },
     "gore_bits": {
