@@ -23,7 +23,7 @@ static var _slow := SLOW
 static var _before := 0.0  # a picture's time before the step down, while the smaller size is on trial
 var screen := DisplayServer.screen_get_refresh_rate() if DisplayServer.screen_get_refresh_rate() >= 24.0 else 60.0  # pictures a second; the browser does not say, and Windows may say 1
 var busy := false  # main.gd is reading art: these pictures do not count
-var covered := false  # the versus screen, the loading screen or the tempest is up (main.gd): nor these, no fight is seen
+var covered := false  # a menu, the camp, the versus screen, the loading screen or the tempest is up (main.gd): nor these, no fight is seen
 var _at := 0  # the clock at the last picture
 var _seen := Vector2i.ZERO  # the window size and `low` the picture was last fitted to
 var _seen_low := false
@@ -107,6 +107,8 @@ func new_fight() -> void:
 	_time = 0.0
 	_pictures = 0
 	_settle = SETTLE
+	_slow = SLOW  # what a trial found in another fight says nothing of this one
+	_before = 0.0
 
 
 func _start_over() -> void:

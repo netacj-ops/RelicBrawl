@@ -805,7 +805,7 @@ func _meter(i: int) -> void:
 	var art: Array = _heads(String(sim.fighter_names[i]) if i < sim.fighter_names.size() else "")
 	if art[0] != null:  # he stands behind the blade: a hit jolts him sideways and down, so his foot never shows
 		var seen := Rect2(Vector2.ZERO, BUST_SIZE - Vector2(0, absf(jolt.y)))
-		for cell: int in ([2] if out else [0, 1] if f.percent >= BLOODY else [0]):
+		for cell: int in ([2] if out else [0, 1] if f.percent >= BLOODY and Gore.mode != Gore.OFF else [0]):
 			_canvas.draw_texture_rect_region(art[0], Rect2(box.position + Vector2(jolt.x + (TIGHT_HEAD if narrow else -6.0), absf(jolt.y) - CROWN), seen.size), Rect2(Vector2(cell * BUST_SIZE.x, 0), seen.size), _a(Color.WHITE))
 	var his: Color = seat_colour(i)  # his colour, or his team's
 	var line: Color = his.lightened(0.25).lerp(Tempest.INK, 0.5) if out else his.lightened(0.25).lerp(Color.WHITE, 0.6 * last_pulse(i))

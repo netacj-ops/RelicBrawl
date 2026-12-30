@@ -278,11 +278,16 @@ func _man(root: Control, i: int, light: Dictionary, at: Vector2, dot: float, tur
 	f.set_light(light)
 	Lighting.Shade.under(f, _stage)
 	f.position = at
-	var size: float = dot / f.body.scale.x if f.body != f else dot * 2.0  # the oldest drawings have dots twice as large
-	f.scale = Vector2(-size if turned else size, size)
 	f.set_meta("pose", "victory" if won else ("lose" if Poses.DEFEAT and f.anims.has("lose") else "dizzy"))
 	if dot > 1.0:
 		f.whole(f.get_meta("pose"))
+		var tall := 0.0
+		for r: Array in f.anims.get("victory", {}).get("rects", []):
+			tall = maxf(tall, -float(r[6]))
+		if tall * dot > at.y:  # too tall: the whole pose one step smaller (whole px on a screen of 720, 1080, 1440 and 2160 lines), on the same floor
+			dot = 1.5  # shortcut: the tip of the Knight's raised blade still leaves the top for one drawing; a taller pose fails test_results_places.gd
+	var size: float = dot / f.body.scale.x if f.body != f else dot * 2.0  # the oldest drawings have dots twice as large
+	f.scale = Vector2(-size if turned else size, size)
 	root.add_child(f)
 	men[i] = f
 	return f

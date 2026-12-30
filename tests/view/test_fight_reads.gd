@@ -42,6 +42,8 @@ const KNOWN: Array[String] = [
 	"frame_player.gd:pack",
 	"frame_player.gd:set_blood",
 	"fx_layers.gd:_init",
+	"gore.gd:load_file",  # as main.gd is built
+	"gore.gd:set_mode",
 	"hud.gd:_heads",
 	"hud.gd:_fx",
 	"ko_show.gd:warm",

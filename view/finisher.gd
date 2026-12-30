@@ -129,6 +129,11 @@ static func set_on(value: bool) -> void:
 	c.save(path)
 
 
+## Whether finishing blows are shown at all: not with the blood off (view/gore.gd).
+static func shows() -> bool:
+	return on and Gore.mode != Gore.OFF
+
+
 static func load_saved() -> void:
 	if _loaded:
 		return
@@ -335,7 +340,9 @@ func _stop() -> void:
 ## Once a sim step, before anyone else hears its events. `state_of`(k): the saved state frame k started from, [] if it
 ## is gone; `confirmed`: the last final frame. dress(i, node) gives the node fighter i's light and colours.
 func step(events: Array[Dictionary], sim: Sim, confirmed: int, state_of: Callable, dress: Callable) -> void:
-	if not on:
+	if not shows():
+		if not _show.is_empty() or not others.is_empty() or (floor_blood != null and floor_blood._view != null):  # switched off in a fight
+			clear()
 		return
 	for e in events:
 		if e.type == "ko":
