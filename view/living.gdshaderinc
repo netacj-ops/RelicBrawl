@@ -51,12 +51,19 @@ vec4 looped(vec2 at) {  // numbers cannot be blended by the filter, so their col
 	vec2 s = at - 0.5;
 	ivec2 p = ivec2(floor(s));
 	vec2 t = fract(s);
-	vec2 near_it = step(vec2(0.5), t);
-	vec4 c;
-	if (all(lessThan(abs(t - near_it), vec2(0.004)))) {
-		c = one(p + ivec2(near_it));
-	} else {
-		c = mix(mix(one(p), one(p + ivec2(1, 0)), t.x), mix(one(p + ivec2(0, 1)), one(p + ivec2(1, 1)), t.x), t.y);
+	ivec2 near_it = p + ivec2(step(vec2(0.5), t));
+	ivec2 other = p * 2 + 1 - near_it;
+	vec2 much = min(t, 1.0 - t);  // of the other px, each way: read only where it shows
+	vec4 c = one(near_it);
+	if (much.x > 0.004) {
+		c = mix(c, one(ivec2(other.x, near_it.y)), much.x);
+	}
+	if (much.y > 0.004) {
+		vec4 k = one(ivec2(near_it.x, other.y));
+		if (much.x > 0.004) {
+			k = mix(k, one(other), much.x);
+		}
+		c = mix(c, k, much.y);
 	}
 	return vec4(c.rgb / max(c.a, 0.001), c.a);
 }

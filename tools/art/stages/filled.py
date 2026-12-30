@@ -21,14 +21,31 @@ THIN = 0.1  # painted share: a fuller picture (a deck, a glow) stays in one piec
 
 def filled(png: Path) -> list[int] | None:
     a = np.asarray(Image.open(png).convert("RGBA"))[..., 3] > 0
-    if a.mean() > THIN:
-        return None
+    return None if a.mean() > THIN else worth(a, WORTH)
+
+
+def loop(folder: Path, layer: dict) -> list[int] | None:
+    """The same for a loop: where any of its pictures is painted (0 on its sheets is clear)."""
+    w, h = layer["loop"]["cell"]
+    a, left = np.zeros((h, w), bool), layer["loop"]["count"]
+    for n in range(left):
+        if left <= 0:
+            break
+        sheet = np.asarray(Image.open(folder / f'{layer["file"].removesuffix("0.png")}{n}.png').convert("RGB"))[..., 0] > 0
+        for k in range(min(left, sheet.shape[0] // h * (sheet.shape[1] // w))):
+            y, x = divmod(k, sheet.shape[1] // w)
+            a |= sheet[y * h:y * h + h, x * w:x * w + w]
+            left -= 1
+    return worth(a, WORTH // 6)  # a px of it costs several plain ones
+
+
+def worth(a: np.ndarray, least: int) -> list[int] | None:
     e = a.copy()
     for dy in (-1, 0, 1):  # a drawn pixel blends into the next one, round the edge too: the layer wraps
         for dx in (-1, 0, 1):
             e |= np.roll(a, (dy, dx), (0, 1))
     best = min((cut(e, cell) for cell in CELLS), key=cost)
-    return best if e.size - cost(best) >= WORTH else None
+    return best if e.size - cost(best) >= least else None
 
 
 def alive(folder: Path, layer: dict) -> tuple[list[int], list[int]]:
@@ -78,7 +95,7 @@ def main() -> None:
                 continue
             if layer.get("frames"):
                 continue
-            rects = filled(path.parent / layer["file"])
+            rects = loop(path.parent, layer) if layer.get("loop") else filled(path.parent / layer["file"])
             if rects:
                 name = f'"file": "{layer["file"]}"'
                 add = f'"filled": {json.dumps(rects)}, '

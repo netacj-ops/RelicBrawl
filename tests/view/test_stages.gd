@@ -574,6 +574,22 @@ func test_the_filled_parts_hold_the_whole_picture() -> void:
 			if not l.has("filled"):
 				continue
 			seen += 1
+			if l.has("loop"):  # each of its pictures, 0 is clear
+				var left := int(l.loop.count)
+				var n := 0
+				while left > 0:
+					var sheet := Image.load_from_file(ProjectSettings.globalize_path(StageView.DIR % id + String(l.file).trim_suffix("0.png") + "%d.png" % n))
+					n += 1
+					sheet.convert(Image.FORMAT_L8)
+					var across := sheet.get_width() / int(l.loop.cell[0])
+					var held := mini(left, across * (sheet.get_height() / int(l.loop.cell[1])))
+					for c in held:
+						for k in range(0, l.filled.size(), 4):
+							sheet.fill_rect(Rect2i(c % across * l.loop.cell[0] + l.filled[k], c / across * l.loop.cell[1] + l.filled[k + 1], l.filled[k + 2], l.filled[k + 3]), Color.BLACK)
+					if held == across * (sheet.get_height() / int(l.loop.cell[1])):
+						assert_eq(sheet.get_data().count(0), sheet.get_data().size(), "%s/%s changed: run tools/art/stages/filled.py" % [id, l.file])
+					left -= held
+				continue
 			var img := Image.load_from_file(ProjectSettings.globalize_path(StageView.DIR % id + String(l.file)))
 			img.convert(Image.FORMAT_RGBA8)
 			for k in range(0, l.filled.size(), 4):
