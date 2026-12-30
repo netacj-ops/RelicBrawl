@@ -81,9 +81,9 @@ static func layers(id: String, trial: bool = TRIAL_LOOKS, thin := true, still :=
 	if not still and not Packs.coming("map/" + id):
 		return all
 	return all.filter(func(l: Dictionary) -> bool: return not l.has("loop")).map(func(l: Dictionary) -> Dictionary:  # what lives of it is still on its way (tools/net/cut_pck.py): it stands still
-		var still: Dictionary = l.duplicate()
-		still.erase("alive")
-		return still)
+		var stands: Dictionary = l.duplicate()
+		stands.erase("alive")
+		return stands)
 
 
 ## World px stage `id`'s camera may show: UNPAINTED, or its art's "wide" where that is more (art px, 2 a world px).
