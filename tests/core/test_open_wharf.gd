@@ -100,6 +100,33 @@ func test_a_throw_over_the_left_line_costs_what_it_costs_on_the_causeway() -> vo
 			assert_gte(here, mini(there, 100) - 20, "%s %s" % [who, how])
 
 
+## The Shaolin's whirl lets go of whom it carries at the wharf's counted end, as at the causeway's.
+func test_a_whirl_carries_nobody_over_the_left_line() -> void:
+	var sim := _sim(MAP, ["monk", "gladiator"])
+	var me: Fighter = sim.fighters[0]
+	_on_floor(me, -130, -1)
+	_on_floor(sim.fighters[1], -150, 1)
+	var hits := 0
+	for k in 200:
+		var input: int = InputFrame.pack(InputFrame.SPECIAL, 0, 0) if k == 0 else InputFrame.pack(0, 127 if me.x < -225 * SUB else -127, 0)
+		sim.step(PackedInt32Array([input, N]))
+		hits += sim.events.filter(func(e: Dictionary) -> bool: return e.type == "hit").size()
+	assert_gt(hits, 0)
+	assert_eq(sim.fighters[1].lives, 9, "a foe at 0 % stays in")
+
+
+func test_the_cpu_comes_to_one_who_stands_near_the_left_line() -> void:
+	var sim := _sim(MAP, ["knight", "gladiator"])
+	_on_floor(sim.fighters[0], -200, 1)
+	_on_floor(sim.fighters[1], 60, -1)
+	var hit := false
+	for k in 600:
+		sim.step(PackedInt32Array([N, Bot.think(sim, 1, Bot.Mode.FIGHT)]))
+		hit = hit or sim.events.any(func(e: Dictionary) -> bool: return e.type == "hit" and e.attacker == 1)
+	assert_true(hit)
+	assert_eq(sim.fighters[1].lives, 9)
+
+
 func test_the_cpu_keeps_off_the_left_line() -> void:
 	for seed_value in [1, 2, 3]:
 		var sim := Sim.new(2, seed_value, 9, Tuning.from_file(), null, ["knight", "shinobi"], MAP)
