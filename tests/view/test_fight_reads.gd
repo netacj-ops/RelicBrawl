@@ -75,6 +75,7 @@ const KNOWN: Array[String] = [
 	"rules_screen.gd:save_file",
 	"rumble.gd:load_file",
 	"rumble.gd:set_on",
+	"seated.gd:mouth",  # the select's seats alone
 	"select_scene.gd:place",
 	"sfx.gd:_load_takes",
 	"sfx.gd:ui_stream",
@@ -82,6 +83,7 @@ const KNOWN: Array[String] = [
 	"stage_select.gd:thumb",
 	"stage_select.gd:_read_next",
 	"stage_view.gd:info",
+	"stage_view.gd:_own",  # show_stage's, while a map is set up
 	"stage_view.gd:_sharp_add",
 	"stage_view.gd:show_stage",
 	"sun_light.gd:warm",
