@@ -259,7 +259,7 @@ SPEC = {
               "shade": 0.5, "outline": 0.65, "cast": {"lean": -0.6, "alpha": 0.64}, "haze": ["#8c5a50", 0.14], "edges": 0.5, "front": 0.4, "pool": 0.12, "mute": 0.02, "contrast": 0.15, "sink": 0.06,
               "lights": [{"id": "sun", "kind": "sun", "at": [424, 106], "colour": "#e05d4c", "reach": 460, "strength": 1.0}]},
         weather={
-            "mist": w(MIST, 1, "#6e5450", 0.4, -0.2, 0, 0.4, 330), "weather_far": w(MIST, 1, "#7a5850", 0.25, -0.12, 0, 0.12, 250),
+            "mist": w(MIST, 1, "#6e5450", 1.0, -0.2, 0, 0.4, 330), "weather_far": w(MIST, 1, "#7a5850", 1.0, -0.12, 0, 0.12, 250),
             "rain": dict(tile=None, y=0, layer={"parallax": 0.8, "scroll": -0.6, "scroll_y": 9.0, "alpha": 0.3})}),
 }
 

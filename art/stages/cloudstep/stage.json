@@ -99,7 +99,7 @@
     "does": "fly",
     "count": 6,
     "area": [-200, 40, 1360, 500],
-    "speed": [0.6, 0.3],
+    "speed": [-0.6, 0.3],
     "push": 1.8,
     "flutter": [14, 150]
    }
@@ -178,5 +178,6 @@
   "art_px_each_side": 160,
   "art_px_top": 112,
   "art_px_bottom": 68
- }
+ },
+ "way": -1
 }
