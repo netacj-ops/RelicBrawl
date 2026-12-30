@@ -921,7 +921,7 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 	if (runs != null and runs.on_land >= 0 and dice >= 35 and dice < 70 and f.ground >= 0 and not t.shielding() and t.state != S.STUCK
 			and d >= LEAP.x and d <= LEAP.y and room >= d + 26):
 		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
-	if _flies(runs) and dice >= 35 and dice < 55 and room >= RUN_ROOM and d >= THRUST_NEAR and d <= _far(runs) and t.ground >= 0 and not t.shielding():
+	if _chains_on(f, runs) and dice >= 35 and dice < 55 and room >= RUN_ROOM and d >= THRUST_NEAR and d <= _far(runs) + _steps(runs) and f.ground >= 0 and t.ground >= 0 and not t.shielding():
 		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
 	var cloak: Moves.Move = _special(f, 3)
 	if cloak != null and cloak.answer_stop > 0 and cloak.seize != Moves.NONE and f.ground >= 0 and d <= CLOAK and dice < (40 if t.shielding() else 12):
@@ -987,6 +987,13 @@ static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int)
 			way = home
 		var up: bool = brink >= WHIRL_EDGE and t.y < f.y - 26 * SUB and absi(ahead) < 40 and f.vy >= 0 and f.state_frame % 2 == 0
 		return InputFrame.pack(InputFrame.SPECIAL if up else 0, 127 * way, 0)
+	if _chains_on(f, mv):  # his next slash once this one has struck, the last one after the foe
+		var up: int = (f.y - t.y) / SUB
+		var way := Vector2i.ZERO
+		if not mv.next_ways.is_empty():
+			way = Vector2i(0, -127) if up >= 34 and absi(ahead) < 34 else (Vector2i(-127 * f.facing, 0) if ahead < 0 else (Vector2i(0, 127) if t.state == S.KNOCKDOWN else way))
+		var go: bool = f.hit_mask != 0 and f.state_frame >= mv.next_from - 2 and f.state_frame % 2 == 0 and dice < 75 and not t.shielding() and not t.intangible()
+		return InputFrame.pack(InputFrame.SPECIAL if go else 0, way.x, way.y)
 	if mv.next >= 0 and not mv.helpless:  # the slide: the kick, if it finds him and comes down on the floor
 		var end: int = f.x + f.facing * SLIDE_KICK * SUB
 		var kick: bool = ahead > 0 and ahead <= SLIDE_KICK and not t.shielding() and not t.intangible() and end >= st.floor_left and end <= st.floor_right
@@ -1054,9 +1061,25 @@ static func _flies(mv: Moves.Move) -> bool:
 	return mv != null and mv.fuller.any(func(more: Vector2i) -> bool: return more != Vector2i.ZERO)
 
 
+## A blow of a chain of three or more, each on its own press (the Knight's slashes).
+static func _chains_on(f: Fighter, mv: Moves.Move) -> bool:
+	return mv != null and mv.kind == Moves.Kind.SPECIAL and mv.next >= 0 and not mv.helpless and (not mv.next_ways.is_empty() or f._moves.get_move(mv.next).next >= 0)
+
+
+## How far a move takes him before it strikes, px.
+static func _steps(mv: Moves.Move) -> int:
+	var x := 0
+	for m in mv.movement:
+		x += m.z * (mini(m.y, mv.hitboxes[0].first) - m.x + 1) if m.x <= mv.hitboxes[0].first else 0
+	return x / SUB
+
+
 ## Out past the climb's sure reach: the thrust, tried on a copy of him, gets him home.
 static func _flies_home(st: Stage, f: Fighter, home: int) -> bool:
-	if not _flies(_special(f, 1)) or (f.air_used >> 1) & 1 != 0 or (st.ledge_x(0 if home > 0 else 1) - f.x) * home / SUB <= THRUST_HOME:
+	var up: Moves.Move = _special(f, 1)
+	if up != null and up.air >= 0:
+		up = f._moves.get_move(up.air)
+	if not _flies(up) or (f.air_used >> (up.id - Moves.NAMES.size())) & 1 != 0 or (st.ledge_x(0 if home > 0 else 1) - f.x) * home / SUB <= THRUST_HOME:
 		return false
 	var g: Fighter = _copy(f)
 	for k in THRUST_TRY:

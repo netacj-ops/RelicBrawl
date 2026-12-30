@@ -159,10 +159,11 @@ def cut_once(path, recipe, key):
     return art, left, top, soft
 
 
-def cells(fighter):
+def cells(fighter, only=()):
     """(name -> [stored drawing, left, top] a cell, the stored drawings)."""
     recipe = (HERE / f"{fighter}_fine.json").read_text("utf-8")
     table = json.loads((HERE / f"{fighter}_cells.json").read_text("utf-8"))
+    table = {n: table[n] for n in only or table}
     folders = [Path(p) for p in json.loads(recipe)["drawings"]]
     path = lambda k: next((p for p in ([Path(k)] if "/" in k else [f / f"{k}.png" for f in folders]) if p.exists()), None)   # noqa: E731
     gone = sorted({row[0] for n, rows in table.items() for row in rows if path(row[0]) is None})
