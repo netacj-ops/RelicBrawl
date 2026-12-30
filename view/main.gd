@@ -151,6 +151,7 @@ const LEDGE_STEP := 24.0  # art px between two drawings' bodies from which it is
 var _seen: Array[Dictionary] = [{}, {}, {}, {}, {}, {}, {}, {}]  # each fighter's body as last shown (_ledge_ease), view only
 var _states: Array[Vector2i] = []  # each fighter's state at the last _anim() and the one before it, view only: the step between a stand and a walk
 var _won_at := -1
+var _unsure := false  # online, stamina: the last blow is still a guess, so the finisher has not heard it
 var _skip := false  # the GAME beat was skipped: the results open now
 var _ticks := 0
 var _gap := false  # online: this picture is left undrawn, for the network messages (NetGame.needs_gap)
@@ -1455,6 +1456,7 @@ func _reset_view() -> void:
 	_states.fill(Vector2i(-1, -1))
 	_seen = [{}, {}, {}, {}, {}, {}, {}, {}]
 	_won_at = -1
+	_unsure = false
 	_skip = false
 	_entrance = sim.start_left > 0
 	if net == null:
@@ -2061,6 +2063,7 @@ func _after_step() -> void:
 		sure = net.session.take_blows()
 		sure.append_array(events.filter(func(e: Dictionary) -> bool: return e.type == "ko"))
 	finisher.step(sure, sim, FightCamera.OFFLINE if net == null or net.session == null else net.session.confirmed(), _state_of, _dress)
+	_unsure = net != null and net.session != null and sim.rules.mode == MatchRules.Mode.STAMINA and sim.winner() != -1 and not net.session.decided()
 	decisive.step(events, sim)
 	KoShow.tag(events, sim)
 	effects.stage = sim.stage
@@ -2614,6 +2617,8 @@ func _place(i: int) -> void:
 			drawn.play("hurt_heavy", 0, false, false)
 			StatusGlow.follow(drawn, sim.fighters[i], sim.frame, false)
 		drawn.visible = true
+		return
+	if _unsure and i < count and (sim.fighters[i].state == S.OUT or sim.winner() == i):  # as last drawn: the finishing blow may be to come
 		return
 	drawn.visible = false
 	doll.visible = false

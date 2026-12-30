@@ -726,6 +726,38 @@ func test_online_the_finishing_blow_takes_no_guess() -> void:
 	await wait_process_frames(1)
 
 
+## Stamina online: till the last blow is sure both stay as last drawn. No empty place, no victory pose that the finishing blow takes back.
+func test_online_the_last_blow_of_stamina_waits_to_be_sure() -> void:
+	var game := _game()
+	var hub := LoopbackTransport.hub(5, 0, 0, 0)
+	game._go_online("", LoopbackTransport.new(hub, 0))
+	var guest := NetGame.new(Tuning.from_file(), Moves.from_file(), LoopbackTransport.new(hub, 1), Bot.think.bind(Bot.Mode.FIGHT))
+	for g: NetGame in [game.net, guest]:
+		g._begin(11, 0, 1, PackedInt32Array([0, 1]))
+	LoopbackTransport.step(hub)
+	_tick(game)
+	var sim: Sim = game.sim
+	var session: Rollback = game.net.session
+	sim.rules.mode = MatchRules.Mode.STAMINA
+	for f in sim.fighters:
+		f.lives = 1
+		f.ground = 0
+		f.y = sim.stage.floor_y
+		f.state = Fighter.State.IDLE
+	_tick(game)
+	var before: Array = [game.frames[0].shown[0], game.frames[1].visible]
+	assert_true(before[1], "both are drawn")
+	sim.fighters[1].percent = sim.rules.hp * 1000
+	_tick(game, 2)
+	assert_eq([sim.winner(), sim.fighters[1].state, session.decided()], [0, Fighter.State.OUT, false], "a win that is only guessed")
+	assert_eq([game.frames[0].shown[0], game.frames[1].visible], before, "as last drawn")
+	session._known[1] = sim.frame - 1
+	_tick(game, 2)
+	assert_true(session.decided())
+	assert_eq([game.frames[0].shown[0], game.frames[1].visible], ["victory", false], "now it stands")
+	await wait_process_frames(1)
+
+
 ## Overhaul W1-13. The frame time (and an alarm past 1/60 s) is on the F1 overlay, which overlay=1 opens; off by default.
 func test_the_frame_time_is_on_the_overlay_and_off_by_default() -> void:
 	var game := _game()
