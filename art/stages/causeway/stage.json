@@ -82,38 +82,6 @@
    }
   },
   {
-   "file": "gull.png",
-   "at": [300, 150],
-   "parallax": 0.3,
-   "scroll": 0.16,
-   "wrap": 1400,
-   "alpha": 0.8,
-   "wind": {
-    "push": -0.5
-   },
-   "frames": {
-    "cells": 24,
-    "ticks": 6,
-    "phase": 0
-   }
-  },
-  {
-   "file": "gull.png",
-   "at": [348, 136],
-   "parallax": 0.3,
-   "scroll": 0.15,
-   "wrap": 1400,
-   "alpha": 0.8,
-   "wind": {
-    "push": -0.5
-   },
-   "frames": {
-    "cells": 24,
-    "ticks": 6,
-    "phase": 9
-   }
-  },
-  {
    "file": "rain.png",
    "at": [0, 0],
    "parallax": 0.8,
