@@ -206,13 +206,14 @@ def sow():
                 g.add(at + x / pace + R.normal(0, wide * 1.2, k), x, (R.uniform(*f["feet"], k) - Y0) / B, R.uniform(.5, 1.2, k) * f["life"], R.uniform(.8, 1.2, k), R.uniform(.4, 1., k) * clump, rise=R.uniform(0, 1, k) ** 1.8 * f["high"])
     for c in M.get("smokes", []):  # from a fire: it climbs, leans with the wind and thins
         k = c["n"]
-        g.add(R.uniform(0, N, k), R.normal(c["at"][0] / B, c["wide"], k), np.full(k, (c["at"][1] - Y0) / B), R.uniform(.5, 1.1, k) * c["life"], R.uniform(.1, .3, k), R.uniform(.4, 1., k), lift=R.uniform(0, 2, k), rise=R.uniform(.5, 1, k) * c["rise"])
-    v = M.get("veils", {"n": 0})  # low sheets of dust that stand up from the ground farther back
-    for t0 in when(v["n"], .25) if v["n"] else []:
-        x0, y0 = R.uniform(-20, w), (R.uniform(*v["feet"]) - Y0) / B
-        k = int(v["grains"] * R.uniform(.5, 1.5))
-        lag = R.uniform(0, 16, k)
-        g.add(t0 + lag, x0 + R.normal(0, v.get("wide", 9), k), y0 + R.normal(0, 1, k), R.uniform(.6, 1.2, k) * v["life"], R.uniform(.8, 1.2, k), R.uniform(.4, 1.1, k), rise=R.uniform(0, 1, k) ** 1.6 * v["rise"])
+        g.add(R.uniform(0, N, k), R.normal(c["at"][0] / B, c["wide"], k), np.full(k, (c["at"][1] - Y0) / B), R.uniform(.5, 1.1, k) * c["life"], R.uniform(*c.get("own", (.1, .3)), k), R.uniform(.4, 1., k), lift=R.uniform(*c.get("lift", (0, 2)), k), rise=R.uniform(.5, 1, k) * c["rise"])
+    vs = M.get("veils", [])
+    for v in vs if isinstance(vs, list) else [vs]:  # low sheets of dust that stand up from the ground farther back
+        for t0 in when(v["n"], .25):
+            x0, y0 = R.uniform(-20, w), (R.uniform(*v["feet"]) - Y0) / B
+            k = int(v["grains"] * R.uniform(.5, 1.5))
+            lag = R.uniform(0, 16, k)
+            g.add(t0 + lag, x0 + R.normal(0, v.get("wide", 9), k), y0 + R.normal(0, 1, k), R.uniform(.6, 1.2, k) * v["life"], R.uniform(.8, 1.2, k), R.uniform(.4, 1.1, k), rise=R.uniform(0, 1, k) ** 1.6 * v["rise"])
     crossing(g, M["low"])
     c = M.get("drifts", {"n": 0})
     x, y = pick(max(c["n"], 1), ground * near[:, None] ** 1.5 + 1e-9)
@@ -311,6 +312,9 @@ def behind(g, f):
 
 SHUT = area(M.get("shut", []))  # what stands before the dust: it passes behind
 OPEN = area(M.get("open", [])).astype(float)  # where dust may stand before what is painted behind
+if "foot" in M:  # thins out below what a fight shows: nothing to draw there
+    FADE = np.clip((M["foot"][1] - np.arange(h) * B - Y0) / (M["foot"][1] - M["foot"][0]), 0, 1)[:, None]
+    soft, OPEN = soft * FADE, OPEN * FADE
 up = lambda a: a.repeat(B, 0).repeat(B, 1)
 
 

@@ -4,6 +4,7 @@ import numpy as np
 # how a bit lies and turns over, in blocks (y, x): flat, on edge, half, end on
 SHAPES = {"leaf": [[(0, 0), (0, 1), (-1, 1)], [(0, 0), (-1, 0)], [(0, 0), (0, 1)], [(0, 0), (-1, 0), (-1, 1)]],
           "big": [[(0, 0), (0, 1), (0, 2), (-1, 1), (-1, 2)], [(0, 0), (-1, 0), (-2, 1), (-1, 1)], [(0, 0), (0, 1), (0, 2)], [(0, 1), (-1, 0), (-1, 1), (-2, 1)]],
+          "needle": [[(0, 0), (0, 1), (0, 2)], [(0, 0), (-1, 1), (-1, 2)], [(0, 0), (-1, 0), (-2, 1)], [(-1, 0), (0, 1), (0, 2)]],
           "petal": [[(0, 0), (0, 1)], [(0, 0)], [(-1, 0), (0, 1)], [(0, 0)]]}
 
 
@@ -68,7 +69,7 @@ class Leaves:
             see = s.on[n] or gy > foot
             near = s.near[gy]
             kind = s.conf["kind"]
-            kind = "petal" if near < .5 and s.size[n] < .8 else "leaf" if kind == "big" and s.size[n] < .55 else kind
+            kind = kind if kind == "needle" else "petal" if near < .5 and s.size[n] < .8 else "leaf" if kind == "big" and s.size[n] < .55 else kind
             if up > 1.2 and (top[gy, gx] if s.on[n] else see or not solid[gy, gx]):
                 out[gy, gx:gx + 2] = shade
             whole = 1 if 2 < t[n] < s.life[n] - 3 else 0
