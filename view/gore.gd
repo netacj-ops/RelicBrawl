@@ -47,7 +47,9 @@ static var _loaded := false
 
 var marks: Array[Dictionary] = []  # {sheet, cell, on: the surface, x: world px from its left end, off, flip, age, gone, fine}
 var _red: PackedFloat32Array = []  # each weapon's, 0 to 1
-var _lives: PackedInt32Array = []
+var _reds: Array[Dictionary] = []  # the last hits' {key, who, much}, till no rollback can take them back
+var _steps := 0
+var _fresh := false  # what lies there is to be drawn anew: a mark came, went or grew
 var _soles: Array[Dictionary] = []  # {left: prints, x: the last one's}
 var _still: PackedInt32Array = []  # frames each has stood
 var _low := Node2D.new()  # what lies, under every fighter
@@ -86,15 +88,28 @@ func clear() -> void:
 	super()
 	marks.clear()
 	_red.clear()
+	_reds.clear()
 	_low.queue_redraw()
 
 
-## Hits an online rollback took back: their drops and sprays go. shortcut: a mark already down stays; the weapon's red too.
+## Hits an online rollback took back: their drops, sprays and marks go, and their red on the weapon. shortcut: a mark they
+## only made bigger keeps its size.
 func withdraw(keys: Array) -> void:
 	if not keys.is_empty():
 		var keep := func(x: Dictionary) -> bool: return x.get("key") == null or not keys.has(x.key)
 		_sprays = _sprays.filter(keep)
 		_drops = _drops.filter(keep)
+		var lay: int = marks.size()
+		for m in marks.filter(func(o: Dictionary) -> bool: return o.has("ate") and keys.has(o.key)):
+			marks.append_array(m.ate)
+			lay += m.ate.size()
+		marks = marks.filter(keep)
+		if marks.size() < lay:
+			_low.queue_redraw()
+		for r in _reds:
+			if keys.has(r.key):
+				_red[r.who] = maxf(_red[r.who] - r.much, 0.0)
+		_reds = _reds.filter(keep)
 
 
 ## How stained fighter i's body is (1: as at 100 %) and his weapon, 0 to 1: for FramePlayer.set_gore().
@@ -116,8 +131,7 @@ func bleed(events: Array[Dictionary], sim: Sim, shown: Array, held: Callable) ->
 	if _red.size() != n:
 		_red.resize(n)
 		_red.fill(0.0)
-		_lives.resize(n)
-		_lives.fill(0)
+		_reds.clear()
 		_still.resize(n)
 		_still.fill(0)
 		_soles.clear()
@@ -130,12 +144,18 @@ func bleed(events: Array[Dictionary], sim: Sim, shown: Array, held: Callable) ->
 	for e in events:
 		if e.type in ["hit", "throw"] and int(e.damage) > 0 and int(e.kb) > 0 and not StatusCues.on_armour(e, sim.fighters):
 			_struck(e, sim, held)
+		elif e.type == "ko":  # a lost life washes it off; Time counts none
+			_wash(int(e.player))
 	for i in n:
 		_carry(i, sim.fighters[i], shown[i] if i < shown.size() else null)
 	_age(sim)
+	_steps += 1
+	_reds = _reds.filter(func(r: Dictionary) -> bool: return r.at > _steps - 2 * Rollback.MAX_ROLLBACK)
 	for m in marks:
 		m.age += 1
 		m.gone += int(m.gone > 0)
+		if m.has("ate") and m.age > 10 + 2 * Rollback.MAX_ROLLBACK:
+			m.erase("ate")
 	var many: int = marks.size() - MARKS[mode]
 	for m in marks:
 		if m.gone > 0:
@@ -146,8 +166,26 @@ func bleed(events: Array[Dictionary], sim: Sim, shown: Array, held: Callable) ->
 	var left: int = marks.size()
 	var most: int = WASH[1] if _stage.id in RAIN else 1 << 30
 	marks = marks.filter(func(m: Dictionary) -> bool: return m.gone < FADE and m.age < (CLOUD if m.on < 0 else most))
-	if left > 0:
+	if _fresh or marks.size() != left or marks.any(_changes):
 		_low.queue_redraw()
+	_fresh = false
+
+
+## Whether mark m looks other than a step ago: it spreads by steps; what fades, dries or is washed off goes on by small ones, all together.
+func _changes(m: Dictionary) -> bool:
+	if m.on < 0 or m.on - 1 == Stage.MOVING.get(_stage.id, -9):  # it drifts, or its platform does
+		return true
+	if m.age < 0:
+		return false
+	return (m.age <= 4 * FloorBlood.GROW and m.age % FloorBlood.GROW == 0) or (m.gone > 0 and _steps % 3 == 0) or (m.age <= DRY + 30 and _steps % 30 == 0) \
+		or (_stage.id in RAIN and m.age >= WASH[0] and _steps % 6 == 0) or (_stage.id in SNOW and m.age <= 160 and m.age % 40 == 0)
+
+
+func _wash(i: int) -> void:
+	if i >= 0 and i < _red.size():
+		_red[i] = 0.0
+		_soles[i].left = 0
+		_reds = _reds.filter(func(r: Dictionary) -> bool: return r.who != i)
 
 
 func _struck(e: Dictionary, sim: Sim, held: Callable) -> void:
@@ -162,7 +200,10 @@ func _struck(e: Dictionary, sim: Sim, held: Callable) -> void:
 	if size == 0:
 		return
 	if size >= 2 and e.has("move") and "%s/%s" % [_fx._kind(who), move] != SWORD:
-		_red[who] = minf(_red[who] + REDDEN[kind] * (size - 1), 1.0)
+		var much: float = minf(REDDEN[kind] * (size - 1), 1.0 - _red[who])
+		_red[who] += much
+		if e.get("key") != null:
+			_reds.append({key = e.key, who = who, much = much, at = _steps})
 	if held.call(t) or RunThrough.at(by) >= 0:
 		return  # they bleed by themselves
 	var wound := Vector2(float(e.x), float(e.y)) / Fighter.SUB
@@ -207,13 +248,17 @@ func _struck(e: Dictionary, sim: Sim, held: Callable) -> void:
 	var ground: int = sim.stage.landing(g.x, g.y - Fighter.SUB, g.y + POOL_FROM * Fighter.SUB)
 	if kind != "blunt" and size >= 3 and full and ground >= 0:  # what runs out of him where he stood
 		_lay({sheet = "gore_marks", cell = (size + 1) if ground == 0 else 2, on = ground, x = (g.x - sim.stage.surface_end(ground, -1)) / float(Fighter.SUB) + 4.0 * signf(way.x),
-			off = 2.0 if ground == 0 else 0.0, flip = 1.0, fine = false})
+			off = float(sim.frame % 7) - 2.0 if ground == 0 else 0.0, flip = 1.0 if sim.frame % 2 else -1.0, fine = false})
 		var pool: Dictionary = marks[-1]
-		var had: int = marks.size()
-		marks = marks.filter(func(o: Dictionary) -> bool: return is_same(o, pool) or o.sheet != "gore_marks" or o.cell >= SMEAR or o.on != ground or absf(o.x - pool.x) > HALF[pool.cell] or absf(o.off - pool.off) > 5.0)
-		if marks.size() < had and ground == 0:  # it runs together with what lay there
-			pool.cell = mini(pool.cell + 1, TAIL - 1)
-		pool.age = 10 if marks.size() < had else -int(e.get("hitlag", 0))
+		var had: Array = marks.filter(func(o: Dictionary) -> bool: return not is_same(o, pool) and o.sheet == "gore_marks" and o.cell < SMEAR and o.on == ground and absf(o.x - pool.x) <= HALF[pool.cell] and absf(o.off - pool.off) <= 5.0)
+		if not had.is_empty():  # it runs together with what lay there
+			marks = marks.filter(func(o: Dictionary) -> bool: return not had.has(o))
+			if ground == 0:
+				pool.cell = mini(pool.cell + 1, TAIL - 1)
+		pool.age = 10 if not had.is_empty() else -int(e.get("hitlag", 0))
+		pool.key = e.get("key")
+		if pool.key != null:
+			pool.ate = had  # back they come if the hit is taken back
 	for list: Array in [_sprays.slice(first[0]), _drops.slice(first[1])]:
 		for x: Dictionary in list:
 			x.key = e.get("key")
@@ -229,12 +274,8 @@ func _bit(from: Vector2, v: Vector2, cell: int) -> void:
 		_drops[-1].cell = cell
 
 
-## What fighter i carries about: his lost life, his weapon's drip, his soles, his slide through what lies there.
+## What fighter i carries about: his weapon's drip, his soles, his slide through what lies there.
 func _carry(i: int, f: Fighter, drawn: FramePlayer) -> void:
-	if f.lives != _lives[i]:
-		_lives[i] = f.lives
-		_red[i] = 0.0
-		_soles[i].left = 0
 	if f.hitlag > 0:
 		return
 	_still[i] = _still[i] + 1 if f.state == Fighter.State.IDLE else 0
@@ -280,6 +321,7 @@ func _lay(m: Dictionary) -> void:
 	m.age = 0
 	m.gone = 0
 	marks.append(m)
+	_fresh = true
 
 
 func _fly(sim: Sim, d: Dictionary) -> void:
@@ -301,7 +343,7 @@ func _land(_sim: Sim, d: Dictionary, on: int) -> void:
 	if on > 0:
 		d.off = lerpf(PLATE[0], PLATE[1], fposmod(d.some * 0.618, 1.0))
 	if d.has("cell"):  # a scrap or a tooth lies as it is
-		_lay({sheet = "gore_bits", cell = d.cell, on = on, x = x, off = d.off, flip = 1.0, fine = true})
+		_lay({sheet = "gore_bits", cell = d.cell, on = on, x = x, off = d.off, flip = 1.0, fine = true, key = d.get("key")})
 		return
 	for m in marks:
 		if not m.fine and m.on == on and m.gone == 0 and absf(m.x - x) < maxf(5.0, HALF[m.cell] + 1.5) and absf(m.off - d.off) < 4.0:
@@ -311,12 +353,15 @@ func _land(_sim: Sim, d: Dictionary, on: int) -> void:
 			if m.cell < 3 or m.fed % 2 == 0:  # a pool takes more to grow
 				m.cell = maxi(m.cell, mini(m.cell + 1, 6 if on == 0 else 2))
 			m.age = mini(m.age, 30)
+			_fresh = true
 			return
 	var big: bool = d.get("big", false)
 	var cell: int = 3 if big and on == 0 and d.some % 3 == 0 else int(d.some) % 3 + int(big and on == 0)
+	var flip: float = 1.0 if d.some % 2 == 0 else -1.0
 	if absf(d.v.x) > 1.3 and d.some % 4 != 0:
-		cell = TAIL + (0 if on > 0 else int(d.some) % 2 + int(big and d.some % 3 == 0))
-	_lay({sheet = "gore_marks", cell = cell, on = on, x = x, off = d.off, flip = signf(d.v.x) if d.v.x != 0.0 else 1.0, fine = false})
+		cell = TAIL + (0 if on > 0 else int(d.some) / 4 % 2 + int(big and d.some % 3 == 0))
+		flip = signf(d.v.x)
+	_lay({sheet = "gore_marks", cell = cell, on = on, x = x, off = d.off, flip = flip, fine = false, key = d.get("key")})
 
 
 func _draw_low() -> void:

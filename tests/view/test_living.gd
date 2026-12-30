@@ -33,7 +33,7 @@ func test_what_lives_has_its_shader() -> void:
 	for shader: Shader in [preload("res://view/sharp_pixels.gdshader"), Lighting.GRADE]:
 		for loop: bool in [false, true]:
 			var code: String = StageView._alive(shader, loop).code
-			assert_true(code.contains("living.gdshaderinc") and code.contains("looped(mix(" if loop else "over(texture("), "%s, a loop: %s" % [shader.resource_path, loop])
+			assert_true(code.contains("living.gdshaderinc") and code.contains("looped(mix(" if loop else "over(textureLod("), "%s, a loop: %s" % [shader.resource_path, loop])
 	for id in StageView.IDS:
 		for l: Dictionary in StageView.layers(id):
 			if l.has("alive"):
@@ -49,6 +49,31 @@ func test_what_lives_has_its_shader() -> void:
 				for k in range(0, l.alive.still.size(), 4):
 					var still: PackedByteArray = mask.get_region(Rect2i(l.alive.still[k], l.alive.still[k + 1], l.alive.still[k + 2], l.alive.still[k + 3])).get_data()
 					assert_eq(still.count(0), still.size(), "%s: nothing moves in a still part: run tools/art/stages/filled.py" % id)
+
+
+## Behind the deck and a sea the painting is not worked out: no such cell may show it, however the camera stands.
+func test_the_painting_is_left_out_only_where_the_deck_hides_it() -> void:
+	var view := _stage("fjord")
+	var far := view.get_child(0) as StageView.Layer
+	view.look(Rect2(100, 60, 480, 270))
+	var to: Vector4 = (far.material as ShaderMaterial).get_shader_parameter("to_cover")
+	var cover: Image = ((far.material as ShaderMaterial).get_shader_parameter("covered") as Texture2D).get_image()
+	var deck := (view.get_children().filter(func(l: StageView.Layer) -> bool: return l.tex.resource_path.ends_with("/main.png"))[0]) as StageView.Layer
+	var img: Image = deck.tex.get_image()
+	img.decompress()
+	var seen := 0
+	for at in [Vector2(300, 500), Vector2(480, 440), Vector2(480, 100), Vector2(700, 470), Vector2(20, 300)]:  # art px of the stage
+		var mine: Vector2 = (at - far.position) / far.scale.x
+		var cell := Vector2i((mine * to.z + Vector2(to.x, to.y)).floor())
+		assert_eq(cell, Vector2i(((at - far.edges.position) / StageView.BLOCK).floor()) + Vector2i.ONE, "%s" % at)
+		if cover.get_pixelv(cell).r > 0.5:
+			seen += 1
+			assert_eq(img.get_pixelv(Vector2i(at - deck.at)).a, 1.0, "%s: the deck stands there" % at)
+	assert_gt(seen, 0)
+	Transition.reduced = true  # and Simple: the seas are not there
+	view.look(Rect2(0, 0, 960, 540))
+	assert_eq(((far.material as ShaderMaterial).get_shader_parameter("to_cover") as Vector4).z, 0.0)
+	Transition.reduced = false
 
 
 func test_the_clouds_pass_inside_the_paintings_own_draw() -> void:

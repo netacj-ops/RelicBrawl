@@ -60,13 +60,20 @@ static var _glows: Dictionary = {}  # content/attack_lights.json, read once
 var _now := 0
 var _bear := -1  # whose ghost bear stands (_bear_of)
 var grade: ShaderMaterial = null  # the stage's layers' material (main.gd): on Full its shader also makes the haze, the darker foreground and corners
-var _beams := Node2D.new()  # the light's shafts, added
+var _pool := Node2D.new()  # the main light's pool on the deck, added
+var _beams := Node2D.new()  # its shafts, added
 var _glow := Node2D.new()  # a hit's light on the floor, added
 var _shadows: Array[Shade] = []
 var _buf := SubViewport.new()  # the light picture: every light now, drawn small once a frame; the map's layers read it once (stage_grade.gdshader)
 var _lamps := Lamps.new()
 const KEPT := 3.0  # the picture holds a third of each light (art/shaders/stage_grade.gdshader reads it times 3): a strong one clipped to yellow-green
 const BUF := Vector2i(240, 135)
+
+
+## Parts left out for this visit, to measure what each costs (main.gd _for_this_visit): pool (and the shafts), moving (the
+## map's sources), living (the map stands still), picture (the light picture), fighters (the light on them), shadows, grade, blood.
+static var off := PackedStringArray()
+static var only := -1  # this visit's own, from the page's address (main.gd _for_this_visit): never saved, and the player's next choice ends it
 
 
 static func load_file() -> void:
@@ -80,6 +87,7 @@ static func load_file() -> void:
 
 static func set_mode(value: int) -> void:
 	_loaded = true
+	only = -1
 	mode = value
 	if path == "":
 		return
@@ -91,7 +99,8 @@ static func set_mode(value: int) -> void:
 ## What is shown: the player's setting, and no more than Simple on a PC that turned out slow (view/draw_size.gd).
 static func level() -> int:
 	load_file()
-	return mini(mode, SIMPLE) if DrawSize.low else mode  # shortcut: the slow PC's step for the picture's size is reused; its own step before that one, once the cost is measured on a real graphics card
+	var now: int = mode if only < 0 else only
+	return mini(now, SIMPLE) if DrawSize.low else now  # shortcut: the slow PC's step for the picture's size is reused; its own step before that one, once the cost is measured on a real graphics card
 
 
 ## Stage `id`'s block, whole; {} for a map that has none yet.
@@ -107,7 +116,7 @@ static func block(id: String) -> Dictionary:
 ## The light on a fighter's drawing on stage `id`, for FramePlayer.set_light().
 static func of(id: String) -> Dictionary:
 	var m: Dictionary = block(id)
-	if m.is_empty() or level() == OFF:
+	if m.is_empty() or level() == OFF or off.has("fighters"):
 		return StageView.info(id).get("light", {})
 	return key_light(m, level() == FULL)
 
@@ -123,6 +132,9 @@ static func key_light(m: Dictionary, full: bool) -> Dictionary:
 func _init() -> void:
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_pool.material = add
+	_pool.draw.connect(_draw_pool)
+	add_child(_pool)
 	_beams.material = add
 	_beams.draw.connect(_draw_beams)
 	add_child(_beams)
@@ -143,12 +155,15 @@ func _init() -> void:
 	add_child(_buf)
 
 
-## The materials main.gd draws once under the loading cloud, so no shader is built in the fight's first frame.
-func warm() -> Array[Material]:
+## The materials main.gd draws once at the start, under the loading page, so no shader is built after the map pick or in the fight.
+## `meshes`: those it draws as meshes, which a shader is built for once more: the maps' far paintings (StageView.Layer.mesh_of).
+func warm(meshes := false) -> Array[Material]:
 	var graded := ShaderMaterial.new()
 	graded.shader = GRADE
-	var all: Array[Material] = [_shadows[0].material, graded]
-	for of: Array in [[GRADE, false], [SHARP, false], [GRADE, true]]:  # the maps' paintings, both, as a slow PC goes from Full to Simple in the fight; and the loops, in Full alone
+	var all: Array[Material] = []
+	if not meshes:
+		all.assign([_shadows[0].material, graded])
+	for of: Array in [[GRADE, false], [SHARP, false]] if meshes else [[GRADE, false], [SHARP, false], [GRADE, true]]:  # the maps' paintings, both, as a slow PC goes from Full to Simple in the fight; and the loops, in Full alone
 		var living := ShaderMaterial.new()
 		living.shader = StageView._alive(of[0], of[1])
 		all.append(living)
@@ -166,7 +181,7 @@ static func load_glows() -> void:
 ## at the level set now: Full the grade, else the picture as it was. `line`: the floor line on the screen (SCREEN_UV) and
 ## the art px the screen is tall there; left out, the fight sets it each frame (follow). False: shown as it was.
 static func dress(material: ShaderMaterial, values: Dictionary, line := Vector2(2.0, 1.0)) -> bool:
-	var on: bool = level() == FULL and not values.is_empty()
+	var on: bool = level() == FULL and not values.is_empty() and not off.has("grade")
 	material.shader = GRADE if on else SHARP
 	if on:
 		var haze: Array = values.get("haze", BASE.haze)
@@ -263,14 +278,17 @@ func show_stage(id: String, layout: Stage) -> void:
 	_floor = Rect2(layout.floor_left * k, layout.floor_y * k, (layout.floor_right - layout.floor_left) * k, 0.0)
 	_flash = {}
 	_fire = {}
-	_lights = sources(_mood) if _level == FULL and moving else []
+	_lights = sources(_mood) if _level == FULL and moving and not off.has("moving") else []
 	_seen = []
 	if grade != null:
 		dress(grade, _mood)
 	for s in _shadows:
 		s.visible = false
 		s.tone(id, _level == FULL)
-	for n: Node2D in [_beams, _glow]:
+	_breathe()
+	_pool.visible = not off.has("pool")
+	_beams.visible = _pool.visible
+	for n: Node2D in [_pool, _beams, _glow]:
 		n.queue_redraw()
 
 
@@ -399,8 +417,11 @@ func follow(frames: Array, sim: Sim) -> void:
 						grade.set_shader_parameter("day", 0.55 + 0.45 * now / maxf(float(l.strength), 0.01))
 					break
 		if not _lights.is_empty():
-			_beams.queue_redraw()  # the pool on the deck breathes with the main source
-		_picture(t, view, lit, sim.frame)
+			_breathe()
+		if off.has("picture"):
+			grade.set_shader_parameter("any_light", 0.0)
+		else:
+			_picture(t, view, lit, sim.frame)
 		if _fire.is_empty() or not _lights.is_empty():  # with the map's own lights the attack's is in the picture
 			grade.set_shader_parameter("glow", Vector4.ZERO)
 		else:
@@ -413,7 +434,7 @@ func follow(frames: Array, sim: Sim) -> void:
 		var drawn: FramePlayer = frames[i] if i < frames.size() else null
 		if drawn == null:
 			continue
-		var m := drawn.body.material as ShaderMaterial
+		var m: ShaderMaterial = null if off.has("fighters") else drawn.body.material as ShaderMaterial
 		if m != null and not _mood.is_empty():
 			if lit > 0.0 or _fire.is_empty() or _fire.own:  # a hit's light before an attack's own: one light a fighter
 				m.set_shader_parameter("flash", Color(_flash.get("colour", WARM), lit))
@@ -441,7 +462,7 @@ func follow(frames: Array, sim: Sim) -> void:
 			m.set_shader_parameter("key_wash", want.wash)
 			m.set_shader_parameter("exposure", clampf(float(_mood.exposure) * (0.85 + 0.3 * minf(want.near, 1.0)), 0.55, 1.0))  # dimmer far from every light, never unreadable
 			lean = want.lean
-		if not drawn.visible or i >= sim.fighters.size() or drawn.body.texture == null:
+		if not drawn.visible or i >= sim.fighters.size() or drawn.body.texture == null or off.has("shadows"):
 			continue
 		var f: Fighter = sim.fighters[i]
 		# what lies under him: the floor or platform he stands on, else the first one below; none past the ledge
@@ -490,28 +511,37 @@ func _picture(t: Transform2D, view: Vector2, lit: float, ticks: int) -> void:
 	_buf.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
-## The key light's shafts through the haze: soft-edged, fading in from their start and out over the floor.
-func _draw_beams() -> void:
+## The pool on the deck is as bright as the main source is now.
+func _breathe() -> void:
+	_pool.self_modulate.a = 1.0 if _lights.is_empty() else level_of(_lights[0], Engine.get_physics_frames()) / maxf(float(_lights[0].strength), 0.01)
+
+
+## The pool, drawn once as the map is shown.
+func _draw_pool() -> void:
 	if _mood.is_empty() or _level != FULL:
 		return
-	var y: float = _floor.position.y
 	# the pool of light on the deck, toward the light's side: an oval, full in its middle, out to nothing at its edge
 	var pool := Color(String(_mood.key), float(_mood.pool))
-	var mid := Vector2(_floor.get_center().x + float(_mood.dir[0]) * 0.2 * _floor.size.x, y + 3.0)
-	if not _lights.is_empty():  # as bright as the main source is now, and under a fire
-		var main: Dictionary = _lights[0]
-		pool.a *= level_of(main, Engine.get_physics_frames()) / maxf(float(main.strength), 0.01)
-		if not main.far:
-			mid.x = clampf(main.at.x, _floor.position.x + 0.2 * _floor.size.x, _floor.end.x - 0.2 * _floor.size.x)
+	var mid := Vector2(_floor.get_center().x + float(_mood.dir[0]) * 0.2 * _floor.size.x, _floor.position.y + 3.0)
+	if not _lights.is_empty() and not _lights[0].far:  # under a fire
+		mid.x = clampf(_lights[0].at.x, _floor.position.x + 0.2 * _floor.size.x, _floor.end.x - 0.2 * _floor.size.x)
 	var reach := Vector2(0.36 * _floor.size.x, 13.0)
+	var pieces: Array = []
 	for n in 24:
 		var a := Vector2.from_angle(TAU * n / 24.0) * reach
 		var b := Vector2.from_angle(TAU * (n + 1) / 24.0) * reach
-		_beams.draw_polygon(PackedVector2Array([mid, mid + a * 0.5, mid + b * 0.5]), PackedColorArray([pool, pool, pool]))
-		_beams.draw_polygon(PackedVector2Array([mid + a * 0.5, mid + a, mid + b, mid + b * 0.5]), PackedColorArray([pool, Color(pool, 0.0), Color(pool, 0.0), pool]))
+		pieces.append([PackedVector2Array([mid, mid + a * 0.5, mid + b * 0.5]), PackedColorArray([pool, pool, pool])])
+		pieces.append([PackedVector2Array([mid + a * 0.5, mid + a, mid + b, mid + b * 0.5]), PackedColorArray([pool, Color(pool, 0.0), Color(pool, 0.0), pool])])
+	_lay(_pool, pieces)
+
+
+## The key light's shafts through the haze: soft-edged, fading in from their start and out over the floor.
+func _draw_beams() -> void:
 	var beams: Dictionary = _mood.get("shafts", {})
-	if beams.is_empty():
+	if beams.is_empty() or _level != FULL:
 		return
+	var y: float = _floor.position.y
+	var pieces: Array = []
 	var from := Vector2(beams.from[0], beams.from[1])
 	var wide: float = float(beams.get("wide", 80))
 	var light := Color(String(_mood.key))
@@ -529,7 +559,22 @@ func _draw_beams() -> void:
 					var col: Array = across[c[1]]
 					pts.append(Vector2(from.x + float(slopes[i]) * (float(row[0]) - from.y) + 60.0 * i + wide * float(col[0]), row[0]))
 					cols.append(Color(light, float(beams.alpha) * float(row[1]) * float(col[1])))
-				_beams.draw_polygon(pts, cols)
+				pieces.append([pts, cols])
+	_lay(_beams, pieces)
+
+
+## Many polygons ([points, colours]) as one drawing, cut into the triangles draw_polygon() cuts them into.
+static func _lay(on: Node2D, pieces: Array) -> void:
+	var points := PackedVector2Array()
+	var colours := PackedColorArray()
+	var corners := PackedInt32Array()
+	for piece: Array in pieces:
+		for n in Geometry2D.triangulate_polygon(piece[0]):
+			corners.append(points.size() + n)
+		points.append_array(piece[0])
+		colours.append_array(piece[1])
+	if not corners.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(), corners, points, colours)
 
 
 ## The hit's light on the floor under it: a small warm oval in three flat steps.

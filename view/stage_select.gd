@@ -146,8 +146,9 @@ func _physics_process(_delta: float) -> void:
 
 ## Reads one more picture of the preview; false once all are in.
 func _read_next() -> bool:
-	for l: Dictionary in StageView.layers(_ids[cursor], StageView.TRIAL_LOOKS, platforms):
-		var path: String = StageView.DIR % _ids[cursor] + String(l.file)
+	var id: String = _ids[cursor]
+	var paths: Array = StageView.layers(id, StageView.TRIAL_LOOKS, platforms).map(func(l: Dictionary) -> String: return StageView.DIR % id + String(l.file))
+	for path: String in paths + Array(StageView.living_files(id, platforms)):  # and what only the fight shows: at the press they came all in one frame
 		if not _read.has(path):
 			if Ahead.come(path):
 				_read[path] = load(path)

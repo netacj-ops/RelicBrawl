@@ -350,6 +350,8 @@ func _stop() -> void:
 ## is gone; `confirmed`: the last final frame. dress(i, node) gives the node fighter i's light and colours.
 func step(events: Array[Dictionary], sim: Sim, confirmed: int, state_of: Callable, dress: Callable) -> void:
 	if not shows():
+		if not _show.is_empty() or not others.is_empty() or (floor_blood != null and floor_blood._view != null):  # switched off in a fight
+			clear()
 		return
 	for e in events:
 		if e.type == "ko":

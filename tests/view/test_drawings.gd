@@ -88,6 +88,8 @@ func test_every_drawing_and_trail_is_the_sheets_own(of: Array = use_parameters(_
 	one.set_light({"dir": [1, 0]})  # and his light is given the drawing's blood map with its place on it
 	one.play("idle", 0)
 	var m: ShaderMaterial = one.body.material
+	assert_null(one._gore_map, "none unpacked for a clean man")
+	one.set_gore(Vector2(0.5, 0))
 	assert_eq([m.get_shader_parameter("gore_map"), m.get_shader_parameter("gore_worn"), m.get_shader_parameter("form_at")], [one._gore_map, one._worn.tex, one._map_at])
 	assert_not_null(one._gore_map, "his blood")
 	assert_eq(one.tip, whole._worn.tip, "his weapon drips the same")
@@ -130,3 +132,65 @@ func test_the_web_export_leaves_out_the_packed_sheets_only() -> void:
 		for file in DirAccess.get_files_at("res://art/fx/" + id):
 			if file.ends_with(".png") and left_out.call("art/fx/%s/%s" % [id, file]):
 				assert_true(trails.has(file), "%s: %s is left out, so it must be packed" % [id, file])
+
+
+## His most used drawings are unpacked under the versus screen, the next one of a move before it is shown, and a held
+## move's loop stays unpacked.
+func test_nothing_common_is_unpacked_in_the_fight() -> void:
+	who = "shinobi"
+	FramePlayer._cache.erase(who)
+	Drawings.from = "user://%s_%s.drawings"
+	FramePlayer.pack(who)
+	FramePlayer._cache.erase(who)
+	var calls := 0
+	while FramePlayer.unpack_next(who) and calls < 500:
+		calls += 1
+	assert_between(calls, 1, 499)
+	var one: FramePlayer = autofree(FramePlayer.new(who))
+	var store: Drawings = one._drawings
+	assert_lte(store._held, Drawings.KEEP)
+	var before: int = Drawings._unpacks
+	await wait_process_frames(2)
+	for t in int(one.anims.idle.len):
+		one.play("idle", t)
+	assert_eq(Drawings._unpacks, before, "the idle was ready")
+	store._shown.clear()
+	store._held = 0
+	one._followed = []
+	one.play("usmash", 0)
+	await wait_process_frames(2)
+	one.play("usmash", 0)
+	await wait_process_frames(2)
+	one.play("usmash", 0)
+	var r: Array = one.anims.usmash.rects[1]
+	assert_true(store._shown.has(Drawings.key(one._sheets[int(r[0])], Rect2i(r[1], r[2], r[3], r[4]))), "the next one waits")
+	DirAccess.remove_absolute(Drawings.from % [who, who])
+
+
+## Eight fighters share one store: over it the longest unseen goes, whoever's, and what was shown last stays.
+func test_all_fighters_share_one_store() -> void:
+	var kept: Array[WeakRef] = Drawings._stores
+	Drawings._stores = []
+	var men: Array[Drawings] = []
+	var size := Vector2i(512, 512)  # 1 MB each
+	var small: PackedByteArray = Image.create_empty(512, 512, false, Image.FORMAT_RGBA8).get_data().compress(FileAccess.COMPRESSION_ZSTD)
+	for i in 8:
+		var d := Drawings.new()
+		d._bytes = small
+		for n in 40:
+			d._where[str(n)] = [0, small.size()]
+		Drawings._stores.append(weakref(d))
+		men.append(d)
+	assert_eq(Drawings.share(), 15 << 20)
+	for d in men:
+		for n in 40:
+			d._unpacked(str(n), size)
+	var sum := 0
+	for d in men:
+		sum += d._held
+		assert_eq(d._held, d._shown.size() << 20)
+		assert_eq(d._seen.size(), d._shown.size())
+	assert_eq(sum, Drawings.ALL)
+	assert_eq(men[7]._shown.size(), 40, "the last one's loop is whole")
+	assert_eq(men[0]._shown.size(), 0)
+	Drawings._stores = kept

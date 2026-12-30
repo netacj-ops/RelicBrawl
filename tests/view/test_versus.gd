@@ -97,6 +97,17 @@ func test_the_ticker_keeps_its_wait_and_says_the_seconds() -> void:
 	assert_false(t.visible)
 
 
+func test_the_pace_is_judged_from_its_end() -> void:
+	var game := _splash()
+	game._process(0.0)
+	assert_true(game.draw_size.covered, "nothing under it counts")
+	game.draw_size._settle = 0.0
+	game._close_versus()
+	assert_eq(game.draw_size._settle, DrawSize.SETTLE, "the fight's first seconds begin")
+	game._process(0.0)
+	assert_false(game.draw_size.covered)
+
+
 func test_it_goes_on_its_own() -> void:
 	var game := _splash()
 	for n in VersusScreen.TIME - 1:

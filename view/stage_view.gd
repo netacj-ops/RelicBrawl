@@ -31,6 +31,7 @@ const IDS: PackedStringArray = ["colosseum", "fjord", "temple", "castle", "pyram
 	"harlech", "hohenwerfen", "malbork", "grove", "fleet"]  # the stage select's order: the Tempest's maps first, then the original, then the maps of tools/art/stages/build_maps6.py
 const DIR := "res://art/stages/%s/"
 const SCREEN := Vector2(960, 540)
+const BLOCK := 8  # art px a cell of a painting's "covered" (tools/art/stages/filled.py)
 const SHAKE_PAD := 16.0  # art px the screen shake moves the widest view at most: a layer's screen-wide edges reach this far past
 ## A map whose "wide" reaches FightCamera.FRAME is painted to the edge of the widest view. Until the others are, their
 ## pictures end at SCREEN and the view at UNPAINTED: the picture's
@@ -129,8 +130,8 @@ static func _alive(of: Shader, loop: bool) -> Shader:
 	if not _living.has(key):
 		var s := Shader.new()
 		s.code = of.code.replace("shader_type canvas_item;", "shader_type canvas_item;\n#include \"res://view/living.gdshaderinc\"" if loop else "shader_type canvas_item;\nrender_mode blend_disabled;  // the far painting is opaque, and behind all\n#include \"res://view/living.gdshaderinc\"") \
-				.replace("tint = COLOR;", "tint = COLOR;\n\tidle = CUSTOM0.x;") \
-				.replace(SAMPLE, SAMPLE.replace("texture(TEXTURE, ", "looped(").trim_suffix(" / size)") + ")" if loop else "over(%s, uv, fw)" % SAMPLE)
+				.replace("tint = COLOR;", "tint = COLOR;\n\tidle = CUSTOM0.x;\n\tbehind_px = VERTEX * to_cover.z + to_cover.xy;") \
+				.replace(SAMPLE, SAMPLE.replace("texture(TEXTURE, ", "looped(").trim_suffix(" / size)") + ")" if loop else "hidden() ? vec4(0.0) : over(%s, uv, fw)" % (SAMPLE.replace("texture(", "textureLod(").trim_suffix(")") + ", 0.0)"))
 		_living[key] = s
 	return _living[key]
 
@@ -175,6 +176,24 @@ func show_stage(id: String, thin := true) -> void:
 	at_frame(0)
 
 
+## What only a fight (`living`) shows of map `id`, besides its layers' own files: what moves, the sky, the clouds, the loops' colours and further sheets.
+static func living_files(id: String, thin: bool) -> PackedStringArray:
+	var out := PackedStringArray()
+	for l: Dictionary in layers(id, TRIAL_LOOKS, thin):
+		if l.has("alive"):
+			for file: String in [l.alive.mask, l.alive.get("sky", ""), l.alive.get("clouds", {}).get("file", "")]:
+				if file != "":
+					out.append(DIR % id + file)
+		if l.has("loop"):
+			out.append(DIR % id + String(l.loop.palette))
+			var stem: String = DIR % id + String(l.file).trim_suffix("0.png")
+			var n := 1
+			while ResourceLoader.exists("%s%d.png" % [stem, n]):
+				out.append("%s%d.png" % [stem, n])
+				n += 1
+	return out
+
+
 ## The material of a layer that lives (a tuft's says so to the shader: tuft = 1): _process() keeps it like the stage's own.
 func _own(layer: Layer, l: Dictionary, dir: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
@@ -192,11 +211,21 @@ func _own(layer: Layer, l: Dictionary, dir: String) -> ShaderMaterial:
 			layer.sheets.append(load("%s%d.png" % [stem, layer.sheets.size()]))
 	else:
 		m.set_shader_parameter("moves", load(dir + String(l.alive.mask)))
+		if not l.alive.get("covered", []).is_empty():
+			m.set_shader_parameter("covered", _cover(l.alive.covered, layer.edges))
 		m.set_shader_parameter("far", 1.0)  # the far painting: a fighter's light reaches it only where the map says so (Lighting.back_of)
 		if l.alive.has("clouds"):
 			layer.clouds = load(dir + String(l.alive.clouds.file))
 			m.set_shader_parameter("clouds", layer.clouds)
 	return m
+
+
+## Which cells of a map hide its painting, red, one clear cell round them.
+static func _cover(cells: Array, from: Rect2) -> ImageTexture:
+	var img := Image.create(ceili(from.size.x / BLOCK) + 2, ceili(from.size.y / BLOCK) + 2, false, Image.FORMAT_RGBA8)
+	for k in range(0, cells.size(), 4):
+		img.fill_rect(Rect2i(cells[k] + 1, cells[k + 1] + 1, cells[k + 2], cells[k + 3]), Color.RED)
+	return ImageTexture.create_from_image(img)
 
 
 ## After main.gd has set the frame's light on the stage's material: the living layers take it over.
@@ -293,6 +322,9 @@ func look(view: Rect2) -> void:
 		var centre: Vector2 = SCREEN / 2.0 + (view.get_center() - SCREEN / 2.0) * layer.parallax
 		layer.scale = Vector2(z, z) / zoom
 		layer.position = view.get_center() - centre * z / zoom
+		if living and layer.alive.has("covered"):  # what hides it moves with the stage; its sea is there in Full alone
+			var to: Vector2 = (layer.position - layer.edges.position) / BLOCK + Vector2.ONE
+			(layer.material as ShaderMaterial).set_shader_parameter("to_cover", Vector4(to.x, to.y, layer.scale.x / BLOCK if _full() and not layer.alive.covered.is_empty() else 0.0, 0.0))
 
 
 class Layer extends Node2D:
@@ -371,17 +403,19 @@ class Layer extends Node2D:
 		return of if bits.has("bend") else StageView._alive(of, not loop.is_empty())
 
 	## The px rects `filled` (x, y, w, h, ...) of a picture `size` large, drawn as its `shown` pieces are (pieces()). From
-	## number `idle` on they are marked as still for view/living.gdshaderinc; -1: no marks.
+	## number `idle` on they are marked as still for view/living.gdshaderinc; -1: no marks. Marked ones reach 1 px over their neighbours, the
+	## moving ones on top: side by side, single px between them stayed empty while the world leans (Finisher.tilt).
 	static func mesh_of(filled: Array, size: Vector2, shown: Array, idle := -1) -> ArrayMesh:
 		var marks := PackedFloat32Array()
 		var at_px := PackedVector2Array()
 		var uv := PackedVector2Array()
 		var order := PackedInt32Array()
+		var turn: Array = range(0, filled.size(), 4) if idle < 0 else range(idle, filled.size(), 4) + range(0, idle, 4)
 		for piece: Array in shown:
 			var to: Rect2 = piece[0]
 			var of := Rect2(piece[1].position, piece[1].size.abs())
-			for k in range(0, filled.size(), 4):
-				var r: Rect2 = of.intersection(Rect2(filled[k], filled[k + 1], filled[k + 2], filled[k + 3]))
+			for k: int in turn:
+				var r: Rect2 = of.intersection(Rect2(filled[k], filled[k + 1], filled[k + 2], filled[k + 3]).grow(float(idle >= 0)))
 				if not r.has_area():
 					continue
 				var n: int = at_px.size()
