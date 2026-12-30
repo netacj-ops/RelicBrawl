@@ -270,6 +270,8 @@ func test_the_foot_fits_with_every_pad() -> void:
 		Bindings.joy_names = {PAD: pad}
 		for many: int in [1, 2, 4]:
 			s._cpu.resize(many)
+			for p in many:
+				s._place[p] = s._spot(p)  # as the first frame with him there does
 			for state in 4:  # choosing, his chip down, a CPU being changed, everybody ready
 				s.picked[0] = state in [1, 3]
 				for p in range(1, many):
