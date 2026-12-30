@@ -25,6 +25,7 @@ const FADE := 90
 const STRIDE := 11.0  # world px between two prints
 const PRINTS := 5
 const SLIDE := 2.4  # px a frame: faster than this he slides or dashes through
+const POOL_FROM := 12  # px over a floor, at most, for a pool under him
 const PLATE := [-3, 4]  # a platform's top, art px from its line
 
 static var mode := FULL
@@ -188,10 +189,16 @@ func _struck(e: Dictionary, sim: Sim, held: Callable) -> void:
 				_bit(wound, way.rotated(_dice.randf_range(-0.5, 0.5)) * _dice.randf_range(1.8, 4.6) - Vector2(0, 0.8), 8 + k % 2)
 			if size >= 4 and full:
 				_bit(wound, way.rotated(-0.2) * 3.4 - Vector2(0, 1.6), 6 + _some % 2)
+	var g: Fighter = sim.fighters[t]
+	var ground: int = sim.stage.landing(g.x, g.y - Fighter.SUB, g.y + POOL_FROM * Fighter.SUB)
+	if kind != "blunt" and size >= 3 and full and ground >= 0:  # what runs out of him where he stood
+		_lay({sheet = "gore_puddles", cell = (5 if size == 3 else 7 if size == 4 else 8) if ground == 0 else 2, on = ground, x = (g.x - sim.stage.surface_end(ground, -1)) / float(Fighter.SUB) + 4.0 * signf(way.x),
+			off = 2.0 if ground == 0 else 0.0, flip = 1.0, fine = false})
+		marks[-1].age = -int(e.get("hitlag", 0))
 	for list: Array in [_sprays.slice(first[0]), _drops.slice(first[1])]:
 		for x: Dictionary in list:
 			x.key = e.get("key")
-			x.wait = int(e.get("hitlag", 0))  # its first drawing stands in the freeze, the rest flies with him
+			x.wait = int(e.get("hitlag", 0))  # the freeze: the rest flies with him
 			x.big = size >= 4
 
 
@@ -254,7 +261,7 @@ func _land(_sim: Sim, d: Dictionary, on: int) -> void:
 		return
 	for m in marks:
 		if not m.fine and m.on == on and m.gone == 0 and absf(m.x - x) < 5.0 and absf(m.off - d.off) < 4.0:
-			m.cell = mini(m.cell + 1, 5 if on == 0 else 2)
+			m.cell = maxi(m.cell, mini(m.cell + 1, 5 if on == 0 else 2))
 			m.age = mini(m.age, 30)
 			return
 	_lay({sheet = "gore_puddles", cell = int(d.some) % 3 + (3 if on == 0 and d.get("big", false) and d.some % 3 == 0 else 1 if d.get("big", false) else 0), on = on, x = x, off = d.off, flip = 1.0 if d.some % 2 == 0 else -1.0, fine = false})
@@ -265,6 +272,8 @@ func _draw_low() -> void:
 		if m.on > _stage.platforms.size() or not _fx.sheets.has(m.sheet):
 			continue
 		var s: Dictionary = _fx.sheets[m.sheet]
+		if m.age < 0:
+			continue
 		var row: int = mini(m.age / FloorBlood.GROW, 3) if m.sheet == "gore_puddles" else 0
 		var at := Vector2(m.x + _stage.surface_end(m.on, -1) / float(Fighter.SUB), _stage.surface_y(m.on) / float(Fighter.SUB)) * 2.0 + Vector2(0, m.off)
 		var dry: float = lerpf(1.0, 0.62, clampf(m.age / float(DRY), 0.0, 1.0))

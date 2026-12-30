@@ -59,7 +59,7 @@ func _age(sim: Sim) -> void:
 		return
 	_bare = _sprays.is_empty() and _drops.is_empty()
 	for s in _sprays:
-		if not _waits(s):
+		if not _waits(s) or s.age < int(_fx.sheets[s.sheet].ticks):  # its second drawing, the fullest, stands in the freeze
 			s.age += 1
 	_sprays = _sprays.filter(func(s: Dictionary) -> bool: return s.age < int(_fx.sheets[s.sheet].frames) * int(_fx.sheets[s.sheet].ticks))
 	for d in _drops:
