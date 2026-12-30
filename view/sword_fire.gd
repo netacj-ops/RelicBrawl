@@ -83,6 +83,7 @@ var _flames: Array[Dictionary] = []  # the swing, tongue by tongue: {at, v, way 
 var _tips: Array[Dictionary] = []  # the way of the point, close together, the oldest first: {tip, inner, age, behind, thin (how wide it is laid), with_him}
 var _licks: Array = []  # tongues over the corner where the swing ends at the point, as _held
 var _swept := Vector2.ZERO  # which way the point came there
+var _low := Vector2.ZERO  # where the point was as the thrust began, as _blade
 var _way := Vector2.ZERO  # how far he went this step
 var _drawn_back: Array[Dictionary] = []  # its way back before the blow: {tip, age}
 var _grow := 0.0  # how near the blow is, 0 to 1
@@ -349,13 +350,15 @@ func _slash(drawn: FramePlayer, f: Fighter, sim: Sim, i: int, anim: String, t: i
 			_swing(_steel_was[0], _steel_was[1] - _steel_was[0], now[0], now[1] - now[0], how[0], how[1])
 		if since == 0:
 			_drawn_back.clear()
+			_low = _steel[1]
 		if thrust and since > 0:  # its swing upward goes with him, a streak of its own stays where he flew
 			for m in _tips:
 				if m.with_him:
-					m.tip += _way
-					m.inner += _way
+					var kept: Vector2 = _way * (1.0 - 0.5 * m.age / TIP_LIFE)  # the older, the more it hangs back
+					m.tip += kept
+					m.inner += kept
 			if redrawn and since < FLIES:
-				_trace(_between.bind(_steel_was[0] + _way, _steel_was[1] - _steel_was[0], now[0], now[1] - now[0], 0.0), 0.0, 8.0 if _tips.is_empty() else 2.0, 0.0, true)
+				_crest(now)
 			if since >= 5 and since < FLIES and _way.length() > 4.0:
 				_streak(now)
 		elif since == 0 and not thrust:
@@ -368,10 +371,10 @@ func _slash(drawn: FramePlayer, f: Fighter, sim: Sim, i: int, anim: String, t: i
 	_steel_was = now
 	var out: int = f.state_frame - _struck(cut)
 	if out >= 0 and out < 6 and f._now().hold_at < 0:
-		for k in 3:
+		for k in 4:
 			var beat: int = _frame / 3 + k * 5
-			_licks.append([now[0].lerp(now[1], 0.8 + 0.09 * k) - _swept * 3.0, (_swept * (0.5 + 0.5 * _rough(beat)) + (now[1] - now[0]).normalized() * 0.4 * k).angle(),
-				(13.0 + 13.0 * _rough(beat * 3)) * CUT_HIGH[_cut - 1] * (1.0 - out / 7.0), beat, 0.1 + 0.4 * _rough(beat * 7)])
+			_licks.append([now[0].lerp(now[1], 0.76 + 0.08 * k) - _swept * 3.0, (_swept * (0.5 + 0.5 * _rough(beat)) + (now[1] - now[0]).normalized() * 0.3 * k).angle(),
+				(8.0 + 10.0 * _rough(beat * 3)) * CUT_HIGH[_cut - 1] * (1.0 - out / 7.0), beat, 0.1 + 0.4 * _rough(beat * 7)])
 	if out >= 0 and out < 5 and f.hitlag == 0:
 		for k in 2 + _cut + int(_cut == 4) * 2:
 			_spark(now[0].lerp(now[1], _dice.randf_range(0.7, 1.0)), cut[1] * _dice.randf_range(0.8, 2.8) + Vector2(0, _dice.randf_range(-1.1, 0.4)))
@@ -437,7 +440,7 @@ func _draw_back(blade: Callable) -> void:
 
 ## The line its point draws on that way, from `from` on, and the sparks it sheds: laid `old` ticks old at the blade, `spread` more at its tail.
 ## The blow's own (from > 0) bends in and thins where it ends, so it runs into the blade and makes no corner with it.
-func _trace(blade: Callable, from: float, spread: float, old := 0.0, with_him := false) -> void:
+func _trace(blade: Callable, from: float, spread: float, old := 0.0) -> void:
 	if from > 0.0:
 		var last: Array = blade.call(1.0)
 		var before: Array = blade.call(0.95)
@@ -454,7 +457,7 @@ func _trace(blade: Callable, from: float, spread: float, old := 0.0, with_him :=
 				_tips.clear()
 			continue
 		var ends: float = clampf((u - 0.7) / 0.3, 0.0, 1.0) if from > 0.0 else 0.0
-		_tips.append({behind = behind, with_him = with_him, thin = 1.0 - 0.65 * ends, tip = tip - b[1] * 0.24 * ends * ends, inner = b[0] + b[1] * 0.5, age = old + (1.0 - u) / (1.0 - from) * spread})
+		_tips.append({behind = behind, with_him = false, thin = 1.0 - 0.65 * ends, tip = tip - b[1] * 0.24 * ends * ends, inner = b[0] + b[1] * 0.5, age = old + (1.0 - u) / (1.0 - from) * spread})
 		if _dice.randf() < sparks / n:
 			var b_was: Array = blade.call(maxf(0.0, u - 0.04))
 			var way: Vector2 = (tip - b_was[0] - b_was[1]).normalized()
@@ -462,14 +465,30 @@ func _trace(blade: Callable, from: float, spread: float, old := 0.0, with_him :=
 				life = _dice.randi_range(9, 18), size = 2.0})
 
 
+## The swing of the thrust, from where it began up to the point: one curve that bends before him and runs into the blade. Laid anew
+## with each drawing, so it has no knee.
+func _crest(now: Array[Vector2]) -> void:
+	_tips.clear()
+	var low: Vector2 = _at + _low * Vector2(_face, 1)
+	var off: Vector2 = now[1] - now[0]
+	var out: Vector2 = Vector2(_face, 0) * low.distance_to(now[1]) * 0.45
+	var n: int = maxi(1, ceili(low.distance_to(now[1]) * 1.2 / 1.5))
+	for k in n:
+		var u: float = (k + 1.0) / n
+		var tip: Vector2 = low.bezier_interpolate(low.lerp(now[1], 0.35) + out, low.lerp(now[1], 0.8) + out, now[1] - off * 0.2, u)
+		_tips.append({behind = false, with_him = true, thin = 1.0 - 0.6 * clampf((u - 0.7) / 0.3, 0.0, 1.0), tip = tip, inner = tip.lerp(now[0], 0.45), age = (1.0 - u) * 9.0})
+		if _dice.randf() < 6.0 / n:
+			_spark(tip, Vector2(_dice.randf_range(0.4, 2.0), _dice.randf_range(-1.6, 0.2)))
+
+
 ## Behind the flying blade, under its edge: short and thin, along the way he flies.
 func _streak(now: Array[Vector2]) -> void:
 	var along: Vector2 = (now[1] - now[0]).normalized()
-	var at: Vector2 = now[0].lerp(now[1], 0.6) + along.orthogonal() * 7.0 * _face
+	var at: Vector2 = now[0].lerp(now[1], 0.7) - along.orthogonal() * 6.0 * _face
 	var n: int = ceili(_way.length() / 1.5)
 	for k in n:
 		var p: Vector2 = at - _way * (1.0 - (k + 1.0) / n)
-		_tips.append({behind = true, with_him = false, thin = 0.6, tip = p, inner = p, age = 6.0 - (k + 1.0) / n})
+		_tips.append({behind = true, with_him = false, thin = 0.85, tip = p, inner = p, age = 5.0 - (k + 1.0) / n})
 
 
 ## The blade went over from one drawing to the next (`hilt` and what the point is off it): the fire it leaves on its way, the oldest where it
