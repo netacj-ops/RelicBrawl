@@ -7,6 +7,8 @@ extends RefCounted
 
 const FILE := "res://art/frames/%s/%s.drawings"
 const EDGE := 5  # clear texels round each drawing: the light looks 4 texels past his outline (fighter_light.gdshader)
+const LIGHT := 4  # a light picture is a quarter of its sheet each way (tools/art/atlas/light_map.py)
+const UNLIT := Color(0.5, 0.5, 0.0, 0.02)  # flat, no rim: past the light picture's end
 const KEEP := 12 << 20  # bytes of unpacked drawings a fighter keeps: some fifty
 
 static var from := FILE  # the tests' own place
@@ -41,14 +43,29 @@ static func key(sheet: String, part: Rect2i) -> String:
 
 ## The drawing in `part` of a sheet, EDGE texels in from its picture's corner. Null: not packed.
 func picture(sheet: String, part: Rect2i) -> Texture2D:
-	var k: String = key(sheet, part)
+	return _unpacked(key(sheet, part), part.size + Vector2i.ONE * EDGE * 2)
+
+
+## The cut of his light picture (a texel for LIGHT x LIGHT of the sheet's) that lies under that picture. Null: he has none.
+func light(sheet: String, part: Rect2i) -> Texture2D:
+	return _unpacked("light|" + key(sheet, part), light_cut(part).size)
+
+
+## Which texels of a sheet's light picture a drawing takes: those under it and its clear edge, and one more all round,
+## for the filter between them.
+static func light_cut(part: Rect2i) -> Rect2i:
+	var from_texel := Vector2i((Vector2(part.position - Vector2i.ONE * EDGE) / float(LIGHT)).floor()) - Vector2i.ONE
+	var to: Vector2i = Vector2i((Vector2(part.end + Vector2i.ONE * EDGE) / float(LIGHT)).ceil()) + Vector2i.ONE
+	return Rect2i(from_texel, to - from_texel)
+
+
+func _unpacked(k: String, size: Vector2i) -> Texture2D:
 	var tex: Texture2D = _shown.get(k)
 	if tex != null:
 		_shown.erase(k)  # to the end: seen last
 	else:
 		if not _where.has(k):
 			return null
-		var size: Vector2i = part.size + Vector2i.ONE * EDGE * 2
 		var at: Array = _where[k]
 		var raw: PackedByteArray = _packed(at[0], at[1]).decompress(size.x * size.y * 4, FileAccess.COMPRESSION_ZSTD)
 		tex = ImageTexture.create_from_image(Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, raw))
@@ -68,22 +85,36 @@ func _packed(at: int, size: int) -> PackedByteArray:
 	return _file.get_buffer(size)
 
 
-## Cuts and packs: `parts` is sheet -> its rects, `picture_of` gives a sheet's image.
-static func pack(who: String, parts: Dictionary, picture_of: Callable) -> void:
+## Cuts and packs: `parts` is sheet -> its rects, `picture_of` gives a sheet's image, `light_of` its light picture or null.
+static func pack(who: String, parts: Dictionary, picture_of: Callable, light_of: Callable) -> void:
 	var where := {}
 	var all := PackedByteArray()
 	for sheet: String in parts:
 		var whole: Image = picture_of.call(sheet)
 		whole.convert(Image.FORMAT_RGBA8)
+		var lights: Image = light_of.call(sheet)
+		if lights != null:
+			lights.convert(Image.FORMAT_RGBA8)
 		for part: Rect2i in parts[sheet]:
 			if where.has(key(sheet, part)):
 				continue
 			var one := Image.create_empty(part.size.x + EDGE * 2, part.size.y + EDGE * 2, false, Image.FORMAT_RGBA8)
 			one.blit_rect(whole, part, Vector2i.ONE * EDGE)
-			var small: PackedByteArray = one.get_data().compress(FileAccess.COMPRESSION_ZSTD)
-			where[key(sheet, part)] = [all.size(), small.size()]
-			all.append_array(small)
+			_add(where, all, key(sheet, part), one)
+			if lights != null:
+				var cut: Rect2i = light_cut(part)
+				var under := Image.create_empty(cut.size.x, cut.size.y, false, Image.FORMAT_RGBA8)
+				under.fill(UNLIT)
+				var there: Rect2i = cut.intersection(Rect2i(Vector2i.ZERO, lights.get_size()))
+				under.blit_rect(lights, there, there.position - cut.position)
+				_add(where, all, "light|" + key(sheet, part), under)
 	var file := FileAccess.open(from % [who, who], FileAccess.WRITE)
 	file.store_var(where)
 	file.store_buffer(all)
 	file.close()
+
+
+static func _add(where: Dictionary, all: PackedByteArray, k: String, one: Image) -> void:
+	var small: PackedByteArray = one.get_data().compress(FileAccess.COMPRESSION_ZSTD)
+	where[k] = [all.size(), small.size()]
+	all.append_array(small)

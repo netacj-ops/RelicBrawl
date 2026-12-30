@@ -95,7 +95,7 @@ func test_the_web_export_leaves_out_the_packed_sheets_only() -> void:
 			continue
 		for file in DirAccess.get_files_at("res://art/frames/" + id):
 			if file.ends_with(".png"):
-				assert_eq(left_out.call("art/frames/%s/%s" % [id, file]), file in f._sheets, id + "/" + file)
+				assert_eq(left_out.call("art/frames/%s/%s" % [id, file]), file.replace("_light.png", ".png") in f._sheets, id + "/" + file)
 		var trails := {}
 		for s: Dictionary in f._slashes.values():
 			trails[s.file] = true
