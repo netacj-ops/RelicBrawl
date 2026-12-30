@@ -318,6 +318,159 @@ func test_what_lives_of_a_map_comes_in_without_a_jump_of_the_light() -> void:
 	assert_false(game._come_alive(), "once")
 
 
+## Each fighter's light is eased by itself, where it is: a short strong one neither puts out a steady one nor slides over from it.
+func test_a_short_light_beside_a_steady_one_adds_to_it() -> void:
+	Lighting.mode = Lighting.FULL
+	var game := _fight("castle")
+	var light: Lighting = game.lighting
+	_run(game, 2)
+	var kept: Dictionary = Lighting._glows.duplicate()
+	var rest: int = game.sim.fighters[1].state
+	var a: float = game.frames[0].position.x
+	var b: float = game.frames[1].position.x
+	assert_gt(absf(b - a), 60.0, "they stand apart")
+	for i in 2:
+		var f: Fighter = game.sim.fighters[i]
+		f.move = 0
+		f.state_frame = 5
+		Lighting._glows["%s/%s" % [game.sim.fighter_names[i], f._moves.names[0]]] = {"colour": "#ff8a34", "at": [0, -40], "reach": 100, "strength": 0.3, "from": 0, "to": 1000}
+	game.sim.fighters[0].state = Fighter.State.ATTACK
+	for n in 30:
+		light.follow(game.frames, game.sim)
+	assert_almost_eq(float(light._fires["0/body"].strength), 0.3, 0.02, "the steady one")
+	Lighting._glows["%s/%s" % [game.sim.fighter_names[1], game.sim.fighters[1]._moves.names[0]]].strength = 0.7
+	if game.sim.fighter_names[0] == game.sim.fighter_names[1]:
+		pending("a mirror match: one rule for both")
+		Lighting._glows = kept
+		return
+	var most := 0.0
+	for n in 60:
+		game.sim.fighters[1].state = Fighter.State.ATTACK if n < 5 else rest  # five frames of it
+		light.follow(game.frames, game.sim)
+		var total := 0.0
+		for l: Dictionary in light._fires.values():
+			total += float(l.strength)
+			assert_true(absf(l.at.x - a) < 3.0 or absf(l.at.x - b) < 3.0, "frame %d: each at its own fighter (%.0f)" % [n, l.at.x])
+		assert_gt(total, 0.28, "frame %d: never darker than the steady one alone" % n)
+		assert_almost_eq(float(light._fires["0/body"].strength), 0.3, 0.02, "frame %d: the steady one stays" % n)
+		most = maxf(most, total)
+	assert_gt(most, 0.6, "the short one came on top")
+	assert_eq(light._fires.keys(), ["0/body"], "and is gone")
+	assert_eq([light._fire.src, light._fire.at, light._fire.strength], ["0/body", light._fires["0/body"].at, light._fires["0/body"].strength], "the floor has the strongest")
+	Lighting._glows = kept
+
+
+## A body shows one light: the one that reaches it most. A stronger one far off does not take a near one from it, not for a picture.
+func test_a_far_strong_light_takes_no_near_one_from_a_body() -> void:
+	Lighting.mode = Lighting.FULL
+	var game := _fight("castle")
+	var light: Lighting = game.lighting
+	_run(game, 2)
+	var kept: Dictionary = Lighting._glows.duplicate()
+	if game.sim.fighter_names[0] == game.sim.fighter_names[1]:
+		pending("a mirror match: one rule for both")
+		return
+	game.frames[1].position = game.frames[0].position + Vector2(200.0, 0.0)
+	var rest: int = game.sim.fighters[1].state
+	for i in 2:
+		var f: Fighter = game.sim.fighters[i]
+		f.move = 0
+		f.state_frame = 5
+		Lighting._glows["%s/%s" % [game.sim.fighter_names[i], f._moves.names[0]]] = {"colour": "#ff8a34" if i == 0 else "#a8d4ff", "at": [0, -20], "reach": 120, "strength": 0.6 if i == 0 else 0.8, "from": 0, "to": 1000}
+	game.sim.fighters[0].state = Fighter.State.ATTACK
+	var body := game.frames[0].body.material as ShaderMaterial
+	for n in 30:
+		light.follow(game.frames, game.sim)
+	assert_almost_eq(body.get_shader_parameter("flash").a, 0.6, 0.02, "his own steady light on him")
+	var last: float = body.get_shader_parameter("flash").a
+	var at: Vector3 = body.get_shader_parameter("flash_at")
+	for n in 60:
+		game.sim.fighters[1].state = Fighter.State.ATTACK if n < 5 else rest  # five frames of the stronger one, 200 px away
+		light.follow(game.frames, game.sim)
+		var now: float = body.get_shader_parameter("flash").a
+		assert_lt(absf(now - last), 0.1, "frame %d: no step on his body (%.2f to %.2f)" % [n, last, now])
+		assert_lt((body.get_shader_parameter("flash_at") as Vector3).distance_to(at), 1.0, "frame %d: from the same place" % n)
+		last = now
+	assert_almost_eq(last, 0.6, 0.02)
+	Lighting._glows = kept
+
+
+## Two lights of about one strength beside a body, one a sword's fire that flickers (`own`: it lights the bodies itself): the other
+## one's light on the body stays. And where the choice does change, hit or attack, it goes over in a few frames.
+func test_a_bodys_light_does_not_blink_between_two() -> void:
+	var light: Lighting = autofree(Lighting.new())
+	var chest := Vector2(100.0, 200.0)
+	var sun := {at = Vector2(100.0, 180.0), colour = Color("#ffd27a"), strength = 0.6, reach = 120.0, own = false, flicker = false, base = 0.6}
+	var last := 0.6
+	for n in 120:
+		var sword := {at = Vector2(140.0, 170.0), colour = Color("#ff5a2a"), strength = 0.62 * (1.0 - 0.07 * (0.5 + 0.5 * sin(n * 0.31) * sin(n * 0.113))), reach = 150.0, own = true, flicker = true}
+		light._fires = {"0/body": sun, "1/body": sword}
+		var now: float = light._lit_by(0, chest, 0.0).strength
+		assert_lt(absf(now - last), 0.1, "frame %d (%.2f to %.2f)" % [n, last, now])
+		last = now
+	assert_almost_eq(last, 0.6, 0.001, "the sun's, all along")
+	light._fires = {"0/body": sun}
+	light._flash = {at = Vector2(300.0, 200.0), colour = Lighting.WARM, strength = 1.0}
+	for n in 3:
+		assert_eq(light._lit_by(0, chest, 1.0).src, "0/body", "a hit far off: the near light stays on him")
+	light._flash.at = Vector2(110.0, 190.0)
+	var steps := []
+	for n in 12:  # a hit beside him, stronger: it wins, over BLEND frames, and the sun comes back the same way as it dies
+		var shown: Dictionary = light._lit_by(0, chest, 1.0 if n < 6 else 0.0)
+		steps.append(absf(float(shown.strength) - last))
+		last = shown.strength
+	assert_lt(steps.max(), 0.1, "no step into the hit's light or out of it: %s" % [steps])
+	assert_almost_eq(last, 0.6, 0.001, "the sun's again")
+	light._fires = {}
+	light._shown = []
+	assert_eq(float(light._lit_by(0, chest, 1.0).strength), 1.0, "on a body without a light a hit's is there at once")
+
+
+## The floor under an attack's light, and the map where it has no lights of its own, have room for one light: when two compete it
+## goes over from one to the other in a few frames and never jumps.
+func test_the_floors_and_the_maps_one_light_does_not_jump_between_two() -> void:
+	Lighting.mode = Lighting.FULL
+	Lighting.moving = false  # as with ?off=moving: every fight map has lights of its own, and with them the attack's is in the light picture
+	var game := _fight("castle")
+	var light: Lighting = game.lighting
+	_run(game, 2)
+	assert_true(light._lights.is_empty(), "without the map's own lights the glow is the attack's")
+	if game.sim.fighter_names[0] == game.sim.fighter_names[1]:
+		pending("a mirror match: one rule for both")
+		return
+	var kept: Dictionary = Lighting._glows.duplicate()
+	game.frames[1].position = game.frames[0].position + Vector2(200.0, 0.0)
+	var rest: int = game.sim.fighters[1].state
+	for i in 2:
+		var f: Fighter = game.sim.fighters[i]
+		f.move = 0
+		f.state_frame = 5
+		Lighting._glows["%s/%s" % [game.sim.fighter_names[i], f._moves.names[0]]] = {"colour": "#ff8a34" if i == 0 else "#a8d4ff", "at": [0, -20], "reach": 120, "strength": 0.6 if i == 0 else 0.8, "from": 0, "to": 1000}
+	game.sim.fighters[0].state = Fighter.State.ATTACK
+	for n in 30:
+		light.follow(game.frames, game.sim)
+	var last: float = light._fire.strength
+	var at: Vector2 = light._fire.at
+	var glow: float = (light.grade.get_shader_parameter("glow") as Vector4).w
+	assert_almost_eq(last, 0.6, 0.02, "the steady one")
+	assert_almost_eq(glow, 0.55 * last, 0.001, "on the map too")
+	var moved := 0.0
+	for spell: Array in [[5, 30], [40, 40]]:  # the stronger one for five frames, then for long
+		for n: int in int(spell[0]) + int(spell[1]):
+			game.sim.fighters[1].state = Fighter.State.ATTACK if n < int(spell[0]) else rest
+			light.follow(game.frames, game.sim)
+			assert_lt(absf(float(light._fire.strength) - last), 0.1, "frame %d: no step in its strength" % n)
+			assert_lt(absf((light.grade.get_shader_parameter("glow") as Vector4).w - glow), 0.1, "frame %d: nor on the map" % n)
+			assert_lt((light._fire.at as Vector2).distance_to(at), 200.0 / Lighting.BLEND + 1.0, "frame %d: it goes over, it does not jump there" % n)
+			moved = maxf(moved, absf(light._fire.at.x - game.frames[0].position.x))
+			last = light._fire.strength
+			at = light._fire.at
+			glow = (light.grade.get_shader_parameter("glow") as Vector4).w
+	assert_gt(moved, 190.0, "the stronger one had it while it lasted")
+	assert_almost_eq(light._fire.at.x, game.frames[0].position.x, 1.0, "and the steady one has it again")
+	Lighting._glows = kept
+
+
 ## What lives of a map came in under a fight that is seen: only the far painting is kept twice, the still one fading out over the
 ## living one; a glow or a mist kept twice gave twice its light. The loops fade in, and the painting stays whole under them.
 func test_what_lives_of_a_map_comes_in_softly() -> void:
