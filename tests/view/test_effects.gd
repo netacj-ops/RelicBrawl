@@ -36,7 +36,7 @@ func test_shield_hits_bounces_and_kos_turn_and_colour_their_sheets() -> void:
 	assert_eq([_kinds(fx), fx.shield_hits.keys()], [[], [1]], "a block: no spark, only his bubble's ripple (the owner's SH pick)")
 	fx.clear()
 	fx.step(_one({"type": "shield_break", "target": 1, "x": 0, "y": 0}))
-	assert_eq([fx._fx[0].kind, fx._fx[0].colour], ["shield_break", Effects.BREAK_TINT], "its shards are bronze (the owner's SH pick), not his colour")
+	assert_eq([_kinds(fx), fx._fx[0].colour, fx._fx[0].flip, fx._fx[1].flip], [["truce_sparks", "truce_sparks"], Effects.BREAK_TINT, -1.0, 1.0], "bronze shards both ways (the owner's SH pick), no ring")
 	fx.clear()
 	fx.step(_one({"type": "parry", "attacker": 0, "target": 1, "x": 0, "y": 0, "hitlag": 20}))
 	assert_eq([fx._fx[0].kind, fx._fx[0].colour], ["parry", Color.WHITE], "the parry's gold glint, untinted")
@@ -107,10 +107,10 @@ func test_a_fast_fall_starts_a_glint() -> void:
 	fx.step(none, fighters)
 	f.fast_fall = 1
 	fx.step(none, fighters)
-	assert_eq(_kinds(fx), ["fastfall_glint"])
+	assert_eq(_kinds(fx), ["truce_sparks"], "specks, no ring")
 	assert_eq(fx._fx[0].at, Vector2(200, 100 - Effects.GLINT_UP), "at his chest")
 	fx.step(none, fighters)
-	assert_eq(_kinds(fx), ["fastfall_glint"], "once: the fast fall goes on")
+	assert_eq(_kinds(fx), ["truce_sparks"], "once: the fast fall goes on")
 	await wait_process_frames(2)  # _draw runs with it
 
 

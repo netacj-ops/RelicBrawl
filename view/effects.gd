@@ -638,7 +638,9 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				_sheet("edge_slip", at, Color.WHITE, 0.0, float(int(e.facing)))
 			"shield_break":
 				_play("shield_break", 4.0, int(e.target), at)
-				_sheet("shield_break", at, BREAK_TINT)
+				for side: float in [-1.0, 1.0]:  # shards both ways, from their third cell, already apart: no ring, no ball of light (the owner: no spokes, rings or loud flashes)
+					if _sheet("truce_sparks", at, BREAK_TINT, 0.0, side):
+						_fx[-1].age = 4
 			"land":  # the dust under his feet; a rollback hands a landing out late: its dust starts where it would be by now
 				var hard: bool = int(e.state) != Fighter.State.LANDING
 				var who_fell: int = int(e.get("player", -1))
@@ -1513,9 +1515,10 @@ func _dust(fighters: Array, frame := -1) -> void:
 		if f.state == Fighter.State.LEDGE_HANG and f.state_frame >= 1 and (_was[i] != Fighter.State.LEDGE_HANG or _was_f[i] < 1):
 			# state_frame 1 ends the snap with the hand home: Ultimate's catch effect is on its frame 2 (MVP §11)
 			_sheet("ledge_catch", Vector2(f.x + f.facing * Fighter.HANG_X, f.y - Fighter.HANG_Y) / Fighter.SUB)
-		if f.fast_fall == 1 and _was_ff[i] == 0:  # Ultimate's twinkle as a fast fall starts; it stays where he was
+		if f.fast_fall == 1 and _was_ff[i] == 0:  # the sign that a fast fall starts; it stays where he was
 			var glint_at := Vector2(f.x, f.y) / Fighter.SUB - Vector2(0.0, GLINT_UP)
-			_sheet("fastfall_glint", glint_at, Color(1.0, 1.0, 0.75))  # drawn pale violet: bone white now
+			if _sheet("truce_sparks", glint_at, Color(1.0, 1.0, 1.0, 0.8), PI / 2.0):  # a few specks left behind above him, already apart
+				_fx[-1].age = 6
 		if _trails.has(i) and f.hitlag == 0:  # the launch smoke: only once his body moves
 			var tr: Dictionary = _trails[i]
 			var body := Vector2(f.x, f.y - Fighter.HEIGHT / 2) / Fighter.SUB
