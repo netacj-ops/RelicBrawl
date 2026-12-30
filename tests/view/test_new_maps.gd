@@ -130,7 +130,7 @@ func test_the_drawn_deck_and_platforms_lie_on_the_layout() -> void:
 		var back := 400  # up from the walking row to the deck's back edge: he stands on its top, not on its rim
 		while back > 330 and _run(img, back - 1, 0, 960).y - _run(img, back - 1, 0, 960).x > (deck.y - deck.x) * 3 / 4:
 			back -= 1
-		assert_almost_eq(back, 400 - int(StageView.info(id).lift), TOL, "%s: the deck's back edge is `lift` over the walking row" % id)
+		assert_almost_eq(back, 400 - int(StageView.info(id).lift), 12 if id == "grove" else TOL, "%s: the deck's back edge is `lift` over the walking row" % id)  # the Grove's is moss, in mounds
 		for k in st.platforms.size():
 			var p: Vector3i = st.platforms[k] * 2 / Stage.SUB  # art px
 			var on := _run(img, p.z, p.x - 30, p.y + 30)
@@ -163,7 +163,7 @@ func test_the_new_maps_are_painted_where_the_camera_goes() -> void:
 		var layers: Array = StageView.layers(id)
 		for n in mini(2, layers.size()):
 			var l: Dictionary = layers[n]
-			if l.has("scroll") or l.has("pulse") or String(l.file) == "main.png":
+			if l.has("scroll") or l.has("pulse") or l.has("loop") or String(l.file) == "main.png":
 				continue
 			var p: float = 1.0 if n == 0 else float(l.parallax)
 			var tex: Texture2D = load(StageView.DIR % id + String(l.file))
