@@ -216,7 +216,7 @@ static func stamps(r: Dictionary) -> PackedVector2Array:
 		var after: Vector2 = p[mini(k + 2, LINKS - 1)]
 		var d: Vector2 = p[k + 1] - p[k]
 		var coil: Vector2 = d.orthogonal().normalized() * 4.4 * clampf(1.7 - d.length() / float(r.link), 0.3, 1.0)
-		var n: int = clampi(ceili((d.length() * 2.0 + coil.length() * 3.4) / Finisher.TEXEL / BULGE), 1, 24)
+		var n: int = clampi(ceili((d.length() * 2.0 + coil.length() * 2.4) / Finisher.TEXEL / BULGE), 1, 24)
 		for j in n:
 			var u: float = k + float(j) / n  # its bends are never two alike, or it is a spring
 			out.append((p[k].cubic_interpolate(p[k + 1], before, after, float(j) / n) * 2.0 + coil * (0.55 + 0.45 * sin(u * 1.9 + float(r.link))) * sin(u * 4.1 + 1.6 * sin(u * 1.3))).snappedf(Finisher.TEXEL))
