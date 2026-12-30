@@ -2,6 +2,7 @@
  "_note": "Hit and impact effects. Each sheet is `frames` cells of `cell` in a row; `anchor` is the cell px that goes on the event's point; each cell shows for `ticks` game frames. Code-drawn by pixelfx (MIT, see CREDITS_pixelfx.txt), made by tools/art/fx/build_pfx.py.",
  "fx": {
     "gore_smear": {
+      "part": [0, 444, 256, 7],
       "file": "gore_smear.png",
       "cell": [
         64,
@@ -17,6 +18,7 @@
       "source": "tools/art/fx/gore.py"
     },
     "gore_bits": {
+      "part": [0, 0, 84, 5],
       "file": "gore_bits.png",
       "cell": [
         7,
@@ -32,6 +34,7 @@
       "source": "tools/art/fx/gore.py"
     },
     "gore_splat": {
+      "part": [0, 467, 618, 51],
       "file": "gore_splat.png",
       "cell": [
         103,
@@ -47,6 +50,7 @@
       "source": "pixelfx water/splash, tools/art/fx/gore.py"
     },
     "gore_jet": {
+      "part": [0, 141, 876, 99],
       "file": "gore_jet.png",
       "cell": [
         146,
@@ -63,6 +67,7 @@
       "source": "pixelfx water/water-jet, tools/art/fx/gore.py"
     },
     "gore_puddles": {
+      "part": [0, 307, 1188, 100],
       "file": "gore_puddles.png",
       "cell": [
         99,
@@ -80,6 +85,7 @@
       "source": "drawn with Firefly: redesigns/finisher/raw/I_puddles.png"
     },
     "gore_burst": {
+      "part": [0, 6, 168, 34],
       "file": "gore_burst.png",
       "cell": [
         42,
@@ -92,6 +98,7 @@
       "source": "drawn with Firefly: redesigns/finisher/raw/H_spray.png"
     },
     "gore_runs": {
+      "part": [0, 408, 144, 35],
       "file": "gore_runs.png",
       "cell": [
         18,
@@ -107,6 +114,7 @@
       "source": "drawn with Firefly: redesigns/finisher/raw/H_runs.png"
     },
     "gore_streak": {
+      "part": [0, 559, 954, 39],
       "file": "gore_streak.png",
       "cell": [
         159,
@@ -122,6 +130,7 @@
       "source": "pixelfx water/water-jet, redesigns/finisher/cut_pfx.py"
     },
     "gore_crown": {
+      "part": [0, 41, 660, 34],
       "file": "gore_crown.png",
       "cell": [
         110,
@@ -137,6 +146,7 @@
       "source": "pixelfx nature/acid-splash, redesigns/finisher/cut_pfx.py"
     },
     "gore_mist": {
+      "part": [0, 241, 900, 65],
       "file": "gore_mist.png",
       "cell": [
         90,
@@ -152,6 +162,7 @@
       "source": "pixelfx spawn/disintegrate, redesigns/finisher/cut_pfx.py"
     },
     "gore_fine": {
+      "part": [0, 101, 927, 39],
       "file": "gore_fine.png",
       "cell": [
         103,
@@ -167,6 +178,7 @@
       "source": "pixelfx water/splash, redesigns/finisher/cut_pfx.py"
     },
     "gore_splash": {
+      "part": [0, 452, 112, 14],
       "file": "gore_splash.png",
       "cell": [
         28,
@@ -182,6 +194,7 @@
       "source": "drawn with Firefly: redesigns/finisher/raw/E_blood.png"
     },
     "gore_spray": {
+      "part": [0, 519, 184, 39],
       "file": "gore_spray.png",
       "cell": [
         46,
@@ -197,6 +210,7 @@
       "source": "drawn with Firefly: redesigns/finisher/raw/E_blood.png"
     },
     "gore_drops": {
+      "part": [0, 76, 205, 24],
       "file": "gore_drops.png",
       "cell": [
         41,
