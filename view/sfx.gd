@@ -26,6 +26,7 @@ const OWN := {"swing_light": "whiff_light", "swing_heavy": "whiff_heavy", "swing
 		"growl_low": "", "growl": "", "roar": "", "purr": "jump", "saw_call": "", "kick_hit": "", "shield_bash": "", "shield_rush": "", "sweep": "", "stomp": "", "boom_kick": "", "boom_hit": "", "clap_high": "", "clap_palm": "", "clap_low": "", "boom_floor": "", "club_slice": "", "club_slam": "", "eagle_cry": "", "eagle_dive": "", "rattle": "", "snake_whip": "", "snake_bite": "", "snake_punch": "", "snake_slam": "", "snake_hiss": "", "paw": "", "paw_hit": "", "bound": "", "pad_land": "", "squeeze": "", "skid": "", "chain_throw": "", "monkeys": "", "chain_snag": "", "chain_yank": "", "climb": "", "chain_boom": "", "spring": "", "monkeys_off": "", "fall_rush": "", "slam_wave": "", "spirit": "", "pet": "", "prowl": "jump",  # the Jaguar's
 		"lunge": "", "bear_growl": "", "bear_swipe": "", "bear_run": "", "bear_hit": "", "wolf_gather": "", "wolf_rush": "", "wolf_snap": "", "wolf_bite": "", "ghost_rise": "", "boom_1": "", "boom_2": "", "boom_3": "", "leap": "", "ankle_grab": "", "swing_over": "", "throw_down": "", "steel_catch": "", "pin_down": "", "stab": "", "blade_out": "", "ancestor": "", "blade_up": "", "wisp": "", "aura": "jump",  # the Highlander's
 		"slice": "", "spike": "", "blade_floor": "", "monkey_screech": "", "monkey_scratch": "", "monkey_chatter": "", "monkey_yelp": "", "monkey_feet": "jump", "monkey_bounce": "", "monkey_catch": "", "monkey_ledge": "", "pistol_draw": "", "pistol_cock": "", "pistol_blast": "", "pistol_echo": "", "rum_throw": "", "rum_glass": "", "rum_splash": "", "rum_catch": "", "rum_burn": "jump", "plank_creak": "", "plank_spring": "", "plank_fade": "", "ship_creak": "", "ship_wave": "", "ship_crash": "", "laugh": "", "coins": "", "coins_down": "",  # Blackbeard's
+		"headbutt": "", "head_bounce": "", "sheathe": "", "draw_cut": "", "beam": "", "dash_rush": "", "dash_up": "", "plunge": "", "snake_rise": "", "edge_hum": "jump",  # the Ronin's
 		"hush": "ko_hit", "smack": "ko_hit", "squash": "ko_hit", "poosh": "ko_hit", "poosh_l": "ko_hit", "poosh_r": "ko_hit", "gush": "ko_hit", "gush_l": "ko_hit", "gush_r": "ko_hit", "wave": "ko_hit", "boom": "ko_hit", "weapon": "", "staff": "",  # the finishing blow's (view/finisher.gd): finish_hush ...
 		"rip_blade_r": "ko_hit", "rip_blade_l": "ko_hit", "rip_blade_d": "ko_hit", "rip_axe_r": "ko_hit", "rip_axe_l": "ko_hit", "rip_axe_d": "ko_hit", "rip_crush_r": "ko_hit", "rip_crush_l": "ko_hit", "rip_crush_d": "ko_hit",
 		"rip_short_r": "ko_hit", "rip_short_l": "ko_hit", "rip_short_d": "ko_hit",  # he tears: stereo, its way to the right, the left or down is in the file, so no pan and no web delay
@@ -41,7 +42,7 @@ const OWN_DB := {"swing_light": 5.5, "swing_heavy": 4.0, "swing_big": 4.0, "toss
 ## dB on a fighter's running steps, his jumps and his normal landing (the owner, 2026-12-23: "All the walk sounds should be quieter for
 ## every character.", "The walk and the jump sounds can be kind of quiet."): measured, so that every fighter's step, jump and landing is
 ## as loud as the next one's, about 9 dB (steps) and 6 dB (the others) under what they were. Without a fighter's row: QUIET_ANY.
-const QUIET := {"gladiator": {"step": -7.5, "jump": -6.0, "land": -6.0}, "ronin": {"step": -13.0, "jump": -8.0, "land": -10.0},
+const QUIET := {"gladiator": {"step": -7.5, "jump": -6.0, "land": -6.0}, "ronin": {"step": -12.0, "jump": -8.0, "land": -7.0},
 		"knight": {"step": -4.5, "jump": -7.5, "land": -4.5}, "chief": {"step": 0.0, "jump": -4.0, "land": -0.5},
 		"huscarl": {"step": -8.0, "jump": -5.5, "land": -4.0}, "monk": {"step": -7.5, "jump": -6.0, "land": -5.0},
 		"shinobi": {"step": -8.5, "jump": -6.0, "land": -6.0}, "medjay": {"step": -4.5, "jump": -4.5, "land": -5.5},
@@ -49,8 +50,7 @@ const QUIET := {"gladiator": {"step": -7.5, "jump": -6.0, "land": -6.0}, "ronin"
 		"pirate": {"step": -3.5, "jump": -7.5, "land": -4.0}}
 const QUIET_ANY := {"step": -8.0, "jump": -9.0}  # the shared landing is soft as it is
 ## Takes left out: the hard, bright or clanking ones among a fighter's steps, jumps and landings, by their attack and brightness.
-const HARD := {"gladiator_step": [2], "gladiator_land": [2], "ronin_jump": [1, 3], "ronin_land": [0, 4], "chief_step": [1, 2, 4], "chief_land": [1, 3], "shinobi_jump": [0, 2, 4]}
-const LOWER := {"ronin_step": 0.8}  # his iron soles click in every take: played slower, the click starts softer and duller
+const HARD := {"gladiator_step": [2], "gladiator_land": [2], "chief_step": [1, 2, 4], "chief_land": [1, 3], "shinobi_jump": [0, 2, 4]}
 const SWISH := {"whiff_light": "swing_light", "whiff_heavy": "swing_heavy"}  # the shared swish anywhere else is his own too
 const FIGHTERS: PackedStringArray = ["gladiator", "ronin", "knight", "chief", "huscarl", "monk", "shinobi", "medjay", "jaguar", "celtic_champion", "pirate"]
 const TAKES := 5  # at most, a slot
@@ -86,7 +86,7 @@ const METAL_TRIM := {"mat_steel": 2.0, "mat_bronze": 2.0, "shield_block": 1.5}  
 ## for a last stock, then a game end (ko_layers). tools/art/sfx/make_ko_sfx.py. Off: the KO exactly as before.
 const KO_HYPE := true
 const KO_DB := {"ko_hit": 8.0, "boom": 8.0, "crowd": [13.0, 12.0, 9.0], "horn": 4.0, "chime": 4.0}  # the files keep headroom; the voice lifts them. The crowd by tier: as loud as the explosion, so its roar is heard after it
-const KO_PITCH := {"show_wha": 0.0, "show_bam": 0.0, "ko_chime": 0.008, "ko_chime_game": 0.008, "medjay_sun_hum": 0.0, "medjay_scarab_buzz": 0.0, "jaguar_prowl": 0.0, "pirate_rum_burn": 0.0}  # a held sound's takes run into one another; the chime is the same every KO: only a hair of pitch
+const KO_PITCH := {"show_wha": 0.0, "show_bam": 0.0, "ko_chime": 0.008, "ko_chime_game": 0.008, "medjay_sun_hum": 0.0, "medjay_scarab_buzz": 0.0, "jaguar_prowl": 0.0, "ronin_edge_hum": 0.0, "pirate_rum_burn": 0.0}  # a held sound's takes run into one another; the chime is the same every KO: only a hair of pitch
 const DUCK := ["ko_hit", "ko_boom", "ko_boom_last", "ko_boom_game", "finish_smack", "show_glass", "show_wha", "show_bam"]  # these duck every other fight sound, so they land
 const DUCK_DB := 8.0
 const DUCK_BACK := 0.45  # seconds to come back up
@@ -381,7 +381,6 @@ func play(slot: String, who: int, frame: int, x: float, db := 0.0, pitch := 1.0)
 		db += float(OWN_DB.get(bare(slot), 0.0))
 	if HIT_METAL:
 		db -= float(METAL_TRIM.get(slot, 0.0))
-	pitch *= float(LOWER.get(slot, 1.0))
 	var rank := int(RANK.get(like(slot), 1))
 	if a.is_empty() or _voices.is_empty() or not _allowed(slot, frame, rank):
 		return

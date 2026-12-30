@@ -14,7 +14,7 @@ import json
 import sys
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -38,6 +38,8 @@ WORN = {
     # shortcut: his waistcoat and head scarf only, his coat has the colour of his boots and beard; teach it (`learnt`) once all of him is drawn
     "pirate": dict(seed=(-24, 9, .4, 1.01, .12, .5), body=(-30, 12, .34, 1.01, .08, .55), thick=1, grow=3, least=15, apart=80,
                    skin=(4, 35, .25, .9, .5, 1.01), skin_least=8, skin_grow=4, skin_body=(-30, 40, .25, 1.01, .12, 1.01)),
+    "ronin": dict(seed=(-30, 8, .36, 1.01, .13, .62), body=(-34, 10, .32, 1.01, .09, .66), thick=1, grow=3, least=6,  # his sash and the cords of his armour
+                  gold=dict(hakama=True)),  # his hakama
     "monk": dict(seed=(9, 42, .555, .80, .20, .75), body=(-20, 44, .46, .95, .09, .80), skin=(5, 25, .35, .57, .56, .9), skin_body=(-5, 21.5, .35, .61, .3, .9),
                  skin_least=25, skin_grow=25, thick=3, grow=16, least=25, close=1, piece=.14, piece_hue=14, stick_hue=19, full=.518),  # his robe
 }
@@ -81,6 +83,8 @@ def cloth(drawing, w):
         return learnt(solid, rgb, h, s, v, w)
     if "quilt" in w:
         return quilt(drawing, solid, h, s, v)
+    if "hakama" in w:
+        return hakama(drawing, solid, rgb, h, s, v)
     if "full" in w:  # some drawings came out fuller of colour than the others: measured on his skin
         skin = solid & (h > 5) & (h < 26) & (s > .35) & (v > .62)
         if skin.sum() > 60:
@@ -178,6 +182,52 @@ def quilt(drawing, solid, h, s, v):
     keep = ((size >= 290) & broad & (by_fur < .75)) | ((count(nd.binary_dilation(belt, iterations=9)) > 0) & (size >= 25))
     keep[0] = False
     return keep[lab]
+
+
+def hakama(drawing, solid, rgb, h, s, v):
+    """The Ronin's wide trousers: smooth cloth, a little cooler than the rest of him. Each drawing has its own tint, so it is
+    measured against that drawing's middle; what lies nearer to his helmet's horns than his middle is a sleeve or a shoulder."""
+    lit = solid & (v > .13) & (v < .5)
+    full = np.maximum(nd.uniform_filter(lit * 1., 5), 1e-6)
+    r, g, b = [nd.uniform_filter(np.where(lit, rgb[..., i], 0), 5) / full for i in range(3)]
+    green, blue = np.median((g - r)[lit]), np.median((b - r)[lit])
+    line = nd.uniform_filter((solid & (v < .13)) * 1., 9) / np.maximum(nd.uniform_filter(solid * 1., 9), 1e-6)
+    busy = nd.uniform_filter(nd.gaussian_gradient_magnitude(np.where(solid, v, 0), 1.), 7)
+    body = solid & (v > .1) & (v < .56)
+    lab, n = nd.label(solid & within(h, s, v, (26, 50, .34, 1.01, .45, 1.01)), BLOCK)  # his horns: large, and yellower than wood or a hand
+    each = range(1, n + 1)
+    horns = np.argwhere(lab == 1 + np.argmax([(lab == i).sum() * max(np.median(h[lab == i]) - 34, .2) for i in each])).mean(0) if n else None
+    middle = np.median(np.argwhere(body), 0) - horns if n else None
+    if n and abs(middle[0]) > abs(middle[1]):  # upright, on his feet or his head: what counts is how high it is
+        middle[1] = 0
+
+    def low(m):  # nearer to his feet than his middle is, or None: a sleeve, a shoulder, or in a roll his knees at his chin, which stay as drawn
+        lab, n = nd.label(m, BLOCK)
+        for i in range(1, n + 1):
+            if horns is not None and np.dot(np.argwhere(lab == i).mean(0) - horns, middle) < np.dot(middle, middle) * .95:
+                m[lab == i] = False
+        return m
+
+    m = np.zeros(solid.shape, bool)
+    for k, thick, least in ((1, 5, 40), (.5, 4, 30), (.25, 4, 30)):  # with his legs together little of it shows, and it is darker
+        cool = lit & (full > .5) & (g - r - green > .016 * k) & (b - r - blue > .035 * k) & (b - r > .012 * k) & (line < .3 / k ** .5) & (busy < .06 / k ** .5)
+        core = at_least(nd.binary_opening(cool, disc(thick)), least)
+        m = nd.binary_dilation(core, BLOCK, iterations=10, mask=(body & (rgb[..., 1] - rgb[..., 0] - green > .004 * k) & (rgb[..., 2] - rgb[..., 0] - blue > .012 * k)) | core)
+        m = nd.binary_opening(m, disc(3)) | core
+        m = at_least(m | (nd.binary_closing(m, disc(5)) & body), 60) & (drawing[..., 3] != MARK)
+        found = m.sum()
+        m = low(m)
+        if m.sum() > 700 or found - m.sum() > 250:
+            break
+    if m.sum() > 150:  # the other leg is often a little darker or warmer: what is as smooth and nearly of the colour found
+        like = lit & (full > .5) & (line < .42) & (busy < .075)
+        for a, room in ((g - r, .016), (b - r, .024), (b, .13)):
+            like &= np.abs(a - np.median(a[m & lit])) < room
+        core = at_least(nd.binary_opening(like, disc(5)), 60)
+        more = nd.binary_dilation(core, BLOCK, iterations=5, mask=(body & (np.abs(rgb[..., 2] - rgb[..., 0] - np.median((b - r)[m & lit])) < .05)) | core)
+        more = nd.binary_opening(more, disc(3)) | core
+        m |= low(at_least(more | (nd.binary_closing(more, disc(5)) & body), 100) & (drawing[..., 3] != MARK))
+    return m
 
 
 def panel(drawing):
@@ -301,9 +351,35 @@ def drawings(fighter):
     return out
 
 
+def by_hand(fighter):
+    """Corner points of the second cloth where the finder fails (cloth_hand.json), by sheet and place: "only" replaces what it found, "add" and "off" mend it."""
+    man = json.loads((ROOT / "art/frames" / fighter / (fighter + ".json")).read_text(encoding="utf-8"))
+    out = {}
+    for name, hand in json.loads(Path(__file__).with_name("cloth_hand.json").read_text(encoding="utf-8")).get(fighter, {}).items():
+        anim, k = name.split()
+        r = [int(n) for n in man["anims"][anim]["rects"][int(k)]]
+        if r[3:5] == hand["size"]:
+            out[(man["sheets"][r[0]],) + tuple(r[1:5])] = hand
+        else:
+            print("drawn anew, its marks by hand no longer fit:", fighter, name)
+    return out
+
+
+def mend(cell, gold, on, hand):
+    def inside(mode):
+        im = Image.new("1", (cell.shape[1], cell.shape[0]))
+        for points in hand.get(mode, []):
+            ImageDraw.Draw(im).polygon([tuple(p) for p in points], fill=1, outline=1)
+        return np.array(im)
+    v = cell[..., :3].max(-1)
+    cloth = (inside("only") | inside("add")) & (cell[..., 3] > 0) & (v > 25) & (v < 143) & ~on  # not its black lines, nor the blade before it
+    return cloth if "only" in hand else (gold | cloth) & ~inside("off")
+
+
 def mark(fighter, check=False):
     stale = 0
     worn = WORN[fighter]
+    hands = by_hand(fighter)
     for file, rects in sorted(drawings(fighter).items()):
         im = Image.open(file)
         assert im.mode == "RGBA", file
@@ -318,9 +394,13 @@ def mark(fighter, check=False):
                 cell[..., 3][panel(cell)] = GOLD
                 continue
             on = enlarged(cell, worn, k)
+            if "hakama" in worn.get("gold", ()):
+                cell[..., 3][on] = MARK  # it looks where his sash is
             gold = enlarged(cell, worn["gold"], k) if "gold" in worn else None
             if "blue" in worn:
                 gold = gold | enlarged(cell, worn["blue"], k)
+            if (file.name, x, y, w, h) in hands:
+                gold = mend(cell, gold, on, hands[file.name, x, y, w, h])
             cell[..., 3][on] = MARK
             if gold is not None:
                 cell[..., 3][gold] = GOLD

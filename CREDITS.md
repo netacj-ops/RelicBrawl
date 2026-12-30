@@ -41,6 +41,13 @@ by rubberduck, ["Muffled Distant Explosion"](https://opengameart.org/content/muf
 ["Medieval sound effects - Weapon impacts"](https://opengameart.org/node/146863) by Ben Jaszczak and Brian Nelson (Still North
 Media).
 
+The Ronin's blade, armour and voice are cut, pitched and layered in part from CC0 1.0 recordings on OpenGameArt (no credit is
+required, given anyway): ["20 Sword Sound Effects"](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes) by StarNinjas,
+["Fantasy weapons and apparel"](https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library) by Vehicle,
+["Swish - bamboo stick"](https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes) by qubodup,
+["Male grunts and yelling"](https://opengameart.org/content/male-gruntyelling-sounds) by HaelDB and
+["50 RPG sound effects"](https://opengameart.org/content/50-rpg-sound-effects) by Kenney.
+
 The fighter select's arena art is code-drawn (no image model); its motion strips are pixelfx frames (MIT, same credit as above).
 
 The music, the main theme and the maps' songs, is original, written for the game and rendered from sampled instruments:

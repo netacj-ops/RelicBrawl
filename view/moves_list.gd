@@ -99,7 +99,7 @@ static func facts(m: Moves, mv: Moves.Move) -> String:
 	if mv.kind == Moves.Kind.TILT and mv.next >= 0:
 		said.append("press again when it lands")
 	if mv.shot >= 0:
-		said.append("throws his monkey" if m.list[mv.shot].pet else "throws his weapon")
+		said.append("throws his monkey" if m.list[mv.shot].pet else "held past half: a blade of light" if mv.shot_held > 0 else "throws his weapon")
 	if mv.seize != Moves.NONE:
 		said.append("comes down on a head, not on a shield" if mv.seize_under else "seizes one right under him" if mv.seize_beneath else "takes one in the air down with him" if mv.seize_blows else "catches like a grab" + (", shield or not" if mv.seize_shield else ""))
 	if mv.drop != Moves.NONE:
