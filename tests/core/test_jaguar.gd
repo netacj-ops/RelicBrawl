@@ -341,7 +341,7 @@ func test_the_stamp_spikes_over_the_edge_and_he_gets_home() -> void:
 				break
 			_step(sim, Bot.think(sim, 0, Bot.Mode.FIGHT), 1)
 		assert_gte(me.ground, 0, "frame %d: home" % at)
-		assert_eq(me.lives, 1)
+		assert_eq(me.lives, 9, "not by a KO")
 
 
 func test_the_hop_back_stops_at_the_edge() -> void:

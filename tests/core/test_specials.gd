@@ -679,7 +679,7 @@ func test_the_buttons_do_nothing_whatever_else_he_does() -> void:
 			held = _in([0, 0, InputFrame.JUMP, InputFrame.ATTACK, InputFrame.GRAB][rng.randi_range(0, 4)],
 				[0, 127, -127, 60][rng.randi_range(0, 3)], [0, -127, 127, 0][rng.randi_range(0, 3)])
 		var f: Fighter = sims[0].fighters[0]
-		var free: bool = f.state != S.KNOCKDOWN and f.state != S.DIZZY and f.state != S.HELD  # Special counts there
+		var free: bool = f.state != S.KNOCKDOWN and f.state != S.DIZZY and f.state != S.HELD and f.state != S.RESPAWN  # Special counts there
 		_step(sims[0], held, 1, _in(InputFrame.ATTACK if t % 40 == 0 else 0, -127 if t % 200 < 100 else 127))
 		_step(sims[1], held | ((SP | InputFrame.TAUNT) if free and t % 7 < 3 else 0), 1, _in(InputFrame.ATTACK if t % 40 == 0 else 0, -127 if t % 200 < 100 else 127))
 		for i in 2:
