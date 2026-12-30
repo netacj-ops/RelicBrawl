@@ -1797,13 +1797,15 @@ func _physics_process(_delta: float) -> void:
 	# (it waits for a slower player) took no input at all, so the tap waits for the next that does, TAP_KEEP ticks at most
 	if not (net != null and net.session != null and _stalled > 0 and _stalled <= TAP_KEEP):
 		InputReader.taps.clear()
+	lighting.wave = finisher.wave(sim)
+	StageView.wave = lighting.wave
 	stage.at_frame(sim.frame)
 	for i in MAX_PLAYERS:
 		_place(i)
 	SwordFire.light(frames, sim)
 	lighting.follow(frames, sim)
 	ko_show.place(sim)
-	finisher.place(sim)
+	finisher.place(sim, frames)
 	decisive.place(sim)
 	var labels := PackedStringArray()
 	var tags := PackedStringArray()
