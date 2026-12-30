@@ -305,7 +305,7 @@ static func _press_techs(f: Fighter, st: Stage, sx: int) -> bool:
 		if g._bounce > 0:
 			return true  # a wall
 		if g.state != S.TUMBLE:
-			return g.state != S.AIR_DODGE and g.state != S.LANDING  # LANDING: the dodge met the floor on its first frame
+			return g.state != S.AIR_DODGE  # one that met the floor on its first frame was the tech
 		if g.stun == 0:
 			return false
 	return false
