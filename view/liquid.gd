@@ -124,7 +124,8 @@ func step(stage: Stage, dt: float) -> Array:
 		var u: int = up[i]
 		if u >= 0:
 			var to: Vector2 = p[u] - p[i]
-			if r[u] <= 0.0 or to.length() > minf(0.8 + 4.6 * thick, 15.0) * (0.6 + 0.8 * fposmod(i * 0.618, 1.0)):
+			var most: float = minf(0.8 + 4.6 * thick, 15.0 if down[i] >= 0 or up[u] >= 0 else 6.0)  # two alone have nothing to bend them: a rod
+			if r[u] <= 0.0 or to.length() > most * (0.6 + 0.8 * fposmod(i * 0.618, 1.0)):
 				down[u] = -1
 				up[i] = -1
 			else:
