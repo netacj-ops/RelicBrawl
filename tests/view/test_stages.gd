@@ -164,32 +164,11 @@ func test_trial_looks_are_one_switch() -> void:
 		for l: Dictionary in on:
 			assert_not_null(load(StageView.DIR % id + String(l.file)), "%s: %s loads" % [id, l.file])
 	assert_eq(StageView.layers("swamp", true), StageView.layers("swamp", false), "a stage without trial looks is the same either way")
-	var haze: Dictionary = StageView.layers("causeway", true)[1]
-	assert_eq(String(haze.file), "haze.png", "the causeway's haze lies under its rain")
-	assert_eq(haze.at, StageView.layers("causeway", true)[0].at, "as wide as the plate, so the widened camera finds no edge")
 	assert_eq(StageView.layers("castle", true).size(), StageView.layers("castle", false).size(), "the castle keeps one petal layer")
 	assert_eq(float(StageView.layers("castle", false)[1].get("alpha", 1.0)), 1.0, "its petals now")
 	assert_eq(float(StageView.layers("castle", true)[1].get("alpha", 1.0)), 0.7, "and softer on trial")
 	for id: String in ["colosseum", "fjord"]:
 		assert_eq(StageView.layers(id, true).size(), StageView.layers(id, false).size() + 1, "%s: one mist layer more" % id)
-
-
-## The widened causeway's plate meets its painted sides without a line: no column step near either join (art columns
-## 127|128 and 1087|1088) stands out: none over two and a half times the picture's median step.
-func test_the_causeway_has_no_seam_where_it_was_widened() -> void:
-	var img: Image = (load(StageView.DIR % "causeway" + "far.png") as Texture2D).get_image()
-	var steps := PackedFloat32Array()
-	for x in img.get_width() - 1:
-		var step := 0.0
-		for y in range(0, img.get_height(), 4):
-			var a: Color = img.get_pixel(x, y)
-			var b: Color = img.get_pixel(x + 1, y)
-			step += absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b)
-		steps.append(step)
-	var sorted := steps.duplicate()
-	sorted.sort()
-	for x: int in range(100, 140) + range(1076, 1116):
-		assert_lt(steps[x], 2.5 * sorted[sorted.size() / 2], "columns %d and %d are alike" % [x, x + 1])
 
 
 func test_pulse_and_scroll_follow_the_game_frame() -> void:
@@ -208,7 +187,7 @@ func test_pulse_and_scroll_follow_the_game_frame() -> void:
 	assert_eq(mist._shift.y, 0.0)
 	view.show_stage("causeway")  # far, rain and more (docs/handoff/stages-v2.md)
 	view.at_frame(1)
-	var rain: StageView.Layer = view.get_child(1)  # 0.6 px left and 9 down a frame, on a 960 x 540 tile
+	var rain: StageView.Layer = view.get_children().filter(func(l: StageView.Layer) -> bool: return l.tex.resource_path.ends_with("/rain.png"))[0]  # 0.6 px left and 9 down a frame, on a 960 x 540 tile
 	assert_almost_eq(rain._shift.x, 959.4, 0.001)
 	assert_almost_eq(rain._shift.y, 9.0, 0.001)
 	view.at_frame(60)

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://46ovjv4tbu4i"
-path="res://.godot/imported/haze.png-10e916a595b2dee30c24e1e859571d6c.ctex"
+uid="uid://7e3qx4mil8gd"
+path="res://.godot/imported/glitter0.png-497e4684916952d5f1fc29b9cd86781d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/causeway/haze.png"
-dest_files=["res://.godot/imported/haze.png-10e916a595b2dee30c24e1e859571d6c.ctex"]
+source_file="res://art/stages/causeway/glitter0.png"
+dest_files=["res://.godot/imported/glitter0.png-497e4684916952d5f1fc29b9cd86781d.ctex"]
 
 [params]
 

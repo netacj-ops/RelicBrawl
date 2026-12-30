@@ -397,13 +397,13 @@ class Man:
 		_body.texture_filter = TEXTURE_FILTER_LINEAR
 		_body.centered = false
 		_body.region_enabled = true
-		var light: Dictionary = StageView.info("causeway").get("light", {}).duplicate()
+		var light: Dictionary = StageView.info("dusk").get("light", {}).duplicate()
 		if who[4] > 0.0:
 			light.rim_strength = 0.5
 		_body.material = FramePlayer.light_material(light)
 		var zoom: float = MenuScene.cut("men").zoom[who[0]]
 		_mat("zoom", zoom)
-		_shade.tone("causeway", Lighting.level() == Lighting.FULL)
+		_shade.tone("dusk", Lighting.level() == Lighting.FULL)
 		_shade.scale = Vector2.ONE / zoom  # it counts in game px
 		add_child(_shade)
 		add_child(_body)

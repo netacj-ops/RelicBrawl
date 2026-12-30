@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://600w5yx6klfd"
-path="res://.godot/imported/gust_wisps.png-dc831ad2818483f96039949f903373c9.ctex"
+uid="uid://pdc0m4sda026"
+path="res://.godot/imported/mist.png-2a6532f0adf39918fb7f85f439c08d29.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/causeway/gust_wisps.png"
-dest_files=["res://.godot/imported/gust_wisps.png-dc831ad2818483f96039949f903373c9.ctex"]
+source_file="res://art/stages/causeway/mist.png"
+dest_files=["res://.godot/imported/mist.png-2a6532f0adf39918fb7f85f439c08d29.ctex"]
 
 [params]
 

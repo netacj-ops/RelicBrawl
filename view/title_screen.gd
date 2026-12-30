@@ -238,7 +238,7 @@ class Duel:
 	var _wakes: Array = []
 	var _rules: Array = []
 	var _read := {}  # a pair's path: [its cells, ticks, tints, picture, wakes, rules]
-	var _light: ShaderMaterial = FramePlayer.light_material(StageView.info("causeway").get("light", {}))
+	var _light: ShaderMaterial = FramePlayer.light_material(StageView.info("dusk").get("light", {}))
 	var _shades := Node2D.new()  # the shadows of the fighters' own drawings
 	var _under := Node2D.new()  # a sprite a piece, made as they are first needed
 	var _over := Node2D.new()
@@ -348,7 +348,7 @@ class Duel:
 		var lit: Array = pieces.filter(func(p: Array) -> bool: return p.size() > 7 and int(p[7]) == Kind.LIT)
 		for k in range(_shades.get_child_count(), lit.size()):
 			var made := Lighting.Shade.new()
-			made.tone("causeway", false)
+			made.tone("dusk", false)
 			_shades.add_child(made)
 		for k in _shades.get_child_count():
 			var s: Lighting.Shade = _shades.get_child(k)

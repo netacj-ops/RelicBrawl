@@ -15,7 +15,7 @@ OUT = ROOT / "art/ui/close"
 STAGES = ROOT / "art/stages"
 CUT = {  # map: its drawing, and where the screen lies in it
     "montsaintmichel": ("W7_montsaintmichel", 250, 98), "cloudstep": ("W1_cloudstep", 230, 112), "hotgates": ("W2_hotgates", 150, 106),
-    "steppe": ("W3_steppe", 312, 100), "citadel": ("W4_citadel", 290, 108), "oldstones": ("W5_oldstones", 238, 116),
+    "steppe": ("W3_steppe", 208, 71), "citadel": ("W4_citadel", 205, 86), "oldstones": ("W5_oldstones", 238, 116),
     "quay": ("W6_quay", 340, 52), "pyramid": ("W13_pyramid", 206, 85), "harlech": ("W8_harlech", 330, 108), "hohenwerfen": ("W9_hohenwerfen", 150, 63),
     "malbork": ("W10_malbork", 130, 108), "grove": ("W11_grove", 240, 121), "fleet": ("W12_fleet", 230, 90), "fjord": ("V_fjord", 240, 108), "swamp": ("V_swamp", 214, 104)}
 OLD = {"colosseum": 340, "temple": 330, "castle": 330}  # map: where its deck starts
@@ -34,7 +34,7 @@ def bare(im, clean, name):
     """The drawing without its platforms: their spots (build_maps6.py, SPEC "bare") from the clean picture of it."""
     sys.path.insert(0, str(ROOT / "tools/art/stages"))
     import build_maps6 as b
-    k = im.width / 960 if b.SPEC[name]["main"][0] >= 0 else 1  # a drawing used at its size has them in its own px
+    k = 1 if b.drawn_at_size(b.SPEC[name], 0) else im.width / 960  # a drawing used at its size has them in its own px
     spot = Image.new("L", im.size)
     for one in b.SPEC[name]["bare"]:
         ImageDraw.Draw(spot).polygon([(x * k, y * k) for x, y in one], fill=255)

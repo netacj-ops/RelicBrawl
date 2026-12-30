@@ -1,12 +1,12 @@
 {
  "causeway": {
-  "ambient": "#674741",
+  "ambient": "#3f2f2c",
   "ambient_strength": 0.42,
-  "exposure": 0.93,
-  "rim": "#a55d4d",
+  "exposure": 0.91,
+  "rim": "#b75a44",
   "rim_strength": 0.75,
   "rim_dir": [
-   -0.8,
+   0.8,
    -0.6
   ],
   "feet_dark": 0.14,
@@ -126,10 +126,10 @@
   "contact": 0.45
  },
  "steppe": {
-  "ambient": "#c4b081",
+  "ambient": "#8f8161",
   "ambient_strength": 0.42,
-  "exposure": 0.99,
-  "rim": "#fefac6",
+  "exposure": 0.96,
+  "rim": "#fdfac9",
   "rim_strength": 0.75,
   "rim_dir": [
    0.8,
@@ -140,10 +140,10 @@
   "contact": 0.45
  },
  "citadel": {
-  "ambient": "#534c71",
+  "ambient": "#544658",
   "ambient_strength": 0.42,
-  "exposure": 0.94,
-  "rim": "#b6aed6",
+  "exposure": 0.93,
+  "rim": "#b9a8bf",
   "rim_strength": 0.75,
   "rim_dir": [
    -0.8,

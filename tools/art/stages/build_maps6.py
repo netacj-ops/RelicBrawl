@@ -35,7 +35,8 @@ UP = 96  # art px of sky over the screen on a map with platforms: the camera fol
 LIGHTS = Path(__file__).parent / "fighter_lights.json"
 GRAIN = 2.5  # of 255, in smooth places only
 MOST = 0.08  # the most a piece may be stretched
-MAPS = ["cloudstep", "hotgates", "steppe", "citadel", "oldstones", "quay", "montsaintmichel", "harlech", "hohenwerfen", "malbork", "grove", "fleet", "pyramid"]
+MAPS = ["cloudstep", "hotgates", "steppe", "citadel", "oldstones", "quay", "montsaintmichel", "harlech", "hohenwerfen", "malbork", "grove", "fleet", "pyramid", "causeway"]
+UNDER = 112 + 68
 ROOM = (224, 112, 68)  # art px past each side, over and under the screen: the widest view of a large map (view/fight_camera.gd FRAME)
 # Which take of a picture is used where it is not the plain one.
 PICK = {"B7": "B7a_montsaintmichel"}
@@ -45,14 +46,10 @@ WHOLE = {
            (175, 425), (181, 410), (196, 398)]),
     "W2": (400, [(260, 385), (700, 385), (718, 406), (726, 418), (733, 419), (733, 431), (728, 433), (728, 440), (238, 440), (233, 432),
            (228, 430), (228, 418), (240, 405)]),
-    "W3": (400, [(146, 380), (817, 380), (840, 408), (853, 420), (852, 437), (848, 439), (850, 492), (111, 492), (112, 439), (109, 437),
-           (108, 420), (117, 408)]),
-    "W4": (400, [(165, 402), (184, 384), (213, 384), (217, 350), (210, 340), (193, 334), (193, 320), (207, 309), (355, 309), (364, 322),
-           (364, 334), (350, 341), (346, 350), (348, 384), (320, 384), (322, 350), (314, 341), (248, 341), (242, 350), (243, 384),
-           (612, 384), (612, 265), (597, 262), (596, 243), (603, 235), (738, 235), (744, 245), (744, 262), (729, 265), (728, 384),
-           (702, 384), (702, 340), (698, 325), (704, 310), (702, 295), (690, 282), (670, 276), (650, 282), (637, 295), (634, 310),
-           (641, 325), (638, 340), (638, 384), (775, 384), (793, 400), (811, 420), (811, 432), (806, 434), (806, 445), (152, 445),
-           (152, 433), (148, 432), (150, 420)]),
+    "W3": (512, [(371, 490), (1033, 490), (1082, 526), (1082, 546), (1077, 549), (1077, 609), (338, 609), (338, 549), (328, 546), (328, 526)]),
+    "W4": (512, [(337, 493), (367, 493), (367, 449), (347, 445), (347, 430), (357, 418), (518, 418), (522, 432), (522, 445), (507, 449), (507, 493), (473, 493), (473, 449),
+                 (402, 449), (402, 493), (775, 493), (775, 372), (758, 368), (758, 361), (761, 343), (904, 343), (910, 361), (910, 368), (893, 372), (893, 493), (947, 493),
+                 (978, 525), (978, 542), (972, 548), (972, 614), (307, 614), (307, 548), (302, 542), (302, 525)]),
     "W5": (400, [(167, 420), (176, 405), (205, 385), (219, 385), (221, 333), (214, 328), (214, 307), (226, 302), (350, 303), (360, 313),
            (358, 331), (349, 335), (356, 385), (319, 385), (320, 336), (253, 336), (253, 385), (605, 385), (610, 333), (601, 328),
            (601, 308), (612, 302), (738, 303), (748, 312), (746, 330), (738, 335), (744, 385), (708, 385), (710, 336), (641, 336),
@@ -73,7 +70,8 @@ WHOLE = {
             (700, 450), (500, 456), (300, 456), (220, 448), (172, 428), (169, 413)]),
     "W12": (384, [(244, 360), (726, 360), (730, 373), (728, 384), (719, 401), (740, 436), (767, 446), (785, 471), (733, 483), (230, 481), (202, 467),
             (237, 440), (230, 412), (225, 394), (232, 384), (244, 373)]),
-    "W13": (380, [(277, 364), (685, 364), (714, 396), (714, 409), (710, 412), (710, 498), (248, 498), (248, 412), (244, 409), (244, 396)])}
+    "W13": (380, [(277, 364), (685, 364), (714, 396), (714, 409), (710, 412), (710, 498), (248, 498), (248, 412), (244, 409), (244, 396)]),
+    "W14": (512, [(217, 502), (1192, 502), (1216, 518), (1216, 528), (192, 528), (192, 520)])}
 # All that moves is a pixelfx frame or a Firefly drawing (the owner: "all the art for the effects is made with firefly and pixel fx"):
 # three tiles of the seven that are pixelfx, and frames of pfx_frames.mjs in <raw>/pfx. The seven's other tiles were drawn by script.
 PETALS, SAND, RAIN, SNOW = "castle/petals", "temple/sand", "causeway/rain", "fjord/snow"
@@ -99,11 +97,21 @@ SPEC = {
     "hotgates": dict(name="The Hot Gates", moves=11, main=[120, 360], thin=[], weather={
             "mist": w(MIST, 1, "rim", 0.4, 0.15, 0, 0.4, 330), "weather_far": w(SAND, 0.4, "#d89a60", 0.5, 0.45, -0.12, 0.35),  # warm dust
             "weather": w(MOTES0, 0.2, "#f08a30", 0.8, 0.15, -0.4, 0.8)}),
-    "steppe": dict(name="Sea of Grass", main=[60, 420], thin=[], weather={
-            "mist": w(MIST, 1, "rim", 0.4, 0.3, 0, 0.4, 330), "weather_far": w(SAND, 1, "rim", 0.5, 0.6, 0.1, 0.45),
+    "steppe": dict(name="Sea of Grass", main=[60, 420], thin=[], room=ROOM, size=(1408, 792), sun={"period": 960, "min": 0.1, "max": 0.7},
+        mood={"dir": [0.82, -0.57], "key": "#fff2b4", "lit": 1.08, "ambient": "#8c8468", "ambient_strength": 0.42, "exposure": 0.75, "shadow": "#2e2a1c",
+              "shade": 0.5, "outline": 0.4, "cast": {"lean": -0.5, "alpha": 0.62}, "haze": ["#d8c488", 0.12], "edges": 0.45, "front": 0.36, "pool": 0.14, "mute": 0.03, "contrast": 0.25, "sink": 0.1,
+              "lights": [{"id": "sun", "kind": "sun", "at": [433, 65], "colour": "#fdfcd4", "reach": 460, "strength": 1.0, "wave": [0.8, 1.0, 16]}]},
+        weather={
+            "mist": w(MIST, 1, "#c8b888", 0.4, 0.3, 0, 0.3, 330), "weather_far": w(SAND, 0.6, "#e8d8a0", 0.5, 0.6, 0.1, 0.35),
             "weather": w(PETALS, 0.25, "#d8c080", 0.8, 1.1, 0.25, 0.8, most=20)}),  # blown grass
-    "citadel": dict(name="Citadel of Lamps", main=[80, 400], thin=[[96, 179, 157], [299, 374, 120]], foot="mist", weather={
-            "mist": w(MIST, 1, "ambient", 0.4, 0.12, 0, 0.7, 330),
+    "citadel": dict(name="Citadel of Lamps", main=[80, 400], thin=[[96, 179, 157], [299, 374, 120]], room=(160, 112, 68), size=(1280, 720), foot="mist", glow="#f0b860",
+        sun={"period": 230, "min": 0.15, "max": 0.3}, lamps=[(94, 172, 130, 0.3), (396, 500, 44, 0.4), (604, 502, 44, 0.4)],
+        mood={"dir": [-0.86, -0.51], "key": "#f8cc84", "lit": 1.06, "ambient": "#5a5278", "ambient_strength": 0.42, "exposure": 0.73, "shadow": "#16122a",
+              "shade": 0.52, "outline": 0.6, "cast": {"lean": 0.55, "alpha": 0.62}, "haze": ["#7a6e9c", 0.12], "edges": 0.55, "front": 0.4, "pool": 0.12, "mute": 0.02, "contrast": 0.15, "sink": 0.06,
+              "lights": [{"id": "lamp", "kind": "fire", "at": [47, 85], "colour": "#fdc870", "reach": 420, "strength": 1.0, "wave": [0.93, 1.0, 2.2]},
+                         {"id": "moon", "kind": "moon", "at": [153, 52], "colour": "#a8a0c8", "reach": 420, "strength": 0.3}]},
+        weather={
+            "mist": w(MIST, 1, "#6a6088", 0.4, 0.12, 0, 0.4, 330),
             "weather_far": w(MOTES0, 0.35, "#e09040", 0.5, 0, 0, 1, 0, {**FLIES, "phase": 0.0}),  # lantern motes
             "weather": w(MOTES1, 0.35, "#f0a850", 0.8, 0, 0, 1, 0, {**FLIES, "period": 170, "phase": 0.5})}),
     "oldstones": dict(name="Ring of the Old Stones", short="Old Stones", main=[90, 390], thin=[[106, 178, 155], [301, 375, 155]], foot="mist", weather={
@@ -114,7 +122,7 @@ SPEC = {
         sun={"period": 1500, "min": 0.1, "max": 0.3},
         lamps=[(64, 374, 60, 0.45), (104, 141, 26, 0.3), (370, 148, 26, 0.3), (39, 204, 26, 0.3), (458, 251, 26, 0.3), (111, 71, 26, 0.3)],
         mood={"dir": [0.9, -0.43], "key": "#f7ce88", "lit": 1.08, "ambient": "#4c545a", "ambient_strength": 0.42, "exposure": 0.72, "shadow": "#10161a",
-              "shade": 0.5, "outline": 0.55, "cast": {"lean": -0.6, "alpha": 0.62}, "haze": ["#5a5a54", 0.1], "edges": 0.5, "front": 0.36, "pool": 0.1,
+              "shade": 0.5, "outline": 0.55, "cast": {"lean": -0.6, "alpha": 0.62}, "haze": ["#5a5a54", 0.1], "edges": 0.5, "front": 0.36, "pool": 0.1, "mute": 0.02, "contrast": 0.15, "sink": 0.06,
               "lights": [{"id": "sun", "kind": "sun", "at": [507, 86], "colour": "#f7ce88", "reach": 460, "strength": 1.0},
                          {"id": "lamp", "kind": "fire", "at": [32, 187], "colour": "#ffa857", "reach": 110, "strength": 0.6, "wave": [0.94, 1.0, 2.6]}]},
         weather={
@@ -130,23 +138,26 @@ SPEC = {
     # light spot swells, a cloud that passes; `mood`: view/lighting.gd's block, "lights" its sources in world px
     "harlech": dict(name="Harlech, the Sea Castle", short="Harlech", main=[30, 450], thin=[], room=ROOM, foot="mist", glitter=(262, 380), sun={"period": 960, "min": 0.1, "max": 1.0},
         mood={"dir": [-0.85, -0.52], "key": "#f0d9a0", "ambient": "#7e8a94", "exposure": 0.74, "shadow": "#1e262e", "shade": 0.5,
-              "cast": {"lean": 0.55, "alpha": 0.6}, "haze": ["#b9b7a6", 0.14], "edges": 0.4, "front": 0.34, "lit": 1.08, "pool": 0.12,
+              "cast": {"lean": 0.55, "alpha": 0.6}, "haze": ["#b9b7a6", 0.14], "edges": 0.4, "front": 0.34, "lit": 1.08, "pool": 0.12, "mute": 0.03, "contrast": 0.25, "sink": 0.1,
               "lights": [{"id": "sun", "kind": "sun", "at": [-16, 72], "colour": "#f0d9a0", "reach": 460, "strength": 1.0, "wave": [0.65, 1.0, 16]}]},
         weather={
             "mist": w(MIST, 1, "#8c989e", 0.4, -0.2, 0, 0.5, 330), "weather_far": w(RAIN, 1, "#8c9aa0", 0.5, -0.4, 6.0, 0.22),
             "spray": w(SAND, 0.8, "#c8d4d4", 0.6, -0.7, -0.12, 0.3), "weather": w(RAIN, 1, "#a8b4b8", 0.8, -0.6, 9.0, 0.34)}),
     "hohenwerfen": dict(name="Hohenwerfen, the Winter Pass", short="Hohenwerfen", main=[57, 423], thin=[[166, 314, 154]], room=ROOM, foot="mist",
+        bare=[[(356, 283), (606, 283), (606, 350), (742, 350), (752, 377), (206, 377), (216, 350), (356, 350)]],  # and all of the snow on the wall: it came back a little otherwise
         sun={"period": 1800, "min": 0.75, "max": 0.95},
         mood={"dir": [0.9, -0.44], "key": "#e8b088", "ambient": "#8c98a8", "exposure": 0.78, "shadow": "#2c3440", "shade": 0.46,
-              "cast": {"lean": -0.62, "alpha": 0.52}, "haze": ["#c8ccd2", 0.14], "edges": 0.34, "front": 0.3, "lit": 1.06, "pool": 0.1,
+              "cast": {"lean": -0.62, "alpha": 0.52}, "haze": ["#c8ccd2", 0.14], "edges": 0.34, "front": 0.3, "lit": 1.06, "pool": 0.1, "mute": 0.03, "contrast": 0.25, "sink": 0.1,
               "lights": [{"id": "sun", "kind": "sun", "at": [492, 90], "colour": "#e0a070", "reach": 460, "strength": 1.0, "wave": [0.95, 1.0, 30]}]},
         weather={
             "mist": w(MIST, 1, "#c0c8d0", 0.4, -0.15, 0, 0.6, 330), "weather_far": w(SNOW, 1, "#d4dae4", 0.5, -0.2, 0.45, 0.7),
             "weather": w(SNOW, 1, "#f0f0ee", 0.8, -0.35, 0.8, 0.85)}),
     "malbork": dict(name="Malbork, the Brick Courtyard", short="Malbork", main=[36, 444], thin=[[57, 152, 154], [328, 423, 154]], room=ROOM, foot="mist",
+        bare=[[(198, 318), (364, 318), (364, 384), (372, 386), (372, 407), (194, 407), (194, 386), (198, 384)],
+              [(600, 318), (764, 318), (764, 384), (770, 386), (770, 407), (604, 407), (600, 384)]],
         sun={"period": 130, "min": 0.55, "max": 0.8}, fire=[[27, 99, 2]],
         mood={"dir": [-0.9, -0.44], "key": "#f0a860", "lit": 1.08, "ambient": "#5c5a62", "ambient_strength": 0.42, "exposure": 0.72, "shadow": "#14100e",
-              "shade": 0.5, "outline": 0.6, "cast": {"lean": 0.5, "alpha": 0.68}, "haze": ["#7c8088", 0.12], "edges": 0.55, "front": 0.4, "pool": 0.12,
+              "shade": 0.5, "outline": 0.6, "cast": {"lean": 0.5, "alpha": 0.68}, "haze": ["#7c8088", 0.12], "edges": 0.55, "front": 0.4, "pool": 0.12, "mute": 0.02, "contrast": 0.15, "sink": 0.06,
               "lights": [{"id": "basket", "kind": "fire", "at": [26, 110], "colour": "#f0a048", "reach": 420, "strength": 1.0, "wave": [0.85, 1.0, 1]},
                          {"id": "moon", "kind": "moon", "at": [343, -50], "colour": "#8088a0", "reach": 520, "strength": 0.25},
                          *({"id": "torch%d" % n, "kind": "fire", "at": at, "colour": "#b87838", "reach": 40, "strength": 0.3, "wave": [0.8, 1.0, s]} for n, (at, s) in
@@ -154,9 +165,10 @@ SPEC = {
         weather={
             "mist": w(MIST, 1, "#8a929a", 0.4, 0.15, 0, 0.5, 330), "weather_far": w(LEAVES, 0.05, "#7a4226", 0.5, 0.5, 0.4, 0.8),
             "weather": w(LEAVES, 0.04, "#98522c", 0.8, 0.8, 0.6, 0.9)}),
-    "grove": dict(name="The Hidden Grove", main=[32, 448], thin=[[56, 196, 154]], room=ROOM, foot="mist", sun={"period": 480, "min": 0.3, "max": 0.9},
+    "grove": dict(name="The Hidden Grove", main=[32, 448], thin=[[56, 196, 154]], room=ROOM, foot="mist",
+        bare=[[(205, 328), (422, 328), (422, 380), (426, 400), (418, 416), (190, 416), (176, 404), (182, 392), (204, 384)]], sun={"period": 480, "min": 0.3, "max": 0.9},
         mood={"dir": [0.6, -0.8], "key": "#e4e8b0", "ambient": "#7c9080", "exposure": 0.74, "shadow": "#18261c", "shade": 0.48, "outline": 0.4,
-              "cast": {"lean": -0.35, "alpha": 0.56}, "haze": ["#a8bca0", 0.14], "edges": 0.42, "front": 0.36, "lit": 1.08, "pool": 0.12,
+              "cast": {"lean": -0.35, "alpha": 0.56}, "haze": ["#a8bca0", 0.14], "edges": 0.42, "front": 0.36, "lit": 1.08, "pool": 0.12, "mute": 0.03, "contrast": 0.25, "sink": 0.1,
               "lights": [{"id": "sun", "kind": "sun", "at": [417, -49], "colour": "#e4e8b0", "reach": 420, "strength": 1.0, "wave": [0.8, 1.0, 8]}]},
         weather={
             "mist": w(MIST, 1, "#a4b8a4", 0.4, 0.12, 0, 0.7, 330), "weather_far": w(MOTES0, 0.4, "#c8d488", 0.5, 0.08, -0.05, 0.4),
@@ -165,7 +177,7 @@ SPEC = {
     "pyramid": dict(name="The Summit at Dawn", main=[96, 385], floor=408, thin=[], room=(160, 112, 68), sun={"period": 1200, "min": 0.3, "max": 0.9},
         fire=[(154, 170, 1), (323, 170, 1)],
         mood={"dir": [-0.8, -0.6], "key": "#f4e4b0", "lit": 1.08, "ambient": "#6e746c", "ambient_strength": 0.38, "exposure": 0.76, "shadow": "#1c2420",
-              "shade": 0.48, "outline": 0.4, "cast": {"lean": 0.5, "alpha": 0.6}, "haze": ["#c8bc98", 0.12], "edges": 0.45, "front": 0.36, "pool": 0.14,
+              "shade": 0.48, "outline": 0.4, "cast": {"lean": 0.5, "alpha": 0.6}, "haze": ["#c8bc98", 0.12], "edges": 0.45, "front": 0.36, "pool": 0.14, "mute": 0.03, "contrast": 0.25, "sink": 0.1,
               "lights": [{"id": "sun", "kind": "sun", "at": [18, 28], "colour": "#f9f4cd", "reach": 460, "strength": 1.0, "wave": [0.8, 1.0, 20]},
                          {"id": "bowl0", "kind": "fire", "at": [154, 164], "colour": "#f0a048", "reach": 50, "strength": 0.3, "wave": [0.8, 1.0, 0.9]},
                          {"id": "bowl1", "kind": "fire", "at": [323, 164], "colour": "#f0a048", "reach": 50, "strength": 0.3, "wave": [0.8, 1.0, 1.2]}]},
@@ -175,7 +187,7 @@ SPEC = {
     "fleet": dict(name="The Burning Fleet", main=[75, 405], thin=[[110, 180, 154], [300, 370, 154]], hung=[(28, 700, 440, 380), (758, 1296, 480, 270)], room=(160, 112, 68), foot="mist", sun={"period": 150, "min": 0.4, "max": 0.75},
         fire=[[424, 142, 2], [130, 138, 1]], glitter=(296, 528),
         mood={"dir": [0.93, -0.36], "key": "#f0985a", "lit": 1.08, "ambient": "#56606e", "ambient_strength": 0.42, "exposure": 0.73, "shadow": "#10141a",
-              "shade": 0.5, "outline": 0.6, "cast": {"lean": -0.55, "alpha": 0.66}, "haze": ["#6c7684", 0.12], "edges": 0.5, "front": 0.4, "pool": 0.12,
+              "shade": 0.5, "outline": 0.6, "cast": {"lean": -0.55, "alpha": 0.66}, "haze": ["#6c7684", 0.12], "edges": 0.5, "front": 0.4, "pool": 0.12, "mute": 0.02, "contrast": 0.15, "sink": 0.06,
               "lights": [{"id": "ship", "kind": "fire", "at": [425, 130], "colour": "#f08a3a", "reach": 420, "strength": 1.0, "wave": [0.85, 1.0, 1.2]},
                          {"id": "moon", "kind": "moon", "at": [30, 5], "colour": "#8c9ab0", "reach": 420, "strength": 0.3},
                          *({"id": "ship%d" % (n + 2), "kind": "fire", "at": at, "colour": "#d87830", "reach": 90, "strength": 0.3, "wave": [0.8, 1.0, s]} for n, (at, s) in
@@ -183,6 +195,14 @@ SPEC = {
         weather={
             "mist": w(MIST, 1, "#56616c", 0.4, -0.15, 0, 0.45, 330), "weather_far": w(MOTES0, 0.35, "#e07830", 0.5, -0.12, -0.3, 0.7),  # sparks off the ships
             "weather": w(MOTES1, 0.25, "#f09040", 0.8, -0.2, -0.45, 0.8)}),
+    "causeway": dict(name="The Drowned Causeway", main=[0, 480], thin=[], room=ROOM, size=(1408, 792), walk_off=True, dust="#9aa39a", keep=("rain.png",), glitter=(380, 600),
+        glow="#e05d4c", sun={"period": 1500, "min": 0.1, "max": 0.35},
+        mood={"dir": [0.89, -0.45], "key": "#f08a68", "lit": 1.1, "ambient": "#5e4c4c", "ambient_strength": 0.45, "exposure": 0.76, "shadow": "#1c1216",
+              "shade": 0.5, "outline": 0.65, "cast": {"lean": -0.6, "alpha": 0.64}, "haze": ["#8c5a50", 0.14], "edges": 0.5, "front": 0.4, "pool": 0.12, "mute": 0.02, "contrast": 0.15, "sink": 0.06,
+              "lights": [{"id": "sun", "kind": "sun", "at": [424, 106], "colour": "#e05d4c", "reach": 460, "strength": 1.0}]},
+        weather={
+            "mist": w(MIST, 1, "#6e5450", 0.4, -0.2, 0, 0.4, 330), "weather_far": w(MIST, 1, "#7a5850", 0.25, -0.12, 0, 0.12, 250),
+            "rain": dict(tile=None, y=0, layer={"parallax": 0.8, "scroll": -0.6, "scroll_y": 9.0, "alpha": 0.3})}),
 }
 
 def rgb(h):
@@ -468,16 +488,17 @@ def whole(im, spec, box, side, up, pad=0, low=0):
 def bare(im, clean, spec, box, side, up, low, main, lift, out):
     """The painting without its platforms: bare.png, their spots from the clean picture with a soft edge, for over far.png, and
     main_bare.png, the deck without what stands on it. Their two layers."""
-    if spec["main"][0] * 2 < -side:  # placed()
-        k, x, y, size, corner = 1, 0, 0, im.size, (0, 0)
-    else:
-        k, x, y = onto(spec, box)
-        size, corner = (W + 2 * side, H + up + low), (side, up)
     clean = clean.convert("RGB").resize(im.size, Image.LANCZOS)
-    far, deck, _ = placed(clean, spec, box) if corner == (0, 0) and k == 1 else whole(clean, spec, box, side, up, low=low)
-    spot = Image.new("L", size)
+    if drawn_at_size(spec, side):
+        far, deck, _ = placed(clean, spec, box)
+        k, x, y = 1, 0, 0
+    else:
+        far, deck, _ = whole(clean, spec, box, side, up, low=low)
+        k, x, y = onto(spec, box)
+        x, y = x - side, y - up
+    spot = Image.new("L", far.size)
     for one in spec["bare"]:
-        ImageDraw.Draw(spot).polygon([(px * k - x + corner[0], py * k - y + corner[1]) for px, py in one], fill=255)
+        ImageDraw.Draw(spot).polygon([(px * k - x, py * k - y) for px, py in one], fill=255)
     soft = np.asarray(spot.filter(ImageFilter.GaussianBlur(2)), float)[..., None]
     x, y = crop(np.dstack([np.asarray(far, float), soft]), 192, out / "bare.png")
     if len(main) == H:
@@ -653,14 +674,24 @@ def hung(im, spec, up, path):
     return [x, y - top]
 
 
+def drawn_at_size(spec, side):
+    """Whether the map's painting goes through placed(): its outline is in its own px."""
+    return "size" in spec or spec["main"][0] * 2 < -side
+
+
 def placed(im, spec, box):
-    """A painting drawn at its size, its deck running out of it at the left: nothing is moved. As whole(), but `main` is as large as the painting."""
+    """A painting drawn on the ground plan: only brought to `size`, the rows over the widest view cut off above and below, nothing is moved; the outline in
+    its px then. As whole(), but `main` is as large as the painting."""
     row, outline = box
+    if "size" in spec:
+        im = im.resize(spec["size"], Image.LANCZOS)
+        cut = (im.height - H - UNDER) // 2
+        im = Image.fromarray(pixel(np.asarray(im.crop((0, cut, im.width, cut + H + UNDER)))))
     far = flat(np.asarray(im), 32, 192)
     shape = Image.new("L", im.size)
     ImageDraw.Draw(shape).polygon(outline, fill=1)
     on = np.asarray(shape, float)[..., None]
-    return far, np.dstack([np.asarray(far, float) * on, on]), row - outline[0][1]
+    return far, np.dstack([np.asarray(far, float) * on, on]), row - min(y for (x, y) in outline if y > row - 40)
 
 
 def lamps(far, side, up, spots):
@@ -702,7 +733,7 @@ def light(far, low=0):
     hexed = lambda c: "#%02x%02x%02x" % tuple(int(round(v)) for v in c)
     return {"ambient": hexed(band), "ambient_strength": 0.42, "exposure": round(0.88 + 0.12 * min(band.mean() / 190, 1), 2),
             "rim": hexed(rim), "rim_strength": 0.75, "rim_dir": [-0.8 if x < far.width / 2 else 0.8, -0.6],
-            "feet_dark": 0.14, "shade": 0.2, "contact": 0.45}
+            "feet_dark": 0.14, "shade": 0.2}
 
 
 def slabs(spec, far):
@@ -736,7 +767,8 @@ def build(folder, sid, art=ART):
     out = Path(art) / sid
     out.mkdir(parents=True, exist_ok=True)
     for old in list(out.glob("*.png")):
-        old.unlink()
+        if old.name not in spec.get("keep", ()):  # another screen shows it too
+            old.unlink()
     m, thin, floor = spec["main"], spec["thin"], spec.get("floor", FLOOR) // 2
     print("%s: %s" % (sid, "one painting" if one else "backdrop and deck" if deck else "backdrop, slabs stand in for the deck"))
     side = 60 if sid == "steppe" else 0  # the wide map's camera sees 30 px past each side
@@ -746,7 +778,7 @@ def build(folder, sid, art=ART):
     sling = None
     if one:
         im, box = Image.open(one).convert("RGB"), WHOLE["W%d" % (MAPS.index(sid) + 1)]
-        far, main, lift = placed(im, spec, box) if m[0] * 2 < -side else whole(im, spec, box, side, up, low=low)
+        far, main, lift = placed(im, spec, box) if drawn_at_size(spec, side) else whole(im, spec, box, side, up, low=low)
         if "floats" in spec:  # its platforms hang free, drawn apart in the G picture
             _, sling, _, floats = fit(evenly(Image.open(deck).convert("RGB"), spec, say), spec, say)
             main = over(floats, main)
@@ -784,6 +816,9 @@ def build(folder, sid, art=ART):
         layer["frames"]["phase"] = n * 13
         layers.append(layer)
     for name, one_of in spec["weather"].items():
+        if one_of["tile"] is None:  # the picture it has
+            layers.append({"file": name + ".png", "at": [0, 0], **one_of["layer"]})
+            continue
         tile = np.asarray(weather(folder, *one_of["tile"], lit))
         if name == "weather_far":  # so that the two depths do not show the same specks one behind the other
             tile = np.roll(tile, (tile.shape[0] // 2, tile.shape[1] // 3), (0, 1)) if "scroll" in one_of["layer"] else tile
@@ -814,8 +849,8 @@ def build(folder, sid, art=ART):
                     "stages; geometry.platforms are core/stage.gd's thin platforms, [left, right, top]. stand_in: the deck is "
                     "not drawn yet, plain slabs on the layout stand in.",
            "name": spec["name"], **({"short": spec["short"]} if "short" in spec else {}), "thumb": "thumb.png", "size": [W, H],
-           "geometry": {"main": [m[0], floor, m[1], 240], "ledges": [[m[0], floor], [m[1], floor]], "platforms": thin},
-           "layers": layers, "lift": int(lift), "light": lit, **({"mood": spec["mood"]} if "mood" in spec else {})}
+           "geometry": {"main": [m[0], floor, m[1], 240], "ledges": [] if "walk_off" in spec else [[m[0], floor], [m[1], floor]], "platforms": thin},
+           "layers": layers, "lift": int(lift), **({"dust": spec["dust"]} if "dust" in spec else {}), "light": lit, **({"mood": spec["mood"]} if "mood" in spec else {})}
     if side or up:
         man["wide"] = {"art_px_each_side": side, "art_px_top": up, **({"art_px_bottom": low} if low else {})}
     if not (deck or one):

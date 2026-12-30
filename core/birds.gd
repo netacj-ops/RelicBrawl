@@ -27,7 +27,7 @@ const KINDS := {
 	"pyramid": ["quetzal", 23, 760, -4, 3, 1, 18],
 	"swamp": ["owl", 20, 560, -7, -3, 1],
 	"hotgates": ["hoopoe", 18, 660, 8, 15, 1],
-	"citadel": ["pigeon", 18, 920, -32, -29, 2],
+	"citadel": ["pigeon", 18, 920, -32, -29, 2, 18],
 	"cloudstep": ["magpie", 21, 700, -15, -11, 1],
 	"oldstones": ["lapwing", 19, 680, -22, -18, 1],
 	"harlech": ["gull", 22, 680, -46, -36, 1, 50],
