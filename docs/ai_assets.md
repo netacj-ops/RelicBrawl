@@ -2439,4 +2439,4 @@ Their mist, rain, snow, leaves, motes and sparks, and the moving flames (`blaze*
 
 ## Living maps: Harlech, Hohenwerfen, Malbork, the Grove, the Fleet, the Cave and the Summit (2026-12-29)
 
-`malbork/leaves.png`, `grove/leaves.png` and `pyramid/near.png` are the leaves and seeds of the other living maps in these maps' colours, `quay/drop.png` a drop of the Causeway's rain splash, which is **AI art** (Google's Nano Banana 2.1). `flakes.png`, `sparks.png`, `flies.png` and `powder.png` are pixelfx frames (MIT). `moves.png` and Malbork's `lamps*.png` are made by script from the paintings.
+`malbork/leaves.png`, `grove/leaves.png` and `pyramid/near.png` are the leaves and seeds of the other living maps in these maps' colours, `quay/drop.png`, `flakes.png`, `sparks.png`, `flies.png` and `powder.png` are pixelfx frames (MIT). `moves.png` and Malbork's `lamps*.png` are made by script from the paintings.
