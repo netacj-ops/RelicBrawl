@@ -110,7 +110,7 @@ func _draw_wake() -> void:
 			continue
 		for k in range(GHOSTS.size() - 1, -1, -1):
 			var z: float = t.z + t.dz * GHOSTS[k]
-			_put(_wake, t, _middle + (t.p - t.v * GHOSTS[k]) / z, 1.0 / z, t.turn - t.spin * GHOSTS[k], Color(tint * Color(0.95, 0.62, 0.6), 0.34 - 0.1 * k))
+			_put(_wake, t, _middle + (t.p - t.v * GHOSTS[k]) / z, 1.0 / z, t.turn - t.spin * GHOSTS[k], Color(t.get("tint", tint) * Color(0.95, 0.62, 0.6), 0.34 - 0.1 * k))
 
 
 func _put(on: Node2D, t: Dictionary, at: Vector2, size: float, turn: float, shade: Color) -> void:
@@ -137,7 +137,7 @@ func _draw_front() -> void:
 			_front.draw_texture_rect_region(sheet.tex, Rect2(-sheet.anchor, sheet.cell), Rect2(Vector2(clampi(int(v.length() / 9.0 * 4.0) + int(d.some) % 3 - 1, 0, 4) * sheet.cell.x, 0), sheet.cell), Color(tint, dry))
 	for t: Dictionary in things:
 		if not t.gone and not t.drawn:
-			_put(_front, t, t.at, t.size, t.turn, tint)
+			_put(_front, t, t.at, t.size, t.turn, t.get("tint", tint))
 
 
 ## Dark, in lumps and thin necks, thinner the longer it is drawn; snapped in its middle, both ends whip back.
