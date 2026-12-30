@@ -1,5 +1,5 @@
 extends GutTest
-## Blackbeard (content/moves/cutlass.json), off the roster until he is drawn: the jab that goes on, the monkey thrown, bounced
+## Blackbeard (content/moves/cutlass.json), off the roster until he is drawn: the jab chain, the monkey thrown, bounced
 ## and away, the rum and the pistol that lights it, the plank and the monkey's reach for the ledge, the ghost ship.
 
 const N := InputFrame.NEUTRAL
@@ -85,20 +85,23 @@ func test_every_move_ends_by_itself() -> void:
 
 # --- the jab ---
 
-func test_held_attack_cuts_on_and_letting_go_ends_in_the_hard_cut() -> void:
+func test_held_attack_is_three_cuts_and_the_hard_one() -> void:
+	assert_eq(_cuts(90).slice(0, 4), PackedStringArray(["jab1", "jab2", "jab3", "jab_end"]))
+
+
+func test_letting_go_after_two_cuts_ends_in_the_hard_one() -> void:
+	assert_eq(_cuts(16).slice(0, 3), PackedStringArray(["jab1", "jab2", "jab_end"]))
+
+
+## The jabs in turn, Attack held for so many ticks.
+func _cuts(held: int) -> PackedStringArray:
 	var sim := _sim()
-	var me: Fighter = sim.fighters[0]
 	var seen := PackedStringArray()
 	for k in 90:
-		_step(sim, _in(AT), 1)
-		if seen.is_empty() or seen[-1] != _doing(me):
-			seen.append(_doing(me))
-	assert_eq(seen.slice(0, 6), PackedStringArray(["jab1", "jab2", "jab3", "jab4", "jab2", "jab3"]))
-	for k in 30:
-		_step(sim, N, 1)
-		if _doing(me) == "jab_end":
-			break
-	assert_eq(_doing(me), "jab_end")
+		_step(sim, _in(AT) if k < held else N, 1)
+		if seen.is_empty() or seen[-1] != _doing(sim.fighters[0]):
+			seen.append(_doing(sim.fighters[0]))
+	return seen
 
 
 func test_one_tap_is_one_cut() -> void:
