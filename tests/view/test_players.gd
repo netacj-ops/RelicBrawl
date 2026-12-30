@@ -156,7 +156,7 @@ func test_every_seated_picture_has_cloth_to_dye() -> void:
 	_select()
 	var least := {"knight": 900, "chief": 1800, "huscarl": 800, "monk": 1600, "shinobi": 3000, "medjay": 250, "jaguar": 250, "celtic_champion": 1300}
 	for id: String in Seated.pictures:
-		var who := id.trim_suffix("_pick")
+		var who := id.trim_suffix("_pick").left(-2)
 		if not Main.ALTS.has(who):
 			continue
 		var data := (Seated.pictures[id] as Texture2D).get_image()

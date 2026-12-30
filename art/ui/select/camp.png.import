@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cxqfyvqbrrvss"
-path="res://.godot/imported/sit_knight_pick.png-1ea2b001e83b16fb44f3ef0138f7a775.ctex"
+uid="uid://b5ijfcgdud3ig"
+path="res://.godot/imported/camp.png-d186dafbe1a1bb2cc3b14648ffe75f24.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/select/sit_knight_pick.png"
-dest_files=["res://.godot/imported/sit_knight_pick.png-1ea2b001e83b16fb44f3ef0138f7a775.ctex"]
+source_file="res://art/ui/select/camp.png"
+dest_files=["res://.godot/imported/camp.png-d186dafbe1a1bb2cc3b14648ffe75f24.ctex"]
 
 [params]
 

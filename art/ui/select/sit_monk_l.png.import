@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dw82t8pfsk7au"
-path="res://.godot/imported/sit_chief_pick.png-1aa1afab896733ef750ec759e2f7447b.ctex"
+uid="uid://m1nsuoyd4kvr"
+path="res://.godot/imported/sit_monk_l.png-3af6d4f599c915434b3302957b717e34.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/select/sit_chief_pick.png"
-dest_files=["res://.godot/imported/sit_chief_pick.png-1aa1afab896733ef750ec759e2f7447b.ctex"]
+source_file="res://art/ui/select/sit_monk_l.png"
+dest_files=["res://.godot/imported/sit_monk_l.png-3af6d4f599c915434b3302957b717e34.ctex"]
 
 [params]
 
