@@ -1,0 +1,703 @@
+
+extends Node2D
+## What a fighter's own movement leaves in the air (up and side specials): a drawn wake bent along the path he really
+## took, and bursts where he leaves the ground, turns or lands. content/move_fx.json says which move shows what; the
+## pictures are drawn sheets in art/fx/move/ (tools/art/fx/move/cut.py). A fighter without an entry shows nothing.
+## Read from the fighters' state alone, a child of Effects. View only: the sim never sees it.
+
+const DIR := "res://art/fx/move/"
+const RULES := "res://content/move_fx.json"
+const ART := Effects.ART
+const GRID := preload("res://art/shaders/art_grid.gdshader")
+const STEP := 3.0  # world px between the ribbon's joints
+const JUMP := 40.0  # a longer way in one tick is a rollback or a respawn, no flight
+const FLUTTER := 3  # ticks a drawing of the wake stays
+const FADE := 9.0  # art px a tick the wake falls behind once its move is over
+const OPENS := 40.0  # art px over which its ends narrow
+const LOW := 3072  # a bomb goes off "on the ground" up to so far over a floor, 12 px
+const HIDE := {"knight": "armour", "huscarl": "armour", "ronin": "armour", "gladiator": "bare", "chief": "bare", "monk": "bare", "jaguar": "bare"}  # what a scratch tears at ("skin"); any other wears cloth
+const CROWD := 0.65  # with three or more alive: this much of a wake's length
+
+var sheets: Dictionary = {}
+var rules: Dictionary = {}  # "fighter/move" -> its entries
+var grains: Dictionary = {}  # name -> how loose bits fly (_grains): content/move_fx.json, "grains"
+var back := Node2D.new()  # under every fighter
+var rain := Callable()  # Sim.rain_balls, set by the fight: the Medjay's six fire balls are one shot
+var _fx: Effects
+var _wakes: Dictionary = {}  # "fighter number/move/entry" -> {rule, points: Array[Vector3] (world px, z 1: before him), off, live, side, spin}
+var _bursts: Array[Dictionary] = []  # {rule, at, side, age, who, id, colour}
+var _chases: Array[Dictionary] = []  # {rule, target, left, id, key}: a wake behind one he has struck
+var _was: Array = []  # each fighter's [move, its frame] a step ago
+var _strewn: Dictionary = {}  # "fighter number/move/entry" -> {last, frame, n}: pieces laid on his way
+var _shots: Array = []  # each fighter's [shot, its age, its height] a step ago
+var _clock := 0
+var _drawn := false
+static var built := 0  # ribbons built in script so far: tests count them
+static var calls := 0  # draw calls for the pictures so far
+var _run: Texture2D = null  # pictures of one sheet that follow each other go to the graphics card as one mesh (_flush)
+var _run_idx := PackedInt32Array()
+var _run_verts := PackedVector2Array()
+var _run_cols := PackedColorArray()
+var _run_uvs := PackedVector2Array()
+
+
+func _init(fx: Effects) -> void:  # null: the title's, which is told what to draw
+	_fx = fx
+	sheets = Effects.load_sheets(DIR)
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(RULES))
+	take(data.moves if data is Dictionary else {})
+	grains = data.get("grains", {}) if data is Dictionary else {}
+	var grid := ShaderMaterial.new()
+	grid.shader = GRID
+	for n: Node2D in [self, back]:
+		n.material = grid
+		n.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	back.z_as_relative = false  # over the stage, under every fighter (they start at z 1)
+	back.draw.connect(_draw_on.bind(back, true))
+	add_child(back)
+
+
+## The entries of `moves` that are not switched off. `all`: those too, for the clips and the tests.
+func take(moves: Dictionary, all := false) -> void:
+	rules = {}
+	for m: String in moves:
+		var on: Array = moves[m].filter(func(r: Dictionary) -> bool: return all or not r.get("off", false))
+		if not on.is_empty():
+			rules[m] = on
+
+
+## Before a match: a fighter's own large sheets ("who" in fx.json, read ahead by main.gd) are held only while he is in it.
+func keep(fighters: PackedStringArray) -> void:
+	for s: Dictionary in sheets.values():
+		if s.who != "":
+			s.tex = load(s.path) if s.who in fighters else null
+
+
+## Whether "fighter/move" shows a burst that takes the place of its older drawn layer.
+func replaces(move: String) -> bool:
+	return rules.get(move, []).any(func(r: Dictionary) -> bool: return r.get("instead", false) and sheets.has(r.sheet))
+
+
+## Once a sim step, after the fighters moved.
+func follow(fighters: Array) -> void:
+	_clock += 1
+	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return not (b.rule.get("ride", false) or b.rule.get("loop", false) or b.rule.has("roll")))  # made anew below
+	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return not b.rule.has("charge") or (fighters[b.who].state == Fighter.State.SPECIAL and fighters[b.who].state_frame <= fighters[b.who]._now().hold_at + 1))  # let go or struck: gone
+	for b in _bursts:
+		if b.rule.has("charge"):  # drawn to his hand, wherever he drifts
+			b.at = Vector2(fighters[b.who].x, fighters[b.who].y) / Fighter.SUB + _spot(b.rule.at, 0, fighters[b.who].facing)
+		if b.rule.has("on") or b.rule.get("runs", false) or not _fx._frozen(b.who, fighters):  # a blow's own glint, a shot's fire and smoke play out in the blow's stillness
+			b.age += 1
+	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.age < int(b.rule.ticks[-1]))
+	for w: Dictionary in _wakes.values():
+		w.live = false
+	_was.resize(fighters.size())
+	for i in fighters.size():
+		var f: Fighter = fighters[i]
+		var doing := _state(f)
+		var before: Array = _was[i] if _was[i] != null else ["", 0]
+		if doing == "landing" and f.land_lag > Fighter.HEAVY_LANDING_FRAMES:  # an air attack's own landing: "dair_land"
+			var own: String = before[0] if before[0].ends_with("air_land") or before[0] == "helpless_land" else before[0] + "_land"
+			doing = own if rules.has("%s/%s" % [_fx._kind(i), own]) else doing
+		if before.size() > 2 and f.state == Fighter.State.AIR and f.jumps_left < before[2] and f.vy < 0:
+			_mark(i, f, "double_jump")
+		_was[i] = [doing, f.state_frame, f.jumps_left]
+		var entries: Array = rules.get("%s/%s" % [_fx._kind(i), doing], []) if doing != "" else []
+		for k in entries.size():
+			var r: Dictionary = entries[k]
+			if r.has("on") or not sheets.has(r.sheet) or (r.has("in") and (f.ground >= 0) != (r["in"] == "ground")) or (r.has("rich") and (Lighting.level() != Lighting.FULL or Transition.reduced)):
+				continue
+			if r.has("pet") and not f.pet_home():
+				continue
+			var id := "%d/%s" % [i, r["as"]] if r.has("as") else "%d/%s/%d" % [i, doing, k]
+			if r.get("ride", false):
+				if f.state_frame >= int(r.from) and f.state_frame < int(r.from) + int(r.ticks[-1]):
+					var b := {rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), side = f.facing,
+						age = f.state_frame - int(r.from), who = i, id = id, colour = Color.WHITE, turn = 0.0 if r.get("flat", false) else rad_to_deg(atan2(f.vy, f.vx * f.facing))}
+					if r.has("hand"):  # the Jaguar's chain: from where it holds, a ledge or the one he caught, to his fist, cut to that length
+						if r.has("held") and f.partner == 0:
+							continue
+						var hook := Vector2(f.hook_x, f.hook_y) / Fighter.SUB
+						if r.has("held"):
+							hook = Vector2(fighters[f.partner - 1].x, fighters[f.partner - 1].y) / Fighter.SUB + _spot(r.held, 0, f.facing)
+						var way: Vector2 = hook - Vector2(f.x, f.y) / Fighter.SUB - _hand(r.hand, f.state_frame, f.facing)
+						b.merge({at = hook, turn = rad_to_deg(atan2(way.y, way.x * f.facing)), reach = way.length(),
+							frame = _clock / 3 % int(sheets[r.sheet].frames)}, true)  # it lives on while the move waits for a far one
+					_bursts.append(b)
+			elif r.has("charge"):  # while he holds the move: [from which charge, a burst every so many ticks]
+				if f.state_frame == f._now().hold_at and f.charge >= int(r.charge[0]) and (f.charge - int(r.charge[0])) % int(r.charge[1]) == 0 and not _fx._frozen(i, fighters):
+					_shed(i, f, r, "%s/%d" % [id, f.charge])
+			elif r.has("every"):  # shed along his way: it stays where it fell
+				var n := f.state_frame - int(r.from)
+				if n >= 0 and f.state_frame <= int(r.to) and n % int(r.every) == 0 and not _fx._frozen(i, fighters):
+					_shed(i, f, r, "%s/%d" % [id, n])
+			elif r.has("strew"):
+				_strew(i, f, r, id)
+			elif r.get("loop", false):
+				if f.state_frame < int(r.get("from", 0)) or f.state_frame > int(r.get("to", 9999)):
+					continue
+				_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), side = f.facing, age = _clock % int(r.ticks[-1]),
+					who = i, id = id, colour = Color.WHITE})
+			elif r.has("ticks"):
+				_burst(i, f, r, id, before[0] == doing and before[1] <= f.state_frame and before[1] >= int(r.from))
+			elif f.state_frame >= int(r.from) and f.state_frame <= int(r.to):
+				_wake(i, f, r, id, _fx._frozen(i, fighters))
+		_shot(i, f)
+		if f._moves != null and f._moves.soaks:
+			_wet(i, f, fighters)
+	for c in _chases:
+		_wake(c.target, fighters[c.target], c.rule, c.id, false)
+		if not _fx._frozen(c.target, fighters):
+			c.left -= 1
+	_chases = _chases.filter(func(c: Dictionary) -> bool: return c.left > 0)
+	for o: Dictionary in _wakes.values() + _bursts:
+		_wane(o, fighters)
+	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.get("left", 1.0) > 0.01)
+	for id: String in _wakes.keys():
+		var w: Dictionary = _wakes[id]
+		w.erase("strip")  # it moved on: _ribbon() builds it anew, once
+		if w.get("left", 1.0) <= 0.01:
+			_wakes.erase(id)
+			continue
+		if not w.live:
+			w.off += float(w.rule.get("fade", FADE))
+			if w.off >= _length(w.rule):
+				_wakes.erase(id)
+	var any: bool = not (_wakes.is_empty() and _bursts.is_empty())
+	if any or _drawn:
+		queue_redraw()
+		back.queue_redraw()
+	_drawn = any
+
+
+## `over`: it fades within so many ticks once its last frame is past; `with`: gone at once when the move breaks off.
+func _wane(o: Dictionary, fighters: Array) -> void:
+	if not o.rule.has("over"):
+		return
+	var f: Fighter = fighters[o.who]
+	var runs: bool = _state(f) == o.move
+	if runs and f.state_frame <= int(o.rule.to):
+		o.left = 1.0
+	elif o.rule.get("with", false) and not runs:
+		o.left = 0.0
+	else:
+		o.left = float(o.get("left", 1.0)) - 1.0 / float(o.rule.over)
+
+
+## A blow landed at world point `at`: the entries of that move whose `on` is one of its tags ("sweetspot").
+func hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
+	var i := int(e.get("attacker", -1))
+	if i < 0 or i >= fighters.size() or fighters[i]._moves == null or (not e.has("move") and fighters[i].state != Fighter.State.SPECIAL):
+		return
+	var names: PackedStringArray = fighters[i]._moves.names
+	var id := int(e.get("move", fighters[i].move))  # a special that throws the one it held: he is still in it
+	var tags := (e.get("tags", PackedStringArray()) as PackedStringArray).duplicate()
+	tags.append("heavy" if Effects.size(int(e.get("kb", 0)), int(e.get("damage", 0)), int(e.get("hitlag", 0)), tags) >= 4 else "light")
+	tags.append("blow")
+	for r: Dictionary in rules.get("%s/%s" % [_fx._kind(i), names[id] if id >= 0 and id < names.size() else ""], []) + rules.get(_fx._kind(i) + "/hit", []):
+		if r.has("foe") and sheets.has(r.sheet) and tags.has(r.on):
+			_chases.append({rule = r, target = int(e.target), left = int(r.foe), id = "foe/%d" % int(e.target), key = _fx._key})
+		elif r.has("on") and sheets.has(r.sheet) and tags.has(r.on):
+			_bursts.append({rule = r, at = at, side = fighters[i].facing, age = 0, who = i, id = "hit/%d" % i, colour = Color.WHITE, key = _fx._key})
+			if r.get("along", false):  # turned the way he sends him
+				var way: float = int(e.get("angle", 0)) / 100.0
+				_bursts[-1].side = 1 if cos(deg_to_rad(way)) >= -0.01 else -1
+				_bursts[-1].turn = -way if _bursts[-1].side > 0 else way - 180.0
+
+
+## A rollback took these events back.
+func withdraw(keys: Array) -> void:
+	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.get("key") == null or not keys.has(b.key))
+	_chases = _chases.filter(func(c: Dictionary) -> bool: return not keys.has(c.key))
+
+
+## What a bomb he has thrown shows on its own way (Moves.Move.bomb), and what it goes off as: rules by the names of those two moves.
+## A burst begins at its `from`, or at each of them by turns (every second one mirrored with "swap"); "lands": when it comes down on a floor.
+## `roll`: so many drawings a turn, it turns as far as it has gone (on its hitbox's radius); any others are for its sparks.
+func _shot(i: int, f: Fighter) -> void:
+	_shots.resize(maxi(_shots.size(), i + 1))
+	var was: Array = _shots[i] if _shots[i] != null else [0, 0, 0]
+	_shots[i] = [f.shot, f.shot_age, f.shot_y]
+	if f.shot == 0 or f.shot_left <= 0:
+		return
+	var mv: Moves.Move = f._moves.get_move(f.shot)
+	var name: String = f._moves.names[f.shot] if f.shot < f._moves.names.size() else ""
+	var at := Vector2(f.shot_x, f.shot_y) / Fighter.SUB
+	var low: bool = _fx.stage != null and _fx.stage.landing(f.shot_x, f.shot_y, f.shot_y + LOW) >= 0
+	var entries: Array = rules.get("%s/%s" % [_fx._kind(i), name], [])
+	if name == "rain":
+		_rain(i, f, entries)
+		return
+	for k in entries.size():
+		var r: Dictionary = entries[k]
+		if r.has("on") or not sheets.has(r.sheet) or (r.has("in") and low != (r["in"] == "ground")) or (r.get("floor", false) and not low) or f.pet_charge() < int(r.get("gathered", 0)):
+			continue
+		var id := "%d/%s/%d" % [i, name, k]
+		var here := at + _spot(r.at, f.shot_age, f.shot_dir)
+		if r.has("skin") and (HIDE.get(_fx._kind(f.hook_x), "cloth") != r.skin or (r.skin == "bare" and not Finisher.shows())):
+			continue
+		if r.get("ride", false):  # by the shot's own age: it waits when the shot does
+			var age: int = f.shot_age * int(r.ticks[-1]) / (f.shot_age + f.shot_left) if r.get("fits", false) else f.shot_age  # `fits`: the shorter it flies, the faster it runs through
+			if age < int(r.ticks[-1]):
+				_bursts.append({rule = r, at = here, side = f.shot_dir, age = age, who = -1, id = id, colour = Color.WHITE})
+		elif r.has("roll"):
+			var turns: int = r.roll
+			var more: int = int(sheets[r.sheet].frames) / turns
+			var angle: float = f.shot_x / float(mv.bomb[5] * Fighter.SUB) / TAU * turns
+			_bursts.append({rule = r, at = here, side = 1, age = 0, who = -1, id = id, colour = Color.WHITE, frame = posmod(roundi(angle), turns) * more + f.shot_age / 2 % more})
+		elif r.has("ticks") and not r.get("loop", false):
+			var past: int = was[1] if was[0] == f.shot and was[1] <= f.shot_age else -1
+			var begins: Array = r.from if r.get("from") is Array else [int(r.get("from", 0))]
+			if r.has("every"):
+				begins = range(int(r.from), f.shot_age + 1, int(r.every))
+			var n: int = begins.rfind_custom(func(t: int) -> bool: return t > past and t <= f.shot_age)
+			if r.get("lands", false):
+				n = 0 if low and was[2] < f.shot_y and _fx.stage.landing(f.shot_x, f.shot_y, f.shot_y) >= 0 else -1
+			if n >= 0:
+				_bursts.append({rule = r, at = here, side = f.shot_dir, age = 0 if r.has("lands") else f.shot_age - int(begins[n]), who = -1, id = id,
+					over = r.get("swap", false) and n % 2 == 1, row = n % int(sheets[r.sheet].rows),
+					colour = Color(String(r.colour)) if r.has("colour") else Effects.GROUNDS[_fx.ground][1] if r.get("tint", false) and Effects.GROUNDS.has(_fx.ground) else Color.WHITE})
+		elif r.get("loop", false):
+			_bursts.append({rule = r, at = here, side = f.shot_dir, age = _clock % int(r.ticks[-1]), who = -1, id = id, colour = Color.WHITE})
+		elif f.shot_age >= int(r.get("from", 0)) and f.shot_age <= int(r.get("to", 9999)):
+			_lay(here, r, id, f.shot_dir, false)
+
+
+## The Medjay's fire balls, each where the sim has it: entry 0 as it leaves his hand, 1 in flight, 2 its burst on the floor.
+func _rain(i: int, f: Fighter, entries: Array) -> void:
+	var drawn := entries.filter(func(r: Dictionary) -> bool: return not r.has("on") and sheets.has(r.sheet))
+	if drawn.size() < 3 or not rain.is_valid():
+		return
+	for b: PackedInt32Array in rain.call(i):  # [which, x, y, ticks it has flown, ticks since it burst or -1]
+		var r: Dictionary = drawn[2 if b[4] >= 0 else (0 if b[3] < int(drawn[0].ticks[-1]) else 1)]
+		_bursts.append({rule = r, at = Vector2(b[1], b[2]) / Fighter.SUB, side = f.shot_dir, age = b[4] if b[4] >= 0 else b[3] % int(r.ticks[-1]), who = -1, id = "%d/rain/%d" % [i, b[0]], colour = Color.WHITE})
+
+
+## A drawn piece every `strew` art px of the way he goes from frame `from` to `to`, turned along it, every second one upside down;
+## each lies where he was and goes through its stages. So a long way is one dark streak and nothing is stretched.
+func _strew(i: int, f: Fighter, r: Dictionary, id: String) -> void:
+	if f.state_frame < int(r.from) or f.state_frame > int(r.to):
+		return
+	var at := Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing)
+	var s: Dictionary = _strewn.get(id, {})
+	if s.is_empty() or f.state_frame <= s.frame:
+		_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.id != id or b.age > 20)  # a rollback lays them again
+		s = {last = at, frame = f.state_frame, n = 0}
+		_strewn[id] = s
+	s.frame = f.state_frame
+	var step: float = float(r.strew) * ART
+	while s.last.distance_to(at) >= step:
+		var way: Vector2 = s.last.direction_to(at)
+		s.last += way * step
+		s.n += 1
+		_bursts.append({rule = r, at = s.last, side = f.facing, age = 0, who = i if r.has("over") else -1, move = _was[i][0], id = id, colour = Color.WHITE,
+			turn = 0.0 if r.get("flat", false) else rad_to_deg(atan2(way.y, way.x * f.facing)), over = s.n % 2 == 0 and not r.get("flat", false)})
+
+
+## What he does, by the names of the rules: his move, else his state ("dash", "jumpsquat", "roll_f", "landing").
+func _state(f: Fighter) -> String:
+	var doing := _fx._doing(f)
+	return doing if doing != "" else String(Fighter.State.find_key(f.state)).to_lower()
+
+
+## The bursts of something that is no state of its own, where he is now.
+func _mark(i: int, f: Fighter, what: String) -> void:
+	pop(i, what, Vector2(f.x, f.y) / Fighter.SUB, f.facing)
+
+
+## The same at world point `at`; a rollback that takes its event (`key`) back takes it too.
+func pop(i: int, what: String, at: Vector2, side: int, key: Variant = null) -> void:
+	for r: Dictionary in rules.get("%s/%s" % [_fx._kind(i), what], []):
+		if sheets.has(r.sheet):
+			_bursts.append({rule = r, at = at + _spot(r.at, 0, side), side = side, age = 0, who = i if key == null else -1, id = "%d/%s" % [i, what], colour = Color.WHITE, key = key})
+
+
+## His rum on each foe (Fighter.wet): "soaked" or "alight", at the foe's feet. `every`: bits so often; `ride`: the `last` frames of it;
+## any other goes round until then.
+func _wet(i: int, f: Fighter, fighters: Array) -> void:
+	for t in fighters.size():
+		var left: int = f.wet(t)
+		if left == 0:
+			continue
+		var g: Fighter = fighters[t]
+		for r: Dictionary in rules.get("%s/%s" % [_fx._kind(i), "soaked" if left > 0 else "alight"], []):
+			var last: int = int(r.get("last", 0))
+			var b := {rule = r, at = Vector2(g.x, g.y) / Fighter.SUB + _spot(r.at, 0, g.facing), side = g.facing, age = 0, who = -1, id = "wet/%d/%d" % [t, absi(left)], colour = Color.WHITE}
+			if r.has("every"):
+				if left % int(r.every) != 0:
+					continue
+				_bursts = _bursts.filter(func(o: Dictionary) -> bool: return o.id != b.id or o.rule != r)  # a rollback lets them go again
+			elif r.get("ride", false):
+				if absi(left) >= last:
+					continue
+				b.age = last - absi(left)
+			elif absi(left) < last:
+				continue
+			else:
+				b.age = _clock % int(r.ticks[-1])
+			_bursts.append(b)
+
+
+## A burst starts on its frame and stays where he was. `past`: this step is further on in the same move.
+func _burst(i: int, f: Fighter, r: Dictionary, id: String, past: bool) -> void:
+	if past or f.state_frame < int(r.from) or f.state_frame > int(r.from) + 2:
+		return
+	if r.get("floor", false) and f.ground < 0:
+		return
+	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.id != id or b.age > 8)  # a rollback starts it again: the first goes
+	_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, 0, f.facing), side = f.facing, age = f.state_frame - int(r.from), who = i, id = id,
+		big = 1.0 + float(r.get("grow", 0)) / 100.0 * minf(float(f.charge) / f._t.charge_max, 1.0), colour = _floor_colour(r),
+		turn = rad_to_deg(atan2(f.vy, f.vx * f.facing)) if r.get("way", false) else float(r.get("turn", 0.0))})  # `way`: turned along his flight. `grow`: % bigger at a full charge, as its hit area (Moves.Hitbox.grow)
+
+
+## One of the sheet's rows by turns, let go at his place of this frame. A rollback lets it go again: the first goes.
+func _shed(i: int, f: Fighter, r: Dictionary, id: String) -> void:
+	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.id != id or b.age > 8)
+	_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), side = f.facing, age = 0, who = i, id = id, move = _was[i][0],
+		row = (f.state_frame - int(r.get("from", 0))) / int(r.get("every", 1)) % int(sheets[r.sheet].rows), colour = _floor_colour(r)})
+
+
+func _floor_colour(r: Dictionary) -> Color:
+	return Effects.GROUNDS[_fx.ground][1] if r.get("tint", false) and Effects.GROUNDS.has(_fx.ground) else Color.WHITE
+
+
+## A step further along his path.
+func _wake(i: int, f: Fighter, r: Dictionary, id: String, frozen: bool) -> void:
+	_lay(Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), r, id, f.facing, frozen)
+	_wakes[id].merge({who = i, move = _was[i][0]}, true)
+
+
+func _lay(at: Vector2, r: Dictionary, id: String, side: int, frozen: bool) -> void:
+	var w: Dictionary = _wakes.get(id, {})
+	if w.is_empty() or w.off > 0.0 or w.last.distance_to(at) > JUMP:
+		w = {rule = r, points = [] if r.has("coil") else [Vector3(at.x, at.y, 0.0)], off = 0.0, side = side, spin = deg_to_rad(float(r.coil[2])) if r.has("coil") else 0.0, last = at}
+		_wakes[id] = w
+	w.live = true
+	w.rule = r
+	w.erase("strip")
+	if frozen:
+		return
+	if r.has("coil"):  # wound round him: [half its width, ticks a turn, where it begins], both halves of a turn known apart
+		var steps := 6
+		for s in steps:
+			w.spin += TAU / float(r.coil[1]) / steps
+			var c: Vector2 = w.last.lerp(at, float(s + 1) / steps) + Vector2(cos(w.spin) * side, sin(w.spin) * 0.28) * float(r.coil[0]) * ART
+			w.points.append(Vector3(c.x, c.y, float(sin(w.spin) > 0.0)))
+	elif w.last.distance_to(at) > 0.5:
+		w.points.append(Vector3(at.x, at.y, 0.0))
+	w.last = at
+	var most := int(_length(r) * ART) + 8  # points it can ever need: he moves over a px between two
+	if w.points.size() > most:
+		w.points = w.points.slice(-most)
+
+
+## World px from his ground point: `at` is art px, facing right, one place or [frame, x, y] by the move's frames.
+static func _spot(at: Array, frame: int, facing: int) -> Vector2:
+	var p := Vector2(at[0], at[1]) if not at[0] is Array else Vector2(at[0][1], at[0][2])
+	if at[0] is Array:
+		for k in at.size():
+			p = Vector2(at[k][1], at[k][2])
+			if frame <= int(at[k][0]):
+				if k > 0:
+					p = Vector2(at[k - 1][1], at[k - 1][2]).lerp(p, inverse_lerp(float(at[k - 1][0]), float(at[k][0]), float(frame)))
+				break
+	return Vector2(p.x * facing, p.y) * ART
+
+
+## His fist in the drawing of this frame: [[frame it begins, x, y], ...], art px from his ground point. World px.
+static func _hand(at: Array, frame: int, facing: int) -> Vector2:
+	var p: Array = at[0]
+	for q: Array in at:
+		p = q if frame >= int(q[0]) else p
+	return Vector2(float(p[1]) * facing, float(p[2])) * ART
+
+
+func _length(r: Dictionary) -> float:
+	return sheets[r.sheet].cell.x * sheets[r.sheet].px * float(r.get("scale", 1.0)) * (CROWD if _fx != null and _fx._alive >= 3 else 1.0)
+
+
+## Added to u: tells the shader (GRID) whose pixels the picture lies on, two of his to a texel: 0.886 art px. The shared dust and chips are cut at 1.1.
+static func _grid(s: Dictionary, scale := 1.0) -> float:
+	var texel: float = s.px * scale
+	return 0.0 if s.px == 1.0 else 2.0 if texel > 1.0 else 4.0
+
+
+func _draw() -> void:
+	_draw_on(self, false)
+
+
+func _draw_on(canvas: Node2D, behind: bool) -> void:
+	for w: Dictionary in _wakes.values():
+		if behind or w.rule.has("coil"):
+			_ribbon(canvas, w, behind)
+	for b in _bursts:
+		if bool(b.rule.get("behind", true)) == behind:
+			_picture(canvas, b)
+	_flush(canvas)
+
+
+## The wake's drawing laid along his path, its right end at him. One mesh, one draw call. A coil is drawn twice a frame,
+## its far half behind him and its near half before him: both from the one strip built this tick (_strip).
+func _ribbon(canvas: Node2D, w: Dictionary, behind: bool) -> void:
+	var s: Dictionary = sheets[w.rule.sheet]
+	if not w.has("strip"):
+		w.strip = _strip(w, s)
+	var m: Array = w.strip
+	if m.is_empty():
+		return
+	var open: bool = w.rule.has("coil")
+	var near: PackedFloat32Array = m[2]
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	for j in near.size():
+		var c := Color(1, 1, 1, float(m[3]) * (0.0 if open and (near[j] > 0.5) == behind else 1.0))
+		cols.append_array([c, c])
+		var n := j * 2 + 2
+		if n >= 4 and (not open or c.a > 0.0):
+			idx.append_array([n - 4, n - 3, n - 2, n - 3, n - 1, n - 2])
+	if idx.is_empty():
+		return
+	RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), idx, m[0], cols, m[1], PackedInt32Array(), PackedFloat32Array(), s.tex.get_rid())
+
+
+## The ribbon's joints from his end back: [corners, their place in the picture, which half of a turn each joint is on, its strength],
+## or [] when there is nothing to draw yet.
+func _strip(w: Dictionary, s: Dictionary) -> Array:
+	built += 1
+	var pts := _smooth(w.points)
+	if pts.size() < 2:
+		return []
+	var long := _length(w.rule)
+	var half: float = s.cell.y * s.px * float(w.rule.get("wide", w.rule.get("scale", 1.0))) * ART / 2.0
+	var row: int = int(_clock / FLUTTER) % int(s.rows)
+	var verts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var near := PackedFloat32Array()
+	var all := 0.0  # art px of the path, and how far along it from his end
+	for k in pts.size() - 1:
+		all += Vector2(pts[k].x, pts[k].y).distance_to(Vector2(pts[k + 1].x, pts[k + 1].y)) / ART
+	var way := 0.0
+	var narrow := 0.35 if w.live else 0.0
+	for k in range(pts.size() - 1, -1, -1):
+		var p := Vector2(pts[k].x, pts[k].y)
+		if k < pts.size() - 1:
+			way += p.distance_to(Vector2(pts[k + 1].x, pts[k + 1].y)) / ART
+		var u: float = way + w.off
+		var on := Vector2(pts[mini(k + 1, pts.size() - 1)].x, pts[mini(k + 1, pts.size() - 1)].y) - Vector2(pts[maxi(k - 1, 0)].x, pts[maxi(k - 1, 0)].y)
+		var side: Vector2 = Vector2(on.y, -on.x).normalized() * w.side
+		var wide: float = half * minf(lerpf(narrow, 1.0, smoothstep(0.0, OPENS, way)), smoothstep(0.0, OPENS, all - way))  # it opens out behind him; neither end is cut off square
+		var x: float = 1.0 - minf(u / long, 1.0) + _grid(s)
+		verts.append_array([p + side * wide, p - side * wide])
+		uvs.append_array([Vector2(x, float(row) / s.rows), Vector2(x, float(row + 1) / s.rows)])
+		near.append(pts[k].z)
+		if u >= long:
+			break
+	return [verts, uvs, near, float(w.rule.get("strength", 1.0)) * float(w.get("left", 1.0))]
+
+
+## His path without corners: each point eased between its neighbours, then joints every STEP.
+static func _smooth(points: Array) -> Array[Vector3]:
+	var soft: Array[Vector3] = []
+	for k in points.size():
+		var p: Vector3 = points[k]
+		if k > 0 and k < points.size() - 1:
+			var q: Vector3 = (points[k - 1] + p * 2.0 + points[k + 1]) / 4.0
+			p = Vector3(q.x, q.y, p.z)
+		soft.append(p)
+	var out: Array[Vector3] = []
+	for k in soft.size() - 1:
+		var a := soft[maxi(k - 1, 0)]
+		var b := soft[k]
+		var c := soft[k + 1]
+		var d := soft[mini(k + 2, soft.size() - 1)]
+		var n := maxi(1, ceili(Vector2(b.x, b.y).distance_to(Vector2(c.x, c.y)) / STEP))
+		if n == 1:  # the joint itself: a coil's are all this close
+			out.append(b)
+			continue
+		for j in n:
+			var q := b.cubic_interpolate(c, a, d, float(j) / n)
+			out.append(Vector3(q.x, q.y, b.z))
+	if not soft.is_empty():
+		out.append(soft[-1])
+	return out
+
+
+## Loose bits, each on its own path, worked out from its age alone: a rollback or a freeze needs no memory of them. The recipe
+## (art px, ticks, texels): n; box, where they begin, or ball [ahead, radius]: all over a disc; aim (degrees up from ahead), spread; v, drag, fall (less than 0: they rise);
+## life, wait; cols, from birth to death; pic [first, how many, "life"/"turn"/"one"] of the sheet, or size [at birth, at death] of a
+## square one; "in": they come in from there to the middle, faster and faster; uneven: some up to so many texels smaller; rest: so far down is the floor, there they hop once and lie. stay: ticks each hangs still before it flies; tail: so many
+## squares after it along its way, `run` of it there from birth; odd [n, colour]: one in n. With `arc` in the entry [half its width, half its
+## height, degrees up from ahead it begins and ends at, ticks the blade takes] they begin along that arc and fly on along it, or by `aim`;
+## n is for 100 art px of it, lanes: how far inside it they run at its middle.
+func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
+	var g: Dictionary = grains[b.rule.grains]
+	if not b.has("bits"):  # once a burst
+		var dice := RandomNumberGenerator.new()
+		dice.seed = hash([b.id, b.rule.grains, 0 if b.rule.get("ride", false) else roundi(b.at.x)])  # one that rides is made anew each tick: the same bits
+		b.bits = []
+		var arc: Array = b.rule.get("arc", [])
+		var many := float(g.n) * (1.0 if arc.is_empty() else absf(deg_to_rad(float(arc[3]) - float(arc[2]))) * (float(arc[0]) + float(arc[1])) / 200.0)
+		many = ceilf(many * (CROWD if _fx != null and _fx._alive >= 3 else 1.0))
+		for k in int(many):
+			var way := deg_to_rad(float(g.get("aim", 0)) + dice.randf_range(-1, 1) * float(g.get("spread", 0)))
+			var from := Vector2(dice.randf_range(-1, 1) * g.box[0], dice.randf_range(-1, 1) * g.box[1]) / 2.0 if g.has("box") else Vector2.ZERO
+			if g.has("ball"):
+				from = Vector2.from_angle(dice.randf() * TAU) * sqrt(dice.randf()) * float(g.ball[1]) + Vector2(float(g.ball[0]), 0)
+			var v := Vector2(cos(way), -sin(way)) * dice.randf_range(g.v[0], g.v[1])
+			if g.get("both", false) and k % 2 == 1:
+				v.x = -v.x
+			var life: float = dice.randf_range(g.life[0], g.life[1])
+			var wait: int = dice.randi_range(g.wait[0], g.wait[1]) if g.has("wait") else 0
+			var on := Vector3.ZERO  # its place on the arc: angle, how far inside, the way round; z 0: it flies straight
+			if not arc.is_empty():
+				var u := (k + dice.randf()) / many
+				on = Vector3(deg_to_rad(lerpf(arc[2], arc[3], u)), float(g.lanes[dice.randi() % g.lanes.size()]) * sin(PI * u), 0.0 if g.has("aim") else signf(float(arc[3]) - float(arc[2])))
+				from = _on_arc(arc, on, 0.0)
+				wait += int(u * int(arc[4]))
+			b.bits.append([from, v, life, wait, dice.randi(), dice.randf_range(g.stay[0], g.stay[1]) if g.has("stay") else 0.0, on])
+	var big: float = float(b.rule.get("scale", 1.0)) * float(b.get("big", 1.0))
+	var drag: float = float(g.get("drag", 1.0))
+	var fall: float = float(g.get("fall", 0.0))
+	var texel: float = s.px * ART
+	var tail: int = g.get("tail", 0)
+	var turned := deg_to_rad(float(b.get("turn", b.rule.get("turn", 0.0))))
+	for bit: Array in b.bits:
+		var age: float = b.age - bit[3]
+		if age < 0.0 or age >= bit[2]:
+			continue
+		var u: float = age / bit[2]
+		var lies := false
+		var flown: float = maxf(age - bit[5], 0.0)
+		var p := _flight(bit[0], bit[1], flown, drag, fall)
+		if g.get("in", false):
+			p = (bit[0] as Vector2).rotated((bit[4] % 7 - 3) * 0.12 * u) * (1.0 - u * u)
+		if g.has("rest"):
+			var down: float = sqrt(2.0 * maxf(float(g.rest) - bit[0].y, 0.0) / fall)  # near enough for a throw that is all but level
+			if age >= down:
+				var hop: float = minf((age - down) / 9.0, 1.0)
+				p = Vector2(_flight(bit[0], bit[1], down, drag, fall).x + bit[1].x * 3.0 * hop, float(g.rest) - 14.0 * hop * (1.0 - hop))
+				lies = hop >= 1.0
+		var pic := 0
+		var size: Vector2
+		if g.has("pic"):
+			var many := int(g.pic[1])
+			pic = int(g.pic[0]) + (mini(int(u * many), many - 1) if g.pic[2] == "life" else bit[4] % many if g.pic[2] == "one" or lies else (int(age) / 3 + bit[4]) % many)
+			size = Vector2(s.rects[pic][2], s.rects[pic][3])
+		else:
+			size = Vector2.ONE * maxf(1.0, roundf(lerpf(g.size[0], g.size[1], u)) - bit[4] / 7 % (int(g.get("uneven", 0)) + 1))
+		var c: Color = Color(String(g.cols[mini(int(u * g.cols.size()), g.cols.size() - 1)])) * b.colour
+		if g.has("odd") and bit[4] % int(g.odd[0]) == 0:
+			c = Color(String(g.odd[1])) * b.colour
+		c.a = float(g.get("strength", 1.0)) * (1.0 if u < 0.6 else 0.7 if u < 0.8 else 0.4)
+		var far: float = (p - bit[0]).length() + (float(g.get("run", 0)) if flown > 0.0 or not g.has("stay") else 0.0)
+		for j in tail + 1:  # shortcut: a tail is straight, so it is for bits with no `fall`
+			var back_by: float = j * size.x * s.px / big
+			if j > 0 and back_by > far:
+				break
+			var q := p
+			if bit[6].z != 0.0:
+				q = _on_arc(b.rule.arc, bit[6], far - back_by)
+			elif j > 0:
+				q -= bit[1].normalized() * back_by
+			q = q.rotated(turned)
+			var small: Vector2 = size if j * 2 <= tail else (size - Vector2.ONE).max(Vector2.ONE)
+			var mid: Vector2 = b.at + Vector2(q.x * b.side, q.y) * big * ART
+			_quad(canvas, s, pic, (mid / texel - small / 2.0).round() * texel, small * texel, Color(c, c.a * (1.0 - float(j) / (tail + 1))))
+
+
+## Art px from the arc's middle, `far` art px along it from where the bit began.
+static func _on_arc(arc: Array, on: Vector3, far: float) -> Vector2:
+	var a: float = on.x + on.z * far / maxf(arc[0], arc[1])
+	return Vector2(cos(a) * (float(arc[0]) - on.y), -sin(a) * (float(arc[1]) - on.y))
+
+
+static func _flight(from: Vector2, v: Vector2, age: float, drag: float, fall: float) -> Vector2:
+	return from + v * (age if drag >= 1.0 else (1.0 - pow(drag, age)) / (1.0 - drag)) + Vector2(0.0, fall * age * age / 2.0)
+
+
+## Drawing `pic` of a sheet with boxes, upright on the art grid.
+func _quad(canvas: Node2D, s: Dictionary, pic: int, at: Vector2, size: Vector2, c: Color) -> void:
+	if _run != s.tex:
+		_flush(canvas)
+		_run = s.tex
+	var box: Array = s.rects[pic]
+	var all: Vector2 = s.tex.get_size()
+	var uv := Rect2(Vector2(box[0], box[1]) / all, Vector2(box[2], box[3]) / all)
+	uv.position.x += _grid(s)
+	var n := _run_verts.size()
+	_run_idx.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
+	_run_verts.append_array([at, at + Vector2(size.x, 0), at + size, at + Vector2(0, size.y)])
+	_run_cols.append_array([c, c, c, c])
+	_run_uvs.append_array([uv.position, uv.position + Vector2(uv.size.x, 0), uv.end, uv.position + Vector2(0, uv.size.y)])
+
+
+func _picture(canvas: Node2D, b: Dictionary) -> void:
+	var s: Dictionary = sheets[b.rule.sheet]
+	if s.tex == null:
+		return  # keep()
+	if b.rule.has("grains"):
+		_grains(canvas, b, s)
+		return
+	var k := 0
+	while k < b.rule.ticks.size() - 2 and b.age >= int(b.rule.ticks[k + 1]):
+		k += 1
+	k = mini(int(b.get("frame", k)), int(s.frames) - 1)
+	var big: float = ART * s.px * float(b.rule.get("scale", 1.0)) * float(b.get("big", 1.0))
+	var turn := Transform2D(deg_to_rad(float(b.get("turn", b.rule.get("turn", 0.0)))), Vector2.ZERO)  # degrees down from ahead
+	var verts := PackedVector2Array()
+	var box: Array = s.rects[k] if not s.get("rects", []).is_empty() else []
+	var size: Vector2 = s.cell if box.is_empty() else Vector2(box[2], box[3])
+	var anchor: Vector2 = s.anchor if box.is_empty() else -Vector2(box[4], box[5])
+	if b.has("reach"):  # it is held at its right end: what is too long is cut off at the left
+		var kept: float = minf(size.x, float(b.reach) / big)
+		box = [box[0] + size.x - kept, box[1], kept, size.y]
+		anchor.x -= size.x - kept
+		size.x = kept
+	for c: Vector2 in [Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]:
+		var p: Vector2 = turn * ((c - anchor) * big * Vector2(1, -1 if b.get("over", false) else 1))
+		verts.append(b.at + Vector2(p.x * b.side, p.y))
+	var l: float = float(k) / s.frames + _grid(s, float(b.rule.get("scale", 1.0)))
+	var r: float = float(k + 1) / s.frames + _grid(s, float(b.rule.get("scale", 1.0)))
+	var top: float = float(b.get("row", 0)) / s.rows
+	var low: float = top + 1.0 / s.rows
+	if not box.is_empty():
+		var all: Vector2 = s.tex.get_size()
+		var more: float = _grid(s, float(b.rule.get("scale", 1.0)))
+		l = box[0] / all.x + more
+		r = (box[0] + box[2]) / all.x + more
+		top = box[1] / all.y
+		low = (box[1] + box[3]) / all.y
+	var strength: Array = b.rule.get("strength", [])
+	var c := Color(b.colour, (float(strength[k]) if k < strength.size() else 1.0) * float(b.get("left", 1.0)))
+	if _run != s.tex:
+		_flush(canvas)
+		_run = s.tex
+	var n := _run_verts.size()
+	_run_idx.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
+	_run_verts.append_array(verts)
+	_run_cols.append_array([c, c, c, c])
+	_run_uvs.append_array([Vector2(l, top), Vector2(r, top), Vector2(r, low), Vector2(l, low)])
+
+
+## The pictures gathered since the last: one mesh, one draw call. The Knight's down B sheds 14 from one sheet at a time,
+## each its own call before (the owner: "lag things on the knight for his special abilities").
+func _flush(canvas: Node2D) -> void:
+	if _run != null:
+		calls += 1
+		RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), _run_idx, _run_verts, _run_cols, _run_uvs, PackedInt32Array(), PackedFloat32Array(), _run.get_rid())
+	_run = null
+	_run_idx = PackedInt32Array()
+	_run_verts = PackedVector2Array()
+	_run_cols = PackedColorArray()
+	_run_uvs = PackedVector2Array()
+
+
+func clear() -> void:
+	_wakes.clear()
+	_bursts.clear()
+	_chases.clear()
+	_was.clear()
+	_strewn.clear()
+	_shots.clear()
+	queue_redraw()
+	back.queue_redraw()
