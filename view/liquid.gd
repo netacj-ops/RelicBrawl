@@ -118,7 +118,7 @@ func gush(at: Vector2, way: Vector2, fast: float, fan: float, lines: int, long: 
 
 
 ## dt of its flight; what came down: [at, v, how thick, art px down, whether a splash threw it, its number].
-func step(stage: Stage, dt: float) -> Array:
+func _t_step(stage: Stage, dt: float) -> Array:
 	var landed: Array = []
 	var top: float = stage.floor_y / float(Fighter.SUB)
 	for q: Vector3i in stage.platforms:
@@ -171,7 +171,7 @@ func _lose(i: int) -> void:
 
 
 ## The spray, each a pixel or two; the rest is in show_all()'s picture.
-func _draw() -> void:
+func _t__draw() -> void:
 	var points := PackedVector2Array()
 	for i in range(_first, p.size()):
 		if r[i] > 0.0 and r[i] < MIST:
@@ -218,7 +218,7 @@ func open() -> void:
 
 
 ## Every step: `of`, all the liquids there are, in `view` (world px). They are added up in _paint(), once a drawn picture.
-func show_all(of: Array, view: Rect2) -> void:
+func _t_show_all(of: Array, view: Rect2) -> void:
 	_of = of.filter(func(one: Liquid) -> bool: return one.alive > 0 or not one.loose.is_empty())
 	_seen.visible = not _of.is_empty()
 	if not _seen.is_visible_in_tree():  # nor behind the menu
@@ -233,7 +233,7 @@ func show_all(of: Array, view: Rect2) -> void:
 	_seen.queue_redraw()
 
 
-func _paint() -> void:
+func _t__paint() -> void:
 	var made: Array = [PackedVector2Array(), PackedColorArray(), PackedVector2Array()]
 	for one: Variant in _of:
 		if is_instance_valid(one):
@@ -247,13 +247,13 @@ func _paint() -> void:
 		RenderingServer.canvas_item_add_triangle_array(_brush.get_canvas_item(), corners(made[0].size() / 4), made[0], made[1], made[2], PackedInt32Array(), PackedFloat32Array(), _drop.get_rid())
 
 
-func _show() -> void:
+func _t__show() -> void:
 	_seen.draw_set_transform(_from * _px, 0.0, Vector2(_px, _px))
 	_seen.draw_texture(_field.get_texture(), Vector2.ZERO)
 
 
 ## All of it but the spray, four corners a piece, art px; how much blood that is, and where in _drop.
-func mesh() -> Array:
+func _t_mesh() -> Array:
 	var points := PackedVector2Array()  # as long as it can get, filled by index: thousands a picture
 	var m := 0
 	var much := PackedColorArray()
@@ -357,3 +357,41 @@ func _one(here: Vector2, with: Vector2, thick: float, points: PackedVector2Array
 	points[m + 6] = tail + out * 0.3
 	points[m + 7] = tail - out * 0.3
 	return m + 8
+
+
+func step(stage: Stage, dt: float) -> Array:
+	var _t0 := Time.get_ticks_usec()
+	var _r: Array = _t_step(stage, dt)
+	preload("res://view/_probe.gd").add("liquid.step", Time.get_ticks_usec() - _t0)
+	return _r
+
+
+func mesh() -> Array:
+	var _t0 := Time.get_ticks_usec()
+	var _r: Array = _t_mesh()
+	preload("res://view/_probe.gd").add("liquid.mesh", Time.get_ticks_usec() - _t0)
+	return _r
+
+
+func _paint() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__paint()
+	preload("res://view/_probe.gd").add("liquid._paint", Time.get_ticks_usec() - _t0)
+
+
+func show_all(of: Array, view: Rect2) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_show_all(of, view)
+	preload("res://view/_probe.gd").add("liquid.show_all", Time.get_ticks_usec() - _t0)
+
+
+func _draw() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__draw()
+	preload("res://view/_probe.gd").add("liquid._draw", Time.get_ticks_usec() - _t0)
+
+
+func _show() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__show()
+	preload("res://view/_probe.gd").add("liquid._show", Time.get_ticks_usec() - _t0)
