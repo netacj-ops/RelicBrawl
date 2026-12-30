@@ -2,13 +2,15 @@ class_name Bindings
 extends RefCounted
 ## Every player's controls (MVP §2.2): which keys, mouse buttons, pad buttons or triggers do each action, and two
 ## switches per device. Static, like InputReader.seats. The controls screen (view/controls_screen.gd) changes them,
-## user://controls.json keeps them (IndexedDB in a browser) and view/input_reader.gd reads them. Local only: online
+## user://controls_2.json keeps them (IndexedDB in a browser) and view/input_reader.gd reads them. Local only: online
 ## play sends the same InputFrame whatever the keys.
-## A code is "key:<physical keycode>", "mouse:<MouseButton>", "joy:<JoyButton>" or "axis:<JoyAxis>" (a trigger, held
-## past InputReader.TRIGGER). A device is {"binds": {action: [codes]}, "tap_jump": bool, "light_attack": bool}:
+## A code is "key:<physical keycode>", "mouse:<MouseButton>", "joy:<JoyButton>", "axis:<JoyAxis>" (a trigger, held
+## past InputReader.TRIGGER) or "stick:<way>" (a stick pushed that way, as far: 0 to 3 the left one's left, right, up and
+## down, 4 to 7 the right one's); a way with an action does that and nothing of its own. A device is {"binds": {action: [codes]}, "tap_jump": bool, "light_attack": bool}:
 ## tap_jump = up on the stick (or the up key) jumps; light_attack = while Attack is held, and while the sim may still
 ## use its press, the stick stays at InputReader.MODIFIER, so Attack never smashes or jumps (the owner's pick, MVP §1.3).
 ## A pad device also has "right_stick": one of RIGHT_STICK_MODES (decision 159); a file saved before it reads "smash".
+## And "left_stick": false, or the right stick's "off", and that stick does nothing at all, in the menus neither.
 ## A name (view/player_names.gd) may have a set of its own (`named`): whoever sits down under that name plays with it,
 ## on whatever seat, pad or keyboard he holds. A seat whose name has none plays with the seat's.
 
@@ -16,9 +18,12 @@ const VERSION := 2  # 2: "names", the sets that follow a name; a version 1 file 
 const NAMED_MAX := 32  # sets read from a file: PlayerNames.KEPT names, and some dropped from that list since
 const KEYBOARDS := 2  # players 1 and 2 have a keyboard (MVP §2.1); every player has a pad device
 const ACTIONS: PackedStringArray = ["left", "right", "up", "down", "mod", "jump", "attack", "smash", "shield",
-	"special", "grab", "taunt"]
-const RIGHT_STICK_MODES: PackedStringArray = ["smash", "tilt", "special"]  # Ultimate's C-stick setting: Smash, Tilt, Special
-const ACTION_NAMES := {"mod": "Walk modifier"}  # the others are their own word, capitalised
+	"special", "grab", "taunt", "smash_up", "smash_down", "smash_left", "smash_right", "pause"]
+const DIRECTIONS: PackedStringArray = ["left", "right", "up", "down"]  # in the order of the "stick:" codes
+const SMASHES: PackedStringArray = ["smash_up", "smash_down", "smash_left", "smash_right"]  # in InputFrame's order, C_UP to C_RIGHT
+const RIGHT_STICK_MODES: PackedStringArray = ["smash", "tilt", "special", "off"]  # Ultimate's C-stick setting: Smash, Tilt, Special
+const ACTION_NAMES := {"mod": "Walk modifier", "smash_up": "Smash up", "smash_down": "Smash down", "smash_left": "Smash left",
+	"smash_right": "Smash right"}  # the others are their own word, capitalised
 ## Keyboard 1: the owner's layout (MVP §1.3). Keyboard 2: as it always was, but it walks with Numpad Add, not Ctrl: in
 ## a browser Ctrl with W or T closes or opens a tab. VERSION stays, so a file saved with Ctrl keeps it.
 ## Special and Grab lie beside the hand on W A S D since 12.1 (the owner, 2026-12-23), their old K and I kept. No Mouse 4: a
@@ -38,13 +43,20 @@ const OLD_KEYS := {"special": KEY_K, "grab": KEY_I}  # keyboard 1's only ones be
 ## 1: a laptop has no number pad, and without these player 2 could walk and crouch and nothing more. Letters under the
 ## left hand that keyboard 1 does not use. {} = none, and no tap jump, as it was. VERSION stays: a saved file keeps its own.
 const KEYS2_LETTERS := {"attack": KEY_N, "special": KEY_M, "smash": KEY_J, "shield": KEY_H, "grab": KEY_L, "taunt": KEY_G}  # G: beside Shield's H
-## Ultimate's Pro Controller layout by position (MVP §2.2). The left stick moves (not rebindable) and the right stick
-## always smashes, so Smash has no button.
+## Ultimate's Pro Controller layout by position (MVP §2.2). The left stick moves and the right stick smashes, so neither
+## has a button: defaults() gives every action not named here an empty list.
 const PAD_DEFAULT := {"jump": ["joy:%d" % JOY_BUTTON_Y, "joy:%d" % JOY_BUTTON_X], "attack": ["joy:%d" % JOY_BUTTON_B],
 	"smash": [], "shield": ["axis:%d" % JOY_AXIS_TRIGGER_LEFT, "axis:%d" % JOY_AXIS_TRIGGER_RIGHT],
 	"special": ["joy:%d" % JOY_BUTTON_A], "grab": ["joy:%d" % JOY_BUTTON_LEFT_SHOULDER, "joy:%d" % JOY_BUTTON_RIGHT_SHOULDER],
 	"taunt": ["joy:%d" % JOY_BUTTON_DPAD_UP, "joy:%d" % JOY_BUTTON_DPAD_DOWN, "joy:%d" % JOY_BUTTON_DPAD_LEFT,
 		"joy:%d" % JOY_BUTTON_DPAD_RIGHT]}
+## What plays a stick's part once it is off, for an action left with no input (_fill()): the d-pad moves, one of the two
+## bumpers is held to walk and tilt, one of the two triggers smashes.
+const NO_LEFT_STICK := {"left": "joy:%d" % JOY_BUTTON_DPAD_LEFT, "right": "joy:%d" % JOY_BUTTON_DPAD_RIGHT, "up": "joy:%d" % JOY_BUTTON_DPAD_UP,
+	"down": "joy:%d" % JOY_BUTTON_DPAD_DOWN, "mod": "joy:%d" % JOY_BUTTON_LEFT_SHOULDER, "taunt": "joy:%d" % JOY_BUTTON_LEFT_STICK}
+const NO_RIGHT_STICK := {"smash": "axis:%d" % JOY_AXIS_TRIGGER_LEFT}
+const STICK_NAMES: PackedStringArray = ["L stick left", "L stick right", "L stick up", "L stick down",
+	"R stick left", "R stick right", "R stick up", "R stick down"]
 const MOUSE_NAMES := {MOUSE_BUTTON_LEFT: "LMB", MOUSE_BUTTON_RIGHT: "RMB", MOUSE_BUTTON_MIDDLE: "MMB",
 	MOUSE_BUTTON_XBUTTON1: "Mouse 4", MOUSE_BUTTON_XBUTTON2: "Mouse 5"}
 const PAD_NAMES := {JOY_BUTTON_A: "Bottom button", JOY_BUTTON_B: "Right button", JOY_BUTTON_X: "Left button",
@@ -63,7 +75,8 @@ const FACE_NAMES: Array[Array] = [
 	[["playstation", "dualshock", "dualsense", "ps3", "ps4", "ps5", "sony", "054c"], "Cross", "Circle", "Square", "Triangle"],
 	[["nintendo", "switch", "pro controller", "joy-con", "057e"], "B", "A", "Y", "X"]]
 
-static var path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://controls.json"  # "": nothing read or kept; tests point it elsewhere
+static var path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://controls_2.json"  # "": nothing read or kept; tests point it elsewhere
+static var old_path: String = "" if path == "" else "user://controls.json"  # the versions before the sticks' switches keep theirs here and cannot read ours: read while `path` does not exist, never written, so one put back live finds its controls as they were
 static var web := OS.has_feature("web")  # a browser keeps Ctrl and Meta (reserved()); tests flip it
 static var _dropped := 0  # reserved codes the last load_file() left out
 static var players: Array[Dictionary] = defaults()  # per player {"keys": device (players 1 and 2), "pad": device}
@@ -73,14 +86,18 @@ static var joy_names := {}  # tests name a pad here: device -> the name Input.ge
 
 static func defaults() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for p in 4:
+	for p in MatchRules.SEATS:
 		var player := {}
 		if p < KEYBOARDS:
 			player["keys"] = {"binds": KEYS_DEFAULT[p].duplicate(true), "tap_jump": p == 0 or not KEYS2_LETTERS.is_empty(), "light_attack": p == 0}
 			if p == 1:
 				for action: String in KEYS2_LETTERS:
 					player["keys"].binds[action].append("key:%d" % KEYS2_LETTERS[action])
-		player["pad"] = {"binds": PAD_DEFAULT.duplicate(true), "tap_jump": true, "light_attack": false, "right_stick": "smash"}
+		player["pad"] = {"binds": PAD_DEFAULT.duplicate(true), "tap_jump": true, "light_attack": false, "left_stick": true, "right_stick": "smash"}
+		for dev: Dictionary in player.values():
+			for action in ACTIONS:
+				if not dev.binds.has(action):
+					dev.binds[action] = []
 		out.append(player)
 	return out
 
@@ -127,17 +144,18 @@ static func rumble(player: int) -> bool:
 	return of_name(player).get("rumble", Rumble.on)
 
 
-## Reads `path` at start. No file: the defaults, quietly. A file that cannot be used whole (not JSON, another
+## Reads `path` at start, or `old_path` until something is saved. No file: the defaults, quietly. A file that cannot be used whole (not JSON, another
 ## version, a wrong shape, an unknown action, a bad code): the defaults and the message returned for the HUD. A
 ## reserved code (a file saved off the web with Ctrl, say) is left out alone, with a message. Else "".
 static func load_file() -> String:
 	players = defaults()
 	named = {}
 	_dropped = 0
-	if not FileAccess.file_exists(path):
+	var from: String = path if FileAccess.file_exists(path) else old_path
+	if not FileAccess.file_exists(from):
 		return ""
 	var json := JSON.new()
-	var got: Variant = _parse(json.data) if json.parse(FileAccess.get_file_as_string(path)) == OK else null
+	var got: Variant = _parse(json.data) if json.parse(FileAccess.get_file_as_string(from)) == OK else null
 	if got == null:
 		return "Could not read the saved controls: back to the defaults"
 	players = got
@@ -178,9 +196,9 @@ static func _parse(data: Variant) -> Variant:
 	if typeof(data.get("version")) != TYPE_FLOAT or not data.version in [1.0, float(VERSION)]:  # JSON hands every number over as a float
 		return null
 	var out := defaults()
-	if data.players.size() != out.size():
+	if data.players.size() != out.size() and data.players.size() != 4:  # four seats, till there were eight: the others keep the defaults
 		return null
-	for p in out.size():
+	for p in data.players.size():
 		var saved: Variant = data.players[p]
 		if typeof(saved) != TYPE_DICTIONARY or saved.size() != out[p].size():
 			return null
@@ -216,16 +234,17 @@ static func _parse_named(data: Variant) -> Dictionary:
 static func _read_device(saved: Variant, into: Dictionary, kind: String) -> bool:
 	if typeof(saved) != TYPE_DICTIONARY or typeof(saved.get("binds")) != TYPE_DICTIONARY:
 		return false
-	var older: int = 1 if into.has("right_stick") and not saved.has("right_stick") else 0  # saved before the right stick's mode
+	var older: int = ["left_stick", "right_stick"].filter(func(f: String) -> bool: return into.has(f) and not saved.has(f)).size()  # saved before them
 	if saved.size() + older != into.size():
 		return false
 	if typeof(saved.get("tap_jump")) != TYPE_BOOL or typeof(saved.get("light_attack")) != TYPE_BOOL:
 		return false
-	if into.has("right_stick") and not str(saved.get("right_stick", "smash")) in RIGHT_STICK_MODES:
+	if into.has("right_stick") and (not str(saved.get("right_stick", "smash")) in RIGHT_STICK_MODES or typeof(saved.get("left_stick", true)) != TYPE_BOOL):
 		return false
 	var binds: Dictionary = saved.binds
-	if binds.size() != into.binds.size():
-		return false
+	for action: String in into.binds:  # a file saved before the smash directions, Pause and a pad's own directions has none
+		if not binds.has(action) and not (action in SMASHES or action == "pause" or (kind == "pad" and (action in DIRECTIONS or action == "mod"))):
+			return false
 	for action: Variant in binds:
 		if not into.binds.has(action) or typeof(binds[action]) != TYPE_ARRAY:
 			return false
@@ -236,7 +255,7 @@ static func _read_device(saved: Variant, into: Dictionary, kind: String) -> bool
 			if not fits(code, kind):
 				if code.get_slice(":", 1).length() > 10 or not reserved(code):  # length first: more digits overflow int()
 					return false
-				_dropped += 1  # only this code goes: one old key must not cost all four players their controls
+				_dropped += 1  # only this code goes: one old key must not cost all players their controls
 				continue
 			kept.append(code)
 		into.binds[action] = kept
@@ -244,11 +263,12 @@ static func _read_device(saved: Variant, into: Dictionary, kind: String) -> bool
 	into.light_attack = saved.light_attack
 	if into.has("right_stick"):
 		into.right_stick = str(saved.get("right_stick", "smash"))
+		into.left_stick = saved.get("left_stick", true)
 	return true
 
 
 ## True for a well-formed code this kind of device can have, and not reserved: keys and the screen's mouse buttons
-## on "keys", pad buttons and the two triggers on "pad". Godot keeps a pad's device from bit 20 of a button's number
+## on "keys", pad buttons, the two triggers and the sticks' ways on "pad". Godot keeps a pad's device from bit 20 of a button's number
 ## on, so a button past JOY_BUTTON_MAX could read another pad.
 static func fits(code: String, kind: String) -> bool:
 	var parts := code.split(":")
@@ -266,6 +286,8 @@ static func fits(code: String, kind: String) -> bool:
 			return kind == "pad" and n >= 0 and n < JOY_BUTTON_MAX
 		"axis":
 			return kind == "pad" and TRIGGER_NAMES.has(n)
+		"stick":
+			return kind == "pad" and n >= 0 and n < STICK_NAMES.size()
 	return false
 
 
@@ -303,6 +325,8 @@ static func code_name(code: String, pad := -1) -> String:
 			return own if own != "" else PAD_NAMES.get(n, "Button %d" % n)
 		"axis":
 			return TRIGGER_NAMES.get(n, "Axis %d" % n)
+		"stick":
+			return STICK_NAMES[n]
 	return code
 
 
@@ -340,6 +364,82 @@ static func _dpad_short(code: String) -> String:
 
 static func action_name(action: String) -> String:
 	return ACTION_NAMES.get(action, action.capitalize())
+
+
+## The code of an input event, or "": a key, a mouse button, a pad button, a trigger or a stick pushed past half.
+static func code_of(event: InputEvent) -> String:
+	var key := event as InputEventKey
+	var mouse := event as InputEventMouseButton
+	var button := event as InputEventJoypadButton
+	var motion := event as InputEventJoypadMotion
+	if key != null and key.physical_keycode != KEY_NONE:
+		return "key:%d" % key.physical_keycode
+	if mouse != null and MOUSE_NAMES.has(mouse.button_index):
+		return "mouse:%d" % mouse.button_index
+	if button != null:
+		return "joy:%d" % button.button_index
+	if motion != null and TRIGGER_NAMES.has(motion.axis):
+		return "axis:%d" % motion.axis
+	if motion != null and motion.axis <= JOY_AXIS_RIGHT_Y:
+		return "stick:%d" % (motion.axis * 2 + int(motion.axis_value > 0.0))
+	return ""
+
+
+## Whether a stick of this pad is off: `axis` is one of the stick's.
+static func stick_off(dev: Dictionary, axis: int) -> bool:
+	return not dev.left_stick if axis <= JOY_AXIS_LEFT_Y else dev.right_stick == "off"
+
+
+## What plays `action` besides its codes, or "": a stick's way no action took, and Start and Esc, which always pause.
+static func built_in(dev: Dictionary, action: String) -> String:
+	var pad: bool = dev.has("right_stick")
+	if action == "pause":
+		return "Start" if pad else "Esc"
+	if pad and action in DIRECTIONS and dev.left_stick and action_of(dev, "stick:%d" % DIRECTIONS.find(action)) == "":
+		return "Left stick"
+	if pad and action in SMASHES and dev.right_stick == "smash" and action_of(dev, "stick:%d" % (4 + DIRECTIONS.find(action.trim_prefix("smash_")))) == "":
+		return "Right stick"
+	return ""
+
+
+## What moves this device's fighter, in few words.
+static func move_name(dev: Dictionary) -> String:
+	if dev.get("left_stick", false):
+		return "left stick"
+	return codes_name(dev.binds.left + dev.binds.right + dev.binds.up + dev.binds.down, " ")
+
+
+## The left stick on or off, or the right stick's mode. A pad nobody remapped gets the default layout for its sticks, so
+## off and on again is as before; else a stick now off loses its codes and _fill() gives its part to other inputs.
+static func set_stick(dev: Dictionary, field: String, value: Variant) -> void:
+	var untouched: bool = dev.binds == _layout(dev)
+	dev[field] = value
+	if untouched:
+		dev.binds = _layout(dev)
+		return
+	for action: String in dev.binds:
+		dev.binds[action] = dev.binds[action].filter(func(code: String) -> bool:
+			return not (code.begins_with("stick:") and stick_off(dev, int(code.get_slice(":", 1)) / 2)))
+	_fill(dev)
+
+
+static func _layout(like: Dictionary) -> Dictionary:
+	var dev: Dictionary = defaults()[0].pad
+	dev.left_stick = like.left_stick
+	dev.right_stick = like.right_stick
+	_fill(dev)
+	return dev.binds
+
+
+## A direction takes its d-pad button from whatever had it: nobody is left unable to move. The others take only an input
+## that is free or that its action can spare.
+static func _fill(dev: Dictionary) -> void:
+	for row: Array in [[JOY_AXIS_LEFT_X, NO_LEFT_STICK], [JOY_AXIS_RIGHT_X, NO_RIGHT_STICK]]:
+		for action: String in row[1]:
+			var code: String = row[1][action]
+			var had: String = action_of(dev, code)
+			if stick_off(dev, row[0]) and dev.binds[action].is_empty() and (action in DIRECTIONS or had == "" or dev.binds[had].size() > 1):
+				add(dev, action, code)
 
 
 ## The action of this device that holds `code`, or "".
@@ -421,8 +521,8 @@ static func hint(player: int, kind := "keys") -> String:
 	var pad: bool = kind == "pad"
 	var parts := PackedStringArray()
 	if pad:
-		parts.append("Move left stick")
-	for row: Array in [["Move %s", b.get("left", []) + b.get("right", []), " "],
+		parts.append("Move " + move_name(dev))
+	for row: Array in [["Move %s", [] if pad else b.left + b.right, " "],
 			["Jump %s (tap: short hop)", b.jump + (b.get("up", []) if dev.tap_jump else []), "/"],
 			["Attack %s", b.attack, "/"], ["Smash %s + direction", b.smash, "/"], ["Special %s", b.special, "/"],
 			["Shield/dodge %s", b.shield, "/"], ["Grab %s", b.grab, "/"],

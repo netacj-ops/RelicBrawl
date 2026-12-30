@@ -16,7 +16,7 @@ extends Node2D
 ##   godot --path . res://view/main.tscn -- cpu=1,2 players=3 lives=1 seed=7 overlay=1 stage=fjord
 ##   stage=ID    fight on this stage: an id of StageView.IDS, such as fjord
 ##   cpu=1,2     these players (counted from 1) are CPUs, in the CPU mode (FIGHT at the start; F6 changes it)
-##   players=N   2 to 4 fighters (F7 changes it)
+##   players=N   2 to 8 fighters (F7 changes it)
 ##   lives=N     Lives each, instead of the tuning's
 ##   seed=N      the sim's seed (12345)
 ##   overlay=1   start with the F1 overlay on (its frame time too)
@@ -31,14 +31,15 @@ extends Node2D
 ## "seats": [{"seat", "fighter", "name", "cpu", "place", "kos", "falls", "sds", "dealt", "taken", "won"}]}, damage in whole %.
 signal match_over(summary: Dictionary)
 
-const PLAYER_COLOURS: Array[Color] = [Color("d94040"), Color("4070d9"), Color("e0c030"), Color("40b050")]  # PLAN §2.1
+const PLAYER_COLOURS: Array[Color] = [Color("d94040"), Color("4070d9"), Color("e0c030"), Color("40b050"),  # PLAN §2.1
+	Color("f0ece4"), Color("7fdcf0"), Color("f2a0c8"), Color("8a50c8")]  # five to eight, as the fighter select has them
 const PAUSE_HOLD := 60  # the rules' Pause off: Start or Esc held this many frames still opens the pause, so nobody is trapped
 const DECIDER_WAIT := 120  # online: this long after the results were due and no sudden death came (the one in charge saw somebody go or come): a draw
 const DECIDERS := 2  # a tie starts a sudden death, and that one's tie one more; then it is a draw
 const FOCUS_PAUSE := true  # leaving the window or the tab pauses a local fight that runs; false: it runs on
 const VIEW_SCALE := 2.0  # the 960x540 view draws the world x2 and the art at its native size (PLAN §2.2)
 const WARRIOR := "knight"  # until loadouts exist (M6)
-const MAX_PLAYERS := 4
+const MAX_PLAYERS := MatchRules.SEATS
 const BUBBLE := preload("res://art/shaders/shield_bubble.gdshader")
 const PLANTS := {"gladiator": 0.8, "ronin": 0.8}  # where in each half of his run a foot comes down (0.3: the others)
 const ROLLS_BEHIND: PackedStringArray = ["huscarl"]  # drawn behind the others in his forward roll: he steps round the foe's back (the owner's pick)
@@ -100,7 +101,7 @@ var lives_arg := 0  # 0 = the tuning's
 var _unplugged: Array[int] = []  # seats whose pad came out mid-fight: they stand idle, not the CPU, till one rejoins
 var _want := 0  # the seats picked on the fighter select, taken by the next _restart; 0 = none (count changes with the sim only)
 var _joining := 0  # the fighter count gamepads seated mid-fight wait for: the next match
-static var human_seats: Array[int] = []  # seats 2-4 a person took on the fighter select without a pad (audit #32)
+static var human_seats: Array[int] = []  # seats 2-8 a person took on the fighter select without a pad (audit #32)
 static var cpu_mode: int = Bot.Mode.FIGHT  # static: F6's choice stays across _leave()'s new scene, as the seats do
 var cpu_args: Array[int] = []
 var paused := false
@@ -122,9 +123,9 @@ var draw_size := DrawSize.new()
 var over := Node2D.new()  # shield bubbles and the F1 boxes, over the fighters
 const BUBBLE_OPEN := [0.3, 0.6, 0.88, 1.06, 1.03]  # the bubble's size as it goes up, a sim frame each, then whole
 const BUBBLE_CLOSE := [0.8, 0.55, 0.32, 0.14]  # and as it is dropped; a broken one has its own burst
-var _shield_on: PackedInt32Array = [-99, -99, -99, -99]  # the sim frame each player last had a bubble
-var _shield_r: PackedInt32Array = [0, 0, 0, 0]  # and its radius then: letting go is a parry, which the sim counts as full size
-var _shield_off: PackedInt32Array = [0, 0, 0, 0]  # the sim frame each player last had no bubble: it goes up in 2 drawings
+var _shield_on: PackedInt32Array = [-99, -99, -99, -99, -99, -99, -99, -99]  # the sim frame each player last had a bubble
+var _shield_r: PackedInt32Array = [0, 0, 0, 0, 0, 0, 0, 0]  # and its radius then: letting go is a parry, which the sim counts as full size
+var _shield_off: PackedInt32Array = [0, 0, 0, 0, 0, 0, 0, 0]  # the sim frame each player last had no bubble: it goes up in 2 drawings
 var bubbles: Array[ColorRect] = []  # the shield bubbles (art/shaders/shield_bubble.gdshader), one a player, children of `over`
 var dolls: Array[DollPlayer] = []
 var _doll_who := PackedStringArray()  # who each paper doll was built as; a stale one is the Gladiator
@@ -132,6 +133,7 @@ var frames: Array[FramePlayer] = []
 var props: Array[FighterProps] = []  # what a fighter's own drawing does not hold (view/fighter_props.gd), or null
 var _phase := PackedFloat64Array()  # each fighter's place in his walk or run cycle (MVP §8.6), view only
 var _cycle := PackedStringArray()
+var _skid_from := PackedInt32Array()  # the run drawing each fighter last began to brake on, -1: he did not run
 var _air_anim := PackedStringArray()  # the AIR animation shown and the sim frame it began on
 var _aerial: PackedStringArray = ["", "", "", "", "", "", "", ""]  # his last aerial, for its own landing
 var _air_from := PackedInt32Array()
@@ -145,7 +147,7 @@ const CYCLE_FROM := {
 const BRIEF: Array = [S.WALK, S.SKID, S.LANDING, S.HITSTUN]  # the states a one-tick stand or walk hides behind; not a stand: a press to walk shows at once
 const LEDGE_EASE := [0.66, 0.36, 0.14]  # at a ledge: how much of the way from the last drawing's body is still open, a sim frame each; [] is off
 const LEDGE_STEP := 24.0  # art px between two drawings' bodies from which it is a jump
-var _seen: Array[Dictionary] = [{}, {}, {}, {}]  # each fighter's body as last shown (_ledge_ease), view only
+var _seen: Array[Dictionary] = [{}, {}, {}, {}, {}, {}, {}, {}]  # each fighter's body as last shown (_ledge_ease), view only
 var _states: Array[Vector2i] = []  # each fighter's state at the last _anim() and the one before it, view only: the step between a stand and a walk
 var _won_at := -1
 var _skip := false  # the GAME beat was skipped: the results open now
@@ -176,9 +178,10 @@ var _entrance := false  # this match began with a countdown: who has an entrance
 var stage := StageView.new()
 var lighting := Lighting.new()  # the map's light on the fight: shadows, haze, corners (view/lighting.gd)
 var stage_id: String = StageView.IDS[0]
-var picks := PackedStringArray(["knight", "huscarl", "shinobi", "medjay"])  # each player's fighter (view/fighter_select.gd)
+var picks := PackedStringArray(["knight", "huscarl", "shinobi", "medjay", "monk", "chief", "jaguar", "celtic_champion"])  # each player's fighter (view/fighter_select.gd)
 var _chosen := 0  # how many seats the fighter select has picked for: a CPU seat past them starts on Random
 var _told_code := false
+var _reads := 0  # pictures read so far by _warm_some: with Packs.came, how far this game is (NetGame.progress)
 const OWN_FX := {"medjay": ["res://art/fx/medjay/light.png", "res://art/fx/move/mdj_0.png"], "jaguar": ["res://art/fx/move/jag.png"], "celtic_champion": ["res://art/fx/move/hl.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
 var _ahead := {}  # path -> picture: a fighter's small pictures, read with his strips and held (_extras): few and small, kept
 var _stage_ahead := {}  # the same for the one stage the host has told (NetGame.room_stage): let go when he tells another
@@ -195,9 +198,10 @@ static var ask_rules: bool = DisplayServer.get_name() != "headless"  # headless 
 var rules := MatchRules.new()  # what the rules screen edits (view/rules_screen.gd); each sim fights by a copy (_match_rules)
 var ruler: RulesScreen = null
 var stats := MatchStats.new()  # the match's numbers, for the results and match_over
-var wins := PackedInt32Array([0, 0, 0, 0])  # the set's wins by seat, with teams by team (rules.first_to)
+var wins := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0])  # the set's wins by seat, with teams by team (rules.first_to)
 var solo := ""  # "ladder", "horde", "trial" or "replay" while such a match runs (its own module sets it): no decider, no set
 var pause_down: Callable = _pause_down  # tests put their own in: no key can be held headless
+var _pausing := {}  # seat, or PausePanel.KEYBOARD -> its bound Pause was held last tick
 var _hold := 0  # the rules' Pause off: counts the presses of Start or Esc, so only the one still held opens the pause
 var _deciders := 0  # sudden deaths played for this match so far
 var _decide := PackedInt32Array()  # the seats of the decider the next _restart makes; empty: a match as picked
@@ -331,18 +335,18 @@ func _ready() -> void:
 	_set_stage(stage_id)
 	for i in MAX_PLAYERS:
 		var doll := DollPlayer.new(WARRIOR)
-		doll.doll.z_index = Doll.Z_SPAN * (i + 1)
+		doll.doll.z_index = Doll.Z_SPAN * mini(i + 1, 4)  # a doll fills its whole band: from the fifth on they share one
 		add_child(doll.doll)
 		dolls.append(doll)
 		_doll_who.append(WARRIOR)
 		var drawn := FramePlayer.new(WARRIOR)
 		drawn.slash_untinted = true  # the slash keeps the weapon's colours
-		drawn.z_index = Doll.Z_SPAN * (i + 1)
+		drawn.z_index = Doll.layer(i)
 		drawn.set_light(Lighting.of(stage_id))
 		add_child(drawn)
 		frames.append(drawn)
 		props.append(null)
-	over.z_index = Doll.Z_SPAN * (MAX_PLAYERS + 1)
+	over.z_index = Doll.Z_SPAN * 5
 	over.scale = Vector2(VIEW_SCALE, VIEW_SCALE)
 	over.draw.connect(_draw_over)
 	add_child(over)
@@ -568,7 +572,7 @@ func _solo_setup() -> void:
 	_joining = 0  # a pad that joined waits for a match that has a seat for it
 	for i in who.size():
 		picks[i] = who[i]
-	cpu_args = [1, 2, 3]
+	cpu_args.assign(range(1, MAX_PLAYERS))
 	cpu_mode = Bot.Mode.FIGHT
 	FighterSelect.levels.fill(9)  # as it is before anybody picks one: a record is worth the same for all
 	rules = MatchRules.from_dict(s["rules"])
@@ -657,11 +661,13 @@ func _screen_open() -> bool:
 func _pick_stage(hosting := false, ask := false) -> void:
 	_close_menu()
 	var pick: int = MatchRules.StagePick.PLAYERS if Training.on else rules.stage_pick
+	var many: int = _want if _want > 0 else count
+	var maps := PackedStringArray(Array(StageView.IDS).filter(func(id: String) -> bool: return Stage.holds(id, many)))
 	if pick == MatchRules.StagePick.RANDOM and not ask:  # the rules' stage choice: no screen, a stage is drawn
-		_stage_chosen(StageSelect.draw(stage_id), hosting)
+		_stage_chosen(StageSelect.draw(stage_id, maps), hosting)
 		return
 	var by_score: bool = rules.mode == MatchRules.Mode.TIME and not Training.on
-	picker = StageSelect.new(stage_id, lives_arg if lives_arg > 0 else tuning.lives, MatchClock.minutes, by_score)
+	picker = StageSelect.new(stage_id, lives_arg if lives_arg > 0 else tuning.lives, MatchClock.minutes, by_score, maps)
 	picker.online = Training.on  # training has no rules to pick; a host picks the room's, which his start message carries
 	picker.picker_seat = _picker_seat(pick)
 	var keep := func() -> void:
@@ -707,7 +713,7 @@ func _pick_rules(hosting := false) -> void:
 	var shown := MatchRules.from_dict(rules.to_dict())
 	shown.lives = lives_arg
 	shown.time = MatchClock.minutes * 3600
-	ruler = RulesScreen.new(shown, tuning.lives, picks.slice(0, 2))
+	ruler = RulesScreen.new(shown, tuning.lives, picks.slice(0, 2), count)
 	ruler.online = hosting
 	ruler.done.connect(func() -> void:
 		var picked: MatchRules = ruler.rules
@@ -862,6 +868,7 @@ func _pick_fighters(then: Callable, online := false, back := Callable()) -> void
 		_chosen = maxi(_chosen, chose.size())
 		if solo == "" and net == null:  # solo's foes are not Local play's picks, nor a room's stage his own
 			_save_last()
+		FramePlayer.fit(chose)
 		_warming = chose  # read while the next screen (the stage select, the lobby) is up
 		_close_menu()
 		then.call())
@@ -910,8 +917,8 @@ func _load_last() -> void:
 	var got: Dictionary = json.data
 	var known: PackedStringArray = Sim.fighter_list()
 	var saved: Variant = got.get("picks")
-	if typeof(saved) == TYPE_ARRAY and saved.size() == MAX_PLAYERS:
-		for i in MAX_PLAYERS:  # each for himself: one who has left the roster takes no other along
+	if typeof(saved) == TYPE_ARRAY and saved.size() in [4, MAX_PLAYERS]:  # four, till there were eight seats
+		for i in saved.size():  # each for himself: one who has left the roster takes no other along
 			if typeof(saved[i]) == TYPE_STRING and saved[i] in known:
 				picks[i] = saved[i]
 	var where: Variant = got.get("stage")
@@ -921,8 +928,9 @@ func _load_last() -> void:
 	if typeof(lives) == TYPE_FLOAT and lives >= 1 and lives <= StageSelect.STOCKS_MAX and lives == floorf(lives):  # JSON hands every number over as a float
 		lives_arg = int(lives)
 	var cloth: Variant = got.get("alts")  # absent in a file from before the colour pick
-	if typeof(cloth) == TYPE_ARRAY and cloth.size() == MAX_PLAYERS and cloth.all(func(c: Variant) -> bool: return typeof(c) == TYPE_FLOAT and int(c) == c and c >= -1 and c < ALT_PICKS.size()):
-		FighterSelect.alts = PackedInt32Array(cloth)
+	if typeof(cloth) == TYPE_ARRAY and cloth.size() in [4, MAX_PLAYERS] and cloth.all(func(c: Variant) -> bool: return typeof(c) == TYPE_FLOAT and int(c) == c and c >= -1 and c < MAX_PLAYERS):
+		for i in cloth.size():
+			FighterSelect.alts[i] = cloth[i]
 	var out: Variant = got.get("random_out")  # the stages taken out of Random (part 4)
 	if typeof(out) == TYPE_ARRAY:
 		StageSelect.random_out = PackedStringArray(out.filter(func(id: Variant) -> bool: return typeof(id) == TYPE_STRING and id in StageView.IDS))
@@ -1027,7 +1035,10 @@ func _take_pick() -> void:
 
 ## Reads the art of every fighter picked in the room that is not read yet: his own at once, the others' as the host tells.
 func _read_picks() -> void:
-	for id: String in PackedStringArray([net.fighter]) + net.room_picks:
+	var all: PackedStringArray = PackedStringArray([net.fighter]) + net.room_picks
+	if FramePlayer.fit(all):
+		net.has.clear()  # to be read again, in the other size
+	for id: String in all:
 		if not id in net.has and not id in _warming:
 			_warming.append(id)
 			net.loading = net.session == null
@@ -1079,7 +1090,7 @@ func _net_tick() -> void:
 		effects.withdraw(gone)
 		stats.withdraw(gone)
 	if results != null and results.line != null:
-		results.line.text = net.choice_line() if net.session != null and net.over == "" else ""
+		results.line.text = net.choice_line() if net.session != null and net.over == "" else "\n".join(PixelLetters.wrap(net.over, 570.0))  # why it ended: clear of the winner
 		results.wait.say("Rematch" if net.session != null and net.over == "" and net.hurry() != 0 else "")
 		results.line.position.x = CloseView.X + (Ticker.ROOM if results.wait.visible else 0.0)
 	if chooser != null:
@@ -1204,6 +1215,8 @@ func _reset_view() -> void:
 	_phase.fill(0.0)
 	_cycle.resize(count)
 	_cycle.fill("")
+	_skid_from.resize(count)
+	_skid_from.fill(-1)
 	_air_anim.resize(count)
 	_air_anim.fill("")
 	_air_from.resize(count)
@@ -1211,7 +1224,7 @@ func _reset_view() -> void:
 	_jumps.fill(0)
 	_states.resize(count)
 	_states.fill(Vector2i(-1, -1))
-	_seen = [{}, {}, {}, {}]
+	_seen = [{}, {}, {}, {}, {}, {}, {}, {}]
 	_won_at = -1
 	_skip = false
 	_entrance = sim.start_left > 0
@@ -1268,6 +1281,8 @@ func _show_fighters() -> void:
 			dolls[i].doll.queue_free()
 			dolls[i] = doll
 			_doll_who[i] = fighter
+	if net == null or net.session != null:
+		FramePlayer.fit(sim.fighter_names + _warming)
 	FramePlayer.keep(sim.fighter_names + _warming)
 	effects.moving.keep(sim.fighter_names)
 	for id: String in OWN_FX:
@@ -1282,11 +1297,14 @@ func _show_fighters() -> void:
 ## lobby waits for it (NetGame.loading): read in one block as the match began, the others heard nothing from this game
 ## for seconds and dropped it.
 func _warm_some() -> void:
+	if net != null:
+		net.progress = Packs.came + _reads
 	if _late():
 		return  # online `loading` stays set: this player is not ready, so no match starts without his files
 	var until: int = Time.get_ticks_usec() + (LOAD_USEC if loader != null or Transition.waits() else WARM_USEC)
 	Ahead.waits = false
 	while _warm_next():
+		_reads += int(not Ahead.waits)
 		if Ahead.waits or Time.get_ticks_usec() >= until:
 			return
 	if net != null:
@@ -1423,7 +1441,7 @@ func _reload() -> void:
 	_restart()
 
 
-## Fighters 2 to 4 without a gamepad, and any named by cpu= (MVP §9). With the CPU OFF the keyboards' seats are people,
+## Fighters 2 to 8 without a gamepad, and any named by cpu= (MVP §9). With the CPU OFF the keyboards' seats are people,
 ## but a seat with no device at all stays a CPU that stands still: no one could pick for it, so the select never ended.
 func _is_cpu(i: int) -> bool:
 	if Replays.watching(sim):
@@ -1480,6 +1498,11 @@ func _pad_hint() -> String:
 func _physics_process(_delta: float) -> void:
 	Input.flush_buffered_events()  # Godot's web loop reads the pad after emptying its buffer: without this every press waits a page frame
 	InputReader.wake()
+	for by: int in [PausePanel.KEYBOARD] + range(InputReader.seats.size()):  # Pause on an input of the player's own; Start and Esc are _unhandled_input's
+		var held: bool = InputReader.pausing(by)
+		if held and not _pausing.get(by, false):
+			_try_pause(by)
+		_pausing[by] = held
 	_leave_asked = maxi(_leave_asked - 1, 0)
 	if net != null:
 		_net_tick()
@@ -1926,6 +1949,12 @@ func _cycle_t(i: int, anim: String, f: Fighter) -> float:
 	return float(frames[i].anims[anim].at[k]) if _drawn(i, anim) else float(k)
 
 
+## The brake begins on the foot that is ahead: "skid2" is its first drawing with the legs the other way round, for the run's
+## drawings in its "after".
+func _skid(i: int, t: float) -> String:
+	return "skid2" if _drawn(i, "skid2") and t < _len(i, "skid2") and frames[i].anims.skid2.after.has(float(_skid_from[i])) else "skid"
+
+
 ## [animation, frame, facing, shakes in hitlag]: the table of MVP §8.6.
 func _anim(i: int, f: Fighter) -> Array:
 	var t := float(f.state_frame)
@@ -1934,6 +1963,8 @@ func _anim(i: int, f: Fighter) -> Array:
 	_jumps[i] = f.jumps_left
 	if f.state != _states[i].x:
 		_states[i] = Vector2i(f.state, _states[i].x)
+		if f.state in [S.SKID, S.RUN_TURN]:
+			_skid_from[i] = int(_phase[i]) % _cycle_frames(i, "run") if _cycle[i] == "run" and _drawn(i, "run") else -1
 		if f.state == S.LANDING:  # as the rules have it: a move can begin, or end, on the very step he lands
 			if f.came >= 0:
 				_states[i].y = S.AIR_ATTACK if f.came < Moves.NAMES.size() else S.SPECIAL
@@ -1971,6 +2002,8 @@ func _anim(i: int, f: Fighter) -> Array:
 		S.WALK:
 			var walk := _walk_name(i, f)
 			return [walk, _cycle_t(i, walk, f), face, false]
+		S.RUN when _states[i].y == S.RUN_TURN and _has(i, "skid_run") and t < _len(i, "skid_run"):  # off again out of the turn
+			return ["skid_run", t, face, false]
 		S.RUN:
 			return ["run", _cycle_t(i, "run", f), face, false]
 		S.DASH:
@@ -1986,7 +2019,9 @@ func _anim(i: int, f: Fighter) -> Array:
 		S.RUN_TURN:
 			if _has(i, "turn_run"):
 				return ["turn_run", t, face, false]
-			return ["skid", t, -face if f.vx * f.facing < 0 else face, false]
+			return [_skid(i, t), t, -face if f.vx * f.facing < 0 else face, false]
+		S.SKID:
+			return [_skid(i, t), t, face, false]
 		S.AIR:
 			if f.stool_wait > 0 and f.vy < 0 and _has(i, "footstool_jump"):  # the spring off a head, over its 8 frames
 				return ["footstool_jump", float(Fighter.STOOL_WAIT - f.stool_wait) * _len(i, "footstool_jump") / Fighter.STOOL_WAIT, face, false]
@@ -2327,11 +2362,11 @@ func _place(i: int) -> void:
 	var show_frames := _drawn(i, anim) or (not frames[i].anims.is_empty() and frames[i].anims.has(anim) and _doll_who[i] != _who(i))
 	if show_frames:
 		node = drawn
-		drawn.z_index = 1 if f.state == S.ROLL_F and ROLLS_BEHIND.has(_who(i)) else Doll.Z_SPAN * (i + 1)
+		drawn.z_index = 1 if f.state == S.ROLL_F and ROLLS_BEHIND.has(_who(i)) else Doll.layer(i)
 		if not carried.is_empty():  # just behind the one who carries him, or just before him
-			drawn.z_index = Doll.Z_SPAN * (f.partner if f.partner > 0 else f.kb_from) + (-2 if carried.behind else 2)
+			drawn.z_index = Doll.layer((f.partner if f.partner > 0 else f.kb_from) - 1) + (-2 if carried.behind else 2)
 		if f.state == S.HELD and f.partner > 0 and RunThrough.at(sim.fighters[f.partner - 1]) >= 8 or _torn(f):  # before the Highlander, so the point is in him and not on him
-			drawn.z_index = Doll.Z_SPAN * (f.kb_from if f.partner == 0 else f.partner) + 2
+			drawn.z_index = Doll.layer((f.kb_from if f.partner == 0 else f.partner) - 1) + 2
 		drawn.position = pos  # before play(): it adds the charge tremble
 		if drawn.stripes != null:
 			drawn.stripes.count(f.charges, sim.frame)
@@ -2399,6 +2434,8 @@ const ALTS := {
 ## The colours a player picks from on the fighter select (FighterSelect.alts): as drawn, then ALTS' ramps; the last two only
 ## where a fighter has them (alt_count).
 const ALT_PICKS: PackedStringArray = ["", "oxblood", "indigo", "olive", "white", "gold"]
+## With five and more in a match everybody has eight colours: these after his own, on his cloth alone. The last two for a fighter who has six.
+const ALT_CROWD: PackedStringArray = ["f4ecdc", "8a4ae0", "f07fb4", "2fb0b0"]
 
 
 ## How many of ALT_PICKS `fighter` has.
@@ -2414,13 +2451,13 @@ func alt_of(i: int) -> int:
 	var picks_now: PackedInt32Array = FighterSelect.alts if net == null else PackedInt32Array()
 	if r != null and "alts" in r and not r.alts.is_empty():
 		picks_now = r.alts
-	return picks_now[i] if i < picks_now.size() and picks_now[i] >= 0 and picks_now[i] < alt_count(sim.fighter_names[i]) else -1
+	return picks_now[i] if i < picks_now.size() and picks_now[i] >= 0 and picks_now[i] < (alt_count(sim.fighter_names[i]) if sim.fighters.size() <= 4 else MAX_PLAYERS) else -1
 
 
 ## `fighter` in colour `pick` of ALT_PICKS, as FramePlayer.set_alt() takes it: {from, to} as PackedVector3Array and
 ## cloth. Colour 0 swaps nothing; {} for a fighter with no ramps.
 static func alt_look(fighter: String, pick: int) -> Dictionary:
-	if not ALTS.has(fighter) or pick < 0 or pick >= alt_count(fighter):
+	if not ALTS.has(fighter) or pick < 0 or pick >= MAX_PLAYERS:
 		return {}
 	var alt: Dictionary = ALTS[fighter]
 	var from := PackedVector3Array()
@@ -2430,7 +2467,7 @@ static func alt_look(fighter: String, pick: int) -> Dictionary:
 	for hex: String in alt.get("from", []):
 		var a := Color(hex)
 		from.append(Vector3(a.r, a.g, a.b))
-	for hex: String in alt[ALT_PICKS[pick]]:
+	for hex: String in (alt[ALT_PICKS[pick]] if pick < alt_count(fighter) else [ALT_CROWD[pick - 4]]):
 		var b := Color(hex)
 		to.append(Vector3(b.r, b.g, b.b))
 	return {from = from, to = to, cloth = alt.get("cloth", 0.0)}
@@ -2452,8 +2489,10 @@ func alt_swap(i: int) -> Dictionary:
 				worn[alt_of(j)] = j
 		for j: int in same:
 			if not j in worn.values():
-				worn[range(alt_count(names[i])).filter(func(c: int) -> bool: return not worn.has(c))[0]] = j  # four colours or more, at most four seats
+				worn[range(MAX_PLAYERS).filter(func(c: int) -> bool: return not worn.has(c))[0]] = j  # as many colours as seats
 		return alt_look(names[i], worn.find_key(i))
+	if same.find(i) >= 4:  # past his own three alternates
+		return alt_look(names[i], same.find(i))
 	var taken := PackedStringArray()  # the ramps the earlier alternates on his fighter took, in seat order
 	for j in i:
 		if names[j] == names[i] and names.find(names[j]) != j:
@@ -2471,7 +2510,7 @@ func _ramp(i: int, taken: PackedStringArray) -> String:
 	for r: String in ["oxblood", "indigo", "olive"]:
 		if not taken.has(r):
 			return r
-	return "oxblood"  # shortcut: more than three alternates repeat oxblood, until 8 players get more ramps
+	return "oxblood"  # never: from the fifth on one fighter alt_swap() deals the rest
 
 
 ## The window lost focus: a release may never come, so no mouse button or tap stays held (attack audit #65), and a
@@ -2657,8 +2696,10 @@ func _held_pause(press: int, by: int) -> void:
 		_open_pause(by)
 
 
-## True while the button that pauses is down: `by`'s Start if he has a pad, else Esc.
+## True while the button that pauses is down: `by`'s Start if he has a pad, else Esc, or the one he bound to it.
 func _pause_down(by: int) -> bool:
+	if by != -1 and InputReader.pausing(by):
+		return true
 	if by >= 0 and InputReader.has_pad(by):
 		return Input.is_joy_button_pressed(InputReader.seats[by], JOY_BUTTON_START)
 	return Input.is_physical_key_pressed(KEY_ESCAPE)

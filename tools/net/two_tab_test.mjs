@@ -38,10 +38,16 @@ for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => process
 process.on("uncaughtException", (e) => { console.error(e); process.exit(1); });
 process.on("unhandledRejection", (e) => { console.error(e); process.exit(1); });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const get = async (what) => (await fetch(`http://127.0.0.1:${port}/json/${what}`, { signal: AbortSignal.timeout(5000) })).json();
+const START_S = 120; // a busy machine took over 20 s
 let version;
-for (let i = 0; i < 40 && !version; i++) {
+for (const end = Date.now() + START_S * 1000; !version && Date.now() < end;) {
   await sleep(500);
-  try { version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); } catch {}
+  try { if ((await get("list")).some((t) => t.type === "page")) version = await get("version"); } catch {}
+}
+if (!version?.webSocketDebuggerUrl) {
+  console.error(`the browser did not start: no page on port ${port} after ${START_S} s (its exit code: ${browser.exitCode ?? "still running"})`);
+  process.exit(1);
 }
 const ws = new WebSocket(version.webSocketDebuggerUrl);
 await new Promise((r) => (ws.onopen = r));
@@ -49,6 +55,7 @@ let id = 0;
 const waiting = new Map();
 const lines = [];
 const heard = {}; // seat -> when its newest frame line came, ms
+const seatOf = {}; // page (its session) -> the seat its lines name
 ws.onmessage = (e) => {
   const m = JSON.parse(e.data);
   if (m.id && waiting.has(m.id)) { waiting.get(m.id)(m.result || {}); waiting.delete(m.id); }
@@ -56,14 +63,21 @@ ws.onmessage = (e) => {
     const text = m.params.args.map((a) => a.value ?? a.description ?? "").join(" ");
     if (/^(NET|DESYNC)|ERROR/.test(text)) { lines.push(text); console.log(text.slice(0, 200)); }
     const seat = text.match(/^NET seat (\d) frame/);
-    if (seat) heard[seat[1]] = Date.now();
+    if (seat) { heard[seat[1]] = Date.now(); seatOf[m.sessionId] = seat[1]; }
+  }
+  if (m.method === "Runtime.exceptionThrown") { // nothing in the page caught it: it can end the game's loop for good
+    const d = m.params.exceptionDetails;
+    const stack = (d.stackTrace?.callFrames || []).map((f) => `    at ${f.functionName || "?"} ${f.url}:${f.lineNumber + 1}:${f.columnNumber + 1}`);
+    console.log(`UNCAUGHT in ${who(m.sessionId)}: ${d.text} ${d.exception?.description ?? d.exception?.value ?? ""}\n${stack.join("\n")}`);
   }
 };
 const call = (method, params = {}, sessionId) => new Promise((r) => {
   waiting.set(++id, r);
+  setTimeout(r, 30000, {}); // a page that hangs never answers: the run goes on and says so
   ws.send(JSON.stringify({ id, method, params, sessionId }));
 });
 const games = []; // {targetId, sessionId}
+const who = (session) => `game ${games.findIndex((g) => g.sessionId === session) + 1 || "?"} (seat ${seatOf[session] ?? "not known"})`;
 // ICE=relay: only the TURN relay may be used (proves the relay works). ICE=host in the environment: the games get no STUN server, so same-PC browsers talk directly instead of out
 // through the router and back. The page's connections are kept in __pcs so their path can be read afterwards.
 const spy = `(() => { const O = RTCPeerConnection; window.__pcs = [];
@@ -168,6 +182,13 @@ for (let i = 0; i < live; i++) {
   const r = await call("Runtime.evaluate", { expression: paths, awaitPromise: true, returnByValue: true }, games[i].sessionId);
   console.log(`game ${i + 1} connections: ${r.result?.value}`);
 }
+// Does each page still draw? A seat that went silent while this counts on has lost its game loop, not its page.
+const frames = `new Promise((r) => { let n = 0; const f = () => { n++; requestAnimationFrame(f); }; requestAnimationFrame(f); setTimeout(() => r(n), 2000); })`;
+await Promise.all(games.slice(0, live).map(async (g) => {
+  const r = await call("Runtime.evaluate", { expression: frames, awaitPromise: true, returnByValue: true }, g.sessionId);
+  const n = r.result?.value;
+  console.log(`${who(g.sessionId)}: requestAnimationFrame ${n === undefined ? "NOT KNOWN, the page gave no answer" : n === 0 ? "NO LONGER FIRES" : `still fires, ${n} in 2 s`}`);
+}));
 const shot = await call("Page.captureScreenshot", { format: "png" }, games[0].sessionId);
 if (shot.data) writeFileSync(join(tmpdir(), "rb-two-tab.png"), Buffer.from(shot.data, "base64"));
 // A game that stopped stepping prints no frame line (one comes every 5 s). In a drop run the closed game is the one that may.

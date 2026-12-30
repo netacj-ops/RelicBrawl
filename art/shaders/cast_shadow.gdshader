@@ -32,6 +32,7 @@ ivec2 from(vec2 p, float tall) {
 void fragment() {
 	vec2 p = UV * quad - vec2(quad.x * 0.5, 3.0);
 	vec2 e = vec2(p.x, p.y - 1.0);
+	vec2 kept = round(vec2(textureSize(TEXTURE, 0)) * TEXTURE_PIXEL_SIZE * 2.0) / 2.0;  // as in fighter_light.gdshader: 0.5 for a sheet read at half size
 	float a = 0.0;
 	if (air > 0.0) {
 		float f = max(0.0, 1.0 - air / 110.0);
@@ -41,14 +42,14 @@ void fragment() {
 	} else {
 		float tall = (ground.y - region.y) * zoom;
 		ivec2 s = from(p, tall);
-		if (s.x >= 0 && texelFetch(TEXTURE, s, 0).a >= 0.5) {
+		if (s.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(s) * kept), 0).a >= 0.5) {
 			// no dashes and no streak one row thin: a neighbour 4 px along and one in the next row must be in shadow too
 			ivec2 l = from(p - vec2(4.0, 0.0), tall);
 			ivec2 r = from(p + vec2(4.0, 0.0), tall);
 			ivec2 u = from(p - vec2(0.0, 1.0), tall);
 			ivec2 b = from(p + vec2(0.0, 1.0), tall);
-			bool wide = (l.x >= 0 && texelFetch(TEXTURE, l, 0).a >= 0.5) || (r.x >= 0 && texelFetch(TEXTURE, r, 0).a >= 0.5);
-			bool deep = (u.x >= 0 && texelFetch(TEXTURE, u, 0).a >= 0.5) || (b.x >= 0 && texelFetch(TEXTURE, b, 0).a >= 0.5);
+			bool wide = (l.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(l) * kept), 0).a >= 0.5) || (r.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(r) * kept), 0).a >= 0.5);
+			bool deep = (u.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(u) * kept), 0).a >= 0.5) || (b.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(b) * kept), 0).a >= 0.5);
 			float part = p.y / (quad.y - 3.0);  // three flat steps down the piece of floor: the far end is the faintest
 			a = wide && deep ? dark * (part < 0.34 ? 1.0 : (part < 0.67 ? 0.75 : 0.5)) : 0.0;
 		}

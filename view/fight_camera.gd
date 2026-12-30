@@ -120,7 +120,12 @@ class Look extends Node:
 	func _ready() -> void:
 		_focus = get_viewport().gui_get_focus_owner()
 		(get_parent() as CanvasLayer).visible = false
-		hud.look = PAD_HINT if Menu.on_pad else KEYS_HINT
+		hud.look = _hint()
+
+	static func _hint() -> String:
+		if not Menu.on_pad:
+			return KEYS_HINT
+		return PAD_HINT.replace("stick", "D-pad") if InputReader.stick_off(Menu.last_pad, JOY_AXIS_LEFT_X) else PAD_HINT
 
 	func _exit_tree() -> void:
 		var panel := get_parent() as CanvasLayer
@@ -137,7 +142,7 @@ class Look extends Node:
 	static func stick() -> Vector2:
 		var v := Vector2(float(_key(KEY_D) or _key(KEY_RIGHT)) - float(_key(KEY_A) or _key(KEY_LEFT)), float(_key(KEY_S) or _key(KEY_DOWN)) - float(_key(KEY_W) or _key(KEY_UP)))
 		for pad: int in Input.get_connected_joypads():
-			v += Vector2(Input.get_joy_axis(pad, JOY_AXIS_LEFT_X), Input.get_joy_axis(pad, JOY_AXIS_LEFT_Y)).round()  # past half way
+			v += InputReader.lean(pad).round()  # past half way
 			v += Vector2(float(Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_RIGHT)) - float(Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_LEFT)),
 					float(Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_DOWN)) - float(Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_UP)))
 		return v.sign()
@@ -151,7 +156,7 @@ class Look extends Node:
 		if not let_go and (key == null or key.physical_keycode != KEY_F11):
 			get_viewport().set_input_as_handled()
 		if Menu.saw(event):
-			hud.look = PAD_HINT if Menu.on_pad else KEYS_HINT
+			hud.look = _hint()
 		if not event.is_pressed() or event.is_echo() or is_queued_for_deletion():
 			return
 		var pad := event as InputEventJoypadButton

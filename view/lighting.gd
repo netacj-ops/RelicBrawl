@@ -94,7 +94,7 @@ func _init() -> void:
 	_beams.material = add
 	_beams.draw.connect(_draw_beams)
 	add_child(_beams)
-	for i in 4:
+	for i in MatchRules.SEATS:
 		var s := Shade.new()
 		s.material = ShaderMaterial.new()
 		(s.material as ShaderMaterial).shader = preload("res://art/shaders/cast_shadow.gdshader")

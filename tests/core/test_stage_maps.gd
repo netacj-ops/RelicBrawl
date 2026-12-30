@@ -58,16 +58,36 @@ func test_the_side_lines_are_240_px_past_the_ledges_and_the_spawns_stand_on_the_
 
 
 ## No respawn plate comes down onto a platform: 56 px over each one or 24 px outside its ends (the plate is 24 px wide,
-## a drawn fighter 44.5 px tall), for 2, 3 and 4 players.
+## a drawn fighter 44.5 px tall), for 2 to 8 players.
 func test_no_respawn_point_is_over_a_high_platform() -> void:
 	for id in MAPS:
-		for n: int in [2, 3, 4]:
+		for n in range(2, 9):
 			var st: Stage = _sim(id, n).stage
 			for i in n:
 				var r: Vector2i = st.respawns_px[i]
 				for p in st.platforms:
 					assert_true(p.z / SUB - r.y >= 56 or r.x <= p.x / SUB - 24 or r.x >= p.y / SUB + 24,
 						"%s, %d players, seat %d: x %d over platform %s" % [id, n, i, r.x, p / SUB])
+
+
+## Five to eight start in a row on the floor, apart and off the ledges, and come back apart; which maps have the room.
+func test_every_map_places_eight() -> void:
+	for id: String in Array(SHIPPED) + Array(MAPS):
+		for n in range(5, 9):
+			var sim := _sim(id, n)
+			var st: Stage = sim.stage
+			for i in n:
+				assert_eq(st.spawns_px[i].y * SUB, st.floor_y)
+				assert_gte(mini(st.spawns_px[i].x * SUB - st.floor_left, st.floor_right - st.spawns_px[i].x * SUB), 20 * SUB, "%s, %d: 20 px from a ledge" % [id, n])
+				for k in i:
+					assert_gte(absi(st.spawns_px[i].x - st.spawns_px[k].x), 28, "%s, %d: seats %d and %d" % [id, n, k, i])
+					assert_gte(absi(st.respawns_px[i].x - st.respawns_px[k].x), 24, "%s, %d: back, seats %d and %d" % [id, n, k, i])
+	var all: Array = Array(SHIPPED.slice(1)) + Array(MAPS)
+	assert_eq(all.filter(Stage.holds.bind(4)).size(), 14)
+	assert_eq(all.filter(Stage.holds.bind(5)).size(), 14)
+	assert_eq(all.filter(func(id: String) -> bool: return not Stage.holds(id, 6)), ["hotgates"])
+	assert_eq(all.filter(Stage.holds.bind(8)), ["causeway", "cloudstep", "steppe", "citadel", "oldstones", "quay"])
+	assert_eq(all.filter(Stage.holds.bind(7)), all.filter(Stage.holds.bind(8)))
 
 
 func test_a_fighter_lands_on_each_platform_jumps_up_through_it_and_drops_with_a_flick() -> void:

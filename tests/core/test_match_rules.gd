@@ -99,10 +99,10 @@ func test_a_dictionary_from_elsewhere_is_clamped_and_a_wrong_type_is_the_default
 		"teams": [7, -3, 1.0], "team_attack": 1, "launch": 500.0, "hazards": "no", "sudden": true, "seats": [9, 0],
 		"alts": [-5, 8], "first_to": 0, "stage_pick": 2.5, "pause": false, "unknown": 1})
 	assert_eq([r.mode, r.lives, r.time, r.hp, r.launch, r.first_to], [MatchRules.Mode.STAMINA, 99, 0, 100, 200, 1])
-	assert_eq(Array(r.start), [300, 50, 0, 20], "300 at most, in steps of 10, four seats")
+	assert_eq(Array(r.start), [300, 50, 0, 20, 30, 40], "300 at most, in steps of 10")
 	assert_eq(Array(r.teams), [1, 0, 1], "a team of 7 is team 1")
 	assert_eq([r.team_attack, r.hazards, r.sudden, r.pause], [false, true, true, false], "not a bool: the default")
-	assert_eq([Array(r.seats), Array(r.alts), r.stage_pick], [[3, 0], [-1, 5], MatchRules.StagePick.PLAYERS])
+	assert_eq([Array(r.seats), Array(r.alts), r.stage_pick], [[7, 0], [-1, 7], MatchRules.StagePick.PLAYERS])
 	assert_eq(_rules({"launch": 1e30, "lives": NAN, "time": 1e30}).launch, 200)
 	assert_eq(_rules({"launch": 20, "time": 1e30}).time, 216000)
 	assert_eq(_rules({"launch": 20}).launch, 50)
@@ -535,3 +535,26 @@ func test_a_fight_under_every_rule_re_steps_to_the_same_checksum() -> void:
 				kept = b.save_state()
 		assert_eq(b.checksum(), a.checksum(), "%s" % [d])
 		assert_eq(Array(b.score), Array(a.score))
+
+
+func test_a_fight_of_eight_re_steps_to_the_same_checksum() -> void:
+	var who := PackedStringArray(["knight", "huscarl", "shinobi", "medjay", "monk", "chief", "jaguar", "celtic_champion"])
+	var a := Sim.new(8, 7, 2, Tuning.from_file(), Moves.from_file(), who, "citadel", 0, _rules({"teams": [0, 1, 0, 1, 0, 1, 0, 1]}))
+	var b := Sim.new(8, 7, 2, Tuning.from_file(), Moves.from_file(), who, "citadel", 0, _rules({"teams": [0, 1, 0, 1, 0, 1, 0, 1]}))
+	var kept: PackedInt64Array = b.save_state()
+	var rows: Array[PackedInt32Array] = []
+	for k in 900:
+		var row := PackedInt32Array()
+		for i in 8:
+			row.append(Bot.think(a, i, Bot.Mode.FIGHT))
+		rows.append(row)
+		a.step(row)
+		b.step(row)
+		if k % 50 == 49:
+			b.load_state(kept)
+			for j in range(k - 7, k + 1):
+				b.step(rows[j])
+		if k % 50 == 41:
+			kept = b.save_state()
+	assert_eq(b.checksum(), a.checksum())
+	assert_true(a.fighters.any(func(f: Fighter) -> bool: return f.percent > 0 or f.lives < 2), "they fought")
