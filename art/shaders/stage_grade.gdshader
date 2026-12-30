@@ -11,6 +11,10 @@ uniform float sky = 0.0;             // how dark the map gets high over the floo
 uniform vec3 grade = vec3(0.0);     // mute (toward grey), contrast, sink (darker under the fighters)
 uniform vec4 glow = vec4(0.0);      // an attack's light: where (SCREEN_UV), 1 / its reach squared (art px), how strong
 uniform vec3 glow_c = vec3(0.0);
+uniform sampler2D lights : filter_linear, hint_default_black, repeat_disable;  // every light on the map now, one small picture of the screen (view/lighting.gd Lamps): colour times strength
+uniform float day = 1.0;            // the sun or moon behind a passing cloud: the whole map this bright
+uniform float tuft = 0.0;           // 1 on a layer of grass tufts or reeds (view/stage_view.gd sets it): UV.y 0 is the tip, 1 the root
+uniform float water = 0.0;          // 1 on a layer of water: a light over it is drawn down it in a streak, on the crests
 uniform float wide = 1.7778;        // the screen's width over its height
 uniform vec2 line = vec2(2.0, 1.0);  // the floor line on the screen (SCREEN_UV) and how many art px the screen is tall there
 
@@ -40,5 +44,17 @@ void fragment() {
 	vec2 g = (SCREEN_UV - glow.xy) * vec2(line.y * wide, line.y);
 	float near_it = clamp(1.0 - dot(g, g) * glow.z, 0.0, 1.0);
 	c.rgb += c.rgb * glow_c * (glow.w * near_it * near_it);  // the map's own colours brighter: no wash of light over it
+	vec3 by = texture(lights, SCREEN_UV).rgb;  // read once: no loop over lights here
+	if (tuft > 0.0) {  // grass by a light: the tips catch it, the roots hardly; the edge on the light's side a rim
+		float side = texture(lights, SCREEN_UV + vec2(0.02, 0.0)).r - texture(lights, SCREEN_UV - vec2(0.02, 0.0)).r;
+		float open = 1.0 - texture(TEXTURE, UV + vec2(sign(side), 0.0) / size).a;
+		by *= tuft * (0.4 + 1.2 * (1.0 - UV.y) + 0.9 * open * step(0.004, abs(side)));
+	}
+	if (water > 0.0) {  // no round patch on water: the light above runs down it, broken by the waves' own bright crests
+		vec3 above = (texture(lights, SCREEN_UV - vec2(0.0, 0.07)).rgb + texture(lights, SCREEN_UV - vec2(0.0, 0.16)).rgb + texture(lights, SCREEN_UV - vec2(0.0, 0.28)).rgb) * 0.3333;
+		float crest = clamp((dot(c.rgb, vec3(0.299, 0.587, 0.114)) - 0.12) * 5.0, 0.0, 1.0);
+		by = mix(by, max(by, above) * (0.2 + 1.8 * crest), water);  // shortcut: crests by brightness, the wave's own facing when the sea hands its facing picture over
+	}
+	c.rgb = (c.rgb + (c.rgb + vec3(0.10, 0.07, 0.04)) * by) * day;  // the map's own colours brighter and warmer; a breath of the light's own colour on what is dark
 	COLOR = c;
 }

@@ -27,6 +27,7 @@ const SCREENS := {
 const VIEW := 2.0  # view px a world px, as main.gd's VIEW_SCALE
 const QUAD := Vector2(400, 21)  # a shadow's piece of floor: 3 px over the floor line, 18 under it
 const THIN := 7.0  # px of a thin platform's top before him
+const LEAN := 1.1  # the most a shadow leans away from a near light: longer ones thinned out into streaks
 const DARK := 0.6  # the least a shadow has at his feet: it alone ties him to the ground
 const HIGH := 300.0  # px over the floor where his shadow is at its smallest and faintest
 const WARM := Color(1.0, 0.72, 0.42)  # a spark's light, whatever the map's
@@ -40,6 +41,7 @@ const SHARP := preload("res://view/sharp_pixels.gdshader")
 const GRADE := preload("res://art/shaders/stage_grade.gdshader")
 
 static var mode := FULL
+static var moving := true  # the map's sources light each fighter from where they stand; false: one direction for the whole map, as before (a film shows both)
 static var path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://lighting.json"  # "": nothing read or kept; tests point it elsewhere
 static var _loaded := false
 
@@ -51,6 +53,8 @@ var _level := -1
 var _floor := Rect2()  # the main floor's top line, view px: x and width, y; its height is the face a shadow falls on
 var _flash := {}  # {at: view px, f: the frame it came, life, strength}
 var _ticks := 0  # frames drawn: the flicker's clock, which goes on in a hit's freeze
+var _lights: Array = []  # the map's own sources (stage.json mood "lights"), the main one first: {at: view px, colour, reach, strength, wave, fire, far}
+var _seen: Array = []  # each fighter's light as he had it last frame, so it turns and fades and never jumps: {dir, near, lean, key}
 var _fire := {}  # the strongest light an attack throws now: {at: view px, colour, strength, reach}; {} = none
 static var _glows: Dictionary = {}  # content/attack_lights.json, read once
 var _now := 0
@@ -59,6 +63,9 @@ var grade: ShaderMaterial = null  # the stage's layers' material (main.gd): on F
 var _beams := Node2D.new()  # the light's shafts, added
 var _glow := Node2D.new()  # a hit's light on the floor, added
 var _shadows: Array[Shade] = []
+var _buf := SubViewport.new()  # the light picture: every light now, drawn small once a frame; the map's layers read it once (stage_grade.gdshader)
+var _lamps := Lamps.new()
+const BUF := Vector2i(240, 135)
 
 
 static func load_file() -> void:
@@ -126,6 +133,13 @@ func _init() -> void:
 	_glow.material = add
 	_glow.draw.connect(_draw_glow)
 	add_child(_glow)
+	_buf.size = BUF
+	_buf.transparent_bg = true  # cleared to nothing: no light
+	_buf.disable_3d = true
+	_buf.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_lamps.material = add
+	_buf.add_child(_lamps)
+	add_child(_buf)
 
 
 ## The materials main.gd draws once under the loading cloud, so no shader is built in the fight's first frame.
@@ -156,8 +170,57 @@ static func dress(material: ShaderMaterial, values: Dictionary, line := Vector2(
 		material.set_shader_parameter("grade", Vector3(float(values.get("mute", 0.0)), float(values.get("contrast", 0.0)), float(values.get("sink", 0.0))))
 		material.set_shader_parameter("sky", float(values.get("sky", 0.0)))
 		material.set_shader_parameter("glow", Vector4.ZERO)
+		material.set_shader_parameter("day", 1.0)
 		material.set_shader_parameter("line", line)
 	return on
+
+
+## The sources in a map's block. A sun or moon is far: its light comes from one side for everybody; a fire's or a
+## lamp's from where it stands, weaker with the way to it. "wave": [least, most, seconds], how its strength breathes.
+static func sources(mood: Dictionary) -> Array:
+	var out: Array = []
+	for l: Dictionary in mood.get("lights", []):
+		var kind := String(l.get("kind", "sun"))
+		out.append({at = Vector2(l.at[0], l.at[1]) * VIEW, colour = Color(String(l.get("colour", mood.key))), reach = float(l.get("reach", 400)) * VIEW,
+			strength = clampf(float(l.get("strength", 1.0)), 0.0, 1.0), wave = l.get("wave", []), fire = kind == "fire", far = kind == "sun" or kind == "moon"})
+	return out
+
+
+## How strong source `l` is at frame `ticks`, 0 to 1: a cloud passes the sun on one slow curve, a fire breathes on two
+## that never meet in step. No jumps.
+static func level_of(l: Dictionary, ticks: int) -> float:
+	var w: Array = l.wave
+	if w.size() < 3:
+		return float(l.strength)
+	var t: float = ticks / 60.0 * TAU / maxf(float(w[2]), 0.1)
+	var part: float = 0.5 + 0.3 * sin(t) + 0.2 * sin(t * 2.7 + 1.7) if l.fire else 0.5 + 0.5 * cos(t)
+	return float(l.strength) * lerpf(float(w[0]), float(w[1]), part)
+
+
+## The map's sources as they reach a body at `chest` (view px) on frame `ticks`: {dir: where the light comes from, all of
+## them weighed; near: how much reaches him, 0 to 1.2; key: their colours mixed; lean: his shadow's, away from the strongest}.
+func light_at(chest: Vector2, ticks: int) -> Dictionary:
+	var sum := Vector2.ZERO
+	var total := 0.0
+	var mixed := Vector3.ZERO
+	var most := 0.0
+	var wash := 0.0
+	var lean: float = float(_mood.cast.lean)
+	for l: Dictionary in _lights:
+		var to: Vector2 = (l.at as Vector2) - (_floor.get_center() if l.far else chest)
+		var part: float = 1.0 if l.far else clampf(1.0 - to.length() / float(l.reach), 0.0, 1.0)
+		var w: float = level_of(l, ticks) * part
+		if not l.far:
+			wash += w
+		sum += to.normalized() * w
+		total += w
+		mixed += Vector3(l.colour.r, l.colour.g, l.colour.b) * w
+		if w > most:
+			most = w
+			lean = float(_mood.cast.lean) if l.far else clampf(-to.x / maxf(45.0 - to.y, 40.0), -LEAN, LEAN)
+	var dir: Vector2 = sum.normalized() if total > 0.02 else Vector2(_mood.dir[0], _mood.dir[1])
+	dir = Vector2(dir.x, minf(dir.y, -0.2)).normalized()  # never from under him: his face stays readable
+	return {dir = dir, near = minf(total, 1.2), key = mixed / maxf(total, 0.001) if total > 0.02 else Vector3(1, 1, 1), lean = lean, wash = minf(wash * 1.4, 1.0)}
 
 
 ## A material for a screen's painting in its mood (SCREENS); null below Full: the painting as it was.
@@ -183,6 +246,8 @@ func show_stage(id: String, layout: Stage) -> void:
 	_floor = Rect2(layout.floor_left * k, layout.floor_y * k, (layout.floor_right - layout.floor_left) * k, 0.0)
 	_flash = {}
 	_fire = {}
+	_lights = sources(_mood) if _level == FULL and moving else []
+	_seen = []
 	if grade != null:
 		dress(grade, _mood)
 	for s in _shadows:
@@ -309,7 +374,17 @@ func follow(frames: Array, sim: Sim) -> void:
 		var view: Vector2 = get_viewport_rect().size
 		grade.set_shader_parameter("line", Vector2((t * Vector2(0.0, _floor.position.y)).y / view.y, view.y / t.get_scale().y))
 		grade.set_shader_parameter("wide", view.x / view.y)
-		if _fire.is_empty():
+		for far: bool in [true, false] if not _lights.is_empty() else []:  # the first sun or moon dims the whole map behind a cloud, the first fire lights the painting round it
+			for l: Dictionary in _lights:
+				if l.far == far:
+					var now: float = level_of(l, sim.frame)
+					if far:
+						grade.set_shader_parameter("day", 0.55 + 0.45 * now / maxf(float(l.strength), 0.01))
+					break
+		if not _lights.is_empty():
+			_beams.queue_redraw()  # the pool on the deck breathes with the main source
+		_picture(t, view, lit, sim.frame)
+		if _fire.is_empty() or not _lights.is_empty():  # with the map's own lights the attack's is in the picture
 			grade.set_shader_parameter("glow", Vector4.ZERO)
 		else:
 			var on: Vector2 = t * (_fire.at as Vector2) / view
@@ -329,6 +404,26 @@ func follow(frames: Array, sim: Sim) -> void:
 			else:
 				m.set_shader_parameter("flash", Color(_fire.colour, float(_fire.strength)))
 				m.set_shader_parameter("flash_at", Vector3(_fire.at.x - drawn.position.x, _fire.at.y - drawn.position.y, float(_fire.reach)))
+		var lean := NAN
+		if m != null and not _lights.is_empty():  # the map's sources on him: from their side, as strong as they reach him now
+			var want: Dictionary = light_at(drawn.position + Vector2(0.0, -45.0), sim.frame)
+			if not _fire.is_empty() and not _fire.own:  # an attack's light beside him pushes his shadow away from it too
+				var by: Vector2 = (_fire.at as Vector2) - drawn.position
+				var pull: float = float(_fire.strength) * clampf(1.0 - by.length() / (float(_fire.reach) * 2.0), 0.0, 1.0)
+				want.lean = lerpf(want.lean, clampf(-by.x / 40.0, -LEAN, LEAN), 0.7 * pull)
+			while _seen.size() <= i:
+				_seen.append({})
+			var have: Dictionary = _seen[i]
+			if not have.is_empty() and drawn.visible:
+				want = {dir = (have.dir as Vector2).lerp(want.dir, 0.2).normalized(), near = lerpf(have.near, want.near, 0.2),
+					key = (have.key as Vector3).lerp(want.key, 0.2), lean = lerpf(have.lean, want.lean, 0.2), wash = lerpf(have.wash, want.wash, 0.2)}
+			_seen[i] = want
+			m.set_shader_parameter("rim_dir", want.dir)
+			m.set_shader_parameter("key_near", maxf(want.near, 0.7))  # his form stays, also far from every light
+			m.set_shader_parameter("key", want.key)
+			m.set_shader_parameter("key_wash", want.wash)
+			m.set_shader_parameter("exposure", clampf(float(_mood.exposure) * (0.85 + 0.3 * minf(want.near, 1.0)), 0.55, 1.0))  # dimmer far from every light, never unreadable
+			lean = want.lean
 		if not drawn.visible or i >= sim.fighters.size() or drawn.body.texture == null:
 			continue
 		var f: Fighter = sim.fighters[i]
@@ -343,8 +438,35 @@ func follow(frames: Array, sim: Sim) -> void:
 		s.visible = true
 		s.show_of(drawn.body.texture, drawn.body.region_rect, drawn.body.offset, drawn._zoom, drawn.scale.x < 0.0, drawn.position.y - top)
 		var sm := s.material as ShaderMaterial
+		if not is_nan(lean):  # away from the strongest light on him, and fainter where little of it reaches
+			sm.set_shader_parameter("lean", lean)
+			sm.set_shader_parameter("dark", float(sm.get_shader_parameter("dark")) * (0.45 + 0.55 * minf(float(_seen[i].near), 1.0)))
 		sm.set_shader_parameter("deep", THIN if on > 0 else QUAD.y - 3.0)
 		sm.set_shader_parameter("span", Vector2(sim.stage.surface_end(on, -1), sim.stage.surface_end(on, 1)) * k - Vector2.ONE * s.position.x)
+
+
+## The light picture for this frame: the map's fires and lamps, an attack's light and a hit's, each a soft pool of its colour
+## times its strength, where it is on the screen. Nothing to draw: the picture is not drawn at all.
+func _picture(t: Transform2D, view: Vector2, lit: float, ticks: int) -> void:
+	var spots: Array = []
+	var k: Vector2 = Vector2(BUF) / view
+	var wide: float = t.get_scale().x * k.x
+	for l: Dictionary in _lights:
+		if not l.far:
+			spots.append([t * (l.at as Vector2) * k, float(l.reach) * 0.7 * wide, (l.colour as Color) * (0.6 * level_of(l, ticks))])
+	if not _lights.is_empty():
+		if not _fire.is_empty():
+			var burn: float = float(_fire.strength) * (0.9 + 0.1 * sin(ticks * 0.7) * sin(ticks * 0.23))  # the flame's own slight flicker, as on the bodies (view/sword_fire.gd)
+			spots.append([t * (_fire.at as Vector2) * k, 170.0 * wide, (_fire.colour as Color) * (2.7 * burn)])  # a pool round the blade, seen at once
+			spots.append([t * (_fire.at as Vector2) * k, float(_fire.reach) * 2.5 * wide, (_fire.colour as Color) * (0.8 * burn)])  # and a faint breath of it over the room
+		if lit > 0.0:
+			spots.append([t * (_flash.at as Vector2) * k, FLASH_REACH * 2.0 * wide, (_flash.get("colour", WARM) as Color) * (1.0 * lit)])
+	grade.set_shader_parameter("lights", _buf.get_texture())
+	if spots.is_empty() and _lamps.spots.is_empty():
+		return
+	_lamps.spots = spots
+	_lamps.queue_redraw()
+	_buf.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 ## The key light's shafts through the haze: soft-edged, fading in from their start and out over the floor.
@@ -355,6 +477,11 @@ func _draw_beams() -> void:
 	# the pool of light on the deck, toward the light's side: an oval, full in its middle, out to nothing at its edge
 	var pool := Color(String(_mood.key), float(_mood.pool))
 	var mid := Vector2(_floor.get_center().x + float(_mood.dir[0]) * 0.2 * _floor.size.x, y + 3.0)
+	if not _lights.is_empty():  # as bright as the main source is now, and under a fire
+		var main: Dictionary = _lights[0]
+		pool.a *= level_of(main, Engine.get_physics_frames()) / maxf(float(main.strength), 0.01)
+		if not main.far:
+			mid.x = clampf(main.at.x, _floor.position.x + 0.2 * _floor.size.x, _floor.end.x - 0.2 * _floor.size.x)
 	var reach := Vector2(0.36 * _floor.size.x, 13.0)
 	for n in 24:
 		var a := Vector2.from_angle(TAU * n / 24.0) * reach
@@ -402,6 +529,28 @@ func _draw_glow() -> void:
 
 
 ## A fighter's piece of floor with his texture on it: art/shaders/cast_shadow.gdshader finds his shape.
+## What the light picture is drawn from: [where, how far, colour times strength] each, added up.
+class Lamps extends Node2D:
+	static var _pool: GradientTexture2D = null
+	var spots: Array = []
+
+	func _draw() -> void:
+		if _pool == null:  # bright at its heart, falling off fast, to nothing at its rim: no edge to see
+			var g := Gradient.new()
+			g.offsets = PackedFloat32Array([0.0, 0.2, 0.45, 0.75, 1.0])
+			g.colors = PackedColorArray([Color.WHITE, Color(0.62, 0.62, 0.62), Color(0.28, 0.28, 0.28), Color(0.07, 0.07, 0.07), Color.BLACK])
+			_pool = GradientTexture2D.new()
+			_pool.gradient = g
+			_pool.fill = GradientTexture2D.FILL_RADIAL
+			_pool.fill_from = Vector2(0.5, 0.5)
+			_pool.fill_to = Vector2(1.0, 0.5)
+			_pool.width = 64
+			_pool.height = 64
+		for s: Array in spots:
+			var r: float = s[1]
+			draw_texture_rect(_pool, Rect2((s[0] as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(s[2].r, s[2].g, s[2].b, 1.0))
+
+
 class Shade extends Node2D:
 	var tex: Texture2D = null
 	var lean := 0.0
