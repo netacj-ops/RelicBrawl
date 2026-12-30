@@ -108,6 +108,105 @@ func test_the_bear_strikes_far_ahead_and_late() -> void:
 	assert_eq(_of(seen, "hit").size(), 1)
 
 
+## He holds Special for `held` frames, then lets go; the foe is hit or not.
+func _bear(sim: Sim, held: int, after := 24) -> Array[Dictionary]:
+	var out := _step(sim, _in(SP), held)
+	out.append_array(_step(sim, N, after))
+	return out
+
+
+func test_the_bear_in_four_steps_by_the_hold() -> void:
+	var last := [0, 0, 0]
+	for held: int in [2, 40, 70, 120]:
+		var sim := _sim(45)
+		var hits := _of(_bear(sim, held), "hit")
+		assert_eq(hits.size(), 1, "one blow, held %d" % held)
+		var now := [int(hits[0].damage), int(hits[0].kb), int(hits[0].hitlag)]
+		gut.p("held %d: damage, launch, stop %s" % [held, now])
+		for k in 3:
+			assert_gt(now[k], last[k], "held %d" % held)
+		last = now
+
+
+func test_the_fuller_the_bear_the_further_it_reaches() -> void:
+	var far := []
+	for held: int in [2, 40, 70, 120]:
+		var most := 0
+		for gap in range(40, 110):
+			if not _of(_bear(_sim(gap), held), "hit").is_empty():
+				most = gap
+		far.append(most)
+	gut.p("reach by step, px between the two: %s" % [far])
+	for k in 3:
+		assert_gt(far[k + 1], far[k])
+	var up := _sim(70)  # its wisps run along the floor: in the air there are none
+	for i in 2:
+		_put(up, i, up.fighters[i].x / SUB, 90)
+	_step(up, _in(SP), 1)
+	up.fighters[0].state_frame = 13
+	up.fighters[0].charge = 100
+	for i in 2:
+		up.fighters[i].vy = 0
+	assert_eq(_of(_step(up, N, 12), "hit").size(), 0)
+
+
+## The number of the full bear, one after the other from 0 % at the same place, that finishes him.
+func _bears_to_finish(who: String, at: int, up: int) -> int:
+	var percent := 0
+	var stale := 0
+	for n in range(1, 7):
+		var sim := _sim(41, who, mini(at - 41, 386))
+		var g: Fighter = sim.fighters[1]
+		_put(sim, 1, 450, 0)
+		_step(sim, _in(SP), 125)
+		sim.fighters[0].stale = stale
+		while sim.fighters[0].state_frame < 23:
+			_step(sim, N, 1)
+		_put(sim, 1, at, up)
+		g.percent = percent
+		assert_eq(_of(_step(sim, N, 6), "hit").size(), 1, "one blow, %s at %d, %d up" % [who, at, up])
+		percent = g.percent
+		stale = sim.fighters[0].stale
+		for t in 300:
+			sim.step(PackedInt32Array([N, Bot.think(sim, 1, Bot.Mode.STAND)]))
+			if g.state == S.RESPAWN or g.state == S.OUT:
+				return n
+	return 9
+
+
+func test_two_full_bears_do_not_finish() -> void:
+	for who: String in ["huscarl", "knight", "chief", "monk", "shinobi", "medjay", "jaguar", "celtic_champion"]:
+		var n: Array = [[240, 0], [350, 0], [385, 0], [385, 20]].map(func(c: Array) -> int: return _bears_to_finish(who, c[0], c[1]))
+		gut.p("%s: centre, 40 px, 5 px from the edge, there in the air: full bear %s" % [who, n])
+		assert_gte(n.min(), 3, who)
+
+
+func test_the_bear_turns_with_him_and_falls_by_itself() -> void:
+	var sim := _sim(200)
+	_step(sim, _in(SP), 30)
+	_step(sim, _in(SP, -100), 2)
+	assert_eq(sim.fighters[0].facing, -1, "the stick back, while he holds it")
+	sim = _sim(200)
+	var t := 0
+	while sim.fighters[0].state_frame < 24 and t < 300:
+		_step(sim, _in(SP), 1)
+		t += 1
+	assert_between(t, 157, 162, "after the longest hold")
+
+
+## The CPU holds it for one far off or behind a shield, and lets go when he comes.
+func test_the_cpu_holds_the_bear_and_lets_go() -> void:
+	for row: Array in [["far", 120, N, true], ["near", 45, N, false], ["shield", 45, _in(InputFrame.SHIELD), true]]:
+		var sim := _sim(row[1])
+		_step(sim, _in(SP), 13, row[2])
+		var mine: int = Bot.think(sim, 0, Bot.Mode.FIGHT, 9)
+		assert_eq(InputFrame.held(mine, SP), row[3], row[0])
+	var sim := _sim(120)
+	_step(sim, _in(SP), 60)
+	_put(sim, 1, 150 + 50, 0)
+	assert_false(InputFrame.held(Bot.think(sim, 0, Bot.Mode.FIGHT, 9), SP), "he came")
+
+
 # --- the charge ---
 
 func test_the_charge_runs_him_down_and_stops_at_the_edge() -> void:

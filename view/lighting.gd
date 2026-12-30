@@ -38,6 +38,7 @@ const THIN := 7.0  # px of a thin platform's top before him
 const DARK := 0.6  # the least a shadow has at his feet: it alone ties him to the ground
 const HIGH := 300.0  # px over the floor where his shadow is at its smallest and faintest
 const WARM := Color(1.0, 0.72, 0.42)  # a spark's light, whatever the map's
+const GHOST := Color(0.6, 0.86, 1.0)  # the light of the blow of the Highlander's ghost bear
 const FLASH_REACH := 80.0
 const FLASH_FRAMES := 8
 const RISE := 0.26  # of what is missing, each frame
@@ -63,6 +64,7 @@ var _ticks := 0  # frames drawn: the flicker's clock, which goes on in a hit's f
 var _fire := {}  # the strongest light an attack throws now: {at: view px, colour, strength, reach}; {} = none
 static var _glows: Dictionary = {}  # content/attack_lights.json, read once
 var _now := 0
+var _bear := -1  # whose ghost bear stands (_bear_of)
 var grade: ShaderMaterial = null  # the stage's layers' material (main.gd): on Full its shader also makes the haze, the darker foreground and corners
 var _beams := Node2D.new()  # the light's shafts, added
 var _glow := Node2D.new()  # a hit's light on the floor, added
@@ -237,7 +239,7 @@ func heard(events: Array[Dictionary], frame: int) -> void:
 	for e in events:
 		if String(e.type) == "hit" and int(e.get("damage", 0)) > 0:
 			_flash = {at = Vector2(float(e.get("x", 0)), float(e.get("y", 0))) / Fighter.SUB * VIEW, f = int(e.get("f", frame)),
-				life = 2 * (FLASH_FRAMES + mini(int(e.get("hitlag", 0)), 12)), strength = clampf(int(e.damage) / 12.0, 0.5, 1.0)}
+				life = 2 * (FLASH_FRAMES + mini(int(e.get("hitlag", 0)), 12)), strength = clampf(int(e.damage) / 12.0, 0.5, 1.0), colour = GHOST if _bear >= 0 and int(e.get("attacker", -1)) == _bear else WARM}
 	_glow.queue_redraw()
 
 
@@ -313,9 +315,19 @@ func flash_now() -> float:
 	return float(_flash.strength) * (0.0 if age < 0.0 or age >= 1.0 else (1.0 - age) * (1.0 - age))
 
 
+## The fighter whose ghost bear stands now, -1: none. shortcut: the first of two in a mirror match, the other one's blow is warm.
+func _bear_of(sim: Sim) -> int:
+	for i in sim.fighters.size():
+		var f: Fighter = sim.fighters[i]
+		if f.state == Fighter.State.SPECIAL and f.state_frame >= 9 and f._moves.names[f.move] == "nspecial" and i < sim.fighter_names.size() and sim.fighter_names[i] == "celtic_champion":
+			return i
+	return -1
+
+
 ## After the fighters are placed: each one's shadow under him, and the hit's light on him.
 func follow(frames: Array, sim: Sim) -> void:
 	var lit: float = flash_now()
+	_bear = _bear_of(sim)
 	var was: bool = not _fire.is_empty()
 	_fire = _eased(_fire, attack_light(frames, sim)) if _level == FULL and not _mood.is_empty() else {}
 	if was or not _fire.is_empty():
@@ -340,7 +352,7 @@ func follow(frames: Array, sim: Sim) -> void:
 		var m := drawn.body.material as ShaderMaterial
 		if m != null and not _mood.is_empty():
 			if lit > 0.0 or _fire.is_empty() or _fire.own:  # a hit's light before an attack's own: one light a fighter
-				m.set_shader_parameter("flash", Color(WARM, lit))
+				m.set_shader_parameter("flash", Color(_flash.get("colour", WARM), lit))
 				m.set_shader_parameter("flash_at", Vector3(_flash.at.x - drawn.position.x, _flash.at.y - drawn.position.y, FLASH_REACH) if lit > 0.0 else Vector3.ZERO)
 			else:
 				m.set_shader_parameter("flash", Color(_fire.colour, float(_fire.strength)))
@@ -414,7 +426,7 @@ func _draw_glow() -> void:
 		return
 	_glow.draw_set_transform(Vector2(_flash.at.x, y + 5.0).round(), 0.0, Vector2(1.0, 7.0 / 44.0))
 	for r: float in [1.0, 0.775, 0.548]:  # r squared: 1, 0.6, 0.3
-		_glow.draw_circle(Vector2.ZERO, 44.0 * r, Color(WARM, 0.045 * lit))
+		_glow.draw_circle(Vector2.ZERO, 44.0 * r, Color(_flash.colour, 0.045 * lit))
 
 
 ## A fighter's piece of floor with his texture on it: art/shaders/cast_shadow.gdshader finds his shape.
