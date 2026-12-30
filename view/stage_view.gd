@@ -176,6 +176,24 @@ func show_stage(id: String, thin := true) -> void:
 	at_frame(0)
 
 
+## What only a fight (`living`) shows of map `id`, besides its layers' own files: what moves, the sky, the clouds, the loops' colours and further sheets.
+static func living_files(id: String, thin: bool) -> PackedStringArray:
+	var out := PackedStringArray()
+	for l: Dictionary in layers(id, TRIAL_LOOKS, thin):
+		if l.has("alive"):
+			for file: String in [l.alive.mask, l.alive.get("sky", ""), l.alive.get("clouds", {}).get("file", "")]:
+				if file != "":
+					out.append(DIR % id + file)
+		if l.has("loop"):
+			out.append(DIR % id + String(l.loop.palette))
+			var stem: String = DIR % id + String(l.file).trim_suffix("0.png")
+			var n := 1
+			while ResourceLoader.exists("%s%d.png" % [stem, n]):
+				out.append("%s%d.png" % [stem, n])
+				n += 1
+	return out
+
+
 ## The material of a layer that lives (a tuft's says so to the shader: tuft = 1): _process() keeps it like the stage's own.
 func _own(layer: Layer, l: Dictionary, dir: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()

@@ -19,6 +19,7 @@ var _floor: FloorBlood
 var _sprays: Array[Dictionary] = []  # {sheet, at, angle, flip, age}
 var _drops: Array[Dictionary] = []  # {at, v, off, some, down, age}
 var _some := 0
+var _bare := false  # nothing flies, and that is drawn
 var _dice := RandomNumberGenerator.new()  # its own: the fight's is not touched
 
 
@@ -42,20 +43,36 @@ static func at(f: Fighter) -> int:
 
 ## Once a sim step.
 func step(sim: Sim) -> void:
-	if not Finisher.on:
+	if not Finisher.shows():
 		return
 	for i in sim.fighters.size():
 		var f: Fighter = sim.fighters[i]
 		var t := at(f)
 		if t >= ENTRY and t <= TEAR and (f.partner > 0 or (t == TEAR and f.hitlag > 0)) and not _fx._again(["run_through", i, t], sim.frame):
 			_bleed(sim, f, t)
+	_age(sim)
+
+
+## What flies goes on a step.
+func _age(sim: Sim) -> void:
+	if _sprays.is_empty() and _drops.is_empty() and _bare:
+		return
+	_bare = _sprays.is_empty() and _drops.is_empty()
 	for s in _sprays:
-		s.age += 1
+		if not _waits(s) or s.age < int(_fx.sheets[s.sheet].ticks):  # its second drawing, the fullest, stands in the freeze
+			s.age += 1
 	_sprays = _sprays.filter(func(s: Dictionary) -> bool: return s.age < int(_fx.sheets[s.sheet].frames) * int(_fx.sheets[s.sheet].ticks))
 	for d in _drops:
-		_fly(sim, d)
+		if not _waits(d):
+			_fly(sim, d)
 	_drops = _drops.filter(func(d: Dictionary) -> bool: return d.age < 90 and not (d.down and d.age > 6))
 	queue_redraw()
+
+
+## Held in the blow's freeze (view/gore.gd), one frame less each time it is asked.
+func _waits(x: Dictionary) -> bool:
+	x.wait = int(x.get("wait", 0)) - 1
+	return x.wait >= 0
 
 
 func _bleed(sim: Sim, f: Fighter, t: int) -> void:
@@ -116,6 +133,10 @@ func _fly(sim: Sim, d: Dictionary) -> void:
 	d.at.y = sim.stage.surface_y(on) / float(Fighter.SUB)
 	d.down = true
 	d.age = 0
+	_land(sim, d, on)
+
+
+func _land(sim: Sim, d: Dictionary, on: int) -> void:
 	if on == 0 and _floor != null and int(d.some) % 2 == 0:
 		_floor.stain(sim.stage, _fx.sheets, d.at, d.off, false, d.some)
 
@@ -123,13 +144,18 @@ func _fly(sim: Sim, d: Dictionary) -> void:
 func _draw() -> void:
 	for s: Dictionary in _sprays:
 		var sheet: Dictionary = _fx.sheets[s.sheet]
-		_put(sheet, int(s.age) / int(sheet.ticks), s.at, s.angle, s.flip)
+		_put(sheet, int(s.age) / int(sheet.ticks), s.at, s.angle, s.flip, s.get("row", 0), s.get("flip_y", 1.0))
 	for d: Dictionary in _drops:
+		if int(d.get("wait", 0)) > 0:
+			continue
+		if d.has("cell"):  # a scrap, a tooth, spit (view/gore.gd)
+			_put(_fx.sheets.gore_bits, d.cell, d.at, 0.0, 1.0)
+			continue
 		var sheet: Dictionary = _fx.sheets.gore_splash if d.down else _fx.sheets.gore_drops
 		var k: int = int(d.some) * 7 % int(sheet.frames) if d.down else clampi(int(d.v.length() / 9.0 * (sheet.frames - 1)) + int(d.some) % 2, 0, sheet.frames - 1)
 		_put(sheet, k, d.at + Vector2(0, d.off / 2.0 * (1.0 if d.down else minf(d.age / 20.0, 1.0))), 0.0 if d.down else snappedf(d.v.angle() + Finisher.LEAN, PI / 12.0), 1.0)
 
 
-func _put(s: Dictionary, k: int, where: Vector2, angle: float, flip: float) -> void:
-	draw_set_transform((where * 2.0).round(), angle, Vector2(Finisher.TEXEL * flip, Finisher.TEXEL))
-	draw_texture_rect_region(s.tex, Rect2(-s.anchor, s.cell), Rect2(Vector2(k * s.cell.x, 0), s.cell))
+func _put(s: Dictionary, k: int, where: Vector2, angle: float, flip: float, row := 0, flip_y := 1.0) -> void:
+	draw_set_transform((where * 2.0).round(), angle, Vector2(Finisher.TEXEL * flip, Finisher.TEXEL * flip_y))
+	draw_texture_rect_region(s.tex, Rect2(-s.anchor, s.cell), Rect2(Vector2(k, row) * s.cell, s.cell))

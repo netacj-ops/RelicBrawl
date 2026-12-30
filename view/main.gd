@@ -112,6 +112,7 @@ var panel := TuningPanel.new()
 var hud := Hud.new()
 var effects := Effects.new()
 var run_through: RunThrough  # the blood of the Highlander's counter (view/run_through.gd)
+var gore: Gore  # and of every other hit, on them and on the floor (view/gore.gd)
 var finisher := Finisher.new()  # the heavy blow that ends the match (view/finisher.gd)
 var decisive := Decisive.new()  # the rare last knockout into the screen (view/decisive.gd)
 var ko_show := KoShow.new()  # the KOs into the distance and into the screen (view/ko_show.gd)
@@ -229,7 +230,7 @@ func _process(_delta: float) -> void:
 	if Packs.on and not player and Engine.get_process_frames() % Packs.EVERY == 0:
 		_packs_in(Packs.poll())
 	draw_size.busy = not _warming.is_empty()
-	draw_size.covered = versus != null or loader != null or Transition.covering()
+	draw_size.covered = _top_screen() != "fight" or (net != null and net.session == null) or Transition.covering()
 	if versus != null:
 		versus.wait.say("Loading the fighters" if draw_size.busy else "")
 	if not draw_size.busy:
@@ -301,6 +302,10 @@ func _ready() -> void:
 	add_child(sweep_layer)
 	add_child(draw_size)
 	Transition.warm(self)
+	for m in lighting.warm():
+		Transition.prime(get_node("PictureWarmUp"), m)
+	for m in lighting.warm(true):
+		Transition.prime(get_node("PictureWarmUp"), m, true)
 	if not get_window().window_input.is_connected(Ahead.heard):  # it stays: one listener for every game of a run
 		get_window().window_input.connect(Ahead.heard)
 	Menu.seat = _pad_join
@@ -328,9 +333,10 @@ func _ready() -> void:
 	Input.joy_connection_changed.connect(_on_pad)
 	match_over.connect(_solo_over)
 	match_over.connect(Replays.on_match_over.bind(self))  # after _solo_over, which sets the notes anew
+	_for_this_visit(_param("size"), _param("light"), _param("off"))
 	var pixels := ShaderMaterial.new()  # even pixels at any zoom of the camera, for the stage's art and the fighters
 	pixels.shader = preload("res://view/sharp_pixels.gdshader")
-	stage.living = true
+	stage.living = not Lighting.off.has("living")
 	stage.material = pixels  # its layers take it, but an additive light (view/stage_view.gd)
 	stage.texture_filter = TEXTURE_FILTER_LINEAR
 	stage.show_behind_parent = true  # under _draw's respawn plate and colour marks, and so under everything
@@ -391,6 +397,8 @@ func _ready() -> void:
 	add_child(finisher)
 	run_through = RunThrough.new(effects, finisher.floor_blood)
 	add_child(run_through)
+	gore = Gore.new(effects)
+	add_child(gore)
 	decisive.fx = effects
 	add_child(decisive)
 	hud.colours = PLAYER_COLOURS
@@ -407,7 +415,6 @@ func _ready() -> void:
 		RenderingServer.render_loop_enabled = false  # the headless test runs several games on one PC
 		visible = false  # and nothing is drawn either: the Compatibility renderer builds GL buffers for every circle and
 		hud.visible = false  # polygon as it is drawn, even with the render loop off, and in software GL that ate the frame
-	_for_this_visit(_param("size"), _param("light"))
 	match _opening(_param("join"), _param("host"), OS.get_cmdline_user_args(), _left):
 		"join":
 			_open_menu()
@@ -1041,8 +1048,12 @@ func _set_stage(id: String, thin: bool = rules.platforms) -> void:
 
 
 ## For measuring: ?size=full keeps the large picture, ?light=full, simple or off sets the light, both until the page is
-## closed. Nothing is saved or sent; any other word does nothing.
-static func _for_this_visit(size: String, light: String) -> void:
+## closed. ?off=pool,shadows leaves parts of the fight's picture out (Lighting.off). Nothing is saved or sent; any other word does nothing.
+static func _for_this_visit(size: String, light: String, off := "") -> void:
+	Lighting.off = off.split(",", false)
+	if Lighting.off.has("blood"):
+		Gore._loaded = true  # the kept choice is not read, and stays as it is
+		Gore.mode = Gore.OFF
 	DrawSize.held = size == "full"
 	Lighting.only = Lighting.NAMES.find(light.capitalize())
 
@@ -1277,6 +1288,7 @@ func _net_tick() -> void:
 		var gone: PackedStringArray = net.session.take_withdrawn()
 		effects.withdraw(gone)
 		stats.withdraw(gone)
+		gore.withdraw(gone)
 	if results != null and results.line != null:
 		results.line.text = net.choice_line() if net.session != null and net.over == "" else "\n".join(PixelLetters.wrap(net.over, 570.0))  # why it ended: clear of the winner
 		results.wait.say("Rematch" if net.session != null and net.over == "" and net.hurry() != 0 else "")
@@ -1429,6 +1441,7 @@ func _reset_view() -> void:
 	SwordFire._shown.clear()
 	finisher.clear()
 	run_through.clear()
+	gore.clear()
 	decisive.clear()
 	camera.reset(sim)
 	_look()
@@ -1531,6 +1544,11 @@ func _warm_next() -> bool:
 		if FramePlayer.warm_next(fighter) or Finisher.warm_next(fighter) or Decisive.warm_next(fighter) or _read_one(_extras(fighter), _ahead) \
 				or (OWN_FX.has(fighter) and _read_one(PackedStringArray(OWN_FX[fighter]), _ahead)):
 			return true
+		if FramePlayer.unpack_next(fighter):
+			return true
+		if fighter == "knight" and SwordFire._tex == null:
+			SwordFire.warm()
+			return SwordFire._tex != null
 	if _read_one(stage_files(stage_id).slice(StageView.layers(stage_id).size()), _ahead):  # the map's birds and the HUD's bursts: small, kept
 		return true  # they were read at the first bird and the first lost stock, in the fight
 	return effects.sound.warm_next()
@@ -1576,11 +1594,8 @@ func _read_stage_ahead() -> bool:
 		_stage_told = told
 		_stage_ahead.clear()
 		_stage_files = stage_files(told, net.rules.platforms) if told != "" else PackedStringArray()
-		for l: Dictionary in (StageView.layers(told, StageView.TRIAL_LOOKS, net.rules.platforms) if told != "" else []):
-			if l.has("alive"):  # what a fight shows of the painting: its sky, its clouds and what moves
-				for file: String in [l.alive.mask, l.alive.get("sky", ""), l.alive.get("clouds", {}).get("file", "")]:
-					if file != "":
-						_stage_files.append(StageView.DIR % told + file)
+		if told != "":
+			_stage_files.append_array(StageView.living_files(told, net.rules.platforms))
 	return net != null and (net.session == null or (net.session.decided() and (results != null or _screen_open()))) and _read_one(_stage_files, _stage_ahead)
 
 
@@ -1597,10 +1612,6 @@ func _warm_up() -> void:
 	bubble.shader = BUBBLE
 	bubble.set_shader_parameter("px", 1.0)  # a bubble 1 art px across draws nothing
 	Transition.prime(hud, bubble)
-	for m in lighting.warm():
-		Transition.prime(hud, m)
-	for m in lighting.warm(true):
-		Transition.prime(hud, m, true)
 	if sim.fighters.any(func(f: Fighter) -> bool: return f._t.aura_from > 0):
 		Transition.prime(hud, Aura.warm())
 	if sim.fighter_names.has("celtic_champion"):
@@ -1608,8 +1619,6 @@ func _warm_up() -> void:
 	if sim.fighter_names.has("medjay"):
 		SunLight.warm()
 		Transition.prime(hud, Aura.warm())
-	if sim.fighter_names.has("knight"):
-		SwordFire.warm()
 
 
 ## What is left of the _warming fighters' art, in one block.
@@ -1986,6 +1995,7 @@ func _after_step() -> void:
 	effects.moving.rain = sim.rain_balls
 	var shake: Vector2 = effects.step(events, sim.fighters, sim.frame) * VIEW_SCALE
 	run_through.step(sim)
+	gore.bleed(events, sim, frames, finisher.has)
 	effects.sound.moves(events, sim.fighters, sim.frame, effects.view)  # the air jump, bounces, the ledge, rolls and dodges (view/sfx.gd)
 	effects.feedback.heard(events, sim, camera.confirmed)  # the tech, wall jumps, steam, the sky twinkle, the gasp (view/feedback.gd)
 	effects.status.heard(events, sim)  # armour, dodges, charges, techs (view/status_cues.gd)
@@ -2593,6 +2603,7 @@ func _place(i: int) -> void:
 				Effects.bear_trail(anim, f, sim.stage) if _who(i) == "celtic_champion" else Effects.burn_trail(f.charge) if anim == "nspecial" and _who(i) == "knight" else ("nspecial_full" if f.charge >= Effects.TRUCE_FULL else "nspecial_half" if f.charge >= 7 else "") if anim == "nspecial" else "")
 		drawn.set_sunk(maxf(deep * VIEW_SCALE - (OWN_HOLE if effects.buried.own[i] else HOLE), 0.0))
 		drawn.set_blood(finisher.stained(i))
+		drawn.set_gore(gore.on_body(i, f))
 	else:
 		doll.position = pos
 		dolls[i].show(anim, a[1], f.charging() and not won, sim.frame)

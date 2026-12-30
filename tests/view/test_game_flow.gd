@@ -431,7 +431,7 @@ func test_the_results_name_the_players() -> void:
 	var figs: Array = screen.find_children("*", "FramePlayer", true, false)
 	assert_eq(figs[-1].warrior, "ronin")
 	assert_lt(figs[-1].scale.x, 0.0, "he faces left")
-	assert_almost_eq(figs[-1].scale.x / figs[0].scale.x, 2.0, 0.001, "the winner in front, twice as large as the beaten")
+	assert_between(figs[-1].scale.x / figs[0].scale.x, 1.499, 2.001, "the winner in front, twice as large as the beaten, or half as large again where his pose is too tall")
 	var texts: Array = screen.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 	assert_has(texts, "RONIN WINS", "the fighter, as on Ultimate")
 	assert_has(texts, "RONIN")

@@ -23,10 +23,10 @@ const PLUS_X := 608.0
 const PAGES: Array[Array] = [["player", "device", "jump", "attack", "smash", "shield", "special", "grab", "taunt"],
 	["left", "right", "up", "down", "mod", "tap_jump", "light_attack", "left_stick", "right_stick"],
 	["smash_up", "smash_down", "smash_left", "smash_right", "pause", "whose"],
-	["rumble", "music", "effects", "announcer", "birds", "light", "finisher", "full", "reset", "delete"]]
+	["rumble", "music", "effects", "announcer", "birds", "light", "blood", "finisher", "full", "reset", "delete"]]
 const LABELS := {"player": "Player", "device": "Device", "tap_jump": "Tap jump", "light_attack": "Light attack",
 	"left_stick": "Left stick", "right_stick": "Right stick", "whose": "Controls of", "rumble": "Rumble", "music": "Music", "effects": "Effects", "announcer": "Announcer", "birds": "Birds", "light": "Lighting",
-	"finisher": "Finishing blows"}
+	"blood": "Blood", "finisher": "Finishing blows"}
 const PROMPTS := {"keys": "Press a key or mouse button for %s (Esc cancels)",
 	"pad": "Press a pad button or trigger, or push a stick, for %s (Back cancels)"}
 
@@ -49,7 +49,7 @@ var _seats_own := false  # the seat's set is shown though his name has one
 
 func _init() -> void:
 	super("CONTROLS", "knight")
-	pitch = 40.0  # ten lines on the last page since the lighting has one
+	pitch = 36.0  # eleven lines on the last page
 	pages.clear()
 	for ids: Array in PAGES:
 		pages.append(lines.size())
@@ -113,6 +113,9 @@ func _choices(id: String) -> Array:
 		"light":
 			Lighting.load_file()
 			return [["Full", "Simple", "Off"], Lighting.FULL - Lighting.mode]  # a picture only: each player's own
+		"blood":
+			Gore.load_file()
+			return [["Full", "Light", "Off"], Gore.FULL - Gore.mode]  # a picture only: each player's own; off, no finishing blows either
 		"finisher":
 			Finisher.load_saved()
 			return [["On", "Off"], int(not Finisher.on)]
@@ -146,6 +149,9 @@ func _step(id: String, d: int) -> void:
 			_show()
 		"light":
 			Lighting.set_mode(Lighting.FULL - to)
+			_show()
+		"blood":
+			Gore.set_mode(Gore.FULL - to)
 			_show()
 		"finisher":
 			Finisher.set_on(to == 0)
