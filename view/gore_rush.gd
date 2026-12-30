@@ -56,16 +56,29 @@ static func most(half: Vector2, view: Rect2, want: float) -> float:
 	return minf(want, sqrt(0.3 * view.get_area() / (4.0 * half.x * half.y)))
 
 
-## The burst itself: `n` drops from `at`, most along the blow, some of them at us.
-func burst(at: Vector2, along: Vector2, n: int, hard: float, dice: RandomNumberGenerator) -> void:
+## The burst itself: `n` drops from `at`, most along the blow, some of them `at_us`.
+func burst(at: Vector2, along: Vector2, n: int, hard: float, dice: RandomNumberGenerator, at_us := true) -> void:
 	for k in n:
 		var v: Vector2 = Vector2.from_angle(dice.randf_range(-PI, PI)) * dice.randf_range(0.6, 5.5) + along * dice.randf_range(0.0, 5.0)
-		_drop(at - _middle, v * hard, 1.0, dice.randf_range(0.0, 0.055), k, k % 3 != 0)
+		_drop(at - _middle, v * hard, 1.0, dice.randf_range(0.0, 0.055) * float(at_us), k, k % 3 != 0)
 
 
 func _drop(p: Vector2, v: Vector2, z: float, dz: float, some: int, fine: bool) -> void:
 	if drops.size() < (FEW if few else MOST):
 		drops.append({p = p, v = v, z = z, dz = dz, age = 0, life = 12 + some * 7 % 9, some = some, fine = fine})
+
+
+## Blood torn off behind a piece, and slower.
+func _shed(t: Dictionary) -> void:
+	for k in int(t.sheds):
+		var n: int = t.age * 5 + k * 3 + int(t.half.x * 10.0)
+		var side: Vector2 = Vector2.from_angle(n * 2.4)
+		_drop(t.p + side * t.half.x * 0.5, t.v * (0.35 + 0.1 * (n % 4)) + side * 0.5, t.z, t.dz * (0.3 + 0.12 * (n % 5)), n, n % 2 == 0)
+
+
+## The same off a piece that stays in the arena, at `at` world px.
+func shed(at: Vector2, v: Vector2, half: Vector2, age: int, sheds: int) -> void:
+	_shed({p = at - _middle, v = v, z = 1.0, dz = 0.0, half = half, age = age, sheds = sheds})
 
 
 ## One sim frame.
@@ -82,10 +95,8 @@ func step(view: Rect2) -> void:
 			t.size = 1.0 / t.z
 			t.at = _middle + t.p / t.z
 		t.gone = t.z <= PAST or not view.grow(t.half.length() * t.size).has_point(t.at)
-		for k in 0 if t.gone else int(t.sheds):  # torn off behind it, and slower
-			var n: int = t.age * 5 + k * 3 + int(t.half.x * 10.0)
-			var side: Vector2 = Vector2.from_angle(n * 2.4)
-			_drop(t.p + side * t.half.x * 0.5, t.v * (0.35 + 0.1 * (n % 4)) + side * 0.5, t.z, t.dz * (0.3 + 0.12 * (n % 5)), n, n % 2 == 0)
+		if not t.gone:
+			_shed(t)
 	for d: Dictionary in drops:
 		d.age += 1
 		d.v.y += 0.22

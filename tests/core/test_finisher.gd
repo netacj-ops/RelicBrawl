@@ -229,7 +229,7 @@ func test_while_others_fight_on() -> void:
 				seen.most = maxi(seen.most, one.chunks.size() + one.bits.size() + one.drops.size())
 				seen.blood = maxf(seen.blood, s.stained(0)))
 		assert_gt(seen.open, Finisher.FADE, "it was shown")
-		assert_lte(seen.most, 10 + Finisher.FEW_BITS + Finisher.FEW_INNARDS + Finisher.FEW_DROPS)
+		assert_lte(seen.most, 10 + Finisher.FEW_BITS + Finisher.FEW_INNARDS + Finisher.FEW_NEAR + Finisher.FEW_DROPS)
 		assert_eq(seen.blood, 1.0)
 		assert_true(show.others[1]._show.is_empty(), "and it is over")
 		assert_eq([show.has(1), show.stained(0)], [false, 0.0])
@@ -250,7 +250,7 @@ func test_the_last_one_in_every_mode() -> void:
 				seen.most = maxi(seen.most, s._show.chunks.size() + s._show.bits.size() + s._show.drops.size()))
 		assert_eq(seen.dark, Finisher.DARK, "mode %d" % rules.mode)
 		assert_gt(seen.stop, 8)
-		assert_between(seen.most, 20, 10 + Finisher.BITS + Finisher.INNARDS + Finisher.MOST_DROPS)
+		assert_between(seen.most, 20, 10 + Finisher.BITS + Finisher.INNARDS + Finisher.NEAR + Finisher.MOST_DROPS + Finisher.MORE_DROPS)
 		assert_true(show.others.is_empty())
 		assert_eq(show.stained(0), 1.0, "till the results")
 
@@ -449,7 +449,7 @@ func test_what_comes_at_the_camera() -> void:
 	Finisher.force_rush = false
 
 
-## Most blows send nothing at the camera: then every piece flies in the arena, and the blood stays.
+## Most blows send nothing at the camera: then as many pieces and as much blood fly in the arena, for no more drawing, and the two biggest pieces part.
 func test_most_blows_send_nothing_at_the_camera() -> void:
 	var was: int = Gore.mode
 	Gore.mode = Gore.FULL
@@ -459,6 +459,10 @@ func test_most_blows_send_nothing_at_the_camera() -> void:
 	assert_almost_eq(yes / 40.0, float(Finisher.drawn().chance.rush), 4.0, "as often as finish.json says")
 	var sim := Sim.new(2, 5, 1, Tuning.new(), null, PackedStringArray(["knight", "huscarl"]), "")
 	var seen := {}
+	var dear := {true: 0, false: 0}  # the most drawn in one picture
+	var red := {true: 0, false: 0}
+	var stay := 0
+	var of := 0
 	for one_seed in 24:
 		var show := Finisher.new()
 		show.fx = autofree(Effects.new())
@@ -474,8 +478,29 @@ func test_most_blows_send_nothing_at_the_camera() -> void:
 		assert_eq(show._show.chunks.filter(func(c: Dictionary) -> bool: return c.near >= 0.0).size() > 0, rush)
 		assert_eq(show._rush.things.is_empty(), not rush)
 		assert_true(not show._rush.strands.is_empty() and not show._rush.drops.is_empty() and not show._show.bits.is_empty() and not show._show.drops.is_empty(), "blood, guts and strands")
+		assert_eq(show._show.bits.size() + show._rush.things.filter(func(t: Dictionary) -> bool: return not t.drawn).size(), Finisher.BITS + Finisher.INNARDS + Finisher.NEAR, "as many small ones")
+		if not rush:
+			var big: Array = show._show.chunks.duplicate()
+			big.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.half.x * a.half.y > b.half.x * b.half.y)
+			assert_lt(big[0].v.x * big[1].v.x, 0.0, "to different sides")
+		for _n in 24:
+			show._fly(sim, 1.0)
+			show._show.flown += 1
+			assert_true(rush or show._rush.drops.all(func(d: Dictionary) -> bool: return d.z == 1.0), "nothing comes nearer")
+			var blood: int = show._rush.drops.size() + show._show.drops.size()
+			red[rush] = maxi(red[rush], blood)
+			dear[rush] = maxi(dear[rush], blood + show._show.bits.size() + show._rush.things.filter(func(t: Dictionary) -> bool: return not t.gone).size() * (1 + GoreRush.GHOSTS.size()))
+		for _n in 0 if rush else Finisher.BURST - 24:
+			show._fly(sim, 1.0)
+			show._show.flown += 1
+		stay += 0 if rush else show._show.chunks.filter(func(c: Dictionary) -> bool: return c.rest and c.at.y < sim.stage.floor_y / float(SUB)).size()
+		of += 0 if rush else show._show.chunks.size()
 		show.free()
+	assert_gt(stay, of * 9 / 10, "nearly all of him lies on the deck: %d of %d" % [stay, of])
 	assert_eq(seen.size(), 2, "both kinds")
+	gut.p("drawn %s, blood %s" % [dear, red])
+	assert_gte(red[false], red[true])
+	assert_lte(dear[false], dear[true])
 	Gore.mode = was
 
 
