@@ -22,12 +22,12 @@ const PIT_LEFT := 418.0  # where the stones begin; no name comes nearer
 ## fire, the next two farthest back, the others between: [where his place is, x, y; which of SIZE he has; the middle of the words under it, x]
 const SEATS := [
 	[[184, 442, 0, 170], [342, 405, 1, 350]],
-	[[180, 442, 0, 170], [318, 403, 1, 312]],
+	[[180, 442, 0, 170], [318, 405, 1, 312]],
 	[[140, 452, 1, 140], [352, 390, 2, 354], [246, 421, 1, 246]],
-	[[126, 452, 1, 126], [330, 388, 2, 326], [226, 420, 1, 226]],
+	[[126, 452, 1, 126], [330, 388, 2, 318], [226, 420, 1, 226]],
 	[[116, 453, 2, 116], [374, 389, 2, 374], [202, 431, 2, 202], [288, 406, 2, 288]]]
 ## With an odd number the last to come sits in the middle behind the fire and faces us, his words beside his feet: the same four, for one, three, five and seven.
-const BEHIND := [[480, 388, 1, 625], [480, 365, 2, 612], [480, 365, 2, 566], [480, 365, 2, 562]]
+const BEHIND := [[480, 388, 1, 625], [480, 365, 2, 612], [480, 365, 2, 566], [480, 365, 2, 556]]
 const SEAT_W: Array[float] = [150.0, 100.0, 100.0, 86.0, 86.0]  # a seat's share of the ground
 const SIZE: Array[float] = [1.0, 0.8509, 0.7368]  # the men's, tools/art/ui/select_ring.py SIZES
 const SEAT_FOOT := Vector2(90.4, 68.4)  # his place in seat.png, at the largest size
@@ -317,7 +317,7 @@ func _draw_logs() -> void:
 		for p in MOST:
 			if here[p] > 0.01 and absf(feet[p].x - MIDDLE) < 12.0:
 				foot.y = feet[p].y
-				size = SIZE.find(sizes[p])
+				size = 0 if sizes[p] > 0.9 else (1 if sizes[p] > 0.8 else 2)
 		var room := Vector2(tex.seat_c.get_width() / 3.0, tex.seat_c.get_height())
 		var at := (foot - Vector2(room.x / 2.0, LOG_HIGH * SIZE[size])).round()
 		_logs.draw_texture_rect_region(tex.seat_c, Rect2(at, room), Rect2(Vector2(room.x * size, 0), room), Color(1, 1, 1, _lying[4] * (1.0 - _lying[2])))
