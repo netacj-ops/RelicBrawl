@@ -515,7 +515,7 @@ static func _smooth(points: Array) -> Array[Vector3]:
 
 
 ## Loose bits, each on its own path, worked out from its age alone: a rollback or a freeze needs no memory of them. The recipe
-## (art px, ticks, texels): n; box, where they begin; aim (degrees up from ahead), spread; v, drag, fall (less than 0: they rise);
+## (art px, ticks, texels): n; box, where they begin, or ball [ahead, radius]: all over a disc; aim (degrees up from ahead), spread; v, drag, fall (less than 0: they rise);
 ## life, wait; cols, from birth to death; pic [first, how many, "life"/"turn"/"one"] of the sheet, or size [at birth, at death] of a
 ## square one; rest: so far down is the floor, there they hop once and lie.
 func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
@@ -527,6 +527,8 @@ func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
 		for k in ceili(int(g.n) * (CROWD if _fx != null and _fx._alive >= 3 else 1.0)):
 			var way := deg_to_rad(float(g.get("aim", 0)) + dice.randf_range(-1, 1) * float(g.get("spread", 0)))
 			var from := Vector2(dice.randf_range(-1, 1) * g.box[0], dice.randf_range(-1, 1) * g.box[1]) / 2.0 if g.has("box") else Vector2.ZERO
+			if g.has("ball"):
+				from = Vector2.from_angle(dice.randf() * TAU) * sqrt(dice.randf()) * float(g.ball[1]) + Vector2(float(g.ball[0]), 0)
 			var v := Vector2(cos(way), -sin(way)) * dice.randf_range(g.v[0], g.v[1])
 			if g.get("both", false) and k % 2 == 1:
 				v.x = -v.x

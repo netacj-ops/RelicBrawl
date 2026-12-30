@@ -300,9 +300,11 @@ func test_the_pistols_bits_stay_in_the_blast_and_end() -> void:
 	var f: Fighter = s[0].fighters[0]
 	var move: MoveFx = s[1].moving
 	move.keep(PackedStringArray(["pirate"]))
-	for name: String in ["powder", "embers", "gunsmoke"]:
+	assert_lte(float(move.grains.powder.v[1]) / (1.0 - float(move.grains.powder.drag)), 48.0, "the ball is 48 art px wide")
+	for name: String in ["embers", "gunsmoke"]:
 		var g: Dictionary = move.grains[name]
-		assert_lte(float(g.v[1]) / (1.0 - float(g.drag)), 48.0, "%s: the ball is 48 art px wide" % name)
+		assert_lte(float(g.ball[1]), 24.0, "%s begin inside the ball" % name)
+		assert_lte(float(g.wait[1]) + float(g.life[1]), 35.0, "%s are gone in time" % name)
 	var seen: Array = []
 	for again in 2:
 		for k in 6:
