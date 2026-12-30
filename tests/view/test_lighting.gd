@@ -38,22 +38,27 @@ func test_every_block_is_whole_and_keeps_the_fight_readable() -> void:
 
 func test_off_is_the_light_as_it_was() -> void:
 	for id: String in StageView.IDS:
-		var soft: Dictionary = Lighting.of(id)
-		assert_eq(float(soft.strong), 0.0, id + ": full, the soft light")
-		assert_gt(float(soft.rim_dir[0]) * float(Lighting.block(id).dir[0]), 0.0, id + ": from the side the shadows fall away from")
+		var lit: Dictionary = Lighting.of(id)
+		assert_eq(float(lit.strong), 1.0, id + ": full, the light by his form")
+		assert_eq(lit.rim_dir, Lighting.block(id).dir, id + ": from the side the shadows fall away from")
 	Lighting.mode = Lighting.OFF
 	assert_eq(Lighting.of("colosseum"), StageView.info("colosseum").get("light", {}), "off")
 
 
-func test_a_fighter_takes_his_own_share_of_the_maps_light() -> void:
-	var map: Dictionary = Lighting.key_light(Lighting.block("colosseum"), true)
-	assert_lt(float(Lighting.on("medjay", map).shade), float(map.shade), "a dark face keeps its form")
-	assert_eq(Lighting.on("shinobi", map), map, "who is not named takes it whole")
-	assert_eq(Lighting.on("medjay", {"ambient": "#925c3b"}), {"ambient": "#925c3b"}, "a menu's light stays as it is")
-	for who: String in Lighting.FIGHTERS:
-		assert_true(FileAccess.file_exists("res://content/fighters/%s.json" % who), who + " is a fighter")
-		for k: String in Lighting.FIGHTERS[who]:
-			assert_true(map.has(k) and float(Lighting.FIGHTERS[who][k]) <= 1.0, "%s: %s only takes away" % [who, k])
+func test_a_maps_own_source_breathes_without_a_jump() -> void:
+	for id: String in StageView.IDS:
+		for l: Dictionary in Lighting.sources(Lighting.block(id)):
+			var last: float = Lighting.level_of(l, 0)
+			for tick in range(1, 1200):
+				var now: float = Lighting.level_of(l, tick)
+				assert_between(now, 0.0, 1.0, id + ": a level")
+				if absf(now - last) > 0.03:
+					fail_test("%s: its light jumps at frame %d (%f to %f)" % [id, tick, last, now])
+					return
+				last = now
+	var fire: Dictionary = Lighting.sources({"key": "#ffffff", "lights": [{"kind": "fire", "at": [10, 20], "reach": 100, "strength": 0.8, "wave": [0.5, 1.0, 1.0]}]})[0]
+	assert_eq([fire.at, fire.far, fire.fire], [Vector2(20, 40), false, true], "a fire stands where it is drawn, in view px")
+	assert_between(Lighting.level_of(fire, 17), 0.4, 0.8, "between its least and its most")
 
 
 func test_simple_looks_at_no_outline_and_a_slow_pc_gets_it() -> void:
@@ -90,7 +95,8 @@ func test_in_a_fight_each_level_shows_what_it_should() -> void:
 	var light: Lighting = game.lighting
 	_run(game, 3)
 	var body := game.frames[0].body.material as ShaderMaterial
-	assert_eq(body.get_shader_parameter("strong"), 0.0, "the soft light")
+	assert_eq(body.get_shader_parameter("strong"), 1.0, "the light by his form")
+	assert_eq(body.get_shader_parameter("form_size"), game.frames[0]._map.get_size(), "with the light map of the sheet shown")
 	var box: Rect2 = game.frames[0].body.region_rect
 	assert_eq(body.get_shader_parameter("region"), Vector4(box.position.x, box.position.y, box.size.x, box.size.y), "his drawing's own box: no look into the next one")
 	assert_true(light._shadows[0].visible and light._shadows[1].visible, "both stand: each has his shadow")

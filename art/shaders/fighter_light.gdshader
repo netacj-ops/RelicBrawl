@@ -42,7 +42,14 @@ uniform float lit_tint = 0.5;
 uniform vec3 shadow_c = vec3(0.1);        // the shade's colour
 uniform int rim_px = 2;                   // game px of bright outline toward the light
 uniform float outline = 0.0;              // dark maps: a faint line of the light round the rest of his outline
-uniform float reach = 0.0;                // 1: the bands follow his outline (full); 0: they go by his middle, no extra reads (simple); -1: none
+uniform sampler2D form_map : filter_linear, hint_default_black;  // his light map of the sheet shown (FramePlayer): a quarter of the sheet
+uniform vec2 form_at = vec2(0.0);         // where the shown texture's texel (0, 0) lies in that map, in sheet texels: 0 for a whole sheet
+uniform vec2 form_size = vec2(0.0);       // its size; 0: he has none, and is lit flat
+uniform float key_wash = 0.0;             // how much of a fire or lamp near him is on him, 0 to 1: his colours go toward its colour
+uniform float key_near = 1.0;             // how much of the map's sources reaches him now (view/lighting.gd light_at): 0 none, 1 the map's own level
+uniform float drama = 0.6;                // how strong the light by form is: 0 calm, 1 dramatic (view/lighting.gd DRAMA)
+uniform vec4 body_glow = vec4(0.0);       // a sign on his whole body, its colour and how strong (0 to 1): super armour, a dodge. Whoever shows one sets it and takes it away
+uniform float reach = 0.0;                // -1: no light by his form, he is lit flat (a figure whose light is painted in, a chain); else unused
 uniform vec4 region = vec4(0.0);          // the drawing shown, texels of the whole texture: beyond it is empty, not the next drawing on the sheet
 uniform vec4 flash = vec4(0.0);           // a hit's light: its colour, and how strong now
 uniform vec3 flash_at = vec3(0.0);        // where, game px from his ground point as seen on screen; z how far it reaches
@@ -105,99 +112,53 @@ void fragment() {
 		}
 	}
 	float thick = zoom > 0.0 ? max(1.0, round(1.0 / zoom)) : 1.0;  // texels in one game px
-	if (c.a > 0.0 && strong > 0.0) {  // the map's key light: bands in game px from his outline, flat steps, nothing burnt out
+	if (c.a > 0.0 && strong > 0.0) {  // the map's light by his form: his light map (tools/art/atlas/light_map.py) says how each part is rounded, so the light turns slowly across it and the drawing's own detail stays as drawn
 		vec3 lum = vec3(0.299, 0.587, 0.114);
 		vec3 tint = clamp(ambient / max(dot(ambient, lum), 0.001), 0.0, 2.0);
 		vec3 ktint = clamp(key / max(dot(key, lum), 0.001), 0.0, 2.0);
-		vec3 stint = clamp(shadow_c / max(dot(shadow_c, lum), 0.001), 0.0, 2.0);
-		ivec2 here = ivec2(floor((floor(uv) + 0.5) / kept));  // in the whole sheet's texels, as region and zoom
-		bool outlined = reach > 0.5 && region.z > 0.0 && zoom > 0.0;
-		vec2 per = d / max(zoom, 0.001);  // texels a game px toward the light
-		float lw = 0.0;    // the lit side: 1 up to 4 px from the outline, 0.55 up to 9
-		float band = 0.0;  // the shade: 1 up to 4 px from the far outline, 0.7 up to 9, 0.4 up to 15
-		if (outlined) {
-			for (int k = 0; k < 4; k++) {
-				ivec2 at = here + ivec2(round(per * (k == 0 ? 2.0 : (k == 1 ? 4.0 : (k == 2 ? 6.5 : 9.0)))));
-				if (!inside(at) || texelFetch(TEXTURE, ivec2(vec2(at) * kept), 0).a < 0.5) {
-					lw = k < 2 ? 1.0 : 0.55;
-					break;
-				}
-			}
-			for (int k = 0; k < 6 && lw == 0.0; k++) {
-				ivec2 at = here - ivec2(round(per * (k == 0 ? 2.0 : (k == 1 ? 4.0 : (k == 2 ? 6.5 : (k == 3 ? 9.0 : (k == 4 ? 12.0 : 15.0)))))));
-				if (!inside(at) || texelFetch(TEXTURE, ivec2(vec2(at) * kept), 0).a < 0.5) {
-					band = k < 2 ? 1.0 : (k < 4 ? 0.7 : 0.4);
-					break;
-				}
-			}
-		} else if (reach > -0.5 && zoom > 0.0) {
-			float side = lp.x / body_half * sign(d.x);
-			lw = side > 0.55 ? 1.0 : (side > 0.2 ? 0.55 : 0.0);
-			band = side < -0.7 ? 1.0 : (side < -0.4 ? 0.7 : (side < -0.1 ? 0.4 : 0.0));
+		// red, green: the surface's slope; blue: calm (a face, a thin part, a blade); alpha: the rim's band. No map: flat, no rim
+		vec4 f = form_size.x > 0.0 && reach >= 0.0 ? texture(form_map, ((floor(uv) + 0.5) / kept + form_at) / (4.0 * form_size)) : vec4(0.5, 0.5, 0.0, 0.0);
+		vec2 slope = (f.rg * 2.0 - 1.0) * 2.0;
+		float calm = f.b;
+		float band = clamp((f.a - 0.02) / 0.98, 0.0, 1.0);
+		float level = 1.0 / mix(0.9, 0.5, drama);  // how round he is taken to be
+		float l = dot(c.rgb, lum);
+		vec3 n = normalize(vec3(slope * level, 1.0));
+		vec3 sun = normalize(vec3(d * level, 0.8333));
+		float turn = (dot(n, sun) - sun.z) * 2.1 * mix(1.0, 1.7, drama) * (1.0 - 0.75 * calm) * key_near;
+		float q = max(clamp(0.6 + turn / 1.5, 0.0, 1.0), mix(0.55, 0.5, drama) * calm);  // 0 shade, 0.5 the map's level, 1 light; a face never under a light shade
+		float grey = clamp(1.0 - (max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b))) / 0.12, 0.0, 1.0);
+		vec3 base = mix(c.rgb, c.rgb * tint, ambient_strength * (1.0 - 0.45 * calm) * (1.0 - 0.6 * drama * grey));  // steel keeps its grey in the middle tones
+		vec3 dark = base * exposure * (1.0 - min(shade * mix(0.9, 1.15, drama), 0.62));
+		dark = mix(dark, dark * tint, 0.28);  // toward the map's colour, not to black
+		vec3 mid = base * (exposure + mix(0.12, 0.2, drama));
+		float most = mix(1.15, 1.3, drama);
+		vec3 bright = min(mix(c.rgb, c.rgb * ktint, lit_tint * 0.6) * max(lit, most - 0.05), c.rgb * mix(most, 1.15, calm) + 0.02);
+		bright = min(bright, c.rgb + (1.0 - c.rgb) * 0.4);  // pale cloth goes up softly: never a flat of pure white
+		vec3 col = q < 0.5 ? mix(dark, mid, q * 2.0) : mix(mid, bright, q * 2.0 - 1.0);
+		// floors: dark cloth keeps its folds, bright steel (a blade, an axe head) stays near the drawing
+		float steel = 0.9 * max(clamp((l - 0.5) / 0.12, 0.0, 1.0), clamp(calm * 2.5, 0.0, 1.0)) * (1.0 - clamp((abs(c.r - c.g) + max(c.g - c.b, 0.0) - 0.12) / 0.1, 0.0, 1.0));
+		col = max(col, c.rgb * max(0.75 - 0.4 * clamp((l - 0.08) / 0.32, 0.0, 1.0), steel));
+		col = mix(col, min(col * ktint * 1.15, col + 0.16), key_wash * (0.4 + 0.4 * q));  // by a fire: its colour over him, most on the side toward it
+		// the rim: the map's soft band, as far as that part faces the light; never on his dark outline, hardly on pale things
+		vec2 way = slope / max(length(slope), 0.02);
+		float own = clamp((l - 0.10) / 0.12, 0.0, 1.0);
+		float toward = clamp(dot(way, d) * 1.4 - 0.2, 0.0, 1.0);
+		vec3 lift = clamp(clamp(c.rgb * mix(1.3, 1.6, drama) + 0.08, 0.0, 1.0) * ktint + 0.22 * drama * key, 0.0, 1.0);
+		float pale = 1.0 - 0.85 * smoothstep(0.45, 0.75, l);  // what is drawn pale has its light already
+		col = mix(col, lift, band * own * pale * max(toward * key_strength * mix(0.8, 1.0, drama) * min(key_near, 1.0), 0.3 * outline * (1.0 - toward)));
+		if (flash.a > 0.0 && zoom > 0.0) {  // a hit's light, a glowing move's: the parts that face it, fading with the way to it
+			vec2 to = vec2(flash_at.x * facing, flash_at.y) - lp;
+			float near_it = clamp(1.0 - length(to) / max(flash_at.z, 1.0), 0.0, 1.0);
+			float w = flash.a * near_it * clamp(0.45 + dot(n, normalize(vec3(normalize(to + vec2(0.001, 0.0)) * level, 0.5))), 0.0, 1.0);
+			col = min(col * (1.0 + 0.45 * w) + flash.rgb * (0.2 * w + 0.5 * w * band * own * clamp(dot(way, normalize(to + vec2(0.001, 0.0))), 0.0, 1.0)), max(col, c.rgb * 1.25 + 0.05));  // his own colours brighter, never over 125 %
 		}
-		vec3 col = mix(c.rgb, c.rgb * tint, ambient_strength) * exposure * (1.0 - shade * band);
-		col = mix(col, col * stint, 0.4 * band);
-		if (lw > 0.0) {  // no channel over 115 % of the drawing
-			col = min(mix(c.rgb, c.rgb * ktint, lit_tint) * mix(exposure, lit, lw), c.rgb * 1.15 + 0.02);
-		}
-		vec3 lift = clamp(clamp(c.rgb * 1.45 + 0.2, 0.0, 1.0) * ktint, 0.0, 1.0);
-		vec2 step1 = vec2(d.x > 0.38 ? 1.0 : (d.x < -0.38 ? -1.0 : 0.0), d.y > 0.38 ? 1.0 : (d.y < -0.38 ? -1.0 : 0.0));
-		bool edge = false;
-		for (int n = 1; n <= rim_px && region.z > 0.0 && key_strength > 0.0; n++) {
-			ivec2 at = here + ivec2(step1 * thick * float(n));
-			if (!inside(at) || texelFetch(TEXTURE, ivec2(vec2(at) * kept), 0).a < 0.5) {
-				edge = true;
-				break;
-			}
-		}
-		if (edge) {
-			col = mix(col, lift, key_strength);
-		} else if (outline > 0.0 && outlined) {
-			for (int k = 0; k < 4; k++) {
-				ivec2 at = here + ivec2(k == 0 ? int(thick) : (k == 1 ? -int(thick) : 0), k == 2 ? int(thick) : (k == 3 ? -int(thick) : 0));
-				if (!inside(at) || texelFetch(TEXTURE, ivec2(vec2(at) * kept), 0).a < 0.5) {
-					col = mix(col, lift, outline);
-					break;
-				}
-			}
-		}
-		if (flash.a > 0.0 && zoom > 0.0) {  // a hit lights the side that faces it: the outline full, 4 px behind it less
-			vec2 mid = vec2(0.0, -45.0);
-			vec2 fp = vec2(flash_at.x * facing, flash_at.y);
-			float gap = distance(lp, fp);
-			float close = gap < flash_at.z * 0.5 ? 1.0 : (gap < flash_at.z ? 0.55 : 0.0);
-			vec2 n = normalize(fp - mid + vec2(0.001, 0.0));
-			float face = dot(lp - mid, n) > 0.0 ? 0.4 : 0.0;
-			if (outlined && close > 0.0) {
-				face = 0.0;
-				for (int k = 0; k < 3; k++) {
-					ivec2 at = here + ivec2(round(n / zoom * (k == 0 ? 1.0 : (k == 1 ? 2.0 : 4.0))));
-					if (!inside(at) || texelFetch(TEXTURE, ivec2(vec2(at) * kept), 0).a < 0.5) {
-						face = k == 0 ? 1.0 : 0.4;
-						break;
-					}
-				}
-			}
-			float w = flash.a * close * face;
-			col = min(col * (1.0 + 0.45 * w) + flash.rgb * 0.2 * w, c.rgb * 1.25 + 0.05);  // his own colours brighter, never over 125 %
-		}
-		if (fire > 0.0 && zoom > 0.0) {  // a burning sword near him (as in the branch below): the side toward it warm, its edge in the fire's colour
+		if (fire > 0.0 && zoom > 0.0) {  // a burning sword near him: the parts toward it warm, their rim in the fire's colour
 			vec2 lamp = normalize(vec2(fire_dir.x * facing, fire_dir.y) + vec2(1e-4));
-			float near = clamp(0.5 + 0.5 * dot(vec2(lp.x, lp.y + 42.0) / vec2(body_half, 42.0), lamp), 0.0, 1.0);
-			col *= mix(vec3(1.0), vec3(1.16, 0.98, 0.80), fire * floor(near * 4.0 + 0.5) / 4.0);
-			ivec2 step2 = ivec2(lamp.x > 0.38 ? 1 : (lamp.x < -0.38 ? -1 : 0), lamp.y > 0.38 ? 1 : (lamp.y < -0.38 ? -1 : 0)) * int(thick);
-			float hem = 0.0;
-			if (region.z > 0.0) {
-				ivec2 e1 = here + step2;
-				ivec2 e2 = here + step2 * 2;
-				if (!inside(e1) || texelFetch(TEXTURE, ivec2(vec2(e1) * kept), 0).a < 0.5) {
-					hem = 1.0;
-				} else if (!inside(e2) || texelFetch(TEXTURE, ivec2(vec2(e2) * kept), 0).a < 0.5) {
-					hem = 0.5;
-				}
-			}
-			col = mix(col, vec3(1.0, 0.62, 0.26) * min(dot(c.rgb, lum) * 0.5 + 0.7, 1.1), fire * 0.75 * hem);
+			col *= mix(vec3(1.0), vec3(1.34, 1.0, 0.70), min(fire * 2.2, 1.0) * clamp(0.45 + dot(n, normalize(vec3(lamp * level, 0.5))), 0.0, 1.0));
+			col = mix(col, vec3(1.0, 0.62, 0.26) * min(l * 0.5 + 0.7, 1.1), fire * 0.75 * band * own * clamp(dot(way, lamp) * 1.4 - 0.2, 0.0, 1.0));
 		}
+		col += body_glow.rgb * (body_glow.a * (0.12 + 0.55 * band * own));  // a sign on his body (armour, a dodge): a little all over, most along his outline
 		c.rgb = mix(col, haze.rgb, haze.a);
 	} else if (c.a > 0.0) {
 		vec3 lum = vec3(0.299, 0.587, 0.114);
@@ -219,12 +180,13 @@ void fragment() {
 		}
 		float edge = 1.0 - step(0.5, texture(TEXTURE, tc + step1 * thick * px).a);  // the next pixel toward the light is empty
 		edge = max(edge, 0.5 * (1.0 - step(0.5, texture(TEXTURE, tc + 2.0 * step1 * thick * px).a)));  // a 2 px rim, its inner px half
+		edge *= step(0.5, drawn.a);  // on his own pixels only: shown larger, the blended px round him took it on every side
 		float rim_lum = moon.a > 0.0 ? min(dot(c.rgb, lum) * 1.7 + 0.28, 1.1) : min(dot(c.rgb, lum) * 0.4 + 0.8, 1.1);  // by a fire the outline stays an outline
 		col = mix(col, rim * rim_lum, rim_strength * edge);  // near the sky's colour on the outline
 		if (fire > 0.0 && zoom > 0.0) {  // the side toward it warm, its edge in the fire's colour
 			vec2 at = normalize(vec2(fire_dir.x * facing, fire_dir.y) + vec2(1e-4));
 			float near = clamp(0.5 + 0.5 * dot(vec2(lp.x, lp.y + 42.0) / vec2(body_half, 42.0), at), 0.0, 1.0);
-			col *= mix(vec3(1.0), vec3(1.16, 0.98, 0.80), fire * floor(near * 4.0 + 0.5) / 4.0);
+			col *= mix(vec3(1.0), vec3(1.34, 1.0, 0.70), min(fire * 2.2, 1.0) * floor(near * 4.0 + 0.5) / 4.0);
 			vec2 step2 = vec2(at.x > 0.38 ? 1.0 : (at.x < -0.38 ? -1.0 : 0.0), at.y > 0.38 ? 1.0 : (at.y < -0.38 ? -1.0 : 0.0));
 			float hem = 1.0 - step(0.5, texture(TEXTURE, tc + step2 * thick * px).a);
 			hem = max(hem, 0.5 * (1.0 - step(0.5, texture(TEXTURE, tc + 2.0 * step2 * thick * px).a)));

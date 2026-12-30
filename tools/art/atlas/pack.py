@@ -191,6 +191,8 @@ def main(recipe: Path) -> None:
     total = sum(w * h for w, h in sheets)
     print(f"{r['fighter']}: {len(final)} animations, {sum(len(e['rects']) for k, e in anims.items() if k in drawn)} drawings, {len(arts)} stored, "
           f"{len(pages)} sheets, {total * 4 / 1e6:.0f} MB in memory ({used / total:.0%} filled), zoom {zoom:.4f}")
+    import light_map  # beside this file: the light's maps of the sheets just written (art/shaders/fighter_light.gdshader)
+    light_map.make(str(out))
 
 
 if __name__ == "__main__":

@@ -79,6 +79,7 @@ static func lit(body: ShaderMaterial) -> ShaderMaterial:
 	m.set_shader_parameter("rim_strength", 0.0)
 	for part: String in ["key_strength", "outline", "reach"]:  # and of the key light (view/lighting.gd)
 		m.set_shader_parameter(part, 0.0)
+	m.set_shader_parameter("form_size", Vector2.ZERO)  # the map is of his body's sheet, not of this one
 	return m
 
 
