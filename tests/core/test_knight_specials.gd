@@ -644,6 +644,8 @@ func test_four_presses_four_slashes_from_hit_to_hit() -> void:
 				gut.p("slashes: %s, %d px off, %d %%: %s, %d hits, %d, he went %d px" % [who, gap, percent, got[0], got[1].size(), got[2] - percent * 10, got[3]])
 				if gap == 60:
 					assert_eq(got[1].size(), 4, "%s at %d %%: every slash lands" % [who, percent])
+					for k in 3:
+						assert_between(int(got[1][k].hitlag), 3, 4, "only the last one stops them for long")
 	var alone := _slashes(_sim([150, 500]), 4)
 	assert_eq(alone[0], ["sspecial", "slash_2", "slash_3", "slash_4"] as Array[String])
 	assert_almost_eq(alone[3], 126, 3, "one step a slash")

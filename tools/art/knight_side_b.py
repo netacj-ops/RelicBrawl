@@ -95,11 +95,11 @@ STEP4 = [(0, 8, NEAR), (2, 55, NEAR), (4, 29, NEAR), (6, 30, NEAR)]
 # move: (length, [first tick, drawing, the foot that stands], the drawings that strike, the tick he turns round on, what it does)
 CHAIN = {
     "sspecial": (36, [(0, 1, FAR), (2, 52, FAR), (4, 2, FAR), (7, 3, FAR), (9, 53, NEAR), (11, 4, NEAR), (12, 5, NEAR), (16, 6, NEAR), (18, 54, NEAR), (19, 7, NEAR), (22, 62, NEAR), (26, 17, NEAR), (31, 18, NEAR)], (5, 6), None,
-                 {"damage": 30, "angle": 42, "bkb": 56, "kbg": 0, "hitlag": 90, "steady": True}),
+                 {"damage": 30, "angle": 42, "bkb": 56, "kbg": 0, "hitlag": 45, "steady": True}),
     "slash_2": (33, [(0, 8, NEAR), (2, 55, NEAR), (4, 9, NEAR), (6, 10, NEAR), (8, 56, FAR), (10, 11, FAR), (11, 12, FAR), (15, 13, FAR), (17, 57, FAR), (19, 14, FAR), (22, 15, FAR), (27, 16, FAR)], (12, 13), None,
-                {"damage": 30, "angle": 55, "bkb": 57, "kbg": 0, "hitlag": 90, "steady": True}),
+                {"damage": 30, "angle": 55, "bkb": 57, "kbg": 0, "hitlag": 45, "steady": True}),
     "slash_3": (35, [(0, 19, FAR), (2, 58, FAR), (4, 20, FAR), (7, 21, FAR), (11, 22, NEAR), (12, 23, NEAR), (16, 24, NEAR), (18, 59, NEAR), (19, 25, NEAR), (22, 62, NEAR), (25, 26, NEAR), (30, 27, NEAR)], (23, 24), None,
-                {"damage": 40, "angle": 58, "bkb": 57, "kbg": 0, "hitlag": 100, "steady": True}),
+                {"damage": 40, "angle": 58, "bkb": 57, "kbg": 0, "hitlag": 45, "steady": True}),
     "slash_4": (38, [*STEP4, (11, 31, FAR), (12, 32, FAR), (18, 60, FAR), (20, 33, FAR), (24, 34, FAR), (31, 35, FAR)], (32,), None, {"damage": 75, "angle": 40, "bkb": 62, "kbg": 62, "hitlag": 130}),
     "slash_4_back": (41, [*STEP4, (11, 46, FAR), (14, 47, NEAR), (15, 48, NEAR), (21, 61, NEAR), (23, 49, NEAR), (27, 50, NEAR), (34, 51, NEAR)], (48,), 14,
                      {"damage": 75, "angle": 42, "bkb": 62, "kbg": 62, "hitlag": 130}),
