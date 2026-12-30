@@ -41,6 +41,11 @@ ivec2 from(vec2 p, float tall) {
 // Floor point q lies in his shadow. A macro: TEXTURE is read in fragment() only.
 #define IN_IT(q) (from(q, tall).x >= 0 && texelFetch(TEXTURE, ivec2(vec2(from(q, tall)) * kept), 0).a >= 0.5)
 
+// His drawing is solid `up` px over floor point q, and 5 px further up as well: a foot, not a staff's end, a feather's tip or an axe's corner.
+#define SOLID(q) (ground.x + (q).x * facing / zoom >= region.x && ground.y + (q).y / zoom >= region.y && ground.x + (q).x * facing / zoom < region.x + region.z && ground.y + (q).y / zoom < region.y + region.w && texelFetch(TEXTURE, ivec2(floor(ground + vec2((q).x * facing, (q).y) / zoom) * kept), 0).a >= 0.5)
+#define FOOT(q, up) (SOLID((q) - vec2(lean * up * 1.5, up)) && SOLID((q) - vec2(lean * up * 1.5, up + 5.0)))  // leaning as the shadow does: a wedge toward it, no box
+#define UNDER(q) (FOOT(q, 1.0) || FOOT(q, 2.0) || FOOT(q, 3.0) || FOOT(q, 4.0) || FOOT(q, 5.0))
+
 void fragment() {
 	vec2 on = UV * quad - vec2(quad.x * 0.5, 3.0);
 	vec2 p = vec2(on.x, on.y * (quad.y - 3.0) / deep) / size;  // on a thin platform it lies flatter, as much of him in it
@@ -72,11 +77,11 @@ void fragment() {
 			float part = on.y / deep;  // fainter evenly down the piece of floor: in three flat steps it showed a straight line across
 			a = dark * cover * mix(1.0, 0.5, clamp(part, 0.0, 1.0));
 		}
-		if (planted && on.y < 1.0) {  // a sole drawn one px over the floor line still meets its shadow. No further up: a staff's end, a hem or feathers near the floor threw loose pieces
-			vec2 at = ground + vec2(on.x * facing, on.y - 1.0) / zoom;
-			if (at.x >= region.x && at.y >= region.y && at.x < region.x + region.z && at.y < region.y + region.w && texelFetch(TEXTURE, ivec2(floor(at) * kept), 0).a >= 0.5) {
-				a = max(a, dark);
-			}
+		// A sole drawn over the floor line (the front foot of a stance stands a few px higher): the floor between it and the
+		// line is in shadow too, in the shadow's own tone, its lowest row a px shorter at each end so it is no square block.
+		vec2 w = floor(on) + 0.5;  // in whole game px: by screen px the toe's taper drew a comb
+		if (planted && w.y < 1.0 && UNDER(w) && (w.y < 0.0 || (UNDER(w - vec2(1.0, 0.0)) && UNDER(w + vec2(1.0, 0.0))))) {
+			a = max(a, dark);
 		}
 	}
 	COLOR = vec4(colour, a * seen);
