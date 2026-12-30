@@ -91,6 +91,16 @@ func _run(game: Node2D, frames: int) -> void:
 		game._physics_process(1.0 / 60.0)
 
 
+## A shader is built once more for meshes, and the far paintings are meshes: else the first change of level stops the fight.
+func test_the_far_paintings_shaders_are_warmed_as_meshes() -> void:
+	var made: Array[Material] = (autofree(Lighting.new()) as Lighting).warm(true)
+	assert_eq(made.map(func(m: ShaderMaterial) -> Shader: return m.shader), [StageView._alive(Lighting.GRADE, false), StageView._alive(Lighting.SHARP, false)])
+	var host: Node2D = add_child_autofree(Node2D.new())
+	Transition.prime(host, made[0], true)
+	assert_true(host.get_child(0) is Transition.Tri)
+	assert_eq((host.get_child(0) as CanvasItem).material, made[0])
+
+
 func test_in_a_fight_each_level_shows_what_it_should() -> void:
 	var game := _fight("colosseum")
 	var light: Lighting = game.lighting

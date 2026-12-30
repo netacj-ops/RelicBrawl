@@ -1597,6 +1597,8 @@ func _warm_up() -> void:
 	Transition.prime(hud, bubble)
 	for m in lighting.warm():
 		Transition.prime(hud, m)
+	for m in lighting.warm(true):
+		Transition.prime(hud, m, true)
 	if sim.fighters.any(func(f: Fighter) -> bool: return f._t.aura_from > 0):
 		Transition.prime(hud, Aura.warm())
 	if sim.fighter_names.has("celtic_champion"):

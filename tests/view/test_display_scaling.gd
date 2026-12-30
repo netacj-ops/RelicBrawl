@@ -70,6 +70,19 @@ func test_a_slow_screen_is_not_a_slow_pc() -> void:
 	assert_true(DrawSize.low, "slower than its screen")
 
 
+## A browser does not tell its screen's rate: held at 50, its own pace is full pace, and one slow spell does not last.
+func test_a_page_held_at_50_comes_back_up_after_a_slow_spell() -> void:
+	var d: DrawSize = autofree(DrawSize.new())
+	d.screen = 60.0
+	_play(d, 50, 6)
+	assert_false(DrawSize.low, "tried, no faster, taken back")
+	_play(d, 25, 3)
+	assert_true(DrawSize.low, "the slow spell")
+	_play(d, 50, 3)  # on trial: it helps
+	_play(d, 50, 30)
+	assert_false(DrawSize.low, "back up")
+
+
 ## The browser with four fighters is slow for the processor's sake: 540 lines would not help, so the detail stays.
 func test_a_step_down_that_does_not_help_is_taken_back() -> void:
 	var d: DrawSize = autofree(DrawSize.new())

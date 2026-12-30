@@ -147,12 +147,13 @@ const BUBBLE := preload("res://art/shaders/shield_bubble.gdshader")  # view/main
 
 
 ## Draws `mat` on one pixel for one frame, so it is compiled at a moment of our choosing (view/main.gd's shield
-## bubble). Give it parameters that draw nothing.
-static func prime(parent: Node, mat: Material) -> void:
-	var dot := ColorRect.new()
-	dot.size = Vector2.ONE
+## bubble). Give it parameters that draw nothing. `mesh`: for what is drawn as a mesh, which is built apart.
+static func prime(parent: Node, mat: Material, mesh := false) -> void:
+	var dot: CanvasItem = Tri.new() if mesh else ColorRect.new()
+	if dot is ColorRect:
+		dot.size = Vector2.ONE
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dot.material = mat
-	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(dot)
 	RenderingServer.frame_post_draw.connect(dot.queue_free, CONNECT_ONE_SHOT)
 

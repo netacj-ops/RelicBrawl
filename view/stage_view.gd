@@ -371,17 +371,19 @@ class Layer extends Node2D:
 		return of if bits.has("bend") else StageView._alive(of, not loop.is_empty())
 
 	## The px rects `filled` (x, y, w, h, ...) of a picture `size` large, drawn as its `shown` pieces are (pieces()). From
-	## number `idle` on they are marked as still for view/living.gdshaderinc; -1: no marks.
+	## number `idle` on they are marked as still for view/living.gdshaderinc; -1: no marks. Marked ones reach 1 px over their neighbours, the
+	## moving ones on top: side by side, single px between them stayed empty while the world leans (Finisher.tilt).
 	static func mesh_of(filled: Array, size: Vector2, shown: Array, idle := -1) -> ArrayMesh:
 		var marks := PackedFloat32Array()
 		var at_px := PackedVector2Array()
 		var uv := PackedVector2Array()
 		var order := PackedInt32Array()
+		var turn: Array = range(0, filled.size(), 4) if idle < 0 else range(idle, filled.size(), 4) + range(0, idle, 4)
 		for piece: Array in shown:
 			var to: Rect2 = piece[0]
 			var of := Rect2(piece[1].position, piece[1].size.abs())
-			for k in range(0, filled.size(), 4):
-				var r: Rect2 = of.intersection(Rect2(filled[k], filled[k + 1], filled[k + 2], filled[k + 3]))
+			for k: int in turn:
+				var r: Rect2 = of.intersection(Rect2(filled[k], filled[k + 1], filled[k + 2], filled[k + 3]).grow(float(idle >= 0)))
 				if not r.has_area():
 					continue
 				var n: int = at_px.size()

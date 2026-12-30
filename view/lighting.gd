@@ -149,11 +149,14 @@ func _init() -> void:
 
 
 ## The materials main.gd draws once under the loading cloud, so no shader is built in the fight's first frame.
-func warm() -> Array[Material]:
+## `meshes`: those it draws as meshes, which a shader is built for once more: the maps' far paintings (StageView.Layer.mesh_of).
+func warm(meshes := false) -> Array[Material]:
 	var graded := ShaderMaterial.new()
 	graded.shader = GRADE
-	var all: Array[Material] = [_shadows[0].material, graded]
-	for of: Array in [[GRADE, false], [SHARP, false], [GRADE, true]]:  # the maps' paintings, both, as a slow PC goes from Full to Simple in the fight; and the loops, in Full alone
+	var all: Array[Material] = []
+	if not meshes:
+		all.assign([_shadows[0].material, graded])
+	for of: Array in [[GRADE, false], [SHARP, false]] if meshes else [[GRADE, false], [SHARP, false], [GRADE, true]]:  # the maps' paintings, both, as a slow PC goes from Full to Simple in the fight; and the loops, in Full alone
 		var living := ShaderMaterial.new()
 		living.shader = StageView._alive(of[0], of[1])
 		all.append(living)

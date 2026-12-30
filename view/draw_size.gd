@@ -77,7 +77,7 @@ func judge(delta: float) -> void:
 	_time = 0.0
 	_pictures = 0
 	if low and _before == 0.0:
-		_good = _good + 1 if mean <= maxf(SLOW, 1.1 / screen) else 0
+		_good = _good + 1 if mean <= maxf(_slow, 1.1 / screen) else 0  # this PC's own pace: a browser held at 50 never shows 54
 		if _good >= _wait:
 			low = false
 			_wait *= LONGER
