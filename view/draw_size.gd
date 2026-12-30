@@ -16,6 +16,7 @@ const GOOD := 10  # seconds in a row at full pace before a stepped-down picture 
 const LONGER := 3  # after each step down that followed, this many times as many: a slow PC does not flicker
 const WORSE := 1.25  # where it did not: this much slower again before the next step down
 
+static var held := false  # the picture stays large however slow: for measuring (main.gd _for_this_visit)
 static var low := false  # static, as the settings below: kept across main.gd's new scene after an online session
 static var _wait := GOOD  # the seconds at full pace before the next way up
 static var _slow := SLOW
@@ -63,6 +64,8 @@ func _process(_delta: float) -> void:
 
 ## One picture's time.
 func judge(delta: float) -> void:
+	if held:
+		return
 	if _settle > 0.0:
 		_settle -= delta
 		return

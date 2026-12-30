@@ -109,3 +109,20 @@ func after_each() -> void:
 	DrawSize._wait = DrawSize.GOOD
 	DrawSize._slow = DrawSize.SLOW
 	DrawSize._before = 0.0
+	DrawSize.held = false
+	Lighting.only = -1
+
+
+## For the release's measuring in a browser: ?size=full&light=full. For that visit alone, and other words do nothing.
+func test_the_pages_address_holds_the_size_and_the_light() -> void:
+	const Main := preload("res://view/main.gd")
+	var mine: int = Lighting.mode
+	var d: DrawSize = autofree(DrawSize.new())
+	Main._for_this_visit("full", "simple")
+	_play(d, 20, 10)
+	assert_false(DrawSize.low, "held however slow")
+	assert_eq([Lighting.level(), Lighting.mode], [Lighting.SIMPLE, mine], "shown, not saved")
+	Main._for_this_visit("big", "bright")
+	assert_eq([DrawSize.held, Lighting.level()], [false, mine])
+	Main._for_this_visit("", "")
+	assert_eq([DrawSize.held, Lighting.level()], [false, mine])
