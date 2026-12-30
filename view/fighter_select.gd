@@ -737,11 +737,17 @@ func _colours(p: int) -> int:
 func _settle(p: int) -> void:
 	if _ids[cursor[p]] == RANDOM:
 		alts[p] = -1
-	elif alts[p] < 0 or alts[p] >= _colours(p) or _colour_held(p, alts[p]):
-		for c in _colours(p):
-			if not _colour_held(p, c):
-				alts[p] = c
-				break
+	else:
+		alts[p] = _free_colour(p)
+
+
+func _free_colour(p: int) -> int:
+	if alts[p] >= 0 and alts[p] < _colours(p) and not _colour_held(p, alts[p]):
+		return alts[p]
+	for c in _colours(p):
+		if not _colour_held(p, c):
+			return c
+	return alts[p]
 
 
 ## Left or right on a dropped chip: his fighter's next colour that is free.
@@ -1147,12 +1153,12 @@ func _show() -> void:
 				_lights[p] = by
 				_worn[p] = -2  # the light's material swaps his colours too
 				_previews[p].set_light(Seated.light(_spot(p), _size(p)) if sits else LIGHT)
-			var wear: int = alts[p] if picked[p] or _cpu[p] else -1  # in the hand he is as drawn
+			var wear: int = alts[p] if picked[p] or _cpu[p] else _free_colour(p)  # in the hand he wears what he will be put down in
 			if wear != _worn[p]:
 				_worn[p] = wear
 				var look: Dictionary = _main().alt_look(want, wear)
 				if sits and look.has("cloth"):
-					look.cloth = Seated.CLOTH.get(want, look.cloth)
+					look.base = PackedVector3Array((Seated.BASE.get(want, _main().ALTS[want].base) as Array).map(_main()._rgb))
 				_previews[p].set_alt(look)
 			var since: int = _t - _picked_at[p] if picked[p] and _picked_at[p] >= 0 else -1
 			if not Seated.play(_previews[p], _side(p), SelectScene.cut(p, _cpu.size()), maxi(since, 99) if _cpu[p] and _is_down(p) else since, _t - _swapped[p]):

@@ -10,8 +10,9 @@ const SETTLE := 7  # ticks from a new man's coming until he sits still
 const UNDER := 12  # rows of a cell below his place
 const EVERY := 210  # ticks from breath to breath
 const OUT := 95  # and one hangs in the air so long
-## How many times as bright as drawn his cloth is in his other colours, where the fire paints it brighter than his sheets are (main.gd ALTS)
-const CLOTH := {"shinobi": 2.0, "monk": 1.15}
+## What colour his cloth is as drawn here, by night and fire, for his other colours (main.gd ALTS has the same for his sheets)
+const BASE := {"knight": ["98765a"], "monk": ["d0793f"], "huscarl": ["34372c"], "medjay": ["5e544f", "dc784f"], "chief": ["93664a"], "shinobi": ["4a3a31", "887b71"],
+	"celtic_champion": ["2f372d"], "jaguar": ["8a6951", "465f4e"]}
 
 static var pictures: Dictionary = {}  # "<fighter>_l", "_r" and the same with "_pick" -> its picture (FighterSelect.warm_next)
 static var _mouths: Dictionary = {}  # sit.json: from his place to his mouth, px at the largest size
@@ -27,7 +28,7 @@ static func has(warrior: String, side: float) -> bool:
 
 
 ## The fire's light on a man at `feet`, for FramePlayer.set_light(), as the maps' own (view/lighting.gd): warm on its side, the night's
-## blue-green on the other, more of the night's air before those farther back. Without the Lighting: a quiet warm edge.
+## blue-green on the other (both painted into his picture, softly: no bands of the shader over that, reach -1; the pulse is in shine()), more of the night's air before those farther back. Without the Lighting: a quiet warm edge.
 static func light(feet: Vector2, size: float) -> Dictionary:
 	var way := (SelectScene.HEARTH + Vector2(0, -34) - (feet + Vector2(0, -90) * size)).normalized()
 	var level := Lighting.level()
@@ -35,7 +36,7 @@ static func light(feet: Vector2, size: float) -> Dictionary:
 	if level == Lighting.OFF:
 		out.merge({"rim": "#e0964e", "rim_strength": 0.3})
 	else:
-		out.merge({"strong": 1.0, "reach": 1.0 if level == Lighting.FULL else 0.0, "key": "#ffb469", "key_strength": 0.3, "lit": 1.12, "lit_tint": 0.5,
+		out.merge({"strong": 1.0, "reach": -1.0, "key": "#ffb469", "key_strength": 0.3, "lit": 1.12, "lit_tint": 0.5,
 			"shadow_c": "#1d3440", "rim_px": 1, "outline": 0.0}, true)
 	return out.merged({"haze": Color(Color("223436"), 0.03 + 0.15 * clampf((440.0 - feet.y) / 65.0, 0.0, 1.0))})
 
