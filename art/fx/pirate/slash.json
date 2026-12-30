@@ -46,16 +46,30 @@
   "dair": {
    "file": "dair.png",
    "cell": [
-    62,
-    83
+    61,
+    91
    ],
    "anchor": [
-    -10,
-    97
+    -11,
+    105
    ],
-   "frames": 10,
+   "frames": 6,
    "ticks": 1,
-   "start": 8
+   "start": 12
+  },
+  "usmash": {
+   "file": "usmash.png",
+   "cell": [
+    146,
+    140
+   ],
+   "anchor": [
+    77,
+    144
+   ],
+   "frames": 9,
+   "ticks": 1,
+   "start": 13
   }
  }
 }
