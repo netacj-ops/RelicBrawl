@@ -127,7 +127,7 @@ const OWN_ONLY := {"shinobi/nspecial": SPIN, "shinobi/nspecial_air": SPIN, "shin
 	"jaguar/nspecial_air": [[1, "growl", -2.0], [2, "bound", 4.0]],
 	"jaguar/leap_catch": [[4, "grab", 0.0], [15, "squeeze", 3.0], [16, "growl", 0.0], [28, "squeeze", 4.0], [40, "swing_heavy", 4.0], [46, "roar", 0.0]],
 	"jaguar/leap_catch_air": [[4, "grab", 0.0], [10, "squeeze", 3.0], [12, "growl", 0.0], [24, "swing_heavy", 4.0], [30, "roar", 0.0]],
-	"ronin/dtilt": [[2, "jaguar_rattle", -4.0], [8, "jaguar_snake_whip", 2.0], [12, "jaguar_snake_hiss", 0.0]],
+	"ronin/dtilt": [[2, "jaguar_rattle", 0.0], [18, "jaguar_snake_whip", 2.0], [22, "jaguar_snake_hiss", 0.0]],
 	"jaguar/sspecial": [[1, "rattle", 2.0], [12, "voice", 0.0], [16, "snake_punch", 3.0], [22, "snake_slam", 0.0], [24, "snake_hiss", 2.0]],
 	"jaguar/sspecial_air": [[1, "rattle", 2.0], [9, "snake_punch", 3.0], [15, "snake_hiss", 2.0]],
 	"jaguar/uspecial": [[1, "gear", 4.0], [3, "chain_throw", 3.0], [9, "monkeys", 0.0], [28, "monkeys_off", 0.0]],

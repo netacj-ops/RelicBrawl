@@ -59,15 +59,15 @@
       ]
     },
     "dtilt": {
-      "_note": "The spirit serpent (owner): the blade strikes low, the serpent winds up it and shoots out of its tip far ahead, along the floor. Its head at full stretch is the hard spot, its body and the blade are weaker. A foe is struck once in all.",
-      "kind": "tilt", "len": 34, "iasa": 34,
+      "_note": "The spirit serpent (owner: a little charge to pull off, so 16 ticks of wind-up, no armour): the blade strikes low, the serpent winds up it and shoots out of its tip far ahead, along the floor. Its head at full stretch is the hard spot, its body and the blade are weaker. A foe is struck once in all.",
+      "kind": "tilt", "len": 42, "iasa": 42,
       "hitboxes": [
-        {"id": 0, "from": 6, "to": 7, "x": 12, "y": -9, "x2": 22, "y2": -8, "r": 6, "damage": 60, "angle": 30, "bkb": 35, "kbg": 40, "hitlag": 100, "flip": "POS", "tags": []},
-        {"id": 1, "from": 6, "to": 7, "x": 26, "y": -8, "x2": 28, "y2": -8, "r": 7, "damage": 70, "angle": 30, "bkb": 35, "kbg": 50, "hitlag": 110, "flip": "POS", "tags": []},
-        {"id": 2, "from": 11, "to": 14, "x": 72, "y": -5, "x2": 79, "y2": -5, "r": 6, "damage": 110, "angle": 30, "bkb": 45, "kbg": 70, "hitlag": 130, "flip": "POS", "tags": ["sweetspot"]},
-        {"id": 3, "from": 9, "to": 9, "x": 36, "y": -6, "x2": 46, "y2": -5, "r": 6, "damage": 50, "angle": 30, "bkb": 35, "kbg": 40, "hitlag": 90, "flip": "POS", "tags": []},
-        {"id": 3, "from": 10, "to": 10, "x": 36, "y": -6, "x2": 64, "y2": -5, "r": 6, "damage": 50, "angle": 30, "bkb": 35, "kbg": 40, "hitlag": 90, "flip": "POS", "tags": []},
-        {"id": 3, "from": 11, "to": 14, "x": 36, "y": -6, "x2": 66, "y2": -5, "r": 6, "damage": 50, "angle": 30, "bkb": 35, "kbg": 40, "hitlag": 90, "flip": "POS", "tags": []}
+        {"id": 0, "from": 16, "to": 17, "x": 12, "y": -9, "x2": 22, "y2": -8, "r": 6, "damage": 60, "angle": 30, "bkb": 35, "kbg": 40, "hitlag": 100, "flip": "POS", "tags": []},
+        {"id": 1, "from": 16, "to": 17, "x": 26, "y": -8, "x2": 28, "y2": -8, "r": 7, "damage": 70, "angle": 30, "bkb": 35, "kbg": 50, "hitlag": 110, "flip": "POS", "tags": []},
+        {"id": 2, "from": 21, "to": 24, "x": 72, "y": -5, "x2": 79, "y2": -5, "r": 6, "damage": 110, "angle": 30, "bkb": 45, "kbg": 70, "hitlag": 130, "flip": "POS", "tags": ["sweetspot"]},
+        {"id": 3, "from": 19, "to": 19, "x": 36, "y": -6, "x2": 46, "y2": -5, "r": 6, "damage": 50, "angle": 30, "bkb": 35, "kbg": 40, "hitlag": 90, "flip": "POS", "tags": []},
+        {"id": 3, "from": 20, "to": 20, "x": 36, "y": -6, "x2": 64, "y2": -5, "r": 6, "damage": 50, "angle": 30, "bkb": 35, "kbg": 40, "hitlag": 90, "flip": "POS", "tags": []},
+        {"id": 3, "from": 21, "to": 24, "x": 36, "y": -6, "x2": 66, "y2": -5, "r": 6, "damage": 50, "angle": 30, "bkb": 35, "kbg": 40, "hitlag": 90, "flip": "POS", "tags": []}
       ]
     },
     "dash_attack": {

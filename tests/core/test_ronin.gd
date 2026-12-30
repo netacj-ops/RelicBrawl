@@ -265,7 +265,7 @@ func test_the_turn_reaches_both_sides_the_kick_too_and_the_back_air_spikes_along
 func test_the_down_tilts_serpent_shoots_past_the_blade_and_strikes_once() -> void:
 	var got: Array[int] = []
 	for gap: int in [30, 62, 85]:  # the blade, the serpent's body, its head at full stretch
-		var hits := _hits(_step(_sim(gap), _in(InputFrame.ATTACK, 0, 60), 34))
+		var hits := _hits(_step(_sim(gap), _in(InputFrame.ATTACK, 0, 60), 42))
 		assert_eq(hits.size(), 1, "%d px: struck once" % gap)
 		got.append(int(hits[0].damage) if hits.size() == 1 else 0)
 	assert_gt(got[2], got[0], "the head bites harder than the blade: %s" % [got])
@@ -273,11 +273,12 @@ func test_the_down_tilts_serpent_shoots_past_the_blade_and_strikes_once() -> voi
 	var off := _sim(100)  # both 60 px to the left: the floor ends at 410
 	for f: Fighter in off.fighters:
 		f.x -= 60 * SUB
-	assert_eq(_hits(_step(off, _in(InputFrame.ATTACK, 0, 60), 34)).size(), 0, "out of its reach")
+	assert_eq(_hits(_step(off, _in(InputFrame.ATTACK, 0, 60), 42)).size(), 0, "out of its reach")
 	var over := _sim(80)
+	_step(over, _in(InputFrame.ATTACK, 0, 60), 15)
 	_put(over, 1, 380, 16)
 	over.fighters[1].vy = -3 * SUB
-	assert_eq(_hits(_step(over, _in(InputFrame.ATTACK, 0, 60), 18)).size(), 0, "a jump clears it")
+	assert_eq(_hits(_step(over, _in(InputFrame.ATTACK, 0, 60), 11)).size(), 0, "a jump clears it")
 
 
 func test_the_serpents_head_finishes_nobody_from_the_middle_before_140() -> void:
@@ -290,7 +291,7 @@ func test_the_serpents_head_finishes_nobody_from_the_middle_before_140() -> void
 		g.x = mid
 		g.percent = percent * 1000
 		var lives: int = g.lives
-		assert_eq(_hits(_step(sim, _in(InputFrame.ATTACK, 0, 60), 34)).size(), 1, "%d %%: the head lands" % percent)
+		assert_eq(_hits(_step(sim, _in(InputFrame.ATTACK, 0, 60), 42)).size(), 1, "%d %%: the head lands" % percent)
 		var from: int = g.y
 		for t in 300:
 			if g.lives < lives:
