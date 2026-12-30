@@ -111,16 +111,18 @@ func test_four_presses_all_strike_and_the_last_sends_him_off() -> void:
 		var seen := _chain(sim, [Vector2i.ZERO, Vector2i.ZERO, to])
 		assert_eq(seen, PackedStringArray(["sspecial", "cut_2", "cut_3", "cut_4" + end]))
 		var before: int = sim.fighters[1].percent
+		var gap: int = (sim.fighters[1].x - sim.fighters[0].x) / SUB
 		var hits := _hits(_step(sim, N, 20))
 		assert_eq(hits.size(), 1, "the last blow%s lands too" % end)
 		assert_gt(before, 7000, "and three before it")
+		gut.p("last blow%s: he stands %d px off after three" % [end, gap])
 	var sim := _sim()
 	assert_eq(_chain(sim, [Vector2i(0, -127), Vector2i(0, 127)]), PackedStringArray(["sspecial", "cut_2_up", "cut_3_down"]), "each press has its own way")
 
 
 func test_the_side_special_is_strongest_close_to_the_hand() -> void:
 	var dealt: Array[int] = []
-	for gap: int in [22, 46]:
+	for gap: int in [24, 58]:
 		var hits := _hits(_chain_one(_sim(gap)))
 		assert_eq(hits.size(), 1, "%d px" % gap)
 		dealt.append(0 if hits.is_empty() else int(hits[0].damage))
