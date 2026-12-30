@@ -212,6 +212,14 @@ func test_a_move_that_gives_light_lights_the_other_fighter_the_floor_and_the_map
 	_run(game, 2)
 	var f: Fighter = game.sim.fighters[0]
 	assert_true(light.attack_light(game.frames, game.sim).is_empty(), "nobody glows")
+	light.wave = {at = Vector2(300, 200), way = Vector2.RIGHT, age = 4.0, size = 1.0, light = Color.WHITE}
+	assert_eq(light.attack_light(game.frames, game.sim).get("src"), "wave", "a finishing blow's front is a light like theirs")
+	light.follow(game.frames, game.sim)
+	assert_true(light._fires.has("wave"), "and is shown")
+	light.wave = {}
+	light._fires = {}
+	light._fire = {}
+	light._one = {}
 	var key := "%s/%s" % [game.sim.fighter_names[0], f._moves.names[0]]
 	Lighting._glows[key] = {"colour": "#a8d4ff", "at": [20, -40], "reach": 100, "strength": 0.5, "from": 2, "to": 30}
 	f.state = Fighter.State.ATTACK

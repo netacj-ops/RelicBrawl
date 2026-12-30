@@ -50,6 +50,8 @@ const GUST_FORCE: Array[float] = [1.0, 0.6, 0.85]  # one after the other, so the
 
 const PASSED: PackedStringArray = ["edges", "front", "haze", "sky", "grade", "glow", "glow_c", "wide", "line", "lights", "lit", "day", "back", "under", "any_light"]  # the map's mood, handed on to a living layer's own material
 
+static var wave := {}  # a finishing blow's shockwave now (Finisher.wave()), {} without one
+
 const SOFT := 0.67  # seconds what lives of a map takes to come in under a fight that is seen: about 40 frames
 const SWELL := 0.08  # the most the painting's own light changes, darkest to brightest
 var living := false  # the fight's, set by main.gd: the menus' maps stand still
@@ -321,6 +323,27 @@ static func gust(f: int) -> Vector3:
 	return Vector3(now, sum * GUST_LONG / 2.0 + force * (u / 2.0 - GUST_LONG / (4.0 * PI) * sin(TAU * u / GUST_LONG)), g % GUST_EVERY if f >= GUST_FIRST else -1)
 
 
+## What the shockwave does to a loose thing at `at` (art px): it is pushed off as the front comes by, and drifts back.
+static func shoved(at: Vector2) -> Vector2:
+	if wave.is_empty():
+		return Vector2.ZERO
+	var from: Vector2 = at - wave.at
+	var far: float = from.length() / (ShockWave.REACH * wave.size)
+	if far >= 1.0:
+		return Vector2.ZERO
+	return from.normalized() * 30.0 * (1.0 - far) * _swell((wave.age + log(1.0 - far) / ShockWave.PACE) / 11.0)
+
+
+## And to what moves as a whole: grass and water hurry `most` frames ahead, mist is pushed `most` px, and it comes back slowly.
+static func stirred(most: float) -> float:
+	return 0.0 if wave.is_empty() else most * wave.size * _swell(wave.age / 14.0)
+
+
+## Up to 1 at `t` 1, then slowly down to nothing.
+static func _swell(t: float) -> float:
+	return maxf(t, 0.0) * exp(1.0 - t) * (1.0 - smoothstep(4.5, 6.4, t))
+
+
 ## Moves and fades the layers to game frame `f`: they follow the sim, so a pause stops them.
 func at_frame(f: int) -> void:
 	stage.at_frame(maxi(f - 1, 0))  # the sim's last step, the one that made frame f, had the platform there
@@ -538,7 +561,7 @@ class Layer extends Node2D:
 			modulate.a = float(pulse.min) + (float(pulse.max) - float(pulse.min)) * wave
 		if move != Vector2.ZERO:
 			var ahead: float = float(gust.px) * sin(TAU * f / float(gust.period)) if not gust.is_empty() else 0.0
-			var gone: float = move.x * f + push * blow.y + ahead
+			var gone: float = move.x * f + push * blow.y + ahead + StageView.stirred(34.0) * signf(StageView.wave.get("way", Vector2.ZERO).x)
 			_shift = Vector2(fposmod(gone, cell_size().x), fposmod(move.y * f, cell_size().y))
 			if wrap > 0.0:  # it leaves past one side of the screen and comes back at the other
 				_shift.x = fposmod(at.x + cell_size().x * size_of + 80.0 + gone, wrap) - cell_size().x * size_of - 80.0 - at.x  # 80 px out: the wide maps' view reaches 62 past the edge
@@ -548,8 +571,8 @@ class Layer extends Node2D:
 	func live(f: int, way: float, falls: Array[Vector4]) -> void:
 		if not loop.is_empty() and (Transition.reduced or full and not StageView._full()):
 			_picture = -1  # not shown: drawn at once when it is again
-		elif not loop.is_empty() and f / int(loop.ticks) % int(loop.count) != _picture:
-			_picture = f / int(loop.ticks) % int(loop.count)
+		elif not loop.is_empty() and (f + int(StageView.stirred(24.0))) / int(loop.ticks) % int(loop.count) != _picture:
+			_picture = (f + int(StageView.stirred(24.0))) / int(loop.ticks) % int(loop.count)
 			var n: int = _picture % a_sheet()
 			var across: int = tex.get_width() / int(loop.cell[0])
 			_paint.set_shader_parameter("sheet", sheets[_picture / a_sheet()])
@@ -603,7 +626,7 @@ class Layer extends Node2D:
 					var sway: Array = bits.get("flutter", [0.0, 60.0])
 					var turn: float = TAU * (_f / float(sway[1]) + _own(k, 6))
 					where = Vector2(area[0] + fposmod(where.x - area[0] + gone.x, area[2]), area[1] + fposmod(where.y - area[1] + gone.y, area[3]))
-					where += Vector2(cos(turn * 0.7), sin(turn)) * float(sway[0])
+					where += Vector2(cos(turn * 0.7), sin(turn)) * float(sway[0]) + StageView.shoved(where)
 					cell = (_f / ticks + cell) % cells
 				"loop":
 					cell = (_f / ticks + cell) % cells

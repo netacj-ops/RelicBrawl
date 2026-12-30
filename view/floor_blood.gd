@@ -16,7 +16,8 @@ const SLANT := 1.4  # the deck is this much narrower at each end for a px farthe
 const STEPS := 4  # sizes each puddle grows through, under one another in the sheet
 const GROW := 5  # frames from one to the next
 const DRIP := 14  # drawn px a drip runs down the front
-const MOST_DRIPS := 2
+const MOST_DRIPS := 5
+const DRIES := 260.0  # frames till it has settled: darker, its shine nearly gone
 
 var pale := 1.0  # how strongly it shows
 var _view: SubViewport
@@ -25,6 +26,9 @@ var _wet: Array[Dictionary] = []  # to be painted: {tex, from, to}
 var _growing: Array[Dictionary] = []  # {sheet, cell, to, age}
 var _drips: Array[Dictionary] = []  # {sheet, cell, to, down}
 var _dripped := 0
+var spouts: Array[Vector2] = []  # where runs over the edge end, art px: from there it drips
+var light := Color.WHITE  # the map's, on what is wet
+var _still := 0.0  # frames since the last came down
 var _drew := true  # the last picture was drawn
 var _left := Vector2.ZERO  # the picture's top left, art px
 var _rows := 0  # the deck's, without the drips' under it
@@ -45,7 +49,9 @@ func clear() -> void:
 	_wet.clear()
 	_growing.clear()
 	_drips.clear()
+	spouts.clear()
 	_dripped = 0
+	_still = 0.0
 	pale = 1.0
 	queue_redraw()
 
@@ -88,11 +94,13 @@ func stain(stage: Stage, sheets: Dictionary, at: Vector2, off: float, big: bool,
 	p.y = clampi(p.y, mini(half.y, brim), brim)
 	var inn: int = half.x + int(deck[2] / TEXEL) + ceili(SLANT * maxf(-deck[0] / TEXEL - (p.y - half.y), 0.0))
 	p.x = clampi(p.x, inn, maxi(_view.size.x - inn, inn))
+	_still = 0.0
 	_growing.append({sheet = s, cell = k, to = p - Vector2i(s.anchor), age = 0})
 	if over and _dripped < MOST_DRIPS and some % 3 == 0:
 		_dripped += 1
 		var runs: Dictionary = sheets.gore_runs
 		_drips.append({sheet = runs, cell = _dripped % 2, to = Vector2i(p.x - int(runs.cell.x) / 2, _rows), down = 0})
+		spouts.append(_left + Vector2(p.x, _rows + DRIP) * TEXEL)
 
 
 func _put(tex: Texture2D, from: Rect2i, to: Vector2i) -> void:
@@ -105,6 +113,9 @@ func _process(_delta: float) -> void:
 	_drew = RenderingServer.render_loop_enabled  # two in a row: norender=1, where it goes on as ever, so its lists empty
 	if _view == null or skip:
 		return
+	_still += 1.0
+	material.set_shader_parameter("wet", 1.0 - smoothstep(30.0, DRIES, _still))
+	material.set_shader_parameter("light", Vector3(light.r, light.g, light.b))
 	for g: Dictionary in _growing:
 		if g.age % GROW == 0:
 			var cell := Vector2i(g.sheet.cell)
