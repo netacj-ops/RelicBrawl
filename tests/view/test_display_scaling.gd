@@ -60,6 +60,21 @@ func test_a_fights_first_seconds_do_not_count() -> void:
 	assert_true(DrawSize.low, "slow after that too: a slow PC")
 
 
+## The versus screen, the loading screen and the tempest over a fight's start say nothing of it, and use up none of its first seconds.
+func test_what_covers_a_fights_start_does_not_count() -> void:
+	var d: DrawSize = autofree(DrawSize.new())
+	d.new_fight()
+	d.covered = true
+	_play(d, 25, 12)
+	assert_false(DrawSize.low, "slow under the versus screen")
+	d.covered = false
+	_play(d, 25, 3)
+	_play(d, 25, 2)
+	assert_false(DrawSize.low, "its first 3 seconds came after it")
+	_play(d, 25, 1)
+	assert_true(DrawSize.low, "slow in the fight itself")
+
+
 ## A 50 Hz screen shows 50 pictures a second at best: that is not a slow PC.
 func test_a_slow_screen_is_not_a_slow_pc() -> void:
 	var d: DrawSize = autofree(DrawSize.new())

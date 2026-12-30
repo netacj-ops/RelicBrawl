@@ -229,6 +229,7 @@ func _process(_delta: float) -> void:
 	if Packs.on and not player and Engine.get_process_frames() % Packs.EVERY == 0:
 		_packs_in(Packs.poll())
 	draw_size.busy = not _warming.is_empty()
+	draw_size.covered = versus != null or loader != null or Transition.covering()
 	if versus != null:
 		versus.wait.say("Loading the fighters" if draw_size.busy else "")
 	if not draw_size.busy:
@@ -868,6 +869,7 @@ func _close_versus() -> void:
 				screen.queue_free()
 		versus = null
 		loader = null
+		draw_size.new_fight()  # its first seconds count from here: those under the screen were not the fight's
 		hud.muted = false
 		if net == null and not _warming.is_empty() and not Transition.holds():
 			_warm_all()  # closed by a press before all was read: the rest now, never in the fight

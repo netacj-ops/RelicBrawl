@@ -22,6 +22,7 @@ static var _slow := SLOW
 static var _before := 0.0  # a picture's time before the step down, while the smaller size is on trial
 var screen := DisplayServer.screen_get_refresh_rate() if DisplayServer.screen_get_refresh_rate() >= 24.0 else 60.0  # pictures a second; the browser does not say, and Windows may say 1
 var busy := false  # main.gd is reading art: these pictures do not count
+var covered := false  # the versus screen, the loading screen or the tempest is up (main.gd): nor these, no fight is seen
 var _at := 0  # the clock at the last picture
 var _seen := Vector2i.ZERO  # the window size and `low` the picture was last fitted to
 var _seen_low := false
@@ -44,7 +45,7 @@ static func fit(window: Vector2, stepped_down: bool) -> Array:
 
 func _process(_delta: float) -> void:
 	var now: int = Time.get_ticks_usec()  # not the delta: the engine shortens a very slow picture's
-	if not busy and now - _at < 500000:  # longer is a hidden page or a stall
+	if now - _at < 500000:  # longer is a hidden page or a stall
 		judge((now - _at) / 1e6)
 	_at = now
 	var root: Window = get_tree().root
@@ -63,6 +64,8 @@ func _process(_delta: float) -> void:
 
 ## One picture's time.
 func judge(delta: float) -> void:
+	if busy or covered:
+		return
 	if _settle > 0.0:
 		_settle -= delta
 		return
@@ -97,7 +100,7 @@ func judge(delta: float) -> void:
 	_start_over()
 
 
-## A new fight starts (main.gd).
+## A new fight starts, or what covered its start has gone (main.gd).
 func new_fight() -> void:
 	_start_over()
 	_time = 0.0
