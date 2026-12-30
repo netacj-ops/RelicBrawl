@@ -481,7 +481,7 @@ static func load_sheets(dir: String) -> Dictionary:
 
 ## Once per sim step: ages the effects, adds this step's events and the fighters' dust, and returns this frame's
 ## shake, in world px. New effects show from their first frame.
-func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vector2:
+func _t_step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vector2:
 	_frame = frame
 	_alive = fighters.filter(func(f: Fighter) -> bool: return f.lives > 0).size()
 	for fx in _fx:
@@ -1633,7 +1633,7 @@ func spark_scale(fx: Dictionary) -> float:
 	return 0.5 if finishing and fx.get("finish", false) else 1.0
 
 
-func _draw() -> void:
+func _t__draw() -> void:
 	for fx in _fx:  # one cell of the sheet every `ticks` game frames, drawn at 1 art px a screen px
 		var s: Dictionary = sheets.get(fx.get("sheet", fx.kind), {})
 		if s.is_empty() or fx.kind == "truce_dark" or fx.has("blast"):  # a test took the sheet away; the stage draws the shade, KoBlast the burst
@@ -1648,3 +1648,16 @@ func _draw() -> void:
 				draw_texture_rect_region(s.tex, Rect2(o - s.anchor, cell), src, Color(Tempest.INK, DARK_EDGE))
 		draw_texture_rect_region(s.tex, Rect2(-s.anchor, cell), src, Color(fx.colour, fx.colour.a * float(s.alpha)))
 		draw_set_transform(Vector2.ZERO)
+
+
+func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vector2:
+	var _t0 := Time.get_ticks_usec()
+	var _r: Vector2 = _t_step(events, fighters, frame)
+	preload("res://view/_probe.gd").add("effects.step", Time.get_ticks_usec() - _t0)
+	return _r
+
+
+func _draw() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__draw()
+	preload("res://view/_probe.gd").add("effects._draw", Time.get_ticks_usec() - _t0)
