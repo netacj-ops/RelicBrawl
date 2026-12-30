@@ -1,5 +1,7 @@
-"""leaf_strips.py: Malbork's flying leaves, linden in two sizes and oak, dull brown, 12 cells of one turn: art/stages/malbork/{leaves,linden,oak}.png"""
+"""leaf_strips.py: Malbork's flying leaves, linden in two sizes and oak, dull brown, 12 cells of one turn: art/stages/malbork/{leaves,linden,oak}.png;
+and the same leaves, each at another angle, in place of those in weather.png (near) and weather_far.png"""
 import numpy as np, os
+from scipy import ndimage as nd
 from PIL import Image
 S=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..','art','stages','')
 TONES=np.array([(52,38,28),(78,56,38),(104,76,48),(130,98,62)],float)
@@ -30,3 +32,11 @@ def strip(kind,size,cells,seed,name):
         out[:,f*c:(f+1)*c]=p
     Image.fromarray(out).save(S+'malbork/'+name,optimize=True); return out
 o=[strip('linden',8,12,.4,'leaves.png'),strip('linden',11,12,2.1,'linden.png'),strip('oak',16,12,1.2,'oak.png')]
+R=np.random.default_rng(4)
+def weather(name,kinds,dim):
+    a=np.asarray(Image.open(S+'malbork/'+name).convert('RGBA')); lab,n=nd.label(nd.binary_dilation(a[...,3]>0,iterations=2)); to=Image.new('RGBA',a.shape[1::-1])
+    for y,x in nd.center_of_mass(a[...,3]>0,lab,range(1,n+1)):
+        k=o[R.choice(kinds)]; c=k.shape[0]; f=R.integers(0,12)*c; cell=k[:,f:f+c].copy(); cell[...,:3]=(cell[...,:3]*dim).astype(np.uint8)
+        to.alpha_composite(Image.fromarray(cell),(int(np.clip(x-c/2,0,a.shape[1]-c)),int(np.clip(y-c/2,0,a.shape[0]-c))))
+    to.save(S+'malbork/'+name,optimize=True); print(name,n)
+weather('weather.png',(1,2,2),1.); weather('weather_far.png',(0,0,1),.72)

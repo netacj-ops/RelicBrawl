@@ -312,6 +312,8 @@ def behind(g, f):
 
 SHUT = area(M.get("shut", []))  # what stands before the dust: it passes behind
 OPEN = area(M.get("open", [])).astype(float)  # where dust may stand before what is painted behind
+if "head" in M:  # and below the small platforms, which stand higher
+    OPEN = OPEN * np.clip((np.arange(h) * B + Y0 - M["head"][0]) / (M["head"][1] - M["head"][0]), 0, 1)[:, None]
 if "foot" in M:  # thins out below what a fight shows: nothing to draw there
     FADE = np.clip((M["foot"][1] - np.arange(h) * B - Y0) / (M["foot"][1] - M["foot"][0]), 0, 1)[:, None]
     soft, OPEN = soft * FADE, OPEN * FADE
