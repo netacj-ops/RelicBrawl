@@ -24,8 +24,8 @@ const FAR := 449.0
 const SPOTS := [[], [860.0], [562.0, 860.0], [562.0, 808.0, 880.0], [600.0, 690.0, 780.0, 870.0],
 	[590.0, 640.0, 780.0, 835.0, 890.0], [580.0, 625.0, 770.0, 812.0, 854.0, 896.0], [570.0, 610.0, 650.0, 765.0, 810.0, 855.0, 900.0]]  # the others', by how many
 ## A pose played to its end goes on breathing: over and over from this drawing on, that many times slower. The rest hold their last one.
-const BREATH := {"chief/victory": [6, 3], "huscarl/victory": [17, 3], "monk/victory": [8, 4], "shinobi/victory": [13, 4], "medjay/victory": [7, 3], "jaguar/victory": [5, 4], "celtic_champion/victory": [13, 1], "pirate/victory": [1, 1],
-	"chief/lose": [3, 3], "huscarl/lose": [1, 2], "monk/lose": [6, 3], "knight/lose": [5, 1], "medjay/lose": [3, 2], "pirate/lose": [1, 1]}
+const BREATH := {"chief/victory": [6, 3], "huscarl/victory": [17, 3], "monk/victory": [8, 4], "shinobi/victory": [13, 4], "medjay/victory": [7, 3], "jaguar/victory": [5, 4], "celtic_champion/victory": [13, 1], "pirate/victory": [1, 1], "ronin/victory": [7, 3],
+	"chief/lose": [3, 3], "huscarl/lose": [1, 2], "monk/lose": [6, 3], "knight/lose": [5, 1], "medjay/lose": [3, 2], "pirate/lose": [1, 1], "ronin/lose": [2, 1]}
 const HEAD := 104.0  # px before the winner's middle where the title ends: clear of his head as he rests
 const NAME_ROOM := 172.0  # a name's widest: clear of a two-figure number in the first column of either page
 const COLUMNS: Array[float] = [306.0, 386.0, 474.0, 290.0, 386.0, 480.0]  # the middles of the numbers, and of those behind Details

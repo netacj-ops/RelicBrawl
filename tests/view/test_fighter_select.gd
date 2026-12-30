@@ -855,7 +855,7 @@ func test_the_scenes_pictures_are_there() -> void:
 ## Who has a seated picture for his side of the fire sits, his drawing never scaled, at each of the ring's sizes, and answers as he is picked; who has none stands.
 func test_who_has_a_seated_picture_sits() -> void:
 	var knight: FramePlayer = autofree(FramePlayer.new("knight"))
-	assert_false(Seated.play(autofree(FramePlayer.new("ronin")), -1.0, 0, -1), "he stands")
+	assert_false(Seated.play(autofree(FramePlayer.new("gladiator")), -1.0, 0, -1), "he stands")
 	for size in 3:
 		assert_true(Seated.play(knight, -1.0, size, -1))
 		var cell: Rect2 = knight.body.region_rect
