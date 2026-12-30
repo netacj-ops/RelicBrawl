@@ -581,6 +581,22 @@ func test_the_landing_from_the_air_and_off_the_stage() -> void:
 	assert_lt(t, 110, "he falls to his end")
 
 
+## By the stick's place, not its flick: a fast fall or an aerial that used the flick up does not take it from him.
+func test_the_landing_comes_out_of_a_fast_fall_and_of_an_aerial() -> void:
+	for aerial: bool in [false, true]:
+		var sim := _sim([200, 450])
+		var f: Fighter = sim.fighters[0]
+		_lift(f, 280)
+		while f.vy <= 0:
+			_step(sim)
+		_step(sim, [_in(InputFrame.ATTACK if aerial else 0, 0, 127)])
+		assert_eq([f.state, f.fast_fall], [S.AIR_ATTACK, 0] if aerial else [S.AIR, 1])
+		while f.state == S.AIR_ATTACK:
+			_step(sim, [_in(0, 0, 127)])
+		_step(sim, [_in(SP, 0, 127)])
+		assert_eq(_does(f), "plunge", "after an aerial" if aerial else "in a fast fall")
+
+
 func test_half_a_shield() -> void:
 	var sim := _sim([200, 200])
 	var g: Fighter = sim.fighters[1]
@@ -693,7 +709,9 @@ func test_a_blow_stops_the_thrust() -> void:
 
 # --- all of them ---
 
+## Each special and its follow-ups once at fixed frames, the friend idle; then both press whatever they like.
 func test_specials_roll_back() -> void:
+	var sure := {0: _in(SP, 0, -127), 200: _in(SP), 300: _in(SP, 0, 127), 400: _in(InputFrame.JUMP), 415: _in(SP, 0, 127), 520: _in(SP, 127)}
 	var a := _sim([200, 240])
 	var b := _sim([200, 240])
 	var rng := RandomNumberGenerator.new()
@@ -701,7 +719,10 @@ func test_specials_roll_back() -> void:
 	var seen := {}
 	var held: Array[int] = [N, N]
 	for t in 6000:
-		for p in 2:
+		if t < 640:
+			var f: Fighter = a.fighters[0]
+			held[0] = _in(SP) if _does(f) == "uspecial" and f.state_frame == 33 else sure.get(t, N)  # 33: the slam out of the corkscrew
+		for p in 2 if t >= 640 else 0:
 			if rng.randi_range(0, 9) == 0 and (rng.randi_range(0, 3) == 0 or a.fighters[p].charge == 0 or a.fighters[p].charge > 100):
 				held[p] = _in([0, SP, SP, SP, InputFrame.JUMP, InputFrame.ATTACK, InputFrame.SHIELD][rng.randi_range(0, 6)],
 						[0, 0, 100, -100][rng.randi_range(0, 3)], [0, -127, 127, 0][rng.randi_range(0, 3)])
