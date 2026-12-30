@@ -53,10 +53,10 @@ void vertex() {
 			seen *= 0.7 + 0.3 * sin(age * 0.9 + own.y * 50.0);
 		} else if (puff > 0.5) {
 			colour = mix(dust.rgb, warm.rgb, 0.6);
-			size = 60.0 + 70.0 * own.y;
-			seen = 0.15 * smoothstep(0.5, 3.0, age) * (1.0 - smoothstep(0.3, 0.95, t));
+			size = 90.0 + 110.0 * own.y;
+			seen = 0.085 * smoothstep(0.5, 3.0, age) * (1.0 - smoothstep(0.3, 0.95, t));
 		} else {
-			seen *= 0.55;
+			seen *= 0.8;
 		}
 		float near = 1.0 - smoothstep(0.16, 0.5, far / reach);
 		colour = mix(colour, red.rgb, red.a * near * step(own.z, 0.62) * (1.0 - puff));

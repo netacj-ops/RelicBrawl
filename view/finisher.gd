@@ -862,6 +862,9 @@ func _part(sim: Sim) -> void:
 	for s: Dictionary in held:
 		s.snap = s.age
 		_rush.strands.append(s)
+	for k in _show.get("rims", []).size():  # their ends are flung apart, every one another way: left standing they were a row of bars
+		for j in 2:
+			_show.rims[k][j].v = Vector2.from_angle((-PI / 2.0 if j == 0 else PI / 2.0) + (k - 2) * 0.55 * (1 - 2 * j) + 0.3 * sin(k * 2.7 + j)) * (4.0 + 2.5 * fposmod(k * 0.618 + j * 0.4, 1.0)) + along_v * way[1] * 0.4
 	_rush.sheets = fx.sheets
 	_rush.guts = _art.get("guts.png")
 	_rush.few = _few()
@@ -1008,6 +1011,9 @@ func _dust(at: Vector2, side: float, late := 0.0) -> void:
 ## One frame of the flight, dt of it in the show's time.
 func _fly(sim: Sim, dt: float) -> void:
 	_show.clock += dt
+	for pair: Array in _show.get("rims", []):
+		for one: Dictionary in pair:
+			one.at += one.v * dt
 	_rush.step(fx.view)
 	for k in _show.chunks.size():
 		var c: Dictionary = _show.chunks[k]
