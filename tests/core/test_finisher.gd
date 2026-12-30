@@ -161,6 +161,44 @@ func test_both_screens_roll_the_same_online() -> void:
 	gut.p("%d of %d shown, %d guesses rolled the other way" % [shown, FIGHTS, split])
 
 
+## A blow heard 8 frames late, his KO already past, each alone and both at once: on his second-last life nothing is shown, whatever he
+## has left by now; on his last the show opens where he was struck, as on a screen that heard it in time, not at the line.
+func test_a_blow_heard_after_its_ko() -> void:
+	for lives: int in [2, 1]:
+		for at_once: bool in [false, true]:
+			for blood: int in [Gore.FULL, Gore.OFF]:
+				var got := _sim("knight", 260, 240 * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT), lives)
+				var sim: Sim = got.sim
+				sim.fighters[1].x = sim.stage.blast_right - 5 * SUB
+				var states := {sim.frame: sim.save_state()}
+				var hit: Dictionary = got.hit.merged({f = sim.frame - 1})
+				var ko := {}
+				for _n in Rollback.MAX_ROLLBACK:
+					sim.step(PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL]))
+					states[sim.frame] = sim.save_state()
+					for e in sim.events:
+						if e.type == "ko":
+							ko = e.merged({f = sim.frame - 1})
+				assert_eq(ko.get("lives"), lives - 1, "he is over the line by then")
+				var fx := Effects.new()
+				add_child_autofree(fx)
+				fx.names = sim.fighter_names
+				fx.stage = sim.stage
+				var show := Finisher.new()
+				show.fx = fx
+				add_child_autofree(show)
+				var was: int = Gore.mode
+				Gore.mode = blood
+				Finisher.force = true
+				for events: Array in ([[hit, ko]] if at_once else [[hit], [ko]]):
+					show.step(Array(events, TYPE_DICTIONARY, "", null), sim, sim.frame - 1, func(k: int) -> PackedInt64Array: return states.get(k, PackedInt64Array()), func(_i: int, node: FramePlayer) -> void: node.set_light({}))
+				Finisher.force = false
+				Gore.mode = was
+				var what := "%d lives, at once %s, blood %d" % [lives, at_once, blood]
+				assert_eq([show.has(1), show._bare.is_empty()], [lives == 1 and blood == Gore.FULL, lives == 2 or blood == Gore.FULL], what)
+				assert_false(show._show.has("line"), what)
+
+
 ## Steps a fight of `players` in which the Knight strikes the Jarl's last life away, as main.gd does, `frames` long; `each` hears every frame.
 func _play(players: int, rules: MatchRules, frames: int, each: Callable, loser := "huscarl", ground := "") -> Finisher:
 	var names := PackedStringArray(["knight", loser, "chief", "monk"]).slice(0, players)
