@@ -96,21 +96,22 @@ func test_a_loop_shows_picture_after_picture_and_closes() -> void:
 	autofree(layer)
 	var more := ImageTexture.create_from_image(Image.create(20, 10, false, Image.FORMAT_L8))
 	layer.sheets = [sheet, more]
-	var m := ShaderMaterial.new()
-	m.shader = StageView._alive(Lighting.GRADE, true)
-	layer.material = m
+	layer.paint(sheet)
+	var m: ShaderMaterial = layer._paint
 	assert_eq(layer.cell_size(), Vector2(20, 10), "drawn as large as one picture")
 	assert_true(layer.full, "Simple shows the still painting")
 	var seen := []
 	for f in [0, 4, 5, 10, 15, 20, 25]:
 		layer.live(f, 1.0, [] as Array[Vector4])
+		assert_eq(layer.now.render_target_update_mode == SubViewport.UPDATE_ONCE, f != 4, "frame %d: drawn when it changes, and only then" % f)
+		layer.now.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		seen.append([[sheet, more].find(m.get_shader_parameter("sheet")), m.get_shader_parameter("corner")])
 	assert_eq(seen, [[0, Vector2(0, 0)], [0, Vector2(0, 0)], [0, Vector2(20, 0)], [0, Vector2(0, 10)], [0, Vector2(20, 10)], [1, Vector2(0, 0)], [0, Vector2(0, 0)]])
 
 
 ## Steam painted as a loop once lay over the map as a grey box: its empty places had a colour, and its colours were solid.
 func test_a_see_through_loop_is_mostly_empty() -> void:
-	var code: String = (load("res://view/living.gdshaderinc") as ShaderInclude).code
+	var code: String = (load("res://view/loop_picture.gdshader") as Shader).code
 	assert_true(code.contains("vec4(k.rgb * k.a, k.a)"), "a loop's colours keep the alpha of their palette")
 	for id in StageView.IDS:
 		for l: Dictionary in StageView.layers(id):

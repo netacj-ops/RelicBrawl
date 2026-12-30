@@ -42,35 +42,12 @@ vec4 over(vec4 c, vec2 uv, vec2 fw) {
 	return c;
 }
 
-// A "loop": the picture now of a sheet of them. Each px is a number (0 = clear), its colour stands in the palette.
-uniform sampler2D sheet : filter_nearest, repeat_disable;
-uniform sampler2D palette : filter_nearest, repeat_disable;
+// A "loop": its picture now, drawn once when it changes (view/loop_picture.gdshader), its colours by their weight: steam and
+// snow are see-through.
+uniform sampler2D now : filter_linear, repeat_disable, hint_default_transparent;
 uniform vec2 cell = vec2(1.0);
-uniform vec2 corner = vec2(0.0);  // the picture's, on its sheet
 
-vec4 one(ivec2 p) {
-	int n = int(texelFetch(sheet, clamp(p, ivec2(0), ivec2(cell) - 1) + ivec2(corner), 0).r * 255.0 + 0.5);
-	vec4 k = n == 0 ? vec4(0.0) : texelFetch(palette, ivec2(n, 0), 0);
-	return vec4(k.rgb * k.a, k.a);  // steam and snow are see-through: colours meet by their weight
-}
-
-vec4 looped(vec2 at) {  // numbers cannot be blended by the filter, so their colours are here, and only where two px meet
-	vec2 s = at - 0.5;
-	ivec2 p = ivec2(floor(s));
-	vec2 t = fract(s);
-	ivec2 near_it = p + ivec2(step(vec2(0.5), t));
-	ivec2 other = p * 2 + 1 - near_it;
-	vec2 much = min(t, 1.0 - t);  // of the other px, each way: read only where it shows
-	vec4 c = one(near_it);
-	if (much.x > 0.004) {
-		c = mix(c, one(ivec2(other.x, near_it.y)), much.x);
-	}
-	if (much.y > 0.004) {
-		vec4 k = one(ivec2(near_it.x, other.y));
-		if (much.x > 0.004) {
-			k = mix(k, one(other), much.x);
-		}
-		c = mix(c, k, much.y);
-	}
+vec4 looped(vec2 at) {
+	vec4 c = textureLod(now, at / cell, 0.0);
 	return vec4(c.rgb / max(c.a, 0.001), c.a);
 }

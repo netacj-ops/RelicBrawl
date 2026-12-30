@@ -12,6 +12,7 @@ uniform vec3 grade = vec3(0.0);     // mute (toward grey), contrast, sink (darke
 uniform vec4 glow = vec4(0.0);      // an attack's light: where (SCREEN_UV), 1 / its reach squared (art px), how strong
 uniform vec3 glow_c = vec3(0.0);
 uniform sampler2D lights : filter_linear, hint_default_black, repeat_disable;  // every light on the map now, one small picture of the screen (view/lighting.gd Lamps): colour times strength
+uniform vec4 lit = vec4(0.0, 0.0, 1.0, 1.0);  // the part of the screen (SCREEN_UV) those lights reach, its first and last corner
 uniform float any_light = 0.0;      // 1 while the light picture holds a light (view/lighting.gd _picture)
 uniform float day = 1.0;            // the sun or moon behind a passing cloud: the whole map this bright
 uniform float back = 1.0;           // how much of a fighter's or a hit's light the far painting takes: 1 a wall close behind, 0 open sky and far land (view/lighting.gd)
@@ -54,7 +55,7 @@ void fragment() {
 			float near_it = clamp(1.0 - dot(g, g) * glow.z, 0.0, 1.0);
 			c.rgb += c.rgb * glow_c * (glow.w * near_it * near_it * takes);  // the map's own colours brighter: no wash of light over it
 		}
-		if (any_light * takes > 0.0) {  // nothing lit on the map, or this pixel beyond every light's reach: no read
+		if (any_light * takes > 0.0 && all(greaterThanEqual(SCREEN_UV, lit.xy)) && all(lessThanEqual(SCREEN_UV, lit.zw + vec2(0.0, 0.28 * step(0.001, water))))) {  // nothing lit on the map, or this pixel beyond every light's reach: no read
 			float bright = dot(c.rgb, vec3(0.299, 0.587, 0.114));
 			vec3 by = texture(lights, SCREEN_UV).rgb * (3.0 * takes);  // read once: no loop over lights here; kept at a third (Lighting.KEPT), so a strong light keeps its colour
 			if (water > 0.0) {  // no round patch and no film on water: the light above runs down it on the waves' own bright crests only, the dark water between takes next to none
