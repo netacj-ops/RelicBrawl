@@ -1690,7 +1690,7 @@ func _draw_seat(p: int) -> void:
 	if p == _edit_for and _t % 60 < 36:  # where the next letter goes
 		var typed: String = _edit.text.left(_edit.caret_column)
 		var at: float = from + (typed.length() * 6.0 if row[3] else PixelLetters.wide(typed + ".") - PixelLetters.wide("."))
-		_top.draw_rect(Rect2(roundf(at) - 1.0, y - 8.0, 2, 16), Tempest.CREAM)
+		_top.draw_rect(Rect2(roundf(at) + 1.0, y - 8.0, 2, 16), Tempest.CREAM)
 	if can_remove(p):
 		var at := _remove_rect(p).get_center()
 		for way: Array in [[Vector2(1, 1), CloseView.UNDER], [Vector2.ZERO, CloseView.QUIET]]:
