@@ -24,6 +24,19 @@ LONG = [5, 8, 12, 17, 23, 30, 38]
 SHAPES, WAYS, LAYERS = 3, 16, 4
 
 
+def thinned(a, left, top, k):
+    """Cell `k` that gets thin at its root too: pixelfx cuts the flame off flat, and many of them side by side end in one straight edge."""
+    n, d, layer = LONG[k // (SHAPES * WAYS * LAYERS)], k // LAYERS % WAYS, k % LAYERS
+    turn, far, wide = 2 * math.pi * d / WAYS, 0.5 * n, 1.7 + n * 0.19
+    ys, xs = np.mgrid[:a.shape[0], :a.shape[1]]
+    xs, ys = xs + left, ys + top
+    on = np.clip((xs * math.cos(turn) + ys * math.sin(turn) + 0.5 - layer * 0.05 * n) / far, 0, 1)  # each inner layer begins a little later
+    off = np.abs(ys * math.cos(turn) - xs * math.sin(turn))
+    a = a.copy()
+    a[(on <= 0) | (off > wide * on ** 0.75 * (1 - 0.22 * layer * (1 - on)))] = 0
+    return a
+
+
 def main():
     rows = [("tongue", {"all": [[2 * math.pi * d / WAYS, n, 1.7 + n * 0.19, (s - 1) * n * 0.22, 1 + s + 5 * i] for s in range(SHAPES) for d in range(WAYS)]})
             for i, n in enumerate(LONG)]
@@ -40,6 +53,10 @@ def main():
                 ys, xs = np.nonzero(a[..., 3])
                 x0, y0 = (xs.min(), ys.min()) if len(xs) else (ox, oy)
                 cells.append((a[y0:ys.max() + 1, x0:xs.max() + 1] if len(xs) else a[oy:oy + 1, ox:ox + 1], int(x0 - ox), int(y0 - oy)))
+    save([(thinned(c, x, y, k), x, y) for k, (c, x, y) in enumerate(cells)])
+
+
+def save(cells):
     spots, pages = pack.place([(c.shape[1], c.shape[0]) for c, _, _ in cells])
     assert len(pages) == 1
     pic = np.zeros((pages[0][1], pages[0][0], 4), np.uint8)
