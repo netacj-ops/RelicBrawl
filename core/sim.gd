@@ -1356,7 +1356,7 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 			continue
 		var h: Moves.Hitbox = r.h
 		r.parry = target.parrying()  # every hit of this frame in the window is parried (he leaves it after the loop)
-		r.lag = Combat.hitlag(r.d, h.hitlag, true, n, false, true, tuning) + (Fighter.PARRY_LAG_DEFENDER if r.parry else 0)
+		r.lag = Combat.hitlag(r.d, h.hitlag, true, n, false, true, tuning) + ((Fighter.PARRY_LAG_THROWN if r.thrown else Fighter.PARRY_LAG_DEFENDER) if r.parry else 0)
 		victim_lag[t] = maxi(victim_lag[t], r.lag)
 		if not r.thrown:
 			attacker_lag[r.a] = maxi(attacker_lag[r.a], Combat.hitlag(r.d, h.hitlag, true, n, false, false, tuning)
