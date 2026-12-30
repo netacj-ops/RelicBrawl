@@ -73,6 +73,27 @@ func test_a_loop_shows_picture_after_picture_and_closes() -> void:
 	assert_eq(seen, [[0, Vector2(0, 0)], [0, Vector2(0, 0)], [0, Vector2(20, 0)], [0, Vector2(0, 10)], [0, Vector2(20, 10)], [1, Vector2(0, 0)], [0, Vector2(0, 0)]])
 
 
+## Steam painted as a loop once lay over the map as a grey box: its empty places had a colour, and its colours were solid.
+func test_a_see_through_loop_is_mostly_empty() -> void:
+	var code: String = (load("res://view/living.gdshaderinc") as ShaderInclude).code
+	assert_true(code.contains("vec4(k.rgb * k.a, k.a)"), "a loop's colours keep the alpha of their palette")
+	for id in StageView.IDS:
+		for l: Dictionary in StageView.layers(id):
+			if not l.has("loop"):
+				continue
+			var palette: Image = (load(StageView.DIR % id + String(l.loop.palette)) as Texture2D).get_image()
+			if palette.detect_alpha() == Image.ALPHA_NONE:
+				continue
+			var sheet: Image = (load(StageView.DIR % id + String(l.file)) as Texture2D).get_image()
+			var clear := 0
+			var all := 0
+			for y in range(0, sheet.get_height(), 31):
+				for x in range(0, sheet.get_width(), 31):
+					all += 1
+					clear += int(sheet.get_pixel(x, y).r8 == 0)
+			assert_gt(clear, all / 2, "%s %s: clear where nothing is" % [id, l.file])
+
+
 ## The owner: "Those little animated grass things you added look bad. I said to get rid of those a long time ago."
 func test_no_map_has_little_grass_pieces() -> void:
 	for id in StageView.IDS:

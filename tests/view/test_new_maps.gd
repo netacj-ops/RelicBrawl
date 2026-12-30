@@ -241,7 +241,7 @@ func test_the_mist_stays_on_the_map() -> void:
 func test_something_lives_at_every_new_decks_foot() -> void:
 	for id: String in _maps():
 		var feet: Array = StageView.layers(id).filter(func(l: Dictionary) -> bool: return String(l.file).begins_with("foot"))
-		if feet.is_empty():
+		if feet.is_empty() and not StageView.layers(id).any(func(l: Dictionary) -> bool: return l.has("loop")):  # a living sea is enough
 			pending("%s: the drawings of its moving grass or water are not there yet" % id)
 		for l: Dictionary in feet:
 			assert_eq(float(l.parallax), 1.0, "%s %s: it moves with the deck" % [id, l.file])
