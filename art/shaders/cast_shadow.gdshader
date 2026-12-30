@@ -1,6 +1,6 @@
 // cast_shadow.gdshader: a fighter's own shape as a shadow on the floor under him (view/lighting.gd). The quad lies on the
 // floor, his texture on it; each screen px of it looks up the one place in his drawing whose shadow falls there, so its
-// edge is as fine as his own pixels (by game px it broke into coarse steps). Flat steps of darkness, no blur. In the air
+// edge is as fine as his own pixels (by game px it broke into coarse steps). Fainter toward its far end, no blur. In the air
 // it stays on the floor, smaller and fainter (Lighting.Shade.show_of). Never an oval.
 shader_type canvas_item;
 
@@ -16,6 +16,7 @@ uniform vec3 colour = vec3(0.0);
 uniform vec2 span = vec2(-1000.0, 1000.0);  // the floor's ends, px from the point under him
 uniform float deep = 18.0;              // px of floor before him: a thin platform has less
 uniform float size = 1.0;               // of the whole shadow, smaller the higher he is
+uniform bool planted = true;            // he stands on this floor: false in the air
 uniform bool fine = true;               // false: one read a px, the shape as it is (Simple, Off)
 
 varying float seen;  // the node's modulate
@@ -46,19 +47,37 @@ void fragment() {
 		float tall = (ground.y - region.y) * zoom;
 		ivec2 s = from(p, tall);
 		if (s.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(s) * kept), 0).a >= 0.5) {
-			bool whole = true;
+			float cover = 1.0;
 			if (fine) {
-				// no dashes and no streak one row thin: a neighbour 4 px along and one in the next row must be in shadow too
+				// no dashes and no streak one row thin: a neighbour 4 px along and one in the next row must be in shadow too. Away
+				// from his body both next rows: a thin blade, a chain or a flail out there would lie loose beside him. Right at his
+				// feet nothing is over it: that counts.
 				ivec2 l = from(p - vec2(4.0, 0.0), tall);
 				ivec2 r = from(p + vec2(4.0, 0.0), tall);
 				ivec2 u = from(p - vec2(0.0, 1.0), tall);
 				ivec2 b = from(p + vec2(0.0, 1.0), tall);
+				ivec2 l1 = from(p - vec2(1.0, 0.0), tall);
+				ivec2 r1 = from(p + vec2(1.0, 0.0), tall);
 				bool wide = (l.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(l) * kept), 0).a >= 0.5) || (r.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(r) * kept), 0).a >= 0.5);
-				bool thick = (u.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(u) * kept), 0).a >= 0.5) || (b.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(b) * kept), 0).a >= 0.5);
-				whole = wide && thick;
+				float over = p.y <= 1.0 || (u.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(u) * kept), 0).a >= 0.5) ? 1.0 : 0.0;
+				float under = b.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(b) * kept), 0).a >= 0.5 ? 1.0 : 0.0;
+				float left = l1.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(l1) * kept), 0).a >= 0.5 ? 1.0 : 0.0;
+				float right = r1.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(r1) * kept), 0).a >= 0.5 ? 1.0 : 0.0;
+				// its outermost px half as dark: a softer edge, no blur
+				cover = wide && over + under > (abs(p.x - lean * p.y / fall) < 14.0 ? 0.5 : 1.5) ? 0.5 + 0.125 * (over + under + left + right) : 0.0;
 			}
-			float part = on.y / deep;  // three flat steps down the piece of floor: the far end is the faintest
-			a = whole ? dark * (part < 0.34 ? 1.0 : (part < 0.67 ? 0.75 : 0.5)) : 0.0;
+			float part = on.y / deep;  // fainter evenly down the piece of floor: in three flat steps it showed a straight line across
+			a = dark * cover * mix(1.0, 0.5, clamp(part, 0.0, 1.0));
+		}
+		if (planted && on.y < 12.0) {  // under each sole, straight down from it: his shadow begins at the foot itself, also the foot drawn higher or lower than the floor line
+			for (int k = 0; k < 3; k++) {
+				float up = k == 0 ? 1.0 : (k == 1 ? 2.5 : 4.0);
+				vec2 at = ground + vec2(on.x * facing, on.y - up) / zoom;
+				if (at.x >= region.x && at.y >= region.y && at.x < region.x + region.z && at.y < region.y + region.w && texelFetch(TEXTURE, ivec2(floor(at) * kept), 0).a >= 0.5) {
+					a = max(a, dark * (1.0 - 0.2 * float(k)));
+					break;
+				}
+			}
 		}
 	}
 	COLOR = vec4(colour, a * seen);
