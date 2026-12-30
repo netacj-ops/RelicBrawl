@@ -556,7 +556,7 @@ func test_an_ordinary_kill_gets_no_close_up() -> void:
 	var framed := cam.view
 	assert_false(FightCamera.finishing(sim))
 	cam.follow(sim)
-	assert_gt(cam.view.size.x, framed.size.x - 1.0, "no zoom in")
+	assert_gt(cam.view.size.x, framed.size.x * (1.0 - FightCamera.HEAVY_NEAR) - 1.0, "a heavy blow's lean, no close-up")
 
 
 func test_no_close_up_with_three_alive() -> void:
@@ -660,7 +660,7 @@ func test_online_the_finish_waits_for_its_frame_to_be_confirmed() -> void:
 		cam.follow(sim)
 	assert_false(FightCamera.finishing(sim, cam.confirmed))
 	assert_eq(cam.dim, 0.0, "no dim yet")
-	assert_gt(cam.view.size.x, framed.size.x - 1.0, "no zoom yet")
+	assert_gt(cam.view.size.x, framed.size.x * (1.0 - FightCamera.HEAVY_NEAR) - 1.0, "a heavy blow's lean, no close-up yet")
 	cam.confirmed = sim.finish_frame
 	assert_true(FightCamera.finishing(sim, cam.confirmed))
 	cam.follow(sim)

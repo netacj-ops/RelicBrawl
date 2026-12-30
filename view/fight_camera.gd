@@ -127,6 +127,7 @@ func follow(sim: Sim) -> void:
 	if not shown:
 		_glide(goal, _many(sim))
 		view = _base
+	var glided: float = view.size.x
 	var held := view
 	for i in sim.fighters.size():
 		if _shown(sim, i) and not (show != null and show.has(i)):
@@ -148,7 +149,8 @@ func follow(sim: Sim) -> void:
 	else:
 		view = _near(before, view)
 		_base = view
-		_wide = maxf(_wide, minf(view.size.x, widest()))
+		if view.size.x > glided + 0.01:  # a BODY needed more
+			_wide = maxf(_wide, view.size.x)
 		_weigh(sim)
 		view = _near(_out, view)
 		_out = view
