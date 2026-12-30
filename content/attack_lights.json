@@ -1,5 +1,7 @@
 {
  "_note": "The light a fighter throws on the others, the floor and the map behind (view/lighting.gd), each in its own colour, softer than the Knight's fire. View only: the sim never reads this. fighter/move, fighter/ghost (a smash his ancestor strikes with him), fighter/aura (the Chi Aura), fighter/shot:move (what he threw, where it is). `at`: world px from his ground point, facing right; `reach`: view px; `strength`: 0 to 1, left out 1; `from`, `to`: the move's frames it shows in; `held`: [frames the special has been held, how strong], the last step reached counts; `sword_fire`: place and power are the burning sword's own (view/sword_fire.gd). Each rises and dies away softly (view/lighting.gd _eased), also after its move. `flicker`: a fire's slow breathing.",
+ "han_vanguard/ftilt": {"colour": "#cfeee2", "at": [30, -22], "reach": 80, "strength": 0.2, "from": 10, "to": 20},
+ "han_vanguard/sspecial_4": {"colour": "#cfeee2", "at": [30, -28], "reach": 90, "strength": 0.3, "from": 6, "to": 22},
  "knight/nspecial": {"colour": "#ff8a34", "at": [16, -58], "reach": 150, "sword_fire": true, "flicker": true},
  "medjay/nspecial": {"colour": "#ffd27a", "at": [14, -52], "reach": 110, "held": [[0, 0.3], [60, 0.45], [150, 0.6]]},
  "medjay/sun_burst": {"colour": "#ffd27a", "at": [30, -48], "reach": 130, "strength": 0.7, "from": 2, "to": 22},
