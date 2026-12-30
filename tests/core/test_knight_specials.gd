@@ -64,28 +64,28 @@ func test_the_moves_load() -> void:
 	assert_eq(Moves.from_file("res://content/moves/longsword.json").errors, PackedStringArray())
 
 
-func test_the_blow_comes_14_ticks_after_letting_go_and_54_open() -> void:
+func test_the_blow_comes_11_ticks_after_letting_go_and_54_open() -> void:
 	for held: int in [20, 60, 130]:
 		var sim := _sim([200, 450])
 		var f: Fighter = sim.fighters[0]
 		_step(sim, [_in(SP)], held)
 		assert_eq([_does(f), f.state_frame], ["nspecial", 14], "he holds")
 		var t := 0
-		while f.state_frame < 29:
+		while f.state_frame < 26:
 			_step(sim)
 			t += 1
-		assert_eq(t, 15)  # the tick he lets go on, then 14
+		assert_eq(t, 12)  # the tick he lets go on, then 11
 		while f.state == S.SPECIAL:
 			_step(sim)
 			t += 1
-		assert_eq(t, 15 + 54)
+		assert_eq(t, 12 + 54)
 		assert_eq(f.x, 200 * SUB, "rooted")
 
 
 ## Damage as shown between two: 1.2 times the file's, and 1.05 for a fresh move.
 func test_four_steps_by_the_hold() -> void:
 	var last := 0
-	for c: Array in [[16, 163, 6], [32, 163, 6], [34, 226, 8], [59, 226, 8], [61, 277, 11], [104, 277, 11], [106, 328, 14], [149, 328, 14]]:
+	for c: Array in [[16, 189, 7], [32, 189, 7], [34, 264, 11], [59, 264, 11], [61, 327, 14], [104, 327, 14], [106, 378, 18], [149, 378, 18]]:
 		var sim := _sim([200, 241])
 		var g: Fighter = sim.fighters[1]
 		var hits := _of(_burn(sim, c[0]), "hit")
@@ -133,7 +133,7 @@ func _finishes(who: String, at: int, percent: int, held := 130) -> bool:
 
 
 func test_when_the_longest_hold_finishes() -> void:
-	for c: Array in [["huscarl", 240, 65, 105, 130], ["huscarl", 350, 40, 75, 130], ["monk", 240, 55, 95, 130], ["monk", 350, 30, 65, 130], ["huscarl", 240, 80, 130, 80]]:
+	for c: Array in [["huscarl", 240, 60, 130, 130], ["huscarl", 350, 35, 110, 130], ["monk", 240, 45, 100, 130], ["monk", 350, 30, 90, 130], ["huscarl", 240, 70, 140, 80]]:
 		var from := -1
 		for p in range(0, 200, 5):
 			if _finishes(c[0], c[1], p, c[4]):
@@ -146,15 +146,15 @@ func test_when_the_longest_hold_finishes() -> void:
 
 
 ## The number of the full charge, one after the other from 0 % at the same place, that finishes him.
-func _charges_to_finish(who: String, at: int, up := 0) -> int:
+func _charges_to_finish(who: String, at: int, up := 0, held := 130) -> int:
 	var percent := 0
 	var stale := 0
 	for n in range(1, 7):
 		var sim := _sim([mini(at - 41, 386), 450], ["knight", who])
 		var g: Fighter = sim.fighters[1]
-		_step(sim, [_in(SP)], 130)
+		_step(sim, [_in(SP)], held)
 		sim.fighters[0].stale = stale
-		while sim.fighters[0].state_frame < 25:
+		while sim.fighters[0].state_frame < 22:
 			_step(sim)
 		g.x = at * SUB
 		g.y = sim.stage.floor_y
@@ -185,7 +185,7 @@ func test_two_full_charges_do_not_finish() -> void:
 
 
 func test_over_100_it_hurts_a_quarter_more() -> void:
-	for c: Array in [[80, 100000, 277], [80, 100001, 346], [130, 150000, 409], [50, 150000, 226]]:
+	for c: Array in [[80, 100000, 327], [80, 100001, 409], [130, 150000, 472], [50, 150000, 264]]:
 		var sim := _sim([200, 241])
 		var g: Fighter = sim.fighters[1]
 		g.percent = c[1]
@@ -193,14 +193,25 @@ func test_over_100_it_hurts_a_quarter_more() -> void:
 		assert_almost_eq((g.percent - int(c[1])) / 100, c[2], 1, "held %d at %d" % [c[0], c[1]])
 
 
+## The fire that runs along the floor strikes too, from the flames on, as far as it is drawn; in the air there is none.
+func test_the_fire_on_the_floor_strikes_past_the_point() -> void:
+	for c: Array in [[50, 0, 0], [80, 0, 1], [130, 0, 1], [130, 60, 0]]:
+		var sim := _sim([200, 268])
+		_step(sim, [_in(SP)], c[0])
+		if c[1] > 0:
+			for f in sim.fighters:
+				_lift(f, c[1])
+		assert_eq(_of(_step(sim, [N], 20), "hit").size(), c[2], "held %d, %d up" % [c[0], c[1]])
+
+
 func test_it_falls_by_itself() -> void:
 	var sim := _sim([200, 450])
 	var f: Fighter = sim.fighters[0]
 	var t := 0
-	while f.state_frame < 29 and t < 300:
+	while f.state_frame < 26 and t < 300:
 		_step(sim, [_in(SP)])
 		t += 1
-	assert_eq(t, 1 + 150 + 14)
+	assert_eq(t, 1 + 150 + 11)
 
 
 func test_any_hit_stops_it() -> void:
@@ -272,7 +283,7 @@ func test_the_stick_turns_him_while_he_holds() -> void:
 	assert_eq(f.facing, -1, "letting go of the stick does not turn him")
 	var hits := _of(_step(sim, [N], 20), "hit")
 	assert_eq(hits.size(), 1, "the foe who was behind him")
-	assert_almost_eq(sim.fighters[1].percent / 100, 277, 1, "with all he had charged: the flames")
+	assert_almost_eq(sim.fighters[1].percent / 100, 327, 1, "with all he had charged: the flames")
 
 
 func test_a_snap_back_does_not_turn_him() -> void:
@@ -291,10 +302,10 @@ func test_he_turns_up_to_the_last_frame_before_the_blow() -> void:
 		var sim := _sim([200, 159])
 		var f: Fighter = sim.fighters[0]
 		_step(sim, [_in(SP)], 20)
-		while f.state_frame < 24 + late:
+		while f.state_frame < 21 + late:
 			_step(sim)
 		var hits := _step(sim, [_in(0, -127)])
-		assert_eq([f.state_frame, f.facing], [25 + late, 1 if late else -1])
+		assert_eq([f.state_frame, f.facing], [22 + late, 1 if late else -1])
 		hits.append_array(_step(sim, [_in(0, -127)], 8))
 		assert_eq(f.facing, 1 if late else -1, "the side is settled")
 		assert_eq(_of(hits, "hit").size(), 1 - late)

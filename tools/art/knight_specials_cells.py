@@ -61,9 +61,9 @@ def still(*steps):
 
 
 TABLE = {
-    "nspecial": still((0, "NB_in1"), (4, "NB_in2"), (8, "NB_lift"), (12, "NB_lift2"), (15, "NB_hold", -1, 1), (18, "NB_push"),
-                      (21, "NB_push", -1, 1), (25, "NB_top"), (26, "NB_over"), (27, "NB_level"), (28, "NB_low"), (29, "NB_hit", 1, 1),
-                      (33, "NB_hit"), (45, "NB_heave"), (59, "NB_up2"), (67, "NB_up3"), (72, "NB_up4"), (77, "NB_up5")),
+    "nspecial": still((0, "NB_in1"), (4, "NB_in2"), (8, "NB_lift"), (12, "NB_lift2"), (15, "NB_hold", -1, 1), (17, "NB_push"),
+                      (19, "NB_push", -1, 1), (22, "NB_top"), (23, "NB_over"), (24, "NB_level"), (25, "NB_low"), (26, "NB_hit", 1, 1),
+                      (30, "NB_hit"), (42, "NB_heave"), (56, "NB_up2"), (64, "NB_up3"), (69, "NB_up4"), (74, "NB_up5")),
     "nspecial_hold": runs(136, hold_pose),
     "sspecial": still((0, "SB_draw"), (3, "SB_back"), (6, "SB_charge2"), (10, "SB_coil"), (12, "SB_thrust"), (15, "SB_push"), (17, "SB_fly"), (26, "SB_over"), (31, "SB_sink")),
     "uspecial": [*still((0, "UB_start1"), (5, "UB_start3")), (13, "UB_pushoff", 9, -5, 0, 0, 0), *runs(43, drill, 16), (43, "fall", 0, 0, 0, 0, 0)],

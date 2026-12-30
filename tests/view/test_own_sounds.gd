@@ -146,8 +146,8 @@ func test_armour_steps_the_drawn_sword_and_the_ground() -> void:
 func test_the_knights_specials_have_his_swings_fire_and_slam() -> void:
 	var fx := _effects("knight", ["swing_light", "swing_heavy", "slam", "fire", "voice"])
 	var got := _through(fx, "knight", "nspecial")
-	assert_has(got[18], ["knight_swing_heavy", 4.0, 0.0], "its loudest point on 26, the blow")
-	assert_has(got[18], ["knight_voice", -2.0, 0.0])
+	assert_has(got[15], ["knight_swing_heavy", 4.0, 0.0], "its loudest point on 23, the blow")
+	assert_has(got[15], ["knight_voice", -2.0, 0.0])
 	for move: String in ["nspecial", "sspecial", "uspecial", "dspecial", "cleave", "plunge", "crash", "cleave_land"]:
 		for row: Array in _through(fx, "knight", move).values():
 			for h: Array in row:
