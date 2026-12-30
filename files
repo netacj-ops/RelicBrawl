@@ -1,0 +1,1 @@
+tests/core/test_ronin.gd tests/net/test_ronin_online.gd tests/core/test_state_copy.gd
