@@ -1,6 +1,6 @@
 extends GutTest
 ## Smugglers' Cave: the wharf runs on to the left past the kill line, its one ledge is at the right (Stage.OPEN_LEFT; the owner:
-## "the bridge goes all the way to the left"). To be thrown over that line costs what it costs on the causeway.
+## "the bridge goes all the way to the left"). To be thrown over that line costs what it costs on the causeway, from as far in.
 
 const S := Fighter.State
 const N := InputFrame.NEUTRAL
@@ -28,13 +28,13 @@ func _on_floor(f: Fighter, x: int, facing: int) -> void:
 func test_the_left_line_lies_on_the_planks_and_only_the_right_end_is_a_ledge() -> void:
 	var sim := _sim(MAP, [])
 	var st: Stage = sim.stage
-	assert_eq([st.blast_left, st.blast_right], [-240 * SUB, 690 * SUB])
+	assert_eq([st.blast_left, st.blast_right], [-150 * SUB, 690 * SUB])
 	assert_lt(st.floor_left, st.blast_left - 40 * SUB)
 	for p in st.spawns_px + st.respawns_px:
 		assert_between(p.x, 100, 380, "a start or a respawn over the middle, not worked out from the long floor's")
 	assert_eq([sim.fighters[0].facing, sim.fighters[1].facing], [1, -1])
 	var f: Fighter = sim.fighters[0]
-	_on_floor(f, -230, -1)
+	_on_floor(f, -140, -1)
 	var lowest := 0
 	for k in 60:
 		sim.step(PackedInt32Array([InputFrame.pack(0, -80, 0), N]))
@@ -49,7 +49,7 @@ func test_a_sudden_death_closes_in_on_the_same_wharf() -> void:
 	sim.rules.sudden = true
 	sim.frame = 100000
 	sim._shrink_blast()
-	assert_eq(sim.stage.blast_left, -Sim.SUDDEN_SIDE, "round the wharf's counted end, not its true one")
+	assert_eq(sim.stage.blast_left, sim.stage.deck_left() - Sim.SUDDEN_SIDE, "round the wharf's counted end, not its true one")
 
 
 ## The least % (in tens) at which `how` sends the other over the left line, from `x`; MOST: never.
@@ -92,11 +92,12 @@ func _over(id: String, who: String, how: String, x: int, percent: int) -> bool:
 
 func test_a_throw_over_the_left_line_costs_what_it_costs_on_the_causeway() -> void:
 	var edge: int = int(StageView.span(MAP).position.x)
+	var end: int = Stage.OPEN_LEFT[MAP]
 	for who: String in Sim.fighter_list():
 		for how: String in ["forward", "back", "side"]:
-			var here: int = _kills_at(MAP, who, how, 60)
+			var here: int = _kills_at(MAP, who, how, end + 60)
 			var there: int = _kills_at("causeway", who, how, 60)
-			gut.p("CARRY %s %s: cave %d, causeway %d; from x 0: %d; from the picture's edge: %d" % [who, how, here, there, _kills_at(MAP, who, how, 0), _kills_at(MAP, who, how, edge + 20)])
+			gut.p("CARRY %s %s: cave %d, causeway %d; from the counted end: %d; from the picture's edge: %d" % [who, how, here, there, _kills_at(MAP, who, how, end), _kills_at(MAP, who, how, edge + 20)])
 			assert_gte(here, mini(there, 100) - 20, "%s %s" % [who, how])
 
 
@@ -104,11 +105,11 @@ func test_a_throw_over_the_left_line_costs_what_it_costs_on_the_causeway() -> vo
 func test_a_whirl_carries_nobody_over_the_left_line() -> void:
 	var sim := _sim(MAP, ["monk", "gladiator"])
 	var me: Fighter = sim.fighters[0]
-	_on_floor(me, -130, -1)
-	_on_floor(sim.fighters[1], -150, 1)
+	_on_floor(me, -40, -1)
+	_on_floor(sim.fighters[1], -60, 1)
 	var hits := 0
 	for k in 200:
-		var input: int = InputFrame.pack(InputFrame.SPECIAL, 0, 0) if k == 0 else InputFrame.pack(0, 127 if me.x < -225 * SUB else -127, 0)
+		var input: int = InputFrame.pack(InputFrame.SPECIAL, 0, 0) if k == 0 else InputFrame.pack(0, 127 if me.x < -135 * SUB else -127, 0)
 		sim.step(PackedInt32Array([input, N]))
 		hits += sim.events.filter(func(e: Dictionary) -> bool: return e.type == "hit").size()
 	assert_gt(hits, 0)
@@ -117,7 +118,7 @@ func test_a_whirl_carries_nobody_over_the_left_line() -> void:
 
 func test_the_cpu_comes_to_one_who_stands_near_the_left_line() -> void:
 	var sim := _sim(MAP, ["knight", "gladiator"])
-	_on_floor(sim.fighters[0], -200, 1)
+	_on_floor(sim.fighters[0], -110, 1)
 	_on_floor(sim.fighters[1], 60, -1)
 	var hit := false
 	for k in 600:
@@ -129,7 +130,7 @@ func test_the_cpu_comes_to_one_who_stands_near_the_left_line() -> void:
 
 func test_no_cpu_runs_or_strikes_itself_over_the_left_line() -> void:
 	for who: String in Sim.fighter_list():
-		for at: int in [-200, -225]:
+		for at: int in [-110, -135]:
 			for seed_value in [1, 2, 3]:
 				var sim := Sim.new(2, seed_value, 9, Tuning.from_file(), null, ["knight", who], MAP)
 				sim.start_left = 0
@@ -155,7 +156,7 @@ func test_the_cpu_keeps_off_the_left_line() -> void:
 		var near := 0
 		for k in 900:
 			if k % 300 == 0:
-				_on_floor(sim.fighters[0], -190, 1)
+				_on_floor(sim.fighters[0], -100, 1)
 				_on_floor(me, 60, -1)
 			sim.fighters[0].percent = 0
 			me.percent = 0
