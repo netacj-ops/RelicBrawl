@@ -389,7 +389,7 @@ func _special_path(mv: Moves.Move) -> void:
 	if whirling():
 		_whirl_path(mv)
 		return
-	if delay == 1 and ground < 0 and vy > mv.slow_fall and (mv.carry == Moves.NONE or state_frame <= mv.carry.y):  # one who holds a foe: only as long
+	if delay == 1 and charge <= mv.hold_glide and ground < 0 and vy > mv.slow_fall and (mv.carry == Moves.NONE or state_frame <= mv.carry.y):  # one who holds a foe: only as long
 		vy = mv.slow_fall
 	for k in mv.movement.size():
 		var m: Vector3i = mv.movement[k]
@@ -433,7 +433,8 @@ func _special_path(mv: Moves.Move) -> void:
 		vx = _approach(vx, 0, _t.traction)
 	elif mv.drift > 0:
 		var x: int = _left_x()
-		_drive(x * _pace(_t.air_speed) / 127 * mv.drift / 100, (_t.air_accel_base + _t.air_accel_add * absi(x) / 127) * mv.drift / 100,
+		var drift: int = mv.drift if charge <= mv.hold_glide else 100
+		_drive(x * _pace(_t.air_speed) / 127 * drift / 100, (_t.air_accel_base + _t.air_accel_add * absi(x) / 127) * drift / 100,
 			_t.air_friction if kb_speed == 0 else 0)
 	elif kb_speed == 0:
 		vx = _approach(vx, 0, _t.air_friction)

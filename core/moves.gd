@@ -82,6 +82,7 @@ class Move:
 	var safe := NONE             # intangible
 	var hold_at := -1            # specials: the frame it waits on while Special is held, `hold_max` frames at most
 	var hold_max := 0
+	var hold_glide := 9999       # and so many frames of the hold `slow_fall` and `drift` count; held longer he falls and drifts as ever
 	var whirl_to := -1           # specials: let go of, he whirls from the frame after hold_at to this one at most (Fighter._whirl); it costs a
 	var whirl_len := PackedInt32Array()    # charge (Fighter.charges). For how many frames, at how much speed and with
 	var whirl_speed := PackedInt32Array()  # which charge it is full: [let go of at once, full]
@@ -565,6 +566,8 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 			mv.hold_at = _num(d["hold"], "at", 0, mv.len - 2, at + ", hold", errors)
 			mv.hold_max = _num(d["hold"], "max", 1, 1600, at + ", hold", errors)
 			mv.hold_place = _read_place(d["hold"], at + ", hold", errors)
+			if d["hold"].has("glide"):
+				mv.hold_glide = _num(d["hold"], "glide", 0, mv.hold_max, at + ", hold", errors)
 			var on: int = mv.hold_at  # it would go on, or come again, for the whole hold
 			if (mv.movement.any(func(m: Vector3i) -> bool: return on >= m.x and on <= m.y) or (on >= mv.safe.x and on <= mv.safe.y)
 					or on in mv.rehit or on == mv.aim_frame or mv.hitboxes.any(func(h: Hitbox) -> bool: return on >= h.first and on <= h.last)):

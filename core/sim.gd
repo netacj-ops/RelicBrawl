@@ -29,7 +29,7 @@ enum Line { LEFT, RIGHT, TOP, BOTTOM }  # a "ko" event's `line`: the blast line 
 const TIME_DEFAULT := 10800       # a Time match with no time picked lasts this long (3 minutes)
 const SUDDEN_PERCENT := 300000    # a decider (rules.sudden): everybody starts at 300 %
 const SUDDEN_SHRINK_FROM := 1200  # a decider: from this frame every blast line comes in 1 px each SUDDEN_SHRINK_EVERY frames,
-const SUDDEN_SHRINK_EVERY := 3  # so the lines, farther out since the bigger maps, arrive as soon as before
+const SUDDEN_SHRINK_EVERY := 3  # so the side and top lines, farther out since the bigger maps, arrive about as soon as before (the bottom one 60 frames later)
 const SUDDEN_SIDE := 20 * Fighter.SUB    # until the side lines are this far outside the main platform's ends,
 const SUDDEN_TOP := 40 * Fighter.SUB     # the top line is at this y,
 const SUDDEN_BOTTOM := 30 * Fighter.SUB  # and the bottom line this far under the main platform's underside
@@ -367,7 +367,7 @@ const DRAG_OUT := 16  # px past the floor's end: from here he takes nobody farth
 func _drag_along() -> void:
 	for a in fighters.size():
 		var f: Fighter = fighters[a]
-		if f.hitlag > 0 or not f.whirling() or f.x < stage.floor_left - DRAG_OUT * Fighter.SUB or f.x > stage.floor_right + DRAG_OUT * Fighter.SUB:
+		if f.hitlag > 0 or not f.whirling() or f.x < stage.deck_left() - DRAG_OUT * Fighter.SUB or f.x > stage.floor_right + DRAG_OUT * Fighter.SUB:
 			continue
 		for g in fighters:
 			if (g.state != Fighter.State.HITSTUN or g.kb_from != a + 1 or g.hitlag > 0 or g.ground >= 0

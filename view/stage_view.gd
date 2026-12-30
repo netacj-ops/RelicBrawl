@@ -66,6 +66,13 @@ static func span(id: String) -> Rect2:
 	return Rect2(Vector2.ZERO, SCREEN / 2.0).grow_individual(each, up, each, float(wide.get("art_px_bottom", 0)) / 2.0)
 
 
+## Art px stage `id`'s pictures reach at most: SCREEN, and what its "wide" adds.
+static func painted(id: String) -> Rect2:
+	var wide: Dictionary = info(id).get("wide", {})
+	var each: float = wide.get("art_px_each_side", 0)
+	return Rect2(Vector2.ZERO, SCREEN).grow_individual(each, wide.get("art_px_top", 0), each, wide.get("art_px_bottom", 0))
+
+
 ## How stage `id`'s still layers are stretched to the widest view: [across, down], each a list of (art px, where it is
 ## drawn). Between two the picture is stretched evenly, outside them it moves with the nearest.
 static func stretch(id: String) -> Array[PackedVector2Array]:
@@ -105,6 +112,7 @@ func show_stage(id: String) -> void:
 			continue  # Godot has printed which file; the rest of the stage still draws
 		var layer := Layer.new(tex, l, n == 0)
 		layer.knots = knots
+		layer.edges = painted(id)
 		if l.get("blend", "") == "add":  # added light, with the same even pixels as the rest (attack audit #63)
 			var add := ShaderMaterial.new()
 			add.shader = _sharp_add()
@@ -200,6 +208,7 @@ class Layer extends Node2D:
 	var calm: float  # its alpha without wind, and what a gust adds
 	var gale: float
 	var knots: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]  # StageView.stretch()
+	var edges := Rect2(Vector2.ZERO, SCREEN)  # StageView.painted()
 	var _shift := Vector2.ZERO
 	var _cell := 0
 	var filled: Array
@@ -296,7 +305,7 @@ class Layer extends Node2D:
 			var gone: float = move.x * f + push * blow.y + ahead
 			_shift = Vector2(fposmod(gone, cell_size().x), fposmod(move.y * f, cell_size().y))
 			if wrap > 0.0:  # it leaves past one side of the screen and comes back at the other
-				_shift.x = fposmod(at.x + cell_size().x + gone, wrap) - cell_size().x - at.x
+				_shift.x = fposmod(at.x + cell_size().x + 80.0 + gone, wrap) - cell_size().x - 80.0 - at.x  # 80 px out: the wide maps' view reaches 62 past the edge
 			queue_redraw()
 
 	func _draw() -> void:
@@ -329,30 +338,30 @@ class Layer extends Node2D:
 					draw_texture(tex, from + Vector2(ox, oy))
 
 	## A still layer's picture as drawn, each piece as [where, its part of the picture]: stretched by `knots`, and an edge
-	## that reaches the screen's goes on mirrored SHAKE_PAD px further out (a part of negative size: flipped), corners too, so
+	## that reaches its map's painted edge goes on mirrored SHAKE_PAD px further out (a part of negative size: flipped), corners too, so
 	## the shake shows no notch where the picture ends (attack audit #62), and no streaks.
 	func pieces() -> Array:
 		var size: Vector2 = cell_size()
 		var out := []
-		for y: PackedFloat32Array in _cuts(at.y, size.y, knots[1], SCREEN.y):
-			for x: PackedFloat32Array in _cuts(at.x, size.x, knots[0], SCREEN.x):
+		for y: PackedFloat32Array in _cuts(at.y, size.y, knots[1], edges.position.y, edges.end.y):
+			for x: PackedFloat32Array in _cuts(at.x, size.x, knots[0], edges.position.x, edges.end.x):
 				out.append([Rect2(x[0], y[0], x[1] - x[0], y[1] - y[0]), Rect2(_cell * size.x + x[2], y[2], x[3], y[3])])  # from the shown cell
 		return out
 
 	## One way of pieces(): [drawn from, drawn to, from in the picture, how much of it] for a picture `size` long at `from`.
-	static func _cuts(from: float, size: float, ks: PackedVector2Array, screen: float) -> Array[PackedFloat32Array]:
+	static func _cuts(from: float, size: float, ks: PackedVector2Array, first: float, last: float) -> Array[PackedFloat32Array]:
 		var ends := PackedFloat32Array([from])
 		for k: Vector2 in ks:
 			if k.x > from and k.x < from + size:
 				ends.append(k.x)
 		ends.append(from + size)
 		var out: Array[PackedFloat32Array] = []
-		if from <= 0.0:
+		if from <= first:
 			var a: float = _drawn(from, ks)
 			out.append(PackedFloat32Array([a - SHAKE_PAD, a, 0.0, -SHAKE_PAD]))
 		for n in ends.size() - 1:
 			out.append(PackedFloat32Array([_drawn(ends[n], ks), _drawn(ends[n + 1], ks), ends[n] - from, ends[n + 1] - ends[n]]))
-		if from + size >= screen:
+		if from + size >= last:
 			var b: float = _drawn(from + size, ks)
 			out.append(PackedFloat32Array([b, b + SHAKE_PAD, size - SHAKE_PAD, -SHAKE_PAD]))
 		return out

@@ -33,7 +33,7 @@
     "jab3": {
       "kind": "jab", "len": 38, "iasa": 35, "iasa_hit": 33, "movement": [{"from": 2, "to": 6, "vx": 512}],
       "hitboxes": [
-        {"id": 0, "from": 7, "to": 10, "x": 30, "y": -11, "x2": 36, "y2": -9, "r": 7, "damage": 40, "angle": 361, "bkb": 58, "kbg": 50, "hitlag": 150, "flip": "F", "tags": ["sweetspot"]},
+        {"id": 0, "from": 7, "to": 10, "x": 29, "y": -11, "x2": 36, "y2": -9, "r": 7, "damage": 40, "angle": 361, "bkb": 58, "kbg": 50, "hitlag": 150, "flip": "F", "tags": ["sweetspot"]},
         {"id": 1, "from": 7, "to": 10, "x": 4, "y": -29, "x2": 20, "y2": -20, "r": 8, "damage": 30, "angle": 361, "bkb": 58, "kbg": 50, "hitlag": 150, "flip": "F", "tags": []}
       ]
     },
