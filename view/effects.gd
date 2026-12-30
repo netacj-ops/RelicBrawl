@@ -586,7 +586,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 			"bomb_burst":
 				_play("thump", 0.0, int(e.player), at)
 				_play("wood_crack", -6.0, int(e.player), at)
-			"shot_end" when _kind(int(e.player)) in ["shinobi", "medjay", "pirate"]:  # his bomb's smoke is gone, or it fell off the world; the Medjay's sand has run out
+			"shot_end" when _kind(int(e.player)) in ["shinobi", "medjay", "pirate", "ronin"]:  # the cut air has thinned out, his bomb's smoke is gone, or it fell off the world; the Medjay's sand has run out
 				pass
 			"shot_end":  # stuck in a floor, or spent in the air: nothing to ring on there
 				if stage != null and at.y * Fighter.SUB <= stage.floor_y:
@@ -1344,7 +1344,7 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 		_monkey(i, f, frame)
 	elif _kind(i) == "jaguar":
 		_hold_hum(i, f, key, 0.25 * f.charge / 60.0, frame)  # he growls higher as he coils
-	elif f.shot != 0 and f.shot_left > 0 and f.shot_age != _was_shot[i]:
+	elif _kind(i) != "ronin" and f.shot != 0 and f.shot_left > 0 and f.shot_age != _was_shot[i]:  # his beam does not whirl
 		var axe := Vector2(f.shot_x, f.shot_y) / Fighter.SUB
 		var was: int = _was_shot[i] if _was_shot[i] < f.shot_age else 0
 		if f.shot_age - was > 8:  # not a rollback's jump: he was not looked at before
