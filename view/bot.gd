@@ -790,10 +790,11 @@ static func _reach(f: Fighter) -> int:
 
 
 ## The farthest a move's hitboxes reach a fighter in front of him, px between their centres.
-static func _far(mv: Moves.Move) -> int:
+static func _far(mv: Moves.Move, charge := -1) -> int:  # with a charge: only what strikes after that long a hold
 	var far := 0
 	for h in mv.hitboxes:
-		far = maxi(far, maxi(h.x, h.x2) + h.r)
+		if charge < 0 or (charge >= h.held.x and charge <= h.held.y):
+			far = maxi(far, maxi(h.x, h.x2) + h.r)
 	return far + Fighter.HALF_W / SUB - REACH_SPARE
 
 
@@ -910,8 +911,8 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT if toward > 0 else InputFrame.C_LEFT)
 	if runs != null and runs.seize != Moves.NONE and runs.on_land < 0 and runs.movement.is_empty() and dice >= 35 and dice < 60 and d >= REEL.x and d <= REEL.y and not t.intangible():
 		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
-	if cloak != null and cloak.answer_stop > 0 and cloak.seize == Moves.NONE:  # the Highlander, the only one whose counter catches nobody by itself
-		if dice < 18 and d >= BEAR.x and d <= BEAR.y and not t.shielding():
+	if _has_bear(f):
+		if dice < (8 if t.shielding() else 18) and d >= BEAR.x and d <= BEAR.y:  # at a shield he charges (_in_special)
 			return _tap(press, InputFrame.SPECIAL, 40 * toward if f.facing != toward else 0, 0)
 		if dice >= 35 and dice < 55 and d >= CHARGE.x and d <= CHARGE.y and room >= d and t.ground >= 0 and not t.shielding():
 			return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
@@ -920,6 +921,12 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 	if throws != null and not throws.rehit.is_empty() and f.ground >= 0 and d <= RING and dice >= 60 and dice < (80 if t.attacking() else 66) and not t.shielding():
 		return _tap(press, InputFrame.SPECIAL, 0, 0)
 	return -1
+
+
+## The Highlander, the only one whose counter catches nobody by itself: his neutral special is the ghost bear.
+static func _has_bear(f: Fighter) -> bool:
+	var cloak: Moves.Move = _special(f, 3)
+	return cloak != null and cloak.answer_stop > 0 and cloak.seize == Moves.NONE
 
 
 ## A special that throws a bomb (Moves.Move.bomb).
@@ -971,6 +978,10 @@ static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int)
 			return InputFrame.pack(InputFrame.SPECIAL | (InputFrame.SHIELD if (f.state_frame + f.charge) % 2 == 0 else 0), 0, 0)
 		var way: int = -f.facing if ahead < 0 and f._within(mv.turns) else f.facing  # behind him: he turns, if he can
 		var gap: int = ahead * way * f.facing + (t.vx - f.vx) * way * 6 / SUB
+		if _has_bear(f):  # the reach of what he has gathered, 12 frames after he lets go; before a shield until it falls or the bear is full
+			gap += (t.vx - f.vx) * way * 6 / SUB
+			var on: bool = gap > _far(mv, f.charge) or t.intangible() or (t.shielding() and f.charge < mv.hitboxes[-1].held.x)
+			return InputFrame.pack(InputFrame.SPECIAL if on else 0, 0 if way == f.facing else 127 * way, 0)
 		return InputFrame.pack(InputFrame.SPECIAL if gap > _far(mv) or t.intangible() else 0, 0 if way == f.facing else 127 * way, 0)
 	if ahead < 0 and f._within(mv.turns):  # his axe or his counter, and the foe is behind him
 		return InputFrame.pack(0, -127 * f.facing, 0)

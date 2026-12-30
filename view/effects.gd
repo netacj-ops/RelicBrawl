@@ -64,7 +64,7 @@ const FULL_BLOWS := {"shinobi/jab3": {5: "chain"}, "shinobi/ftilt": {8: "chain"}
 	"shinobi/fsmash": {16: "chain_long"}, "shinobi/usmash": {11: "chain_long"}, "shinobi/dsmash": {8: "chain_long", 16: "chain"},
 	"medjay/nair": {6: "sand_whirl"}, "medjay/fair": {10: "sand_slice"}, "medjay/bair": {11: "sand_blast"}, "medjay/uair": {10: "sand_spout"}, "medjay/dair": {14: "sand_drill"}}  # the sand goes with the blade
 ## The moves whose swing rings (swing_big), from which charge: the smashes, and a special only when it is full.
-const RINGS := {"fsmash": 0, "usmash": 0, "dsmash": 0, "knight/nspecial": 90, "huscarl/nspecial": TRUCE_FULL}
+const RINGS := {"fsmash": 0, "usmash": 0, "dsmash": 0, "knight/nspecial": 90, "huscarl/nspecial": TRUCE_FULL, "celtic_champion/nspecial": 90}
 const OWN_HITS := {"shinobi/jab3": "ball", "shinobi/nair": "ball", "huscarl/jab1": "haft", "huscarl/jab2": "haft", "gladiator/jab2": "shield",
 	"medjay/nair": "sand_hit", "medjay/fair": "sand_hit", "medjay/bair": "sand_hit", "medjay/uair": "sand_hit", "medjay/dair": "sand_hit", "medjay/fist": "sand_hit", "medjay/dspecial_air": "sand_hit", "medjay/rain": "fire_burst",
 	"jaguar/jab1": "kick_hit", "jaguar/jab2": "kick_hit", "jaguar/jab3": "kick_hit", "jaguar/dtilt": "kick_hit", "jaguar/dair": "kick_hit", "jaguar/ledge_attack": "kick_hit", "jaguar/ftilt": "snake_bite",
@@ -80,6 +80,7 @@ const OWN_CUES := {"monk/sspecial": {"metal_ring": ["chime", 6.0, 0.5, 0], "thum
 	"huscarl/slam": {"thump": ["slam", 0.0, 1.0, 0]}, "chief/bounce": {"thump": ["push", 0.0, 1.0, 0]}, "chief/nspecial": {"throw": ["throw_spin", -1.0, 1.0, 0]},
 	"knight/nspecial": {"whiff_light": ["fire", 4.0, 1.7, 0]}, "knight/crash": {"thump": ["slam", -3.0, 1.1, 0]},
 	"knight/cleave_land": {"thump": ["slam", 0.0, 1.0, 0]},
+	"celtic_champion/nspecial": {"whiff_light": ["ghost_rise", 5.0, 1.7, 0], "thump": ["bear_growl", 3.0, 1.25, 0]},
 	"huscarl/nspecial": {"metal_ring": ["draw", 7.0, 1.6, 0], "thump": ["slam", 0.0, 1.2, 0]},
 	"chief/answer": {"thump": ["push", 0.0, 0.85, 4]}, "chief/dspecial": {"metal_tick": ["gear", 6.0, 0.9, 0]}}
 ## Sounds only he has, on a move's own frames: [frame, slot, dB]; none without his files. Each starts so that its loudest point falls on
@@ -298,7 +299,11 @@ const THRUST_GLINT := 17  # ticks his thrust has been held
 const CORK_EVERY := 4  # frames of the Knight's climb one piece of its trail takes, and how many there are
 const CORK_PIECES := 6
 const CORK_UP := 41.0  # world px from his feet up to its sheet's anchor
-const LOADS := {"knight/nspecial": BURN_LOADS, "huscarl/nspecial": TRUCE_LOADS, "monk/nspecial": CHI}
+## The Highlander's ghost bear gathers in the same steps (his moves file's "held", art/fx/celtic_champion/slash.json): its sound at each,
+## and the frame both paws of the full one are down.
+const BEAR_LOADS := {18: [["whiff_light", -7.0, 0.6]], 45: [["thump", -5.0, 0.8]], 90: [["whiff_light", -4.0, 0.5], ["thump", -1.0, 0.6]]}
+const BEAR_DOWN := 25
+const LOADS := {"celtic_champion/nspecial": BEAR_LOADS, "knight/nspecial": BURN_LOADS, "huscarl/nspecial": TRUCE_LOADS, "monk/nspecial": CHI}
 const TRUCE_SOUNDS := [["clank", 0.0, 0.33], ["metal_ring", 0.0, 0.55], ["thump", 2.0, 0.7], ["mat_steel", 0.0, 1.0]]
 ## A hit's sound by its knockback, four sizes (Smash's): the tick small and high, the tick, the ring and the thump,
 ## then both louder and lower with the heavy swish. [slot, dB, pitch]; a sweet spot sounds one size up, a meteor
@@ -1248,11 +1253,13 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 					_play_once(swing[0], 0.0, i, f, frame, at)
 		if _kind(i) == "knight":
 			_knight(i, f, doing, from, frame)
+		if key == "celtic_champion/nspecial":
+			_bear(i, f, from, frame)
 	if key == "knight/sspecial" and f.state_frame == f._now().hold_at and f.charge >= THRUST_GLINT and f.charge < THRUST_GLINT + 8 and not _again([key, "glint", i], frame):
 		var point := Vector2(f.x, f.y) / Fighter.SUB + Vector2(21.5 * f.facing, -40.5)  # a small gleam on the point: he is about full
 		_sheet("fastfall_glint", point, Color(1, 1, 1, 0.7))
 		_play("metal_tick", -10.0, i, point, 1.3)
-	if LOADS.has(key) and f.ground >= 0 and f.state_frame == f._now().hold_at:  # not once he has let go
+	if LOADS.has(key) and (f.ground >= 0 or _kind(i) == "celtic_champion") and f.state_frame == f._now().hold_at:  # not once he has let go
 		for at: int in LOADS[key]:
 			if f.charge >= at and f.charge <= at + 8 and not _again(["load", i, at], frame):
 				for s: Array in LOADS[key][at]:
@@ -1316,6 +1323,29 @@ static func burn_trail(charge: int) -> String:
 		if charge >= at:
 			return BURN_TRAILS[at]
 	return ""
+
+
+## The step of the Highlander's ghost bear by how long he held it, 0 to 3, and what is drawn of it: "" is the tap's.
+static func bear_step(charge: int) -> int:
+	return 3 if charge >= BURN_STEPS[2] else 2 if charge >= BURN_STEPS[1] else 1 if charge >= BURN_STEPS[0] else 0
+
+
+static func bear_trail(anim: String, f: Fighter) -> String:
+	var step := bear_step(f.charge)
+	if anim == "nspecial_hold":
+		return "nspecial_hold_3" if step == 3 else ""
+	if anim != "nspecial" or step == 0:
+		return ""
+	return "nspecial_%d%s" % [step, "_air" if step == 3 and f.ground < 0 else ""]  # no wisps along a floor he is not on
+
+
+## Its full charge comes down on both paws: the floor's thud, deep, and a short shake.
+func _bear(i: int, f: Fighter, from: int, frame: int) -> void:
+	if f.charge < BURN_STEPS[2] or f.ground < 0 or not _passed(BEAR_DOWN, from, f) or _again(["bear", i], frame):
+		return
+	var feet := Vector2(f.x + 40 * f.facing * Fighter.SUB, f.y) / Fighter.SUB
+	_shake([1, 3, 10], Vector2.DOWN, -1)
+	_play(_own(i, "pin_down") if _own(i, "pin_down") != "" else "thump", 2.0, i, feet, 0.8)
 
 
 ## The Knight's specials: the crack and the small fire where the burning sword meets the floor, the steel ribbon that hangs
