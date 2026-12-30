@@ -178,6 +178,31 @@ func test_the_leaping_cut_throws_up_and_frees_him_only_when_it_hits() -> void:
 	assert_lt(free[0] + 5, free[1])
 
 
+## Where the slash is seen: the foe flies ahead of him, clear of his body; and no aerial reaches him while he reels.
+func test_the_leaping_cut_sends_the_foe_clear_and_gives_no_free_hit() -> void:
+	var at := InputFrame.ATTACK
+	for percent: int in [0, 30, 60, 90]:
+		for then: int in [_in(at), _in(at, 127), _in(at, 0, 127), _in(at, 0, -127)]:
+			var sim := _sim(34, "knight")
+			sim.fighters[1].percent = percent * 1000
+			var seen := _step(sim, _in(SP, 0, 127), 1)
+			var top := 0
+			for k in 80:
+				if sim.fighters[0].state != S.SPECIAL:
+					break
+				seen.append_array(_step(sim, N, 1))
+				if sim.fighters[0].state_frame == 18:
+					top = (sim.fighters[1].x - sim.fighters[0].x) / SUB
+			assert_eq(_hits(seen).size(), 1)
+			assert_gt(top, 44, "at %d %%" % percent)
+			seen.clear()
+			for k in 40:
+				if sim.fighters[1].stun <= 0:
+					break
+				seen.append_array(_step(sim, then if k == 0 else _in(0, 127), 1))
+			assert_eq(_hits(seen).size(), 0, "at %d %%, then %d" % [percent, then])
+
+
 ## He `up` px over a foe who floats; the plunge, then what he does.
 func _plunge(sim: Sim) -> Array[Dictionary]:
 	_step(sim, _in(SP, 0, 127), 1)
