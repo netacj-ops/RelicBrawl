@@ -130,6 +130,8 @@ func test_the_slide_stops_at_every_edge() -> void:
 		var probe := _sim(200, 420, stage)
 		for s in probe.stage.platforms.size() + 1:
 			for dir: int in [1, -1]:
+				if dir < 0 and s == 0 and Stage.OPEN_LEFT.has(stage):
+					continue  # that end lies past the kill line
 				for gap: int in [2, 30, 70]:
 					var sim := _sim(200, 420, stage)
 					var f: Fighter = sim.fighters[0]

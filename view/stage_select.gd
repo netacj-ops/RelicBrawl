@@ -67,9 +67,9 @@ var by_score := false  # a Time match: a clock always, and no stocks to pick
 var minutes := 0  # the match's time limit, 0 = none: view/main.gd reads it on `chosen`
 var _ids: PackedStringArray  # the stages offered, then Random
 var _names := PackedStringArray()
-const SHORT := {"colosseum": "Colosseum", "temple": "Temple", "castle": "Castle", "pyramid": "Pyramid", "causeway": "Causeway",
+const SHORT := {"colosseum": "Colosseum", "temple": "Temple", "castle": "Castle", "pyramid": "Summit", "causeway": "Causeway",
 	"fjord": "Fjord", "steppe": "Grass Sea", "swamp": "Swamp", "montsaintmichel": "St-Michel", "hotgates": "Hot Gates", "citadel": "Citadel", "cloudstep": "Monastery",
-	"oldstones": "Stones", "quay": "The Quay",
+	"oldstones": "Stones", "quay": "The Cave",
 	"harlech": "Harlech", "hohenwerfen": "Snow Pass", "malbork": "Malbork", "grove": "The Grove", "fleet": "The Fleet"}  # on the small pictures; the whole name stands under the big one
 var _labels := PackedStringArray()  # the names on the tiles
 var _thumbs: Array[Texture2D] = []
@@ -196,7 +196,7 @@ static func layout_tag(id: String) -> String:
 	if id == RANDOM:
 		return "Any stage but the one just played"
 	var s := Stage.new(id)
-	var tag: String = "Walk-off, no ledges" if s.walk_off else "Ledges at both ends"
+	var tag: String = "Walk-off, no ledges" if s.walk_off else ("Walk-off left, ledge right" if Stage.OPEN_LEFT.has(id) else "Ledges at both ends")
 	if not s.platforms.is_empty():
 		tag += ", %d platform%s" % [s.platforms.size(), "" if s.platforms.size() == 1 else "s"]
 	return tag

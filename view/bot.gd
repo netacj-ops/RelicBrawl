@@ -94,6 +94,7 @@ const CHAIN_AT := 10  # frames from the press until it leaves his hand; it runs 
 const CHAIN_TRY := 30  # frames a throw at the ledge is tried for on a copy of him
 const CHAIN_FAR := Vector2i(130, 80)  # px past the edge and under the floor: past the first when he is as low as the second, the chain is short
 const CHAIN_LOW := 190  # px under the floor: no chain gets there
+const OPEN_ROOM := 150  # px, to a little inside the picture: he keeps so far from the kill line that lies on a floor (Stage.OPEN_LEFT)
 const JUMP_EVERY := 60  # frames: the JUMP dummy's full hops
 const WALK_STICK := 80  # the stick of a walk, never a dash
 
@@ -102,6 +103,16 @@ const WALK_STICK := 80  # the stick of a walk, never a dash
 ## later, spaces worse, slips into busy but useless actions, and DIs, mashes, punishes, combos and edge-guards less
 ## often (_skill). Every level recovers. 9, the online CPU's, is the full bot.
 static func think(sim: Sim, me: int, mode: int, level := 9) -> int:
+	var input: int = _think(sim, me, mode, level)
+	var f: Fighter = sim.fighters[me]
+	if mode != Mode.FIGHT or not Stage.OPEN_LEFT.has(sim.stage.id) or f.x >= sim.stage.blast_left + OPEN_ROOM * SUB or InputFrame.stick_x(input) >= 0:
+		return input
+	if f.hitlag > 0 or f.stun > 0 or InputFrame.buttons(input) & (InputFrame.ATTACK | InputFrame.GRAB) != 0:
+		return input  # his DI, and a blow where he stands
+	return InputFrame.pack(InputFrame.buttons(input) & ~InputFrame.SPECIAL, 127, 0)  # the floor goes on past the kill line there: nothing else stops him
+
+
+static func _think(sim: Sim, me: int, mode: int, level: int) -> int:
 	var f: Fighter = sim.fighters[me]
 	var t: int = _target(sim, me)
 	if mode == Mode.OFF or f.state == S.OUT or t < 0:
@@ -219,8 +230,8 @@ static func _dummy(sim: Sim, me: int, t: Fighter, mode: int, press: bool) -> int
 		Mode.CROUCH:
 			return InputFrame.pack(0, 0, 127)
 		Mode.WALK:
-			var third: int = (st.floor_right - st.floor_left) / 3
-			var dir: int = 1 if f.x < st.floor_left + third else (-1 if f.x > st.floor_right - third else f.facing)
+			var third: int = (st.floor_right - st.deck_left()) / 3
+			var dir: int = 1 if f.x < st.deck_left() + third else (-1 if f.x > st.floor_right - third else f.facing)
 			# a platform wholly inside the middle third never turns him, and at its edge a walk only teeters: a full stick goes off it
 			return InputFrame.pack(0, (127 if f.ground > 0 and f.state == S.TEETER else WALK_STICK) * dir, 0)
 	return N

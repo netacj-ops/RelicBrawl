@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bftawjtf8h5p0"
-path="res://.godot/imported/spray.png-9cb81ce3d8807ddee1d14bd2545d577f.ctex"
+uid="uid://bbttxkqjrc47h"
+path="res://.godot/imported/lamps.png-f3cbe41d5fbc0172d691545995da594e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/quay/spray.png"
-dest_files=["res://.godot/imported/spray.png-9cb81ce3d8807ddee1d14bd2545d577f.ctex"]
+source_file="res://art/stages/quay/lamps.png"
+dest_files=["res://.godot/imported/lamps.png-f3cbe41d5fbc0172d691545995da594e.ctex"]
 
 [params]
 

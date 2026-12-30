@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bv0dl0e57ssbl"
-path="res://.godot/imported/rain.png-12e8e1e7b12a81a946db4fd2cf1340a4.ctex"
+uid="uid://bulxmb5yao2nl"
+path="res://.godot/imported/mist.png-ed1d66b6b0f7d6cb279654c7e2a844b9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/pyramid/rain.png"
-dest_files=["res://.godot/imported/rain.png-12e8e1e7b12a81a946db4fd2cf1340a4.ctex"]
+source_file="res://art/stages/pyramid/mist.png"
+dest_files=["res://.godot/imported/mist.png-ed1d66b6b0f7d6cb279654c7e2a844b9.ctex"]
 
 [params]
 
