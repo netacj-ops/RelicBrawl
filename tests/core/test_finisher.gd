@@ -108,8 +108,8 @@ func test_the_chance() -> void:
 
 
 ## Steps a fight of `players` in which the Knight strikes the Jarl's last life away, as main.gd does, `frames` long; `each` hears every frame.
-func _play(players: int, rules: MatchRules, frames: int, each: Callable) -> Finisher:
-	var names := PackedStringArray(["knight", "huscarl", "chief", "monk"]).slice(0, players)
+func _play(players: int, rules: MatchRules, frames: int, each: Callable, loser := "huscarl", light := {}) -> Finisher:
+	var names := PackedStringArray(["knight", loser, "chief", "monk"]).slice(0, players)
 	var sim := Sim.new(players, 5, 1, Tuning.new(), null, names, "", 0, rules)
 	for i in players:
 		var f: Fighter = sim.fighters[i]
@@ -134,11 +134,25 @@ func _play(players: int, rules: MatchRules, frames: int, each: Callable) -> Fini
 		row[0] = smash if n >= 2 and n < 5 else 0
 		sim.step(row)
 		fx.stage = sim.stage
-		show.step(sim.events, sim, FightCamera.OFFLINE, func(k: int) -> PackedInt64Array: return sim.save_state() if k == sim.frame else PackedInt64Array(), func(_i: int, node: FramePlayer) -> void: node.set_light({}))
+		show.step(sim.events, sim, FightCamera.OFFLINE, func(k: int) -> PackedInt64Array: return sim.save_state() if k == sim.frame else PackedInt64Array(), func(_i: int, node: FramePlayer) -> void: node.set_light(light))
 		show.place(sim)
 		each.call(sim, show)
 	Finisher.force = false
 	return show
+
+
+## On a dark map the bones are as dark as on every other fighter where he wears dyed cloth too, and his first piece keeps the map's colours.
+func test_the_light_on_the_pieces() -> void:
+	for loser: String in ["huscarl", "shinobi"]:
+		var seen := []
+		_play(2, MatchRules.new(), 200, func(_sim: Sim, show: Finisher) -> void:
+			if show.has(1) and not show._show.chunks.is_empty() and seen.is_empty():
+				seen.append((show._show.node.get_child(0).body.material as ShaderMaterial).get_shader_parameter("ambient"))
+				seen.append(show._pale.get_luminance()), loser, Lighting.of("causeway"))
+		assert_eq(seen.size(), 2, loser + " burst")
+		if seen.size() == 2:
+			assert_eq(seen[0], Color(String(Lighting.of("causeway").ambient)), loser)
+			assert_lt(seen[1], 0.6, loser)
 
 
 ## He stays struck, as last drawn, till the frame he bursts: never upright and whole in between.
