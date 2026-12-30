@@ -24,6 +24,7 @@ K = 7.01             # big px an art px in a drawing whose helm is 122 px
 HEEL = 8.7           # his front heel ahead of his ground point as he stands, game px
 BELT = 7.0           # and his buckle, in a step
 WIDE = 6             # half as thick as a blow
+HIGH = 9             # those at the height of his helm, that the Warchief and the Shaolin do not stand under them
 # number: (file, his size in it by the helm, sole y, {foot: heel x}, buckle x, blade: guard x, y, tip x, y)
 D = {
     1: ("SB01", .90, 963, dict(near=291, far=542), 505, (622, 600, 624, 320)),
@@ -180,10 +181,10 @@ def main():
             hx, hy, tx, ty = [v / 2 for v in got[i][6]]
             long = ((tx - hx) ** 2 + (ty - hy) ** 2) ** .5
             hx, hy = hx - (tx - hx) / long * 5, hy - (ty - hy) / long * 5  # his hands with it: one who stands close is struck too
-            boxes.append({"id": 0, "from": steps[i][0], "to": until[i], "x": round(hx), "y": round(hy), "x2": round(tx), "y2": round(ty), "r": WIDE, **does, "flip": "F",
+            boxes.append({"id": 0, "from": steps[i][0], "to": until[i], "x": round(hx), "y": round(hy), "x2": round(tx), "y2": round(ty), "r": HIGH if name in ("slash_3", "slash_4", "slash_4_back") else WIDE, **does, "flip": "F",
                           "tags": ["sweetspot"] if name.startswith("slash_4") else []})
         if name == "slash_4_up":                                       # on its way up it goes through the one before him, where the slash before has put him
-            boxes.append({**boxes[0], "id": 1, "x": 10, "y": -40, "x2": 36, "y2": -46, "to": boxes[0]["from"] + 3, "tags": []})
+            boxes.append({**boxes[0], "id": 1, "x": 10, "y": -40, "x2": 38, "y2": -42, "r": HIGH, "to": boxes[0]["from"] + 3, "tags": []})
         head = {"kind": "special", "len": length, "iasa": length}
         if name == "sspecial":
             head |= {"air": "sspecial_air"}
