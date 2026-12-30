@@ -8,6 +8,8 @@ const ENTRY := 40  # the frames of content/moves/claymore.json "pin"
 const TURN := 56
 const BOOT := 70
 const TEAR := 78
+const STAB := 4  # the frames of content/moves/ring_dao.json "kick_off": the Vanguard's blade through the chest of one who stands
+const PULL := 38
 const POOLS: PackedInt32Array = [44, 60, 74]
 const WOUND := Vector2(16, -9)  # world px from the Highlander's ground point, ahead of him
 const PRESS := 64
@@ -41,6 +43,11 @@ static func at(f: Fighter) -> int:
 	return f.state_frame if f.state == Fighter.State.SPECIAL and f.move >= 0 and f._moves.names[f.move] == "pin" else -1
 
 
+## The frame of "kick_off" in which `f` has somebody on his blade, else -1.
+static func stab(f: Fighter) -> int:
+	return f.state_frame if f.state == Fighter.State.SPECIAL and f.move >= 0 and f._moves.names[f.move] == "kick_off" and (f.partner > 0 or f.hitlag > 0) and f.state_frame <= PULL else -1
+
+
 ## Once a sim step.
 func step(sim: Sim) -> void:
 	if not Finisher.shows():
@@ -53,6 +60,9 @@ func step(sim: Sim) -> void:
 		var t := at(f)
 		if t >= ENTRY and t <= TEAR and (f.partner > 0 or (t == TEAR and f.hitlag > 0)) and not _fx._again(["run_through", i, t], sim.frame):
 			_bleed(sim, f, t)
+		t = stab(f)
+		if t >= STAB and not _fx._again(["stab", i, t], sim.frame):
+			_pierce(sim, f, t)
 	_age(sim)
 
 
@@ -111,6 +121,30 @@ func _bleed(sim: Sim, f: Fighter, t: int) -> void:
 			_drop(wound - Vector2(_dice.randf_range(-1.5, 1.5), _dice.randf_range(minf(guard, 4.0), guard)), Vector2(0, 0.4))
 		if t % (4 if t < TURN else 2) == 0:
 			_drop(wound, Vector2(_dice.randf_range(-1.3, 1.3), _dice.randf_range(-1.8, -0.4) * (1.6 if t >= BOOT else 1.0)))
+
+
+## Out of the back as the blade comes through, drops off its point while he hangs, a spray after the steel as it slides out.
+func _pierce(sim: Sim, f: Fighter, t: int) -> void:
+	var face := float(f.facing)
+	var x: float = sim.fighters[f.partner - 1].x / float(Fighter.SUB) if f.partner > 0 else f.x / float(Fighter.SUB) + 34.0 * face  # let go: where "carry" had him last
+	var chest := Vector2(x, f.y / float(Fighter.SUB) - 30.0)
+	var back := chest + Vector2(8.0 * face, 0.0)
+	if t == STAB:
+		_spray("gore_burst", back, Vector2(face, -0.35))
+		_spray("gore_fine", chest - Vector2(6.0 * face, 0.0), Vector2(-face, -0.5))
+		for k in 12:
+			_drop(back, Vector2(_dice.randf_range(1.2, 4.5) * face, _dice.randf_range(-2.6, 0.2)))
+	elif t == PULL:
+		_spray("gore_spray", chest, Vector2(-0.6 * face, -0.8))
+		_spray("gore_burst", back, Vector2(face, -0.5))
+		_sprays.append({sheet = "gore_mist", at = chest, angle = 0.0, flip = face, age = 0})
+		for k in 20:
+			_drop(chest, Vector2(_dice.randf_range(-2.0, 4.0) * face, _dice.randf_range(-4.0, -0.4)))
+	elif t % 4 == 0:
+		_drop(back + Vector2(_dice.randf_range(0.0, 9.0) * face, 2.0), Vector2(0, 0.4))
+		_drop(chest - Vector2(6.0 * face, 0.0), Vector2(_dice.randf_range(-0.8, 0.2) * face, 0.2))
+	if t in [16, 28] and f.ground == 0 and _floor != null:
+		_floor.stain(sim.stage, _fx.sheets, Vector2(back.x, sim.stage.floor_y / float(Fighter.SUB)), 4.0, true, f.x / Fighter.SUB + t)
 
 
 func _spray(sheet: String, from: Vector2, way: Vector2) -> void:

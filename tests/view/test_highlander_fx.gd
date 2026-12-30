@@ -193,6 +193,34 @@ func test_the_blade_goes_through_him_and_he_bleeds_where_the_switch_allows_it() 
 	Finisher.on = was
 
 
+func test_the_vanguards_blade_goes_through_a_standing_chest() -> void:
+	var was: bool = Finisher.on
+	Finisher.on = true
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game.count = 2
+	game.picks[0] = "huscarl"
+	game.picks[1] = "han_vanguard"
+	game._restart()
+	var t: Fighter = game.sim.fighters[0]
+	var f: Fighter = game.sim.fighters[1]
+	f.state = S.SPECIAL
+	f.move = f._moves.names.find("kick_off")
+	assert_eq(Array(f._now().carry_hits), [RunThrough.STAB])
+	assert_eq(f._now().carry.y, RunThrough.PULL)
+	f.partner = 1
+	t.state = S.HELD
+	t.partner = 2
+	f.state_frame = RunThrough.STAB
+	game.sim.frame += 1
+	game.run_through.step(game.sim)
+	game.run_through.step(game.sim)
+	assert_eq(game.run_through._drops.size(), 12, "once, stepped twice")
+	game._place(0)
+	game._place(1)
+	assert_gt(game.frames[0].z_index, game.frames[1].z_index, "the blade is in him")
+	Finisher.on = was
+
+
 ## The held neutral special: in every step another bear, its pictures there for the whole hold and changing all the time, larger
 ## at the end, and no wisps along the floor in the air.
 func test_the_bear_gathers_in_clear_steps() -> void:

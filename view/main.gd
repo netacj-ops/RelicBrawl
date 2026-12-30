@@ -2725,7 +2725,7 @@ func _place(i: int) -> void:
 			drawn.z_index = Doll.layer((f.partner if f.partner > 0 else f.kb_from) - 1) + (-2 if carried.behind else 2)
 		elif f.state == S.HELD and f.partner > 0 and _who(f.partner - 1) == "ronin":  # his fist is on the foe's chest, not behind it
 			drawn.z_index = Doll.layer(f.partner - 1) - 2
-		if f.state == S.HELD and f.partner > 0 and RunThrough.at(sim.fighters[f.partner - 1]) >= 8 or _torn(f):  # before the Highlander, so the point is in him and not on him
+		if f.state == S.HELD and f.partner > 0 and (RunThrough.at(sim.fighters[f.partner - 1]) >= 8 or RunThrough.stab(sim.fighters[f.partner - 1]) >= 0) or _torn(f):  # before the Highlander or the Vanguard, so the point is in him and not on him
 			drawn.z_index = Doll.layer((f.kb_from if f.partner == 0 else f.partner) - 1) + 2
 		drawn.position = pos  # before play(): it adds the charge tremble
 		if drawn.stripes != null:
