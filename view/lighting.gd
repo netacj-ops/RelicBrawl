@@ -42,6 +42,8 @@ const GLOWS := "res://content/attack_lights.json"
 const SHARP := preload("res://view/sharp_pixels.gdshader")
 const GRADE := preload("res://art/shaders/stage_grade.gdshader")
 
+const BANDS := false  # the key light in bands on the bodies (key_light): off till it is finer; the soft light of stage.json "light" meanwhile
+
 static var mode := FULL
 static var path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://lighting.json"  # "": nothing read or kept; tests point it elsewhere
 static var _loaded := false
@@ -103,7 +105,21 @@ static func of(id: String) -> Dictionary:
 	var m: Dictionary = block(id)
 	if m.is_empty() or level() == OFF:
 		return StageView.info(id).get("light", {})
-	var full: bool = level() == FULL
+	return key_light(m, level() == FULL) if BANDS else soft_light(id, m, level() == FULL)
+
+
+## The soft light, from the side the map's light comes from, as the cast shadows. No light of a hit is on him: it has none.
+static func soft_light(id: String, m: Dictionary, full: bool) -> Dictionary:
+	var out: Dictionary = StageView.info(id).get("light", {}).duplicate()
+	if out.has("rim_dir"):
+		out.rim_dir = [absf(out.rim_dir[0]) * signf(m.dir[0]), out.rim_dir[1]]
+	out.strong = 0.0
+	if full:
+		out.contact = 0.0  # the cast shadow has the oval
+	return out
+
+
+static func key_light(m: Dictionary, full: bool) -> Dictionary:
 	return {"strong": 1.0, "reach": 1.0 if full else 0.0, "ambient": m.ambient, "ambient_strength": m.ambient_strength,
 		"exposure": m.exposure, "rim_dir": m.dir, "key": m.key, "key_strength": m.key_strength, "lit": m.lit,
 		"lit_tint": m.lit_tint, "shadow_c": m.shadow, "shade": m.shade, "rim_px": int(m.rim_px),

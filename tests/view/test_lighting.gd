@@ -37,13 +37,16 @@ func test_every_block_is_whole_and_keeps_the_fight_readable() -> void:
 
 
 func test_off_is_the_light_as_it_was() -> void:
-	assert_eq(float(Lighting.of("colosseum").strong), 1.0, "full: the key light")
+	for id: String in StageView.IDS:
+		var soft: Dictionary = Lighting.of(id)
+		assert_eq([float(soft.strong), float(soft.contact)], [0.0, 0.0], id + ": full, the soft light, and the cast shadow has the oval")
+		assert_gt(float(soft.rim_dir[0]) * float(Lighting.block(id).dir[0]), 0.0, id + ": from the side the shadows fall away from")
 	Lighting.mode = Lighting.OFF
 	assert_eq(Lighting.of("colosseum"), StageView.info("colosseum").get("light", {}), "off")
 
 
 func test_a_fighter_takes_his_own_share_of_the_maps_light() -> void:
-	var map: Dictionary = Lighting.of("colosseum")
+	var map: Dictionary = Lighting.key_light(Lighting.block("colosseum"), true)
 	assert_lt(float(Lighting.on("medjay", map).shade), float(map.shade), "a dark face keeps its form")
 	assert_eq(Lighting.on("shinobi", map), map, "who is not named takes it whole")
 	assert_eq(Lighting.on("medjay", {"ambient": "#925c3b"}), {"ambient": "#925c3b"}, "a menu's light stays as it is")
@@ -54,12 +57,14 @@ func test_a_fighter_takes_his_own_share_of_the_maps_light() -> void:
 
 
 func test_simple_looks_at_no_outline_and_a_slow_pc_gets_it() -> void:
-	assert_eq(float(Lighting.of("castle").reach), 1.0, "full: the bands follow his outline")
+	var castle: Dictionary = Lighting.block("castle")
+	assert_eq(float(Lighting.key_light(castle, true).reach), 1.0, "full: the bands follow his outline")
 	assert_eq(float(Lighting.of("castle").contact), 0.0, "and the cast shadow has the oval at his feet")
 	Lighting.mode = Lighting.SIMPLE
-	var simple: Dictionary = Lighting.of("castle")
+	var simple: Dictionary = Lighting.key_light(castle, false)
 	assert_eq([float(simple.reach), float(simple.outline)], [0.0, 0.0], "no extra reads of his drawing")
-	assert_gt(float(simple.contact), 0.0, "the oval under his feet, as before")
+	assert_gt(float(simple.contact), 0.0, "the oval under his feet")
+	assert_gt(float(Lighting.of("castle").contact), 0.0, "the oval under his feet, as before")
 	Lighting.mode = Lighting.FULL
 	DrawSize.low = true
 	assert_eq(Lighting.level(), Lighting.SIMPLE, "the PC turned out slow")
@@ -88,7 +93,7 @@ func test_in_a_fight_each_level_shows_what_it_should() -> void:
 	var light: Lighting = game.lighting
 	_run(game, 3)
 	var body := game.frames[0].body.material as ShaderMaterial
-	assert_eq(body.get_shader_parameter("strong"), 1.0, "his key light")
+	assert_eq(body.get_shader_parameter("strong"), 0.0, "the soft light")
 	var box: Rect2 = game.frames[0].body.region_rect
 	assert_eq(body.get_shader_parameter("region"), Vector4(box.position.x, box.position.y, box.size.x, box.size.y), "his drawing's own box: no look into the next one")
 	assert_true(light._shadows[0].visible and light._shadows[1].visible, "both stand: each has his shadow")
@@ -104,7 +109,7 @@ func test_in_a_fight_each_level_shows_what_it_should() -> void:
 	Lighting.mode = Lighting.SIMPLE
 	light._process(0.0)
 	_run(game, 2)
-	assert_eq((game.frames[0].body.material as ShaderMaterial).get_shader_parameter("reach"), 0.0, "simple, in the middle of the fight")
+	assert_eq((game.frames[0].body.material as ShaderMaterial).get_shader_parameter("contact"), StageView.info("colosseum").light.contact, "simple, in the middle of the fight: the oval at his feet")
 	assert_false(light._shadows[0].visible, "no cast shadow")
 	assert_eq(light.grade.shader, Lighting.SHARP, "and the stage as it was")
 	Lighting.mode = Lighting.OFF
