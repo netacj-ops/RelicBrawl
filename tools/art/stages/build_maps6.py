@@ -165,7 +165,7 @@ SPEC = {
             "mist": w(MIST, 1, "rim", 1.0, 0.35, 0, 0.4, 335, gust=GUST(14))}),  # no blown grass: the owner turned it down
     # the large maps (the owner: "3 new historical medieval castle maps that are just larger in general"): `room` past the screen; `sun`: how its
     # light spot swells, a cloud that passes; `mood`: view/lighting.gd's block, "lights" its sources in world px
-    "harlech": dict(name="Harlech, the Sea Castle", short="Harlech", main=[30, 450], thin=[], room=ROOM, foot="mist", glitter=(262, 380), sun={"period": 960, "min": 0.1, "max": 1.0},
+    "harlech": dict(name="Harlech, the Sea Castle", short="Harlech", main=[30, 450], thin=[], room=ROOM, sun={"period": 960, "min": 0.1, "max": 1.0},
         mood={"dir": [-0.85, -0.52], "key": "#f0d9a0", "ambient": "#7e8a94", "exposure": 0.74, "shadow": "#1e262e", "shade": 0.5,
               "cast": {"lean": 0.55, "alpha": 0.6}, "haze": ["#b9b7a6", 0.14], "edges": 0.4, "front": 0.34, "lit": 1.08, "pool": 0.12, "mute": 0.03, "contrast": 0.25, "sink": 0.1,
               "lights": [{"id": "sun", "kind": "sun", "at": [-16, 72], "colour": "#f0d9a0", "reach": 460, "strength": 1.0, "wave": [0.65, 1.0, 16]}]},

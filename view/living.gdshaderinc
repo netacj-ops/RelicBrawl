@@ -43,7 +43,8 @@ uniform vec2 corner = vec2(0.0);  // the picture's, on its sheet
 
 vec4 one(ivec2 p) {
 	int n = int(texelFetch(sheet, clamp(p, ivec2(0), ivec2(cell) - 1) + ivec2(corner), 0).r * 255.0 + 0.5);
-	return n == 0 ? vec4(0.0) : vec4(texelFetch(palette, ivec2(n, 0), 0).rgb, 1.0);
+	vec4 k = n == 0 ? vec4(0.0) : texelFetch(palette, ivec2(n, 0), 0);
+	return vec4(k.rgb * k.a, k.a);  // steam and snow are see-through: colours meet by their weight
 }
 
 vec4 looped(vec2 at) {  // numbers cannot be blended by the filter, so their colours are here, and only where two px meet
@@ -51,9 +52,11 @@ vec4 looped(vec2 at) {  // numbers cannot be blended by the filter, so their col
 	ivec2 p = ivec2(floor(s));
 	vec2 t = fract(s);
 	vec2 near_it = step(vec2(0.5), t);
+	vec4 c;
 	if (all(lessThan(abs(t - near_it), vec2(0.004)))) {
-		return one(p + ivec2(near_it));
+		c = one(p + ivec2(near_it));
+	} else {
+		c = mix(mix(one(p), one(p + ivec2(1, 0)), t.x), mix(one(p + ivec2(0, 1)), one(p + ivec2(1, 1)), t.x), t.y);
 	}
-	vec4 c = mix(mix(one(p), one(p + ivec2(1, 0)), t.x), mix(one(p + ivec2(0, 1)), one(p + ivec2(1, 1)), t.x), t.y);
 	return vec4(c.rgb / max(c.a, 0.001), c.a);
 }
