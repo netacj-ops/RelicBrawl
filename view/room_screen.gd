@@ -99,6 +99,9 @@ static func of(net: NetGame, host: bool, typed := "") -> Dictionary:
 		out.head = "Joining"
 		out.wait = "Reaching your friend"
 		out.note = LONG
+	if net.loading and net.over == "" and Packs.waits != "":  # how far the download is, or that a newer version is out
+		lines.append_array(wrapped(Packs.waits.left(1) + Packs.waits.substr(1).to_lower()))
+		out.lines = lines
 	return out
 
 
@@ -108,7 +111,7 @@ static func _unready(net: NetGame, others: PackedInt32Array) -> String:
 		return "Loading the fighters"
 	for seat in others:
 		if net._links.get(seat, -1) != others.size():
-			return "Player %d is connecting" % (seat + 1)
+			return "Player %d is %s" % [seat + 1, "loading" if net._parts.has(seat) else "connecting"]
 	for seat in others:
 		if not net._read_all(net._has.get(seat, [])):
 			return "Player %d is loading" % (seat + 1)

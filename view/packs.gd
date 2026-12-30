@@ -8,6 +8,7 @@ const EVERY := 20  # drawn frames between two looks at the page (view/main.gd)
 
 static var on := false  # this page fetches packs behind the game
 static var stalled := false  # the connection dropped: the page goes on asking by itself, where it stopped
+static var came := 0  # bytes come in behind the game, of any pack: it grows while the line is alive
 static var gone := false  # a newer version went up, or a pack would not mount: the rest needs a fresh page
 static var waits := ""  # what a fight waits for, in words (view/main.gd sets it, view/transition.gd shows it); "" nothing
 static var _packs: Dictionary = {}  # "fighter/<id>", "title/<pair>" (a fight of view/title_screen.gd) or "song/<map>" (view/music.gd) -> [bytes, bytes in, 1 once its file is written, the file]
@@ -34,6 +35,7 @@ static func take(state: Dictionary) -> PackedStringArray:
 	on = true
 	_packs = state.get("packs", {})
 	stalled = bool(state.get("stalled", false))
+	came = int(state.get("came", 0))
 	gone = gone or bool(state.get("gone", false))
 	for group: String in _packs:
 		if int(_packs[group][2]) == 1 and not _tried.has(group):
