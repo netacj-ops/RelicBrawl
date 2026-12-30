@@ -198,7 +198,7 @@ const PARRY_LOCK := 3             # guard_damage_just_shield_disable_frame
 const PARRY_OFF := 99             # parry_lock for a drop that began inside the lock: no parry until the shield goes up again
 const PARRY_LAG_ATTACKER := 14
 const PARRY_LAG_DEFENDER := 11    # 3 frames fewer: the defender acts first
-const PARRY_LAG_THROWN := 8       # his freeze when what he parried was thrown: its thrower does not freeze
+const PARRY_LAG_THROWN := -1      # his freeze when what he parried was thrown (usual projectiles; +8 is only for a few smashes that count as one): its thrower does not freeze
 const PARRY_PUSH := 15
 # The grab (research [04]), Ultimate's values unless marked. Holds and mashing count thousandths of a frame.
 const GRAB_IMMUNE := 60           # invalid_capture_frame: after a release or a throw nobody can grab him

@@ -801,11 +801,11 @@ func _axe_on_shield(parry: bool) -> Array:
 	return [sim, {}]
 
 
-func test_a_parried_axe_freezes_him_8_frames_more() -> void:
+func test_a_parried_axe_freezes_him_1_frame_less() -> void:
 	var blocked := _axe_on_shield(false)
 	var parried := _axe_on_shield(true)
 	assert_false(blocked[1].is_empty() or parried[1].is_empty(), "both met")
-	assert_eq(int(parried[1].hitlag) - int(blocked[1].hitlag), 8)
+	assert_eq(int(parried[1].hitlag) - int(blocked[1].hitlag), -1)
 	assert_eq(parried[0].fighters[1].hitlag, int(parried[1].hitlag))
 	assert_eq(parried[0].fighters[0].hitlag, 0, "the thrower does not freeze")
 
