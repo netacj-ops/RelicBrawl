@@ -1,0 +1,75 @@
+extends SceneTree
+## What the living maps cost: each map in the same fight, still and living, Lighting Full and Simple.
+const WARM := 6
+const COUNT := 20
+var from := 0
+var spent := 0.0
+
+
+func _init() -> void:
+	process_frame.connect(func() -> void: from = Time.get_ticks_usec())
+	RenderingServer.frame_pre_draw.connect(func() -> void: spent = (Time.get_ticks_usec() - from) / 1000.0)
+	_run()
+
+
+func _middle(a: Array) -> float:
+	a.sort()
+	return a[a.size() / 2]
+
+
+func _run() -> void:
+	Rumble._loaded = true
+	Rumble.on = false
+	DrawSize._slow = 9.0
+	var game: Node = load("res://view/main.tscn").instantiate()
+	root.add_child(game)
+	for i in 60:
+		await process_frame
+	game._close_menu()
+	if game.title != null:
+		game.title.start.emit()
+		for i in 60:
+			await process_frame
+		game._close_menu()
+	var view: RID = root.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(view, true)
+	var maps: Array = Array(DirAccess.get_directories_at("res://art/stages/")).filter(func(id: String) -> bool: return not StageView.layers(id).is_empty())
+	var times := 1
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("maps="):
+			maps = Array(arg.trim_prefix("maps=").split(","))
+		if arg.begins_with("more="):  # these again after all the others
+			maps.append_array(Array(arg.trim_prefix("more=").split(",")))
+		if arg.begins_with("times="):
+			times = int(arg.trim_prefix("times="))
+	var all: Array = []
+	for n in times:  # the readings of a map apart in time, not in a row
+		all.append_array(maps)
+	maps = all
+	print("LIVING maps %s" % [maps])
+	for id: String in maps:
+		for mode: int in [Lighting.FULL, Lighting.SIMPLE]:
+			for living: bool in [false, true]:
+				Lighting.mode = mode
+				game.stage.living = living
+				game.picks = PackedStringArray(["knight", "medjay"])
+				game._want = 2
+				game.seed_value = 5
+				game._seed_given = true
+				game._set_stage(id)
+				game._restart()
+				game.cpu_args.clear()
+				game.sim.start_left = 0
+				var whole: Array = []
+				var script_ms: Array = []
+				var draw: Array = []
+				for i in WARM + COUNT:
+					await process_frame
+					var t := Time.get_ticks_usec()
+					await process_frame
+					if i >= WARM:
+						whole.append((Time.get_ticks_usec() - t) / 1000.0)
+						script_ms.append(spent)
+						draw.append(RenderingServer.viewport_get_measured_render_time_gpu(view))
+				print("LIVING %s %s %s | frame %.1f script %.2f draw %.2f ms | layers %d textures %.0f MB" % [id, Lighting.NAMES[mode], "living" if living else "still", _middle(whole), _middle(script_ms), _middle(draw), game.stage.get_child_count(), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0])
+	quit()
