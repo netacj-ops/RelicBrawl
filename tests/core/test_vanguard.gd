@@ -153,6 +153,14 @@ func test_the_thrown_sword_lifts_him_and_brings_both_down() -> void:
 	assert_eq(f.state, S.IDLE, "and he is done")
 
 
+func test_every_whirl_of_the_thrown_sword_strikes_the_one_he_carries() -> void:
+	for foe: String in [WHO, "huscarl"]:  # a narrow one and a big one
+		var sim := _sim(16, foe)
+		var seen := _step(sim, _in(SP, 0, -127), 1) + _step(sim, N, 150)
+		assert_eq(_hits(seen).size(), 8, "%s: six on the way up, the cut, the landing" % foe)
+		gut.p("%s: %d" % [foe, sim.fighters[1].percent])
+
+
 func test_the_leg_falls_ahead_of_him_and_a_shield_stops_it() -> void:
 	var sim := _sim(70)
 	var f: Fighter = sim.fighters[0]
