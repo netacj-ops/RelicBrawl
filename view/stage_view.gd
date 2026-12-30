@@ -50,6 +50,7 @@ const GUST_FORCE: Array[float] = [1.0, 0.6, 0.85]  # one after the other, so the
 
 const PASSED: PackedStringArray = ["edges", "front", "haze", "sky", "grade", "glow", "glow_c", "wide", "line", "lights", "lit", "day", "back", "under", "any_light"]  # the map's mood, handed on to a living layer's own material
 
+const SWELL := 0.08  # the most the painting's own light changes, darkest to brightest
 var living := false  # the fight's, set by main.gd: the menus' maps stand still
 var _way := 1.0
 var _falls: Array[Vector4] = []  # x, the rows it fell from and to (art px), the frame: a body on its way down
@@ -145,6 +146,13 @@ static func _alive(of: Shader, loop: bool) -> Shader:
 ## Fewer layers for a slow PC, the Simple lighting and reduced motion.
 static func _full() -> bool:
 	return Lighting.level() == Lighting.FULL and not Transition.reduced
+
+
+## The painting's own light (`alive.light`: [least, most, period]) at `part` of its wave, 0 to 1: round its middle, and no farther
+## apart than SWELL. A patch of the painting going a quarter darker by itself read as a fault, as the cloud did (Lighting.CLOUD).
+static func swell(light: Array, part: float) -> float:
+	var half: float = minf((float(light[1]) - float(light[0])) * 0.5, SWELL * 0.5)
+	return (float(light[0]) + float(light[1])) * 0.5 + half * (part * 2.0 - 1.0)
 
 
 ## Replaces the layers with stage `id`'s, with or without its platforms (`thin`), or as it stands `still` (layers()).
@@ -529,7 +537,7 @@ class Layer extends Node2D:
 			if alive.has("light"):
 				var l: Array = alive.light  # clouds go by: slow, never even
 				var t: float = TAU * f / float(l[2])
-				m.set_shader_parameter("swell", lerpf(l[0], l[1], clampf(0.5 + 0.35 * sin(t) + 0.25 * sin(t * 2.3 + 1.0), 0.0, 1.0)))
+				m.set_shader_parameter("swell", StageView.swell(l, clampf(0.5 + 0.35 * sin(t) + 0.25 * sin(t * 2.3 + 1.0), 0.0, 1.0)))
 		if not bits.is_empty():
 			_f = f
 			_way = way
