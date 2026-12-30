@@ -166,7 +166,6 @@ func _process(delta: float) -> void:
 func _pose(t: int) -> void:
 	super(t)
 	_other.play("idle", t + 40)  # they do not breathe as one
-	_other.get_meta("wet").queue_redraw()
 
 
 ## The page the cursor is on: its first line and the line after its last, as places in rows().
