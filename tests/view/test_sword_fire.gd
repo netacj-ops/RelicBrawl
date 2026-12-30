@@ -90,7 +90,7 @@ func test_every_drawing_has_its_hot_blade() -> void:
 	SwordFire.warm()
 	var all := Rect2(Vector2.ZERO, SwordFire._heat_tex.get_size())
 	var anims: Dictionary = FramePlayer._read("knight", FramePlayer.PATH % ["knight", "knight.json"]).man.anims
-	for anim: String in SwordFire.CUTS.keys() + ["sspecial_air"]:
+	for anim: String in SwordFire.CUTS:
 		for r: Array in anims[anim].rects:
 			var c: Array = SwordFire._heats.get("%d,%d,%d" % [r[0], r[1], r[2]], [])
 			assert_true(not c.is_empty() and all.encloses(Rect2(c[0], c[1], c[2], c[3])), anim)
@@ -103,14 +103,20 @@ func test_the_slashes_burn_and_go_out() -> void:
 		var f: Fighter = game.sim.fighters[0]
 		var id: int = f._moves.names.find(move)
 		assert_gte(id, 0, move)
+		if move == "sspecial_air":
+			f.ground = -1
+			f.y -= 120 * SUB
 		f._start_special(id)
+		var struck: int = SwordFire._struck(SwordFire.CUTS[move])
+		var back := 0
+		var glow := 0.0
 		var flames := 0
 		var sparks := 0
 		var lit := false
 		var line := 0
 		var line_ticks := 0
 		var hot := false
-		for t in 45:  # his foe's freeze with it
+		for t in 80:  # his foe's freeze with it
 			_go(game, N, 1)
 			var fire: SwordFire = _fire(game)
 			if fire != null:
@@ -118,6 +124,14 @@ func test_the_slashes_burn_and_go_out() -> void:
 				sparks = maxi(sparks, fire._motes.size())
 				lit = lit or game.frames[0]._lit
 				line = maxi(line, fire._tips.size())
+				if f.state == Fighter.State.SPECIAL and f.state_frame < struck:
+					back = maxi(back, fire._drawn_back.size())
+					assert_eq(fire._tips.size(), 0, move + ": nothing on his front side before he swings")
+					if fire._cut > 1:
+						assert_gte(fire._grow, glow, move + ": it heats steadily")
+					glow = fire._grow
+				else:
+					assert_eq(fire._drawn_back.size(), 0, move + ": the trail of the wind-up is gone with the swing")
 				line_ticks += int(not fire._tips.is_empty() and f.hitlag == 0)
 				hot = hot or fire._heat.visible and fire._hot == 1.0
 			assert_true(f.state != Fighter.State.SPECIAL or fire != null and not fire._steel.is_empty() and fire._burns > 0.0, move + ": it burns on every frame")
@@ -125,7 +139,8 @@ func test_the_slashes_burn_and_go_out() -> void:
 		assert_gt(sparks, 4, move)
 		assert_true(lit and hot, move)
 		assert_gt(line, 40, move + ": the line of its point")
-		assert_between(line_ticks, 6, 12, move + ": and it goes")
+		assert_gt(back, 5, move + ": the way back")
+		assert_between(line_ticks, 12, 28 if move == "sspecial_air" else 15, move + ": and it goes")
 		await wait_process_frames(2)  # it is drawn
 		_go(game, N, 110)
 		var fire: SwordFire = _fire(game)
