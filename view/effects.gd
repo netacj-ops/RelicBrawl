@@ -1337,7 +1337,7 @@ static func bear_step(charge: int) -> int:
 static func bear_trail(anim: String, f: Fighter) -> String:
 	var step := bear_step(f.charge)
 	if anim == "nspecial_hold":
-		return "nspecial_hold_3" if step == 3 else ""
+		return "nspecial_hold_%d" % step if step >= 2 else ""
 	if anim != "nspecial" or step == 0:
 		return ""
 	return "nspecial_%d%s" % [step, "_air" if step == 3 and f.ground < 0 else ""]  # no wisps along a floor he is not on
