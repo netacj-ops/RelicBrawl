@@ -851,10 +851,10 @@ func test_the_scenes_pictures_are_there() -> void:
 func test_who_has_a_seated_picture_sits() -> void:
 	var knight: FramePlayer = autofree(FramePlayer.new("knight"))
 	assert_false(Seated.play(autofree(FramePlayer.new("ronin")), -1.0, 0, -1), "he stands")
-	for ring in 3:
-		assert_true(Seated.play(knight, -1.0, ring, -1))
+	for size in 3:
+		assert_true(Seated.play(knight, -1.0, size, -1))
 		var cell: Rect2 = knight.body.region_rect
-		assert_eq([knight.body.texture, cell.position.x], [Seated.pictures.knight_l, ring * cell.size.x], "his size in ring %d" % ring)
+		assert_eq([knight.body.texture, cell.position.x], [Seated.pictures.knight_l, size * cell.size.x], "size %d" % size)
 		assert_eq(knight.body.offset, Vector2(-cell.size.x / 2.0, Seated.UNDER - cell.size.y), "his place on the ground")
 	knight.scale = Vector2(2, 2)
 	for since: int in [11, 200]:
@@ -874,7 +874,7 @@ func test_who_has_a_seated_picture_sits() -> void:
 ## The fire breathes: with more players deeper, with reduced motion hardly; its pool of light goes with it.
 func test_the_fire_breathes() -> void:
 	var swing := func(heat: float, calm: bool) -> float:
-		var one: CampFire = autofree(CampFire.new(FighterSelect._tex.camp))
+		var one: CampFire = autofree(CampFire.new())
 		one._calm = calm
 		one.want = heat
 		one.heat = heat
@@ -891,7 +891,7 @@ func test_the_fire_breathes() -> void:
 
 ## Every player makes the fire hotter; joining, it ducks and shoots up, and nothing of it waits.
 func test_the_fire_answers_who_joins() -> void:
-	var one: CampFire = autofree(CampFire.new(FighterSelect._tex.camp))
+	var one: CampFire = autofree(CampFire.new())
 	one.want = 0.4
 	for k in 120:
 		one.tick()

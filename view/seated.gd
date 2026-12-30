@@ -43,28 +43,28 @@ static func light(feet: Vector2, size: float) -> Dictionary:
 ## The fire burns now as bright as `fire` for him: his lit side and its edge go with it, softly.
 static func shine(m: ShaderMaterial, fire: float) -> void:
 	var f: float = clampf(fire, 0.0, 1.3)
-	m.set_shader_parameter("exposure", 0.7 + 0.16 * f)
-	m.set_shader_parameter("lit", 0.95 + 0.22 * f)
+	m.set_shader_parameter("exposure", 0.76 + 0.18 * f)
+	m.set_shader_parameter("lit", 0.98 + 0.3 * f)
 	m.set_shader_parameter("key_strength", 0.12 + 0.24 * f)
 	m.set_shader_parameter("rim_strength", 0.12 + 0.24 * f)
 
 
-## Puts up f's picture for his side of the fire at the ring's size `ring` (SelectScene.ring), `since` ticks after he was picked (-1 not),
+## Puts up f's picture for his side of the fire at size `cell` (SelectScene.cell), `since` ticks after he was picked (-1 not),
 ## `age` after he came. False when he has none: he stands.
-static func play(f: FramePlayer, side: float, ring: int, since: int, age := SETTLE) -> bool:
+static func play(f: FramePlayer, side: float, cell: int, since: int, age := SETTLE) -> bool:
 	var name := _name(f.warrior, side)
 	if not pictures.has(name) or f.body == f:
 		return false
 	var picture: Texture2D = pictures.get(name + "_pick", pictures[name]) if since >= 0 else pictures[name]
 	var size := Vector2(picture.get_width() / 3.0, picture.get_height())
 	f.body.texture = picture
-	f.body.region_rect = Rect2(Vector2(size.x * ring, 0), size)
+	f.body.region_rect = Rect2(Vector2(size.x * cell, 0), size)
 	f.body.offset = Vector2(-size.x / 2.0, UNDER - size.y)
 	f.body.scale = Vector2(0.5, 0.5)  # the select shows him at twice the game's size
 	if f.body.material is ShaderMaterial:
 		var m := f.body.material as ShaderMaterial
 		m.set_shader_parameter("ground", f.body.region_rect.position - f.body.offset)
-		m.set_shader_parameter("region", Vector4(size.x * ring, 0, size.x, size.y))
+		m.set_shader_parameter("region", Vector4(size.x * cell, 0, size.x, size.y))
 		m.set_shader_parameter("zoom", 0.5)
 	if not Transition.reduced:
 		f.position.y -= roundf(3.0 * pow(clampf(1.0 - float(age) / SETTLE, 0.0, 1.0), 2.0))

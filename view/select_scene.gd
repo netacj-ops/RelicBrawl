@@ -19,12 +19,12 @@ const HEARTH := Vector2(483, 396)  # the flames' foot in the pit
 const MIDDLE := 480.0
 const PIT_LEFT := 418.0  # where the stones begin; no name comes nearer
 ## The ring's left side, for up to four, six and eight; the right side is its mirror. The first two sit nearest to us across the
-## fire, the next two farthest back, the others between: [where his place is, x, y; the middle of the words under it, x]
+## fire, the next two farthest back, the others between: [where his place is, x, y; which of SIZE he has; the middle of the words under it, x]
 const SEATS := [
-	[[198, 442, 180], [326, 381, 334]],
-	[[150, 450, 150], [354, 380, 354], [250, 414, 250]],
-	[[130, 453, 130], [376, 374, 376], [212, 425, 212], [294, 392, 294]]]
-const SEAT_W: Array[float] = [150.0, 100.0, 82.0]  # a seat's share of the ground
+	[[184, 442, 0, 170], [342, 392, 1, 350]],
+	[[140, 452, 1, 140], [352, 390, 2, 354], [246, 421, 1, 246]],
+	[[116, 453, 2, 116], [374, 389, 2, 374], [202, 431, 2, 202], [288, 406, 2, 288]]]
+const SEAT_W: Array[float] = [150.0, 100.0, 86.0]  # a seat's share of the ground
 const SIZE: Array[float] = [1.0, 0.8333, 0.7368]  # the men's, tools/art/ui/select_ring.py SIZES
 const FACES_AT := Vector2(47, 38)  # the first face's place; five on each banner, the open sky between them
 const FACE_STEP := Vector2(66.5, 73)
@@ -103,7 +103,7 @@ static var _places: Dictionary = {}  # camp.json
 var tex: Dictionary  # FighterSelect._tex
 var feet := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var here := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])  # 0 nobody's, 1 he has his place
-var size := 1.0  # the men's
+var sizes := PackedFloat32Array([1, 1, 1, 1, 1, 1, 1, 1])  # the men's
 var hearth: CampFire = null  # the caller puts it over the fighters
 var near := Node2D.new()  # additive too, over the fighters: the caller puts it in its place
 var fog := Node2D.new()  # what lies nearest: kettle, bags, ferns, the near mist, leaves
@@ -141,7 +141,7 @@ func _init(pictures: Dictionary) -> void:
 	lit.shader = Transition.shader(CAMP_LIGHT)
 	_back.material = lit
 	_back.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	hearth = CampFire.new(tex.camp, lit)
+	hearth = CampFire.new()
 	hearth.position = HEARTH
 	hearth.ground.position = HEARTH
 	var sharp := ShaderMaterial.new()
@@ -189,7 +189,7 @@ func cell(on: CanvasItem, name: String, k: int, foot: Vector2, high: float, ink 
 	on.draw_texture_rect_region(t, Rect2(foot - Vector2(wide / 2.0, high), Vector2(wide, high)), Rect2(k * w, 0, w, t.get_height()), ink)
 
 
-## How many sit there, as a place in SEATS, SEAT_W and SIZE.
+## How many sit there, as a place in SEATS and SEAT_W.
 static func ring(n: int) -> int:
 	return 0 if n <= 4 else (1 if n <= 6 else 2)
 
@@ -200,10 +200,15 @@ static func seat(p: int, n: int) -> Vector2:
 	return Vector2(s[0] if p % 2 == 0 else 960 - s[0], s[1])
 
 
+## How large he is there, as a place in SIZE.
+static func cell(p: int, n: int) -> int:
+	return SEATS[ring(n)][p / 2][2]
+
+
 ## How far beside it the middle of his words is.
 static func aside(p: int, n: int) -> float:
 	var s: Array = SEATS[ring(n)][p / 2]
-	return float(s[2] - s[0]) * (1.0 if p % 2 == 0 else -1.0)
+	return float(s[3] - s[0]) * (1.0 if p % 2 == 0 else -1.0)
 
 
 ## The wind through the camp at tick t, 0 to 1: gusts of some seconds, no two gaps alike; view/camp_sound.gd plays the same ones.
@@ -265,9 +270,9 @@ func _draw_ground() -> void:
 	for p in MOST:
 		if here[p] <= 0.01:
 			continue
-		MenuFx.glow(_ground, feet[p] + Vector2(0, -8) * size, Vector2(210, 46) * size, Color("04070e"), 0.6 * here[p])
+		MenuFx.glow(_ground, feet[p] + Vector2(0, -8) * sizes[p], Vector2(210, 46) * sizes[p], Color("04070e"), 0.6 * here[p])
 		for side: float in [-1.0, 1.0]:
-			MenuFx.glow(_ground, feet[p] + Vector2(side * 30.0 * size, 0), Vector2(78, 17) * size, Color("04070e"), 0.85 * here[p])
+			MenuFx.glow(_ground, feet[p] + Vector2(side * 30.0 * sizes[p], 0), Vector2(78, 17) * sizes[p], Color("04070e"), 0.85 * here[p])
 
 
 ## The shadow the fire throws of seat p's man `f`, flat on the ground away from it, on Full only. Those behind the fire would throw theirs up the
@@ -294,7 +299,7 @@ func cast(p: int, f: FramePlayer) -> void:
 ## The grass he has his feet in: a few tufts before his soles, always the same ones at a place.
 func _draw_blades(p: int) -> void:
 	for k in 9:
-		var x: float = roundf(feet[p].x + ([-58, -45, -33, -21, -4, 13, 29, 41, 56][k] + (k * 5 + p * 7) % 7 - 3) * size)
+		var x: float = roundf(feet[p].x + ([-58, -45, -33, -21, -4, 13, 29, 41, 56][k] + (k * 5 + p * 7) % 7 - 3) * sizes[p])
 		var foot: float = feet[p].y + 1.0 + (k * 7 + p * 5) % 5
 		for q in 3 + (k + p) % 3:
 			var high: float = [3, 6, 4, 5, 2][(q + k) % 5]

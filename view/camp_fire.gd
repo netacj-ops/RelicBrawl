@@ -4,11 +4,11 @@ extends Node2D
 ## multi-layered"). The flames' foot is this node's place. `want` is its heat, 0 low embers to 1 a roaring pit; hotter it is taller, whiter
 ## at heart, throws more sparks and lights farther (fire()). It answers: whoosh() when somebody joins (the flames duck, shoot up, a
 ## wave of light runs out), puff() for a chip put down, in the player's colour for a moment, gust() for a pointer passing fast.
-## Back to front: light on the ground, the pit, the flames, the burning wood, low flames licking round it, the stones before them,
+## Back to front: light on the ground, the coals in the painted pit, the flames, low flames licking round their foot,
 ## sparks and tongues, smoke. It is the camp's one light. All of it eases and may be started again any time.
 ## It breathes, slowly (breath()), and everything it lights with it. Reduced motion: a still flame that hardly swells. A slow PC: no smoke, fewer sparks.
 
-const ROOM := Vector2(120, 190)  # the flames', px
+const ROOM := Vector2(116, 176)  # the flames', px
 const K := ROOM.x / 176.0  # the first flames were so wide: what is beside the middle goes with it
 const DOTS := ROOM  # as fine as the picture round it
 const COALS := 2.0  # the flames' lowest row over their foot
@@ -53,7 +53,6 @@ void fragment() {
 	COLOR = f > 0.0 && up > 0.09 * d * d ? c : vec4(0.0);
 }"""
 
-var camp: Texture2D
 var want := 0.3
 var heat := 0.1
 var hush := 0  # ticks it holds its breath
@@ -70,17 +69,13 @@ var ground := Node2D.new()  # its light on the ground: SelectScene puts it under
 var _bed := Node2D.new()
 var _flames := Node2D.new()
 var _licks := Node2D.new()
-var _front := Node2D.new()
 var _light := Node2D.new()
 var _smoke := Node2D.new()
 
 
-## `picture`: the painted camp, `lit`: the light on it, for the stones before the flames.
-func _init(picture: Texture2D, lit: ShaderMaterial = null) -> void:
-	camp = picture
+func _init() -> void:
 	for n: Node2D in [ground, _light]:
 		n.material = MenuFx.additive()
-	_front.material = lit
 	var burning := ShaderMaterial.new()
 	burning.shader = Transition.shader(FLAMES)
 	burning.set_shader_parameter("dots", DOTS)
@@ -90,11 +85,10 @@ func _init(picture: Texture2D, lit: ShaderMaterial = null) -> void:
 	_bed.draw.connect(_draw_coals)
 	_flames.draw.connect(_draw_flames)
 	_licks.draw.connect(_draw_licks)
-	_front.draw.connect(_draw_stones)
 	_light.draw.connect(_draw_light)
 	_smoke.draw.connect(_draw_smoke)
 	ground.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	for n: Node2D in [_bed, _flames, _licks, _front, _light, _smoke]:
+	for n: Node2D in [_bed, _flames, _licks, _light, _smoke]:
 		n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		add_child(n)
 
@@ -146,7 +140,7 @@ func tick() -> void:
 	_tinted *= 0.94
 	_bend_by = (_bend_by - _bend * 0.09) * 0.86
 	_bend += _bend_by
-	for n: Node2D in [ground, _bed, _flames, _licks, _front, _light, _smoke]:
+	for n: Node2D in [ground, _bed, _flames, _licks, _light, _smoke]:
 		n.queue_redraw()
 
 
@@ -170,11 +164,6 @@ func _draw_coals() -> void:
 	for k in 14:
 		var spot := Vector2((k * 37 % 70) - 35, -10 + (k * 23 % 13))
 		MenuFx.speck(_bed, spot, Color(1.0, 0.26 + 0.3 * fire() + 0.16 * sin(_t * 0.03 + k * 1.7), 0.12, 0.7))
-
-
-## The burning wood and the pit's stones before the flames: that part of the painting once more.
-func _draw_stones() -> void:
-	_front.draw_texture_rect_region(camp, Rect2(-52, 4, 104, 18), Rect2(SelectScene.HEARTH + Vector2(-52, 4), Vector2(104, 18)))
 
 
 func _draw_flames() -> void:

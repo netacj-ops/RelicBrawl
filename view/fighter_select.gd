@@ -54,7 +54,7 @@ const SEAT_H := 250.0
 const FOOT_X := 24.0  # the foot's line: where it starts, where it ends, its middle
 const FOOT_END := 936.0
 const FOOT_Y := 530.0
-const BANNER := Rect2(0, 210, 960, 42)  # READY TO FIGHT's ribbon: covers no face and no seat
+const BANNER := Rect2(0, 191, 960, 42)  # READY TO FIGHT's ribbon: covers no face and no seat
 ## The colours of seats five to eight, after the game's own four: apart in lightness too, for eyes that see no red or green.
 const MORE: Array[Color] = [Color("f0ece4"), Color("7fdcf0"), Color("f2a0c8"), Color("8a50c8")]
 const ART := "res://art/ui/arena/%s.png"
@@ -426,7 +426,6 @@ func _refresh() -> void:
 
 ## Every seat a tick on: the rest glide aside for one who comes and close up behind one who goes; the fire is the middle for all.
 func _seat() -> void:
-	_scene.size = _size()
 	for p in room:
 		var here: bool = p < _cpu.size()
 		if here:
@@ -434,6 +433,8 @@ func _seat() -> void:
 			_place[p] = to if _t == 0 or _scene.here[p] <= 0.0 or Transition.reduced or _place[p].distance_to(to) < 0.5 else _place[p].lerp(to, 0.2)
 		_scene.here[p] = float(here) if _t == 0 or Transition.reduced else move_toward(_scene.here[p], float(here), 0.06)
 		_scene.feet[p] = _place[p].round()
+		if here:
+			_scene.sizes[p] = _size(p)
 
 
 ## Somebody took seat p, or a CPU was put there: his place on a log, and the fire shoots up.
@@ -1141,13 +1142,13 @@ func _show() -> void:
 			_seen[p] = want
 			_sat[p] = want if want != "" else _sat[p]
 		if _previews[p] != null:
-			_previews[p].scale = Vector2(2, 2) if sits else Vector2(-1.7 * _side(p), 1.7) * _size()  # who has no seated picture yet stands before his seat
+			_previews[p].scale = Vector2(2, 2) if sits else Vector2(-1.7 * _side(p), 1.7) * _size(p)  # who has no seated picture yet stands before his seat
 			_previews[p].position = _feet(p)
-			var by := "%s %d %d" % [sits, SelectScene.ring(_cpu.size()), Lighting.level()]
+			var by := "%s %d %d" % [sits, SelectScene.ring(_cpu.size()) * 10 + p / 2, Lighting.level()]
 			if by != _lights[p]:  # his place in the ring or the setting is another
 				_lights[p] = by
 				_worn[p] = -2  # the light's material swaps his colours too
-				_previews[p].set_light(Seated.light(_spot(p), _size()) if sits else LIGHT)
+				_previews[p].set_light(Seated.light(_spot(p), _size(p)) if sits else LIGHT)
 			var wear: int = alts[p] if picked[p] or _cpu[p] else -1  # in the hand he is as drawn
 			if wear != _worn[p]:
 				_worn[p] = wear
@@ -1156,7 +1157,7 @@ func _show() -> void:
 					look.cloth = Seated.CLOTH.get(want, look.cloth)
 				_previews[p].set_alt(look)
 			var since: int = _t - _picked_at[p] if picked[p] and _picked_at[p] >= 0 else -1
-			if not Seated.play(_previews[p], _side(p), SelectScene.ring(_cpu.size()), maxi(since, 99) if _cpu[p] and _is_down(p) else since, _t - _swapped[p]):
+			if not Seated.play(_previews[p], _side(p), SelectScene.cell(p, _cpu.size()), maxi(since, 99) if _cpu[p] and _is_down(p) else since, _t - _swapped[p]):
 				Poses.answer(_previews[p], since, _t)
 			_previews[p].modulate = (Color(0.17, 0.2, 0.25) if gone else Color(0.84, 0.84, 0.87)).lerp(Color.WHITE, 0.0 if gone else clampf(_lit[p] + 0.6 * maxf(_scene.hearth.surge(), 0.0), 0.0, 1.0)) * Color(1, 1, 1, _scene.here[p])  # in the dusk until his chip is down
 			if sits:
@@ -1226,9 +1227,9 @@ func _open() -> bool:
 	return not online and not together and _cpu.size() < room
 
 
-## How large the fighters are, 1 with up to four: smaller as more join (their pictures are packed at each size).
-func _size() -> float:
-	return SelectScene.SIZE[SelectScene.ring(_cpu.size())]
+## How large seat p's fighter is, 1 the nearest of up to four: smaller farther back and as more join (his picture is packed at each size).
+func _size(p: int) -> float:
+	return SelectScene.SIZE[SelectScene.cell(p, _cpu.size())]
 
 
 func _seat_w() -> float:
@@ -1275,7 +1276,7 @@ func _row(p: int) -> Array:
 		more = MapScreen.hints_width([[_writes(p), "name"]])
 	if p == _edit_for:
 		more = 90.0
-	var small: bool = PixelLetters.wide(tag) + 8.0 + more > _seat_w() - 4.0
+	var small: bool = _cpu.size() > 4 or PixelLetters.wide(tag) + 8.0 + more > _seat_w() - 4.0
 	var first: float = tag.length() * 6.0 if small else PixelLetters.wide(tag)
 	more = said.length() * 6.0 if small and p != _edit_for else more
 	return [roundf(_words_x(p) - (first + (8.0 + more if more > 0.0 else 0.0)) / 2.0), first, more, small]
@@ -1318,7 +1319,7 @@ func _name(k: int) -> String:
 func _draw_screen() -> void:
 	for p in _cpu.size():
 		if _ids[cursor[p]] == RANDOM and _soon(p) == "":
-			_carve(_canvas, _feet(p) - Vector2(0, 66) * _size(), "?", int(96 * _size()), CloseView.RAMPS.metal[2] if picked[p] else CloseView.QUIET, CloseView.UNDER)
+			_carve(_canvas, _feet(p) - Vector2(0, 66) * _size(p), "?", int(96 * _size(p)), CloseView.RAMPS.metal[2] if picked[p] else CloseView.QUIET, CloseView.UNDER)
 	_draw_plays(_canvas, true)
 
 
@@ -1402,7 +1403,7 @@ func _draw_near() -> void:
 		var since: int = _t - _dropped[p]
 		var bloom: float = clampf(1.0 - since / 26.0, 0.0, 1.0) if picked[p] else 0.0
 		var much: float = (0.04 + 0.12 * _lit[p] + 0.35 * bloom) * (0.75 + 0.25 * _scene.hearth.fire())  # little: it lay on the ground like fog and lifted him off it
-		var k: float = _size()
+		var k: float = _size(p)
 		much *= _scene.here[p]
 		MenuFx.glow(_scene.near, _feet(p) + Vector2(0, 2), Vector2(230 + 60 * bloom, 46) * k, ink, much)
 		MenuFx.glow(_scene.near, _feet(p) - Vector2(0, 60) * k, Vector2(210, 250) * k, ink, 0.02 * _lit[p] + 0.14 * bloom)
@@ -1647,7 +1648,7 @@ func _draw_top() -> void:
 		_carve(_top, Vector2(SelectScene.MIDDLE, 63.0), code, 36, Color("f0dca4"), CloseView.UNDER)
 	var told: bool = _t - _told_at < 240
 	if told or wait != "":
-		_line(Vector2(SelectScene.MIDDLE, 186.0), _told if told else wait, Tempest.GOLD if told else Tempest.CREAM)
+		_line(Vector2(SelectScene.MIDDLE, 186.0 if _ready_at < 0 else BANNER.end.y + 6.0), _told if told else wait, Tempest.GOLD if told else Tempest.CREAM)
 	for h: Array in foot():
 		var x: float = h[0]
 		if h[1] != "":
