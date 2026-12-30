@@ -763,7 +763,8 @@ func _cues(sim: Sim) -> void:
 	if s.done == 1 and t >= part:
 		s.done = 2
 		_part(sim)
-		_sound("finish_poosh", {"ko": 0.0, "thump": 2.0}, at)
+		var aside: bool = s.flat < 0 and not s.has("line") and s.across and absf(s.way.x) > 0.3  # heard on the side he is thrown to
+		_sound("finish_poosh", {"ko": 0.0, "thump": 2.0}, Vector2(fx.view.position.x if s.way.x < 0.0 else fx.view.end.x, at.y) if aside else at)
 		_sound("finish_wave", {}, Vector2.INF)
 		if part >= TEAR:
 			_jolt(Effects.SHAKE_FINISH, s.way)
