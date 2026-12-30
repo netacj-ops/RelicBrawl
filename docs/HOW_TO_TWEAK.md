@@ -18,7 +18,7 @@ play.cmd -- cpu=1,2 lives=1 overlay=1
 | Word | Does |
 |---|---|
 | `cpu=1,2` | These players are played by the CPU, in fight mode. Players count from 1, so `cpu=1,2` lets you watch two CPUs |
-| `players=3` | Number of fighters, 2 to 4 |
+| `players=3` | Number of fighters, 2 to 8 |
 | `lives=1` | Lives per player |
 | `seed=7` | The match's random seed |
 | `overlay=1` | Start with the hitbox overlay on, as if you had pressed F1 |

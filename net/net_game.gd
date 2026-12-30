@@ -412,7 +412,7 @@ func _lobby(others: PackedInt32Array) -> void:
 		if not others.is_empty():
 			lines.append("Input delay: %s" % _delay_words(_delay(Array(others) + [net.me]), delay_choice >= 0))
 		if others.size() > 1:
-			lines.append("3 and 4 players is in testing: it may drop players")
+			lines.append("3 to 8 players is in testing: it may drop players")
 		lines.append(ALONE if others.is_empty() and net.joining().is_empty() else KEEP_IN_FRONT)
 		status = "\n".join(lines)
 		if not _said_room:
