@@ -283,11 +283,12 @@ static func pack(who: String) -> void:
 	for move: String in f._slashes:
 		for n in int(f._slashes[move].frames):
 			_add_part(parts, "fx/" + String(f._slashes[move].file), _slash_part(f._slashes[move], n))
-	Drawings.pack(who, parts, func(sheet: String) -> Image:
-		return (load(SLASH_PATH % [who, sheet.trim_prefix("fx/")] if sheet.begins_with("fx/") else PATH % [who, sheet]) as Texture2D).get_image(),
-	func(sheet: String) -> Image:
+	var drawn := func(sheet: String) -> Image:
+		return (load(SLASH_PATH % [who, sheet.trim_prefix("fx/")] if sheet.begins_with("fx/") else PATH % [who, sheet]) as Texture2D).get_image()
+	var lights := func(sheet: String) -> Image:
 		var path: String = PATH % [who, sheet.get_basename() + "_light.png"]
-		return (load(path) as Texture2D).get_image() if not sheet.begins_with("fx/") and ResourceLoader.exists(path) else null)
+		return (load(path) as Texture2D).get_image() if not sheet.begins_with("fx/") and ResourceLoader.exists(path) else null
+	Drawings.pack(who, parts, drawn, lights)
 	f.free()
 
 
