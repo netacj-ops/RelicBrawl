@@ -2279,7 +2279,7 @@ His trails (`art/fx/huscarl/`, `tools/art/fx/jarl_trails.py`) are **not** AI art
 
 `foot.png` (moving grass or water at the deck's foot: Hot Gates, Steppe, Quay, Mont-Saint-Michel) is **AI art** too: two more drawings of the same painting from the same model, only its grass or water moved on. Mont-Saint-Michel's blown blades (`weather.png`, `weather_far.png`) are cut from one more picture of the same model. `glow.png` is the painting's own light.
 
-Their weather and mist are **not** AI art: pixelfx frames (MIT; petals, snow, rain, fog and fireflies) in each map's colour. Nothing that moves is drawn by script.
+Their weather and mist are **not** AI art: pixelfx frames (MIT; petals, snow, rain, fog and fireflies) in each map's colour. Nothing that moves is drawn by script. The Castle's petals were turned from pink to a pale white by script (2026-12-29).
 
 ## The Shaolin's fighting art (2026-12-22)
 
