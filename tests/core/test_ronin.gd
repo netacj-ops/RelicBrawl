@@ -262,6 +262,14 @@ func test_the_turn_reaches_both_sides_the_kick_too_and_the_back_air_spikes_along
 		assert_false(h.tags.has("meteor"), "the down air is no spike")
 
 
+func test_the_down_tilts_serpent_bites_past_the_blade_and_strikes_once() -> void:
+	var near := _hits(_step(_sim(30), _in(InputFrame.ATTACK, 0, 60), 24))
+	var far := _hits(_step(_sim(52), _in(InputFrame.ATTACK, 0, 60), 24))
+	assert_eq([near.size(), far.size()], [1, 1], "once by the blade, once by the head")
+	if near.size() == 1 and far.size() == 1:
+		assert_gt(int(near[0].damage), int(far[0].damage), "the head is weaker")
+
+
 func test_a_rollback_in_the_middle_of_each_special_changes_nothing() -> void:
 	for way: Vector2i in [Vector2i.ZERO, Vector2i(127, 0), Vector2i(0, -127), Vector2i(0, 127)]:
 		for up: int in [0, 80]:

@@ -14,7 +14,7 @@
   },
   "katana": {
    "jab1": {"len": 20, "active": [[5, 6]]}, "jab2": {"len": 22, "active": [[5, 6]]}, "jab3": {"len": 34, "active": [[6, 7]]},
-   "ftilt": {"len": 34, "active": [[8, 9]]}, "utilt": {"len": 37, "active": [[6, 9]]}, "dtilt": {"len": 24, "active": [[6, 7]]},
+   "ftilt": {"len": 34, "active": [[8, 9]]}, "utilt": {"len": 37, "active": [[6, 9]]}, "dtilt": {"len": 24, "active": [[6, 9]]},
    "dash_attack": {"len": 48, "active": [[12, 14]]},
    "fsmash": {"len": 54, "active": [[13, 14]], "charge": 5}, "usmash": {"len": 58, "active": [[13, 15]], "charge": 6},
    "dsmash": {"len": 58, "active": [[13, 15]], "charge": 5},
