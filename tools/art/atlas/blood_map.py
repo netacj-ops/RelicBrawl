@@ -71,6 +71,7 @@ ARMS = {
     "shinobi": [[((5, 2), (30, 0), (46, 14), (30, 9), (14, 16), (6, 16)), ((12, 14), (12, 46), 3)]],  # not the ball: a hood or a knee looks like it
     "medjay": [[((28, 102), (45, 106), (55, 116), (75, 120), (90, 117), (103, 110), 4)]],
     "pirate": [[((21, 108), (40, 119), (62, 134), (78, 142), (92, 145), 4.5)]],
+    "ronin": [[((103, 143), (128, 156), (160, 171), (190, 184), (210, 188), 4.5)]],
     # the Jaguar's club has none: it is drawn anew in nearly every blow, and his dark cloak looks more like it than it does
 }
 

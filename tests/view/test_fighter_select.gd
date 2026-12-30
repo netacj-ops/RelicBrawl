@@ -481,7 +481,7 @@ func test_the_ribbon_snaps_across_and_whips_back() -> void:
 	assert_eq(r.out, 1.0, "and in again from where it was")
 
 
-## The owner's redesigns (2026-12-21): 20 fighters are named, each with his bust and a name that fits his place; the 14
+## The owner's redesigns (2026-12-21): 20 fighters are named, each with his bust and a name that fits his place; the 10
 ## not in the game yet are in full colour too (the owner: "Put them in full color") and cannot be picked: "SOON" shows
 ## under a chip, and a drop there is refused.
 func test_the_roster_shows_the_new_cast() -> void:
@@ -491,7 +491,7 @@ func test_the_roster_shows_the_new_cast() -> void:
 			assert_false(id in named, "%s is there once" % id)
 			named.append(id)
 	assert_eq(named.size(), 20)
-	assert_eq(named.filter(func(id: String) -> bool: return id in Sim.fighter_list()), ["knight", "huscarl", "shinobi", "medjay", "chief", "celtic_champion", "pirate", "monk", "jaguar"] as Array[String], "the nine in the game; the Gladiator and the Ronin come back in new art")
+	assert_eq(named.filter(func(id: String) -> bool: return id in Sim.fighter_list()), ["ronin", "knight", "huscarl", "shinobi", "medjay", "chief", "celtic_champion", "pirate", "monk", "jaguar"] as Array[String], "the ten in the game; the Gladiator comes back in new art")
 	for id: String in ["chief", "hussar", "monk", "bestiarii", "han_vanguard", "pirate", "napoleonic", "legionary"]:
 		assert_true(id in named, id)
 	for n in FighterSelect.RANDOM_SLOT:
@@ -855,7 +855,7 @@ func test_the_scenes_pictures_are_there() -> void:
 ## Who has a seated picture for his side of the fire sits, his drawing never scaled, at each of the ring's sizes, and answers as he is picked; who has none stands.
 func test_who_has_a_seated_picture_sits() -> void:
 	var knight: FramePlayer = autofree(FramePlayer.new("knight"))
-	assert_false(Seated.play(autofree(FramePlayer.new("ronin")), -1.0, 0, -1), "he stands")
+	assert_false(Seated.play(autofree(FramePlayer.new("gladiator")), -1.0, 0, -1), "he stands")
 	for size in 3:
 		assert_true(Seated.play(knight, -1.0, size, -1))
 		var cell: Rect2 = knight.body.region_rect

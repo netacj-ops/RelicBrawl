@@ -4,6 +4,7 @@ extends GutTest
 
 const SUB := Fighter.SUB
 const NONE: Array[Dictionary] = []
+const Main := preload("res://view/main.gd")
 
 
 func _setup(who: String, moves: Dictionary) -> Array:
@@ -129,6 +130,22 @@ func test_a_burst_starts_once_and_stays() -> void:
 		s[1].step(NONE, s[0].fighters, k)
 	assert_eq(s[1].moving._bursts.size(), 1)
 	assert_eq(s[1].moving._bursts[0].at.x, float(f.x) / SUB - 12.0)
+
+
+func test_floor_dust_needs_floor_under_it() -> void:
+	var s := _setup("huscarl", {"huscarl/sspecial": [{"sheet": "storm", "floor": true, "from": 14, "ticks": [0, 5, 9], "at": [100, 0]},
+		{"sheet": "shed_rose", "in": "ground", "from": 14, "to": 14, "every": 1, "ticks": [0, 60], "at": [100, 0]}]})
+	var f: Fighter = s[0].fighters[0]
+	f.ground = 0
+	f.facing = 1
+	for case: Array in [[60, 2], [10, 0]]:  # he stands so far from the ledge; the dust lies 50 ahead
+		f.x = s[0].stage.floor_right - case[0] * SUB
+		_do(f, "sspecial", 13)
+		s[1].step(NONE, s[0].fighters, 0)
+		s[1].moving._bursts.clear()
+		_do(f, "sspecial", 14)
+		s[1].step(NONE, s[0].fighters, 1)
+		assert_eq(s[1].moving._bursts.size(), case[1], "%d px from the ledge" % case[0])
 
 
 func test_a_falling_attacks_landing_shows_its_own_once() -> void:
@@ -372,6 +389,36 @@ func test_the_monkeys_scratches_draw_no_blood_with_blood_off() -> void:
 	Finisher.on = was[1]
 
 
+func test_the_ronins_cut_lies_along_the_sweep_of_his_blade() -> void:
+	var s := _setup("ronin", {"ronin/fsmash": [{"sheet": "rn_bits", "grains": "rn_cut", "arc": [80, 80, 90, 0, 4], "from": 13, "ticks": [0, 16], "at": [0, 0]}]})
+	var move: MoveFx = s[1].moving
+	move.keep(PackedStringArray(["ronin"]))
+	_do(s[0].fighters[0], "fsmash", 13)
+	s[0].fighters[0].state = Fighter.State.ATTACK
+	s[1].step(NONE, s[0].fighters, 1)
+	var b: Dictionary = move._bursts[0]
+	move._grains(move, b, move.sheets.rn_bits)
+	move._flush(move)
+	assert_eq(b.bits.size(), 22, "17 for 100 art px, the arc is 126 long")
+	for bit: Array in b.bits:
+		assert_between(bit[0].length(), 64.9, 80.1, "between the outer line and the innermost lane")
+		assert_true(bit[0].x >= -0.1 and bit[0].y <= 0.1, "only where the blade goes")
+	assert_true(b.bits[0][3] < b.bits[-1][3], "the end of the sweep comes later than its start")
+	assert_almost_eq(MoveFx._on_arc([80, 80, 90, 0, 4], Vector3(PI / 2.0, 0.0, -1.0), 80.0 * PI / 2.0), Vector2(80, 0), Vector2(0.1, 0.1), "it flies on round the arc")
+
+
+func test_the_ronins_beam_runs_through_all_of_itself_however_short_it_flies() -> void:
+	var s := _setup("ronin", {"ronin/beam": [{"sheet": "rn_core", "ride": true, "fits": true, "ticks": [0, 5, 9, 13, 17, 22], "at": [0, 0]}]})
+	var f: Fighter = s[0].fighters[0]
+	f.shot = f._moves.names.find("beam")
+	f.shot_dir = 1
+	for left: Array in [[6, 6, 11], [11, 1, 20], [11, 11, 11]]:  # age, ticks left, how far its picture is
+		f.shot_age = left[0]
+		f.shot_left = left[1]
+		s[1].step(NONE, s[0].fighters, left[0])
+		assert_eq(s[1].moving._bursts[0].age, left[2])
+
+
 func test_what_he_gathers_on_the_monkey_follows_him_and_shows_on_its_way() -> void:
 	var s := _setup("pirate", _all())
 	var f: Fighter = s[0].fighters[0]
@@ -399,3 +446,58 @@ func test_what_he_gathers_on_the_monkey_follows_him_and_shows_on_its_way() -> vo
 			f.shot_age = t
 			s[1].step(NONE, s[0].fighters, 70 + t)
 		assert_eq(move._bursts.any(func(b: Dictionary) -> bool: return b.rule.has("gathered")), charge > 0, "%d" % charge)
+
+
+## The Ronin's own large sheets are in memory only while he plays, and all are read before the fight.
+func test_the_ronins_sheets_are_held_only_for_his_matches() -> void:
+	var fx := Effects.new()
+	add_child_autofree(fx)
+	fx.moving.keep(PackedStringArray(["knight", "ronin"]))
+	var used: Array = []
+	for s: Dictionary in fx.moving.sheets.values():
+		if s.who == "ronin":
+			assert_not_null(s.tex, s.path)
+			if not used.has(s.path):
+				used.append(s.path)
+	used.sort()
+	assert_eq(Main.OWN_FX.ronin, used, "all are read ahead")
+	fx.moving.keep(PackedStringArray(["knight"]))
+	assert_null(fx.moving.sheets.rn_upb.tex, "let go")
+
+
+## His loose bits: a tail is a few pieces, not a square a step, so the fullest moves stay cheap; and a blow's stillness does not wipe his trail.
+func test_the_ronins_tails_are_few_pieces_and_a_blow_does_not_wipe_them() -> void:
+	for c: Array in [["sspecial", 14, 27], ["dspecial_air", 13, 40]]:
+		var key := "ronin/" + String(c[0])
+		var s := _setup("ronin", {key: _all()[key].filter(func(r: Dictionary) -> bool: return r.has("strew"))})
+		var f: Fighter = s[0].fighters[0]
+		f.ground = -1
+		var move: MoveFx = s[1].moving
+		move.keep(PackedStringArray(["ronin"]))
+		var most := 0
+		for t in range(c[1], c[2]):
+			f.x += 1900
+			_do(f, c[0], t)
+			s[1].step(NONE, s[0].fighters, t)
+			most = maxi(most, _squares(move))
+		gut.p("PIECES %s: %d" % [c[0], most])
+		assert_between(most, 1, 220, c[0])
+		var before := move._bursts.size()
+		f.hitlag = 2
+		for k in 2:
+			f.hitlag -= 1
+			s[1].step(NONE, s[0].fighters, 50 + k)
+		assert_gt(move._bursts.size(), before / 2, "%s: a blow does not wipe his trail (%d before)" % [c[0], before])
+
+
+func _squares(move: MoveFx) -> int:
+	var n := 0
+	for b: Dictionary in move._bursts:
+		move._grains(move, b, move.sheets[b.rule.sheet])
+		n += move._run_verts.size() / 4
+		move._run_verts.clear()
+		move._run_idx.clear()
+		move._run_cols.clear()
+		move._run_uvs.clear()
+	move._run = null
+	return n

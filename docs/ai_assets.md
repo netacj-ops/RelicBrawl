@@ -896,7 +896,6 @@ Third sample (the owner: "use pixle fx on all fx"): the effects are code-drawn b
 
 Full set (the owner: "those look great do that for the whole game"): `tools/art/fx/build_pfx.py` renders all 12 sheets with pixelfx: hit_weak and hit_medium impacts/hit-spark, hit_strong impacts/crit-hit (ember), hit_meteor impacts/crit-hit (the UI's storm ramp), shield_ring impacts/parry and shield_break impacts/crit-hit (greyscale, tinted), clank impacts/parry (ember), ko_burst explosions/plasma-explosion (greyscale, its forward half), land_dust and dash_dust impacts/heavy-landing (sand; dash keeps its back half), ledge_catch pickups/collect-burst (greyscale), fastfall_glint pickups/collect-burst (pale violet). Code-drawn by pixelfx (MIT): `art/fx/CREDITS_pixelfx.txt` ships with them. No credits spent. The Ronin's 16 slash arcs: `tools/art/fx/ronin_slash.py`, code-drawn. Hand-off: `docs/handoff/fx-pixelfx.md`.
 
-
 ## Gladiator redraw sample and Ronin denser-frames test (2026-12-10)
 
 The owner: "the colors on gladiator are weird with the lighting make his model like how we made samurais" (sample approved, cap 35 credits) and "Samuri needs more fluid frames in his motionto not look choppy also". Same route as the Ronin: his rig poses (`tools/art/model3d/gladiator_hf.blend`, `anims_refine/`) rendered 12x, redrawn by gpt_image_2_6 (high, 1k, 1:1) with three pictures (the pose, concept A `4f4ac6fa-47da-47e6-9f66-01846d4685dd`, and the approved look-still `415ef8b4-73f7-49ae-b4ff-2c09a15cac9c`), cut by `tools/art/model3d/redraw.py cells` in concept A's colours. Sample: idle 6 drawings, run 10, jab1 9 (one drawing per two game frames). 24 jobs, 30 credits. Preview: `art/previews/image2d/gladiator/gladiator_redraw_sample.gif`. Not in the game yet. Log: `art/models/gladiator/assets.json`.
@@ -2448,6 +2447,20 @@ Their mist, rain, snow, leaves, motes and sparks, and the moving flames (`blaze*
 
 `art/stages/{steppe,hotgates,colosseum,temple,castle,citadel,cloudstep,fjord,oldstones}/`: `sky.png` and `clouds.png`. **AI art**: Google's Nano Banana 2.1 painted each map's own sky once more without its clouds, and the clouds as pictures of their own; put together by script, in the colours of the map's own sky. The Castle's and the Citadel's clean skies were given the painting's light and dark again by script. `moves.png` is a mask, drawn by script.
 
+## The Ronin, drawn anew (2026-12-30)
+
+`art/frames/ronin/sheet_*.png`: **AI art**, 30 December 2026. Most rows were drawn one drawing at a time in Google Flow with Google's Nano Banana 2.1, each from his own main drawing (some also from another drawing of ours or a plain guide sketch); there is no record for each single picture. His main drawing and his look go back to `warrior_nodachi_samurai.png` (outside the repo), design picture: AI art, made for the project with Google's Nano Banana 2 (as told by the project's owner; no job record), December 2026; not to the older `art/reference/raw/warrior_ronin.png` (References, entry 1). The other moves (up tilt, second jab, grab, pummel and throws, forward, back and down air, the air down B and its landing, dash attack, win and the hurt drawings) are single pictures out of short clips made in Google Flow with Google's Veo 3.1 Lite (23 clips), first and last picture always our own; the blade in most of them is laid in by script from one of his drawings. Some pictures were finished by hand or script on the PC (parts joined, blade corrected). All keyed, sized and packed by script, his sash, cords and hakama marked by colour (`tools/art/atlas/cloth.py`). `sheet_*_light.png` and `blood.png` (where blood lies on him) are made by script from them. None of his older pictures is used.
+
+`art/fx/move/rn_serpent.png` and `rn_snake.png`, his spirit serpent: its body and head are **AI art**, drawn in Google Flow with Google's Nano Banana 2.1, cut, scaled and stretched along its way by script; the grains and light round it are drawn by script, its mist, its bite and the splinters are pixelfx frames (MIT) laid in by script.
+
+His other effect sheets are **not** AI art, each is drawn by our own scripts, no image model:
+- `art/fx/move/rn.png`: the crescent of cut air, feathers, ash and scales (`tools/art/fx/ronin_bits.py`).
+- `art/fx/move/rn_plain.png`: the trails of his plain cuts, smashes, air moves, neutral B, side B and leaping cut, laid along his drawn blade.
+- `art/fx/move/rn_upb.png`: the trails and rush of his up B, the same way.
+- `art/fx/move/rn_dsmash.png`: the trail of his down smash, the same way.
+
+`art/ui/select/sit_ronin_*.png` (his seats by the fire) and `art/ui/portraits/hud/ronin_sign.png` (his katana): **AI art**, drawn in Google Flow with Google's Nano Banana 2.1, reduced by `tools/art/ui/select_ring.py` and `tools/art/ui/hud_busts.py`, the sign's gold guard enlarged by script. `art/ui/portraits/hud/ronin_head.png` and `art/ui/raw/portraits/ronin.png` are cut by script from `warrior_nodachi_samurai.png` itself (AI art, see above).
+
 ## A new sphinx for the Temple, and moving grounds (2026-12-30)
 
 `art/stages/temple/`: only the sphinx in `far.png`, `sky.png`, `thumb.png` and `art/ui/close/temple.png` is new. **AI art**: the whole painting was given to Google's Nano Banana 2.1 once more with the order to change the sphinx alone; only its part was taken over, in the map's own colours. `ground_*.png` of all maps that have them (sand, dust, leaves, petals, snow, mist on the ground) are **not** AI art: particles worked out by script (`tools/art/stages/grounds.py`). `malbork/leaves.png`, `linden.png`, a new `oak.png` and the leaves in `weather.png` and `weather_far.png`, in place of the older ones, are drawn by script too, and a quarter of the petals in `castle/petals.png` was taken out by script (`tools/art/stages/leaf_strips.py`), **not** AI art.
@@ -2459,3 +2472,5 @@ Their mist, rain, snow, leaves, motes and sparks, and the moving flames (`blaze*
 ## The finishing blow's flesh, blood and shockwave (2026-12-30)
 
 `art/fx/finish/guts.png`: **drawn by code**, no image model (`tools/art/fx/guts.py`). The cut sheets `art/fx/finish/<fighter>.png` are cut by script (`tools/art/fx/waist.py`, `arms.py`) from the fighters' own drawings named above. The flying blood and the wave of dust are made in the game by `art/shaders/liquid.gdshader`, `puddles.gdshader` and `shock_wave.gdshader`.
+
+`art/fx/finish/ronin.png`, the Ronin's finishing blow: cut by script from his own drawings (AI art, see above), his broken arm and his katana, the torn ends by `tools/art/fx/arms.py`. `art/fx/ko_glass/ronin.png`, his picture against the glass: **AI art**, drawn like his other drawings, cut and sized by script.

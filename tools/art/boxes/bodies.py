@@ -1,6 +1,6 @@
 """Bakes the body that can be hit from a fighter's drawings: content/boxes/<fighter>.json, version 2 (update 14).
 
-  python tools/art/boxes/bodies.py knight [chief huscarl monk shinobi medjay jaguar celtic_champion pirate]     bake and write
+  python tools/art/boxes/bodies.py knight [chief huscarl monk shinobi medjay jaguar celtic_champion pirate ronin]     bake and write
   python tools/art/boxes/bodies.py knight --only idle run                  bake these again, keep the others
   python tools/art/boxes/bodies.py knight --fix                            only lay the hand corrections over the baked file
   python tools/art/boxes/bodies.py knight --sheet out.png [anim ...]       the capsules over the drawings, to be looked at
@@ -22,7 +22,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[3]
-MOVES = {"knight": "longsword", "chief": "tomahawks", "huscarl": "dane_axe", "monk": "staff", "shinobi": "kusarigama", "medjay": "khopesh", "jaguar": "macuahuitl", "celtic_champion": "claymore", "pirate": "cutlass"}
+MOVES = {"knight": "longsword", "chief": "tomahawks", "huscarl": "dane_axe", "monk": "staff", "shinobi": "kusarigama", "medjay": "khopesh", "jaguar": "macuahuitl", "celtic_champion": "claymore", "pirate": "cutlass", "ronin": "katana"}
 STEADY = {"idle": 0.5, "walk": 0.5, "run": 0.5, "jump": 0.6, "fall": 0.5, "fastfall": 0.5, "double_jump": 0.5}  # the share of the time a px is body
 STATES = """dash turn turn_run turn_dash skid crouch jumpsquat land landing_lag special_land footstool_jump ledge_catch ledge_hang ledge_climb
  ledge_roll ledge_jump shield shield_stun shield_break dizzy_out knockdown down_wait getup getup_roll_f getup_roll_b roll_f roll_b spot_dodge
