@@ -214,9 +214,9 @@ static func stamps(r: Dictionary) -> PackedVector2Array:
 	for k in LINKS - 1:
 		var before: Vector2 = p[maxi(k - 1, 0)]
 		var after: Vector2 = p[mini(k + 2, LINKS - 1)]
-		var n: int = clampi(ceili(p[k].distance_to(p[k + 1]) * 2.0 / Finisher.TEXEL / BULGE), 1, 24)
 		var d: Vector2 = p[k + 1] - p[k]
-		var coil: Vector2 = d.orthogonal().normalized() * 3.6 * clampf(1.7 - d.length() / float(r.link), 0.3, 1.0)
+		var coil: Vector2 = d.orthogonal().normalized() * (3.0 + 1.4 * sin(k * 2.1 + float(r.link))) * clampf(1.7 - d.length() / float(r.link), 0.3, 1.0)
+		var n: int = clampi(ceili((d.length() * 2.0 + coil.length() * 3.4) / Finisher.TEXEL / BULGE), 1, 24)
 		for j in n:
 			out.append((p[k].cubic_interpolate(p[k + 1], before, after, float(j) / n) * 2.0 + coil * sin((k + float(j) / n) * PI * 1.5)).snappedf(Finisher.TEXEL))
 	return out

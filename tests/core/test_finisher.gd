@@ -490,7 +490,8 @@ func test_most_blows_send_nothing_at_the_camera() -> void:
 			assert_true(rush or show._rush.drops.all(func(d: Dictionary) -> bool: return d.z == 1.0), "nothing comes nearer")
 			var blood: int = show._rush.drops.size() + show._show.drops.size()
 			red[rush] = maxi(red[rush], blood)
-			var hang: int = show._rush.strands.reduce(func(sum: int, s: Dictionary) -> int: return sum + show._rush.squares(s).size(), 0)
+			var hang: int = show._rush.strands.reduce(func(sum: int, s: Dictionary) -> int: return sum + show._rush.squares(s).size(), 0) \
+					+ show._rush.ropes.reduce(func(sum: int, r: Dictionary) -> int: return sum + 2 * GoreRush.stamps(r).size(), 0)
 			strand[rush] = maxi(strand[rush], hang)
 			dear[rush] = maxi(dear[rush], hang + blood + show._show.bits.size() + show._rush.things.filter(func(t: Dictionary) -> bool: return not t.gone).size() * (1 + GoreRush.GHOSTS.size()))
 		for _n in 0 if rush else Finisher.BURST - 24:
@@ -503,7 +504,8 @@ func test_most_blows_send_nothing_at_the_camera() -> void:
 	assert_eq(seen.size(), 2, "both kinds")
 	gut.p("drawn %s, of it strands %s, blood %s" % [dear, strand, red])
 	assert_gte(red[false], red[true])
-	assert_lte(dear[false], dear[true] * 1.1)  # the strands are the same ones, now a little longer, now shorter
+	assert_lte(dear[false], dear[true] * 1.15)  # the strands are the same ones, now a little longer, now shorter
+	assert_lt(dear[false], 2200, "no more than before the guts")
 	Gore.mode = was
 
 

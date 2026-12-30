@@ -23,9 +23,9 @@ void vertex() {
 	float t = age / life;
 	vec2 pos;
 	float seen;
-	float size = 1.0 + floor(own.y * own.y * own.y * 3.4);
+	float size = 1.0 + floor(own.y * own.y * own.y * 2.3);
 	puff = float(own.w > 0.2 && own.w < 0.3);
-	vec3 colour = mix(dust.rgb, warm.rgb, 0.35 + 0.4 * own.z);
+	vec3 colour = mix(dust.rgb, warm.rgb, 0.35 + 0.4 * own.z) * 0.88;
 	if (own.w > 0.9) {  // it lies there until the front comes by, is lifted and sinks again
 		float x = (own.x * 2.0 - 1.0) * reach * 1.05;
 		float far = abs(x) / (reach * (1.0 + 0.3 * sign(x) * way.x) * 1.1);
@@ -59,7 +59,7 @@ void vertex() {
 			seen *= 0.55;
 		}
 		float near = 1.0 - smoothstep(0.16, 0.5, far / reach);
-		colour = mix(colour, red.rgb, red.a * near * step(own.z, 0.62));
+		colour = mix(colour, red.rgb, red.a * near * step(own.z, 0.62) * (1.0 - puff));
 	}
 	size *= step(0.004, seen) * 0.6648;  // one and a half of the fighters' drawn px
 	VERTEX = VERTEX * size + floor(pos / 0.4432 + 0.5) * 0.4432;

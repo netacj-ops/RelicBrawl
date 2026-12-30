@@ -49,6 +49,6 @@ func place(wave: Dictionary, stage: Stage, ground: String) -> void:
 	m.set_shader_parameter("life", LIFE * lerpf(0.5, 1.0, wave.size))
 	m.set_shader_parameter("deck", Vector2(stage.floor_left, stage.floor_right) * 2.0 / Stage.SUB - Vector2.ONE * wave.at.x)
 	m.set_shader_parameter("ground", stage.floor_y * 2.0 / Stage.SUB - wave.at.y)
-	m.set_shader_parameter("warm", wave.light)
+	m.set_shader_parameter("warm", (wave.light as Color).lerp(Color("e0a060"), 0.45))
 	m.set_shader_parameter("dust", (Effects.GROUNDS[ground][1] if Effects.GROUNDS.has(ground) else Color("cbb48e")) * Color(wave.light, 1.0).lerp(Color.WHITE, 0.5))
 	m.set_shader_parameter("red", Color8(70, 5, 9, 255 if wave.blood else 0))
