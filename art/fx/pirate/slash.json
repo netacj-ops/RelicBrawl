@@ -1,174 +1,201 @@
 {
- "_note": "His weapon trails from pixelfx's sword-slash frames (tools/art/fx/axe_trails.py); same format as native_slash.py's.",
+ "_note": "His cutlass's trails (tools/art/fx/pirate_trails.py); same format as native_slash.py's.",
  "slash": {
   "fsmash": {
    "file": "fsmash.png",
    "cell": [
-    142,
-    99
+    285,
+    190
    ],
    "anchor": [
-    51,
-    100
+    101,
+    200
    ],
-   "frames": 9,
+   "frames": 11,
    "ticks": 1,
-   "start": 18
+   "start": 18,
+   "zoom": 0.4565
+  },
+  "nair": {
+   "file": "nair.png",
+   "cell": [
+    144,
+    159
+   ],
+   "anchor": [
+    -17,
+    226
+   ],
+   "frames": 5,
+   "ticks": 1,
+   "start": 8,
+   "zoom": 0.4565
   },
   "uair": {
    "file": "uair.png",
    "cell": [
-    170,
-    122
+    343,
+    239
    ],
    "anchor": [
-    91,
-    139
+    187,
+    286
    ],
-   "frames": 8,
+   "frames": 10,
    "ticks": 1,
-   "start": 8
+   "start": 8,
+   "zoom": 0.4565
   },
   "fair": {
    "file": "fair.png",
    "cell": [
-    143,
-    121
+    205,
+    242
    ],
    "anchor": [
-    63,
-    132
+    47,
+    274
    ],
-   "frames": 15,
+   "frames": 8,
    "ticks": 1,
-   "start": 6
+   "start": 14,
+   "zoom": 0.4565
   },
   "dair": {
    "file": "dair.png",
    "cell": [
-    61,
-    91
+    99,
+    174
    ],
    "anchor": [
-    -11,
-    105
+    -38,
+    214
    ],
-   "frames": 6,
+   "frames": 5,
    "ticks": 1,
-   "start": 12
+   "start": 14,
+   "zoom": 0.4565
   },
   "usmash": {
    "file": "usmash.png",
    "cell": [
-    146,
-    140
+    292,
+    277
    ],
    "anchor": [
-    77,
-    144
+    155,
+    298
    ],
-   "frames": 9,
+   "frames": 12,
    "ticks": 1,
-   "start": 13
+   "start": 14,
+   "zoom": 0.4565
   },
   "jab1": {
    "file": "jab1.png",
    "cell": [
-    145,
-    100
+    162,
+    194
    ],
    "anchor": [
-    52,
-    118
+    -30,
+    239
    ],
-   "frames": 4,
+   "frames": 6,
    "ticks": 1,
-   "start": 5
+   "start": 5,
+   "zoom": 0.4565
   },
   "jab2": {
    "file": "jab2.png",
    "cell": [
-    91,
-    47
+    157,
+    85
    ],
    "anchor": [
     23,
-    112
+    230
    ],
-   "frames": 4,
+   "frames": 5,
    "ticks": 1,
-   "start": 4
+   "start": 4,
+   "zoom": 0.4565
   },
   "jab3": {
    "file": "jab3.png",
    "cell": [
-    122,
-    41
+    222,
+    71
    ],
    "anchor": [
-    46,
-    29
+    70,
+    58
    ],
-   "frames": 4,
+   "frames": 5,
    "ticks": 1,
-   "start": 4
+   "start": 4,
+   "zoom": 0.4565
   },
   "jab_end": {
    "file": "jab_end.png",
    "cell": [
-    108,
-    114
+    171,
+    227
    ],
    "anchor": [
-    9,
-    129
+    -34,
+    265
    ],
-   "frames": 4,
+   "frames": 5,
    "ticks": 1,
    "start": 9,
+   "zoom": 0.4565,
    "any": true
   },
   "dtilt": {
    "file": "dtilt.png",
    "cell": [
-    100,
-    30
+    200,
+    48
    ],
    "anchor": [
-    23,
-    21
+    46,
+    39
    ],
-   "frames": 4,
+   "frames": 5,
    "ticks": 1,
-   "start": 9
+   "start": 9,
+   "zoom": 0.4565
   },
   "utilt": {
    "file": "utilt.png",
    "cell": [
-    110,
-    120
+    203,
+    241
    ],
    "anchor": [
-    6,
-    121
+    -12,
+    249
    ],
-   "frames": 4,
+   "frames": 5,
    "ticks": 1,
-   "start": 16
+   "start": 16,
+   "zoom": 0.4565
   },
   "dsmash": {
    "file": "dsmash.png",
    "cell": [
-    37,
-    74
+    97,
+    154
    ],
    "anchor": [
-    95,
-    82
+    193,
+    179
    ],
-   "frames": 4,
+   "frames": 6,
    "ticks": 1,
-   "start": 19
+   "start": 19,
+   "zoom": 0.4565
   }
  }
 }
