@@ -78,6 +78,22 @@ func test_no_blood_lies_on_the_quays_posts() -> void:
 	assert_eq(gore.marks.filter(func(m: Dictionary) -> bool: return m.on == 0 and m.x + end > 24 and m.x + end < 41).size(), 0)
 
 
+func test_rain_washes_the_floor_and_what_falls_past_it_clouds_the_water() -> void:
+	var at := _fight("knight")
+	var sim: Sim = at[0]
+	var gore: Gore = at[1]
+	sim.stage = Stage.new("harlech")
+	_run(at, [], 1)
+	gore._lay({sheet = "gore_puddles", cell = 0, on = 0, x = 200.0, off = 0.0, flip = 1.0, fine = false})
+	gore._drop(Vector2(sim.stage.floor_right / float(S) + 40.0, 210.0), Vector2.ZERO)
+	_run(at, [], 60)
+	assert_eq(gore.marks.filter(func(m: Dictionary) -> bool: return m.on < 0).size(), 1, "a cloud")
+	_run(at, [], Gore.CLOUD)
+	assert_eq(gore.marks.size(), 1, "it is gone, the mark on the floor not yet")
+	_run(at, [], Gore.WASH[1])
+	assert_eq(gore.marks.size(), 0)
+
+
 func test_off_shows_none_and_takes_away_what_lay() -> void:
 	var at := _fight("celtic_champion")
 	_run(at, [_blow(at[0], 200)], 60)

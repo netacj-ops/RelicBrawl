@@ -68,16 +68,48 @@ ARMS = {
     "chief": [[((0, 100), (8, 83), (28, 82), (26, 96), (14, 112)), ((18, 88), (42, 114), 3)],
               [((166, 70), (182, 70), (197, 84), (190, 98), (176, 92)), ((176, 84), (152, 114), 3)]],
     "monk": [[((1, 157), (52, 106), 3), ((120, 38), (146, 11), 3)]],
-    "shinobi": [[((5, 2), (30, 0), (46, 14), (30, 9), (14, 16), (6, 16)), ((12, 14), (12, 46), 3)], [((133, 138), (133, 139), 13)]],
+    "shinobi": [[((5, 2), (30, 0), (46, 14), (30, 9), (14, 16), (6, 16)), ((12, 14), (12, 46), 3)]],  # not the ball: a hood or a knee looks like it
     "medjay": [[((28, 102), (45, 106), (55, 116), (75, 120), (90, 117), (103, 110), 4)]],
-    "jaguar": [[((38, 122), (97, 167), 9), ((10, 98), (35, 118), 3)]],
+    # the Jaguar's club has none: it is drawn anew in nearly every blow, and his dark cloak looks more like it than it does
 }
+
+# A weapon that is drawn otherwise in his blows than as he stands: (animation, which of its drawings, strokes on that one as above,
+# its middle line there from the grip to the point, and the same line on the measure).
+IDLE_KHOPESH = ((28, 102), (45, 106), (55, 116), (75, 120), (90, 117), (103, 110))
+VIEWS = {
+    "medjay": [("fsmash", 8, [((200, 77), (218, 82), (232, 93), (252, 97), (268, 92), (279, 78), 8)], ((200, 79), (218, 81), (232, 91), (248, 94), (266, 89), (279, 80)), IDLE_KHOPESH),
+               ("dair", 5, [((107, 168), (110, 190), (112, 208), (120, 226), (136, 243), 8)], ((107, 168), (111, 189), (109, 203), (117, 225), (136, 243)), IDLE_KHOPESH)],
+}
+
+
+def along(a, b):
+    """from what lies along line a to the same place along line b, half texels, y x; and how far b is turned against a"""
+    a, b = (np.array(v, float)[:, ::-1] / 2 for v in (a, b))
+    la, lb = (np.r_[0, np.cumsum(np.hypot(*np.diff(v, axis=0).T))] for v in (a, b))
+    def to(v):
+        best = np.full(v.shape[:-1], np.inf)
+        out = np.zeros(v.shape)
+        for k in range(len(a) - 1):
+            d = (a[k + 1] - a[k]) / (la[k + 1] - la[k])
+            t = ((v - a[k]) @ d).clip(0, la[k + 1] - la[k])
+            o = v - a[k] - t[..., None] * d
+            far = np.hypot(o[..., 0], o[..., 1])
+            side = o[..., 1] * d[0] - o[..., 0] * d[1]
+            q = (la[k] + t) / la[-1] * lb[-1]
+            n = np.searchsorted(lb, q, side="right").clip(1, len(b) - 1) - 1
+            e = (b[n + 1] - b[n]) / (lb[n + 1] - lb[n])[..., None]
+            p = b[n] + (q - lb[n])[..., None] * e + side[..., None] * np.stack([-e[..., 1], e[..., 0]], -1)
+            out = np.where((far < best)[..., None], p, out)
+            best = np.minimum(far, best)
+        return out
+    way = lambda v: np.degrees(np.arctan2(*(v[-1] - v[0])))
+    return to, way(a) - way(b)
 
 
 class Body:
     """The measure, cut into pieces."""
 
-    def __init__(s, a, who):
+    def __init__(s, a, who, f=None):
         s.ref = a
         s.f, s.m = feat(a)
         inside = s.m > 0.5
@@ -97,14 +129,19 @@ class Body:
         yy, xx = np.meshgrid(g, g, indexing="ij")
         s.w0 = np.exp(-(yy ** 2 + xx ** 2) / (2 * (R * 0.55) ** 2)) * (yy ** 2 + xx ** 2 <= R * R)
         s.cut = [s.piece(p, s.w0, s.core, ANG) for p in s.p]
-        s.arms = s.weapons(who)
+        s.arms = [(m, mid, s.f, lambda v: v, 0) for m, mid in (s.weapon(parts, s.m) for parts in ARMS.get(who, []))]
+        s.views = [s.arms[k:k + 1] for k in range(len(s.arms))]  # each weapon's: (mask, middle, the drawing it is on, from there to the measure, turned by)
+        for anim, k, parts, line, own in VIEWS.get(who, []) if f else []:
+            a = f.crop([int(v) for v in f.man["anims"][anim]["rects"][k]])
+            g, m = feat(np.pad(a, ((0, a.shape[0] % 2), (0, a.shape[1] % 2), (0, 0))))
+            s.views[0].append((*s.weapon(parts, m), g, *along(line, own)))
 
     def joined(s, a, b):
         t = np.linspace(0, 1, 12)[:, None]
         q = (a * (1 - t) + b * t).round().astype(int)
         return s.core[q[:, 0], q[:, 1]].all()
 
-    def piece(s, p, w0, on, ang, flip=1):
+    def piece(s, p, w0, on, ang, flip=1, f=None):
         """What lies round p, at every angle: (weights and colours for the search, their own square)"""
         n = len(w0)
         g = np.arange(n) - n // 2
@@ -116,30 +153,26 @@ class Body:
             at = [at[..., 0], at[..., 1]]
             w = w0 * nd.map_coordinates(on.astype(np.float32), at, order=1)
             w /= w.sum()
-            T = np.stack([nd.map_coordinates(s.f[..., k], at, order=1, mode="nearest") for k in range(3)])
+            T = np.stack([nd.map_coordinates((s.f if f is None else f)[..., k], at, order=1, mode="nearest") for k in range(3)])
             z[t, :3], z[t, 3], own[t] = -2 * w * T, w, (w * T * T).sum()
         return z, own[:, None, None]
 
-    def weapons(s, who):
-        """What strikes on the measure (ARMS), each (mask, middle), half texels"""
-        out = []
-        for parts in ARMS.get(who, []):
-            im = Image.new("1", (s.ref.shape[1], s.ref.shape[0]))
-            d = ImageDraw.Draw(im)
-            for q in parts:
-                if isinstance(q[-1], tuple):  # an outline
-                    d.polygon(q, fill=1)
-                    continue
-                *line, r = q
-                for (x0, y0), (x1, y1) in zip(line, line[1:]):
-                    for t in np.linspace(0, 1, int(max(abs(x1 - x0), abs(y1 - y0))) + 1):
-                        x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
-                        d.ellipse((x - r, y - r, x + r, y + r), fill=1)
-            m = np.asarray(im)
-            m = m.reshape(m.shape[0] // 2, 2, m.shape[1] // 2, 2).mean((1, 3)) >= 0.5
-            m &= s.m > 0.5
-            out.append((m, np.argwhere(m).mean(0)))
-        return out
+    def weapon(s, parts, on):
+        """What strikes on a drawing (ARMS), whose own place is `on`: (mask, middle), half texels"""
+        im = Image.new("1", (on.shape[1] * 2, on.shape[0] * 2))
+        d = ImageDraw.Draw(im)
+        for q in parts:
+            if isinstance(q[-1], tuple):  # an outline
+                d.polygon(q, fill=1)
+                continue
+            *line, r = q
+            for (x0, y0), (x1, y1) in zip(line, line[1:]):
+                for t in np.linspace(0, 1, int(max(abs(x1 - x0), abs(y1 - y0))) + 1):
+                    x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+                    d.ellipse((x - r, y - r, x + r, y + r), fill=1)
+        m = np.asarray(im)
+        m = (m.reshape(m.shape[0] // 2, 2, m.shape[1] // 2, 2).mean((1, 3)) >= 0.5) & (on > 0.5)
+        return m, np.argwhere(m).mean(0)
 
 
 def search(cut, own, I, shape, N):
@@ -282,25 +315,27 @@ def track(b, us):
 
 
 def track_arms(b, us):
-    """the weapons in every drawing: per weapon (T, 5) y, x, angle, cost, -1: its other side is seen"""
+    """the weapons in every drawing: per weapon (T, 6) y, x, angle, cost, -1: its other side is seen, which of its views"""
     out, ang = [], np.arange(-180, 180, 7.5)
     shape = us[0][1].shape
-    for mask, mid in b.arms:
-        r = int(np.ceil(np.hypot(*(np.argwhere(mask) - mid).T).max())) + 2
+    for views in b.views:
+        r = max(int(np.ceil(np.hypot(*(np.argwhere(mask) - mid).T).max())) + 2 for mask, mid, *_ in views)
         w0 = np.ones((2 * r + 1, 2 * r + 1))
-        cuts = [(flip, *b.piece(mid, w0, mask, ang, flip)) for flip in (1, -1)]
+        cuts = [(flip, w, *b.piece(mid, w0, mask, ang, flip, g)) for w, (mask, mid, g, *_) in enumerate(views) for flip in (1, -1)]
         N = [fft.next_fast_len(v + 2 * r + 1, real=True) for v in shape]
         cand = []
         for f, m in us:
             rows, I = [], spectrum(f, N)
-            for flip, cut, own in cuts:
+            for flip, w, cut, own in cuts:
                 c = search(cut, own, I, shape, N)
                 lo = nd.minimum_filter(c, (3, 7, 7), mode=("wrap", "nearest", "nearest"))
                 at = np.argwhere(c == lo)
                 at = at[np.argsort(c[tuple(at.T)])[:24]]
-                rows += [(lambda q: [q[0], q[1], ang[k] + q[2], c[k, y, x], flip])(finer(c, k, y, x, 7.5)) for k, y, x in at]
-            cand.append(np.array(rows + [[0, 0, 0, 9, 1]] * (48 - len(rows))))
+                rows += [(lambda q: [q[0], q[1], ang[k] + q[2], c[k, y, x], flip, w])(finer(c, k, y, x, 7.5)) for k, y, x in at]
+            cand.append(np.array(rows + [[0, 0, 0, 9, 1, 0]] * (48 * len(views) - len(rows))))
         cand = np.array(cand)
+        for was in out:  # two alike (the Warchief's axes): where the one is, the other is not
+            cand[..., 3] += 0.05 * ((np.hypot(*(cand[..., :2] - was[:, None, :2]).transpose(2, 0, 1)) < 9) & (was[:, None, 3] < ARM_SURE))
         cost = cand[..., 3] / 0.004  # and one way through all drawings: it does not leap about
         best, back = cost[0], []
         for t in range(1, len(us)):
@@ -320,9 +355,9 @@ def field(b, a, s, arms, zoom):
     f, m = feat(a)
     yy, xx = np.indices(m.shape).astype(np.float32)
     fa, fr = nd.gaussian_filter(f, (0.7, 0.7, 0)), nd.gaussian_filter(b.f, (0.7, 0.7, 0))
-    def seen(q, away, flip=1):
+    def seen(q, away, flip=1, g=fr):
         v = turn(-q[2], np.stack([yy - q[0], xx - q[1]], -1)) * (1, flip) + away
-        r = np.stack([nd.map_coordinates(fr[..., k], [v[..., 0], v[..., 1]], order=1, mode="nearest") for k in range(3)], -1)
+        r = np.stack([nd.map_coordinates(g[..., k], [v[..., 0], v[..., 1]], order=1, mode="nearest") for k in range(3)], -1)
         return v, nd.gaussian_filter(((fa - r) ** 2).sum(-1), 1.0)
     out = np.zeros(m.shape + (4,), np.float32)
     on = np.where(s[:, 4] > 0.25)[0]
@@ -347,12 +382,14 @@ def field(b, a, s, arms, zoom):
         lm = light_map(a.astype(np.float32) / 255, zoom)[::2, ::2]
         blade = (lm[..., 2] > 0.6) & (nd.gaussian_filter((np.ptp(c, -1) < 0.14).astype(np.float32), 1) > 0.5)
         out[..., 3] = np.clip((0.075 - low) / 0.035, 0, 1) * s[on, 4][k] * (m > 0.3) * (home > 0) * ~blade
-    for (mask, mid), q in zip(b.arms, arms):
+    for views, q in zip(b.views, arms):
         if q[3] > ARM_SURE:
             continue
-        v, e = seen(q, mid, q[4])
+        mask, mid, g, home, by = views[int(q[5])]
+        v, e = seen(q, mid, q[4], nd.gaussian_filter(g, (0.7, 0.7, 0)))
         there = (nd.map_coordinates(nd.binary_dilation(mask).astype(np.float32), [v[..., 0], v[..., 1]], order=0) > 0) & (m > 0.3) & (e < 0.25)
-        out[there] = np.concatenate([v, np.full(m.shape + (1,), q[2]), np.ones(m.shape + (1,))], -1)[there]
+        v = home(v)
+        out[there] = np.concatenate([v, np.full(m.shape + (1,), q[2] + by), np.ones(m.shape + (1,))], -1)[there]
     out[..., :2] = out[..., :2] * 2 + 0.5  # texels: its middle is half a texel past its first
     return out
 
@@ -388,7 +425,7 @@ def stains(b, zoom, seed):
     rng = np.random.default_rng(seed)
     ref = np.pad(b.ref, ((P, P), (P, P), (0, 0)))
     big = lambda m: np.pad(np.kron(m, np.ones((2, 2), bool)), P)
-    core, arms = big(b.core), [big(m) & (ref[..., 3] > 127) for m, _ in b.arms]
+    core, arms = big(b.core), [big(m) & (ref[..., 3] > 127) for m, *_ in b.arms]
     C, D = core.shape
     out = np.zeros((C, D, 5), np.float32)
     out[..., 0] = 9
@@ -566,7 +603,7 @@ def canvas(f, rects):
 def make(who, part=(0, 1), only=None):
     """{sheet number: its map, rgba uint8} for this part of his animations"""
     f = Fighter(who)
-    b = Body(f.measure(), who)
+    b = Body(f.measure(), who, f)
     out = {}
     for k, (name, rects) in enumerate(g for g in f.groups() if only is None or g[0] in only):
         if k % part[1] != part[0]:

@@ -31,6 +31,12 @@ const PLATE := [-3, 4]  # a platform's top, art px from its line
 const POSTS := {"quay": [[-74, -57], [24, 41], [176, 193], [288, 305], [437, 470]]}
 const POST_TOP := -14.0  # what lies farther back than this, art px, is seen over them
 
+const SNOW: PackedStringArray = ["fjord", "hohenwerfen"]  # it soaks round a drop and stays red
+const RAIN: PackedStringArray = ["causeway", "harlech"]  # it washes the floor
+const WASH := [300, 1200]  # frames until it begins to, and until nothing is left of a mark
+const WATER := {"quay": 516, "harlech": 548, "causeway": 500, "fleet": 536}  # its surface before the deck, art px: what falls in clouds it
+const CLOUD := 200  # frames until that is gone
+
 static var mode := FULL
 static var path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://blood.json"  # "": nothing read or kept
 static var _loaded := false
@@ -134,7 +140,8 @@ func bleed(events: Array[Dictionary], sim: Sim, shown: Array, held: Callable) ->
 			m.gone = 1
 			many -= 1
 	var left: int = marks.size()
-	marks = marks.filter(func(m: Dictionary) -> bool: return m.gone < FADE)
+	var most: int = WASH[1] if _stage.id in RAIN else 1 << 30
+	marks = marks.filter(func(m: Dictionary) -> bool: return m.gone < FADE and m.age < (CLOUD if m.on < 0 else most))
 	if left > 0:
 		_low.queue_redraw()
 
@@ -249,6 +256,8 @@ func _lay(m: Dictionary) -> void:
 	_some += 1
 	var end: float = _stage.surface_end(m.on, -1) / float(Fighter.SUB)
 	var wide: float = 3.0 if m.fine else 9.0 if m.cell >= 5 else 6.0
+	if m.on == 0:
+		wide += FloorBlood.DECK.get(_stage.id, FloorBlood.EDGE)[2] / 2.0 + FloorBlood.SLANT * maxf(-m.off, 0.0) / 2.0  # the deck is narrower farther back
 	m.x = clampf(m.x, wide, _stage.surface_end(m.on, 1) / float(Fighter.SUB) - end - wide)  # none hangs over an end
 	if m.on == 0 and m.off > POST_TOP:
 		for p: Array in POSTS.get(_stage.id, []):
@@ -259,6 +268,17 @@ func _lay(m: Dictionary) -> void:
 	m.age = 0
 	m.gone = 0
 	marks.append(m)
+
+
+func _fly(sim: Sim, d: Dictionary) -> void:
+	super(sim, d)
+	var sea: float = WATER.get(_stage.id, 1 << 20) / 2.0
+	if not d.down and d.at.y >= sea:
+		d.down = true
+		d.age = 0
+		d.off = 0.0
+		if not d.has("cell") and (mode == FULL or int(d.some) % 2 == 1):
+			marks.append({sheet = "gore_puddles", cell = 3 + int(d.some) % 3, on = -1, x = d.at.x, y = sea * 2.0, off = 0.0, flip = 1.0, fine = true, age = 0, gone = 0})
 
 
 ## A drop has come down: it stays, or makes the one that is there bigger.
@@ -287,7 +307,18 @@ func _draw_low() -> void:
 		if m.age < 0:
 			continue
 		var row: int = mini(m.age / FloorBlood.GROW, 3) if m.sheet == "gore_puddles" else 0
+		if m.on < 0:  # a cloud in the water: it spreads, thins and drifts
+			var old: float = m.age / float(CLOUD)
+			_low.draw_set_transform(Vector2(m.x * 2.0 + 8.0 * old, m.y).round(), 0.0, Vector2(Finisher.TEXEL, Finisher.TEXEL))
+			_low.draw_texture_rect_region(s.tex, Rect2(-s.anchor, s.cell), Rect2(Vector2(m.cell, mini(int(old * 6.0), 3)) * s.cell, s.cell), Color(1.4, 1.4, 1.4, 0.7 * (1.0 - old)))
+			continue
 		var at := Vector2(m.x + _stage.surface_end(m.on, -1) / float(Fighter.SUB), _stage.surface_y(m.on) / float(Fighter.SUB)) * 2.0 + Vector2(0, m.off)
-		var dry: float = lerpf(1.0, 0.62, clampf(m.age / float(DRY), 0.0, 1.0))
+		var snow: bool = _stage.id in SNOW
+		var dry: float = lerpf(1.0, 0.9 if snow else 0.62, clampf(m.age / float(DRY), 0.0, 1.0))
+		var left: float = 1.0 - m.gone / float(FADE)
+		if _stage.id in RAIN:
+			left *= 1.0 - clampf((m.age - WASH[0]) / float(WASH[1] - WASH[0]), 0.0, 1.0)
 		_low.draw_set_transform(at.round(), 0.0, Vector2(Finisher.TEXEL * m.flip, Finisher.TEXEL))
-		_low.draw_texture_rect_region(s.tex, Rect2(-s.anchor, s.cell), Rect2(Vector2(m.cell, row) * s.cell, s.cell), Color(dry, dry, dry, m.get("faint", 1.0) * (1.0 - m.gone / float(FADE))))
+		if snow and m.sheet == "gore_puddles":  # the snow round it soaks slowly
+			_low.draw_texture_rect_region(s.tex, Rect2(-s.anchor, s.cell), Rect2(Vector2(mini(m.cell + 3, int(s.frames) - 1), mini(m.age / 40, 3)) * s.cell, s.cell), Color(2.0, 2.0, 1.6, 0.6 * left))
+		_low.draw_texture_rect_region(s.tex, Rect2(-s.anchor, s.cell), Rect2(Vector2(m.cell, row) * s.cell, s.cell), Color(dry, dry, dry, m.get("faint", 1.0) * left))
