@@ -29,7 +29,7 @@ const SPARK_HOLD := true  # decision 4: in the freeze the spark rests on its hol
 const DARK_EDGE := 0.4  # an effect with `edge`: Tempest.INK at this alpha, 1 art px round the drawn cell
 ## Screen shake by spark tier, [kick px on the impact frame, main px, main frames], world px; the main shake starts as the
 ## freeze ends. No row is over SHAKE_MAX.
-const SHAKES: Array = [[0, 0, 0], [0, 0, 0], [1, 0, 0], [2, 3, 8], [2, 4, 12]]
+const SHAKES: Array = [[0, 0, 0], [0, 0, 0], [1, 0, 0], [2, 3, 12], [2, 4, 18]]
 const SHAKE_KO: Array = [0, 3, 14]  # half the finish's: the owner's rule is subtle (Fable look review #5, option B)
 const SHAKE_FINISH: Array = [3, 5, 14]
 const SHAKE_MAX := 5.0
@@ -629,7 +629,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 		if s.age == 0 and s.kick > 0:  # the impact's one frame
 			v = s.dir * s.kick
 		elif s.left > 0 and not _frozen(int(s.target), fighters):  # the main shake, as the freeze ends: fading, the sign strictly alternating
-			v = s.dir * s.px * (float(s.left) / s.total) * (1.0 if s.left & 1 else -1.0)
+			v = s.dir * s.px * pow(float(s.left) / s.total, 2.0) * (1.0 if s.left & 1 else -1.0)
 			s.left -= 1
 		s.age += 1
 		if v.length_squared() > out.length_squared():
