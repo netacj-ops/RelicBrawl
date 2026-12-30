@@ -9,6 +9,7 @@ const FILE := "res://art/frames/%s/%s.drawings"
 const EDGE := 5  # clear texels round each drawing: the light looks 4 texels past his outline (fighter_light.gdshader)
 const LIGHT := 4  # a light picture is a quarter of its sheet each way (tools/art/atlas/light_map.py)
 const UNLIT := Color(0.5, 0.5, 0.0, 0.02)  # flat, no rim: past the light picture's end
+const UNDER := {"light": UNLIT, "blood": Color.TRANSPARENT}  # what is packed with a drawing, and what lies past its end
 const KEEP := 12 << 20  # bytes of unpacked drawings a fighter keeps: some fifty
 
 static var from := FILE  # the tests' own place
@@ -46,9 +47,10 @@ func picture(sheet: String, part: Rect2i) -> Texture2D:
 	return _unpacked(key(sheet, part), part.size + Vector2i.ONE * EDGE * 2)
 
 
-## The cut of his light picture (a texel for LIGHT x LIGHT of the sheet's) that lies under that picture. Null: he has none.
-func light(sheet: String, part: Rect2i) -> Texture2D:
-	return _unpacked("light|" + key(sheet, part), light_cut(part).size)
+## The cut of his light picture (a texel for LIGHT x LIGHT of the sheet's) that lies under that picture; "blood": of
+## his blood map, laid the same way (tools/art/atlas/blood_map.py). Null: he has none.
+func light(sheet: String, part: Rect2i, what := "light") -> Texture2D:
+	return _unpacked(what + "|" + key(sheet, part), light_cut(part).size)
 
 
 ## Which texels of a sheet's light picture a drawing takes: those under it and its clear edge, and one more all round,
@@ -90,29 +92,33 @@ func _packed(at: int, size: int) -> PackedByteArray:
 	return _file.get_buffer(size)
 
 
-## Cuts and packs: `parts` is sheet -> its rects, `picture_of` gives a sheet's image, `light_of` its light picture or null.
+## Cuts and packs: `parts` is sheet -> its rects, `picture_of` gives a sheet's image, `light_of` its light or its blood picture (UNDER) or null.
 static func pack(who: String, parts: Dictionary, picture_of: Callable, light_of: Callable) -> void:
 	var where := {}
 	var all := PackedByteArray()
 	for sheet: String in parts:
 		var whole: Image = picture_of.call(sheet)
 		whole.convert(Image.FORMAT_RGBA8)
-		var lights: Image = light_of.call(sheet)
-		if lights != null:
-			lights.convert(Image.FORMAT_RGBA8)
+		var under_it := {}
+		for what: String in UNDER:
+			var lights: Image = light_of.call(sheet, what)
+			if lights != null:
+				lights.convert(Image.FORMAT_RGBA8)
+				under_it[what] = lights
 		for part: Rect2i in parts[sheet]:
 			if where.has(key(sheet, part)):
 				continue
 			var one := Image.create_empty(part.size.x + EDGE * 2, part.size.y + EDGE * 2, false, Image.FORMAT_RGBA8)
 			one.blit_rect(whole, part, Vector2i.ONE * EDGE)
 			_add(where, all, key(sheet, part), one)
-			if lights != null:
+			for what: String in under_it:
+				var lights: Image = under_it[what]
 				var cut: Rect2i = light_cut(part)
 				var under := Image.create_empty(cut.size.x, cut.size.y, false, Image.FORMAT_RGBA8)
-				under.fill(UNLIT)
+				under.fill(UNDER[what])
 				var there: Rect2i = cut.intersection(Rect2i(Vector2i.ZERO, lights.get_size()))
 				under.blit_rect(lights, there, there.position - cut.position)
-				_add(where, all, "light|" + key(sheet, part), under)
+				_add(where, all, what + "|" + key(sheet, part), under)
 	var file := FileAccess.open(from % [who, who], FileAccess.WRITE)
 	file.store_var(where)
 	file.store_buffer(all)

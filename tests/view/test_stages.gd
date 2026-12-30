@@ -574,6 +574,22 @@ func test_the_filled_parts_hold_the_whole_picture() -> void:
 			if not l.has("filled"):
 				continue
 			seen += 1
+			if l.has("loop"):  # each of its pictures, 0 is clear
+				var left := int(l.loop.count)
+				var n := 0
+				while left > 0:
+					var sheet := Image.load_from_file(ProjectSettings.globalize_path(StageView.DIR % id + String(l.file).trim_suffix("0.png") + "%d.png" % n))
+					n += 1
+					sheet.convert(Image.FORMAT_L8)
+					var across := sheet.get_width() / int(l.loop.cell[0])
+					var held := mini(left, across * (sheet.get_height() / int(l.loop.cell[1])))
+					for c in held:
+						for k in range(0, l.filled.size(), 4):
+							sheet.fill_rect(Rect2i(c % across * l.loop.cell[0] + l.filled[k], c / across * l.loop.cell[1] + l.filled[k + 1], l.filled[k + 2], l.filled[k + 3]), Color.BLACK)
+					if held == across * (sheet.get_height() / int(l.loop.cell[1])):
+						assert_eq(sheet.get_data().count(0), sheet.get_data().size(), "%s/%s changed: run tools/art/stages/filled.py" % [id, l.file])
+					left -= held
+				continue
 			var img := Image.load_from_file(ProjectSettings.globalize_path(StageView.DIR % id + String(l.file)))
 			img.convert(Image.FORMAT_RGBA8)
 			for k in range(0, l.filled.size(), 4):
@@ -588,3 +604,32 @@ func test_filled_parts_lie_where_the_whole_picture_would() -> void:
 	assert_eq(Array(got[Mesh.ARRAY_VERTEX]).map(func(p: Variant) -> Vector2: return Vector2(p.x, p.y)), [Vector2(-24, 8), Vector2(-30, 8), Vector2(-30, 24), Vector2(-24, 24),
 		Vector2(-12, 8), Vector2(0, 8), Vector2(0, 24), Vector2(-12, 24)])
 	assert_almost_eq(got[Mesh.ARRAY_TEX_UV][0], Vector2(0.04, 0.2), Vector2(0.001, 0.001))
+
+
+## The far painting's parts overlap by a px, so that none shows between them while the world leans: the still ones first,
+## each with its own mark, none past the picture.
+func test_a_living_paintings_parts_overlap() -> void:
+	var whole := Rect2(0, 0, 20, 10)
+	var got: Array = StageView.Layer.mesh_of([0, 0, 8, 10, 8, 0, 12, 10], whole.size, [[whole, whole]], 4).surface_get_arrays(0)
+	assert_eq(Array(got[Mesh.ARRAY_VERTEX]).map(func(p: Variant) -> Vector2: return Vector2(p.x, p.y)), [Vector2(7, 0), Vector2(20, 0), Vector2(20, 10), Vector2(7, 10),
+		Vector2(0, 0), Vector2(9, 0), Vector2(9, 10), Vector2(0, 10)])
+	assert_eq(Array(got[Mesh.ARRAY_CUSTOM0]), [1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0], "the still one is marked, the moving one is not")
+
+
+## The stage select reads ahead whatever the fight will show of the map under its cursor: nothing is left for the press.
+func test_the_select_reads_all_that_a_living_map_shows() -> void:
+	for id in StageView.IDS:
+		var told := PackedStringArray(StageView.layers(id).map(func(l: Dictionary) -> String: return StageView.DIR % id + String(l.file)))
+		told.append_array(StageView.living_files(id, true))
+		var stage: StageView = add_child_autofree(StageView.new())
+		stage.material = ShaderMaterial.new()
+		(stage.material as ShaderMaterial).shader = Lighting.SHARP
+		stage.living = true
+		stage.show_stage(id)
+		for layer in stage.get_children().filter(func(n: Node) -> bool: return n is StageView.Layer):
+			var shown: Array = [layer.tex, layer.clouds] + layer.sheets
+			if layer.material != null:
+				shown.append_array(["moves", "palette"].map(func(key: String) -> Variant: return (layer.material as ShaderMaterial).get_shader_parameter(key)))
+			for tex: Variant in shown:
+				if tex is Texture2D and (tex as Texture2D).resource_path != "":
+					assert_has(told, (tex as Texture2D).resource_path)

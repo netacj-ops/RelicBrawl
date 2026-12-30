@@ -140,6 +140,8 @@ func choice(struck: String, move: String, step: int, crowd := false, final := fa
 			return TODAY
 		if pick == "":
 			return "" if row.any(func(n: String) -> bool: return sheets.has(n)) else TODAY
+	if Gore.mode == Gore.OFF and rules.get("hits", {}).get(pick, {}).get("blood", false):
+		return TODAY
 	return pick if sheets.has(pick) else TODAY
 
 

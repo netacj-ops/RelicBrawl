@@ -11,17 +11,19 @@ const LINES := 1080
 const SLOW := 0.0185  # seconds a picture: under 54 a second; on a slower screen 1.1 of its own pictures
 const PATIENCE := 3  # slow seconds in a row before the step down
 const GAIN := 0.92  # stepped down for PATIENCE seconds, a picture must take under this share of its time before
-const SETTLE := 8.0  # a new fight's first seconds say nothing of this computer's speed: it still loads
+const SETTLE := 3.0  # a new fight's first seconds say nothing of this computer's speed: it still loads
 const GOOD := 10  # seconds in a row at full pace before a stepped-down picture goes back up
 const LONGER := 3  # after each step down that followed, this many times as many: a slow PC does not flicker
 const WORSE := 1.25  # where it did not: this much slower again before the next step down
 
+static var held := false  # the picture stays large however slow: for measuring (main.gd _for_this_visit)
 static var low := false  # static, as the settings below: kept across main.gd's new scene after an online session
 static var _wait := GOOD  # the seconds at full pace before the next way up
 static var _slow := SLOW
 static var _before := 0.0  # a picture's time before the step down, while the smaller size is on trial
 var screen := DisplayServer.screen_get_refresh_rate() if DisplayServer.screen_get_refresh_rate() >= 24.0 else 60.0  # pictures a second; the browser does not say, and Windows may say 1
 var busy := false  # main.gd is reading art: these pictures do not count
+var covered := false  # the versus screen, the loading screen or the tempest is up (main.gd): nor these, no fight is seen
 var _at := 0  # the clock at the last picture
 var _seen := Vector2i.ZERO  # the window size and `low` the picture was last fitted to
 var _seen_low := false
@@ -44,7 +46,7 @@ static func fit(window: Vector2, stepped_down: bool) -> Array:
 
 func _process(_delta: float) -> void:
 	var now: int = Time.get_ticks_usec()  # not the delta: the engine shortens a very slow picture's
-	if not busy and now - _at < 500000:  # longer is a hidden page or a stall
+	if now - _at < 500000:  # longer is a hidden page or a stall
 		judge((now - _at) / 1e6)
 	_at = now
 	var root: Window = get_tree().root
@@ -63,6 +65,8 @@ func _process(_delta: float) -> void:
 
 ## One picture's time.
 func judge(delta: float) -> void:
+	if busy or covered or held:
+		return
 	if _settle > 0.0:
 		_settle -= delta
 		return
@@ -74,7 +78,7 @@ func judge(delta: float) -> void:
 	_time = 0.0
 	_pictures = 0
 	if low and _before == 0.0:
-		_good = _good + 1 if mean <= maxf(SLOW, 1.1 / screen) else 0
+		_good = _good + 1 if mean <= maxf(_slow, 1.1 / screen) else 0  # this PC's own pace: a browser held at 50 never shows 54
 		if _good >= _wait:
 			low = false
 			_wait *= LONGER
@@ -97,7 +101,7 @@ func judge(delta: float) -> void:
 	_start_over()
 
 
-## A new fight starts (main.gd).
+## A new fight starts, or what covered its start has gone (main.gd).
 func new_fight() -> void:
 	_start_over()
 	_time = 0.0

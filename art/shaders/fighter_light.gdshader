@@ -24,6 +24,10 @@ uniform float sunk = 0.0;                 // stuck in the floor this deep, game 
 uniform vec4 haze = vec4(0.0);            // far off, a KO into the distance (view/ko_show.gd): this much of the air's colour over him
 uniform float blood = 0.0;               // the finishing blow's blood on his front and his weapon, 1: all of it (view/finisher.gd)
 uniform sampler2D worn : filter_nearest, hint_default_transparent;  // where it is, on a man of the drawings' size turned right: his ground point is its texel (24, 234)
+uniform vec2 gore = vec2(0.0);            // the fight's blood on him (view/gore.gd): his body's, 1 as at 100 %, and his weapon's
+uniform sampler2D gore_map : filter_nearest, hint_default_transparent;  // for the sheet shown, a quarter of it (tools/art/atlas/blood_map.py): red, green where the place lies on gore_worn, blue how it is turned, alpha how sure
+uniform vec2 gore_size = vec2(0.0);       // its size; 0: he has none
+uniform sampler2D gore_worn : filter_nearest, hint_default_transparent;  // red: when it comes; green how dark; blue under half: his body, how fresh, over: his weapon; alpha how thick
 uniform float fire = 0.0;                // a burning sword near him (view/sword_fire.gd): how strong its light is on him
 uniform float fire_near = 1.0;           // 0: the sword's light on him as it was before the moving lights (Lighting.moving off)
 uniform vec2 fire_dir = vec2(0.0, -1.0);  // and where it is, screen space, y down
@@ -44,7 +48,7 @@ uniform vec3 shadow_c = vec3(0.1);        // the shade's colour
 uniform int rim_px = 2;                   // game px of bright outline toward the light
 uniform float outline = 0.0;              // dark maps: a faint line of the light round the rest of his outline
 uniform sampler2D form_map : filter_linear, hint_default_black;  // his light map of the sheet shown (FramePlayer): a quarter of the sheet
-uniform vec2 form_at = vec2(0.0);         // where the shown texture's texel (0, 0) lies in that map, in sheet texels: 0 for a whole sheet
+uniform vec2 form_at = vec2(0.0);         // where the shown texture's texel (0, 0) lies in that map and in gore_map, in sheet texels: 0 for a whole sheet
 uniform vec2 form_size = vec2(0.0);       // its size; 0: he has none, and is lit flat
 uniform float key_wash = 0.0;             // how much of a fire or lamp near him is on him, 0 to 1: his colours go toward its colour
 uniform float key_near = 1.0;             // how much of the map's sources reaches him now (view/lighting.gd light_at): 0 none, 1 the map's own level
@@ -73,6 +77,14 @@ vec3 dyed(vec3 texel, vec3 base, vec3 dye) {
 	float g = dot(texel, LUMA) / max(dot(base, LUMA), 0.001);
 	vec3 own = texel / max(base, vec3(0.001)) / max(g, 0.001);
 	return clamp(dye * min(g, 0.5 + 0.5 * g) * mix(vec3(1.0), own, 0.4), 0.0, 1.0);
+}
+
+// the place on gore_worn that the sheet's texel `at` shows, by the small texel `cell` of the map; z how sure
+vec3 worn_at(vec2 at, ivec2 cell) {
+	vec4 t = texelFetch(gore_map, clamp(cell, ivec2(0), ivec2(gore_size) - 1), 0);
+	float a = -t.b * 255.0 / 256.0 * TAU;
+	vec2 o = at - (vec2(cell) * 4.0 + 2.0);
+	return vec3(t.rg * 255.0 + vec2(cos(a) * o.x - sin(a) * o.y, sin(a) * o.x + cos(a) * o.y), t.a);
 }
 
 void fragment() {
@@ -110,6 +122,34 @@ void fragment() {
 		vec4 wet = at.x >= 0 && at.y >= 0 && at.x < most.x && at.y < most.y ? texelFetch(worn, at, 0) : vec4(0.0);
 		if (wet.a > 1.02 - blood) {  // its alpha: which spots go first as it dries
 			c.rgb = wet.rgb * mix(0.55, 1.15, max(c.r, max(c.g, c.b))) * modulate_c.rgb;  // his own light and folds under it
+		}
+	}
+	if (gore_size.x > 0.0 && gore.x + gore.y > 0.0 && c.a > 0.5) {  // before the light: blood lies in it like his cloth
+		vec2 at = (floor(uv) + 0.5) / kept + form_at;
+		vec3 own = worn_at(at, ivec2(at / 4.0));
+		if (own.z > 0.05) {
+			vec2 grid = at / 4.0 - 0.5;
+			vec2 part = fract(grid);
+			vec2 sum = vec2(0.0);
+			float much = 0.0;
+			float sure = 0.0;
+			for (int k = 0; k < 4; k++) {  // smooth between the map's texels, but not across to another part of his body
+				ivec2 to = ivec2(k % 2, k / 2);
+				vec3 p = worn_at(at, ivec2(floor(grid)) + to);
+				vec2 near = mix(1.0 - part, part, vec2(to));
+				float w = near.x * near.y;
+				sure += w * p.z;
+				w *= step(0.05, p.z) * step(distance(p.xy, own.xy), 4.0);
+				sum += w * p.xy;
+				much += w;
+			}
+			vec4 b = texelFetch(gore_worn, clamp(ivec2(floor(much > 0.0 ? sum / much : own.xy)), ivec2(0), textureSize(gore_worn, 0) - 1), 0);
+			float when = b.r * 255.0 / 254.0;
+			bool steel = b.b > 0.5;
+			float light = max(c.r, max(c.g, c.b));
+			float k = clamp((steel ? gore.y - when : gore.x - when * 5.08) / 0.1, 0.0, 1.0) * b.a * step(0.35, sure) * clamp((light - 0.1) / 0.12, 0.0, 1.0);  // his dark lines stay
+			vec3 dried = mix(vec3(0.30, 0.050, 0.040), vec3(0.50, 0.045, 0.040), fract(b.b * 255.0 / 128.0)) * (1.0 - 0.55 * b.g);
+			c.rgb = mix(c.rgb, dried * (0.55 + light) * modulate_c.rgb, k);
 		}
 	}
 	float thick = zoom > 0.0 ? max(1.0, round(1.0 / zoom)) : 1.0;  // texels in one game px

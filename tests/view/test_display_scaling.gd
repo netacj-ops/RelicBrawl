@@ -51,13 +51,28 @@ func test_a_fights_first_seconds_do_not_count() -> void:
 	var d: DrawSize = autofree(DrawSize.new())
 	_play(d, 25, 2)
 	d.new_fight()
-	_play(d, 25, 8)
+	_play(d, 25, 3)
 	_play(d, 60, 20)
 	assert_false(DrawSize.low, "it was loading")
 	d.new_fight()
-	_play(d, 25, 8)
+	_play(d, 25, 3)
 	_play(d, 25, 3)
 	assert_true(DrawSize.low, "slow after that too: a slow PC")
+
+
+## The versus screen, the loading screen and the tempest over a fight's start say nothing of it, and use up none of its first seconds.
+func test_what_covers_a_fights_start_does_not_count() -> void:
+	var d: DrawSize = autofree(DrawSize.new())
+	d.new_fight()
+	d.covered = true
+	_play(d, 25, 12)
+	assert_false(DrawSize.low, "slow under the versus screen")
+	d.covered = false
+	_play(d, 25, 3)
+	_play(d, 25, 2)
+	assert_false(DrawSize.low, "its first 3 seconds came after it")
+	_play(d, 25, 1)
+	assert_true(DrawSize.low, "slow in the fight itself")
 
 
 ## A 50 Hz screen shows 50 pictures a second at best: that is not a slow PC.
@@ -68,6 +83,19 @@ func test_a_slow_screen_is_not_a_slow_pc() -> void:
 	assert_false(DrawSize.low)
 	_play(d, 40, 3)
 	assert_true(DrawSize.low, "slower than its screen")
+
+
+## A browser does not tell its screen's rate: held at 50, its own pace is full pace, and one slow spell does not last.
+func test_a_page_held_at_50_comes_back_up_after_a_slow_spell() -> void:
+	var d: DrawSize = autofree(DrawSize.new())
+	d.screen = 60.0
+	_play(d, 50, 6)
+	assert_false(DrawSize.low, "tried, no faster, taken back")
+	_play(d, 25, 3)
+	assert_true(DrawSize.low, "the slow spell")
+	_play(d, 50, 3)  # on trial: it helps
+	_play(d, 50, 30)
+	assert_false(DrawSize.low, "back up")
 
 
 ## The browser with four fighters is slow for the processor's sake: 540 lines would not help, so the detail stays.
@@ -96,3 +124,20 @@ func after_each() -> void:
 	DrawSize._wait = DrawSize.GOOD
 	DrawSize._slow = DrawSize.SLOW
 	DrawSize._before = 0.0
+	DrawSize.held = false
+	Lighting.only = -1
+
+
+## For the release's measuring in a browser: ?size=full&light=full. For that visit alone, and other words do nothing.
+func test_the_pages_address_holds_the_size_and_the_light() -> void:
+	const Main := preload("res://view/main.gd")
+	var mine: int = Lighting.mode
+	var d: DrawSize = autofree(DrawSize.new())
+	Main._for_this_visit("full", "simple")
+	_play(d, 20, 10)
+	assert_false(DrawSize.low, "held however slow")
+	assert_eq([Lighting.level(), Lighting.mode], [Lighting.SIMPLE, mine], "shown, not saved")
+	Main._for_this_visit("big", "bright")
+	assert_eq([DrawSize.held, Lighting.level()], [false, mine])
+	Main._for_this_visit("", "")
+	assert_eq([DrawSize.held, Lighting.level()], [false, mine])
