@@ -218,10 +218,15 @@ func test_the_bear_gathers_in_clear_steps() -> void:
 	assert_gt(tall[130], tall[80] + 60, "and is larger")
 	f.charge = 100
 	f.ground = 0
-	assert_true(p._slashes.has(Effects.bear_trail("nspecial", f)), "wisps along the floor")
+	var wide := func(key: String) -> int: return p._slashes[key].rects.map(func(r: Array) -> int: return int(r[4]) + int(r[2])).max()
+	var floor_key := Effects.bear_trail("nspecial", f)
 	f.ground = -1
-	assert_false(p._slashes.has(Effects.bear_trail("nspecial", f)))
+	assert_gt(wide.call(floor_key), wide.call(Effects.bear_trail("nspecial", f)) + 60, "wisps and dust along the floor, none in the air")
 	assert_true(p._slashes.has(Effects.bear_trail("nspecial", f) + "_back"))
+	for key: String in ["nspecial", "nspecial_1", "nspecial_2", "nspecial_3", "nspecial_3_air"]:  # the sword's and the claws' trails, before him
+		var s: Dictionary = p._slashes[key]
+		assert_between(int(s.start), 19, 24, key + " starts with the swing")
+		assert_lte(int(s.start) + int(s.frames), int(mv.iasa), key + " is gone before he may act")
 	for charge: int in [0, 17, 18, 45, 90]:
 		f.charge = charge
 		assert_eq(Effects.bear_step(charge), mv.hitboxes.filter(func(h: Moves.Hitbox) -> bool: return h.id == 0 and h.first == 24).map(func(h: Moves.Hitbox) -> int: return h.held.x).filter(func(at: int) -> bool: return at <= charge).size() - 1, "drawn as it strikes, %d" % charge)
