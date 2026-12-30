@@ -49,7 +49,7 @@ const DROPS := 14  # drops at the parting; then each chunk trails its own for TR
 const TRAILS := 26
 const MOST_DROPS := 48  # in the air at once, and the spots on the floor: what a frame costs at the most
 const MOST_MARKS := 40
-const BITS := 54  # pieces of his insides
+const BITS := 60  # pieces of his insides
 const MORE_DROPS := 36  # and in the place of the wake behind what comes at the camera, when nothing does
 const FEW_DROPS := 20  # the same while others fight on: three of these at the most
 const FEW_BITS := 24
@@ -859,9 +859,9 @@ func _part(sim: Sim) -> void:
 	var free: Vector2 = Vector2(_show.face, 0) if kind != "line" else _show.way  # away from the winner; from the line back into the picture
 	var held: Array = _rush.strands.duplicate() if _show.has("off") else []  # by these he hung together: now they snap
 	_rush.clear()
-	for s: Dictionary in held:
-		s.snap = s.age
-		_rush.strands.append(s)
+	for k in range(0, held.size(), 2):  # every other one: the guts take the others' place, and their cost
+		held[k].snap = held[k].age
+		_rush.strands.append(held[k])
 	for k in _show.get("rims", []).size():  # their ends are flung apart, every one another way: left standing they were a row of bars
 		for j in 2:
 			_show.rims[k][j].v = Vector2.from_angle((-PI / 2.0 if j == 0 else PI / 2.0) + (k - 2) * 0.55 * (1 - 2 * j) + 0.3 * sin(k * 2.7 + j)) * (4.0 + 2.5 * fposmod(k * 0.618 + j * 0.4, 1.0)) + along_v * way[1] * 0.4
