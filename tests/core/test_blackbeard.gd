@@ -434,6 +434,19 @@ func test_the_side_special_hits_hard_in_the_core_and_weaker_at_the_rim() -> void
 		assert_eq(hurt[84], 0, "outside it")
 
 
+## The drawn blade is ahead of him all through: nobody behind him is touched.
+func test_the_neutral_air_hits_ahead_and_not_behind() -> void:
+	for gap: int in [30, -30]:
+		var sim := _sim(gap, 200)
+		for i in 2:
+			_put(sim, i, 200 + i * gap, 60)
+		var me: Fighter = sim.fighters[0]
+		me.facing = 1
+		me._start_attack(Moves.id_of("nair"), 1)
+		me.state = S.AIR_ATTACK
+		assert_eq(_of(_step(sim, N, 20), "hit").size(), 1 if gap > 0 else 0)
+
+
 func test_the_back_throw_steps_past_and_stays_on_the_floor_at_the_edge() -> void:
 	var sim := _sim(16, 200)
 	var me: Fighter = sim.fighters[0]
