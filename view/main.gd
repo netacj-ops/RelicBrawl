@@ -2449,8 +2449,8 @@ func _anim(i: int, f: Fighter) -> Array:
 				var down: Array = _run_through(i, -1)
 				if _has(i, down[0]):
 					return down + [face, false]
-			if holder != null and RunThrough.stab(holder) >= 0 and _has(i, "held"):  # on the Vanguard's blade: a jolt, then bent over it
-				return ["held_hit", 0.0, face, false] if holder.state_frame < 12 and _has(i, "held_hit") else ["held", float(_len(i, "held") - 1), face, false]
+			if holder != null and RunThrough.stab(holder) >= 0 and _has(i, "held"):  # bent over the Vanguard's blade; upright his cloak would hide its point
+				return ["held", float(_len(i, "held") - 1), face, false]
 			if holder != null and holder.state == S.THROW and _has(i, "thrown"):
 				return ["thrown", t, face, false]
 			if holder != null and holder.state == S.GRAB_PUMMEL and holder.hit_mask != 0 and _has(i, "held_hit"):

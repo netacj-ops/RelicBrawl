@@ -215,10 +215,7 @@ func test_the_vanguards_blade_goes_through_a_standing_chest() -> void:
 	game.run_through.step(game.sim)
 	game.run_through.step(game.sim)
 	assert_eq(game.run_through._drops.size(), 12, "once, stepped twice")
-	assert_eq(game._anim(0, t)[0], "held_hit", "a jolt")
-	f.state_frame = 20
-	assert_eq(game._anim(0, t)[1], float(game._len(0, "held") - 1), "then bent over it")
-	f.state_frame = RunThrough.STAB
+	assert_eq(game._anim(0, t)[1], float(game._len(0, "held") - 1), "bent over it")
 	game._place(0)
 	game._place(1)
 	assert_gt(game.frames[0].z_index, game.frames[1].z_index, "the blade is in him")
