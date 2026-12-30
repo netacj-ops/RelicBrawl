@@ -56,10 +56,13 @@ void fragment() {
 	if (any_light * takes > 0.0) {  // nothing lit on the map, or this pixel beyond every light's reach: no read
 		float bright = dot(c.rgb, vec3(0.299, 0.587, 0.114));
 		vec3 by = texture(lights, SCREEN_UV).rgb * (3.0 * takes);  // read once: no loop over lights here; kept at a third (Lighting.KEPT), so a strong light keeps its colour
-		if (water > 0.0) {  // no round patch on water: the light above runs down it, broken by the waves' own bright crests
-			vec3 above = (texture(lights, SCREEN_UV - vec2(0.0, 0.07)).rgb + texture(lights, SCREEN_UV - vec2(0.0, 0.16)).rgb + texture(lights, SCREEN_UV - vec2(0.0, 0.28)).rgb);  // a third each, times the 3 it is kept by
-			float crest = clamp((dot(c.rgb, vec3(0.299, 0.587, 0.114)) - 0.12) * 5.0, 0.0, 1.0);
-			by = mix(by, max(by, above) * (0.2 + 1.8 * crest), water);  // shortcut: crests by brightness, the wave's own facing when the sea hands its facing picture over
+		if (water > 0.0) {  // no round patch and no film on water: the light above runs down it on the waves' own bright crests only, the dark water between takes next to none
+			float crest = clamp((bright - 0.2) * 4.0, 0.0, 1.0);  // shortcut: crests by brightness, the wave's own facing when the sea hands its facing picture over
+			by *= 0.2;
+			if (crest > 0.0) {  // dark water: the three reads are skipped, most of a sea
+				vec3 above = (texture(lights, SCREEN_UV - vec2(0.0, 0.07)).rgb + texture(lights, SCREEN_UV - vec2(0.0, 0.16)).rgb + texture(lights, SCREEN_UV - vec2(0.0, 0.28)).rgb);  // a third each, times the 3 it is kept by
+				by = max(by * 5.0, above) * (0.2 + 1.8 * crest);
+			}
 		}
 		by /= max(1.0, max(by.r, max(by.g, by.b)));  // capped as a whole, so it keeps its colour
 		c.rgb += ((c.rgb + vec3(0.10, 0.07, 0.04)) * by * (1.0 - bright * bright));  // capped as a whole, so it keeps its colour (channel by channel it went olive); what is bright already takes less: no burnt-out sky  // the map's own colours brighter and warmer; a breath of the light's own colour on what is dark
