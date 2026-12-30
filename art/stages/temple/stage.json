@@ -20,7 +20,6 @@
     "clouds": {"file": "clouds.png", "at": [0, 0], "drift": 0.1}
    }
   },
-  {"file": "ground_0.png", "at": [-160, 358], "parallax": 1.0, "loop": {"cell": [1280, 250], "count": 120, "ticks": 5, "palette": "ground_palette.png"}},
   {
    "file": "glow.png",
    "at": [309, -88],
@@ -72,6 +71,7 @@
    "at": [179, 380],
    "parallax": 1.0
   },
+  {"file": "ground_0.png", "at": [-160, 298], "parallax": 1.0, "loop": {"cell": [1280, 310], "count": 120, "ticks": 5, "palette": "ground_palette.png"}},
   {
    "file": "foot_dust.png",
    "at": [0, 452],
