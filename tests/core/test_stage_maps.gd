@@ -46,7 +46,7 @@ func test_the_side_lines_are_240_px_past_the_ledges_and_the_spawns_stand_on_the_
 	for id in MAPS:
 		var sim := _sim(id, 4)
 		var st: Stage = sim.stage
-		assert_eq(st.floor_left - st.blast_left, 240 * SUB, "%s: the left line" % id)
+		assert_eq(st.deck_left() - st.blast_left, 240 * SUB, "%s: the left line" % id)
 		assert_eq(st.blast_right - st.floor_right, 240 * SUB, "%s: the right line" % id)
 		assert_lt(st.blast_left, 0, "%s: off the screen" % id)
 		assert_gt(st.blast_right, 480 * SUB, "%s: off the screen" % id)

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bkuqbrah7ub16"
-path="res://.godot/imported/gull.png-d58d3ab78205f231a41a15c2ac3a2ae1.ctex"
+uid="uid://bmfrm27jkie7s"
+path="res://.godot/imported/gull.png-60117346afbd798e7a99ba7316106a14.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/quay/gull.png"
-dest_files=["res://.godot/imported/gull.png-d58d3ab78205f231a41a15c2ac3a2ae1.ctex"]
+source_file="res://art/stages/pyramid/gull.png"
+dest_files=["res://.godot/imported/gull.png-60117346afbd798e7a99ba7316106a14.ctex"]
 
 [params]
 

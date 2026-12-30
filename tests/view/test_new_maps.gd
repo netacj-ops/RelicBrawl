@@ -123,7 +123,7 @@ func test_the_drawn_deck_and_platforms_lie_on_the_layout() -> void:
 		var img := _paint(id)
 		var st := Stage.new(id)
 		var deck := _run(img, 400, 0, 960)
-		assert_almost_eq(deck.x, st.floor_left * 2 / Stage.SUB, TOL, "%s: the deck's left end" % id)
+		assert_almost_eq(deck.x, maxi(st.floor_left * 2 / Stage.SUB, 0), TOL, "%s: the deck's left end" % id)
 		assert_almost_eq(deck.y, st.floor_right * 2 / Stage.SUB, TOL, "%s: the deck's right end" % id)
 		var back := 400  # up from the walking row to the deck's back edge: he stands on its top, not on its rim
 		while back > 330 and _run(img, back - 1, 0, 960).y - _run(img, back - 1, 0, 960).x > (deck.y - deck.x) * 3 / 4:
@@ -170,6 +170,18 @@ func test_the_new_maps_are_painted_where_the_camera_goes() -> void:
 			assert_lte(StageView.Layer._drawn(float(l.at[0]), k[0]), -ceilf(side * p), "%s %s: left" % [id, l.file])
 			assert_gte(StageView.Layer._drawn(float(l.at[0]) + tex.get_width() / cells, k[0]), 960.0 + ceilf(side * p), "%s %s: right" % [id, l.file])
 			assert_lte(StageView.Layer._drawn(float(l.at[1]), k[1]), -ceilf(up * p), "%s %s: top" % [id, l.file])
+
+
+## A map with room below the old picture is painted to the widest view's edge on every side.
+func test_a_map_with_room_is_painted_to_the_edge_of_the_widest_view() -> void:
+	for id: String in StageView.IDS:
+		if not StageView.info(id).get("wide", {}).has("art_px_bottom"):
+			continue
+		var span: Rect2 = StageView.span(id)
+		var l: Dictionary = StageView.layers(id)[0]
+		var tex: Texture2D = load(StageView.DIR % id + String(l.file))
+		assert_true(Rect2(Vector2(l.at[0], l.at[1]) / 2.0, tex.get_size() / 2.0).encloses(span), "%s: its painting covers the view" % id)
+		assert_true(span.encloses(FightCamera.FRAME), "%s: as wide as the view gets" % id)
 
 
 ## The owner: "Make sure every map has lighting and FX like the originals". Every map, old and new: moving weather, its deck

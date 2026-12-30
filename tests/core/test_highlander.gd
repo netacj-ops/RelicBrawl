@@ -285,7 +285,7 @@ func test_the_steps_take_nobody_beside_or_under_him() -> void:
 ## At `out` px beside ledge `side`, `down` px under the floor, no jump left; the up special at once, the stick held to the stage.
 func test_he_gets_home_from_afar_and_from_below() -> void:
 	for stage: String in Stage.DECKS.keys() + [""]:
-		for side in 2:
+		for side in range(1 if Stage.OPEN_LEFT.has(stage) else 0, 2):
 			for from: Array in [[110, 0], [90, 60], [60, 100], [10, 110], [10, 30], [20, -20]]:
 				var sim := Sim.new(2, 1, 9, Tuning.from_file(), null, PackedStringArray([WHO, "gladiator"]), stage)
 				sim.start_left = 0
