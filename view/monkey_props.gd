@@ -98,7 +98,7 @@ func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictio
 			return
 		_fell = mv.name == "monkey_on" or _fell and mv.name == "monkey_home"
 		var p := Vector2(f.shot_x, f.shot_y) / Fighter.SUB * 2.0
-		if mv.name == "monkey_home" and f.shot_age >= mv.runs.x and stands and absi(f.x - f.shot_x) <= Sim.PET_NEAR:
+		if mv.name == "monkey_home" and f.shot_age >= mv.runs.x and stands and (_climb >= 0 or _near(p)):
 			if _climb < 0:
 				_ran = p
 			_climb += maxi(steps, int(_climb < 0))
@@ -151,6 +151,12 @@ func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictio
 		_overlay("nspecial", f.state_frame)
 	else:
 		_on_him("pet_" + how, frame, to, int(seat[3]))
+
+
+## Where it can leave off running and be at that foot in COMES ticks: before him, or past him from behind.
+func _near(p: Vector2) -> bool:
+	var ahead: float = (p.x - _who.position.x) * signf(_who.scale.x)
+	return absf(p.y - _who.position.y) < FOOT and ahead > -Sim.PET_NEAR * 2.0 / Fighter.SUB and ahead < FOOT + 28.0
 
 
 ## Up him in one go, though the rules count it home sooner.
