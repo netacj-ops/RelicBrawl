@@ -62,6 +62,7 @@ var _bear := -1  # whose ghost bear stands (_bear_of)
 var grade: ShaderMaterial = null  # the stage's layers' material (main.gd): on Full its shader also makes the haze, the darker foreground and corners
 var _pool := Node2D.new()  # the main light's pool on the deck, added
 var _beams := Node2D.new()  # its shafts, added
+var wave := {}  # a finishing blow's shockwave (Finisher.wave())
 var _glow := Node2D.new()  # a hit's light on the floor, added
 var _shadows: Array[Shade] = []
 var _buf := SubViewport.new()  # the light picture: every light now, drawn small once a frame; the map's layers read it once (stage_grade.gdshader)
@@ -320,6 +321,9 @@ func heard(events: Array[Dictionary], frame: int) -> void:
 ## The strongest light a fighter throws now (content/attack_lights.json): a burning sword, a ghost, a bomb. {} = none.
 ## From the sim's state alone, so every player sees the same.
 func attack_light(frames: Array, sim: Sim) -> Dictionary:
+	if not wave.is_empty() and wave.age < ShockWave.LIFE:  # it widens with the front
+		var spent: float = wave.age / ShockWave.LIFE
+		return {at = wave.at, colour = wave.light, strength = 0.75 * wave.size * (1.0 - spent * spent), reach = lerpf(70.0, 260.0, 1.0 - exp(-wave.age * ShockWave.PACE)) * wave.size, own = false, flicker = false}
 	var best := {}
 	for i in mini(mini(frames.size(), sim.fighters.size()), sim.fighter_names.size()):
 		var f: Fighter = sim.fighters[i]
