@@ -111,7 +111,7 @@ static func think(sim: Sim, me: int, mode: int, level := 9) -> int:
 	if mode != Mode.FIGHT or not Stage.OPEN_LEFT.has(sim.stage.id) or f.x >= sim.stage.blast_left + OPEN_ROOM * SUB:
 		return input
 	if f.facing < 0 and f.state in [S.DASH, S.TURN_DASH, S.RUN, S.SKID] and f.x < sim.stage.blast_left + OPEN_DASH * SUB:
-		input &= ~InputFrame.ATTACK  # a dash attack, with the stick at rest too, would carry him over it
+		input &= ~(InputFrame.ATTACK | InputFrame.SMASH)  # either is a dash attack, which would carry him over it
 	if InputFrame.stick_x(input) >= 0:
 		return input
 	if (f.hitlag > 0 or f.stun > 0 or f.state == S.HELD or f.state == S.GRAB_HOLD or (f.state == S.SPECIAL and f.ground >= 0 and not f.whirling())
