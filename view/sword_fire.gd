@@ -73,7 +73,7 @@ var _was := 0  # his frame of it a step ago
 var _grounded := false
 var _power := 0.0
 var _flames: Array[Dictionary] = []  # the swing, tongue by tongue: {at, v, way (its angle), long, shape, age, life, front}
-var _tips: Array[Dictionary] = []  # the way of the point, close together, the oldest first: {tip, inner, age, front}
+var _tips: Array[Dictionary] = []  # the way of the point, close together, the oldest first: {tip, inner, age}
 var _heat := Sprite2D.new()  # the glowing blade, on his drawing
 var _hot := 0.0  # how hot it is, 0 steel
 var _held: Array = []  # the tongues on the blade this tick: [at, way, long, shape, how burnt]
@@ -367,6 +367,11 @@ static func _far(blade: Callable) -> float:
 	return far
 
 
+## Before his helmet or his body: what burns there passes behind him.
+func _over_him(at: Vector2) -> bool:
+	return absf(at.x - _at.x) < 36.0 and at.y > _at.y - 125.0
+
+
 ## The line its point draws on that way, from `from` on, and the sparks it sheds.
 func _trace(hilt: Vector2, off: Vector2, hilt_to: Vector2, off_to: Vector2, bend: float, from := 0.3) -> void:
 	var blade := _between.bind(hilt, off, hilt_to, off_to, bend)
@@ -376,13 +381,15 @@ func _trace(hilt: Vector2, off: Vector2, hilt_to: Vector2, off_to: Vector2, bend
 		var u: float = lerpf(from, 1.0, (k + 1.0) / n)
 		var b: Array = blade.call(u)
 		var tip: Vector2 = b[0] + b[1]
-		var off_him: Vector2 = tip - _at
-		var over_him: bool = absf(off_him.x) < 26.0 and off_him.y > -125.0  # it passes behind him
-		_tips.append({tip = tip, inner = b[0] + b[1] * 0.62, age = (1.0 - u) / (1.0 - from) * 5.0 if from > 0.0 else 0.0, front = not over_him})
+		if _over_him(tip):  # it shows from where it has left him, on the side he swings to
+			if from > 0.0:
+				_tips.clear()
+			continue
+		_tips.append({tip = tip, inner = b[0] + b[1] * 0.6, age = (1.0 - u) / (1.0 - from) * 6.0 if from > 0.0 else 0.0})
 		if _dice.randf() < sparks / n:
 			var b_was: Array = blade.call(maxf(0.0, u - 0.04))
 			var way: Vector2 = (tip - b_was[0] - b_was[1]).normalized()
-			_motes.append({at = tip, v = way.rotated(_dice.randf_range(-0.35, 0.35)) * _dice.randf_range(1.2, 4.2), part = "", age = 0, ticks = 0, front = not over_him, fall = 0.09,
+			_motes.append({at = tip, v = way.rotated(_dice.randf_range(-0.35, 0.35)) * _dice.randf_range(1.2, 4.2), part = "", age = 0, ticks = 0, front = true, fall = 0.09,
 				life = _dice.randi_range(9, 18), size = 2.0})
 
 
@@ -406,11 +413,12 @@ func _swing(hilt: Vector2, off: Vector2, hilt_to: Vector2, off_to: Vector2, bend
 			if along < 0.9 and u < (1.15 - along) * 0.9 + 0.05:  # broad at the blade, thin at the tail
 				continue
 			# no two begin, drift or die alike, or they go out together as one block
-			_flames.append({at = b[0] + b[1] * (along + _dice.randf_range(-0.2, 0.06)) + Vector2(_dice.randf_range(-7, 7), _dice.randf_range(-7, 7)) * big,
+			var at: Vector2 = b[0] + b[1] * (along + _dice.randf_range(-0.2, 0.06)) + Vector2(_dice.randf_range(-7, 7), _dice.randf_range(-7, 7)) * big
+			_flames.append({at = at,
 				v = way * _dice.randf_range(0.2, 1.9) * strong + Vector2(_dice.randf_range(-0.5, 0.5), _dice.randf_range(-0.7, 0.3)),
 				way = (out * 0.22 - way - Vector2(0, 0.15)).angle() + _dice.randf_range(-0.5, 0.5),
 				long = (10.0 + 27.0 * u * u) * big * _dice.randf_range(0.5, 1.3) * strong, shape = _dice.randi() % 3,
-				age = (1.0 - u) * 6.0, life = (3.6 + 1.1 * _cut) * strong * _dice.randf_range(0.55, 1.75), front = bend >= 0.0 and (bend < 30.0 or u > 0.64)})  # the widest ones pass behind him: no stripe across his belt
+				age = (1.0 - u) * 6.0, life = (3.6 + 1.1 * _cut) * strong * _dice.randf_range(0.55, 1.75), front = bend >= 0.0 and (bend < 30.0 or u > 0.64) and not _over_him(at)})  # the widest ones pass behind him: no stripe across his belt
 		if _dice.randf() < 0.5 * big:  # embers thrown outward
 			_motes.append({at = b[0] + b[1], v = way * _dice.randf_range(0.6, 3.0) + out * _dice.randf_range(0.2, 1.4) + Vector2(0, _dice.randf_range(-1.2, 0.3)), part = "",
 				age = 0, ticks = 0, front = true, fall = 0.06, life = _dice.randi_range(12, 26)})
@@ -522,9 +530,11 @@ func _draw_on(canvas: Node2D, behind: bool) -> void:
 		elif m.life - m.age > 8 or m.age % 4 < 2:  # the last of it flickers
 			var size: float = m.get("size", 1.0)
 			canvas.draw_rect(Rect2(m.at.round(), Vector2(size, size)), EMBERS[maxi(int(size), m.age * EMBERS.size() / m.life) if size > 1.0 else m.age * EMBERS.size() / m.life])
-	_sheet(canvas, behind)
+	if not behind and Lighting.level() == Lighting.FULL:
+		_sheet(canvas)
 	_lay(canvas, behind)
-	_line(canvas, behind)
+	if not behind:
+		_line(canvas)
 	if _step >= 2 and _trail < 0 and _was < HIT and not _blade.is_empty():
 		_on_blade(canvas, behind)
 	if _trail >= 0 and not behind:
@@ -534,13 +544,11 @@ func _draw_on(canvas: Node2D, behind: bool) -> void:
 
 
 ## The faint red the outer blade leaves behind the line: clear at its inner edge, thinner with age.
-func _sheet(canvas: Node2D, behind: bool) -> void:
-	if Lighting.level() != Lighting.FULL:
-		return
+func _sheet(canvas: Node2D) -> void:
 	for k in range(6, _tips.size(), 6):
 		var a: Dictionary = _tips[k - 6]
 		var b: Dictionary = _tips[k]
-		if b.front == behind or (a.tip as Vector2).distance_to(b.tip) > 20.0:
+		if (a.tip as Vector2).distance_to(b.tip) > 20.0:
 			continue
 		var old := Color(0.72, 0.1, 0.05, 0.42 * (1.0 - a.age / TIP_LIFE))
 		var new := Color(0.72, 0.1, 0.05, 0.42 * (1.0 - b.age / TIP_LIFE))
@@ -551,14 +559,14 @@ func _sheet(canvas: Node2D, behind: bool) -> void:
 
 
 ## The line of the point: white and gold at the blade, orange, deep red and thin at its old end. The rims first.
-func _line(canvas: Node2D, behind: bool) -> void:
-	for layer in 3:
+func _line(canvas: Node2D) -> void:
+	for layer in 2:
 		for m in _tips:
 			var fresh: float = 1.0 - m.age / TIP_LIFE
-			var wide: int = ceili(fresh * (5.0 if _cut < 4 else 6.0)) - 2 * layer
-			if m.front == behind or wide <= 0:
+			var wide: int = ceili(fresh * (3.4 if _cut < 4 else 4.4)) - 2 * layer
+			if wide <= 0:
 				continue
-			var c: Color = EMBERS[clampi(int((1.0 - fresh) * 3.0) + 3 - layer - (1 if layer == 2 else 0), 0, 4)]
+			var c: Color = EMBERS[clampi(int((1.0 - fresh) * (4.0 - layer)) + 2 - 2 * layer, 0, 4)]
 			canvas.draw_rect(Rect2(((m.tip as Vector2) - Vector2(wide, wide) / 2.0).round(), Vector2(wide, wide)), c)
 
 
