@@ -83,6 +83,7 @@ func test_only_the_last_life_of_the_last_side() -> void:
 	assert_false(Finisher.last(sim, 3))
 	var free := Sim.new(3, 5, 1, Tuning.new())
 	assert_false(Finisher.last(free, 2), "two others still fight on")
+	assert_true(Finisher.last(free, 2, PackedInt32Array([1, 0, 1])), "by the lives given")
 
 
 ## By the hit alone: the same answer each time, and about as often as finish.json says.
@@ -105,6 +106,98 @@ func test_the_chance() -> void:
 	Finisher.force = true
 	assert_true(Finisher.rolls(got.hit, got.sim))
 	Finisher.force = false
+
+
+## Two screens, each hearing the other's presses 8 frames late, so the blow is first guessed with other numbers: both show the same.
+func test_both_screens_roll_the_same_online() -> void:
+	var smash: int = InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT)
+	var shown := 0
+	var split := 0  # blows whose first guess would have rolled the other way
+	const FIGHTS := 16
+	for k in FIGHTS:
+		var press := func(i: int, f: int) -> int: return (smash if f >= 12 and f < 15 else InputFrame.NEUTRAL) if i == 0 else InputFrame.pack(0, -50 if ((f + k) / 3) % 2 == 0 else 0, 0)  # he walks up to him, on and off
+		var got: Array = [[], []]
+		for me in 2:
+			var sim := Sim.new(2, 5, 1, Tuning.new(), null, PackedStringArray(["knight", "huscarl"]), "")
+			for i in 2:
+				var f: Fighter = sim.fighters[i]
+				f.x = (180 + 5 * k + 30 * i) * SUB
+				f.y = sim.stage.floor_y
+				f.ground = 0
+				f.state = Fighter.State.IDLE
+				f.invuln = 0
+				f.facing = 1 - 2 * i
+			sim.fighters[1].percent = 260000
+			var peer := Rollback.new(sim, me, 0)
+			var fx := Effects.new()
+			add_child_autofree(fx)
+			fx.names = sim.fighter_names
+			fx.stage = sim.stage
+			var show: Finisher = add_child_autofree(Finisher.new())
+			show.fx = fx
+			var state_of := func(f: int) -> PackedInt64Array: return sim.save_state() if f == sim.frame else peer._states[f % Rollback.RING] if f > sim.frame - Rollback.RING else PackedInt64Array()
+			var guess := {}
+			for n in 170:
+				if n >= Rollback.MAX_ROLLBACK:
+					var late: int = n - Rollback.MAX_ROLLBACK
+					peer._add_remote(1 - me, late, press.call(1 - me, late))
+				assert_true(peer.tick(press.call(me, n)))
+				var events := peer.take_events()
+				var sure := peer.take_blows()
+				for e in events:
+					if e.type == "hit" and int(e.target) == 1:
+						guess[e.key] = e
+				for e in sure:
+					var first: Dictionary = guess.get(Rollback.event_key(e.f, e), {})
+					if int(e.target) == 1 and not first.is_empty():
+						split += int(Finisher.rolls(first, sim) != Finisher.rolls(e, sim))
+				sure.append_array(events.filter(func(e: Dictionary) -> bool: return e.type == "ko"))
+				show.step(sure, sim, peer.confirmed(), state_of, func(_i: int, node: FramePlayer) -> void: node.set_light({}))
+				if show._show.get("sure", false):
+					got[me] = [show._show.who, show._show.seed, show._show.power, show._show.way]
+		assert_eq(got[0], got[1], "fight %d" % k)
+		shown += int(not got[0].is_empty())
+	assert_between(shown, 1, FIGHTS - 1, "some burst, some do not")
+	assert_gt(split, 0, "a guess would have rolled the other way")
+	gut.p("%d of %d shown, %d guesses rolled the other way" % [shown, FIGHTS, split])
+
+
+## A blow heard 8 frames late, his KO already past, each alone and both at once: on his second-last life nothing is shown, whatever he
+## has left by now; on his last the show opens where he was struck, as on a screen that heard it in time, not at the line.
+func test_a_blow_heard_after_its_ko() -> void:
+	for lives: int in [2, 1]:
+		for at_once: bool in [false, true]:
+			for blood: int in [Gore.FULL, Gore.OFF]:
+				var got := _sim("knight", 260, 240 * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT), lives)
+				var sim: Sim = got.sim
+				sim.fighters[1].x = sim.stage.blast_right - 5 * SUB
+				var states := {sim.frame: sim.save_state()}
+				var hit: Dictionary = got.hit.merged({f = sim.frame - 1})
+				var ko := {}
+				for _n in Rollback.MAX_ROLLBACK:
+					sim.step(PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL]))
+					states[sim.frame] = sim.save_state()
+					for e in sim.events:
+						if e.type == "ko":
+							ko = e.merged({f = sim.frame - 1})
+				assert_eq(ko.get("lives"), lives - 1, "he is over the line by then")
+				var fx := Effects.new()
+				add_child_autofree(fx)
+				fx.names = sim.fighter_names
+				fx.stage = sim.stage
+				var show := Finisher.new()
+				show.fx = fx
+				add_child_autofree(show)
+				var was: int = Gore.mode
+				Gore.mode = blood
+				Finisher.force = true
+				for events: Array in ([[hit, ko]] if at_once else [[hit], [ko]]):
+					show.step(Array(events, TYPE_DICTIONARY, "", null), sim, sim.frame - 1, func(k: int) -> PackedInt64Array: return states.get(k, PackedInt64Array()), func(_i: int, node: FramePlayer) -> void: node.set_light({}))
+				Finisher.force = false
+				Gore.mode = was
+				var what := "%d lives, at once %s, blood %d" % [lives, at_once, blood]
+				assert_eq([show.has(1), show._bare.is_empty()], [lives == 1 and blood == Gore.FULL, lives == 2 or blood == Gore.FULL], what)
+				assert_false(show._show.has("line"), what)
 
 
 ## Steps a fight of `players` in which the Knight strikes the Jarl's last life away, as main.gd does, `frames` long; `each` hears every frame.
