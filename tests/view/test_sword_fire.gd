@@ -101,6 +101,7 @@ func test_the_slashes_leave_light_flames_that_go_out() -> void:
 				rings = maxi(rings, fire._rings.size())
 				sparks = maxi(sparks, fire._motes.size())
 				lit = lit or game.frames[0]._lit
+			assert_true(f.state != Fighter.State.SPECIAL or fire != null and not fire._steel.is_empty() and fire._burns > 0.0, move + ": it burns on every frame")
 		assert_eq(rings, SwordFire.CUTS[move][2].size(), move)
 		assert_gt(sparks, 4, move)
 		assert_true(lit, move)

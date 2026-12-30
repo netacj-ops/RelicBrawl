@@ -182,8 +182,8 @@ static func lamp_of(f: Fighter) -> Array:
 
 ## How the blade burns in a slash of his side special, 0 to 1: it catches in the first, and goes out as the slash ends.
 static func _burning_down(f: Fighter) -> float:
-	var up: float = clampf((f.state_frame - 1) / 5.0, 0.0, 1.0) if f._now().name == "sspecial" else 1.0
-	return minf(up, clampf((f._now().len - 1 - f.state_frame) / 9.0, 0.0, 1.0))
+	var up: float = clampf((f.state_frame + 1) / 5.0, 0.0, 1.0) if f._now().name == "sspecial" else 1.0
+	return minf(up, clampf((f._now().len - 1 - f.state_frame) / 9.0, 0.12, 1.0))
 
 
 func _go(drawn: FramePlayer, i: int, sim: Sim, anim: String, t: int, floor_there: bool) -> void:
@@ -258,14 +258,12 @@ func _slash(drawn: FramePlayer, f: Fighter, sim: Sim, i: int, anim: String, t: i
 	var b: Array = drawn.anims[anim].blades[FramePlayer.frame_at(drawn.anims[anim], t)]
 	_steel = [Vector2(b[0], b[1]), Vector2(b[2], b[3])]
 	_burns = _burning_down(f)
-	if f.hitlag > 0:
-		return
 	if _dice.randf() < 0.25 * _burning_down(f):  # embers off the burning blade
 		_loose("", _at + _steel[0].lerp(_steel[1], _dice.randf_range(0.2, 1.0)) * Vector2(_face, 1), Vector2(_dice.randf_range(-0.3, 0.3), _dice.randf_range(-1.0, -0.4)), 0, _dice.randf() < 0.5)
 	for r in _rings:  # and off the flames in the air, as they break up
 		if r.age > 3 and _dice.randf() < 0.18 + 0.12 * r.slash:
 			_loose("", _way_of(r, _dice.randf()), Vector2(_dice.randf_range(-0.4, 0.4), _dice.randf_range(-1.2, -0.4)), 0, not String(r.part).begins_with("far"))
-	if out < 1 or out > 7:  # the blade is still behind him on the first
+	if f.hitlag > 0 or out < 1 or out > 7:  # the blade is still behind him on the first
 		return
 	if out < 5:
 		for k in 1 + _cut:
@@ -282,7 +280,7 @@ func _spark(at: Vector2, v: Vector2) -> void:
 
 
 func _age(f: Fighter, on: bool) -> void:
-	if f.hitlag == 0:
+	if f.hitlag == 0 or _frame % 2 == 0:  # in a hit's freeze they burn on, at half the pace
 		for r in _rings:
 			r.age += 1
 		_rings = _rings.filter(func(r: Dictionary) -> bool: return r.age < 16 + 3 * r.slash)
@@ -428,7 +426,10 @@ func _swing(canvas: Node2D, r: Dictionary) -> void:
 
 ## Which way flames stand on a line `way`: up, and on a steep one leaning to `out`.
 static func _lean_of(way: Vector2, out: Vector2) -> Vector2:
-	return (Vector2.UP + out * absf(way.normalized().y) * 1.2).normalized()
+	var side := way.normalized().orthogonal()  # off the line itself, or the flames would lie flat on it
+	if side.dot(out) < 0.0 if absf(side.y) < 0.3 else side.y > 0.0:
+		side = -side
+	return (Vector2.UP + side * absf(way.normalized().y) * 1.2).normalized()
 
 
 ## The last slash's flames, blown out of the one it struck the way he flies: a fan of single tongues, no two as long.
