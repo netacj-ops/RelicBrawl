@@ -47,6 +47,10 @@ func _init(fx: Effects) -> void:  # null: the title's, which is told what to dra
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(RULES))
 	take(data.moves if data is Dictionary else {})
 	grains = data.get("grains", {}) if data is Dictionary else {}
+	for g: Dictionary in grains.values():  # read once, not for every bit in every picture
+		g.cols = g.cols.map(func(c: String) -> Color: return Color(c))
+		if g.has("odd"):
+			g.odd[1] = Color(String(g.odd[1]))
 	var grid := ShaderMaterial.new()
 	grid.shader = GRID
 	for n: Node2D in [self, back]:
@@ -589,9 +593,9 @@ func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
 			size = Vector2(s.rects[pic][2], s.rects[pic][3])
 		else:
 			size = Vector2.ONE * maxf(1.0, roundf(lerpf(g.size[0], g.size[1], u)) - bit[4] / 7 % (int(g.get("uneven", 0)) + 1))
-		var c: Color = Color(String(g.cols[mini(int(u * g.cols.size()), g.cols.size() - 1)])) * b.colour
+		var c: Color = g.cols[mini(int(u * g.cols.size()), g.cols.size() - 1)] * b.colour
 		if g.has("odd") and bit[4] % int(g.odd[0]) == 0:
-			c = Color(String(g.odd[1])) * b.colour
+			c = g.odd[1] * b.colour
 		c.a = float(g.get("strength", 1.0)) * (1.0 if u < 0.6 else 0.7 if u < 0.8 else 0.4)
 		var far: float = (p - bit[0]).length() + (float(g.get("run", 0)) if flown > 0.0 or not g.has("stay") else 0.0)
 		var gap: float = size.x * s.px / big
