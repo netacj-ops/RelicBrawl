@@ -827,7 +827,7 @@ func _part(sim: Sim) -> void:
 		_rush.throw({half = half, turn = dice.randf() * 360.0, spin = dice.randf_range(18.0, 40.0) * (1 - 2 * (k % 2)), sheds = k % 2, drawn = false, tint = _tint(c), tex = _art.get(c[0]), cell = Rect2(c[1], c[2], c[3], c[4]), zoom = TEXEL, flip = 1.0},
 			mid + Vector2(dice.randf_range(-12, 12), dice.randf_range(-20, 20)), free.rotated((fposmod(k * 0.618, 1.0) - 0.5) * 5.2), 11.0 + 9.0 * fposmod(k * 0.382, 1.0), GoreRush.most(half, fx.view, lerpf(8.0, 2.5, fposmod(k * 0.382, 1.0))), fx.view)
 	_rush.burst(mid, _show.way, 14 if _few() else 46, clampf(_show.power, 0.8, 1.5), dice, rush)
-	for k in 1 if _few() else 4:  # what still holds the parts together, until it snaps
+	for k in 1 if _few() else GoreRush.STRANDS:  # what still holds the parts together, until it snaps
 		var a: int = [0, 3, 1, 4][k]
 		if a < _show.chunks.size() and _show.chunks.size() > 2:
 			_rush.strands.append({a = _show.chunks[a], b = _show.chunks[1 if a != 1 else 2], age = 0, snap = 6 + k, some = k * 1.7})
@@ -902,7 +902,12 @@ func _fly(sim: Sim, dt: float) -> void:
 	_rush.step(fx.view)
 	for k in _show.chunks.size():
 		var c: Dictionary = _show.chunks[k]
+		var lay: bool = c.rest
+		if _show.has("more") and _on_brink(sim, c, 24.0 + 24.0 * (k % 4)):
+			c.v.x *= pow(0.75, dt)  # more of him stays on the deck, and not in one heap at its end
 		_tumble(sim, c, dt)
+		if _show.has("more") and c.rest and not lay and c.stick == INF:  # where it lies, not only where it came down
+			_mark(sim, Vector2(c.at.x, c.at.y + minf(c.half.x, c.half.y) - 1.0), 2.0, true, _show.seed + k)
 		c.bleed += dt if _show.flown < TRAILS and not c.rest and c.near < 0.0 else 0.0
 		if c.bleed >= 2.0:
 			c.bleed -= 2.0
@@ -923,6 +928,13 @@ func _fly(sim: Sim, dt: float) -> void:
 			var part: float = fposmod(n * 0.618, 1.0)  # evenly mixed, never two alike in a row
 			_drop(j.at if j.chunk < 0 else _show.chunks[j.chunk].at, j.way.rotated((part - 0.5) * 0.7) * j.fast * (0.45 + 0.55 * fposmod(n * 0.382, 1.0)) - Vector2(0, 1.0 + 2.0 * part), n)
 	_drip(sim, dt)
+
+
+## Over the main floor, `near` world px from the end it flies toward.
+func _on_brink(sim: Sim, c: Dictionary, near: float) -> bool:
+	var left: float = c.at.x - sim.stage.floor_left / float(Fighter.SUB)
+	var right: float = sim.stage.floor_right / float(Fighter.SUB) - c.at.x
+	return left > 0.0 and right > 0.0 and c.at.y < sim.stage.floor_y / float(Fighter.SUB) and (left if c.v.x < 0.0 else right) < near
 
 
 ## A chunk or a bit: it flies, comes down hard, hops `hops` times low, and lies. A weapon sticks. One at the camera is GoreRush's.

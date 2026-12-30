@@ -153,6 +153,7 @@ var _states: Array[Vector2i] = []  # each fighter's state at the last _anim() an
 var _won_at := -1
 var _skip := false  # the GAME beat was skipped: the results open now
 var _ticks := 0
+var _gap := false  # online: this picture is left undrawn, for the network messages (NetGame.needs_gap)
 var _stalled := 0  # online: ticks in a row the match has stood still (the others are silent)
 const TAP_KEEP := 6  # online: a tap made on a skipped tick is kept this many skipped ticks (0.1 s), not into a long wait's end
 var _leave_asked := 0  # online: frames left in which a second Esc or Back leaves
@@ -192,7 +193,7 @@ var _ahead := {}  # path -> picture: a fighter's small pictures, read with his s
 var _stage_ahead := {}  # the same for the one stage the host has told (NetGame.room_stage): let go when he tells another
 var _stage_told := ""
 var _stage_files := PackedStringArray()
-var _still := false  # the map was shown before what lives of it had come in (Packs, "map/<id>")
+var _still := false  # the map was shown before what lives of it had come in (Packs, "map/<id>") or was read (_spread)
 var _warming := PackedStringArray()  # fighters whose strips are still being read, a few a frame (_warm_some)
 var _warmed := {}  # those of them with nothing left to read: not looked through again for each file of the others
 var _booted := false  # _ready is done: a fight made after this is warmed up (_warm_up)
@@ -225,6 +226,8 @@ static var _left := false  # an online session was left in this run; kept across
 ## A cloud transition (view/transition.gd) whenever the screen on top changes; checked after input and the step, so
 ## it is there before the new screen is first drawn. The pause panel is part of the fight: none for it.
 func _process(_delta: float) -> void:
+	var drew: bool = not _gap  # never two undrawn in a row
+	_end_gap()
 	# in a menu offline a thread reads, and nothing at all for a moment after a press
 	Ahead.beside = Transition.touching and net == null and loader == null and not Transition.waits() \
 			and (title != null or menu != null or ruler != null or chooser != null or picker != null or versus != null)
@@ -272,6 +275,18 @@ func _process(_delta: float) -> void:
 	if top != _top and chooser == null and not (top == "fight" and pause != null) and not (net != null and net.session != null and "controls" in [top, _top]):  # back to the pause panel: no tempest over it, nor over an online fight for F8's screen; the fighter select fades in by itself
 		Transition.change(self, _top, top)
 	_top = top
+	if not drew:
+		draw_size.busy = true  # it times the undrawn picture now: that one says nothing of this computer's speed
+	if drew and net != null and RenderingServer.render_loop_enabled \
+			and net.needs_gap(NetGame.GAP_MS if Transition.fresh.is_empty() else NetGame.GAP_FRESH_MS):  # norender=1 stays off for good
+		RenderingServer.render_loop_enabled = false
+		_gap = true
+
+
+func _end_gap() -> void:
+	if _gap:
+		RenderingServer.render_loop_enabled = true
+		_gap = false
 
 
 ## The screen the music follows: a paused fight keeps its own behind its controls, and the lobby has the menu's.
@@ -293,6 +308,7 @@ func _top_screen() -> String:
 
 ## A lambda left in a static var is freed after the engine's own parts: that broke the memory on closing.
 func _exit_tree() -> void:
+	_end_gap()
 	Transition.wait = Callable()
 	Menu.seat = Callable()
 
@@ -522,6 +538,7 @@ func _open_pause(by := -1, sound := true) -> void:
 			_unplugged.sort()
 			_open_pause(by, false)
 		_pick_fighters(_pick_stage.bind(false, true, back), false, back)  # as the button there says; this fight's stage is marked, so one more press stays on it
+		chooser.again = true
 		_held = true)
 	pause.volume_changed.connect(Music.set_volume.bind(false))  # the bus at once, saved once the panel closes (decision 127)
 	pause.tree_exiting.connect(func() -> void:
@@ -589,8 +606,8 @@ func _solo() -> void:
 	solo = SoloScreen.kind()
 	_close_menu()
 	paused = false
-	_solo_setup()
 	_trickle = splash and _param("norender") == ""  # as _pick_stage: the art is read under the versus splash
+	_solo_setup()
 	_restart()
 	_trickle = false
 	_open_versus()
@@ -721,6 +738,7 @@ func _pick_stage(hosting := false, ask := false, back := Callable()) -> void:
 	picker.back.connect(func() -> void:  # back a step, as on Ultimate (audit #33), keeping the stocks and the time picked
 		keep.call()
 		_pick_fighters(_pick_stage.bind(hosting, ask and back.is_valid(), back), hosting, back if back.is_valid() else _rules_back(hosting))
+		chooser.again = back.is_valid()
 		_held = back.is_valid())
 	add_child(picker)
 	_held = back.is_valid()  # from the pause: its fight still waits under this screen
@@ -731,6 +749,7 @@ func _stage_chosen(id: String, hosting: bool) -> void:
 	_turn += 1
 	_close_menu()
 	paused = false
+	_trickle = hosting or _camp or (splash and _param("norender") == "" and not Training.on)  # there is a lobby or, as _open_versus, a splash to read under
 	_set_stage(id)
 	_save_last()
 	if _camp:
@@ -743,11 +762,10 @@ func _stage_chosen(id: String, hosting: bool) -> void:
 		_go_online("")
 		net.set("rules", _match_rules())  # the room's rules go out in the host's start message (net/net_game.gd)
 	else:
-		_trickle = splash and _param("norender") == "" and not Training.on  # as _open_versus: only then is there a splash to read under
 		_restart()
-		_trickle = false
 		if not Training.on:
 			_open_versus()
+	_trickle = false
 
 
 ## The rules screen (view/rules_screen.gd), from the menu's Local play and Host online, before the fighter select;
@@ -1039,7 +1057,9 @@ func _set_stage(id: String, thin: bool = rules.platforms) -> void:
 	_still = Packs.coming("map/" + id)
 	if _still and _booted:  # not the one behind the title: the fighters go before it
 		Packs.hurry("map/" + id)
-	stage.show_stage(id, thin)
+	if _spread() and not Array(StageView.living_files(id, thin)).all(func(path: String) -> bool: return ResourceLoader.has_cached(path)):
+		_still = true  # its big sheets in one block held the picture for over a second: _come_alive reads them
+	stage.show_stage(id, thin, _still)
 	if net == null:
 		_stage_ahead.clear()  # the map holds them now
 	birds.clear()  # the old map's, over a held fight
@@ -1455,7 +1475,7 @@ func _reset_view() -> void:
 	camera.reset(sim)
 	_look()
 	hud.sim = sim
-	if stage.platforms != sim.rules.platforms or _alive_now():  # a replay's or a solo mode's rules, not the ones picked here; or what lives of the map came in since
+	if stage.platforms != sim.rules.platforms or (_alive_now() and not _spread()):  # a replay's or a solo mode's rules, not the ones picked here; or what lives of the map came in since
 		_set_stage(stage_id, sim.rules.platforms)
 	stage.stage.hazards = sim.rules.hazards  # the drawn platform stands when the real one does
 	_show_fighters()
@@ -1518,7 +1538,7 @@ func _warm_some() -> void:
 		return  # online `loading` stays set: this player is not ready, so no match starts without his files
 	var until: int = Time.get_ticks_usec() + (LOAD_USEC if loader != null or Transition.waits() else WARM_USEC)
 	Ahead.waits = false
-	while _warm_next():
+	while _warm_next() or _read_stage_ahead():  # the lobby waits for the map too
 		_reads += int(not Ahead.waits)
 		if Ahead.waits or Time.get_ticks_usec() >= until:
 			return
@@ -1577,16 +1597,23 @@ func _alive_now() -> bool:
 	return _still and not Packs.coming("map/" + stage_id)
 
 
-## What lives of the map came in under the splash: read, one picture a call, then shown. False: nothing to do.
+## True where a map is shown before its big sheets are read: a splash or a lobby comes next, or an online match, which must not stop.
+func _spread() -> bool:
+	return _trickle or (net != null and net.session != null)
+
+
+## What lives of the map is here: read, one picture a call, under the splash, the loading screen, the shut tempest or online the count,
+## then shown. False: nothing to do.
 func _come_alive() -> bool:
-	if (versus == null and loader == null) or not _alive_now():
+	var under: bool = versus != null or loader != null or (sim.start_left > 0 and (not _warming.is_empty() and _top_screen() == "fight" if net == null else net.session != null))
+	if not under or not _alive_now():
 		return false
 	if not _read_one(stage_files(stage_id, stage.platforms) + StageView.living_files(stage_id, stage.platforms), _stage_ahead):
 		_still = false
 		stage.show_stage(stage_id, stage.platforms)
-		stage.stage.hazards = sim.rules.hazards
-		lighting.show_stage(stage_id, stage.stage)
+		stage.stage.hazards = sim.rules.hazards  # the light stays as it is: same map, same mood; set anew, its haze and foreground shade were off for a picture
 		_look()  # the new layers take the camera's view
+		stage.at_frame(sim.frame)  # show_stage left them at frame 0: every drift and pulse jumped for a picture
 		_stage_ahead.clear()  # the map holds them now
 	return true
 
@@ -1636,7 +1663,10 @@ func _read_stage_ahead() -> bool:
 		_stage_files = stage_files(told, net.rules.platforms) if told != "" else PackedStringArray()
 		if told != "":
 			_stage_files.append_array(StageView.living_files(told, net.rules.platforms))
-	return net != null and (net.session == null or (net.session.decided() and (results != null or _screen_open()))) and _read_one(_stage_files, _stage_ahead)
+	var more: bool = net != null and (net.session == null or (net.session.decided() and (results != null or _screen_open()))) and _read_one(_stage_files, _stage_ahead)
+	if net != null and net.session == null and _warming.is_empty():
+		net.loading = more  # who comes in is not ready before the map told is read; who was ready once stays so, and a host's pick at the fire starts at once: the rest is read in the count (_come_alive)
+	return more
 
 
 ## Decision EN6: before GO, what the fight will first use is made ready: what _warm_some has not read yet of its
@@ -1925,6 +1955,7 @@ func _tell_match() -> Dictionary:
 
 ## The results (view/results_screen.gd) over the ended match, with its numbers.
 func _open_results() -> void:
+	Transition.bloody = decisive.plays()
 	decisive.clear()
 	var told: Dictionary = _told if not _told.is_empty() else _tell_match()
 	_told = {}

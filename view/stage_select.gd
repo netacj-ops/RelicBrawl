@@ -140,7 +140,7 @@ func _physics_process(_delta: float) -> void:
 		_rest = -1
 		_preview.show_stage(_ids[cursor], platforms)
 		_clip.show()
-	elif _rest < 0 and _clip.visible:
+	elif _rest < 0 and _clip.visible and (not Ahead.alone or online):  # in the browser each big sheet would stop the select: read under the splash (main.gd _come_alive), which training has not
 		_read_next(true)
 	if _clip.visible:
 		_preview.at_frame(_frame)

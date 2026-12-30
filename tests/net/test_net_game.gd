@@ -1469,3 +1469,20 @@ func test_the_delay_does_not_count_who_is_left_out() -> void:
 	assert_eq(host._delay([0, 1]), Rollback.delay_for(40, 2))
 	assert_eq(host._delay([0, 1, 2]), Rollback.delay_for(200, 3), "with him in it, it counts")
 	assert_ne(Rollback.delay_for(40, 2), Rollback.delay_for(200, 2))
+
+
+## A page busy drawing may get no network messages: a silent player asks for undrawn pictures, a healthy link never does.
+func test_only_a_silent_player_asks_for_a_gap_in_the_drawing() -> void:
+	_open(2)
+	_run(60)
+	_games[0].confirm()
+	_games[1]._heard[0] = Time.get_ticks_msec() - NetGame.GAP_MS - 50
+	assert_false(_games[0].needs_gap() or _games[1].needs_gap(), "no match yet")
+	_run(60)
+	var host: NetGame = _games[0]
+	assert_not_null(host.session)
+	assert_false(host.needs_gap(), "a healthy link")
+	host._heard[1] = Time.get_ticks_msec() - NetGame.GAP_MS - 50
+	assert_true(host.needs_gap(), "silent for longer than GAP_MS")
+	host._frozen[1] = true
+	assert_false(host.needs_gap(), "he is being dropped: nothing more is waited for")

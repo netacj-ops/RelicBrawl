@@ -111,7 +111,7 @@ SPEC = {
         weather={
             "wisps": w(MIST, 1, "#d8dedc", 1.0, 0.1, 0, 0.4, 150), "mist": w(MIST, 1, "#dce2e0", 1.0, 0.2, 0, 0.6, 330),
             "weather_far": w(MOTES0, 0.2, "#f4ecd0", 0.5, 0.05, -0.05, 0.35), "weather": w(MOTES1, 0.12, "#f8f0d8", 0.8, 0.08, -0.06, 0.45)}),
-    "hotgates": dict(name="The Hot Gates", main=[120, 360], thin=[], room=(160, 112, 68), size=(1280, 720), sun={"period": 1500, "min": 0.15, "max": 0.4}, glitter=(310, 606, 380), glow="#f0b070",
+    "hotgates": dict(name="The Hot Gates", main=[120, 360], thin=[], room=(160, 112, 68), size=(1280, 720), sun={"period": 1500, "min": 0.15, "max": 0.4}, glow="#f0b070",
         mood={"dir": [0.86, -0.51], "key": "#fbd490", "lit": 1.08, "ambient": "#7c7064", "ambient_strength": 0.42, "exposure": 0.74, "shadow": "#1e1a18",
               "shade": 0.5, "outline": 0.5, "cast": {"lean": -0.55, "alpha": 0.62}, "haze": ["#b89c78", 0.12], "edges": 0.48, "front": 0.36, "pool": 0.12, "mute": 0.03, "contrast": 0.25, "sink": 0.1,
               "lights": [{"id": "sun", "kind": "sun", "at": [385, 126], "colour": "#fbe49f", "reach": 460, "strength": 1.0}]},
@@ -146,7 +146,7 @@ SPEC = {
         weather={
             "mist": w(MIST, 1, "#94a4ac", 1.0, 0.12, 0, 0.6, 335), "weather_far": w(MOTES0, 0.2, "#c4d0d4", 0.5, -0.2, 0.02, 0.3)}),  # seeds on the wind
     # the owner: "I like it running all the way to the side ... the bridge goes all the way to the left"
-    "quay": dict(name="Smugglers' Cave", main=[-300, 450], thin=[[204, 276, 154]], sling=0, hung=[(83, 1292, 390, 290)], room=ROOM, foot="mist", glitter=(316, 600, 50), glow="#f7ce88",
+    "quay": dict(name="Smugglers' Cave", main=[-300, 450], thin=[[204, 276, 154]], sling=0, hung=[(83, 1292, 390, 290)], room=ROOM, glow="#f7ce88",
         sun={"period": 1500, "min": 0.1, "max": 0.3},
         lamps=[(64, 374, 60, 0.45), (104, 141, 26, 0.3), (370, 148, 26, 0.3), (39, 204, 26, 0.3), (458, 251, 26, 0.3), (111, 71, 26, 0.3)],
         mood={"dir": [0.9, -0.43], "key": "#f7ce88", "lit": 1.08, "ambient": "#4c545a", "ambient_strength": 0.42, "exposure": 0.72, "shadow": "#10161a",
@@ -214,7 +214,7 @@ SPEC = {
             "mist": w(MIST, 1, "#c4bca0", 1.0, 0.12, 0, 0.35, 330), "weather_far": w(SAND, 0.3, "#d8c890", 0.5, 0.3, -0.06, 0.3),
             "weather": w(MOTES0, 0.2, "#f0dc98", 0.8, 0.1, -0.12, 0.55)}),
     "fleet": dict(name="The Burning Fleet", main=[75, 405], thin=[[110, 180, 154], [300, 370, 154]], hung=[(28, 700, 440, 380), (758, 1296, 480, 270)], room=(160, 112, 68), sun={"period": 150, "min": 0.4, "max": 0.75},
-        fire=[[424, 142, 2], [130, 138, 1]],
+        ships=True,  # their fire: fleet_fire.py
         mood={"dir": [0.93, -0.36], "key": "#f0985a", "lit": 1.08, "ambient": "#56606e", "ambient_strength": 0.42, "exposure": 0.73, "shadow": "#10141a",
               "shade": 0.5, "outline": 0.6, "cast": {"lean": -0.55, "alpha": 0.66}, "haze": ["#6c7684", 0.12], "edges": 0.5, "front": 0.4, "pool": 0.12, "mute": 0.02, "contrast": 0.15, "sink": 0.06,
               "lights": [{"id": "ship", "kind": "fire", "at": [425, 130], "colour": "#f08a3a", "reach": 420, "strength": 1.0, "wave": [0.85, 1.0, 1.2]},
@@ -860,6 +860,9 @@ def build(folder, sid, art=ART):
         strip.save(out / layer["file"], optimize=True)
         layer["frames"]["phase"] = n * 13
         layers.append(layer)
+    if "ships" in spec:
+        import fleet_fire
+        layers += fleet_fire.add(folder, out, layers[0]["at"])
     for name, one_of in spec["weather"].items():
         if one_of["tile"] is None:  # the picture it has
             layers.append({"file": name + ".png", "at": [0, 0], **one_of["layer"]})

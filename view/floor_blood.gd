@@ -25,6 +25,7 @@ var _wet: Array[Dictionary] = []  # to be painted: {tex, from, to}
 var _growing: Array[Dictionary] = []  # {sheet, cell, to, age}
 var _drips: Array[Dictionary] = []  # {sheet, cell, to, down}
 var _dripped := 0
+var _drew := true  # the last picture was drawn
 var _left := Vector2.ZERO  # the picture's top left, art px
 var _rows := 0  # the deck's, without the drips' under it
 
@@ -100,7 +101,9 @@ func _put(tex: Texture2D, from: Rect2i, to: Vector2i) -> void:
 
 ## Every drawn frame: the puddles spread a size at a time, then what goes over the edge creeps down; what is new is painted.
 func _process(_delta: float) -> void:
-	if _view == null:
+	var skip: bool = _drew and not RenderingServer.render_loop_enabled  # one undrawn picture (view/main.gd) would lose what is painted
+	_drew = RenderingServer.render_loop_enabled  # two in a row: norender=1, where it goes on as ever, so its lists empty
+	if _view == null or skip:
 		return
 	for g: Dictionary in _growing:
 		if g.age % GROW == 0:

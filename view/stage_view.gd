@@ -15,7 +15,7 @@ extends Node2D
 ## No little moving grass pieces: the owner turned them down twice.
 ## `alive`, on far.png: {"mask": file, "light": [least, most, period], "sky": file, "clouds": {"file", "at": [x, y], "drift"}}: its light swells and
 ##   its clouds pass (over "sky", the same painting without them, shown instead of it) inside its own draw (view/living.gdshaderinc) where the mask (tools/art/stages/moves.py) says so, `at` in far.png's px, `drift` px a frame.
-## `loop`: a closed loop of whole pictures of a part of the painting, in full light only (tools/art/stages/loops.py makes it): {"cell": [w, h],
+## `loop`: a closed loop of whole pictures of a part of the painting (tools/art/stages/loops.py makes it); in full light only, unless its layer says "full": false, then in Simple light too, and still with reduced motion: {"cell": [w, h],
 ##   "count": n, "ticks": game frames a picture stays, "palette": file}; `file` is the first sheet, "<name>_0.png", the next is "_1".
 ## `bits`: many small drawings of one strip (`frames`), each on its own way, from the frame alone: {"count": n, "area": [x, y, w, h]}
 ##   strews them, "spots": [[x, y], ...] puts them (its "foot", px of the cell from the left, else the middle, and the cell's lower edge, "under" px deeper, are there). "does": "fly" drifts at "speed": [x, y] px a frame,
@@ -31,7 +31,6 @@ const IDS: PackedStringArray = ["colosseum", "fjord", "temple", "castle", "pyram
 	"harlech", "hohenwerfen", "malbork", "grove", "fleet"]  # the stage select's order: the Tempest's maps first, then the original, then the maps of tools/art/stages/build_maps6.py
 const DIR := "res://art/stages/%s/"
 const SCREEN := Vector2(960, 540)
-const BLOCK := 8  # art px a cell of a painting's "covered" (tools/art/stages/filled.py)
 const SHAKE_PAD := 16.0  # art px the screen shake moves the widest view at most: a layer's screen-wide edges reach this far past
 ## A map whose "wide" reaches FightCamera.FRAME is painted to the edge of the widest view. Until the others are, their
 ## pictures end at SCREEN and the view at UNPAINTED: the picture's
@@ -51,6 +50,7 @@ const GUST_FORCE: Array[float] = [1.0, 0.6, 0.85]  # one after the other, so the
 
 const PASSED: PackedStringArray = ["edges", "front", "haze", "sky", "grade", "glow", "glow_c", "wide", "line", "lights", "lit", "day", "back", "under", "any_light"]  # the map's mood, handed on to a living layer's own material
 
+const SWELL := 0.08  # the most the painting's own light changes, darkest to brightest
 var living := false  # the fight's, set by main.gd: the menus' maps stand still
 var _way := 1.0
 var _falls: Array[Vector4] = []  # x, the rows it fell from and to (art px), the frame: a body on its way down
@@ -75,15 +75,16 @@ static func info(id: String) -> Dictionary:
 
 
 ## Stage `id`'s layers as drawn: one with "trial" only when the trial looks are on (true) or off (false), "platforms" the same.
-static func layers(id: String, trial: bool = TRIAL_LOOKS, thin := true) -> Array:
+## `still`: without what lives of it, as while that is on its way.
+static func layers(id: String, trial: bool = TRIAL_LOOKS, thin := true, still := false) -> Array:
 	var all: Array = info(id).get("layers", [])
 	all = all.filter(func(l: Dictionary) -> bool: return bool(l.get("trial", trial)) == trial and bool(l.get("platforms", thin)) == thin)
-	if not Packs.coming("map/" + id):
+	if not still and not Packs.coming("map/" + id):
 		return all
 	return all.filter(func(l: Dictionary) -> bool: return not l.has("loop")).map(func(l: Dictionary) -> Dictionary:  # what lives of it is still on its way (tools/net/cut_pck.py): it stands still
-		var still: Dictionary = l.duplicate()
-		still.erase("alive")
-		return still)
+		var stands: Dictionary = l.duplicate()
+		stands.erase("alive")
+		return stands)
 
 
 ## World px stage `id`'s camera may show: UNPAINTED, or its art's "wide" where that is more (art px, 2 a world px).
@@ -136,8 +137,8 @@ static func _alive(of: Shader, loop: bool) -> Shader:
 	if not _living.has(key):
 		var s := Shader.new()
 		s.code = of.code.replace("shader_type canvas_item;", "shader_type canvas_item;\n#include \"res://view/living.gdshaderinc\"" if loop else "shader_type canvas_item;\nrender_mode blend_disabled;  // the far painting is opaque, and behind all\n#include \"res://view/living.gdshaderinc\"") \
-				.replace("tint = COLOR;", "tint = COLOR;\n\tidle = CUSTOM0.x;\n\tbehind_px = VERTEX * to_cover.z + to_cover.xy;") \
-				.replace(SAMPLE, SAMPLE.replace("texture(TEXTURE, ", "looped(").trim_suffix(" / size)") + ")" if loop else "hidden() ? vec4(0.0) : over(%s, uv, fw)" % (SAMPLE.replace("texture(", "textureLod(").trim_suffix(")") + ", 0.0)"))
+				.replace("tint = COLOR;", "tint = COLOR;\n\tidle = CUSTOM0.x;") \
+				.replace(SAMPLE, SAMPLE.replace("texture(TEXTURE, ", "looped(").trim_suffix(" / size)") + ")" if loop else "over(%s, uv, fw)" % (SAMPLE.replace("texture(", "textureLod(").trim_suffix(")") + ", 0.0)"))
 		_living[key] = s
 	return _living[key]
 
@@ -147,8 +148,15 @@ static func _full() -> bool:
 	return Lighting.level() == Lighting.FULL and not Transition.reduced
 
 
-## Replaces the layers with stage `id`'s, with or without its platforms (`thin`).
-func show_stage(id: String, thin := true) -> void:
+## The painting's own light (`alive.light`: [least, most, period]) at `part` of its wave, 0 to 1: round its middle, and no farther
+## apart than SWELL. A patch of the painting going a quarter darker by itself read as a fault, as the cloud did (Lighting.CLOUD).
+static func swell(light: Array, part: float) -> float:
+	var half: float = minf((float(light[1]) - float(light[0])) * 0.5, SWELL * 0.5)
+	return (float(light[0]) + float(light[1])) * 0.5 + half * (part * 2.0 - 1.0)
+
+
+## Replaces the layers with stage `id`'s, with or without its platforms (`thin`), or as it stands `still` (layers()).
+func show_stage(id: String, thin := true, still := false) -> void:
 	platforms = thin
 	for c in get_children():
 		remove_child(c)
@@ -157,7 +165,7 @@ func show_stage(id: String, thin := true) -> void:
 	_way = float(info(id).get("way", 1.0))
 	_falls.clear()
 	_under.clear()
-	var drawn: Array = layers(id, TRIAL_LOOKS, thin)
+	var drawn: Array = layers(id, TRIAL_LOOKS, thin, still)
 	var knots: Array[PackedVector2Array] = stretch(id)
 	for n in drawn.size():
 		var l: Dictionary = drawn[n]
@@ -212,14 +220,13 @@ func _own(layer: Layer, l: Dictionary, dir: String) -> ShaderMaterial:
 		layer.paint(load(dir + String(l.loop.palette)))
 		m.set_shader_parameter("now", layer.now.get_texture())
 		m.set_shader_parameter("water", 1.0 if l.loop.get("water", false) else 0.0)  # a loop the map marks as water: lights run down it in streaks (stage_grade.gdshader)
+		m.set_shader_parameter("offing", float(l.loop.get("offing", 0)))
 		var stem: String = dir + String(l.file).trim_suffix("0.png")
 		layer.sheets = [layer.tex]
 		while layer.sheets.size() * layer.a_sheet() < int(l.loop.count):
 			layer.sheets.append(load("%s%d.png" % [stem, layer.sheets.size()]))
 	else:
 		m.set_shader_parameter("moves", load(dir + String(l.alive.mask)))
-		if not l.alive.get("covered", []).is_empty():
-			m.set_shader_parameter("covered", _cover(l.alive.covered, layer.edges))
 		m.set_shader_parameter("far", 1.0)  # the far painting: a fighter's light reaches it only where the map says so (Lighting.back_of)
 		if l.alive.has("clouds"):
 			layer.clouds = load(dir + String(l.alive.clouds.file))
@@ -227,23 +234,19 @@ func _own(layer: Layer, l: Dictionary, dir: String) -> ShaderMaterial:
 	return m
 
 
-## Which cells of a map hide its painting, red, one clear cell round them.
-static func _cover(cells: Array, from: Rect2) -> ImageTexture:
-	var img := Image.create(ceili(from.size.x / BLOCK) + 2, ceili(from.size.y / BLOCK) + 2, false, Image.FORMAT_RGBA8)
-	for k in range(0, cells.size(), 4):
-		img.fill_rect(Rect2i(cells[k] + 1, cells[k + 1] + 1, cells[k + 2], cells[k + 3]), Color.RED)
-	return ImageTexture.create_from_image(img)
-
-
 ## After main.gd has set the frame's light on the stage's material: the living layers take it over.
 func _process(_delta: float) -> void:
 	if not living:
 		return
 	var own := material as ShaderMaterial
+	var seas: bool = not Transition.reduced and (_full() or get_children().all(func(l: Layer) -> bool: return l.loop.is_empty() or not l.full))  # each loop is there now
 	for c in get_children():
 		var layer := c as Layer
 		if layer.full:
 			layer.visible = _full()
+		elif not layer.loop.is_empty():
+			layer.visible = not Transition.reduced  # in Simple light too, one draw each, without the lamps' light
+		layer.leave_out(seas)
 		if layer.alive.is_empty() and layer.loop.is_empty() and not layer.bits.has("bend"):
 			continue
 		var m := layer.material as ShaderMaterial
@@ -329,9 +332,6 @@ func look(view: Rect2) -> void:
 		var centre: Vector2 = SCREEN / 2.0 + (view.get_center() - SCREEN / 2.0) * layer.parallax
 		layer.scale = Vector2(z, z) / zoom
 		layer.position = view.get_center() - centre * z / zoom
-		if living and layer.alive.has("covered"):  # what hides it moves with the stage; its sea is there in Full alone
-			var to: Vector2 = (layer.position - layer.edges.position) / BLOCK + Vector2.ONE
-			(layer.material as ShaderMaterial).set_shader_parameter("to_cover", Vector4(to.x, to.y, layer.scale.x / BLOCK if _full() and not layer.alive.covered.is_empty() else 0.0, 0.0))
 
 
 class Layer extends Node2D:
@@ -376,6 +376,7 @@ class Layer extends Node2D:
 	var _cell := 0
 	var filled: Array
 	var _parts: ArrayMesh = null  # the `filled` parts as one mesh, made at the first draw
+	var _seen := false  # leave_out() is on
 
 	func _init(t: Texture2D, l: Dictionary, first: bool) -> void:
 		tex = t
@@ -401,7 +402,7 @@ class Layer extends Node2D:
 		alive = l.get("alive", {})
 		bits = l.get("bits", {})
 		loop = l.get("loop", {})
-		full = l.get("full", false) or not loop.is_empty()
+		full = l.get("full", not loop.is_empty())
 		var wind: Dictionary = l.get("wind", {})
 		push = float(wind.get("push", 0.0))
 		gale = float(wind.get("alpha", 0.0))
@@ -449,6 +450,13 @@ class Layer extends Node2D:
 			all[Mesh.ARRAY_CUSTOM0] = marks
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all, [], {}, Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT if idle >= 0 else 0)
 		return mesh
+
+	## Of a painting: not drawn where the deck and a sea hide it (stage.json "seen"), as long as the seas are there.
+	func leave_out(seas: bool) -> void:
+		if _seen != (seas and not alive.get("seen", []).is_empty()):
+			_seen = not _seen
+			_parts = null
+			queue_redraw()
 
 	## One cell's size: the whole picture without `frames`.
 	func cell_size() -> Vector2:
@@ -510,7 +518,7 @@ class Layer extends Node2D:
 
 	## Game frame `f` for what lives here: the wind's way and who fell.
 	func live(f: int, way: float, falls: Array[Vector4]) -> void:
-		if not loop.is_empty() and not StageView._full():
+		if not loop.is_empty() and (Transition.reduced or full and not StageView._full()):
 			_picture = -1  # not shown: drawn at once when it is again
 		elif not loop.is_empty() and f / int(loop.ticks) % int(loop.count) != _picture:
 			_picture = f / int(loop.ticks) % int(loop.count)
@@ -529,7 +537,7 @@ class Layer extends Node2D:
 			if alive.has("light"):
 				var l: Array = alive.light  # clouds go by: slow, never even
 				var t: float = TAU * f / float(l[2])
-				m.set_shader_parameter("swell", lerpf(l[0], l[1], clampf(0.5 + 0.35 * sin(t) + 0.25 * sin(t * 2.3 + 1.0), 0.0, 1.0)))
+				m.set_shader_parameter("swell", StageView.swell(l, clampf(0.5 + 0.35 * sin(t) + 0.25 * sin(t * 2.3 + 1.0), 0.0, 1.0)))
 		if not bits.is_empty():
 			_f = f
 			_way = way
@@ -598,7 +606,9 @@ class Layer extends Node2D:
 		var still: bool = move == Vector2.ZERO and follow < 0
 		if not filled.is_empty() and _parts == null:
 			var whole := Rect2(Vector2.ZERO, tex.get_size())
-			_parts = mesh_of(filled, whole.size, pieces() if still else [[whole, whole]], (alive.moving as Array).size() if alive.has("still") else -1)
+			var own: Array = [alive.moving, alive.still] if alive.has("still") else [filled, []]
+			own = alive.seen if _seen else own
+			_parts = mesh_of(own[0] + own[1], whole.size, pieces() if still else [[whole, whole]], (own[0] as Array).size() if alive.has("still") else -1)
 		if still:
 			if _parts != null:
 				draw_mesh(_parts, tex)

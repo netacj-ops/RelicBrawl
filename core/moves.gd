@@ -202,6 +202,7 @@ class Move:
 	var cling := -1              # or, on a body it has struck, to this one,
 	var scratches := PackedInt32Array()  # in which it rides him and scratches him on these frames,
 	var scratch := 0             # so hard, tenths of a %;
+	var scratch_more := 0        # so many times more when he threw it with all he could gather;
 	var runs := Vector2i(-1, 0)  # and in this one, from its first frame at its second, sub-px a frame, it comes back to who threw it,
 	var runs_up := false         # straight through the air, else along the floor
 	var delay_at := -1           # a smash waits here while Attack is held, `delay_max` frames at most
@@ -655,9 +656,11 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 			mv.spent = _special_id(w, "spent", where, errors, all)
 			if maxi(mv.whirl_len[0], mv.whirl_len[1]) + mv.whirl_lift[1] * mv.whirl_lift[2] > mv.whirl_to - mv.hold_at:
 				errors.append("%s: with every lift it lasts longer than to frame %d." % [where, mv.whirl_to])
-	if mv.hold_at < 0 and mv.fuller.any(func(more: Vector2i) -> bool: return more != Vector2i.ZERO):
+	if mv.hold_at < 0 and not mv.pet and mv.fuller.any(func(more: Vector2i) -> bool: return more != Vector2i.ZERO):
 		errors.append("%s: a movement entry has a \"full_\" speed, but the move has no \"hold\"." % at)
 	for h in mv.hitboxes:
+		if mv.pet:  # what he had gathered as he threw it (Sim.shot_boxes)
+			continue
 		if h.held != Vector2i(0, 999) and mv.hold_at < 0:
 			errors.append("%s: a hitbox has \"held\", but the move has no \"hold\"." % at)
 		elif h.held.x > maxi(mv.hold_max, 0):
@@ -781,6 +784,10 @@ static func _read_pet(mv: Move, d: Dictionary, at: String, errors: PackedStringA
 			errors.append("%s: \"scratch\" is written as { \"on\": [frames], \"hit\" } and needs a \"home\"." % at)
 		else:
 			mv.scratch = _num(s, "hit", 1, 100, at + ", scratch", errors)
+			if s.has("more"):
+				mv.scratch_more = _num(s, "more", 1, 9, at + ", scratch", errors)
+				if mv.hitboxes.is_empty() or mv.hitboxes[0].first <= int(s["on"][-1]):
+					errors.append("%s: \"more\" scratches need a last blow after them." % at)
 			for k in s["on"].size():
 				mv.scratches.append(_num({"on": s["on"][k]}, "on", 1, mv.len - 1, at + ", scratch", errors))
 	if d.has("runs"):

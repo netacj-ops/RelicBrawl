@@ -255,6 +255,37 @@ func test_a_map_stands_still_until_what_lives_of_it_is_here() -> void:
 	Packs._here = {}
 
 
+## With all of it here a pick still reads no big sheet in one block: one a call under the splash, or under the shut tempest once that is skipped.
+func test_a_picked_map_is_read_a_picture_a_call() -> void:
+	for skipped: bool in [false, true]:
+		var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+		game.menu.local.emit()
+		game.chooser.chosen.emit(PackedStringArray(["knight", "huscarl"]))
+		await wait_process_frames(1)  # what an earlier test showed is let go
+		var sheets: Array = Array(StageView.living_files("fleet", true))
+		assert_false(sheets.all(func(path: String) -> bool: return ResourceLoader.has_cached(path)))
+		game.set_process(false)
+		game._still = true
+		game._warming = PackedStringArray(["knight"])
+		assert_false(game._come_alive(), "nothing is read for the old map under the select")
+		game.picker.chosen.emit("fleet")
+		var lives := func() -> bool: return game.stage.get_children().any(func(n: Node) -> bool: return n is StageView.Layer and not n.loop.is_empty())
+		assert_true(game._still)
+		assert_false(lives.call(), "none in the press")
+		if skipped:
+			game.versus.queue_free()
+			game.versus = null
+		while game._still and not game._warming.is_empty():
+			var held: int = game._stage_ahead.size()
+			if not game._warm_next():
+				break
+			assert_true(game._stage_ahead.size() <= held + 1, "one a call")
+		assert_true(lives.call(), "it lives before the fight, skipped: %s" % skipped)
+		assert_eq(game.stage.stage.hazards, game.sim.rules.hazards)
+		game.queue_free()
+		await wait_process_frames(1)
+
+
 ## A pack that lands once the fighters are read: seen under the splash still up; after that, by the next match on the same map.
 func test_a_late_map_lives_under_the_splash_and_in_the_rematch() -> void:
 	for rematch: bool in [false, true]:

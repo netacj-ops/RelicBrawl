@@ -326,6 +326,16 @@ func test_the_preview_does_not_wait_for_a_sea() -> void:
 	for k in 60:
 		sel._physics_process(1.0 / 60.0)
 	assert_true(sel._read.has(sea), "and is there at the press")
+	Ahead.alone = true
+	sel._read.erase(sea)
+	for k in 60:
+		sel._physics_process(1.0 / 60.0)
+	assert_false(sel._read.has(sea), "in the browser no big sheet is read here")
+	sel.online = true
+	for k in 60:
+		sel._physics_process(1.0 / 60.0)
+	assert_true(sel._read.has(sea), "but for training, which has no splash")
+	Ahead.alone = OS.has_feature("web")
 
 
 func test_the_game_goes_menu_select_fight_rematch_and_back() -> void:
@@ -590,7 +600,19 @@ func test_the_filled_parts_hold_the_whole_picture() -> void:
 			if not l.has("filled"):
 				continue
 			seen += 1
-			if l.has("loop"):  # each of its pictures, 0 is clear
+			if l.has("loop"):  # each of its pictures, 0 is clear, and what a deck drawn after it hides need not be drawn
+				var layers: Array = StageView.info(id).layers
+				var hides := Image.create_empty(int(l.loop.cell[0]), int(l.loop.cell[1]), false, Image.FORMAT_RGBA8)  # solid where a deck is
+				for deck: Dictionary in layers.slice(layers.find(l) + 1):
+					if String(deck.file) == "main.png":
+						var solid := Image.load_from_file(ProjectSettings.globalize_path(StageView.DIR % id + "main.png"))
+						solid.convert(Image.FORMAT_RGBA8)
+						var px: PackedByteArray = solid.get_data()
+						for k in range(3, px.size(), 4):
+							px[k] = 255 if px[k] == 255 else 0
+						solid.set_data(solid.get_width(), solid.get_height(), false, Image.FORMAT_RGBA8, px)
+						hides.blit_rect(solid, Rect2i(Vector2i.ZERO, solid.get_size()), Vector2i(int(deck.at[0]) - int(l.at[0]), int(deck.at[1]) - int(l.at[1])))
+				var none := Image.create_empty(hides.get_width(), hides.get_height(), false, Image.FORMAT_L8)
 				var left := int(l.loop.count)
 				var n := 0
 				while left > 0:
@@ -600,6 +622,7 @@ func test_the_filled_parts_hold_the_whole_picture() -> void:
 					var across := sheet.get_width() / int(l.loop.cell[0])
 					var held := mini(left, across * (sheet.get_height() / int(l.loop.cell[1])))
 					for c in held:
+						sheet.blit_rect_mask(none, hides, Rect2i(Vector2i.ZERO, hides.get_size()), Vector2i(c % across * int(l.loop.cell[0]), c / across * int(l.loop.cell[1])))
 						for k in range(0, l.filled.size(), 4):
 							sheet.fill_rect(Rect2i(c % across * l.loop.cell[0] + l.filled[k], c / across * l.loop.cell[1] + l.filled[k + 1], l.filled[k + 2], l.filled[k + 3]), Color.BLACK)
 					if held == across * (sheet.get_height() / int(l.loop.cell[1])):

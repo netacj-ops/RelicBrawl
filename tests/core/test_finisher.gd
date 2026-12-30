@@ -145,7 +145,7 @@ func _play(players: int, rules: MatchRules, frames: int, each: Callable, loser :
 
 ## On a dark map the bones are as dark as on every other fighter where he wears dyed cloth too, and his first piece keeps the map's colours.
 func test_the_light_on_the_pieces() -> void:
-	for loser: String in ["huscarl", "shinobi", "jaguar"]:
+	for loser: String in ["huscarl", "shinobi", "jaguar", "pirate"]:
 		var seen := []
 		_play(2, MatchRules.new(), 200, func(_sim: Sim, show: Finisher) -> void:
 			if show.has(1) and not show._show.chunks.is_empty() and seen.is_empty():
@@ -153,8 +153,8 @@ func test_the_light_on_the_pieces() -> void:
 				seen.append(show._pale.get_luminance()), loser, "causeway")
 		assert_eq(seen.size(), 2, loser + " burst")
 		if seen.size() == 2:
-			if loser != "shinobi":  # shortcut: his chain turns his own light white, in the fight too, till light_material() writes Vector3
-				assert_eq(seen[0], Color(String(Lighting.of("causeway").ambient)), loser)
+			var round_him := Color(String(Lighting.of("causeway").ambient))
+			assert_eq(seen[0], Vector3(round_him.r, round_him.g, round_him.b), loser)
 			assert_lt(seen[1], 0.6, loser)
 
 
@@ -229,7 +229,7 @@ func test_while_others_fight_on() -> void:
 				seen.most = maxi(seen.most, one.chunks.size() + one.bits.size() + one.drops.size())
 				seen.blood = maxf(seen.blood, s.stained(0)))
 		assert_gt(seen.open, Finisher.FADE, "it was shown")
-		assert_lte(seen.most, 10 + Finisher.FEW_BITS + Finisher.FEW_INNARDS + Finisher.FEW_DROPS)
+		assert_lte(seen.most, 10 + Finisher.FEW_BITS + Finisher.FEW_INNARDS + Finisher.FEW_NEAR + Finisher.FEW_DROPS)
 		assert_eq(seen.blood, 1.0)
 		assert_true(show.others[1]._show.is_empty(), "and it is over")
 		assert_eq([show.has(1), show.stained(0)], [false, 0.0])
@@ -250,7 +250,7 @@ func test_the_last_one_in_every_mode() -> void:
 				seen.most = maxi(seen.most, s._show.chunks.size() + s._show.bits.size() + s._show.drops.size()))
 		assert_eq(seen.dark, Finisher.DARK, "mode %d" % rules.mode)
 		assert_gt(seen.stop, 8)
-		assert_between(seen.most, 20, 10 + Finisher.BITS + Finisher.INNARDS + Finisher.MOST_DROPS)
+		assert_between(seen.most, 20, 10 + Finisher.BITS + Finisher.INNARDS + Finisher.NEAR + Finisher.MOST_DROPS + Finisher.MORE_DROPS)
 		assert_true(show.others.is_empty())
 		assert_eq(show.stained(0), 1.0, "till the results")
 
@@ -408,7 +408,7 @@ func test_what_comes_at_the_camera() -> void:
 	var counts: Array = []
 	for mode: int in [Gore.FULL, Gore.LIGHT]:
 		Gore.mode = mode
-		for who: String in ["knight", "huscarl", "jaguar", "celtic_champion"]:
+		for who: String in ["knight", "huscarl", "jaguar", "celtic_champion", "pirate"]:
 			for hard: float in [Finisher.POWER.x, Finisher.POWER.y]:
 				for one_seed in 4:
 					var show := Finisher.new()
@@ -461,6 +461,9 @@ func test_most_blows_send_nothing_at_the_camera() -> void:
 	var seen := {}
 	var dear := {true: 0, false: 0}  # the most drawn in one picture
 	var red := {true: 0, false: 0}
+	var strand := {true: 0, false: 0}  # of it the strands' squares
+	var stay := 0
+	var of := 0
 	for one_seed in 24:
 		var show := Finisher.new()
 		show.fx = autofree(Effects.new())
@@ -487,12 +490,20 @@ func test_most_blows_send_nothing_at_the_camera() -> void:
 			assert_true(rush or show._rush.drops.all(func(d: Dictionary) -> bool: return d.z == 1.0), "nothing comes nearer")
 			var blood: int = show._rush.drops.size() + show._show.drops.size()
 			red[rush] = maxi(red[rush], blood)
-			dear[rush] = maxi(dear[rush], blood + show._show.bits.size() + show._rush.things.filter(func(t: Dictionary) -> bool: return not t.gone).size() * (1 + GoreRush.GHOSTS.size()))
+			var hang: int = show._rush.strands.reduce(func(sum: int, s: Dictionary) -> int: return sum + show._rush.squares(s).size(), 0)
+			strand[rush] = maxi(strand[rush], hang)
+			dear[rush] = maxi(dear[rush], hang + blood + show._show.bits.size() + show._rush.things.filter(func(t: Dictionary) -> bool: return not t.gone).size() * (1 + GoreRush.GHOSTS.size()))
+		for _n in 0 if rush else Finisher.BURST - 24:
+			show._fly(sim, 1.0)
+			show._show.flown += 1
+		stay += 0 if rush else show._show.chunks.filter(func(c: Dictionary) -> bool: return c.rest and c.at.y < sim.stage.floor_y / float(SUB)).size()
+		of += 0 if rush else show._show.chunks.size()
 		show.free()
+	assert_gt(stay, of * 9 / 10, "nearly all of him lies on the deck: %d of %d" % [stay, of])
 	assert_eq(seen.size(), 2, "both kinds")
-	gut.p("drawn %s, blood %s" % [dear, red])
+	gut.p("drawn %s, of it strands %s, blood %s" % [dear, strand, red])
 	assert_gte(red[false], red[true])
-	assert_lte(dear[false], dear[true])
+	assert_lte(dear[false], dear[true] * 1.1)  # the strands are the same ones, now a little longer, now shorter
 	Gore.mode = was
 
 

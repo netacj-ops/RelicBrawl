@@ -15,6 +15,7 @@
  "celtic_champion/uspecial": {"colour": "#a8d4ff", "at": [0, -40], "reach": 100, "strength": 0.4, "to": 44},
  "pirate/dsmash": {"colour": "#ffb060", "at": [43, -29], "reach": 110, "strength": 0.7, "from": 13, "to": 18},
  "pirate/sspecial": {"colour": "#ffb060", "at": [43, -32], "reach": 120, "strength": 0.8, "from": 18, "to": 23},
+ "pirate/nspecial": {"colour": "#ffb060", "at": [8, -46], "reach": 90, "held": [[0, 0.0], [18, 0.2], [40, 0.35], [60, 0.5]], "from": 11, "to": 17},
  "monk/sspecial": {"colour": "#ffd98a", "at": [40, -44], "reach": 110, "strength": 0.5, "from": 8, "to": 48},
  "monk/aura": {"colour": "#ffd98a", "at": [0, -44], "reach": 80, "strength": 0.3}
 }

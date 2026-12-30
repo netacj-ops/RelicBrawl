@@ -233,6 +233,8 @@ func test_an_online_match_waits_for_the_art_and_reads_none_at_its_start() -> voi
 		game._process(0.0)
 		frames += 1
 	assert_gt(frames, 1, "spread over frames, so his packets keep going out")
+	assert_ne(game.net.room_stage, "")
+	assert_false(game._read_stage_ahead(), "the host's map is read too")
 	for i in 90:
 		tick.call()
 	assert_true(host.can_start(), "ready once it is all in")
@@ -293,3 +295,50 @@ func test_the_sound_warm_up_is_silent() -> void:
 	s.warm()  # a rematch
 	s.play("land", 0, 1, 0.0)
 	assert_eq(_playing(s, "land"), 2, "and again on the same frame number of the next match")
+
+
+## Online, a silent friend leaves every second picture undrawn (NetGame.needs_gap). A picture on its way to the graphics
+## card is not lost by it, unless he has been silent for long; and the undrawn one is not timed as a fast one.
+func test_an_undrawn_picture_loses_no_sheet_and_is_not_timed() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game.set_process(false)
+	game.set_physics_process(false)
+	game._go_online("", LoopbackTransport.new(LoopbackTransport.hub(5, 0, 0, 0), 0))
+	game.net._begin(11, 0, 1, PackedInt32Array([0, 1]))
+	for k in 500:
+		game._process(0.0)
+		if not game.draw_size.busy:
+			break
+	var step := func(silent: int, sheet: bool) -> bool:
+		game._end_gap()
+		game.net._heard[1] = Time.get_ticks_msec() - silent
+		Transition.fresh.assign([ImageTexture.new()] if sheet else [])
+		game._process(0.0)
+		return game._gap
+	assert_eq([step.call(500, false), step.call(500, true), step.call(1600, true)], [true, false, true], "a sheet waits: no gap, but not without end")
+	Transition.fresh.clear()
+	game.draw_size.busy = false
+	game._process(0.0)
+	assert_eq([game._gap, RenderingServer.render_loop_enabled, game.draw_size.busy], [false, true, true], "drawn again; the undrawn one is not timed")
+	game._process(0.0)
+	assert_false(game.draw_size.busy, "the drawn one is")
+	game._end_gap()
+	await wait_process_frames(1)  # let queue_free()d nodes go before GUT counts orphans
+
+
+## The floor's blood waits for one undrawn picture, and with norender=1, where none is drawn, its lists still empty.
+func test_the_floors_blood_waits_for_a_drawn_picture() -> void:
+	var stage := Stage.new("castle")
+	var blood: FloorBlood = autofree(FloorBlood.new())
+	blood.stain(stage, Effects.load_sheets("res://art/fx/"), Vector2(stage.floor_left + stage.floor_right, stage.floor_y * 2) / (2.0 * Fighter.SUB), 0.0, false, 1)
+	RenderingServer.render_loop_enabled = false
+	blood._process(0.0)
+	assert_eq([blood._growing[0].age, blood._wet.size()], [0, 0], "undrawn: nothing painted, nothing lost")
+	RenderingServer.render_loop_enabled = true
+	blood._process(0.0)
+	assert_eq([blood._growing[0].age, blood._wet.size()], [1, 1])
+	RenderingServer.render_loop_enabled = false
+	for _n in FloorBlood.STEPS * FloorBlood.GROW + 1:
+		blood._process(0.0)
+	RenderingServer.render_loop_enabled = true
+	assert_eq(blood._growing.size(), 0, "norender=1: it grows out all the same")

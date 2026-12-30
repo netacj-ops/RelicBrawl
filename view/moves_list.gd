@@ -76,10 +76,15 @@ static func facts(m: Moves, mv: Moves.Move) -> String:
 	var said := PackedStringArray()
 	if mv.whirl_to >= 0:  # every small blow of a full one, and the last
 		most += least * (1 + Array(mv.rehit).filter(func(at: int) -> bool: return at <= mv.hold_at + mv.whirl_len[1]).size())
+	var ride: Moves.Move = m.list[m.list[mv.shot].cling] if mv.shot >= 0 and m.list[mv.shot].cling >= 0 else null
+	if ride != null:  # his monkey: its touch, every scratch and its kick, let go at once and with all he can gather
+		var kicks: Array = ride.hitboxes.map(func(h: Moves.Hitbox) -> int: return h.damage)
+		least += ride.scratch * ride.scratches.size() + kicks.min()
+		most += ride.scratch * (ride.scratches.size() + ride.scratch_more) + kicks.max()
 	if mv.counter != Moves.NONE:
 		said.append("counter: gives a blow caught from the front back at %d%%" % mv.answer_share)
 	elif most > 0:
-		said.append(("up to " if parts.size() > 1 or least < most else "") + percent(most))
+		said.append((percent(least) + ", " if ride != null else "") + ("up to " if parts.size() > 1 or least < most else "") + percent(most))
 	if first >= 0:
 		said.append("frame %d" % (first + 1))
 	if mv.kind == Moves.Kind.JAB and mv.next >= 0:
@@ -87,13 +92,14 @@ static func facts(m: Moves, mv: Moves.Move) -> String:
 	if mv.charge >= 0:
 		said.append("charge")
 	if mv.hold_at >= 0:
-		said.append("hold for more")
+		var gathers: bool = mv.shot >= 0 or mv.sun >= 0 or mv.whirl_to >= 0 or mv.hitboxes.any(func(h: Moves.Hitbox) -> bool: return h.held != Vector2i(0, 999))
+		said.append("hold to charge" if gathers else "hold for more")
 	if mv.whirl_to >= 0:
 		said.append("steer the whirl, press again to rise" + BETWEEN + "%d in each life" % Fighter.CHARGES)
 	if mv.kind == Moves.Kind.TILT and mv.next >= 0:
 		said.append("press again when it lands")
 	if mv.shot >= 0:
-		said.append("throws his weapon")
+		said.append("throws his monkey" if m.list[mv.shot].pet else "throws his weapon")
 	if mv.seize != Moves.NONE:
 		said.append("comes down on a head, not on a shield" if mv.seize_under else "seizes one right under him" if mv.seize_beneath else "takes one in the air down with him" if mv.seize_blows else "catches like a grab" + (", shield or not" if mv.seize_shield else ""))
 	if mv.drop != Moves.NONE:

@@ -172,12 +172,15 @@ func _special(stage: Stage) -> void:
 		shot_left = mv.shot_life + (charge if mv.shot_more < 0 else mv.shot_more * charge / maxi(mv.hold_max, 1))
 		shot_mask = hit_mask & HIT_PLAYERS if mv.shot_spares else 0
 		var thrown: Moves.Move = _moves.get_move(shot)
+		if thrown.pet:  # as long in the air as uncharged, only faster
+			shot_left = mv.shot_life
+			hook_y = mini(charge, PET_FULL)
 		if thrown.stands:
 			shot_age = -1  # the Sim makes it 0 on this step
 			shot_left += 1
 			hook_x = 0  # balls thrown, and the frames they burst on (Sim._throw_balls)
 			hook_y = 0
-		if thrown.burst >= 0:  # its speed goes in hook_x and hook_y, which only the Stepping Stone uses besides
+		if thrown.burst >= 0:  # its speed goes in hook_x and hook_y, which only the monkey and the Stepping Stone use besides
 			var to: Vector2i = _throw_way(thrown.throws)
 			hook_x = facing * to.x
 			hook_y = to.y

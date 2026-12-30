@@ -62,7 +62,7 @@ func test_a_maps_own_source_breathes_without_a_jump() -> void:
 	assert_between(Lighting.level_of(fire, 17), 0.4, 0.8, "between its least and its most")
 
 
-func test_simple_looks_at_no_outline_and_a_slow_pc_gets_it() -> void:
+func test_simple_looks_at_no_outline_and_a_slow_pc_keeps_its_light() -> void:
 	var castle: Dictionary = Lighting.block("castle")
 	assert_eq(float(Lighting.key_light(castle, true).reach), 1.0, "full: the bands follow his outline")
 	Lighting.mode = Lighting.SIMPLE
@@ -70,7 +70,20 @@ func test_simple_looks_at_no_outline_and_a_slow_pc_gets_it() -> void:
 	assert_eq([float(simple.reach), float(simple.outline)], [0.0, 0.0], "no extra reads of his drawing")
 	Lighting.mode = Lighting.FULL
 	DrawSize.low = true
-	assert_eq(Lighting.level(), Lighting.SIMPLE, "the PC turned out slow")
+	assert_eq(Lighting.level(), Lighting.FULL, "the PC turned out slow: the light is the player's setting all the same")
+	var game := _fight("malbork")
+	var light: Lighting = game.lighting
+	var sources: int = light._lights.size()
+	watch_signals(light)
+	for slow: bool in [false, true, false, true]:  # the picture's size steps down and up in the middle of a fight
+		DrawSize.low = slow
+		light._process(0.0)
+		_run(game, 2)
+		assert_eq([Lighting.level(), light._level, light._lights.size()], [Lighting.FULL, Lighting.FULL, sources], "the map keeps its light and its sources")
+	assert_signal_not_emitted(light, "relit", "nothing on the map is lit anew by itself")
+	Lighting.mode = Lighting.SIMPLE
+	light._process(0.0)
+	assert_signal_emitted(light, "relit", "the player's own change still is")
 
 
 func _fight(stage: String) -> Node2D:
@@ -94,7 +107,8 @@ func _run(game: Node2D, frames: int) -> void:
 ## A shader is built once more for meshes, and the far paintings are meshes: else the first change of level stops the fight.
 func test_the_far_paintings_shaders_are_warmed_as_meshes() -> void:
 	var made: Array[Material] = (autofree(Lighting.new()) as Lighting).warm(true)
-	assert_eq(made.map(func(m: ShaderMaterial) -> Shader: return m.shader), [StageView._alive(Lighting.GRADE, false), StageView._alive(Lighting.SHARP, false)])
+	assert_eq(made.map(func(m: ShaderMaterial) -> Shader: return m.shader), [StageView._alive(Lighting.GRADE, false), StageView._alive(Lighting.SHARP, false),
+			StageView._alive(Lighting.GRADE, true), StageView._alive(Lighting.SHARP, true)])
 	var host: Node2D = add_child_autofree(Node2D.new())
 	Transition.prime(host, made[0], true)
 	assert_true(host.get_child(0) is Transition.Tri)
@@ -246,6 +260,62 @@ func test_a_move_that_gives_light_lights_the_other_fighter_the_floor_and_the_map
 	for name: String in Lighting._glows:
 		if name != "_note":
 			assert_true(FileAccess.file_exists("res://content/fighters/%s.json" % name.get_slice("/", 0)), name + ": a fighter there is")
+
+
+## A cloud before the sun: no map goes darker than to about 95 %, on the same slow curve. Fires breathe as they did.
+func test_a_cloud_dims_no_map_deeper_than_to_95_in_100() -> void:
+	for id: String in StageView.IDS:
+		for l: Dictionary in Lighting.sources(Lighting.block(id)):
+			if l.far:
+				for tick in range(0, 2400, 7):
+					assert_gt(0.55 + 0.45 * Lighting.level_of(l, tick) / maxf(float(l.strength), 0.01), 0.949, "%s at frame %d" % [id, tick])
+	var sun: Dictionary = Lighting.sources({"key": "#ffffff", "lights": [{"kind": "sun", "at": [0, 0], "wave": [0.5, 1.0, 10.0]}]})[0]
+	assert_almost_eq(Lighting.level_of(sun, 300), Lighting.CLOUD, 0.001, "its deepest")
+	assert_almost_eq(Lighting.level_of(sun, 0), 1.0, 0.001, "its brightest")
+	var fire: Dictionary = Lighting.sources({"key": "#ffffff", "lights": [{"kind": "fire", "at": [0, 0], "wave": [0.5, 1.0, 1.0]}]})[0]
+	assert_lt(range(120).map(func(t: int) -> float: return Lighting.level_of(fire, t)).min(), 0.7, "a fire's own depth")
+
+
+## The painting's own light swells by itself too: on no map by more than StageView.SWELL, darkest to brightest, round its old middle.
+func test_the_paintings_own_light_swells_by_little() -> void:
+	var some := 0
+	for id: String in StageView.IDS:
+		for l: Dictionary in StageView.layers(id):
+			if l.has("alive") and (l.alive as Dictionary).has("light"):
+				some += 1
+				var own: Array = l.alive.light
+				assert_lt(StageView.swell(own, 1.0) - StageView.swell(own, 0.0), StageView.SWELL + 0.001, id)
+				assert_almost_eq(StageView.swell(own, 0.5), (float(own[0]) + float(own[1])) * 0.5, 0.001, id + ": its middle")
+	assert_gt(some, 5, "maps with such a light")
+	assert_eq([StageView.swell([0.0, 0.04, 100], 0.0), StageView.swell([0.0, 0.04, 100], 1.0)], [0.0, 0.04], "a small one keeps its own")
+
+
+## What lives of a map was read too late for the picture's opening and comes in under the count: the light is not set anew
+## (its haze and foreground shade were off for a picture) and the layers stand at the game's frame, not at 0.
+func test_what_lives_of_a_map_comes_in_without_a_jump_of_the_light() -> void:
+	var game := _fight("fleet")
+	_run(game, 40)
+	var whole: int = game.stage.get_child_count()
+	var line: Variant = game.lighting.grade.get_shader_parameter("line")
+	var sources: Array = game.lighting._lights
+	game.stage.show_stage("fleet", game.stage.platforms, true)
+	assert_lt(game.stage.get_child_count(), whole, "it stands still without its loops")
+	game._still = true
+	game._warming = PackedStringArray(["knight"])
+	game.sim.start_left = 60  # the count is seen, no screen over it
+	for n in 2000:
+		if not game._still:
+			break
+		game._come_alive()
+		if game._still:
+			await wait_frames(1)
+	game._warming.clear()
+	assert_false(game._still, "read")
+	assert_eq(game.stage.get_child_count(), whole, "all of it is there")
+	assert_eq(game.lighting.grade.get_shader_parameter("line"), line, "the floor line of the haze stays")
+	assert_same(game.lighting._lights, sources, "the light was not set anew")
+	assert_eq(game.stage.get_children().map(func(l: Node) -> int: return l._f).max(), game.sim.frame, "the layers stand at the game's frame")
+	assert_false(game._come_alive(), "once")
 
 
 ## The recordings must not change: the same fight, with blows, ends in the same state at every level.
