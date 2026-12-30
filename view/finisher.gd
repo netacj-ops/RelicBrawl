@@ -77,6 +77,7 @@ const LEAN := 0.51  # the drops are drawn flying up by this
 const SPLASH := 5  # frames a landed drop's splash stands before only its spot is left
 const IN := 14.0  # world px inside the view's edge: the middle of one who bursts at the line
 const DARK := 0.72  # the stage's dim in the freeze
+const TRAIL_OUT := 30  # frames after the freeze in which what is left of that blow's trail stays out
 const TILT := 0.038  # radians the view leans into the blow before it breaks
 const JERK := 8.0  # world px the view is thrown along the blow as it does
 const KB := 140.0  # a blow this strong throws as WAYS says
@@ -734,6 +735,14 @@ func swing(i: int, sim: Sim) -> int:
 	var f: Fighter = sim.fighters[i]
 	var n: int = maxi(sim.frame - int(_show.open), 0)
 	return n if f.attacking() and f.state_frame + n < f._moves.get_move(f.move).len else -1
+
+
+## How strong the trail of fighter i's blade shows: it goes out in the first ticks of the freeze and stays out, else it lies over the loser like a sheet.
+func trail(i: int, sim: Sim) -> float:
+	var one: Dictionary = _show if not _show.is_empty() else _blow
+	if one.is_empty() or one.get("by", -1) != i or _hushed != int(one.get("f", -2)) or (not _show.is_empty() and sim.frame > int(_show.open) + TRAIL_OUT):
+		return 1.0
+	return clampf(1.0 - (sim.frame - int(one.f)) / 4.0, 0.0, 1.0)
 
 
 ## Where the camera looks for the show: the loser's middle in world px, INF without one.
