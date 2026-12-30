@@ -305,6 +305,7 @@ func step(inputs: PackedInt32Array) -> void:
 		if locked:
 			_count_in(fighters[i], inputs[i])
 		held_to_break.append(not was and fighters[i].state == Fighter.State.SHIELD_BREAK)
+	_meet()
 	_drag_along()
 	_push_in_air()
 	_push_on_ground(had)
@@ -378,19 +379,34 @@ func step(inputs: PackedInt32Array) -> void:
 	frame += 1
 
 
+## A dash with a "meet" that comes upon a foe, ahead of him and at his height, cuts there and then: he goes to the frame of the cut.
+func _meet() -> void:
+	for a in fighters.size():
+		var f: Fighter = fighters[a]
+		if f.state != Fighter.State.SPECIAL or f.hitlag > 0 or f._now().meet == Moves.NONE or not f._within(f._now().meet):
+			continue
+		for t in fighters.size():
+			var g: Fighter = fighters[t]
+			var ahead: int = (g.x - f.x) * f.facing
+			if (t != a and not _mates(a, t) and g.state != Fighter.State.OUT and g.state != Fighter.State.RESPAWN
+					and ahead >= 0 and ahead <= f._now().meet_reach * Fighter.SUB and absi(g.y - f.y) < Fighter.HEIGHT):
+				f.state_frame = f._now().meet_go - 1  # his next step makes it the frame itself
+				break
+
+
 const DRAG_REACH := Vector2i(40, 48)  # px: he loses whom he is farther from
 const DRAG_AT := Vector2i(8, 6)  # px beside him and above his feet: where the struck one is drawn to
 const DRAG_WAY := 170  # sub-pixels a frame: a full stick takes him out of it, after three blows or so
 const DRAG_OUT := 16  # px past the floor's end: from here he takes nobody farther out
 
 
-## A whirl (Moves.Move.whirl_to) carries along whom it has struck while the blow's hitstun lasts: he goes where the whirl
+## A whirl (Moves.Move.whirl_to), or a move on its "drag" frames, carries along whom it has struck while the blow's hitstun lasts: he goes where the whirl
 ## goes, drawn to it if he does not steer, along it and out at its side if he does. All of it from saved state.
 func _drag_along() -> void:
 	for a in fighters.size():
 		var f: Fighter = fighters[a]
 		var out_left: bool = f.x < stage.deck_left() - DRAG_OUT * Fighter.SUB and (f.x <= f._x0 or not Stage.OPEN_LEFT.has(stage.id))  # on a floor that runs on, back inward he takes them
-		if f.hitlag > 0 or not f.whirling() or out_left or f.x > stage.floor_right + DRAG_OUT * Fighter.SUB:
+		if f.hitlag > 0 or not (f.whirling() or f.state == Fighter.State.SPECIAL and f._within(f._now().drag)) or out_left or f.x > stage.floor_right + DRAG_OUT * Fighter.SUB:
 			continue
 		for g in fighters:
 			if (g.state != Fighter.State.HITSTUN or g.kb_from != a + 1 or g.hitlag > 0 or g.ground >= 0

@@ -77,6 +77,9 @@ func _start_special(id: int) -> void:
 	hit_mask = 0
 	charge = 0
 	aim = 0
+	if _moves.get_move(id).again and ground < 0:
+		aim = Moves.Aim.DOWN if (air_used >> (id - Moves.NAMES.size())) & 1 != 0 else Moves.Aim.STRAIGHT
+		air_used |= 1 << (id - Moves.NAMES.size())
 	ghost = 0
 	lifts = 0
 	if _moves.get_move(id).branch[Moves.Branch.SHIELD] >= 0 or _moves.get_move(id).whirl_to >= 0:
@@ -139,6 +142,9 @@ func _special(stage: Stage) -> void:
 			sleeve_blow += 1
 	elif whirling():
 		_whirl(mv)
+	elif mv.hold_go >= 0 and state_frame == mv.hold_at + 1 and charge >= mv.hold_max:
+		_start_special(mv.hold_go)
+		return
 	if mv.next >= 0 and state_frame >= (mv.next_from if hit_mask != 0 else mv.next_from_whiff) and (_use(InputFrame.SPECIAL)
 			or (mv.next_attack and _use(InputFrame.ATTACK))):
 		_start_special(mv.next if mv.next_ways.is_empty() else mv.next_ways[_way_held()])
@@ -157,14 +163,14 @@ func _special(stage: Stage) -> void:
 		return
 	if mv.drop != Moves.NONE:
 		_roll_on(stage, mv)
-	if state_frame == mv.shot_at:
+	if state_frame == mv.shot_at and charge >= mv.shot_held:
 		shot = mv.shot_air if ground < 0 and mv.shot_air >= 0 else mv.shot
 		shot_x = x + facing * mv.shot_x * SUB
 		shot_y = y + mv.shot_y * SUB
 		shot_dir = facing
 		shot_age = 0
-		shot_left = mv.shot_life + charge
-		shot_mask = 0
+		shot_left = mv.shot_life + (charge if mv.shot_more < 0 else mv.shot_more * charge / maxi(mv.hold_max, 1))
+		shot_mask = hit_mask & HIT_PLAYERS if mv.shot_spares else 0
 		var thrown: Moves.Move = _moves.get_move(shot)
 		if thrown.stands:
 			shot_age = -1  # the Sim makes it 0 on this step
@@ -194,7 +200,7 @@ func _special(stage: Stage) -> void:
 	elif ground >= 0:
 		_enter(State.IDLE)
 		_standing()
-	elif mv.helpless:
+	elif mv.helpless and not (mv.hit_frees and hit_mask & LANDED != 0):
 		_fall_helpless(mv)
 	else:
 		_enter(State.AIR)

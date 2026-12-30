@@ -48,7 +48,8 @@ var weapon := "short_sword"  # timings.json's class for `moves`
 
 # katana.json's known departures from the bands, waiting on the owner (docs/handoff/hitbox-audit.md §4): the bair's
 # approved spike, and the getup attack's reach.
-const KATANA_OWNER_ITEMS: PackedStringArray = ["bair hitbox 1: angle 280 is not one of the band's [[28, 72], 361]",
+const KATANA_OWNER_ITEMS: PackedStringArray = ["bair hitbox 0: angle 280 is not one of the band's [[28, 72], 361]", "bair hitbox 1: angle 280 is not one of the band's [[28, 72], 361]",
+	"bair hitbox 2: angle 280 is not one of the band's [[28, 72], 361]", "bair hitbox 3: angle 280 is not one of the band's [[28, 72], 361]",
 	"getup_attack hitbox 0: r is 12, outside the band 10 to 11", "getup_attack hitbox 1: r is 12, outside the band 10 to 11"]
 # longsword.json's: the get-up attack's blows are as thin as the drawn sword (the hit area review, 23 Dec 2026).
 const LONGSWORD_ITEMS: PackedStringArray = ["getup_attack hitbox 0: r is 9, outside the band 10 to 11", "getup_attack hitbox 1: r is 9, outside the band 10 to 11"]
@@ -65,6 +66,7 @@ func before_all() -> void:
 func test_the_katana_meets_the_same_checks() -> void:
 	var keep := moves
 	moves = Moves.from_file(Sim.MOVES_DIR + "katana.json")
+	moves.list.resize(Moves.NAMES.size())  # his specials: test_ronin.gd
 	weapon = "katana"
 	test_every_move_agrees_with_timings_json()
 	test_every_move_is_well_formed()
