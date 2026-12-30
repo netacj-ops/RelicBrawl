@@ -153,6 +153,7 @@ var _states: Array[Vector2i] = []  # each fighter's state at the last _anim() an
 var _won_at := -1
 var _skip := false  # the GAME beat was skipped: the results open now
 var _ticks := 0
+var _gap := false  # online: this picture is left undrawn, for the network messages (NetGame.needs_gap)
 var _stalled := 0  # online: ticks in a row the match has stood still (the others are silent)
 const TAP_KEEP := 6  # online: a tap made on a skipped tick is kept this many skipped ticks (0.1 s), not into a long wait's end
 var _leave_asked := 0  # online: frames left in which a second Esc or Back leaves
@@ -225,6 +226,8 @@ static var _left := false  # an online session was left in this run; kept across
 ## A cloud transition (view/transition.gd) whenever the screen on top changes; checked after input and the step, so
 ## it is there before the new screen is first drawn. The pause panel is part of the fight: none for it.
 func _process(_delta: float) -> void:
+	var drew: bool = not _gap  # never two undrawn in a row
+	_end_gap()
 	# in a menu offline a thread reads, and nothing at all for a moment after a press
 	Ahead.beside = Transition.touching and net == null and loader == null and not Transition.waits() \
 			and (title != null or menu != null or ruler != null or chooser != null or picker != null or versus != null)
@@ -272,6 +275,15 @@ func _process(_delta: float) -> void:
 	if top != _top and chooser == null and not (top == "fight" and pause != null) and not (net != null and net.session != null and "controls" in [top, _top]):  # back to the pause panel: no tempest over it, nor over an online fight for F8's screen; the fighter select fades in by itself
 		Transition.change(self, _top, top)
 	_top = top
+	if drew and net != null and RenderingServer.render_loop_enabled and net.needs_gap():  # norender=1 stays off for good
+		RenderingServer.render_loop_enabled = false
+		_gap = true
+
+
+func _end_gap() -> void:
+	if _gap:
+		RenderingServer.render_loop_enabled = true
+		_gap = false
 
 
 ## The screen the music follows: a paused fight keeps its own behind its controls, and the lobby has the menu's.
@@ -293,6 +305,7 @@ func _top_screen() -> String:
 
 ## A lambda left in a static var is freed after the engine's own parts: that broke the memory on closing.
 func _exit_tree() -> void:
+	_end_gap()
 	Transition.wait = Callable()
 	Menu.seat = Callable()
 
