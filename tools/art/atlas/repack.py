@@ -57,6 +57,8 @@ def main(recipe: Path, root: Path = pack.ROOT) -> None:
     lead = sorted({spots[k][0] for k in shown.get(first[0], [])}) if first else []
     print(f"{r['fighter']}: {len(boxes)} drawings, {len(old)} sheets of {sum(a.shape[0] * a.shape[1] for a in old) * 4 / 1e6:.0f} MB -> "
           f"{len(pages)} of {sum(mb):.0f} MB, the largest {max(mb):.0f} MB; {first[0] if first else 'nothing'} leads on sheet {lead}")
+    import light_map  # beside this file: the light's maps of the sheets just written (art/shaders/fighter_light.gdshader)
+    light_map.make(str(out))
 
 
 if __name__ == "__main__":

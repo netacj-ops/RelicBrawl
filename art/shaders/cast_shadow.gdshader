@@ -1,6 +1,6 @@
 // cast_shadow.gdshader: a fighter's own shape as a shadow on the floor under him (view/lighting.gd). The quad lies on the
 // floor, his texture on it; each screen px of it looks up the one place in his drawing whose shadow falls there, so its
-// edge is as fine as his own pixels (by game px it broke into coarse steps). Flat steps of darkness, no blur. In the air
+// edge is as fine as his own pixels (by game px it broke into coarse steps). Fainter toward its far end, no blur. In the air
 // it stays on the floor, smaller and fainter (Lighting.Shade.show_of). Never an oval.
 shader_type canvas_item;
 
@@ -57,8 +57,8 @@ void fragment() {
 				bool thick = (u.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(u) * kept), 0).a >= 0.5) || (b.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(b) * kept), 0).a >= 0.5);
 				whole = wide && thick;
 			}
-			float part = on.y / deep;  // three flat steps down the piece of floor: the far end is the faintest
-			a = whole ? dark * (part < 0.34 ? 1.0 : (part < 0.67 ? 0.75 : 0.5)) : 0.0;
+			float part = on.y / deep;  // fainter evenly down the piece of floor: in three flat steps it showed a straight line across
+			a = whole ? dark * mix(1.0, 0.5, clamp(part, 0.0, 1.0)) : 0.0;
 		}
 	}
 	COLOR = vec4(colour, a * seen);

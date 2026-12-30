@@ -47,6 +47,9 @@ var _zoom := 1.0
 var _came: Array = ["", 0]  # the animation before this one, and its last tick
 var _t := 0
 var _left: Dictionary = {}  # a slash that stays where it was from its tick "stay" on: {anim, t, at}
+static var _maps: Dictionary = {}  # the sheets' light maps (tools/art/atlas/light_map.py), by the sheet's path: one for all who show that fighter
+var _map: Texture2D = null  # the one of the sheet shown
+var formed := true  # false before set_light(): no light by his form, he is lit flat (a painting that has his light in it)
 var _sheets: Array = []  # file names; their textures are in _strips too, by file name
 var _slashes: Dictionary = {}  # move -> {file, cell, anchor, frames, ticks, start, cols?, tex}
 ## The fight sets it: his modulate (main.gd's alternate-player tint and invincibility blink) is undone on his slash, so
@@ -276,9 +279,18 @@ func strip(anim: String) -> Texture2D:
 	return _strips.get(anim)
 
 
+## His light map of the sheet shown goes to his light (art/shaders/fighter_light.gdshader): how his parts are rounded.
+func _form(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("form_map", _map)
+	m.set_shader_parameter("form_size", _map.get_size() if _map != null and formed else Vector2.ZERO)
+
+
 func _sheet(file: String) -> Texture2D:
 	if not _strips.has(file):
 		_strips[file] = _picture(PATH % [_folder, file])
+		var map: String = PATH % [_folder, file.get_basename() + "_light.png"]  # read with its sheet, never in the middle of a fight
+		if ResourceLoader.exists(map):
+			_maps[PATH % [_folder, file]] = load(map)
 		Transition.read(_strips[file])
 		loads += 1
 	return _strips[file]
@@ -331,7 +343,6 @@ static func _undo(v: float) -> float:
 ## For the fight only: the fighter select and the move viewer leave him nearest, with no material.
 ## Keys left out keep the shader's defaults, which light nothing. The slash arcs, a child, stay unlit like the effects.
 func set_light(light: Dictionary) -> void:
-	light = Lighting.on(warrior, light)
 	bright = smoothstep(0.4, 0.7, Color(String(light.get("ambient", "#000000"))).get_luminance())
 	# The shader also keeps his pixels even under the camera's zoom (it samples sharp bilinear), so he keeps it unlit too,
 	# with its neutral defaults, and is filtered linearly; at 1x it draws exactly as nearest did.
@@ -345,6 +356,7 @@ func set_light(light: Dictionary) -> void:
 			back.material = s
 			back.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var m := light_material(light)
+	_form(m)
 	m.set_shader_parameter("zoom", _zoom)  # the shade works in game px from the ground point (play())
 	body.material = m
 	if stripes != null:
@@ -459,6 +471,10 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 	else:
 		var r: Array = entry.rects[i]
 		body.texture = _sheet(_sheets[int(r[0])])
+		if _map != _maps.get(PATH % [_folder, _sheets[int(r[0])]]):
+			_map = _maps.get(PATH % [_folder, _sheets[int(r[0])]])
+			if body.material is ShaderMaterial:
+				_form(body.material)
 		body.region_rect = Rect2(r[1], r[2], r[3], r[4])
 		body.offset = Vector2(r[5], r[6])
 		if stripes != null:
