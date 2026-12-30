@@ -419,16 +419,20 @@ static func set_stick(dev: Dictionary, field: String, value: Variant) -> void:
 	var untouched: bool = dev.binds == _layout(dev)
 	var before: Dictionary = dev.binds.duplicate(true)
 	dev[field] = value
-	if untouched:
+	var on_again: bool = was_off and not stick_off(dev, axis)
+	var his := {}  # his binds before he turned it off
+	var last: Array = _before_off.get(field, [])
+	if on_again and not last.is_empty() and is_same(last[0], dev):
+		_before_off.erase(field)
+		his = last[2]
+		if last[1] == dev.binds:  # before `untouched`: his own trigger on Smash looks like the default layout's stand-in
+			dev.binds = his
+			return
+	if untouched and his.is_empty():
 		dev.binds = _layout(dev)
 		return
-	if was_off and not stick_off(dev, axis):
-		var last: Array = _before_off.get(field, [])
-		if not last.is_empty() and is_same(last[0], dev) and last[1] == dev.binds:
-			dev.binds = last[2]
-			_before_off.erase(field)
-			return
-		_give_back(dev, NO_LEFT_STICK if field == "left_stick" else NO_RIGHT_STICK)
+	if on_again:
+		_give_back(dev, NO_LEFT_STICK if field == "left_stick" else NO_RIGHT_STICK, his)
 	for action: String in dev.binds:
 		dev.binds[action] = dev.binds[action].filter(func(code: String) -> bool:
 			return not (code.begins_with("stick:") and stick_off(dev, int(code.get_slice(":", 1)) / 2)))
@@ -438,9 +442,12 @@ static func set_stick(dev: Dictionary, field: String, value: Variant) -> void:
 
 
 ## Undoes _fill() for a stick that is on again: an action with nothing but its stand-in from `parts` returns it to the
-## action that has it by default. The taunt's stand-in belongs to none: it goes once the taunt has its d-pad again.
-static func _give_back(dev: Dictionary, parts: Dictionary) -> void:
-	var given: Array = parts.keys().filter(func(action: String) -> bool: return dev.binds[action] == [parts[action]])
+## action that has it by default. The taunt's stand-in belongs to none: it goes once the taunt has its d-pad again. What an
+## action had in `his` binds too, before the stick went off, is his own and stays.
+## shortcut: after a restart `his` is empty, and his own trigger on Smash is taken for the stand-in; save what _fill() gave if that is reported.
+static func _give_back(dev: Dictionary, parts: Dictionary, his: Dictionary) -> void:
+	var given: Array = parts.keys().filter(func(action: String) -> bool:
+		return dev.binds[action] == [parts[action]] and not parts[action] in his.get(action, []))
 	for action: String in given:
 		dev.binds[action] = []
 	for action: String in given:

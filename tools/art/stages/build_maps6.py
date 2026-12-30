@@ -33,7 +33,8 @@ UP = 96  # art px of sky over the screen on a map with platforms: the camera fol
 LIGHTS = Path(__file__).parent / "fighter_lights.json"
 GRAIN = 2.5  # of 255, in smooth places only
 MOST = 0.08  # the most a piece may be stretched
-MAPS = ["cloudstep", "hotgates", "steppe", "citadel", "oldstones", "quay", "montsaintmichel"]
+MAPS = ["cloudstep", "hotgates", "steppe", "citadel", "oldstones", "quay", "montsaintmichel", "harlech", "hohenwerfen", "malbork", "grove", "fleet", "pyramid"]
+ROOM = (224, 112, 68)  # art px past each side, over and under the screen: the widest view of a large map (view/fight_camera.gd FRAME)
 # Which take of a picture is used where it is not the plain one.
 PICK = {"B7": "B7a_montsaintmichel"}
 # Where the deck is in a W picture, in px of it at 960 wide: the row the fighters walk on, and its outline.
@@ -54,12 +55,27 @@ WHOLE = {
            (358, 331), (349, 335), (356, 385), (319, 385), (320, 336), (253, 336), (253, 385), (605, 385), (610, 333), (601, 328),
            (601, 308), (612, 302), (738, 303), (748, 312), (746, 330), (738, 335), (744, 385), (708, 385), (710, 336), (641, 336),
            (641, 385), (762, 385), (786, 410), (795, 421), (795, 436), (789, 436), (789, 470), (172, 470), (172, 436), (167, 436)]),
-    "W6": (400, [(215, 382), (745, 382), (757, 397), (780, 400), (782, 416), (789, 420), (787, 470), (172, 470), (170, 420), (176, 416),
-           (177, 400), (198, 399)]),
-    "W7": (394, [(212, 379), (751, 379), (787, 408), (787, 418), (782, 429), (782, 452), (184, 452), (184, 429), (178, 418), (178, 408)])}
+    # painted at its size, the outline in the picture's own px: the deck runs out at the left
+    "W6": (512, [(0, 490), (1052, 490), (1097, 511), (1097, 496), (1127, 496), (1127, 522), (1151, 533), (1151, 545), (1140, 546), (1140, 560), (1127, 560), (1127, 651),
+                 (1097, 651), (1097, 588), (1052, 560), (833, 560), (833, 651), (799, 651), (799, 560), (609, 560), (609, 651), (575, 651), (575, 560), (305, 560),
+                 (305, 651), (271, 651), (271, 560), (107, 560), (107, 651), (76, 651), (76, 560), (0, 560)]),
+    "W7": (394, [(212, 379), (751, 379), (787, 408), (787, 418), (782, 429), (782, 452), (184, 452), (184, 429), (178, 418), (178, 408)]),
+    "W8": (396, [(199, 381), (762, 381), (796, 411), (796, 423), (794, 424), (793, 470), (168, 470), (167, 424), (164, 423), (164, 411)]),
+    "W9": (365, [(227, 353), (367, 353), (367, 321), (363, 320), (363, 308), (388, 289), (573, 289), (598, 308), (598, 320), (594, 321), (594, 353), (734, 353),
+           (747, 379), (747, 400), (743, 402), (743, 440), (215, 440), (215, 402), (211, 400), (211, 379)]),
+    "W10": (396, [(196, 388), (210, 388), (210, 349), (206, 348), (206, 337), (229, 324), (357, 324), (357, 334), (352, 337), (352, 388), (615, 388), (615, 337),
+            (609, 334), (609, 324), (738, 324), (757, 338), (757, 348), (753, 349), (753, 388), (771, 388), (786, 405), (786, 418), (783, 420), (783, 466),
+            (183, 466), (183, 420), (181, 418), (181, 405)]),
+    "W11": (405, [(188, 398), (211, 396), (213, 380), (219, 366), (212, 363), (212, 336), (300, 338), (390, 338), (412, 334), (415, 344), (415, 363),
+            (404, 366), (414, 389), (480, 387), (560, 389), (600, 384), (640, 384), (660, 389), (740, 389), (770, 398), (791, 411), (789, 430), (776, 448),
+            (700, 450), (500, 456), (300, 456), (220, 448), (172, 428), (169, 413)]),
+    "W12": (384, [(244, 360), (726, 360), (730, 373), (728, 384), (719, 401), (740, 436), (767, 446), (785, 471), (733, 483), (230, 481), (202, 467),
+            (237, 440), (230, 412), (225, 394), (232, 384), (244, 373)]),
+    "W13": (380, [(277, 364), (685, 364), (714, 396), (714, 409), (710, 412), (710, 498), (248, 498), (248, 412), (244, 409), (244, 396)])}
 # All that moves is a pixelfx frame or a Firefly drawing (the owner: "all the art for the effects is made with firefly and pixel fx"):
 # three tiles of the seven that are pixelfx, and frames of pfx_frames.mjs in <raw>/pfx. The seven's other tiles were drawn by script.
-PETALS, SAND, RAIN, MIST, MOTES0, MOTES1 = "castle/petals", "temple/sand", "causeway/rain", "fog", "flies0", "flies1"
+PETALS, SAND, RAIN, SNOW = "castle/petals", "temple/sand", "causeway/rain", "fjord/snow"
+MIST, MOTES0, MOTES1, LEAVES = "fog", "flies0", "flies1", "leaves"
 GUST = lambda px: {"px": px, "period": 540}  # all of a map's wind swells together, 9 s
 FLIES = {"period": 210, "min": 0.0, "max": 0.8}
 
@@ -91,15 +107,80 @@ SPEC = {
     "oldstones": dict(name="Ring of the Old Stones", short="Old Stones", main=[90, 390], thin=[[106, 178, 155], [301, 375, 155]], foot="mist", weather={
             "mist": w(MIST, 1, "rim", 0.4, 0.12, 0, 0.8, 335), "weather_far": w(RAIN, 1, "ambient", 0.5, -0.4, 6.0, 0.18),
             "weather": w(RAIN, 1, "ambient", 0.8, -0.6, 9.0, 0.28)}),
-    "quay": dict(name="Freebooters' Quay", main=[90, 390], thin=[[204, 276, 154]], sling=0, floats=True, shadow=[(415, 384), (549, 384), (557, 402), (406, 402)], weather={
-            "mist": w(MIST, 1, "rim", 0.4, -0.2, 0, 0.5, 330), "weather_far": w(RAIN, 1, "ambient", 0.5, -0.4, 6.0, 0.28),
-            "spray": w(SAND, 0.8, "rim", 0.6, -0.7, -0.12, 0.35), "weather": w(RAIN, 1, "ambient", 0.8, -0.6, 9.0, 0.45)}),
+    # the owner: "I like it running all the way to the side ... the bridge goes all the way to the left"
+    "quay": dict(name="Smugglers' Cave", main=[-300, 450], thin=[[204, 276, 154]], sling=0, hung=[(83, 1292, 390, 290)], room=ROOM, foot="mist", glitter=(316, 600, 50), glow="#f7ce88",
+        sun={"period": 1500, "min": 0.1, "max": 0.3},
+        lamps=[(64, 374, 60, 0.45), (104, 141, 26, 0.3), (370, 148, 26, 0.3), (39, 204, 26, 0.3), (458, 251, 26, 0.3), (111, 71, 26, 0.3)],
+        mood={"dir": [0.9, -0.43], "key": "#f7ce88", "lit": 1.08, "ambient": "#4c545a", "ambient_strength": 0.42, "exposure": 0.72, "shadow": "#10161a",
+              "shade": 0.5, "outline": 0.55, "cast": {"lean": -0.6, "alpha": 0.62}, "haze": ["#5a5a54", 0.1], "edges": 0.5, "front": 0.36, "pool": 0.1,
+              "lights": [{"id": "sun", "kind": "sun", "at": [507, 86], "colour": "#f7ce88", "reach": 460, "strength": 1.0},
+                         {"id": "lamp", "kind": "fire", "at": [32, 187], "colour": "#ffa857", "reach": 110, "strength": 0.6, "wave": [0.94, 1.0, 2.6]}]},
+        weather={
+            "mist": w(MIST, 1, "#4e565a", 0.4, -0.1, 0, 0.3, 330), "weather_far": w(MOTES0, 0.3, "#d8b070", 0.5, -0.05, 0.03, 0.4),  # dust in the evening light
+            "weather": w(MOTES1, 0.2, "#e8c080", 0.8, -0.08, 0.05, 0.5)}),
     # the owner: "It should be pale green with grass and wind"; it blows one way, to the right
     "montsaintmichel": dict(name="Mont-Saint-Michel", main=[90, 390], thin=[], weather={
             "mist": w(MIST, 1, "rim", 0.4, 0.35, 0, 0.5, 335, gust=GUST(14)),
             "weather_far": w("blades", 0.6, "#84a078", 0.5, 0.8, 0.08, 0.45, gust=GUST(30)),
             "seeds": w(PETALS, 0.1, "#94ac80", 0.65, 1.1, 0.12, 0.6, most=9, gust=GUST(42)),
             "weather": w("blades", 1, "#678659", 0.8, 1.4, 0.16, 0.7, gust=GUST(55))}),
+    # the large maps (the owner: "3 new historical medieval castle maps that are just larger in general"): `room` past the screen; `sun`: how its
+    # light spot swells, a cloud that passes; `mood`: view/lighting.gd's block, "lights" its sources in world px
+    "harlech": dict(name="Harlech, the Sea Castle", short="Harlech", main=[30, 450], thin=[], room=ROOM, foot="mist", glitter=(262, 380), sun={"period": 960, "min": 0.1, "max": 1.0},
+        mood={"dir": [-0.85, -0.52], "key": "#f0d9a0", "ambient": "#7e8a94", "exposure": 0.74, "shadow": "#1e262e", "shade": 0.5,
+              "cast": {"lean": 0.55, "alpha": 0.6}, "haze": ["#b9b7a6", 0.14], "edges": 0.4, "front": 0.34, "lit": 1.08, "pool": 0.12,
+              "lights": [{"id": "sun", "kind": "sun", "at": [-16, 72], "colour": "#f0d9a0", "reach": 460, "strength": 1.0, "wave": [0.65, 1.0, 16]}]},
+        weather={
+            "mist": w(MIST, 1, "#8c989e", 0.4, -0.2, 0, 0.5, 330), "weather_far": w(RAIN, 1, "#8c9aa0", 0.5, -0.4, 6.0, 0.22),
+            "spray": w(SAND, 0.8, "#c8d4d4", 0.6, -0.7, -0.12, 0.3), "weather": w(RAIN, 1, "#a8b4b8", 0.8, -0.6, 9.0, 0.34)}),
+    "hohenwerfen": dict(name="Hohenwerfen, the Winter Pass", short="Hohenwerfen", main=[57, 423], thin=[[166, 314, 154]], room=ROOM, foot="mist",
+        sun={"period": 1800, "min": 0.75, "max": 0.95},
+        mood={"dir": [0.9, -0.44], "key": "#e8b088", "ambient": "#8c98a8", "exposure": 0.78, "shadow": "#2c3440", "shade": 0.46,
+              "cast": {"lean": -0.62, "alpha": 0.52}, "haze": ["#c8ccd2", 0.14], "edges": 0.34, "front": 0.3, "lit": 1.06, "pool": 0.1,
+              "lights": [{"id": "sun", "kind": "sun", "at": [492, 90], "colour": "#e0a070", "reach": 460, "strength": 1.0, "wave": [0.95, 1.0, 30]}]},
+        weather={
+            "mist": w(MIST, 1, "#c0c8d0", 0.4, -0.15, 0, 0.6, 330), "weather_far": w(SNOW, 1, "#d4dae4", 0.5, -0.2, 0.45, 0.7),
+            "weather": w(SNOW, 1, "#f0f0ee", 0.8, -0.35, 0.8, 0.85)}),
+    "malbork": dict(name="Malbork, the Brick Courtyard", short="Malbork", main=[36, 444], thin=[[57, 152, 154], [328, 423, 154]], room=ROOM, foot="mist",
+        sun={"period": 130, "min": 0.55, "max": 0.8}, fire=[[27, 99, 2]],
+        mood={"dir": [-0.9, -0.44], "key": "#f0a860", "lit": 1.08, "ambient": "#5c5a62", "ambient_strength": 0.42, "exposure": 0.72, "shadow": "#14100e",
+              "shade": 0.5, "outline": 0.6, "cast": {"lean": 0.5, "alpha": 0.68}, "haze": ["#7c8088", 0.12], "edges": 0.55, "front": 0.4, "pool": 0.12,
+              "lights": [{"id": "basket", "kind": "fire", "at": [26, 110], "colour": "#f0a048", "reach": 420, "strength": 1.0, "wave": [0.85, 1.0, 1]},
+                         {"id": "moon", "kind": "moon", "at": [343, -50], "colour": "#8088a0", "reach": 520, "strength": 0.25},
+                         *({"id": "torch%d" % n, "kind": "fire", "at": at, "colour": "#b87838", "reach": 40, "strength": 0.3, "wave": [0.8, 1.0, s]} for n, (at, s) in
+                           enumerate([([-84, 22], 1.1), ([170, 47], 0.9), ([367, 47], 1.3), ([557, 22], 1.0), ([105, 135], 1.2), ([303, 134], 0.8)]))]},
+        weather={
+            "mist": w(MIST, 1, "#8a929a", 0.4, 0.15, 0, 0.5, 330), "weather_far": w(LEAVES, 0.05, "#7a4226", 0.5, 0.5, 0.4, 0.8),
+            "weather": w(LEAVES, 0.04, "#98522c", 0.8, 0.8, 0.6, 0.9)}),
+    "grove": dict(name="The Hidden Grove", main=[32, 448], thin=[[56, 196, 154]], room=ROOM, foot="mist", sun={"period": 480, "min": 0.3, "max": 0.9},
+        mood={"dir": [0.6, -0.8], "key": "#e4e8b0", "ambient": "#7c9080", "exposure": 0.74, "shadow": "#18261c", "shade": 0.48, "outline": 0.4,
+              "cast": {"lean": -0.35, "alpha": 0.56}, "haze": ["#a8bca0", 0.14], "edges": 0.42, "front": 0.36, "lit": 1.08, "pool": 0.12,
+              "lights": [{"id": "sun", "kind": "sun", "at": [417, -49], "colour": "#e4e8b0", "reach": 420, "strength": 1.0, "wave": [0.8, 1.0, 8]}]},
+        weather={
+            "mist": w(MIST, 1, "#a4b8a4", 0.4, 0.12, 0, 0.7, 330), "weather_far": w(MOTES0, 0.4, "#c8d488", 0.5, 0.08, -0.05, 0.4),
+            "weather": w(MOTES1, 0.6, "#e4e8b0", 0.8, 0.12, -0.08, 0.9)}),
+    # painted anew for the wider view (the owner: "more detailed with a better pronounced light source"); its floor lies lower than the others'
+    "pyramid": dict(name="The Summit at Dawn", main=[96, 385], floor=408, thin=[], room=(160, 112, 68), sun={"period": 1200, "min": 0.3, "max": 0.9},
+        fire=[(154, 170, 1), (323, 170, 1)],
+        mood={"dir": [-0.8, -0.6], "key": "#f4e4b0", "lit": 1.08, "ambient": "#6e746c", "ambient_strength": 0.38, "exposure": 0.76, "shadow": "#1c2420",
+              "shade": 0.48, "outline": 0.4, "cast": {"lean": 0.5, "alpha": 0.6}, "haze": ["#c8bc98", 0.12], "edges": 0.45, "front": 0.36, "pool": 0.14,
+              "lights": [{"id": "sun", "kind": "sun", "at": [18, 28], "colour": "#f9f4cd", "reach": 460, "strength": 1.0, "wave": [0.8, 1.0, 20]},
+                         {"id": "bowl0", "kind": "fire", "at": [154, 164], "colour": "#f0a048", "reach": 50, "strength": 0.3, "wave": [0.8, 1.0, 0.9]},
+                         {"id": "bowl1", "kind": "fire", "at": [323, 164], "colour": "#f0a048", "reach": 50, "strength": 0.3, "wave": [0.8, 1.0, 1.2]}]},
+        weather={
+            "mist": w(MIST, 1, "#c4bca0", 0.4, 0.12, 0, 0.35, 330), "weather_far": w(SAND, 0.3, "#d8c890", 0.5, 0.3, -0.06, 0.3),
+            "weather": w(MOTES0, 0.2, "#f0dc98", 0.8, 0.1, -0.12, 0.55)}),
+    "fleet": dict(name="The Burning Fleet", main=[75, 405], thin=[[110, 180, 154], [300, 370, 154]], hung=[(28, 700, 440, 380), (758, 1296, 480, 270)], room=(160, 112, 68), foot="mist", sun={"period": 150, "min": 0.4, "max": 0.75},
+        fire=[[424, 142, 2], [130, 138, 1]], glitter=(296, 528),
+        mood={"dir": [0.93, -0.36], "key": "#f0985a", "lit": 1.08, "ambient": "#56606e", "ambient_strength": 0.42, "exposure": 0.73, "shadow": "#10141a",
+              "shade": 0.5, "outline": 0.6, "cast": {"lean": -0.55, "alpha": 0.66}, "haze": ["#6c7684", 0.12], "edges": 0.5, "front": 0.4, "pool": 0.12,
+              "lights": [{"id": "ship", "kind": "fire", "at": [425, 130], "colour": "#f08a3a", "reach": 420, "strength": 1.0, "wave": [0.85, 1.0, 1.2]},
+                         {"id": "moon", "kind": "moon", "at": [30, 5], "colour": "#8c9ab0", "reach": 420, "strength": 0.3},
+                         *({"id": "ship%d" % (n + 2), "kind": "fire", "at": at, "colour": "#d87830", "reach": 90, "strength": 0.3, "wave": [0.8, 1.0, s]} for n, (at, s) in
+                           enumerate([([125, 133], 0.9), ([270, 136], 1.3), ([555, 142], 1.1)]))]},
+        weather={
+            "mist": w(MIST, 1, "#56616c", 0.4, -0.15, 0, 0.45, 330), "weather_far": w(MOTES0, 0.35, "#e07830", 0.5, -0.12, -0.3, 0.7),  # sparks off the ships
+            "weather": w(MOTES1, 0.25, "#f09040", 0.8, -0.2, -0.45, 0.8)}),
 }
 
 def rgb(h):
@@ -140,7 +221,7 @@ def keyed(im, contrast=0.0, size=(W, H)):
     tint = lambda c: c[..., 1] - np.maximum(c[..., 0], c[..., 2]) if green else np.minimum(c[..., 0], c[..., 2]) - c[..., 1]
     pink = tint(a)  # how much of the ground's colour is in a pixel
     full = tint(key)
-    assert full > 120, "no magenta or green ground: %s" % key
+    assert full > 90, "no magenta or green ground: %s" % key
     al = np.clip((0.85 * full - pink) / (0.5 * full), 0.0, 1.0)
     col = np.clip((a - (1 - al[..., None]) * key) / np.maximum(al[..., None], 0.05), 0, 255)
     parts = [np.asarray(Image.fromarray((c * al).astype(np.float32)).resize(size, Image.BOX)) for c in (col[..., 0], col[..., 1], col[..., 2])]
@@ -317,14 +398,14 @@ def crop(a, colours, path):
     return [box[0], box[1]]
 
 
-def flat(a, spot=24):
-    """The seven's 64 flat colours, `spot` of them kept for the lightest tenth, and the fine grain the seven have in their skies: in
+def flat(a, spot=24, all_of=64):
+    """The seven's 64 flat colours (a large map has more), `spot` of them kept for the lightest tenth, and the fine grain the seven have in their skies: in
     smooth places a pixel now and then takes the next colour, so no rings show round a light spot. Edges stay as they are."""
     cut = lambda px, n: Image.fromarray(px).quantize(n, method=Image.Quantize.MEDIANCUT, kmeans=2, dither=Image.Dither.NONE).getpalette()[:n * 3]
     grey = a.mean(axis=2)
-    colours = cut(a, 64 - spot) + cut(a[grey > np.quantile(grey, 0.9)][None], spot)
+    colours = cut(a, all_of - spot) + cut(a[grey > np.quantile(grey, 0.9)][None], spot)
     pal = Image.new("P", (1, 1))
-    pal.putpalette(colours + colours[:3] * 192)
+    pal.putpalette(colours + colours[:3] * (256 - all_of))
     rough = ndimage.maximum_filter(grey, 5) - ndimage.minimum_filter(grey, 5)
     grain = np.random.default_rng(1).uniform(-1, 1, grey.shape) * np.clip((22 - rough) / 10, 0, 1) * GRAIN
     noisy = np.clip(a + grain[..., None], 0, 255).round().astype(np.uint8)
@@ -343,11 +424,12 @@ def backdrop(im, side, up):
     return flat(a)
 
 
-def whole(im, spec, box, side, up, pad=0):
+def whole(im, spec, box, side, up, pad=0, low=0):
     """A painting with its deck in it, as the seven have: scaled evenly and moved so that the deck lies on the layout, what that
     uncovers mirrored on; main.png is the deck cut from it, so weather passes behind it. `pad`: px at 960 wide that
     the picture itself reaches past each side of the screen. (far, main, lift)."""
     row, outline = box
+    floor = spec.get("floor", FLOOR)
     shape = Image.new("L", (W, H))
     ImageDraw.Draw(shape).polygon(outline, fill=1)
     left, right = run(np.asarray(shape)[row])
@@ -355,34 +437,44 @@ def whole(im, spec, box, side, up, pad=0):
     k = (r - l) / (right - left)  # px of the screen a px of the picture at 960 wide
     wide = (W + 2 * pad) * k
     im = im.resize((round(wide), round(wide * im.height / im.width)), Image.LANCZOS)
-    x, y = round((left + right) / 2 * k - (l + r) / 2), round(row * k) - FLOOR
+    x, y = round((left + right) / 2 * k - (l + r) / 2), round(row * k) - floor
     a = np.asarray(im)
     turn = lambda v, n: np.where((v := np.abs(v)) >= n, 2 * (n - 1) - v, v)
-    a = pixel(a[turn(np.arange(-up, H) + y, a.shape[0])][:, turn(np.arange(-side, W + side) + x + round(pad * k), a.shape[1])])
-    far = flat(a)
+    rows = np.arange(-up, H + low) + y
+    if low and rows[-1] > len(a) - 1:  # the ground before a large map's deck is drawn out to the lower edge: mirrored it would show
+        first = floor + 30 + y
+        rows = np.where(rows > first, first + (rows - first) * (len(a) - 1 - first) / (rows[-1] - first), rows)
+        part = (rows % 1)[:, None, None]
+        n = np.floor(rows).astype(int)
+        a = (a[turn(n, len(a))] * (1 - part) + a[turn(np.minimum(n + 1, len(a) - 1), len(a))] * part).round().astype(np.uint8)
+        rows = np.arange(len(rows))
+    a = pixel(a[turn(rows, a.shape[0])][:, turn(np.arange(-side, W + side) + x + round(pad * k), a.shape[1])])
+    far = flat(a, *((32, 192) if low else ()))
     shape = Image.new("L", (W, H))
     ImageDraw.Draw(shape).polygon([(px * k - x, py * k - y) for px, py in outline], fill=1)
     on = np.asarray(shape, float)[..., None]
-    return far, np.dstack([np.asarray(far, float)[up:, side:side + W] * on, on]), FLOOR - int(np.where(on.sum(axis=(1, 2)) > (r - l) / 2)[0][0])  # what stands on it is narrower
+    return far, np.dstack([np.asarray(far, float)[up:up + H, side:side + W] * on, on]), floor - int(np.where(on.sum(axis=(1, 2)) > (r - l) / 2)[0][0])  # what stands on it is narrower
 
 
-def glow(far, colour):
+def glow(far, colour, up=None):
     """The light spot of the backdrop's sky as a layer that adds light: its own bright clouds in eight flat steps, so whatever
-    stands before the light stays dark. (picture, its place on `far`)."""
+    stands before the light stays dark. `up`: the rows of sky painted over the screen. (picture, its place on `far`)."""
     grey = np.asarray(far.convert("L"), float)
-    sky = grey[-H:][:330]
+    at = slice(far.height - H, far.height - H + 330) if up is None else slice(0, up + 330)
+    sky = grey[at]
     soft = ndimage.gaussian_filter(sky, 40)
     cy, cx = np.unravel_index(soft.argmax(), soft.shape)
     y, x = np.mgrid[:sky.shape[0], :sky.shape[1]]
     near = np.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * 130.0 ** 2))
     lo, hi = np.quantile(sky, (0.8, 0.995))
-    t = np.clip((ndimage.median_filter(sky, 5) - lo) / max(hi - lo, 1), 0, 1) * near * np.clip((320 - y) / 100, 0, 1)
+    t = np.clip((ndimage.median_filter(sky, 5) - lo) / max(hi - lo, 1), 0, 1) * near * np.clip((sky.shape[0] - 10 - y) / 100, 0, 1)
     al = np.floor(t / t.max() * 8.99) * np.clip((250 - hi) / 8, 2, 5)  # 40 of 255 at the most, less on a pale sky: never white
     a = np.zeros((far.height, far.width, 4), np.uint8)
-    a[-H:][:330][..., :3] = np.array(colour) * (al > 0)[..., None]
-    a[-H:][:330][..., 3] = al
-    up = far.height - H
-    a[:up] = a[up + 1:2 * up + 1][::-1]  # as the sky over the screen is
+    a[at][..., :3] = np.array(colour) * (al > 0)[..., None]
+    a[at][..., 3] = al
+    if up is None:
+        up = far.height - H
+        a[:up] = a[up + 1:2 * up + 1][::-1]  # as the sky over the screen is
     im = Image.fromarray(a, "RGBA")
     box = im.getbbox()
     return im.crop(box), box[:2]
@@ -456,11 +548,34 @@ def moving(folder, src):
                 a[:, x:x + 320][np.isin(lab, rim) | (np.bincount(lab.ravel())[lab] > 20)] = 0
             rows.append(a)
         return np.concatenate(rows)
+    if src == LEAVES:  # those in the air, not the litter on the effect's own ground, and none that a frame's edge cuts
+        rows = []
+        for y in range(3):
+            row = []
+            for x in range(3):
+                a = frame("leaves_%d" % ((x + 2 * y) % 6))
+                a[..., 3] = np.where((a[..., 3] > 200) & (np.arange(180) < 158)[:, None], 255, 0)
+                lab, _ = ndimage.label(a[..., 3] > 0, np.ones((3, 3)))
+                a[np.isin(lab, np.unique(np.concatenate([lab[0], lab[157], lab[:, 0], lab[:, -1]])))] = 0
+                row.append(a)
+            rows.append(np.concatenate(row, axis=1))
+        return np.concatenate(rows)
     a = np.asarray(Image.open(ART / (src + ".png")).convert("RGBA"), float).copy()
     if src == PETALS:  # laid out in cells of 320 x 135: without the petals cut there
         lab, _ = ndimage.label(a[..., 3] > 0, np.ones((3, 3)))
         a[np.isin(lab, np.unique(np.concatenate([lab[::135].ravel(), lab[134::135].ravel(), lab[:, ::320].ravel(), lab[:, 319::320].ravel()])))] = 0
     return a
+
+
+def blaze(folder, x, y, big):
+    """The fire over a basket's painted coals: pixelfx's brazier without its bowl, `big` times as large as drawn (2: the painting's own px), a little duller.
+    (strip, layer); x, y: the middle of its foot, world px."""
+    cells = [np.asarray(Image.open(Path(folder) / "pfx" / ("blaze_%d.png" % k)).convert("RGBA"), float)[36:110, 30:82].copy() for k in range(36)]
+    a = np.concatenate(cells, axis=1)
+    a[..., 3] = np.where(a[..., 3] > 110, 255, 0)  # its halo is the glow layer's part
+    a[..., :3] = a[..., :3] * (0.94, 0.84, 0.72) * (a[..., 3:] > 0)
+    a = a.repeat(big, 0).repeat(big, 1).round().astype(np.uint8)
+    return Image.fromarray(a, "RGBA"), {"file": "blaze.png", "at": [2 * x - 26 * big, 2 * y - 74 * big], "parallax": 1.0, "frames": {"cells": 36, "ticks": 5}}
 
 
 def weather(folder, src, share, colour, most, lit):
@@ -480,9 +595,68 @@ def weather(folder, src, share, colour, most, lit):
     return Image.fromarray(a, "RGBA")
 
 
-def light(far):
+def hung(im, spec, up, path):
+    """Platforms on ropes, drawn on magenta (raw folder: S<n>_<id>.png), `hung` for each: its left and right end on its walking row, that row and
+    how far down its ropes are plain, in px of the drawing. The ropes run on past the painting's top. Returns where the picture goes."""
+    top = up + 20
+    a = np.zeros((top + H, W, 4))
+    for (l, r, t), (x0, x1, row, plain) in zip(spec["thin"], spec["hung"]):
+        k = 2 * (r - l) / (x1 - x0)
+        past = round(24 * k)  # its front edge is wider
+        one = keyed(im.crop((x0 - 24, 0, x1 + 24, im.height)), size=(2 * (r - l) + 2 * past, round(im.height * k)))
+        rope = one[:int(plain * k)]
+        y = top + 2 * t - round(row * k)
+        one = np.concatenate([rope] * -(-y // len(rope)) + [one])[-y % len(rope):]
+        n = min(len(one), len(a))
+        a[:n, 2 * l - past:2 * r + past] = over(a[:n, 2 * l - past:2 * r + past], one[:n])
+    if "sling" in spec:  # no rest of the magenta on its thin ropes
+        a[..., 2] = np.minimum(a[..., 2], a[..., 1])
+    a[..., 3] *= 255
+    x, y = crop(a, 48, path)
+    return [x, y - top]
+
+
+def placed(im, spec, box):
+    """A painting drawn at its size, its deck running out of it at the left: nothing is moved. As whole(), but `main` is as large as the painting."""
+    row, outline = box
+    far = flat(np.asarray(im), 32, 192)
+    shape = Image.new("L", im.size)
+    ImageDraw.Draw(shape).polygon(outline, fill=1)
+    on = np.asarray(shape, float)[..., None]
+    return far, np.dstack([np.asarray(far, float) * on, on]), row - outline[0][1]
+
+
+def lamps(far, side, up, spots):
+    """The painted lamps' own light once more, to be added and to breathe a little: (x, y, reach, how much) on the screen, in soft rings."""
+    a = np.asarray(far.convert("RGB"), float)
+    y, x = np.mgrid[:far.height, :far.width]
+    al = np.max([much * np.clip(1 - np.hypot(x - cx - side, y - cy - up) / reach, 0, 1) for cx, cy, reach, much in spots], axis=0)
+    al *= np.clip((a[..., 0] - a[..., 2]) / 60, 0, 1)
+    al = np.round(al * 24) / 24 * 255
+    return Image.fromarray(np.dstack([a * (al > 0)[..., None], al]).astype(np.uint8), "RGBA")
+
+
+def glitter(far, main, side, up, rows):
+    """The sea's own lightest strokes between two rows of the screen, dealt out to two pictures that light up in turn: still paint
+    glitters. Not on the deck, and where a third number is given only right of that column."""
+    a = np.asarray(far.convert("RGB"), float)[up + rows[0]:up + rows[1]]
+    grey = a.mean(axis=2)
+    on = grey - ndimage.uniform_filter(grey, 25) > 14
+    deck = np.zeros((far.height, far.width), bool)
+    deck[(slice(None),) * 2 if len(main) > H else (slice(up, up + H), slice(side, side + W))] = main[..., 3] > 0
+    on &= ~ndimage.binary_dilation(deck, iterations=6)[up + rows[0]:up + rows[1]]
+    on[:, :side + rows[2] if len(rows) > 2 else 0] = False
+    lab, n = ndimage.label(on)
+    size = np.bincount(lab.ravel(), minlength=n + 1)
+    deal = np.random.default_rng(5).integers(0, 2, n + 1)
+    for k in range(2):
+        mine = (lab > 0) & (size[lab] >= 4) & (deal[lab] == k)
+        yield Image.fromarray(np.dstack([np.where(mine[..., None], a, 0), mine * 255]).astype(np.uint8), "RGBA")
+
+
+def light(far, low=0):
     """The fighters' light: the band behind them, and the light spot in the sky, as fighter_lights.json has them for the seven."""
-    a = np.asarray(far.convert("RGB"), float)[-H:]
+    a = np.asarray(far.convert("RGB"), float)[far.height - low - H:far.height - low]
     grey = a.mean(axis=2)
     band = a[200:430].reshape(-1, 3).mean(axis=0)
     spot = grey[:300] >= np.quantile(grey[:300], 0.97)
@@ -526,13 +700,16 @@ def build(folder, sid, art=ART):
     out.mkdir(parents=True, exist_ok=True)
     for old in list(out.glob("*.png")):
         old.unlink()
-    m, thin = spec["main"], spec["thin"]
+    m, thin, floor = spec["main"], spec["thin"], spec.get("floor", FLOOR) // 2
     print("%s: %s" % (sid, "one painting" if one else "backdrop and deck" if deck else "backdrop, slabs stand in for the deck"))
     side = 60 if sid == "steppe" else 0  # the wide map's camera sees 30 px past each side
-    up = UP if thin else 0
+    up, low = UP if thin else 0, 0
+    if "room" in spec:
+        side, up, low = spec["room"]
     sling = None
     if one:
-        far, main, lift = whole(Image.open(one).convert("RGB"), spec, WHOLE["W%d" % (MAPS.index(sid) + 1)], side, up)
+        im, box = Image.open(one).convert("RGB"), WHOLE["W%d" % (MAPS.index(sid) + 1)]
+        far, main, lift = placed(im, spec, box) if m[0] * 2 < -side else whole(im, spec, box, side, up, low=low)
         if "floats" in spec:  # its platforms hang free, drawn apart in the G picture
             _, sling, _, floats = fit(evenly(Image.open(deck).convert("RGB"), spec, say), spec, say)
             main = over(floats, main)
@@ -544,25 +721,43 @@ def build(folder, sid, art=ART):
         else:
             main, sling, lift = slabs(spec, far)
     far.save(out / "far.png", optimize=True)
-    lit = light(far)
+    lit = light(far, low)
     main[..., 3] *= 255
-    shine, at = glow(far, rgb(spec.get("glow", lit["rim"])))
+    shine, at = glow(far, rgb(spec.get("glow", lit["rim"])), up if low else None)
     shine.save(out / "glow.png", optimize=True)
     layers = [{"file": "far.png", "at": [-side, -up], "parallax": 0.1},
               {"file": "glow.png", "at": [at[0] - side, at[1] - up], "parallax": 1.0,  # with the plate, which moves with the stage
-               "pulse": {"period": 260, "min": 0.15, "max": 0.9, "phase": 0.0}, "blend": "add"}]
+               "pulse": {**spec.get("sun", {"period": 260, "min": 0.15, "max": 0.9}), "phase": 0.0}, "blend": "add"}]
     sisters = [f for f in (one.with_name("%s_%d.png" % (one.stem, k)) for k in (2, 3)) if f.exists()] if one else []
     if len(sisters) == 2:
         strip, y = swaying([Image.open(f).convert("RGB") for f in [one, *sisters]], spec, WHOLE["W%d" % (MAPS.index(sid) + 1)], side)
         strip.save(out / "foot.png", optimize=True)
         layers.append({"file": "foot.png", "at": [-side, y], "parallax": 1.0, "frames": {"cells": 3, "ticks": 18, "back": True}})
+    for k, picture in enumerate(glitter(far, main, side, up, spec["glitter"]) if "glitter" in spec else []):
+        picture.save(out / ("glitter%d.png" % k), optimize=True)
+        layers.append({"file": "glitter%d.png" % k, "at": [-side, spec["glitter"][0]], "parallax": 1.0,
+                       "pulse": {"period": 150 + 40 * k, "min": 0.0, "max": 0.4, "phase": k / 2}, "blend": "add"})
+    if "lamps" in spec:
+        lamps(far, side, up, spec["lamps"]).save(out / "lamps.png", optimize=True)
+        layers.append({"file": "lamps.png", "at": [-side, -up], "parallax": 1.0, "pulse": {"period": 170, "min": 0.45, "max": 0.8, "phase": 0.0}, "blend": "add"})
+    for n, one_of in enumerate(spec.get("fire", [])):  # each a few drawings on, so no two burn alike
+        strip, layer = blaze(folder, *one_of)
+        layer["file"] = "blaze%d.png" % one_of[2]
+        strip.save(out / layer["file"], optimize=True)
+        layer["frames"]["phase"] = n * 13
+        layers.append(layer)
     for name, one_of in spec["weather"].items():
         tile = np.asarray(weather(folder, *one_of["tile"], lit))
         if name == "weather_far":  # so that the two depths do not show the same specks one behind the other
             tile = np.roll(tile, (tile.shape[0] // 2, tile.shape[1] // 3), (0, 1)) if "scroll" in one_of["layer"] else tile
         Image.fromarray(tile).save(out / (name + ".png"), optimize=True)
         layers.append({"file": name + ".png", "at": [0, one_of["y"]], **{k: v for k, v in one_of["layer"].items() if v != 0}})
-    layers.append({"file": "main.png", "at": crop(main, 64, out / "main.png"), "parallax": 1.0})
+    if "hung" in spec and "sling" not in spec:
+        layers.append({"file": "hung.png", "at": hung(Image.open(path(folder, "S", sid)).convert("RGB"), spec, up, out / "hung.png"), "parallax": 1.0})
+    x, y = crop(main, 192 if low else 64, out / "main.png")
+    if len(main) > H:  # placed()
+        x, y, main = x - side, y - up, main[up:up + H, side:side + W]
+    layers.append({"file": "main.png", "at": [x, y], "parallax": 1.0})
     if "foot" in spec and len(sisters) < 2:
         for name, y, speed, alpha in drifting(spec["foot"], main):
             weather(folder, MIST, 1, "rim", 999, lit).save(out / (name + ".png"), optimize=True)
@@ -572,14 +767,17 @@ def build(folder, sid, art=ART):
         tall = np.concatenate([np.repeat(sling[:1], 110, axis=0), sling])  # its ropes run on above the screen, where the camera can go
         x, y = crop(tall, 32, out / "sling.png")
         layers.append({"file": "sling.png", "at": [x, y - 110], "parallax": 1.0, "follow": spec["sling"]})
+    elif "sling" in spec:
+        at = hung(Image.open(path(folder, "S", sid)).convert("RGB"), spec, up, out / "sling.png")
+        layers.append({"file": "sling.png", "at": at, "parallax": 1.0, "follow": spec["sling"]})
     man = {"_note": "Made by tools/art/stages/build_maps6.py; run it again when a picture is added. Same format as the other "
                     "stages; geometry.platforms are core/stage.gd's thin platforms, [left, right, top]. stand_in: the deck is "
                     "not drawn yet, plain slabs on the layout stand in.",
            "name": spec["name"], **({"short": spec["short"]} if "short" in spec else {}), "thumb": "thumb.png", "size": [W, H],
-           "geometry": {"main": [m[0], 200, m[1], 240], "ledges": [[m[0], 200], [m[1], 200]], "platforms": thin},
-           "layers": layers, "lift": int(lift), "light": lit}
+           "geometry": {"main": [m[0], floor, m[1], 240], "ledges": [[m[0], floor], [m[1], floor]], "platforms": thin},
+           "layers": layers, "lift": int(lift), "light": lit, **({"mood": spec["mood"]} if "mood" in spec else {})}
     if side or up:
-        man["wide"] = {"art_px_each_side": side, "art_px_top": up}
+        man["wide"] = {"art_px_each_side": side, "art_px_top": up, **({"art_px_bottom": low} if low else {})}
     if not (deck or one):
         man["stand_in"] = True
     (out / "stage.json").write_text(json.dumps(man, indent=1) + "\n", encoding="utf-8", newline="\n")
@@ -604,14 +802,14 @@ def edges(out, man):
     """[what, drawn left, right, wanted left, right] on every surface's walking row, read back from the built pictures."""
     al = np.zeros((H, W))
     for l in man["layers"]:
-        if l["file"] in ("main.png", "sling.png"):
+        if l["file"] in ("main.png", "sling.png", "hung.png"):
             a = np.asarray(Image.open(out / l["file"]).convert("RGBA"))[..., 3]
-            y0 = max(0, -l["at"][1])
-            a = a[y0:]
-            y, x = l["at"][1] + y0, l["at"][0]
+            y0, x0 = max(0, -l["at"][1]), max(0, -l["at"][0])
+            a = a[y0:, x0:]
+            y, x = l["at"][1] + y0, l["at"][0] + x0
             al[y:y + a.shape[0], x:x + a.shape[1]] = np.maximum(al[y:y + a.shape[0], x:x + a.shape[1]], a[:H - y, :W - x])
     g = man["geometry"]
-    rows = [["deck", *run(al[FLOOR]), g["main"][0] * 2, g["main"][2] * 2]]
+    rows = [["deck", *run(al[g["main"][1] * 2]), g["main"][0] * 2, g["main"][2] * 2]]
     for n, (l, r, t) in enumerate(g["platforms"]):
         rows.append(["platform %d" % n, *run(al[t * 2], l * 2 - 30, r * 2 + 30), l * 2, r * 2])
     return rows
@@ -626,6 +824,8 @@ def check():
     moving = lambda folder, src: np.tile(np.pad(np.full((2, 2, 4), 255.0), ((0, 4), (0, 4), (0, 0))), (15, 160, 1))
     for sid in MAPS:
         spec = SPEC[sid]
+        if "room" in spec:  # one painting, always
+            continue
         for wide, good in ((1.05, True), (1.2, not spec["thin"])):
             a = np.zeros((H, W, 3), np.uint8)
             a[:] = (250, 4, 246)
@@ -656,6 +856,9 @@ def check():
     box = (380, [(200, 365), (719, 365), (719, 539), (200, 539)])
     clear = np.asarray(swaying([Image.fromarray(a), Image.fromarray(b), Image.fromarray(b)], SPEC["montsaintmichel"], box, 0)[0])[..., 3] == 0
     assert clear.shape == (H - LIVES, 3 * W) and not clear[-4, 60] and clear[:, 185:775].all() and clear[:, 800:950].all()
+    far, main, _ = whole(Image.fromarray(a), SPEC["montsaintmichel"], box, *ROOM[:2], low=ROOM[2])  # a large map: more on every side, the deck where it was
+    red = np.asarray(far, int)[ROOM[1] + FLOOR, :, 0] - np.asarray(far, int)[ROOM[1] + FLOOR, :, 1] > 40
+    assert far.size == (1408, 720) and main.shape[:2] == (H, W) and abs(red.argmax() - 224 - 180) <= 2, (far.size, red.argmax())
     print("ok")
 
 

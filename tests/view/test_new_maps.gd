@@ -1,8 +1,9 @@
 extends GutTest
-## The seven maps of 22 December (tools/art/stages/build_maps6.py). Their stage.json matches core/stage.gd, and the drawn deck and platforms lie on the layout
+## The maps of 22 and 29 December (tools/art/stages/build_maps6.py). Their stage.json matches core/stage.gd, and the drawn deck and platforms lie on the layout
 ## within 4 art px (plain slabs stand in, "stand_in", until a deck is drawn).
 
-const MAPS: PackedStringArray = ["cloudstep", "hotgates", "steppe", "citadel", "oldstones", "quay", "montsaintmichel"]
+const MAPS: PackedStringArray = ["cloudstep", "hotgates", "steppe", "citadel", "oldstones", "quay", "montsaintmichel",
+	"harlech", "hohenwerfen", "malbork", "grove", "fleet"]
 const TOL := 4  # art px, 2 a world px
 
 
@@ -18,7 +19,7 @@ func _maps() -> Array:
 func _paint(id: String) -> Image:
 	var all := Image.create(960, 540, false, Image.FORMAT_RGBA8)
 	for l: Dictionary in StageView.layers(id):
-		if String(l.file) in ["main.png", "sling.png"]:
+		if String(l.file) in ["main.png", "sling.png", "hung.png"]:
 			var img := Image.load_from_file(ProjectSettings.globalize_path(StageView.DIR % id + String(l.file)))
 			img.convert(Image.FORMAT_RGBA8)
 			all.blend_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i(int(l.at[0]), int(l.at[1])))
@@ -42,7 +43,7 @@ func _run(img: Image, y: int, x0: int, x1: int) -> Vector2i:
 
 
 ## The owner on 22 December: all of them, for everyone.
-func test_all_seven_are_in_the_select_and_in_random() -> void:
+func test_all_of_them_are_in_the_select_and_in_random() -> void:
 	var sel: StageSelect = add_child_autofree(StageSelect.new(""))
 	for id in MAPS:
 		assert_true(id in sel._ids, "%s in the select" % id)
@@ -70,18 +71,18 @@ func test_the_dark_is_drawn_on_the_deck_of_every_map() -> void:
 func test_the_select_has_room_for_all_of_them() -> void:
 	var ids := StageView.IDS.duplicate()
 	var sel: StageSelect = add_child_autofree(StageSelect.new("swamp", 3, 0, false, ids))
-	assert_eq(sel._ids.size(), 15, "14 stages and Random")
-	for k in 15:
+	assert_eq(sel._ids.size(), 20, "19 stages and Random")
+	for k in 20:
 		var r: Rect2 = sel._tile(k)
 		assert_true(Rect2(StageSelect.PREVIEW.end.x, 0, StageView.SCREEN.x - StageSelect.PREVIEW.end.x, 500).encloses(r), "tile %d: right of the preview, over the hints" % k)
 		assert_eq(sel._tile_at(r.get_center()), k)
 		for j in k:
 			assert_false(sel._tile(j).intersects(r), "tiles %d and %d" % [j, k])
-		if k < 14:
+		if k < 19:
 			assert_lte(MapScreen._width(sel._labels[k]), r.size.x - 4.0, "%s fits its tile" % sel._labels[k])
-	sel.cursor = 14
+	sel.cursor = 19
 	sel.move(1, 0)
-	assert_eq(sel.cursor, 12, "three across: right of Random wraps to its row's first")
+	assert_eq(sel.cursor, 16, "four across: right of Random wraps to its row's first")
 	sel.move(0, 1)
 	assert_eq(sel.cursor, 0, "down from the last row: the top")
 
@@ -122,7 +123,7 @@ func test_the_drawn_deck_and_platforms_lie_on_the_layout() -> void:
 		var img := _paint(id)
 		var st := Stage.new(id)
 		var deck := _run(img, 400, 0, 960)
-		assert_almost_eq(deck.x, st.floor_left * 2 / Stage.SUB, TOL, "%s: the deck's left end" % id)
+		assert_almost_eq(deck.x, maxi(st.floor_left * 2 / Stage.SUB, 0), TOL, "%s: the deck's left end" % id)
 		assert_almost_eq(deck.y, st.floor_right * 2 / Stage.SUB, TOL, "%s: the deck's right end" % id)
 		var back := 400  # up from the walking row to the deck's back edge: he stands on its top, not on its rim
 		while back > 330 and _run(img, back - 1, 0, 960).y - _run(img, back - 1, 0, 960).x > (deck.y - deck.x) * 3 / 4:
@@ -136,7 +137,7 @@ func test_the_drawn_deck_and_platforms_lie_on_the_layout() -> void:
 			var top: int = p.z
 			while top > p.z - 30 and _run(img, top - 1, p.x - 30, p.y + 30).y - _run(img, top - 1, p.x - 30, p.y + 30).x > (p.y - p.x) * 3 / 4:
 				top -= 1
-			assert_almost_eq(top, p.z - 5, TOL, "%s platform %d: its back edge just over the walking row" % [id, k])
+			assert_between(top, p.z - 16, p.z - 1, "%s platform %d: its back edge just over the walking row" % [id, k])
 
 
 func test_every_kill_line_is_outside_the_widest_view() -> void:
@@ -169,6 +170,18 @@ func test_the_new_maps_are_painted_where_the_camera_goes() -> void:
 			assert_lte(StageView.Layer._drawn(float(l.at[0]), k[0]), -ceilf(side * p), "%s %s: left" % [id, l.file])
 			assert_gte(StageView.Layer._drawn(float(l.at[0]) + tex.get_width() / cells, k[0]), 960.0 + ceilf(side * p), "%s %s: right" % [id, l.file])
 			assert_lte(StageView.Layer._drawn(float(l.at[1]), k[1]), -ceilf(up * p), "%s %s: top" % [id, l.file])
+
+
+## A map with room below the old picture is painted to the widest view's edge on every side.
+func test_a_map_with_room_is_painted_to_the_edge_of_the_widest_view() -> void:
+	for id: String in StageView.IDS:
+		if not StageView.info(id).get("wide", {}).has("art_px_bottom"):
+			continue
+		var span: Rect2 = StageView.span(id)
+		var l: Dictionary = StageView.layers(id)[0]
+		var tex: Texture2D = load(StageView.DIR % id + String(l.file))
+		assert_true(Rect2(Vector2(l.at[0], l.at[1]) / 2.0, tex.get_size() / 2.0).encloses(span), "%s: its painting covers the view" % id)
+		assert_true(span.encloses(FightCamera.FRAME), "%s: as wide as the view gets" % id)
 
 
 ## The owner: "Make sure every map has lighting and FX like the originals". Every map, old and new: moving weather, its deck

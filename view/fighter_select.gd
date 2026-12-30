@@ -66,7 +66,7 @@ const HAND := Vector2(30, 36)  # it hangs down and right of its point: the face 
 const DOCK_Y := 60.0  # where chips lie on a face: across the chest
 const HIGH := 14.0  # px a chip in the hand is over the faces
 const DRAG := 10.0  # px the mouse or a finger moves with the button down before it is a drag
-const LIGHT := {"ambient": "#6f94a0", "ambient_strength": 0.34, "exposure": 0.92, "rim": "#ffb468", "rim_strength": 0.5, "rim_dir": [0.8, -0.6], "shade": 0.22, "contact": 0.55}
+const LIGHT := {"ambient": "#6f94a0", "ambient_strength": 0.34, "exposure": 0.92, "rim": "#ffb468", "rim_strength": 0.5, "rim_dir": [0.8, -0.6], "shade": 0.22}
 ## The faces: cool in the dusk, warm in a fire's light. The colour they are drawn with is the light on them, its alpha how
 ## near it is; it comes from below, catches their lower edges. Even dots at any size.
 const FACES := """
@@ -1137,7 +1137,6 @@ func _show() -> void:
 			_previews[p] = FramePlayer.new(want, sits)
 			_previews[p].set_light(Seated.LIGHT if sits else LIGHT)  # the dusk, and the fire; it swaps the colours too
 			(_previews[p].body.material as ShaderMaterial).set_shader_parameter("rim_dir", Vector2(_side(p) * -0.88, 0.47))
-			(_previews[p].body.material as ShaderMaterial).set_shader_parameter("grounded", 1.0)
 			_previews[p].scale = Vector2(-2.0 * _side(p), 2) * _size()
 			_clips[p].reparent(_figures if sits else _scene.behind, false)
 			_clips[p].add_child(_previews[p])

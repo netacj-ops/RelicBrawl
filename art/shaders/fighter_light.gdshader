@@ -1,7 +1,7 @@
 // fighter_light.gdshader: stage lighting on a fighter's drawn frames (the owner: "these characters should have lighting
 // effect them", "2" on the strength, "not brighter just better lighting effects"). Never brighter than the drawing: a tint
 // in the map's light with exposure at most 1, the side away from the light falling into shade, a 2 px rim of the sky's
-// light on the edges facing it, slightly darker toward the feet, and a contact shadow under the feet while he stands.
+// light on the edges facing it, slightly darker toward the feet. His shadow on the floor is cast_shadow.gdshader's.
 // Values per stage from stage.json "light"; the defaults (strengths 0, exposure 1) draw him exactly as drawn, so it can
 // stay his only material on a stage without light. Same maths as tools/art/light/light_sample.py.
 // For the drawn strips and sheets: `ground` is the ground point of the drawing shown, `zoom` the game px a texel is. Two Godot 4 points: the colours have no source_color (it would make
@@ -18,9 +18,7 @@ uniform float feet_dark : hint_range(0.0, 1.0) = 0.0;
 uniform float feet_from = -44.8;          // game px from the ground where the darkening starts (the knees)
 uniform float feet_to = 0.0;              // and where it is full (the soles)
 uniform float shade : hint_range(0.0, 1.0) = 0.0;    // how dark the side away from the light gets
-uniform float contact : hint_range(0.0, 1.0) = 0.0;  // the contact shadow's opacity
 uniform vec4 moon = vec4(0.0);           // at a fire by night (the fighter select): the side away from it takes this colour, its upper edge as strong as alpha
-uniform float grounded = 0.0;             // 1 while he stands on something (view/main.gd sets it every frame)
 uniform vec2 ground = vec2(0.0);          // the ground point of the drawing shown, texels of the whole texture (FramePlayer)
 uniform float sunk = 0.0;                 // stuck in the floor this deep, game px: nothing of him shows under it
 uniform vec4 haze = vec4(0.0);            // far off, a KO into the distance (view/ko_show.gd): this much of the air's colour over him
@@ -28,9 +26,8 @@ uniform float blood = 0.0;               // the finishing blow's blood on his fr
 uniform sampler2D worn : filter_nearest, hint_default_transparent;  // where it is, on a man of the drawings' size turned right: his ground point is its texel (24, 234)
 uniform float fire = 0.0;                // a burning sword near him (view/sword_fire.gd): how strong its light is on him
 uniform vec2 fire_dir = vec2(0.0, -1.0);  // and where it is, screen space, y down
-uniform float zoom = 0.0;                 // game px per texel; 0 = nobody set it: no shade, no contact shadow
+uniform float zoom = 0.0;                 // game px per texel; 0 = nobody set it: no shade
 uniform float body_half = 22.0;           // px from the ground point to the body's side, for the shade
-uniform vec2 shadow_r = vec2(20.0, 3.5);  // the contact shadow's radii, px
 uniform int alt_count = 0;                // a mirror match's later player: these drawn colours swapped (main.gd alt_swap)
 uniform vec3 alt_from[9];
 uniform vec3 alt_to[9];
@@ -175,6 +172,23 @@ void fragment() {
 			float w = flash.a * close * face;
 			col = min(col * (1.0 + 0.45 * w) + flash.rgb * 0.2 * w, c.rgb * 1.25 + 0.05);  // his own colours brighter, never over 125 %
 		}
+		if (fire > 0.0 && zoom > 0.0) {  // a burning sword near him (as in the branch below): the side toward it warm, its edge in the fire's colour
+			vec2 lamp = normalize(vec2(fire_dir.x * facing, fire_dir.y) + vec2(1e-4));
+			float near = clamp(0.5 + 0.5 * dot(vec2(lp.x, lp.y + 42.0) / vec2(body_half, 42.0), lamp), 0.0, 1.0);
+			col *= mix(vec3(1.0), vec3(1.16, 0.98, 0.80), fire * floor(near * 4.0 + 0.5) / 4.0);
+			ivec2 step2 = ivec2(lamp.x > 0.38 ? 1 : (lamp.x < -0.38 ? -1 : 0), lamp.y > 0.38 ? 1 : (lamp.y < -0.38 ? -1 : 0)) * int(thick);
+			float hem = 0.0;
+			if (region.z > 0.0) {
+				ivec2 e1 = here + step2;
+				ivec2 e2 = here + step2 * 2;
+				if (!inside(e1) || texelFetch(TEXTURE, ivec2(vec2(e1) * kept), 0).a < 0.5) {
+					hem = 1.0;
+				} else if (!inside(e2) || texelFetch(TEXTURE, ivec2(vec2(e2) * kept), 0).a < 0.5) {
+					hem = 0.5;
+				}
+			}
+			col = mix(col, vec3(1.0, 0.62, 0.26) * min(dot(c.rgb, lum) * 0.5 + 0.7, 1.1), fire * 0.75 * hem);
+		}
 		c.rgb = mix(col, haze.rgb, haze.a);
 	} else if (c.a > 0.0) {
 		vec3 lum = vec3(0.299, 0.587, 0.114);
@@ -208,12 +222,6 @@ void fragment() {
 			col = mix(col, vec3(1.0, 0.62, 0.26) * min(dot(c.rgb, lum) * 0.5 + 0.7, 1.1), fire * 0.75 * hem);
 		}
 		c.rgb = mix(col, haze.rgb, haze.a);
-	} else if (zoom > 0.0 && contact * grounded > 0.0) {  // the contact shadow, in two steps like the pixel art
-		vec2 e = (lp - vec2(0.0, 0.5)) / shadow_r;
-		float r = dot(e, e);
-		if (r < 1.0) {
-			c = vec4(ambient * 0.18, contact * (r < 0.45 ? 1.0 : 0.55));
-		}
 	}
 	if (sunk > 0.0 && lp.y > -sunk) {
 		c.a = 0.0;

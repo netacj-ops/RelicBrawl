@@ -19,10 +19,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "atlas"))
 from repack import write  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-SIZE = 1.09          # tools/art/atlas/knight_fine.json
+SIZE = 1.13          # how he is shown: cut at 1.09 (tools/art/atlas/knight_fine.json), and his manifest's zoom does the rest
 K = 7.01             # big px an art px in a drawing whose helm is 122 px
-HEEL = 8.7           # his front heel ahead of his ground point as he stands, game px
-BELT = 7.0           # and his buckle, in a step
+HEEL = 9.0           # his front heel ahead of his ground point as he stands, game px
+BELT = 7.3           # and his buckle, in a step
 WIDE = 6             # half as thick as a blow
 HIGH = 9             # those at the height of his helm, that the Warchief and the Shaolin do not stand under them
 # number: (file, his size in it by the helm, sole y, {foot: heel x}, buckle x, blade: guard x, y, tip x, y)
@@ -123,7 +123,7 @@ def sheets():
     import pack
     out = ROOT / "art/frames/knight"
     recipe = json.loads((fine.HERE / "knight_fine.json").read_text("utf-8"))
-    fine.ZOOM = recipe.get("zoom", fine.ZOOM)
+    fine.ZOOM = recipe.get("zoom", fine.ZOOM)                       # as his other sheets were cut
     shown, arts = fine.cells("knight", tuple(CHAIN))
     sx, sy = round(pack.SHADOW[0] / fine.ZOOM), round(pack.SHADOW[1] / fine.ZOOM)
     boxes, where = {}, {}
@@ -186,7 +186,7 @@ def main():
             boxes.append({"id": 0, "from": steps[i][0], "to": until[i], "x": round(hx), "y": round(hy), "x2": round(tx), "y2": round(ty), "r": wide, **does, "flip": "F",
                           "tags": ["sweetspot"] if name.startswith("slash_4") else []})
         if name == "slash_4_up":                                       # on its way up it goes through the one before him, where the slash before has put him
-            boxes.append({**boxes[0], "id": 1, "x": 10, "y": -40, "x2": 38, "y2": -42, "r": HIGH, "to": boxes[0]["from"] + 3, "tags": []})
+            boxes.append({**boxes[0], "id": 1, "x": 10, "y": -41, "x2": 39, "y2": -44, "r": HIGH, "to": boxes[0]["from"] + 3, "tags": []})
         head = {"kind": "special", "len": length, "iasa": length}
         if name == "sspecial":
             head |= {"air": "sspecial_air"}

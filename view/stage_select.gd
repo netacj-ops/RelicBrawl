@@ -7,7 +7,7 @@ extends MapScreen
 ## it before it is let go (InputReader.hush()). Q and E, - and +, the pad's shoulders or a click on its arrows set the stocks (offline).
 ## Each tile has its name; under the preview a layout tag and the floor's outline from core/stage.gd (decision 147).
 ## Random never draws the stage just played, and the select reopens on Random after Random picked.
-## From 9 tiles on the grid is three across with smaller tiles (15 places: 14 stages and Random). X or the pad's left face button takes the
+## From 9 tiles on the grid is three across with smaller tiles (15 places), from 16 four across (20 places: 19 stages and Random). X or the pad's left face button takes the
 ## tile under the cursor out of Random's pool, or puts it back (random_out). `picker_seat`: whose pick it is, by the
 ## rules' stage choice (view/main.gd); the screen only says so.
 
@@ -24,6 +24,11 @@ const COLUMNS_MANY := 3
 const TILE_MANY := Vector2(122, 68)
 const GRID_MANY := Vector2(540, 80)
 const STEP_MANY := Vector2(129, 82)
+const MOST := 16  # from this many: four across, 20 places
+const COLUMNS_MOST := 4
+const TILE_MOST := Vector2(100, 56)
+const GRID_MOST := Vector2(536, 80)
+const STEP_MOST := Vector2(103, 82)
 const POOL_MIN := 2  # Random keeps this many stages at least
 const POOL_KEYS := [KEY_X]
 const POOL_BUTTONS := [JOY_BUTTON_X]  # the left face button
@@ -62,9 +67,10 @@ var by_score := false  # a Time match: a clock always, and no stocks to pick
 var minutes := 0  # the match's time limit, 0 = none: view/main.gd reads it on `chosen`
 var _ids: PackedStringArray  # the stages offered, then Random
 var _names := PackedStringArray()
-const SHORT := {"colosseum": "Colosseum", "temple": "Sun Temple", "castle": "Castle", "pyramid": "Pyramid", "causeway": "Causeway",
+const SHORT := {"colosseum": "Colosseum", "temple": "Temple", "castle": "Castle", "pyramid": "Summit", "causeway": "Causeway",
 	"fjord": "Fjord", "steppe": "Grass Sea", "swamp": "Swamp", "montsaintmichel": "St-Michel", "hotgates": "Hot Gates", "citadel": "Citadel", "cloudstep": "Monastery",
-	"oldstones": "Old Stones", "quay": "The Quay"}  # on the small pictures; the whole name stands under the big one
+	"oldstones": "Stones", "quay": "The Cave",
+	"harlech": "Harlech", "hohenwerfen": "Snow Pass", "malbork": "Malbork", "grove": "The Grove", "fleet": "The Fleet"}  # on the small pictures; the whole name stands under the big one
 var _labels := PackedStringArray()  # the names on the tiles
 var _thumbs: Array[Texture2D] = []
 var _frame := 0
@@ -190,7 +196,7 @@ static func layout_tag(id: String) -> String:
 	if id == RANDOM:
 		return "Any stage but the one just played"
 	var s := Stage.new(id)
-	var tag: String = "Walk-off, no ledges" if s.walk_off else "Ledges at both ends"
+	var tag: String = "Walk-off, no ledges" if s.walk_off else ("Walk-off left, ledge right" if Stage.OPEN_LEFT.has(id) else "Ledges at both ends")
 	if not s.platforms.is_empty():
 		tag += ", %d platform%s" % [s.platforms.size(), "" if s.platforms.size() == 1 else "s"]
 	return tag
@@ -317,10 +323,12 @@ func _show() -> void:
 
 
 func _columns() -> int:
-	return COLUMNS_MANY if _ids.size() >= MANY else COLUMNS
+	return COLUMNS_MOST if _ids.size() >= MOST else COLUMNS_MANY if _ids.size() >= MANY else COLUMNS
 
 
 func _tile(k: int) -> Rect2:
+	if _ids.size() >= MOST:
+		return Rect2(GRID_MOST + STEP_MOST * Vector2(k % COLUMNS_MOST, k / COLUMNS_MOST), TILE_MOST)
 	if _ids.size() >= MANY:
 		return Rect2(GRID_MANY + STEP_MANY * Vector2(k % COLUMNS_MANY, k / COLUMNS_MANY), TILE_MANY)
 	return Rect2(GRID + STEP * Vector2(k % COLUMNS, k / COLUMNS), TILE)

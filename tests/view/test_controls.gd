@@ -202,11 +202,23 @@ func _fight(facing := 1, air := false) -> void:
 func _step(held: Array, frames := 1) -> void:
 	for i in frames:
 		var down := func(code: String) -> bool: return code in held
-		sim.step(PackedInt32Array([InputReader.keys_frame(Bindings.device(0, "keys"), down, 0)]))
+		sim.step(PackedInt32Array([InputReader.keys_frame(Bindings.device(0, "keys"), down, 0, f.hitlag > 0, f.state == S.AIR_ATTACK)]))
 
 
 func _move() -> String:
 	return Moves.NAMES[f.move] if f.move >= 0 else ""
+
+
+## Light attack holds the stick at 86 for some frames after a click; in the aerial it started a new S is a fast fall all the same.
+func test_s_soon_after_a_click_in_the_air_falls_fast() -> void:
+	_fight(1, true)
+	while f.vy <= 0:
+		_step([])
+	_step([LMB])
+	_step([], 2)
+	assert_eq(f.state, S.AIR_ATTACK)
+	_step([KS])
+	assert_eq(f.fast_fall, 1)
 
 
 func test_w_with_lmb_is_an_up_tilt_or_up_air_never_a_jump() -> void:

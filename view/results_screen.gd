@@ -15,9 +15,10 @@ const POSE_AFTER_FADE := true  # decision 52: the winner's pose starts once the 
 const PLACES: PackedStringArray = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"]
 const LOOK := {  # map: [the dark under the words, in its own tone; how strong]
 	"colosseum": [Color("1a110c"), 0.81], "fjord": [Color("121415"), 0.9], "temple": [Color("16130f"), 0.9], "castle": [Color("11131c"), 0.78],
-	"pyramid": [Color("0f1615"), 0.77], "causeway": [Color("1b110f"), 0.78], "swamp": [Color("121511"), 0.83], "montsaintmichel": [Color("121411"), 0.9],
+	"pyramid": [Color("15140f"), 0.82], "causeway": [Color("1b110f"), 0.78], "swamp": [Color("121511"), 0.83], "montsaintmichel": [Color("121411"), 0.9],
 	"hotgates": [Color("19120d"), 0.84], "citadel": [Color("14121a"), 0.81], "cloudstep": [Color("131412"), 0.9], "oldstones": [Color("141315"), 0.86],
-	"steppe": [Color("16130e"), 0.85], "quay": [Color("0f1516"), 0.85]}
+	"steppe": [Color("16130e"), 0.85], "quay": [Color("100f10"), 0.85],
+	"harlech": [Color("121516"), 0.86], "hohenwerfen": [Color("12151a"), 0.9], "malbork": [Color("15100e"), 0.78], "grove": [Color("101510"), 0.82], "fleet": [Color("121015"), 0.8]}
 const STAND := 471.0  # where the winner stands, view px, and the others behind him
 const FAR := 449.0
 const FAR_ON := {"swamp": 465.0}  # its deck shows no top
@@ -217,6 +218,7 @@ func _small(text: String, ink: Color, y: float) -> Label:
 func _place(root: Control) -> void:
 	var sharp := ShaderMaterial.new()
 	sharp.shader = CloseView.SHARP
+	Lighting.dress(sharp, Lighting.block(_stage))
 	var files := [_stage if ResourceLoader.exists(CloseView.DIR + _stage + ".png") else "causeway"]
 	if _stage == "causeway":
 		files.append("causeway_shine")
@@ -285,7 +287,7 @@ func _stand(root: Control, sim: Sim, w: int, rows: Array) -> void:
 func _man(root: Control, i: int, light: Dictionary, at: Vector2, dot: float, turned: bool, won: bool) -> FramePlayer:
 	var f := FramePlayer.new(_sim_names[i] if i < _sim_names.size() and _sim_names[i] != "" else "knight")
 	f.set_light(light)
-	f.set_grounded(true)
+	Lighting.Shade.under(f, _stage)
 	f.position = at
 	var size: float = dot / f.body.scale.x if f.body != f else dot * 2.0  # the oldest drawings have dots twice as large
 	f.scale = Vector2(-size if turned else size, size)

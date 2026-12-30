@@ -15,7 +15,8 @@ const DECK_ART := {"colosseum": [196, 763, 404], "fjord": [192, 773, 398], "temp
 	"castle": [188, 773, 402], "pyramid": [192, 770, 408], "swamp": [180, 780, 400], "causeway": [-16, 959, 400],
 	# the seven new maps: fitted by tools/art/stages/build_maps6.py, measured by tests/view/test_new_maps.gd
 	"cloudstep": [190, 770, 400], "hotgates": [240, 720, 400], "steppe": [120, 840, 400], "citadel": [160, 800, 400],
-	"oldstones": [180, 780, 400], "quay": [180, 780, 400], "montsaintmichel": [180, 780, 400]}
+	"oldstones": [180, 780, 400], "quay": [-600, 900, 400], "montsaintmichel": [180, 780, 400],
+	"harlech": [60, 900, 400], "hohenwerfen": [114, 846, 400], "malbork": [72, 888, 400], "grove": [64, 896, 400], "fleet": [150, 810, 400]}
 
 var sim: Sim
 var f: Fighter
@@ -53,6 +54,11 @@ func _ledge_ids() -> Array[String]:
 	return out
 
 
+## Stage id's ledges: a floor that runs on to the left past the kill line has the right one only (Stage.OPEN_LEFT).
+func _ledges(id: String) -> Array:
+	return [1] if Stage.OPEN_LEFT.has(id) else [0, 1]
+
+
 ## Falls into ledge i's grab box from 10 px out and 5 px below, as test_movement.gd's _hang_left.
 func _hang(id: String, i: int) -> void:
 	_on(id)
@@ -80,7 +86,7 @@ func test_every_ledge_and_floor_sits_on_the_painted_side() -> void:
 
 func test_the_hang_holds_the_deck_side() -> void:
 	for id in _ledge_ids():
-		for i in 2:
+		for i in _ledges(id):
 			_hang(id, i)
 			var side: int = sim.stage.ledge_side(i)
 			assert_eq(f.state, S.LEDGE_HANG, "%s %d" % [id, i])
@@ -93,7 +99,7 @@ func test_the_hang_holds_the_deck_side() -> void:
 ## The getups (the neutral climb and the roll; no ledge attack exists yet) end standing on the painted deck.
 func test_climb_and_roll_end_on_the_painted_deck() -> void:
 	for id in _ledge_ids():
-		for i in 2:
+		for i in _ledges(id):
 			for roll: bool in [false, true]:
 				_hang(id, i)
 				var side: int = sim.stage.ledge_side(i)
@@ -109,7 +115,7 @@ func test_climb_and_roll_end_on_the_painted_deck() -> void:
 ## A slow walk stops and teeters at the painted corner, not past it on air.
 func test_a_walk_teeters_at_the_painted_corner() -> void:
 	for id in _ledge_ids():
-		for i in 2:
+		for i in _ledges(id):
 			_on(id)
 			var side: int = sim.stage.ledge_side(i)
 			f.spawn((sim.stage.ledge_x(i) + side * 30 * SUB) / SUB, sim.stage.floor_y / SUB)

@@ -7,7 +7,7 @@ extends Node2D
 const SHEET := "res://art/fx/celtic_champion/wisps.png"
 const CELL := 48  # sheet px; a row a size (two of haze, three soft, two fine), a column a step of its glow
 const STEPS := 8
-const ZOOM := 0.4432  # view px a sheet px
+const ZOOM := 0.4255  # view px a sheet px
 const BAKED: PackedStringArray = ["idle", "idle2", "walk", "respawn"]  # their own loops on the slash sheets rest while he has the stream
 const RATE := 1.15  # born a tick when he is calm
 const BUSY := 0.35  # the share of it in a blow, a throw, a special or the taunt
@@ -15,8 +15,8 @@ const EASE := 0.03  # how much that share changes in a tick
 const LAG := 0.22  # the last of its life a mote has stayed this much of his way behind
 const JUMP := 160.0  # view px in a tick: he was put somewhere else, the motes stay
 const GAP := 30  # ticks he was not drawn
-const BLADE := Vector2(-40, 26)  # view px from his ground point: the point and the guard of the claymore in his counter's guard
-const BLADE_Y := -71.0
+const BLADE := Vector2(-38, 25)  # view px from his ground point: the point and the guard of the claymore in his counter's guard
+const BLADE_Y := -68.0
 const GLINT := 9  # ticks
 const QUIET: Array = [Fighter.State.ATTACK, Fighter.State.AIR_ATTACK, Fighter.State.SPECIAL, Fighter.State.THROW, Fighter.State.GRAB,
 	Fighter.State.GRAB_HOLD, Fighter.State.GRAB_PUMMEL, Fighter.State.TAUNT]

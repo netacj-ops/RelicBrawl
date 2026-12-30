@@ -27,13 +27,13 @@ const BURNS := 44  # ticks a foe struck by the flames sheds embers
 ## The slashes of his side special: which one of the chain, which way the sparks fly, and the rings: the tick it starts on, the picture, its middle
 ## (view px from his ground point, turned right), half its width, its turn in degrees, and the end the blade comes from (-1 the picture's left).
 const CUTS := {
-	"sspecial": [1, Vector2(1, 0.1), [[11, "near_flat", Vector2(28, -76), 72, 0, -1], [15, "far_flat", Vector2(24, -78), 66, 0, 1]]],
-	"slash_2": [2, Vector2(1, 0.1), [[10, "far_flat", Vector2(10, -78), 70, 0, -1], [14, "near_flat", Vector2(8, -78), 70, 0, 1]]],
-	"slash_3": [3, Vector2(1, 0.1), [[11, "near_flat", Vector2(28, -88), 72, 0, -1], [15, "far_flat", Vector2(24, -90), 66, 0, 1]]],
-	"slash_4": [4, Vector2(1, 0.0), [[11, "far_flat", Vector2(12, -86), 74, 0, -1], [13, "near_flat", Vector2(10, -84), 74, 0, 1]]],
-	"slash_4_back": [4, Vector2(1, -0.3), [[14, "far_flat", Vector2(8, -86), 70, -8, -1], [17, "near_flat", Vector2(6, -84), 70, -8, 1]]],
-	"slash_4_up": [4, Vector2(0.15, -1), [[11, "far", Vector2(8, -92), 62, 0, 1]]],
-	"slash_4_down": [4, Vector2(0.9, 0.3), [[11, "near", Vector2(36, -70), 62, -80, 1]]],
+	"sspecial": [1, Vector2(1, 0.1), [[11, "near_flat", Vector2(29, -79), 75, 0, -1], [15, "far_flat", Vector2(25, -81), 68, 0, 1]]],
+	"slash_2": [2, Vector2(1, 0.1), [[10, "far_flat", Vector2(10, -81), 73, 0, -1], [14, "near_flat", Vector2(8, -81), 73, 0, 1]]],
+	"slash_3": [3, Vector2(1, 0.1), [[11, "near_flat", Vector2(29, -91), 75, 0, -1], [15, "far_flat", Vector2(25, -93), 68, 0, 1]]],
+	"slash_4": [4, Vector2(1, 0.0), [[11, "far_flat", Vector2(12, -89), 77, 0, -1], [13, "near_flat", Vector2(10, -87), 77, 0, 1]]],
+	"slash_4_back": [4, Vector2(1, -0.3), [[14, "far_flat", Vector2(8, -89), 73, -8, -1], [17, "near_flat", Vector2(6, -87), 73, -8, 1]]],
+	"slash_4_up": [4, Vector2(0.15, -1), [[11, "far", Vector2(8, -95), 64, 0, 1]]],
+	"slash_4_down": [4, Vector2(0.9, 0.3), [[11, "near", Vector2(37, -73), 64, -80, 1]]],
 }
 const RING: PackedInt32Array = [0, 1, 2, 5, 9, 14]  # ticks after the blade: a line, it catches, burns, breaks up, single flames
 const CUT_LAMPS: PackedFloat32Array = [0.2, 0.26, 0.34, 0.45]  # how bright each slash of the chain is
@@ -124,22 +124,35 @@ static func follow(drawn: FramePlayer, i: int, sim: Sim, anim: String, t: int, s
 	drawn.fire._go(drawn, i, sim, anim, t, floor_there)
 
 
-## The light of every burning sword on every fighter: strong on him who holds it, weaker the farther off.
+## The light of every burning sword on every fighter: strong on him who holds it, weaker the farther off. It rises and dies
+## away as the map's lights do (Lighting.RISE, FALL): no step when the charge reaches its next level or the move ends.
+static var _shown: Dictionary = {}  # fighter number -> [how strong it is shown, from where]
+
+
 static func light(frames: Array, sim: Sim) -> void:
 	for i in mini(frames.size(), sim.fighters.size()):
 		var g: Fighter = sim.fighters[i]
 		var most := 0.0
 		var to := Vector2.UP
-		for f: Fighter in sim.fighters:
-			var lamp := lamp_of(f)
+		for k in mini(sim.fighters.size(), sim.fighter_names.size()):
+			if sim.fighter_names[k] != "knight":  # others hold their neutral special too
+				continue
+			var lamp := lamp_of(sim.fighters[k])
 			if lamp[1] <= 0.0:
 				continue
 			var way: Vector2 = lamp[0] - Vector2(g.x, g.y - Fighter.HEIGHT / 2) / Fighter.SUB
-			var k: float = lamp[1] * clampf(1.15 - way.length() / REACH, 0.0, 1.0) * (0.92 + 0.08 * sin(sim.frame * 0.7) * sin(sim.frame * 0.23))
-			if k > most:
-				most = k
+			var here: float = lamp[1] * clampf(1.15 - way.length() / REACH, 0.0, 1.0) * (0.92 + 0.08 * sin(sim.frame * 0.7) * sin(sim.frame * 0.23))
+			if here > most:
+				most = here
 				to = way.normalized()
-		frames[i].set_fire(to, most)
+		var was: Array = _shown.get(i, [0.0, to])
+		var now: float = float(was[0]) + (most - float(was[0])) * (Lighting.RISE if most > float(was[0]) else Lighting.FALL)
+		if most <= 0.0:
+			to = was[1]
+		elif float(was[0]) > 0.01:
+			to = (was[1] as Vector2).lerp(to, 0.3).normalized()
+		_shown[i] = [now if now >= 0.01 else 0.0, to]
+		frames[i].set_fire(to, float(_shown[i][0]))
 
 
 ## Where a fighter's fire burns, world px, and how bright it is, 0 to 1.
@@ -147,12 +160,12 @@ static func lamp_of(f: Fighter) -> Array:
 	var cut := _cutting(f)
 	if not cut.is_empty():
 		var t: int = f.state_frame - int(cut[2][0][0])
-		return [Vector2(f.x, f.y) / Fighter.SUB + Vector2(30.0 * f.facing, -38.0), CUT_LAMPS[cut[0] - 1] * clampf(1.0 - t / 16.0, 0.0, 1.0) if t >= 0 else 0.0]
+		return [Vector2(f.x, f.y) / Fighter.SUB + Vector2(31.0 * f.facing, -39.0), CUT_LAMPS[cut[0] - 1] * clampf(1.0 - t / 16.0, 0.0, 1.0) if t >= 0 else 0.0]
 	if not _doing(f) or f.charge < Effects.BURN_STEPS[0]:
 		return [Vector2.ZERO, 0.0]
 	var step := step_of(f.charge)
 	var power: float = remap(f.charge, 18, 45, 0.12, 0.3) if step == 1 else (0.62 if step == 2 else 0.9)
-	var at := Vector2(0.0, -56.0)
+	var at := Vector2(0.0, -58.0)
 	if f.state_frame >= HIT:
 		power *= maxf(0.0, 1.0 - (f.state_frame - HIT) / 26.0)
 		at = Vector2(Effects.BURN_AT * f.facing, -6.0)

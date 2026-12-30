@@ -29,7 +29,7 @@ enum Line { LEFT, RIGHT, TOP, BOTTOM }  # a "ko" event's `line`: the blast line 
 const TIME_DEFAULT := 10800       # a Time match with no time picked lasts this long (3 minutes)
 const SUDDEN_PERCENT := 300000    # a decider (rules.sudden): everybody starts at 300 %
 const SUDDEN_SHRINK_FROM := 1200  # a decider: from this frame every blast line comes in 1 px each SUDDEN_SHRINK_EVERY frames,
-const SUDDEN_SHRINK_EVERY := 4
+const SUDDEN_SHRINK_EVERY := 3  # so the lines, farther out since the bigger maps, arrive as soon as before
 const SUDDEN_SIDE := 20 * Fighter.SUB    # until the side lines are this far outside the main platform's ends,
 const SUDDEN_TOP := 40 * Fighter.SUB     # the top line is at this y,
 const SUDDEN_BOTTOM := 30 * Fighter.SUB  # and the bottom line this far under the main platform's underside
@@ -131,7 +131,7 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 		f.lives = lives
 		start_lives = lives
 		f.spawn(stage.spawns_px[i].x, stage.spawns_px[i].y)
-		f.facing = 1 if f.x < (stage.floor_left + stage.floor_right) / 2 else -1  # toward the middle: the start is its own mirror
+		f.facing = 1 if f.x < (stage.deck_left() + stage.floor_right) / 2 else -1  # toward the middle: the start is its own mirror
 		f.percent = _start_damage(i)
 		if r.sudden and not r.seats.is_empty() and not i in r.seats:  # not in the decider: out from the start, off the stage
 			f.ko(stage.respawns_px[i])
@@ -178,12 +178,12 @@ func apply_tuning() -> void:
 ## alone, so there is nothing to save: step() and load_state() call it.
 func _shrink_blast() -> void:
 	var by: int = maxi(frame - SUDDEN_SHRINK_FROM, 0) / SUDDEN_SHRINK_EVERY * Fighter.SUB if rules.sudden else 0
-	var left: int = tuning.blast_left * Fighter.SUB + stage.floor_left - Stage.FLOOR_LEFT
+	var left: int = tuning.blast_left * Fighter.SUB + stage.deck_left() - Stage.FLOOR_LEFT
 	var right: int = tuning.blast_right * Fighter.SUB + stage.floor_right - Stage.FLOOR_RIGHT
 	var top: int = tuning.blast_top * Fighter.SUB
 	var bottom: int = tuning.blast_bottom * Fighter.SUB
 	if by > 0:
-		left = maxi(left, mini(left + by, stage.floor_left - SUDDEN_SIDE))  # never out again: lines a tuning set tighter stay
+		left = maxi(left, mini(left + by, stage.deck_left() - SUDDEN_SIDE))  # never out again: lines a tuning set tighter stay
 		right = mini(right, maxi(right - by, stage.floor_right + SUDDEN_SIDE))
 		top = maxi(top, mini(top + by, SUDDEN_TOP))
 		bottom = mini(bottom, maxi(bottom - by, stage.floor_bottom + SUDDEN_BOTTOM))
@@ -343,7 +343,7 @@ func step(inputs: PackedInt32Array) -> void:
 				"dx": f.x - f._x0, "dy": f.y - f._y0, "attacker": by})
 			f.ko(stage.respawns_px[i])  # lose a Life; Gold comes later (PLAN §3.1)
 			f.percent = _start_damage(i)
-			f.facing = 1 if f.x < (stage.floor_left + stage.floor_right) / 2 else -1  # toward the middle, as at the start
+			f.facing = 1 if f.x < (stage.deck_left() + stage.floor_right) / 2 else -1  # toward the middle, as at the start
 			if f.lives <= 0:
 				f.out_frame = frame
 	for i in fighters.size():  # view-only: the landing dust, keyed like any event so a rollback can take it back

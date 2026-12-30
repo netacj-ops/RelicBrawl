@@ -683,15 +683,16 @@ func test_the_tips_that_compare_are_still_true() -> void:
 	var wide := {}
 	for id in StageView.IDS:
 		var s := Stage.new(id)
-		assert_eq(s.platforms.size(), {"citadel": 2, "cloudstep": 3, "oldstones": 2, "quay": 1}.get(id, 0), "%s: its platforms" % id)
-		wide[id] = (s.floor_right - s.floor_left) / Stage.SUB
+		assert_eq(s.platforms.size(), {"citadel": 2, "cloudstep": 3, "oldstones": 2, "quay": 1, "hohenwerfen": 1, "malbork": 2, "grove": 1, "fleet": 2}.get(id, 0), "%s: its platforms" % id)
+		if not Stage.OPEN_LEFT.has(id):  # it runs out of the picture
+			wide[id] = (s.floor_right - s.floor_left) / Stage.SUB
 		assert_eq(s.walk_off, id == "causeway")
 		assert_true(id == "temple" or s.floor_y > Stage.new("temple").floor_y, "the temple's floor is the highest")
 		assert_true(id == "pyramid" or s.floor_y < Stage.new("pyramid").floor_y, "the pyramid's the lowest")
-	assert_eq([wide.colosseum, wide.castle, wide.swamp, wide.montsaintmichel, wide.steppe], [284, 293, 300, 300, 360])
+	assert_eq([wide.colosseum, wide.castle, wide.swamp, wide.montsaintmichel, wide.steppe, wide.harlech, wide.fleet], [284, 293, 300, 300, 360, 420, 330])
 	for id: String in wide:
-		assert_true(id == "causeway" or (wide[id] <= wide.steppe and wide[id] >= wide.hotgates), id)
-		assert_true(id in ["steppe", "hotgates"] or (wide[id] != wide.steppe and wide[id] != wide.hotgates), "%s: one widest, one shortest" % id)
+		assert_true(id == "causeway" or (wide[id] <= wide.harlech and wide[id] >= wide.hotgates), id)
+		assert_true(id in ["harlech", "hotgates"] or (wide[id] != wide.harlech and wide[id] != wide.hotgates), "%s: one widest, one shortest" % id)
 	var tops := func(id: String) -> Array: return Stage.new(id).platforms.map(func(p: Vector3i) -> int: return (Stage.new(id).floor_y - p.z) / Stage.SUB)
 	assert_eq(Stage.MOVING.keys(), ["quay"], "the one that rides")
 	assert_eq([tops.call("citadel"), tops.call("cloudstep"), tops.call("oldstones")], [[43, 80], [44, 44, 88], [45, 45]], "low: up to 46, a full hop; high: 78 and more, two jumps")

@@ -27,6 +27,7 @@ def scene(folder, man):
         if L.get("trial"):  # a trial look (view/stage_view.gd TRIAL_LOOKS) is not the stage's tile yet
             continue
         src = np.array(Image.open(folder / L["file"]).convert("RGBA")).astype(float)
+        src = src[:, :src.shape[1] // L.get("frames", {}).get("cells", 1)]  # a strip: its first drawing
         x, y = L["at"]
         x0, y0, x1, y1 = max(x, 0), max(y, 0), min(x + src.shape[1], W), min(y + src.shape[0], H)
         if x1 <= x0 or y1 <= y0:

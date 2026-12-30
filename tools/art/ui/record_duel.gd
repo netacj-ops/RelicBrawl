@@ -336,7 +336,7 @@ func _man(n: FramePlayer, to: Array, kind := Kind.PLAIN, fighter := false) -> vo
 	if fighter:
 		var m := b.material as ShaderMaterial
 		var sunk: Variant = m.get_shader_parameter("sunk")
-		says = [kind, int(m.get_shader_parameter("grounded")), sunk if sunk != null else 0]
+		says = [kind, 0, sunk if sunk != null else 0]
 	var c: Node2D = n.get("chain")
 	if c != null and c.visible:  # it hangs on his piece: ChainView's row and where its ball is
 		chain = n.warrior

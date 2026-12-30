@@ -58,7 +58,7 @@ func test_each_piece_loops_its_five_stems_of_one_length_on_the_music_bus() -> vo
 func test_each_map_has_its_song_read_when_its_fight_starts() -> void:
 	var m := _music()
 	for stage: String in StageView.IDS:
-		if stage == "montsaintmichel":
+		if stage in ["montsaintmichel", "harlech", "hohenwerfen", "malbork", "grove", "fleet"]:
 			assert_false(m.table.stages.has(stage), "no song of its own yet")
 			continue
 		var id: String = m.table.stages[stage]

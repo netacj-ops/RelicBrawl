@@ -7,7 +7,7 @@ extends Node2D
 
 const DIR := "res://art/fx/medjay/"
 const TABLE := "res://content/sand_aura.json"
-const ZOOM := 0.4432  # view px a sheet px
+const ZOOM := 0.4255  # view px a sheet px
 const LOOP := 3  # ticks a drawing of the swirl stays
 const FADES := 90  # the last ticks of the power: it flickers and thins out
 const PUFF := 14  # ticks its last puff takes

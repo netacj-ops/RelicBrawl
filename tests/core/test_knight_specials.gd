@@ -204,9 +204,9 @@ func test_the_fire_on_the_floor_strikes_past_the_point() -> void:
 		assert_eq(_of(_step(sim, [N], 20), "hit").size(), c[2], "held %d, %d up" % [c[0], c[1]])
 
 
-## Its place on the floor is 45 px before him (Effects.BURN_AT): where the floor ends sooner no fire is drawn, and none strikes.
+## Its place on the floor is 47 px before him (Effects.BURN_AT): where the floor ends sooner no fire is drawn, and none strikes.
 func test_no_fire_strikes_past_the_end_of_the_floor() -> void:
-	for c: Array in [[46, 1], [44, 0]]:
+	for c: Array in [[48, 1], [46, 0]]:
 		var sim := _sim([200, 268])
 		var f: Fighter = sim.fighters[0]
 		var g: Fighter = sim.fighters[1]
@@ -581,6 +581,22 @@ func test_the_landing_from_the_air_and_off_the_stage() -> void:
 	assert_lt(t, 110, "he falls to his end")
 
 
+## By the stick's place, not its flick: a fast fall or an aerial that used the flick up does not take it from him.
+func test_the_landing_comes_out_of_a_fast_fall_and_of_an_aerial() -> void:
+	for aerial: bool in [false, true]:
+		var sim := _sim([200, 450])
+		var f: Fighter = sim.fighters[0]
+		_lift(f, 280)
+		while f.vy <= 0:
+			_step(sim)
+		_step(sim, [_in(InputFrame.ATTACK if aerial else 0, 0, 127)])
+		assert_eq([f.state, f.fast_fall], [S.AIR_ATTACK, 0] if aerial else [S.AIR, 1])
+		while f.state == S.AIR_ATTACK:
+			_step(sim, [_in(0, 0, 127)])
+		_step(sim, [_in(SP, 0, 127)])
+		assert_eq(_does(f), "plunge", "after an aerial" if aerial else "in a fast fall")
+
+
 func test_half_a_shield() -> void:
 	var sim := _sim([200, 200])
 	var g: Fighter = sim.fighters[1]
@@ -661,12 +677,15 @@ func test_small_blows_do_not_stop_a_slash() -> void:
 
 
 func test_the_slashes_stop_at_the_edge() -> void:
-	var sim := _sim([200, 230])
-	var f: Fighter = sim.fighters[0]
-	f.x = sim.stage.floor_right - 20 * SUB
-	sim.fighters[1].x = sim.stage.floor_left + 20 * SUB
-	_slashes(sim, 4)
-	assert_eq(f.ground, 0)
+	for off: int in [5, 20, 60, 100, 120]:
+		for way: Vector2i in [Vector2i(127, 0), Vector2i(-127, 0), Vector2i(0, 127), Vector2i(0, -127)]:
+			var sim := _sim([200, 230])
+			var f: Fighter = sim.fighters[0]
+			f.x = sim.stage.floor_right - off * SUB
+			sim.fighters[1].x = sim.stage.floor_left + 20 * SUB
+			var got := _slashes(sim, 4, way)
+			assert_eq(got[0].size(), 4, "%d px before the edge, %s" % [off, way])
+			assert_eq(f.ground, 0, "%d px before the edge, %s: he stays on the deck" % [off, way])
 
 
 func test_when_the_last_slash_finishes() -> void:
@@ -774,7 +793,7 @@ func test_when_the_point_finishes() -> void:
 		gut.p("the point, %s at %d: finishes from %d %%" % [c[0], c[1], from])
 		assert_gte(from, 80, "%s at %d" % c)
 		if c[0] == "huscarl" and c[1] == 350:
-			assert_between(from, 125, 150)  # 105 before the wider kill lines, 135 since; the owner accepted later kills
+			assert_between(from, 155, 185)  # 135 before the bigger maps, 170 since
 
 
 func test_the_thrust_beside_the_stage_sinks_slowly_once_and_takes_the_edge() -> void:
@@ -809,7 +828,9 @@ func test_a_blow_stops_the_thrust() -> void:
 
 # --- all of them ---
 
+## Each special and its follow-ups once at fixed frames, the friend idle; then both press whatever they like.
 func test_specials_roll_back() -> void:
+	var sure := {0: _in(SP, 0, -127), 200: _in(SP), 300: _in(SP, 0, 127), 400: _in(InputFrame.JUMP), 415: _in(SP, 0, 127), 520: _in(SP, 127)}
 	var a := _sim([200, 240])
 	var b := _sim([200, 240])
 	var rng := RandomNumberGenerator.new()
@@ -817,7 +838,10 @@ func test_specials_roll_back() -> void:
 	var seen := {}
 	var held: Array[int] = [N, N]
 	for t in 6000:
-		for p in 2:
+		if t < 640:
+			var f: Fighter = a.fighters[0]
+			held[0] = _in(SP) if _does(f) == "uspecial" and f.state_frame == 33 else sure.get(t, N)  # 33: the slam out of the corkscrew
+		for p in 2 if t >= 640 else 0:
 			if rng.randi_range(0, 9) == 0 and (rng.randi_range(0, 3) == 0 or a.fighters[p].charge == 0 or a.fighters[p].charge > 100):
 				held[p] = _in([0, SP, SP, SP, InputFrame.JUMP, InputFrame.ATTACK, InputFrame.SHIELD][rng.randi_range(0, 6)],
 						[0, 0, 100, -100][rng.randi_range(0, 3)], [0, -127, 127, 0][rng.randi_range(0, 3)])

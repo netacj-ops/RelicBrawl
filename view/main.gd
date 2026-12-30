@@ -67,7 +67,7 @@ const DOLL_GROUND := {"walk": 618 * 2.0 / 256.0, "run": Fighter.RUN_SPEED * 2.0 
 ## The Jarl's body slam and the foe his leap drives into the floor: where each fighter is drawn (art/frames/huscarl/carry.json).
 static var CARRY: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/huscarl/carry.json"))
 const BLOWN := Fighter.BLOWN
-const BALL_LOW := 4.4
+const BALL_LOW := 4.6
 const SQUASH := Vector2(1.12, 0.84)  # and pressed flat
 const TURN_DIP := Vector2(0.88, 0.95)  # turning round in a special (Moves.Move.turns)
 const HOP := {21: 4.0, 22: 6.0, 23: 4.0, 24: 1.0}  # frame of his body slam -> world px
@@ -1196,8 +1196,10 @@ func _net_tick() -> void:
 	var away: bool = controls != null or chooser != null  # F8's screen: its keys are not the fighter's
 	var mine := PackedInt32Array()
 	for k in 1 + net.more.size():
-		var frozen: bool = net.session != null and net.session.sim.fighters[net.session.local + k].hitlag > 0
-		mine.append(InputFrame.NEUTRAL if away else (InputReader.read_online(frozen) if net.more.is_empty() else InputReader.read(k, frozen)))
+		var he: Fighter = net.session.sim.fighters[net.session.local + k] if net.session != null else null
+		var frozen: bool = he != null and he.hitlag > 0
+		var in_aerial: bool = he != null and he.state == Fighter.State.AIR_ATTACK
+		mine.append(InputFrame.NEUTRAL if away else (InputReader.read_online(frozen, in_aerial) if net.more.is_empty() else InputReader.read(k, frozen, in_aerial)))
 	var stepped: bool = net.tick(mine[0], mine.slice(1))
 	if not stepped:  # the session dropped this read (the lobby, a stall): light attack's memory ages only with the frames the sim gets
 		InputReader._attack = memory
@@ -1387,6 +1389,8 @@ func _reset_view() -> void:
 	ko_show.clear()
 	ko_show.warm(sim.fighter_names)
 	birds.clear()
+	lighting.forget()  # a hit's light of the old fight would come back at its frame
+	SwordFire._shown.clear()
 	finisher.clear()
 	run_through.clear()
 	decisive.clear()
@@ -1904,7 +1908,8 @@ func _advance() -> void:
 					inputs[i] = Bot.think(sim, i, cpu_mode, FighterSelect.levels[i])
 				else:
 					var frozen: bool = sim.fighters[i].hitlag > 0
-					inputs[i] = InputReader.read(i, frozen) if solo == "" else InputReader.read_online(frozen)  # alone he plays with whatever he holds
+					var in_aerial: bool = sim.fighters[i].state == Fighter.State.AIR_ATTACK
+					inputs[i] = InputReader.read(i, frozen, in_aerial) if solo == "" else InputReader.read_online(frozen, in_aerial)  # alone he plays with whatever he holds
 		Training.hold_damage(sim)  # the dummy's damage, if one is picked: offline only, as this is
 		Replays.record(self, inputs)
 		sim.step(inputs)
@@ -2012,6 +2017,7 @@ func _look(shake := Vector2.ZERO) -> void:
 	stage.look(Rect2(camera.view.position * VIEW_SCALE, camera.view.size * VIEW_SCALE))
 	stage.modulate = Color.WHITE.lerp(Tempest.INK, camera.dim)  # the finish's dim (decision 26)
 	birds.modulate = stage.modulate
+	lighting.modulate = stage.modulate  # its shafts and pool of light go dark with the map
 	hud.world = Transform2D(t.x, t.y, t.origin + shake)  # the tags shake with the world (attack audit #62)
 	hud.shake = shake  # the arrows leave the shake out
 	effects.view = camera.view
@@ -2533,8 +2539,7 @@ func _place(i: int) -> void:
 			drawn.chain.foe = Vector2.INF if g == null else Vector2((g.x - f.x) * f.facing, g.y - f.y) / Fighter.SUB * VIEW_SCALE / drawn._zoom
 		var held: Array = props[i].in_hand(f, anim, int(a[1])) if props[i] != null else [anim, int(a[1])]
 		drawn.play(held[0], held[1], f.charging() and not won, f.attacking() and trail != -2, sim.frame, trail,  # the sim's clock: no tremble while paused
-				Effects.burn_trail(f.charge) if anim == "nspecial" and _who(i) == "knight" else ("nspecial_full" if f.charge >= Effects.TRUCE_FULL else "nspecial_half" if f.charge >= 7 else "") if anim == "nspecial" else "")
-		drawn.set_grounded(f.ground >= 0)
+				Effects.bear_trail(anim, f) if _who(i) == "celtic_champion" else Effects.burn_trail(f.charge) if anim == "nspecial" and _who(i) == "knight" else ("nspecial_full" if f.charge >= Effects.TRUCE_FULL else "nspecial_half" if f.charge >= 7 else "") if anim == "nspecial" else "")
 		drawn.set_sunk(maxf(deep * VIEW_SCALE - (OWN_HOLE if effects.buried.own[i] else HOLE), 0.0))
 		drawn.set_blood(finisher.stained(i))
 	else:
@@ -2892,7 +2897,8 @@ func _draw() -> void:
 		if f.state == S.RESPAWN:
 			feet.y -= 0.0 if won else Hud.respawn_lift(f)
 			draw_rect(Rect2(feet.x - 12, feet.y, 24, 3), Color("d8d8d8"))
-		draw_rect(Rect2(feet.x - 6, feet.y - 1, 12, 1), hud.seat_colour(i))  # who is who, under the feet
+		if f.ground >= 0 or f.state == S.RESPAWN:  # in the air it would float under him
+			draw_rect(Rect2(feet.x - 6, feet.y - 1, 12, 1), hud.seat_colour(i))  # who is who, under the feet
 
 
 ## Sample S0 (decisions 63, 64): with F1, the boxes baked from the drawings (content/boxes/, core/boxes.gd) are drawn

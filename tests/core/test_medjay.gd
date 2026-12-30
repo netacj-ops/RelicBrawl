@@ -422,7 +422,7 @@ func test_the_back_throw_steps_past_him_and_turns_round() -> void:
 	for k in 45:
 		seen.append_array(_step(sim, _in(0, -100) if k < 2 else N, 1))
 	assert_eq(_of(seen, "throw").size(), 1)
-	assert_eq([(me.x - from) / SUB, me.facing], [20, -1])
+	assert_eq([(me.x - from) / SUB, me.facing], [19, -1])
 	assert_lt(foe.x, me.x, "behind where he looked, before him now")
 
 

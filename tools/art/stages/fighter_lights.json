@@ -70,10 +70,10 @@
   "contact": 0.45
  },
  "pyramid": {
-  "ambient": "#3e5854",
-  "ambient_strength": 0.32,
-  "exposure": 0.9,
-  "rim": "#9bb4ab",
+  "ambient": "#616153",
+  "ambient_strength": 0.42,
+  "exposure": 0.94,
+  "rim": "#f7e6b0",
   "rim_strength": 0.75,
   "rim_dir": [
    -0.8,
@@ -168,10 +168,10 @@
   "contact": 0.45
  },
  "quay": {
-  "ambient": "#89b2b3",
+  "ambient": "#3f392f",
   "ambient_strength": 0.42,
-  "exposure": 0.98,
-  "rim": "#c7f0ec",
+  "exposure": 0.92,
+  "rim": "#f4c88c",
   "rim_strength": 0.75,
   "rim_dir": [
    0.8,
@@ -186,6 +186,76 @@
   "ambient_strength": 0.42,
   "exposure": 1.0,
   "rim": "#e8f1d8",
+  "rim_strength": 0.75,
+  "rim_dir": [
+   0.8,
+   -0.6
+  ],
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
+ },
+ "harlech": {
+  "ambient": "#6e7062",
+  "ambient_strength": 0.42,
+  "exposure": 0.95,
+  "rim": "#faefc0",
+  "rim_strength": 0.75,
+  "rim_dir": [
+   -0.8,
+   -0.6
+  ],
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
+ },
+ "malbork": {
+  "ambient": "#352c29",
+  "ambient_strength": 0.42,
+  "exposure": 0.91,
+  "rim": "#805037",
+  "rim_strength": 0.75,
+  "rim_dir": [
+   -0.8,
+   -0.6
+  ],
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
+ },
+ "hohenwerfen": {
+  "ambient": "#868d91",
+  "ambient_strength": 0.42,
+  "exposure": 0.97,
+  "rim": "#f8e4c7",
+  "rim_strength": 0.75,
+  "rim_dir": [
+   0.8,
+   -0.6
+  ],
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
+ },
+ "grove": {
+  "ambient": "#404e37",
+  "ambient_strength": 0.42,
+  "exposure": 0.92,
+  "rim": "#aebfa1",
+  "rim_strength": 0.75,
+  "rim_dir": [
+   0.8,
+   -0.6
+  ],
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
+ },
+ "fleet": {
+  "ambient": "#50423b",
+  "ambient_strength": 0.42,
+  "exposure": 0.92,
+  "rim": "#dc9457",
   "rim_strength": 0.75,
   "rim_dir": [
    0.8,

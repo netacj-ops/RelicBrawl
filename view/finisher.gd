@@ -584,7 +584,6 @@ func _begin(sim: Sim, open: int, t: int, dress: Callable) -> void:
 	for k in own.chunks.size() + 1:
 		var node := FramePlayer.new(fx._kind(_blow.who))
 		dress.call(_blow.who, node)
-		node.set_grounded(false)
 		node.z_index = Doll.Z_SPAN * 5 - 2  # over every fighter: the winner stands in the pieces
 		node.visible = false
 		parts.add_child(node)
@@ -592,7 +591,7 @@ func _begin(sim: Sim, open: int, t: int, dress: Callable) -> void:
 	var lit := (parts.get_child(0) as FramePlayer).body.material as ShaderMaterial
 	if own.has("cloth") and lit != null:  # his scraps carry his cloth's mark: they take his colour, and nothing else of it
 		_top.material = lit.duplicate()
-		for key: String in ["ambient_strength", "rim_strength", "shade", "contact", "feet_dark", "zoom"]:
+		for key: String in ["ambient_strength", "rim_strength", "shade", "feet_dark", "zoom"]:
 			(_top.material as ShaderMaterial).set_shader_parameter(key, 0.0)
 		(_top.material as ShaderMaterial).set_shader_parameter("exposure", 1.0)
 	while warm_next(fx._kind(_blow.who)):  # read before the countdown (main.gd _warm_next): nothing is left here
@@ -1018,6 +1017,7 @@ func _draw_part(node: FramePlayer, c: Array, hold: Vector2, ground: Vector2, at:
 	body.scale = size * float(own.zoom)
 	if body.material is ShaderMaterial:
 		(body.material as ShaderMaterial).set_shader_parameter("ground", Vector2(c[0], c[1]) + ground)
+		(body.material as ShaderMaterial).set_shader_parameter("region", Vector4(c[0], c[1], c[2], c[3]))  # the key light's edge stays on a cut piece
 	if body == node:
 		body.scale.x *= _show.face
 	else:
