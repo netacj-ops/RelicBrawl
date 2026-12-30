@@ -6,13 +6,41 @@ extends RefCounted
 ## or the blast lines (tests/view/test_new_maps.gd). A fighter past the range is framed at its edge, as Melee clamps him; a
 ## respawning one at his respawn point, where his platform comes down (Melee's rule). View only: main.gd calls follow()
 ## after each sim step, and nothing the sim, the inputs or the online code read comes from here.
+## The owner, 2026-12-29: "a more dynamic revamp of the camera motion ... more classically like Smash Ultimate". Each fighter
+## has a room of his own that leans the way he moves; a launch opens the view to where he will fly before he is there; it
+## opens fast and closes calmly after a wait; a heavy blow draws it a hair closer in its freeze. All of it is read from the
+## sim's state each frame, so a rollback's correction glides.
 
 const FRAME := Rect2(-80, -56, 640, 360)  # world px: the widest view, on a map painted that far (the owner: "more on the sides, tops and bottoms"); a map not yet painted on gives less (widest())
 const VIEW := Vector2(960, 540)  # the view's px
 const MAX_ZOOM := 5.0 / 3.0  # 384 px wide: the nearest view is FRAME's size / this (ours: Ultimate's per-stage distances were not found)
 const ROOM := Rect2(-80, -76, 160, 140)  # world px round a fighter's centre that the camera frames (ours)
 const BODY := Rect2(-24, -32, 48, 64)  # round his centre: the view widens fast to keep it in view (ours)
-const FOLLOW := 0.08  # each frame the view goes this share of the way to its framing (ours)
+## The motion, all ours, to be tuned by eye. A speed is a damped spring's: about 2 / speed frames behind, no overshoot.
+const PAN := Vector2(0.13, 0.19)  # the middle's speed: the fighters together, and as far apart as the view gets
+const PAN_Y := 0.8  # up and down, of that: a hop does not carry the picture along
+const OPEN := 0.24  # the speed the view widens with, and its middle moves with meanwhile
+const CLOSE := 0.065  # and it narrows with, once
+const CLOSE_WAIT := 18  # frames have passed in which it could have been
+const CLOSE_LEAST := 14.0  # world px narrower: less is let be, so it does not breathe
+const LEAD := Vector2(12.0, 7.0)  # frames of his own speed a fighter's room lies ahead of him
+const LEAD_MOST := Vector2(44, 32)  # world px, less than the room has round his body
+const LEAD_FACE := 10.0  # world px more to where he looks, while he moves
+const LEAD_EASE := 0.07  # each frame: turning round quickly does not sway the picture
+const FLIGHT := 20.0  # frames ahead a launch is framed
+const FLIGHT_FROM := 5.0  # world px a frame: a launch as fast, or faster
+const FLIGHT_EARLY := 4  # frames before his freeze ends the view begins to open
+const LANDING := Rect2(-44, -44, 88, 88)  # round where he will be
+const LEDGE := Rect2(-36, -52, 72, 88)  # round the ledge someone off the stage comes back to
+const HEAVY := 9.0  # world px a frame: from this launch on a blow has weight in its freeze:
+const HEAVY_NEAR := 0.06  # so much nearer,
+const HEAVY_LEAN := 0.12  # and this share of the way to the one hit; half of both with three or more
+const HEAVY_IN := 0.3  # each frame, and out again
+const HEAVY_OUT := 0.16
+const CROWD_WIDER := 24.0  # world px the nearest view is wider for each fighter over two
+const CROWD_WAIT := 8  # frames longer before it closes
+const CROWD_SLOWER := 0.08  # share it is slower
+const FINISH_FOLLOW := 0.16  # each frame this share of the way to the finishing blow's place
 const FINISH_OUT := 0.3  # the same after the finish's close-up, while its look lasts: the launch is seen (ours)
 const CATCH_UP := 12.0  # world px an edge may move in a frame to keep a BODY in view, so never a cut (ours)
 const FINISH_CLOSE_UP := true  # false: no close-up on the finishing blow (the one switch for its sample)
@@ -30,6 +58,14 @@ var confirmed := OFFLINE  # online, the session's last frame every peer's input 
 var dim := 0.0  # the stage's dim now, 0 to FINISH_DIM: main.gd darkens the stage layer by it, under fighters and effects
 var home := Rect2()  # the view the pause camera (wander()) left; the next follow() or reset() goes back to it. No area: none
 var show: Finisher  # set by main.gd: the finishing blow's place is framed, not the fighter who flies on unseen
+var _base := FRAME  # the view without a heavy blow's lean, the springs' own
+var _out := Rect2()  # what follow() left in `view`: another value there is somebody else's, and it goes on from that
+var _speed := Vector3.ZERO  # world px a frame: the middle's x and y, the width's
+var _wide := FRAME.size.x  # the width it goes to: it grows at once and shrinks after CLOSE_WAIT
+var _calm := 0  # frames it could have been narrower
+var _leads := PackedVector2Array()  # how far each fighter's room lies ahead of him
+var _weight := 0.0  # a heavy blow's lean now, 0 to 1
+var _hit_at := Vector2.ZERO  # and where it landed
 var _finish_seen := -1  # the finish_frame whose close-up is coming in, and where and when it started
 var _finish_from := FRAME
 var _finish_age := 0
@@ -37,10 +73,22 @@ var _finish_age := 0
 
 ## Jumps to the framing of sim's fighters: a new match.
 func reset(sim: Sim) -> void:
+	_leads.clear()
 	view = framing(sim)
+	_settle()
 	home = Rect2()
 	dim = 0.0
 	_finish_seen = -1
+
+
+## The view is where it should be: no motion left over.
+func _settle() -> void:
+	_base = view
+	_out = view
+	_speed = Vector3.ZERO
+	_wide = view.size.x
+	_calm = 0
+	_weight = 0.0
 
 
 ## Once a sim frame: a step toward the framing, widened where a fighter's BODY would leave it, by up to CATCH_UP. A
@@ -50,6 +98,9 @@ func follow(sim: Sim) -> void:
 	if home.has_area():  # the fight runs again: the pause camera's wandering is undone
 		view = home
 		home = Rect2()
+	if view != _out:
+		_settle()
+	_lean_ahead(sim)
 	var look := finish_shown(sim, confirmed)
 	dim = move_toward(dim, FINISH_DIM if look else 0.0, FINISH_DIM / (DIM_IN if look else DIM_OUT) + 0.0001)  # a hair over: float sums land on 0 on time
 	if show != null:
@@ -64,10 +115,16 @@ func follow(sim: Sim) -> void:
 		var to := Rect2((_centre(sim, sim.finish_target) - size / 2.0).clamp(span.position, span.end - size), size)
 		var k: float = smoothstep(0.0, 1.0, minf(1.0, float(_finish_age) / FINISH_IN))
 		view = Rect2(_finish_from.position.lerp(to.position, k), _finish_from.size.lerp(to.size, k))
+		_settle()
 		return
 	var goal := framing(sim)
-	var rate: float = FINISH_OUT if look else FOLLOW * 2.0 if show != null and show.middle() != Vector2.INF else FOLLOW
-	view = Rect2(view.position.lerp(goal.position, rate), view.size.lerp(goal.size, rate))
+	var shown: bool = look or (show != null and (show.middle() != Vector2.INF or show.stays()))  # the finishing blow keeps its own motion
+	if shown:
+		var rate: float = FINISH_OUT if look else FINISH_FOLLOW
+		view = Rect2(view.position.lerp(goal.position, rate), view.size.lerp(goal.size, rate))
+	else:
+		_glide(goal, _many(sim))
+		view = _base
 	var held := view
 	for i in sim.fighters.size():
 		if _shown(sim, i) and not (show != null and show.has(i)):
@@ -84,6 +141,110 @@ func follow(sim: Sim) -> void:
 		var d: Vector2 = (to.position - view.position).abs().max((to.end - view.end).abs())
 		var k: float = 1.0 if look else minf(1.0, CATCH_UP / maxf(d.x, d.y))
 		view = Rect2(view.position.lerp(to.position, k), view.size.lerp(to.size, k))
+	if shown:
+		_settle()
+	else:
+		_base = view
+		_wide = maxf(_wide, minf(view.size.x, widest()))
+		_weigh(sim)
+		_out = view
+
+
+## A step of the springs toward `goal`: out at once and fast, in slowly after a wait.
+func _glide(goal: Rect2, many: int) -> void:
+	if goal.size.x >= _wide - CLOSE_LEAST:
+		_wide = maxf(_wide, goal.size.x)
+		_calm = 0
+	else:
+		_calm += 1
+		if _calm > CLOSE_WAIT + CROWD_WAIT * maxi(many - 2, 0):
+			_wide = goal.size.x
+	var slower: float = 1.0 - CROWD_SLOWER * maxi(many - 2, 0)
+	var opens: bool = _wide > _base.size.x + 1.0
+	var pan: float = lerpf(PAN.x, PAN.y, clampf(inverse_lerp(FRAME.size.x / MAX_ZOOM, widest(), goal.size.x), 0.0, 1.0)) * slower
+	if opens:
+		pan = maxf(pan, OPEN)
+	var half := Vector2(_wide, _wide / VIEW.aspect()) / 2.0
+	var to: Vector2 = goal.get_center().clamp(span.position + half, span.end - half)
+	var x := _spring(_base.get_center().x, _speed.x, to.x, pan)
+	var y := _spring(_base.get_center().y, _speed.y, to.y, pan * (1.0 if opens else PAN_Y))
+	var w := _spring(_base.size.x, _speed.z, _wide, OPEN if opens else CLOSE * slower)
+	_speed = Vector3(x.y, y.y, w.y)
+	var size := Vector2(minf(w.x, widest()), minf(w.x, widest()) / VIEW.aspect())
+	_base = Rect2((Vector2(x.x, y.x) - size / 2.0).clamp(span.position, span.end - size), size)
+
+
+## A critically damped spring's next frame: [where it is, its speed].
+static func _spring(at: float, speed: float, to: float, rate: float) -> Vector2:
+	var off: float = at - to
+	var push: float = speed + rate * off
+	var k: float = exp(-rate)
+	return Vector2(to + (off + push) * k, (speed - rate * push) * k)
+
+
+## Each fighter's room moves ahead of him: the way he goes and looks, down when he falls, up when he rises.
+func _lean_ahead(sim: Sim) -> void:
+	if _leads.size() != sim.fighters.size():
+		_leads.resize(sim.fighters.size())
+		_leads.fill(Vector2.ZERO)
+	var many: int = _many(sim)
+	for i in sim.fighters.size():
+		var f: Fighter = sim.fighters[i]
+		var to := Vector2.ZERO
+		if _shown(sim, i) and f.state != Fighter.State.RESPAWN and f.stun == 0 and f.hitlag == 0:
+			var v := Vector2(f.vx, f.vy if f.ground < 0 else 0) / Fighter.SUB
+			to = v * LEAD + Vector2(LEAD_FACE * f.facing if absf(v.x) > 0.5 else 0.0, 0.0)
+			to = to.clamp(-LEAD_MOST, LEAD_MOST) * (1.0 if many <= 2 else 0.5)
+		_leads[i] = _leads[i].lerp(to, LEAD_EASE) if f.hitlag == 0 else _leads[i]
+
+
+## World px from fighter i to where his launch has him FLIGHT frames on, zero without one: his speed along it, slowing as
+## the sim slows it, the fast part of a long flight, his fall.
+static func _flight(sim: Sim, i: int) -> Vector2:
+	var f: Fighter = sim.fighters[i]
+	var v: float = f.kb_speed / float(Fighter.SUB)
+	if f.stun <= 0 or v < FLIGHT_FROM or f.hitlag > FLIGHT_EARLY or not f.state in [Fighter.State.TUMBLE, Fighter.State.HITSTUN]:
+		return Vector2.ZERO
+	var t: float = FLIGHT * (clampf(Combat.balloon_rate(f.fly_f0, f.fly_f) / 1000.0, 1.0, 3.0) if f.fly_f > 0 else 1.0)
+	var brake: float = f._t.launch_decay / float(Fighter.SUB)
+	var along: float = minf(t, v / brake) if brake > 0.0 else t
+	var far: float = v * along - brake * along * along / 2.0
+	var way := Vector2.from_angle(-deg_to_rad(f.kb_angle / 100.0))  # world angles go up, the screen's y down
+	var fall: float = minf((f.vy + f._t.gravity * t / 2.0) * t, f._t.fall_max * t) / Fighter.SUB
+	return way * far + Vector2(f.vx * t / Fighter.SUB, fall)
+
+
+## The freeze of a heavy blow: the view leans to the one hit, a hair nearer, and lets go as he flies. Whoever is in the
+## picture stays in it.
+func _weigh(sim: Sim) -> void:
+	var hit := -1
+	for i in sim.fighters.size():
+		var f: Fighter = sim.fighters[i]
+		if f.hitlag > FLIGHT_EARLY and f.stun > 0 and f.kb_speed >= HEAVY * Fighter.SUB and (hit < 0 or f.kb_speed > sim.fighters[hit].kb_speed):
+			hit = i
+	if hit >= 0 and not Transition.reduced:
+		_hit_at = _centre(sim, hit)
+		_weight = lerpf(_weight, 1.0 if _many(sim) <= 2 else 0.5, HEAVY_IN)
+	else:
+		_weight = lerpf(_weight, 0.0, HEAVY_OUT) if _weight > 0.01 else 0.0
+	if _weight == 0.0:
+		return
+	var size: Vector2 = _base.size * (1.0 - HEAVY_NEAR * _weight)
+	var near := Rect2(_base.get_center().lerp(_hit_at, HEAVY_LEAN * _weight) - size / 2.0, size)
+	for i in sim.fighters.size():
+		if _shown(sim, i):
+			var body := Rect2(_centre(sim, i) + BODY.position, BODY.size).intersection(_base)
+			if body.has_area():
+				near = near.merge(body)
+	size = Vector2.ONE * maxf(near.size.x, near.size.y * VIEW.aspect())
+	size.y /= VIEW.aspect()
+	size = size.min(_base.size)
+	view = Rect2((near.get_center() - size / 2.0).clamp(span.position, span.end - size), size)
+
+
+## The fighters still in the match.
+static func _many(sim: Sim) -> int:
+	return sim.fighters.filter(func(f: Fighter) -> bool: return f.state != Fighter.State.OUT).size()
 
 
 ## The pause camera (Look): the view moved by `by` world px and zoomed by `zoom` (over 1: nearer) about its middle,
@@ -164,7 +325,8 @@ class Look extends Node:
 			camera.wander(Vector2.ZERO, 1.0 / ZOOM)
 
 
-## Where the camera heads: every fighter on show with ROOM round him, no nearer than MAX_ZOOM, inside FRAME.
+## Where the camera heads: every fighter on show with ROOM round him, ahead of him as he moves, where a launch takes him,
+## and the ledge he comes back to; no nearer than MAX_ZOOM, inside FRAME.
 func framing(sim: Sim) -> Rect2:
 	var box := Rect2()
 	if show != null and show.stays():
@@ -178,9 +340,23 @@ func framing(sim: Sim) -> Rect2:
 		return Rect2((at - size / 2.0).clamp(span.position, span.end - size), size)
 	for i in sim.fighters.size():
 		if _shown(sim, i) and not (show != null and show.has(i)):
-			var room := Rect2(_centre(sim, i) - Vector2(0, _lift(sim, i)) + ROOM.position, ROOM.size)
+			var at: Vector2 = _centre(sim, i)
+			var room := Rect2(at - Vector2(0, _lift(sim, i)) + ROOM.position, ROOM.size)
+			if i < _leads.size():
+				room.position += _leads[i]
+			var f: Fighter = sim.fighters[i]
+			var fly: Vector2 = _flight(sim, i)
+			var floor_y: float = sim.stage.floor_y / float(Fighter.SUB)
+			var over: bool = f.x >= sim.stage.floor_left and f.x <= sim.stage.floor_right
+			if fly != Vector2.ZERO:
+				var there: Vector2 = at + fly
+				if over and f.y <= sim.stage.floor_y:
+					there.y = minf(there.y, floor_y)  # the floor stops him
+				room = room.merge(Rect2(there.clamp(span.position, span.end) + LANDING.position, LANDING.size))
+			elif not over and f.stun == 0 and f.state != Fighter.State.RESPAWN:
+				room = room.merge(Rect2(Vector2((sim.stage.floor_left if f.x < sim.stage.floor_left else sim.stage.floor_right) / float(Fighter.SUB), floor_y) + LEDGE.position, LEDGE.size))
 			box = box.merge(room) if box.has_area() else room
-	return _fit(box.intersection(span) if box.has_area() else span)
+	return _fit(box.intersection(span) if box.has_area() else span, nearest(_many(sim)))
 
 
 ## True while the finishing blow's close-up is on: read from the sim's saved state every frame (Sim.finish_left and
@@ -210,9 +386,14 @@ func widest() -> float:
 	return minf(FRAME.size.x, minf(span.size.x, span.size.y * VIEW.aspect()))
 
 
-## The smallest view of the screen's shape round r, no nearer than MAX_ZOOM and no wider than widest(), moved inside span.
-func _fit(r: Rect2) -> Rect2:
-	var w: float = clampf(maxf(r.size.x, r.size.y * VIEW.aspect()), FRAME.size.x / MAX_ZOOM, widest())
+## The nearest view with so many fighters, world px across: more of them, wider and calmer.
+func nearest(many: int) -> float:
+	return minf(FRAME.size.x / MAX_ZOOM + CROWD_WIDER * maxi(many - 2, 0), widest())
+
+
+## The smallest view of the screen's shape round r, no narrower than `least` and no wider than widest(), moved inside span.
+func _fit(r: Rect2, least := FRAME.size.x / MAX_ZOOM) -> Rect2:
+	var w: float = clampf(maxf(r.size.x, r.size.y * VIEW.aspect()), least, widest())
 	var size := Vector2(w, w / VIEW.aspect())
 	return Rect2((r.get_center() - size / 2.0).clamp(span.position, span.end - size), size)
 
