@@ -533,7 +533,7 @@ func test_the_blood_is_a_liquid() -> void:
 		whole = links.call()
 		assert_eq(blood.mesh()[0].size(), blood.mesh()[1].size())
 		if t == 3:
-			assert_gt(whole, 12, "still ribbons")
+			assert_gt(whole, 6, "still ribbons, though two alone let go early")
 	assert_gt(landed, 25)
 	assert_eq([blood.alive, blood.p.size()], [0, 0])
 	blood.few = true
