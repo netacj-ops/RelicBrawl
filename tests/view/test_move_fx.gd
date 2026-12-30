@@ -316,9 +316,16 @@ func test_the_pistols_bits_stay_in_the_blast_and_end() -> void:
 		seen.append(move._bursts.map(func(b: Dictionary) -> Array: return b.get("bits", [])))
 	assert_gt(seen[0][-1].size(), 20)
 	assert_eq(seen[0], seen[1])
+	f.state_frame = 13  # it hits: he stands still, the fire goes on and does not start again
+	f.hitlag = 20
+	for k in 12:
+		s[1].step(NONE, s[0].fighters, 20 + k)
+	assert_eq(move._bursts.filter(func(b: Dictionary) -> bool: return b.rule.sheet == "bb_blast").size(), 0)
+	assert_eq(move._bursts.size(), 3)
+	f.hitlag = 0
 	f.state = Fighter.State.IDLE
 	for k in 70:
-		s[1].step(NONE, s[0].fighters, 20 + k)
+		s[1].step(NONE, s[0].fighters, 40 + k)
 	assert_eq(move._bursts.size(), 0)
 
 

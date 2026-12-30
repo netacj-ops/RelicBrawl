@@ -419,19 +419,20 @@ func test_the_pistols_blast_hits_from_his_hand_to_its_rim() -> void:
 
 func test_the_side_special_hits_hard_in_the_core_and_weaker_at_the_rim() -> void:
 	for up: int in [0, 60]:
-		var hurt := {}
-		for gap: int in [16, 46, 64, 84]:
+		var hurt := []
+		for gap: int in [16, 46, 52, 58, 64, 68, 72, 76, 84]:
 			var sim := _sim(gap, 200)
 			for i in 2:
 				_put(sim, i, 200 + i * gap, up + (25 * i if up > 0 else 0))  # he falls slower than the other: level by the shot
 			var me: Fighter = sim.fighters[0]
 			me._start_special(_id(me, "sspecial"))
 			var hits := _of(_step(sim, N, 24), "hit")
-			hurt[gap] = 0 if hits.is_empty() else int(hits[0].damage)
-		assert_gt(hurt[46], hurt[64], "%d px up" % up)
-		assert_gt(hurt[16], 0, "against him")
-		assert_gt(hurt[64], 0, "the outer fire")
-		assert_eq(hurt[84], 0, "outside it")
+			hurt.append(0 if hits.is_empty() else int(hits[0].damage))
+		assert_gt(hurt[0], 0, "against him")
+		assert_true(hurt.any(func(d: int) -> bool: return d > 0 and d < hurt[1]), "%d px up: a weaker outer fire %s" % [up, hurt])
+		for k in range(2, hurt.size()):
+			assert_lte(hurt[k], hurt[k - 1], "never harder further out %s" % [hurt])
+		assert_eq(hurt[-1], 0, "outside it")
 
 
 ## The drawn blade is ahead of him all through: nobody behind him is touched.

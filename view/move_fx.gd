@@ -83,7 +83,7 @@ func follow(fighters: Array) -> void:
 	_clock += 1
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return not (b.rule.get("ride", false) or b.rule.get("loop", false) or b.rule.has("roll")))  # made anew below
 	for b in _bursts:
-		if b.rule.has("on") or not _fx._frozen(b.who, fighters):  # a blow's own glint plays out in the blow's stillness
+		if b.rule.has("on") or b.rule.get("runs", false) or not _fx._frozen(b.who, fighters):  # a blow's own glint, a shot's fire and smoke play out in the blow's stillness
 			b.age += 1
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.age < int(b.rule.ticks[-1]))
 	for w: Dictionary in _wakes.values():
@@ -133,7 +133,7 @@ func follow(fighters: Array) -> void:
 				_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), side = f.facing, age = _clock % int(r.ticks[-1]),
 					who = i, id = id, colour = Color.WHITE})
 			elif r.has("ticks"):
-				_burst(i, f, r, id, before[0] == doing and before[1] < f.state_frame and before[1] >= int(r.from))
+				_burst(i, f, r, id, before[0] == doing and before[1] <= f.state_frame and before[1] >= int(r.from))
 			elif f.state_frame >= int(r.from) and f.state_frame <= int(r.to):
 				_wake(i, f, r, id, _fx._frozen(i, fighters))
 		_shot(i, f)
