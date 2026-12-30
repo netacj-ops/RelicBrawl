@@ -1,7 +1,8 @@
 class_name Liquid
 extends Node2D
 ## The blood of a finishing blow (view/finisher.gd) as a liquid: points that fly and fall, linked into ribbons, and ribbons side by
-## side into sheets. Drawn long they thin out, sheets tear into ribbons, ribbons break into drops. All of it is one draw. View only.
+## side into sheets. Drawn long they thin out, sheets tear into ribbons, ribbons break into drops. It is added up in one
+## picture in one draw, and seen by art/shaders/liquid.gdshader. View only.
 
 const MOST := 600  # points in the air at once; FEW with little blood or while others fight on
 const FEW := 200
@@ -9,8 +10,15 @@ const LIFE := 80.0
 const MIST := 0.5  # art px: a point this thin is spray, soon gone
 const TENSION := 0.018  # how linked points draw together
 const REST := 3.0  # world px: links longer than this are drawn thinner than their points
-const THIN := Color(1, 1, 1, 0.86)  # a sheet, between its ribbons
+const PIXEL := 0.6648  # art px a pixel of it is: one and a half of the fighters', as the shockwave's
+const FIELD := Vector2i(1536, 896)  # of these pixels
+const SOFT := 1.85  # a drop fades out this much farther than it is seen (art/shaders/liquid.gdshader)
+const STRONG := Color(0.6, 0, 0)
+const FULL: PackedColorArray = [STRONG, STRONG, STRONG, STRONG, STRONG, STRONG, STRONG, STRONG]
+const ACROSS: PackedVector2Array = [Vector2(0.5, 0), Vector2(0.5, 1), Vector2(0.5, 1), Vector2(0.5, 0), Vector2(0.5, 0), Vector2(0.5, 1), Vector2(0.5, 1), Vector2(0.5, 0)]
+const MIDDLE: PackedVector2Array = [Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5)]
 
+static var _drop: ImageTexture  # a soft round one
 static var _order := PackedInt32Array()  # the corners of every quad there may be
 var few := false
 var tint := Color.WHITE
@@ -26,6 +34,12 @@ var beside := PackedInt32Array()  # and the one next to it in its sheet
 var again := PackedByteArray()  # thrown up by a splash: it makes none
 var alive := 0
 var _first := 0  # all before it are gone
+var _field: SubViewport  # open(): the match's own only
+var _brush: Node2D
+var _seen: Node2D
+var _made: Array = [PackedVector2Array()]
+var _px := PIXEL
+var _from := Vector2.ZERO
 
 
 func _init() -> void:
@@ -53,7 +67,7 @@ func clear() -> void:
 	queue_redraw()
 
 
-## A new point, behind `after` in its ribbon and next to `by`; its number, or -1 when there are enough.
+## A new point (thicker than MIST if it is to be linked), behind `after` in its ribbon and next to `by`; its number, or -1 when there are enough.
 func add(at: Vector2, with: Vector2, thick: float, after := -1, by := -1, deep := 0.0, splashed := false) -> int:
 	if alive >= (FEW if few else MOST):
 		return -1
@@ -88,7 +102,7 @@ func gush(at: Vector2, way: Vector2, fast: float, fan: float, lines: int, long: 
 			var one: float = fposmod(some * 0.37 + i * 0.618, 1.0)
 			var to: Vector2 = way.rotated(across * fan + 0.16 * sin(j * 0.8 + some + i * 2.1))
 			var speed: float = fast * lerpf(1.0, 0.18, u) * (0.75 + 0.4 * one) + 0.5 * sin(j * 2.3 + i)
-			next = add(at + to * 3.0 * (1.0 - u) + to.orthogonal() * across * 4.0, to * speed, thick * (0.55 + 0.65 * fposmod(one + j * 0.382, 1.0)) * (1.0 - 0.45 * absf(across)), last[i], next if i > 0 else -1, deep)
+			next = add(at + to * 3.0 * (1.0 - u) + to.orthogonal() * across * 4.0, to * speed + Vector2.from_angle(j * 2.4 + i * 1.3 + some) * 0.7, thick * (0.55 + 0.65 * fposmod(one + j * 0.382, 1.0)) * (1.0 - 0.45 * absf(across)), last[i], next if i > 0 else -1, deep)
 			last[i] = next
 
 
@@ -144,87 +158,157 @@ func _lose(i: int) -> void:
 		up[down[i]] = -1
 
 
+## The spray, each a pixel or two; the rest is in show_all()'s picture.
 func _draw() -> void:
-	var made: Array = mesh()
-	if not made[0].is_empty():
-		_draws_with(made[0].size() / 4)
-		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _order.slice(0, made[0].size() / 4 * 6), made[0], made[1])
+	var points := PackedVector2Array()
+	for i in range(_first, p.size()):
+		if r[i] > 0.0 and r[i] < MIST:
+			var here: Vector2 = (p[i] * 2.0).snappedf(Finisher.TEXEL)
+			var wide: float = Finisher.TEXEL * (1 + i % 2)
+			points.append_array(PackedVector2Array([here, here + Vector2(wide, 0), here + Vector2(wide, wide), here + Vector2(0, wide)]))
+	if not points.is_empty():
+		var colours := PackedColorArray()
+		colours.resize(points.size())
+		colours.fill(GoreRush.REDS[2] * tint)
+		_draws_with(points.size() / 4)
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _order.slice(0, points.size() / 4 * 6), points, colours)
 
 
-## All of it, four corners a piece, art px, and their colours: the dark rims, the sheets, the blood, the wet light along its upper side.
+## The picture it is added up in, there before the first blow; once for a match.
+func open() -> void:
+	_field = SubViewport.new()
+	_field.size = FIELD
+	_field.transparent_bg = true
+	_field.disable_3d = true
+	_field.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_brush = Node2D.new()
+	_brush.material = CanvasItemMaterial.new()
+	(_brush.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_brush.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_brush.draw.connect(_paint)
+	_field.add_child(_brush)
+	add_child(_field)
+	var look := ShaderMaterial.new()
+	look.shader = preload("res://art/shaders/liquid.gdshader")
+	for one: Array in [["rim", GoreRush.REDS[0]], ["deep", GoreRush.REDS[1]], ["blood", GoreRush.REDS[2]], ["lit", GoreRush.REDS[3]], ["glint", GoreRush.REDS[3].lerp(GoreRush.WET, 0.6)]]:
+		look.set_shader_parameter(one[0], Vector3(one[1].r, one[1].g, one[1].b))
+	_seen = Node2D.new()
+	_seen.material = look
+	_seen.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_seen.draw.connect(_show)
+	add_child(_seen)
+	if _drop == null:
+		var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+		for y in 32:
+			for x in 32:
+				var d: float = minf(Vector2(x - 15.5, y - 15.5).length() / 15.5, 1.0)
+				img.set_pixel(x, y, Color(pow(1.0 - d * d, 2.0), 0, 0, 1))
+		_drop = ImageTexture.create_from_image(img)
+
+
+## Every drawn frame: `of`, all the liquids there are, in `view` (world px).
+func show_all(of: Array, view: Rect2) -> void:
+	_made = [PackedVector2Array(), PackedColorArray(), PackedVector2Array()]
+	for one: Liquid in of:
+		if one.alive > 0 or not one.loose.is_empty():
+			var its: Array = one.mesh()
+			for k in 3:
+				_made[k].append_array(its[k])
+	_seen.visible = not _made[0].is_empty()
+	if not _seen.visible:
+		return
+	_px = PIXEL * ceilf(view.size.x * 2.0 / PIXEL / FIELD.x)
+	_from = (view.position * 2.0 / _px).floor()
+	_field.canvas_transform = Transform2D(0.0, Vector2.ONE / _px, 0.0, -_from)
+	_field.render_target_update_mode = SubViewport.UPDATE_ONCE
+	(_seen.material as ShaderMaterial).set_shader_parameter("from", _from)
+	(_seen.material as ShaderMaterial).set_shader_parameter("light", Vector3(tint.r, tint.g, tint.b))
+	_brush.queue_redraw()
+	_seen.queue_redraw()
+
+
+func _paint() -> void:
+	if not _made[0].is_empty():
+		_draws_with(_made[0].size() / 4)
+		RenderingServer.canvas_item_add_triangle_array(_brush.get_canvas_item(), _order.slice(0, _made[0].size() / 4 * 6), _made[0], _made[1], _made[2], PackedInt32Array(), PackedFloat32Array(), _drop.get_rid())
+
+
+func _show() -> void:
+	_seen.draw_set_transform(_from * _px, 0.0, Vector2(_px, _px))
+	_seen.draw_texture(_field.get_texture(), Vector2.ZERO)
+
+
+## All of it but the spray, four corners a piece, art px; how much blood that is, and where in _drop.
 func mesh() -> Array:
-	var rim := PackedVector2Array()
-	var sheet := PackedVector2Array()
-	var body := PackedVector2Array()
-	var bright := PackedVector2Array()
-	var px: float = Finisher.TEXEL
+	var points := PackedVector2Array()
+	var much := PackedColorArray()
+	var uvs := PackedVector2Array()
 	var n: int = p.size()
 	var at := PackedVector2Array()
-	var side := PackedVector2Array()  # from a point's middle to its edge
+	var side := PackedVector2Array()  # from a point's middle to where its softness ends
 	at.resize(n)
 	side.resize(n)
 	for i in range(_first, n):
 		var thick: float = r[i]
-		if thick <= 0.0:
+		if thick < MIST:
 			continue
 		var here: Vector2 = p[i] * 2.0 + Vector2(0, off[i] * minf(age[i] / 20.0, 1.0))
 		at[i] = here
 		var u: int = up[i]
 		var d: int = down[i]
 		if u < 0 and d < 0:
-			_one(here, v[i], thick, rim, body, bright)
+			_one(here, v[i], thick, points, much, uvs)
 			continue
-		var ahead: Vector2 = p[u] if u >= 0 else p[i]
-		var behind: Vector2 = p[d] if d >= 0 else p[i]
-		var along: Vector2 = ahead - behind
+		var along: Vector2 = (p[u] if u >= 0 else p[i]) - (p[d] if d >= 0 else p[i])
 		var drawn: float = along.length() / (2.0 if u >= 0 and d >= 0 else 1.0)
-		var half: float = maxf(thick * clampf(sqrt(REST / (drawn + 0.5)), 0.3, 1.0), px * 0.6)
-		var out: Vector2 = along.orthogonal().normalized()
-		if out.y > 0.0 or (out.y == 0.0 and out.x > 0.0):
-			out = -out  # the upper side
-		if u < 0:  # its front is a drop already
-			_one(here, v[i], half * 1.35, rim, body, bright)
-		side[i] = out * (half * 0.35 if d < 0 else half)
+		var neck: float = clampf((drawn - REST) / 9.0, 0.0, 0.75) * (0.5 + 0.5 * sin(i * 2.2))  # before it breaks it runs together in beads
+		var half: float = maxf(thick * clampf(sqrt(REST / (drawn + 0.5)), 0.35, 1.0) * (1.0 - neck), 0.45)
+		side[i] = along.orthogonal().normalized() * half * SOFT * (0.4 if d < 0 else 1.0)
 		if u < 0:
+			_one(here, v[i], half * 1.2, points, much, uvs)
 			continue
-		var to: Vector2 = at[u]
-		var a: Vector2 = side[i]
-		var b: Vector2 = side[u]
-		if a.dot(b) < 0.0:  # it bends over: no twist
-			b = -b
-		var ea: Vector2 = a + out * px * 0.8
-		var eb: Vector2 = b + b.normalized() * px * 0.8
-		rim.append_array(PackedVector2Array([here + ea, here - ea, to - eb, to + eb]))
-		body.append_array(PackedVector2Array([here + a, here - a, to - b, to + b]))
-		if half > 1.5 * px and i % 5 != 2:
-			bright.append_array(PackedVector2Array([here + a * 0.8, here + a * 0.25, to + b * 0.25, to + b * 0.8]))
+		var a: Vector2 = here
+		var c: Vector2 = at[u]
+		var mid: Vector2 = _bend(a, c, d, u)
+		var by_mid: Vector2 = (side[i] + side[u]) * 0.5
+		points.append_array(PackedVector2Array([a - side[i], a + side[i], mid + by_mid, mid - by_mid, mid - by_mid, mid + by_mid, c + side[u], c - side[u]]))
+		much.append_array(FULL)
+		uvs.append_array(ACROSS)
 		var by: int = beside[i]
-		if by >= 0 and up[by] >= 0 and r[by] > 0.0 and by < i:
-			sheet.append_array(PackedVector2Array([here, at[by], at[up[by]], to]))
+		if by >= 0 and up[by] >= 0 and r[by] > 0.0 and by < i:  # the sheet between two ribbons: the farther apart, the thinner; none at its ends
+			var here_much: float = 0.0 if d < 0 else _film(a, at[by])
+			var there_much: float = 0.0 if up[u] < 0 else _film(c, at[up[by]])
+			points.append_array(PackedVector2Array([a, at[by], at[up[by]], c]))
+			much.append_array(PackedColorArray([Color(here_much, 0, 0), Color(here_much, 0, 0), Color(there_much, 0, 0), Color(there_much, 0, 0)]))
+			uvs.append_array(MIDDLE)
 	for one: Array in loose:
-		_one(one[0] * 2.0 + Vector2(0, one[3]), one[1], one[2], rim, body, bright)
-	var points := PackedVector2Array()
-	var colours := PackedColorArray()
-	for layer: Array in [[rim, GoreRush.REDS[0]], [sheet, GoreRush.REDS[1] * THIN], [body, GoreRush.REDS[2]], [bright, GoreRush.REDS[3].lerp(GoreRush.WET, 0.22)]]:
-		points.append_array(layer[0])
-		var c := PackedColorArray()
-		c.resize(layer[0].size())
-		c.fill(layer[1] * tint)
-		colours.append_array(c)
-	return [points, colours]
+		_one(one[0] * 2.0 + Vector2(0, one[3]), one[1], one[2], points, much, uvs)
+	return [points, much, uvs]
 
 
-## A drop: round in front, its tail the longer the faster it is, never a rod.
-func _one(here: Vector2, with: Vector2, thick: float, rim: PackedVector2Array, body: PackedVector2Array, bright: PackedVector2Array) -> void:
+## Halfway from a to c, on a smooth line through the ribbon's points before and after them.
+func _bend(a: Vector2, c: Vector2, d: int, u: int) -> Vector2:
+	var before: Vector2 = p[d] * 2.0 + Vector2(0, off[d] * minf(age[d] / 20.0, 1.0)) if d >= 0 else a
+	var after: Vector2 = p[up[u]] * 2.0 + Vector2(0, off[up[u]] * minf(age[up[u]] / 20.0, 1.0)) if up[u] >= 0 else c
+	return a.cubic_interpolate(c, before, after, 0.5)
+
+
+static func _film(a: Vector2, b: Vector2) -> float:
+	return 0.3 * clampf(2.1 - a.distance_to(b) * 0.085, 0.0, 1.5)
+
+
+## A drop: round, and drawn out behind the faster it is.
+func _one(here: Vector2, with: Vector2, thick: float, points: PackedVector2Array, much: PackedColorArray, uvs: PackedVector2Array) -> void:
+	var wide: float = thick * SOFT
+	points.append_array(PackedVector2Array([here + Vector2(-wide, -wide), here + Vector2(wide, -wide), here + Vector2(wide, wide), here + Vector2(-wide, wide)]))
+	much.append_array(PackedColorArray([STRONG, STRONG, STRONG, STRONG]))
+	uvs.append_array(PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]))
 	var fast: float = with.length()
-	var way: Vector2 = with / fast if fast > 0.01 else Vector2.DOWN
-	var out: Vector2 = way.orthogonal() * thick
-	var tail: Vector2 = way * (thick + minf(fast * 0.8, thick * 3.4))
-	if thick >= 0.8:
-		var wide: float = 1.0 + Finisher.TEXEL / thick
-		rim.append_array(PackedVector2Array([here - tail * wide, here + out * wide, here + way * thick * 1.2 * wide, here - out * wide]))
-	body.append_array(PackedVector2Array([here - tail, here + out, here + way * thick * 1.2, here - out]))
-	if thick > 1.5:
-		var lit: Vector2 = here + Vector2(-0.3, -0.35) * thick
-		var s: float = thick * 0.28
-		bright.append_array(PackedVector2Array([lit + Vector2(-s, 0), lit + Vector2(0, -s), lit + Vector2(s, 0), lit + Vector2(0, s)]))
+	if fast < 2.0:
+		return
+	var way: Vector2 = with / fast
+	var out: Vector2 = way.orthogonal() * wide * 0.9
+	var tail: Vector2 = here - way * (thick + minf(fast * 0.7, thick * 3.0))
+	points.append_array(PackedVector2Array([here - out, here + out, tail + out * 0.3, tail - out * 0.3]))
+	much.append_array(PackedColorArray([STRONG, STRONG, Color(0.35, 0, 0), Color(0.35, 0, 0)]))
+	uvs.append_array(PackedVector2Array([Vector2(0.5, 0), Vector2(0.5, 1), Vector2(0.5, 1), Vector2(0.5, 0)]))

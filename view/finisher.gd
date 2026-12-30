@@ -158,6 +158,7 @@ func _ready() -> void:
 		floor_blood = FloorBlood.new()
 		add_child(floor_blood)
 		move_child(floor_blood, 0)
+		_liquid.open()
 		_shock = ShockWave.new()
 		add_child(_shock)
 		move_child(_shock, 0)
@@ -1158,7 +1159,7 @@ func _trail() -> void:
 		var c: Dictionary = _show.bits[k - _show.chunks.size()] if bit else _show.chunks[k]
 		if c.hit > 0 or c.near >= 0.0 or c.get("bone", false):
 			continue
-		c.line = _liquid.add(c.at, c.v * 0.45 + Vector2.from_angle(_show.flown * 0.9 + k) * 0.8, (0.8 if bit else 1.2) * (1.0 - 0.5 * _show.flown / TRAILS), c.get("line", -1))
+		c.line = _liquid.add(c.at, c.v * 0.45 + Vector2.from_angle(_show.flown * 0.9 + k) * 0.8, maxf((0.8 if bit else 1.2) * (1.0 - 0.5 * _show.flown / TRAILS), 0.55), c.get("line", -1))
 	for r: Dictionary in _rush.ropes:
 		if not r.rest and _show.flown % 2 == 0:
 			r.line = _liquid.add(r.p[GoreRush.LINKS - 1], (r.p[GoreRush.LINKS - 1] - r.o[GoreRush.LINKS - 1]) * 0.4, 0.9, r.get("line", -1))
@@ -1369,9 +1370,11 @@ func place(sim: Sim, frames: Array = []) -> void:
 	_behind.queue_redraw()
 	_rush.behind(not _show.is_empty() and _show.done == 2)
 	_rush.place()
-	_liquid.z_index = _rush._threads.z_index
-	_liquid.loose = _show.get("drops", []).filter(func(d: Dictionary) -> bool: return not d.down).map(func(d: Dictionary) -> Array: return [d.at, d.v, [0.7, 1.0, 1.7][int(d.some) % 3], d.off * minf(d.age / 20.0, 1.0)])
+	_liquid.z_index = _rush._threads.z_index - 1
+	_liquid.loose = _show.get("drops", []).filter(func(d: Dictionary) -> bool: return not d.down).map(func(d: Dictionary) -> Array: return [d.at, d.v, [0.6, 0.85, 1.5][int(d.some) % 3], d.off * minf(d.age / 20.0, 1.0)])
 	_liquid.queue_redraw()
+	if boss == null and _liquid._field != null:
+		_liquid.show_all([_liquid] + others.values().map(func(one: Finisher) -> Liquid: return one._liquid), fx.view)
 	if _show.is_empty():
 		return
 	var t: int = sim.frame - int(_show.open)
