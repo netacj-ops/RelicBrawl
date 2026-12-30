@@ -920,7 +920,7 @@ static func _read_movement(mv: Move, v: Variant, errors: PackedStringArray) -> v
 		var to := _num(v[i], "to", from, mv.len - 1, at, errors)
 		if mv.charge >= from and mv.charge <= to:  # he would slide for the whole charge
 			errors.append("%s: it covers the charge frame (%d)." % [at, mv.charge])
-		mv.movement.append(Vector3i(from, to, _num(v[i], "vx", -4000, 4000, at, errors)))
+		mv.movement.append(Vector3i(from, to, _num(v[i], "vx", -5000, 5000, at, errors)))
 		mv.move_aim.append(_read_aim(v[i], at, errors))
 		mv.move_in.append(_read_place(v[i], at, errors))
 		mv.steer.append(_num(v[i], "steer", 0, 4000, at, errors) if v[i].has("steer") else 0)
