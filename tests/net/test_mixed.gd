@@ -139,6 +139,67 @@ func test_friends_fight_on_when_the_last_other_page_leaves_and_he_can_come_back(
 	_assert_same(_games, 3)
 
 
+## Their window was hidden and the others dropped them: they are told so, and hold neither a match nor a seat in the room.
+func test_two_whose_window_was_hidden_are_out_but_not_when_they_fight_on_alone() -> void:
+	_open([1, 2, 1])
+	_run(60)
+	_games[0].confirm()
+	_run(120)
+	var two: NetGame = _games[1]
+	_hide(two)
+	two.net.drop(0)
+	two.net.drop(2)
+	_run(5)
+	assert_eq(two.over, NetGame.HIDDEN + "\nJoin again with code TEST when their match ends")
+	_open([2, 1])
+	_run(60)
+	_games[0].confirm()
+	_run(120)
+	_games[1].leave()
+	_run(100)
+	_hide(_games[0])
+	_run(5)
+	assert_eq(_games[0].over, "", "nobody was there to drop them")
+	assert_not_null(_games[0].session)
+
+
+## The connection alone was cut: the two fight on, and their seat in the room is free for who joins the others' rematch.
+func test_two_who_are_cut_off_fight_on_and_free_their_seat() -> void:
+	_open([1, 2, 1])
+	_run(60)
+	_games[0].confirm()
+	_run(120)
+	var two: NetGame = _games[1]
+	two.net.drop(0)
+	two.net.drop(2)
+	_run(5)
+	assert_eq(two.over, "")
+	assert_false(1 in _hub.ids, "out of the room")
+	var at: int = two.session.sim.frame
+	_run(60)
+	assert_gt(two.session.sim.frame, at, "they fight on")
+	assert_eq(range(4).map(two.is_bot), [true, false, false, true])
+
+
+## A lone guest cut off from two friends: they fight on in a shut room, so the code works again later. From one: at once.
+func test_a_lone_guest_is_told_when_the_code_works_again() -> void:
+	for pages: Array in [[2, 1], [1, 1]]:
+		_open(pages)
+		_run(60)
+		_games[0].confirm()
+		_run(120)
+		_games[1].net.drop(0)
+		_run(5)
+		assert_string_ends_with(_games[1].over, "join again with code TEST" + (" when their match ends" if pages[0] == 2 else ""))
+
+
+## As if `g`'s window had stood still past the limit (tests/net/test_net_game.gd).
+func _hide(g: NetGame) -> void:
+	while Time.get_ticks_msec() < NetGame.TIMEOUT_MS + 2:
+		OS.delay_msec(50)
+	g._ticked = Time.get_ticks_msec() - NetGame.TIMEOUT_MS - 1
+
+
 func test_more_than_fit_are_told_so_and_the_room_goes_on() -> void:
 	_open([6, 1, 2])
 	_run(60)

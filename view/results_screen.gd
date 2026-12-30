@@ -217,6 +217,7 @@ func _small(text: String, ink: Color, y: float) -> Label:
 func _place(root: Control) -> void:
 	var sharp := ShaderMaterial.new()
 	sharp.shader = CloseView.SHARP
+	Lighting.dress(sharp, Lighting.block(_stage))
 	var files := [_stage if ResourceLoader.exists(CloseView.DIR + _stage + ".png") else "causeway"]
 	if _stage == "causeway":
 		files.append("causeway_shine")

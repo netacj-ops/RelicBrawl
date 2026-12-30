@@ -133,7 +133,7 @@ var frames: Array[FramePlayer] = []
 var props: Array[FighterProps] = []  # what a fighter's own drawing does not hold (view/fighter_props.gd), or null
 var _phase := PackedFloat64Array()  # each fighter's place in his walk or run cycle (MVP §8.6), view only
 var _cycle := PackedStringArray()
-var _skid_from := PackedInt32Array()  # the run drawing each fighter last began to brake on, -1: he did not run
+var _skid_from := PackedInt32Array()  # the run drawing each fighter left his run on, -1: he has walked or run since
 var _air_anim := PackedStringArray()  # the AIR animation shown and the sim frame it began on
 var _aerial: PackedStringArray = ["", "", "", "", "", "", "", ""]  # his last aerial, for its own landing
 var _air_from := PackedInt32Array()
@@ -1095,6 +1095,8 @@ func _invite() -> void:
 
 
 func _open_camp(link: Transport = null) -> void:
+	if sim.winner() != -1:
+		_restart()  # as _open_menu: the last fight's results must not open under the room
 	_open_net("", link)
 	net.rules = _match_rules()
 	_camp = true
@@ -1120,19 +1122,23 @@ func _tick_camp() -> void:
 	if net.over != "":
 		var why: String = net.over
 		_break_camp()
+		if picker != null:  # back to the fire, which says why: else a CPU stands in for the friend without a word
+			_pick_fighters(_pick_stage, false, _rules_back(false))
 		if chooser != null:
 			chooser.tell(why.get_slice("\n", 0))
 		return
 	if net.notice != "" and chooser != null:
 		chooser.tell(net.notice)
-	net.notice = ""
+		net.notice = ""
 	if chooser == null:
 		return
 	net.more.clear()  # the host counts them, or too many come in; their fighters are told once they are picked (_take_pick)
 	for s in range(1, chooser.own):
 		net.more.append({"fighter": net.fighter, "name": PlayerNames.list[s], "alt": -1})
 	var guests: Array[Dictionary] = []
-	for seat in net.net.peers():
+	var linked: PackedInt32Array = net.net.peers()
+	linked.sort()  # they come as they were linked; the match goes by seat
+	for seat in linked:
 		if net._links.has(seat):
 			guests.append({"fighter": net._picks.get(seat, "knight"), "name": net._names.get(seat, ""), "alt": net._alts.get(seat, -1)})
 			guests.append_array(net._more_of(seat))
@@ -1190,8 +1196,10 @@ func _net_tick() -> void:
 	var away: bool = controls != null or chooser != null  # F8's screen: its keys are not the fighter's
 	var mine := PackedInt32Array()
 	for k in 1 + net.more.size():
-		var frozen: bool = net.session != null and net.session.sim.fighters[net.session.local + k].hitlag > 0
-		mine.append(InputFrame.NEUTRAL if away else (InputReader.read_online(frozen) if net.more.is_empty() else InputReader.read(k, frozen)))
+		var he: Fighter = net.session.sim.fighters[net.session.local + k] if net.session != null else null
+		var frozen: bool = he != null and he.hitlag > 0
+		var in_aerial: bool = he != null and he.state == Fighter.State.AIR_ATTACK
+		mine.append(InputFrame.NEUTRAL if away else (InputReader.read_online(frozen, in_aerial) if net.more.is_empty() else InputReader.read(k, frozen, in_aerial)))
 	var stepped: bool = net.tick(mine[0], mine.slice(1))
 	if not stepped:  # the session dropped this read (the lobby, a stall): light attack's memory ages only with the frames the sim gets
 		InputReader._attack = memory
@@ -1381,6 +1389,7 @@ func _reset_view() -> void:
 	ko_show.clear()
 	ko_show.warm(sim.fighter_names)
 	birds.clear()
+	lighting.forget()  # a hit's light of the old fight would come back at its frame
 	finisher.clear()
 	run_through.clear()
 	decisive.clear()
@@ -1898,7 +1907,8 @@ func _advance() -> void:
 					inputs[i] = Bot.think(sim, i, cpu_mode, FighterSelect.levels[i])
 				else:
 					var frozen: bool = sim.fighters[i].hitlag > 0
-					inputs[i] = InputReader.read(i, frozen) if solo == "" else InputReader.read_online(frozen)  # alone he plays with whatever he holds
+					var in_aerial: bool = sim.fighters[i].state == Fighter.State.AIR_ATTACK
+					inputs[i] = InputReader.read(i, frozen, in_aerial) if solo == "" else InputReader.read_online(frozen, in_aerial)  # alone he plays with whatever he holds
 		Training.hold_damage(sim)  # the dummy's damage, if one is picked: offline only, as this is
 		Replays.record(self, inputs)
 		sim.step(inputs)
@@ -2006,6 +2016,7 @@ func _look(shake := Vector2.ZERO) -> void:
 	stage.look(Rect2(camera.view.position * VIEW_SCALE, camera.view.size * VIEW_SCALE))
 	stage.modulate = Color.WHITE.lerp(Tempest.INK, camera.dim)  # the finish's dim (decision 26)
 	birds.modulate = stage.modulate
+	lighting.modulate = stage.modulate  # its shafts and pool of light go dark with the map
 	hud.world = Transform2D(t.x, t.y, t.origin + shake)  # the tags shake with the world (attack audit #62)
 	hud.shake = shake  # the arrows leave the shake out
 	effects.view = camera.view
@@ -2022,6 +2033,7 @@ func _advance_phase(i: int) -> void:
 		c = "run"
 	var old: String = _cycle[i]
 	if c != old:
+		_skid_from[i] = int(_phase[i]) % _cycle_frames(i, old) if old == "run" else -1
 		if c.begins_with("walk") and old.begins_with("walk"):
 			_phase[i] = _phase[i] / _cycle_frames(i, old) * _cycle_frames(i, c)
 		else:
@@ -2113,8 +2125,6 @@ func _anim(i: int, f: Fighter) -> Array:
 	_jumps[i] = f.jumps_left
 	if f.state != _states[i].x:
 		_states[i] = Vector2i(f.state, _states[i].x)
-		if f.state in [S.SKID, S.RUN_TURN]:
-			_skid_from[i] = int(_phase[i]) % _cycle_frames(i, "run") if _cycle[i] == "run" and _drawn(i, "run") else -1
 		if f.state == S.LANDING:  # as the rules have it: a move can begin, or end, on the very step he lands
 			if f.came >= 0:
 				_states[i].y = S.AIR_ATTACK if f.came < Moves.NAMES.size() else S.SPECIAL

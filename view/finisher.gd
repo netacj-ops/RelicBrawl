@@ -1018,6 +1018,7 @@ func _draw_part(node: FramePlayer, c: Array, hold: Vector2, ground: Vector2, at:
 	body.scale = size * float(own.zoom)
 	if body.material is ShaderMaterial:
 		(body.material as ShaderMaterial).set_shader_parameter("ground", Vector2(c[0], c[1]) + ground)
+		(body.material as ShaderMaterial).set_shader_parameter("region", Vector4(c[0], c[1], c[2], c[3]))  # the key light's edge stays on a cut piece
 	if body == node:
 		body.scale.x *= _show.face
 	else:

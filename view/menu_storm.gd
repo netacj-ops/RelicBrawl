@@ -62,6 +62,7 @@ func _init(bowls: Array) -> void:
 	_bowls = bowls
 	var sharp := ShaderMaterial.new()
 	sharp.shader = CloseView.SHARP
+	Lighting.dress(sharp, Lighting.SCREENS.storm)
 	material = sharp
 	var burning := ShaderMaterial.new()
 	burning.shader = Transition.shader(FIRE_CODE)

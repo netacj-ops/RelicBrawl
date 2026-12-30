@@ -1937,6 +1937,8 @@ func hitboxes(i: int) -> Array[PackedInt32Array]:
 		var h: Moves.Hitbox = mv.hitboxes[n]
 		if f.state_frame < h.first or f.state_frame > h.last or not (h.plain or f.box_on(h)):
 			continue
+		if h.floor_at > 0 and (f.ground < 0 or not stage.on_surface(f.ground, f.x + h.floor_at * f.facing * Fighter.SUB)):
+			continue
 		var ax: int = f.x + f.facing * h.x * Fighter.SUB
 		var ay: int = f.y + h.y * Fighter.SUB
 		var bx: int = f.x + f.facing * h.x2 * Fighter.SUB
