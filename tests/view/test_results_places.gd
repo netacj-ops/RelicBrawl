@@ -340,6 +340,16 @@ func test_the_win_screen_on_every_map() -> void:
 		for t in range(int(a.len), int(a.len) + 400, 7):
 			var tick: int = ResultsScreen.pose_tick(a, key, t)
 			assert_between(tick, int(a.at[ResultsScreen.BREATH.get(key, [a.at.size() - 1])[0]]), int(a.len) - 1, "%s: then only its last drawings" % who)
+		var sim := Sim.new(2, 1, 3, null, null, PackedStringArray([who, "monk"]))
+		sim.fighters[1].lives = 0
+		var won: ResultsScreen = add_child_autofree(ResultsScreen.new(sim, [Color.RED, Color.BLUE] as Array[Color], 3, false))
+		var dot: float = won._figure.scale.y * won._figure.body.scale.x
+		assert_has([2.0, 1.5], snappedf(dot, 0.001), "%s: whole steps, and larger than those behind him" % who)
+		assert_eq(won._figure.position.y, ResultsScreen.STAND, "%s: on the same floor as every winner" % who)
+		var tops: Array = a.rects.map(func(r: Array) -> float: return ResultsScreen.STAND + float(r[6]) * dot)
+		assert_true(tops.slice(ResultsScreen.BREATH.get(key, [tops.size() - 1])[0]).all(func(y: float) -> bool: return y >= 0.0), "%s: all of him in the picture as he rests" % who)
+		assert_lt(tops.filter(func(y: float) -> bool: return y < 0.0).size(), 2 if who == "knight" else 1, "%s: only the Knight's raised blade leaves the top, for one drawing" % who)
+		assert_gt(float(tops.min()), -30.0, "%s: and only its tip" % who)
 	var screen: ResultsScreen = add_child_autofree(ResultsScreen.new(_sim(2), [Color.RED, Color.BLUE] as Array[Color], 3, true, PackedStringArray(), [] as Array[bool], [], {"stage": "quay"}))
 	screen.tell("Press Esc or Back again to leave", "Room code:  ABCD")
 	assert_string_contains(_labels(screen), "Press Esc or Back again to leave")
