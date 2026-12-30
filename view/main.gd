@@ -1647,7 +1647,7 @@ func _read_stage_ahead() -> bool:
 			_stage_files.append_array(StageView.living_files(told, net.rules.platforms))
 	var more: bool = net != null and (net.session == null or (net.session.decided() and (results != null or _screen_open()))) and _read_one(_stage_files, _stage_ahead)
 	if net != null and net.session == null and _warming.is_empty():
-		net.loading = more  # another map was told: this player is not ready before it is read. A host's pick at the fire starts at once: then it is read in the count (_come_alive)
+		net.loading = more  # who comes in is not ready before the map told is read; who was ready once stays so, and a host's pick at the fire starts at once: the rest is read in the count (_come_alive)
 	return more
 
 
