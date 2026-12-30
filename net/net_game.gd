@@ -29,6 +29,7 @@ const KEEP_IN_FRONT := "Keep this window in front: hidden for 5 s, you drop out"
 const ALONE := "The room waits 10 minutes for a friend, even behind another window"  # net/worker HOST_DEAD_MS
 const WAIT_MS := 1000  # a player silent this long: the banner names him and counts down to the CPU (decision 166)
 const GAP_MS := 300  # a player silent this long: a picture in two is left undrawn (needs_gap)
+const GAP_FRESH_MS := 1500  # this long while pictures wait to reach the graphics card: an undrawn one would lose them
 const OPEN_MS := 15000  # after the first Again the others have this long to open the fighter select (the owner), unless all press Again
 const CHOOSE_MS := 20000  # and who has it open has this long to choose
 const READ_MS := 10000  # and then the new fighters' art this long to be read
@@ -648,11 +649,11 @@ func _say_waiting(others: PackedInt32Array) -> void:
 				"the match ends", maxi(left, 1)]
 
 
-## True while a player of the match has been silent for over GAP_MS. A browser page that never rests from drawing may be kept
+## True while a player of the match has been silent for over `ms`. A browser page that never rests from drawing may be kept
 ## from its network messages while keys are pressed; an undrawn picture gives it the moment to read them (view/main.gd).
-func needs_gap() -> bool:
+func needs_gap(ms := GAP_MS) -> bool:
 	return session != null and over == "" and Array(_live()).any(func(seat: int) -> bool:
-		return not _frozen.has(seat) and Time.get_ticks_msec() - _heard.get(seat, _began) > GAP_MS)
+		return not _frozen.has(seat) and Time.get_ticks_msec() - _heard.get(seat, _began) > ms)
 
 
 ## Who holds the match up (the 4-player lag hunt, 23 Dec: every game waits for the slowest, and nobody could tell whose

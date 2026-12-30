@@ -275,7 +275,10 @@ func _process(_delta: float) -> void:
 	if top != _top and chooser == null and not (top == "fight" and pause != null) and not (net != null and net.session != null and "controls" in [top, _top]):  # back to the pause panel: no tempest over it, nor over an online fight for F8's screen; the fighter select fades in by itself
 		Transition.change(self, _top, top)
 	_top = top
-	if drew and net != null and RenderingServer.render_loop_enabled and net.needs_gap():  # norender=1 stays off for good
+	if not drew:
+		draw_size.busy = true  # it times the undrawn picture now: that one says nothing of this computer's speed
+	if drew and net != null and RenderingServer.render_loop_enabled \
+			and net.needs_gap(NetGame.GAP_MS if Transition.fresh.is_empty() else NetGame.GAP_FRESH_MS):  # norender=1 stays off for good
 		RenderingServer.render_loop_enabled = false
 		_gap = true
 
