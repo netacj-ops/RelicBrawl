@@ -807,3 +807,11 @@ func test_a_parried_axe_freezes_him_8_frames_more() -> void:
 	assert_eq(int(parried[1].hitlag) - int(blocked[1].hitlag), 8)
 	assert_eq(parried[0].fighters[1].hitlag, int(parried[1].hitlag))
 	assert_eq(parried[0].fighters[0].hitlag, 0, "the thrower does not freeze")
+
+
+## Ultimate's 0.29 for projectiles: a 10 % axe holds a shield 4 frames, a blow as strong 10.
+func test_a_blocked_axe_holds_the_shield_only_briefly() -> void:
+	var t := Tuning.new()
+	assert_eq([Combat.shieldstun(10000, Moves.Kind.SPECIAL, t, true), Combat.shieldstun(10000, Moves.Kind.SPECIAL, t)], [4, 10])
+	var met := _axe_on_shield(false)
+	assert_eq(met[0].fighters[1].stun, Combat.shieldstun(int(met[1].damage), Moves.Kind.SPECIAL, met[0].tuning, true))
