@@ -68,6 +68,7 @@ const FULL_BLOWS := {"shinobi/jab3": {5: "chain"}, "shinobi/ftilt": {8: "chain"}
 ## The moves whose swing rings (swing_big), from which charge: the smashes, and a special only when it is full.
 const RINGS := {"fsmash": 0, "usmash": 0, "dsmash": 0, "knight/nspecial": 90, "huscarl/nspecial": TRUCE_FULL, "celtic_champion/nspecial": 90}
 const OWN_HITS := {"ronin/jab1": "slice", "ronin/jab2": "slice", "ronin/dtilt": "slice", "ronin/beam": "slice", "ronin/usmash": "stab", "ronin/dspecial_air": "stab", "ronin/dsmash": "hit_light",
+	"han_vanguard/jab1": "hit_light", "han_vanguard/jab2": "slice", "han_vanguard/jab3": "kick", "han_vanguard/ftilt": "tiger_bite", "han_vanguard/usmash": "stab", "han_vanguard/dspecial": "kick", "han_vanguard/kick_off": "kick", "han_vanguard/sspecial": "slice", "han_vanguard/cut_2": "slice", "han_vanguard/cut_2_up": "slice", "han_vanguard/cut_2_down": "slice", "han_vanguard/cut_3": "slice", "han_vanguard/cut_3_up": "slice", "han_vanguard/cut_3_down": "slice", "han_vanguard/cut_4": "hit_heavy", "han_vanguard/cut_4_up": "hit_heavy", "han_vanguard/cut_4_down": "hit_heavy",
 	"shinobi/jab3": "ball", "shinobi/nair": "ball", "huscarl/jab1": "haft", "huscarl/jab2": "haft", "gladiator/jab2": "shield",
 	"medjay/nair": "sand_hit", "medjay/fair": "sand_hit", "medjay/bair": "sand_hit", "medjay/uair": "sand_hit", "medjay/dair": "sand_hit", "medjay/fist": "sand_hit", "medjay/dspecial_air": "sand_hit", "medjay/rain": "fire_burst",
 	"jaguar/jab1": "kick_hit", "jaguar/jab2": "kick_hit", "jaguar/jab3": "kick_hit", "jaguar/dtilt": "kick_hit", "jaguar/dair": "kick_hit", "jaguar/ledge_attack": "kick_hit", "jaguar/ftilt": "snake_bite",
@@ -148,6 +149,23 @@ const OWN_ONLY := {"shinobi/nspecial": SPIN, "shinobi/nspecial_air": SPIN, "shin
 	"ronin/throw_u": [[2, "gear", 6.0], [5, "lunge", 2.0], [11, "throw", 4.0]],
 	"ronin/throw_d": [[2, "gear", 6.0], [9, "swing_heavy", 0.0], [17, "stab", -3.0]],
 	"ronin/taunt": [[1, "draw", -10.0]],
+	# the Vanguard: his ring dao, and the tiger, the dragon, the bird and the tortoise with the snake
+	"han_vanguard/ftilt": [[0, "tiger_growl", 0.0], [8, "tiger_roar", 0.0]], "han_vanguard/utilt": [[1, "gear", 2.0], [3, "stroke_up", 0.0], [12, "jingle", 2.0]],
+	"han_vanguard/dtilt": [[1, "gear", 2.0], [4, "blade_skim", 2.0]], "han_vanguard/dash_attack": [[4, "lunge", 2.0], [28, "skid", -4.0]], "han_vanguard/fsmash": [[21, "drum", 0.0]],
+	"han_vanguard/usmash": [[7, "bird_wings", 2.0], [13, "ring_blow", 0.0], [17, "bird_wings", 0.0], [18, "bird_cry", 0.0]],
+	"han_vanguard/dsmash": [[11, "tortoise", 0.0], [11, "snake_slide", 2.0], [19, "snake_hiss", 0.0]], "han_vanguard/nair": [[1, "gear", 2.0], [1, "ring_wheel", 2.0], [10, "ring_wheel", 3.0]],
+	"han_vanguard/fair": [[2, "lunge", 0.0]], "han_vanguard/bair": [[8, "ring_blow", -3.0]], "han_vanguard/uair": [[0, "dragon_wind", 2.0], [5, "dragon_call", 0.0]], "han_vanguard/dair": [[18, "ring_blow", 2.0]],
+	"han_vanguard/nspecial": [[1, "stance", 2.0]], "han_vanguard/run_through": [[0, "lunge", 2.0]], "han_vanguard/kick_off": [[2, "stab", 3.0], [34, "pull_out", 0.0], [35, "voice", 0.0]],
+	"han_vanguard/sspecial": [[3, "gear", 2.0], [4, "stroke_level", 2.0]], "han_vanguard/cut_2": [[0, "gear", 2.0], [1, "stroke_level", 2.0]], "han_vanguard/cut_2_up": [[0, "gear", 2.0], [1, "stroke_up", 2.0]],
+	"han_vanguard/cut_2_down": [[0, "gear", 2.0], [1, "stroke_down", 2.0]], "han_vanguard/cut_3": [[0, "gear", 2.0], [1, "stroke_level", 2.0]], "han_vanguard/cut_3_up": [[0, "gear", 2.0], [1, "stroke_up", 2.0]],
+	"han_vanguard/cut_3_down": [[0, "gear", 2.0], [1, "stroke_down", 2.0]], "han_vanguard/cut_4": [[0, "qi", 3.0], [1, "gear", 4.0], [3, "stroke_last", 3.0], [9, "voice", 0.0]],
+	"han_vanguard/cut_4_up": [[0, "qi", 3.0], [1, "gear", 4.0], [3, "stroke_last", 3.0], [9, "voice", 0.0]],
+	"han_vanguard/cut_4_down": [[0, "qi", 3.0], [1, "gear", 4.0], [3, "stroke_last", 3.0], [9, "voice", 0.0]],
+	"han_vanguard/uspecial": [[1, "gear", 3.0], [7, "sword_throw", 2.0], [13, "sword_spin", 0.0], [12, "leap", 2.0], [21, "sword_spin", 0.0], [29, "sword_spin", -2.0], [37, "sword_catch", 2.0], [39, "voice", 0.0], [38, "plunge", 3.0]],
+	"han_vanguard/sword_down": [[0, "fall_land", 2.0], [12, "gear", 4.0]], "han_vanguard/dspecial": [[1, "gear", 3.0], [0, "leap", 2.0], [11, "leg_fall", 3.0], [17, "voice", 0.0]],
+	"han_vanguard/leg_down": [[0, "leg_land", 2.0], [10, "gear", 3.0]], "han_vanguard/ledge_attack": [[1, "gear", 5.0], [8, "swing_heavy", 2.0]], "han_vanguard/throw_f": [[2, "gear", 5.0], [13, "kick", -2.0]],
+	"han_vanguard/throw_b": [[2, "gear", 5.0], [12, "throw", 4.0]], "han_vanguard/throw_u": [[2, "gear", 5.0], [9, "lunge", 2.0]],
+	"han_vanguard/throw_d": [[2, "gear", 5.0], [17, "swing_light", 2.0], [19, "leg_land", 2.0]], "han_vanguard/taunt": [[1, "gear", 2.0], [16, "jingle", 3.0]],
 	"jaguar/sspecial": [[1, "rattle", 2.0], [12, "voice", 0.0], [16, "snake_punch", 3.0], [22, "snake_slam", 0.0], [24, "snake_hiss", 2.0]],
 	"jaguar/sspecial_air": [[1, "rattle", 2.0], [9, "snake_punch", 3.0], [15, "snake_hiss", 2.0]],
 	"jaguar/uspecial": [[1, "gear", 4.0], [3, "chain_throw", 3.0], [9, "monkeys", 0.0], [28, "monkeys_off", 0.0]],
@@ -275,7 +293,8 @@ const CUES := {
 	"monk/dspecial": [[4, "jump", 0.0]], "monk/dive": [[1, "jump", -4.0]], "monk/kick_land": [[0, "land", -2.0]], "monk/dive_land": [[0, "land", 0.0]],
 }
 ## A lively fighter's own moves (not in HEAVY_SLASH's numbers) with the heavy swish, and the bare hand's quiet one.
-const SWINGS := {"knight/nspecial": ["whiff_heavy", 4.0], "knight/sspecial_air": ["whiff_heavy", 2.0], "knight/sspecial": ["whiff_light", 3.0], "knight/slash_2": ["whiff_light", 4.0], "knight/slash_3": ["whiff_heavy", 2.0],
+const SWINGS := {"han_vanguard/jab1": ["toss", 2.0], "han_vanguard/jab3": ["toss", 2.0],  # fist and boot
+	"knight/nspecial": ["whiff_heavy", 4.0], "knight/sspecial_air": ["whiff_heavy", 2.0], "knight/sspecial": ["whiff_light", 3.0], "knight/slash_2": ["whiff_light", 4.0], "knight/slash_3": ["whiff_heavy", 2.0],
 	"knight/slash_4": ["whiff_heavy", 4.0], "knight/slash_4_back": ["whiff_heavy", 4.0], "knight/slash_4_up": ["whiff_heavy", 4.0], "knight/slash_4_down": ["whiff_heavy", 4.0], "knight/uspecial": ["whiff_light", 1.0], "knight/cleave": ["whiff_heavy", 4.0],
 	"knight/plunge": ["whiff_heavy", 2.0], "knight/dspecial": ["whiff_heavy", 2.0], "chief/sspecial": ["whiff_heavy", 0.0], "chief/uspecial": ["whiff_light", -6.0], "chief/answer": ["whiff_heavy", 4.0],
 	"celtic_champion/ftilt": ["whiff_heavy", 4.0], "celtic_champion/uair": ["whiff_heavy", 4.0], "celtic_champion/artos_cut": ["whiff_heavy", 4.0],
