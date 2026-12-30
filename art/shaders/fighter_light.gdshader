@@ -25,6 +25,7 @@ uniform vec4 haze = vec4(0.0);            // far off, a KO into the distance (vi
 uniform float blood = 0.0;               // the finishing blow's blood on his front and his weapon, 1: all of it (view/finisher.gd)
 uniform sampler2D worn : filter_nearest, hint_default_transparent;  // where it is, on a man of the drawings' size turned right: his ground point is its texel (24, 234)
 uniform float fire = 0.0;                // a burning sword near him (view/sword_fire.gd): how strong its light is on him
+uniform float fire_near = 1.0;           // 0: the sword's light on him as it was before the moving lights (Lighting.moving off)
 uniform vec2 fire_dir = vec2(0.0, -1.0);  // and where it is, screen space, y down
 uniform float zoom = 0.0;                 // game px per texel; 0 = nobody set it: no shade
 uniform float body_half = 22.0;           // px from the ground point to the body's side, for the shade
@@ -45,6 +46,8 @@ uniform float outline = 0.0;              // dark maps: a faint line of the ligh
 uniform sampler2D form_map : filter_linear, hint_default_black;  // his light map of the sheet shown (FramePlayer): a quarter of the sheet
 uniform vec2 form_at = vec2(0.0);         // where the shown texture's texel (0, 0) lies in that map, in sheet texels: 0 for a whole sheet
 uniform vec2 form_size = vec2(0.0);       // its size; 0: he has none, and is lit flat
+uniform float key_wash = 0.0;             // how much of a fire or lamp near him is on him, 0 to 1: his colours go toward its colour
+uniform float key_near = 1.0;             // how much of the map's sources reaches him now (view/lighting.gd light_at): 0 none, 1 the map's own level
 uniform float drama = 0.6;                // how strong the light by form is: 0 calm, 1 dramatic (view/lighting.gd DRAMA)
 uniform vec4 body_glow = vec4(0.0);       // a sign on his whole body, its colour and how strong (0 to 1): super armour, a dodge. Whoever shows one sets it and takes it away
 uniform float reach = 0.0;                // -1: no light by his form, he is lit flat (a figure whose light is painted in, a chain); else unused
@@ -116,6 +119,11 @@ void fragment() {
 		vec3 ktint = clamp(key / max(dot(key, lum), 0.001), 0.0, 2.0);
 		// red, green: the surface's slope; blue: calm (a face, a thin part, a blade); alpha: the rim's band. No map: flat, no rim
 		vec4 f = form_size.x > 0.0 && reach >= 0.0 ? texture(form_map, ((floor(uv) + 0.5) / kept + form_at) / (4.0 * form_size)) : vec4(0.5, 0.5, 0.0, 0.0);
+		if (form_size.x > 0.0 && reach >= 0.0) {  // the slope from a little round: across flat cloth the light turned in one px, a straight seam; now over some 5 game px
+			vec2 at = ((floor(uv) + 0.5) / kept + form_at) / (4.0 * form_size);
+			vec2 o = 1.5 / form_size;
+			f.rg = f.rg * 0.4 + 0.15 * (texture(form_map, at + vec2(o.x, 0.0)).rg + texture(form_map, at - vec2(o.x, 0.0)).rg + texture(form_map, at + vec2(0.0, o.y)).rg + texture(form_map, at - vec2(0.0, o.y)).rg);
+		}
 		vec2 slope = (f.rg * 2.0 - 1.0) * 2.0;
 		float calm = f.b;
 		float band = clamp((f.a - 0.02) / 0.98, 0.0, 1.0);
@@ -123,8 +131,8 @@ void fragment() {
 		float l = dot(c.rgb, lum);
 		vec3 n = normalize(vec3(slope * level, 1.0));
 		vec3 sun = normalize(vec3(d * level, 0.8333));
-		float turn = (dot(n, sun) - sun.z) * 2.1 * mix(1.0, 1.7, drama) * (1.0 - 0.75 * calm);
-		float q = max(clamp(0.6 + turn / 1.5, 0.0, 1.0), mix(0.55, 0.5, drama) * calm);  // 0 shade, 0.5 the map's level, 1 light; a face never under a light shade
+		float turn = (dot(n, sun) - sun.z) * 2.1 * mix(1.0, 1.7, drama) * (1.0 - 0.75 * calm) * key_near;
+		float q = max(clamp(0.6 + turn / (1.5 + 1.2 * abs(turn)), 0.0, 1.0), mix(0.55, 0.5, drama) * calm);  // 0 shade, 0.5 the map's level, 1 light; a face never under a light shade
 		float grey = clamp(1.0 - (max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b))) / 0.12, 0.0, 1.0);
 		vec3 base = mix(c.rgb, c.rgb * tint, ambient_strength * (1.0 - 0.45 * calm) * (1.0 - 0.6 * drama * grey));  // steel keeps its grey in the middle tones
 		vec3 dark = base * exposure * (1.0 - min(shade * mix(0.9, 1.15, drama), 0.62));
@@ -137,13 +145,14 @@ void fragment() {
 		// floors: dark cloth keeps its folds, bright steel (a blade, an axe head) stays near the drawing
 		float steel = 0.9 * max(clamp((l - 0.5) / 0.12, 0.0, 1.0), clamp(calm * 2.5, 0.0, 1.0)) * (1.0 - clamp((abs(c.r - c.g) + max(c.g - c.b, 0.0) - 0.12) / 0.1, 0.0, 1.0));
 		col = max(col, c.rgb * max(0.75 - 0.4 * clamp((l - 0.08) / 0.32, 0.0, 1.0), steel));
+		col = mix(col, min(col * ktint * 1.15, col + 0.16), key_wash * (0.2 + 0.6 * q));  // by a fire: its colour over him, most on the side toward it
 		// the rim: the map's soft band, as far as that part faces the light; never on his dark outline, hardly on pale things
 		vec2 way = slope / max(length(slope), 0.02);
 		float own = clamp((l - 0.10) / 0.12, 0.0, 1.0);
 		float toward = clamp(dot(way, d) * 1.4 - 0.2, 0.0, 1.0);
 		vec3 lift = clamp(clamp(c.rgb * mix(1.3, 1.6, drama) + 0.08, 0.0, 1.0) * ktint + 0.22 * drama * key, 0.0, 1.0);
 		float pale = 1.0 - 0.85 * smoothstep(0.45, 0.75, l);  // what is drawn pale has its light already
-		col = mix(col, lift, band * own * pale * max(toward * key_strength * mix(0.8, 1.0, drama), 0.3 * outline * (1.0 - toward)));
+		col = mix(col, lift, band * own * pale * max(toward * key_strength * mix(0.8, 1.0, drama) * min(key_near, 1.0), 0.3 * outline * (1.0 - toward)));
 		if (flash.a > 0.0 && zoom > 0.0) {  // a hit's light, a glowing move's: the parts that face it, fading with the way to it
 			vec2 to = vec2(flash_at.x * facing, flash_at.y) - lp;
 			float near_it = clamp(1.0 - length(to) / max(flash_at.z, 1.0), 0.0, 1.0);
@@ -152,7 +161,8 @@ void fragment() {
 		}
 		if (fire > 0.0 && zoom > 0.0) {  // a burning sword near him: the parts toward it warm, their rim in the fire's colour
 			vec2 lamp = normalize(vec2(fire_dir.x * facing, fire_dir.y) + vec2(1e-4));
-			col *= mix(vec3(1.0), vec3(1.16, 0.98, 0.80), fire * clamp(0.45 + dot(n, normalize(vec3(lamp * level, 0.5))), 0.0, 1.0));
+			float lit_by = mix(fire, min(fire * 2.2, 1.0) * clamp(0.15 + dot(lp - vec2(0.0, -45.0), lamp) / mix(16.0, 50.0, lamp.y * lamp.y), 0.0, 1.0), fire_near);  // most on the end or side of him toward it, fading to his belt or his middle; his far part as it was
+			col *= mix(vec3(1.0), mix(vec3(1.16, 0.98, 0.80), vec3(1.34, 1.0, 0.70), fire_near), lit_by * clamp(0.45 + dot(n, normalize(vec3(lamp * level, 0.5))), 0.0, 1.0));
 			col = mix(col, vec3(1.0, 0.62, 0.26) * min(l * 0.5 + 0.7, 1.1), fire * 0.75 * band * own * clamp(dot(way, lamp) * 1.4 - 0.2, 0.0, 1.0));
 		}
 		col += body_glow.rgb * (body_glow.a * (0.12 + 0.55 * band * own));  // a sign on his body (armour, a dodge): a little all over, most along his outline
