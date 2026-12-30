@@ -706,7 +706,7 @@
     {"sheet": "rn_bits", "grains": "rn_cut", "arc": [50, 44, 58, -58, 2], "way": true, "from": 14, "ticks": [0, 13], "at": [4, -48], "behind": false},
     {"sheet": "rn_bits", "grains": "rn_cut", "arc": [68, 60, 72, -66, 2], "way": true, "from": 21, "ticks": [0, 16], "at": [4, -50], "behind": false}],
   "ronin/dspecial": [{"sheet": "rn_bits", "grains": "rn_dust", "floor": true, "tint": true, "from": 7, "ticks": [0, 22], "at": [18, -2], "behind": false},
-    {"sheet": "rn_bits", "grains": "rn_cut", "arc": [78, 60, -52, 26, 2], "from": 8, "ticks": [0, 16], "at": [8, -46], "behind": false},
+    {"sheet": "rn_bits", "grains": "rn_cut", "arc": [78, 60, -52, 26, 2], "from": 7, "ticks": [0, 16], "at": [8, -46], "behind": false},
     {"sheet": "rn_bits", "grains": "rn_cut", "arc": [70, 60, 30, 136, 4], "from": 12, "ticks": [0, 16], "at": [6, -46], "behind": false}],
   "ronin/dspecial_air": [{"sheet": "rn_bits", "grains": "rn_line", "strew": 26, "from": 13, "to": 48, "ticks": [0, 11], "at": [0, 34], "over": 11, "with": true, "behind": true}],
   "ronin/dspecial_land": [{"sheet": "rn_bits", "grains": "rn_ring", "floor": true, "tint": true, "from": 0, "ticks": [0, 22], "at": [0, -2], "behind": false},
