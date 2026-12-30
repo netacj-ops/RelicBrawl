@@ -192,6 +192,7 @@ func _own(layer: Layer, l: Dictionary, dir: String) -> ShaderMaterial:
 		return m
 	if l.has("loop"):
 		m.set_shader_parameter("palette", load(dir + String(l.loop.palette)))
+		m.set_shader_parameter("water", 1.0 if l.loop.get("water", false) else 0.0)
 		m.set_shader_parameter("cell", Vector2(l.loop.cell[0], l.loop.cell[1]))
 		var stem: String = dir + String(l.file).trim_suffix("0.png")
 		layer.sheets = [layer.tex]
