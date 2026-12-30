@@ -1,7 +1,8 @@
 class_name RulesScreen
 extends MapScreen
 ## The rules of a match (core/match_rules.gd), before the fighter select of Local play and of Host online
-## (view/main.gd), the two who fought last at a fire on the right. Two pages: the few rules people change most, and behind the line More rules all the others. Up and down pick a
+## (view/main.gd), the two who fought last at a fire on the right. Two pages: the few rules people change most, and behind the line More rules all the others;
+## with more than four seats the lines a player has (his team, his start damage) are on a third, behind Each player. Up and down pick a
 ## line, left and right change it, Enter or Attack starts (on More rules it opens them), Esc or Special goes back.
 ## On the last line left and right only name one of four saved rule sets: then a confirm loads it, and
 ## S or the pad's top button saves the rules into it. Standard is the game as it ships and cannot be overwritten.
@@ -17,7 +18,9 @@ const MODES: PackedStringArray = ["Stock", "Time", "Stamina"]
 const PICKS: PackedStringArray = ["Players pick", "Take turns", "Loser picks", "Random"]
 const SIDES: PackedStringArray = ["Free for all", "Teams"]
 const SETS := 4
-const SEATS := 4
+const SEATS := MatchRules.SEATS  # each has a team and a start damage kept, shown or not
+const TEAMS := [0, 1, 0, 1, 0, 1, 0, 1]
+const LEVEL := [0, 0, 0, 0, 0, 0, 0, 0]
 const COIN: Texture2D = preload("res://art/ui/menu/stock.png")  # a stock, struck with the tower (tools/art/ui/menu_kit.py)
 const DROP := 7.0  # frames a coin takes to fall into its place
 const APART := 24.0  # between what is fought for and who with
@@ -30,6 +33,7 @@ static var sets: Array = []  # SETS dictionaries (MatchRules.to_dict)
 static var shown_set := 0  # 0 = Standard, 1 to SETS: the set the last row shows
 
 var rules: MatchRules  # what the rows show; view/main.gd takes it on `done`
+var seats := 4  # how many the last match had, four at least: each has his lines
 var online := false  # Host online's (view/main.gd _pick_rules)
 var cursor := 0
 var note := ""  # "Saved to Rules 2"
@@ -42,11 +46,12 @@ var _sticks := {}
 
 
 ## `who`: two fighters' names, the last match's.
-func _init(from: MatchRules, default_lives := 3, who := PackedStringArray(["knight", "huscarl"])) -> void:
+func _init(from: MatchRules, default_lives := 3, who := PackedStringArray(["knight", "huscarl"]), seat_count := 4) -> void:
 	super(true, who[1], 860.0, [760.0])  # the widest cloak behind him (98 px) stays in the picture
 	_other = _place(who[0], 650.0, false)
 	rules = _plain(MatchRules.from_dict(from.to_dict()))
 	_lives = default_lives
+	seats = clampi(seat_count, 4, SEATS)
 	_fill_sets()
 	if not _is_set(shown_set):  # the rows from the file may be another set's
 		for n in SETS + 1:
@@ -95,9 +100,9 @@ static func _plain(r: MatchRules) -> MatchRules:
 	if r.mode == MatchRules.Mode.TIME and r.time == 0:
 		r.time = Sim.TIME_DEFAULT
 	if not r.teams.is_empty():
-		r.teams = r.teams + PackedInt32Array([0, 1, 0, 1]).slice(r.teams.size())
+		r.teams = r.teams + PackedInt32Array(TEAMS).slice(r.teams.size())
 	if not r.start.is_empty():
-		r.start = r.start + PackedInt32Array([0, 0, 0, 0]).slice(r.start.size())
+		r.start = r.start + PackedInt32Array(LEVEL).slice(r.start.size())
 	return r
 
 
@@ -121,7 +126,7 @@ static func step_time(mins: int, d: int, always: bool) -> int:
 	return TIMES[from + posmod(maxi(TIMES.find(mins), from) - from + d, TIMES.size() - from)]
 
 
-## Every line by id, top to bottom: the first page's down to "more", which opens the second page's, the rest.
+## Every line by id, top to bottom: the first page's down to "more", which opens the second page's, down to "set"; then the third's, which "each" opens.
 func rows() -> PackedStringArray:
 	var out := PackedStringArray(["mode"])
 	if rules.mode != MatchRules.Mode.TIME:
@@ -129,15 +134,26 @@ func rows() -> PackedStringArray:
 	if rules.mode == MatchRules.Mode.STAMINA:
 		out.append("hp")
 	out.append_array(["time", "teams", "more"])
+	var sides := PackedStringArray()
+	var starts := PackedStringArray()
+	for i in seats:
+		if not rules.teams.is_empty():
+			sides.append("team%d" % i)
+		if not rules.start.is_empty():
+			starts.append("start%d" % i)
+	var apart: bool = seats > 4 and not (sides.is_empty() and starts.is_empty())
 	if not rules.teams.is_empty():
 		out.append("team_attack")
-		for i in SEATS:
-			out.append("team%d" % i)
+		if not apart:
+			out.append_array(sides)
 	out.append_array(["first_to", "handicap"])
-	if not rules.start.is_empty():
-		for i in SEATS:
-			out.append("start%d" % i)
+	if apart:
+		out.append("each")
+	else:
+		out.append_array(starts)
 	out.append_array(["launch", "stage_pick", "hazards", "pause", "sudden_death", "set"])
+	if apart:
+		out.append_array(sides + starts)
 	return out
 
 
@@ -156,10 +172,13 @@ func _pose(t: int) -> void:
 ## The page the cursor is on: its first line and the line after its last, as places in rows().
 func page() -> Vector2i:
 	var more: int = rows().find("more")
-	return Vector2i(0, more + 1) if cursor <= more else Vector2i(more + 1, rows().size())
+	var last: int = rows().find("set")
+	if cursor > last:
+		return Vector2i(last + 1, rows().size())
+	return Vector2i(0, more + 1) if cursor <= more else Vector2i(more + 1, last + 1)
 
 
-## Where line k stands, a line of the page shown. With teams and a handicap both on the second page has 17.
+## Where line k stands, a line of the page shown. With teams and a handicap both on the second page has 17, or the third 16.
 func _rect(k: int) -> Rect2:
 	var p: Vector2i = page()
 	if p.x == 0:
@@ -173,7 +192,7 @@ func label(id: String) -> String:
 	if id.begins_with("start"):
 		return "Start damage P%d" % (int(id.right(1)) + 1)
 	return {"mode": "Match", "stocks": "Stocks", "time": "Time limit", "hp": "Stamina", "first_to": "First to", "teams": "Sides",
-		"more": "More rules",
+		"more": "More rules", "each": "Each player",
 		"team_attack": "Team attack", "handicap": "Handicap", "launch": "Launch rate", "stage_pick": "Stage choice",
 		"hazards": "Hazards", "pause": "Pause", "sudden_death": "Sudden death", "set": "Rule set"}[id]
 
@@ -202,6 +221,8 @@ func value(id: String) -> String:
 			return SIDES[0 if rules.teams.is_empty() else 1]
 		"more":
 			return _summary()
+		"each":
+			return " and ".join(PackedStringArray((["team"] if not rules.teams.is_empty() else []) + (["start damage"] if not rules.start.is_empty() else [])))
 		"team_attack":
 			return _on(rules.team_attack)
 		"handicap":
@@ -242,7 +263,7 @@ static func _set_name() -> String:
 
 ## One step left (-1) or right (1) on row `id`.
 func change(id: String, d: int) -> void:
-	if id == "more":
+	if id in ["more", "each"]:
 		if d > 0:
 			_turn(true)
 		return
@@ -265,11 +286,11 @@ func change(id: String, d: int) -> void:
 		"first_to":
 			rules.first_to = posmod(rules.first_to - 1 + d, 3) + 1
 		"teams":
-			rules.teams = PackedInt32Array([0, 1, 0, 1]) if rules.teams.is_empty() else PackedInt32Array()
+			rules.teams = PackedInt32Array(TEAMS) if rules.teams.is_empty() else PackedInt32Array()
 		"team_attack":
 			rules.team_attack = not rules.team_attack
 		"handicap":
-			rules.start = PackedInt32Array([0, 0, 0, 0]) if rules.start.is_empty() else PackedInt32Array()
+			rules.start = PackedInt32Array(LEVEL) if rules.start.is_empty() else PackedInt32Array()
 		"launch":
 			rules.launch = clampi(rules.launch + d * 10, 50, 200)
 		"stage_pick":
@@ -285,7 +306,7 @@ func change(id: String, d: int) -> void:
 			_picking = true
 			if not _is_set(shown_set):
 				note = "Confirm: load %s" % _set_name()  # the foot says what saves
-	cursor = mini(cursor, rows().size() - 1)  # a row above closed its own rows
+	cursor = mini(cursor, rows().size() - 1) if id != "set" else rows().find("set")  # a row above closed its own rows
 	band_to(_rect(cursor), true)  # the lines may stand closer now
 	Tempest.Sound.play("move")
 
@@ -305,25 +326,27 @@ func _pick(k: int) -> void:
 	Tempest.Sound.play("move")
 
 
-## Opens the second page, or closes it: back on the line that opened it.
+## Opens the page behind the door of this one, or closes this one: back on the line that opened it.
 func _turn(open: bool) -> void:
 	_picking = false
 	note = ""
-	cursor = rows().find("more") + int(open)
+	var list: PackedStringArray = rows()
+	var far: bool = cursor > list.find("set") or (open and cursor > list.find("more"))
+	cursor = (list.find("set") if far and open else list.find("each" if far else "more")) + int(open)
 	band_to(_rect(cursor), true)
 	come()
 	Tempest.Sound.play("click" if open else "back")
 
 
-## Enter, Attack, the pad's right button: start, or on More rules open them.
+## Enter, Attack, the pad's right button: start, or on More rules and Each player open them.
 func _confirm() -> void:
-	if rows()[cursor] == "more":
+	if rows()[cursor] in ["more", "each"]:
 		_turn(true)
 	else:
 		_go(true)
 
 
-## Esc, Special, the pad's bottom button: from the second page to the first, from there to the menu.
+## Esc, Special, the pad's bottom button: from a page to the one before, from the first to the menu.
 func _back() -> void:
 	if page().x > 0:
 		_turn(false)
@@ -375,7 +398,7 @@ func _go(ok: bool) -> void:
 		rules = _set_rules(shown_set)
 		_picking = false
 		note = "%s loaded" % _set_name()
-		cursor = rows().size() - 1
+		cursor = rows().find("set")
 		_canvas.queue_redraw()
 		return
 	if ok:
@@ -465,13 +488,13 @@ func _click(d: int, k: int) -> void:
 
 func _draw_screen() -> void:
 	var p: Vector2i = page()
-	draw_scene("MATCH RULES" if p.x == 0 else "MORE RULES", note)
 	var list: PackedStringArray = rows()
+	draw_scene("MATCH RULES" if p.x == 0 else "EACH PLAYER" if p.x > list.find("set") else "MORE RULES", note)
 	for k in range(p.x, p.y):
 		_draw_row(k, list[k], VALUE_X[int(p.x > 0)])
 	var id: String = list[cursor]
 	var go: String = "load" if _picking and not _is_set(shown_set) else "start"  # what _go does now
-	var ok: String = "open" if id == "more" else go
+	var ok: String = "open" if id in ["more", "each"] else go
 	draw_cloth(go.to_upper(), _go.bind(true))
 	var hints: Array = [["D-pad", "change"], [button(JOY_BUTTON_B), ok]] if Menu.on_pad else [["Left, right", "change"], ["Enter", ok]]
 	if id == "set":
@@ -486,7 +509,7 @@ func _draw_row(k: int, id: String, x: float) -> void:
 	_spots.append([r, _click.bind(0, k)])
 	draw_word(r, label(id), 24 if r.size.y > 44.0 else 20 if r.size.y > 22.0 else 16, Tempest.PLAQUE_INK if on else QUIET, LABEL_X, x - 34.0)
 	match id:
-		"more":
+		"more", "each":
 			draw_door(r, x, value(id), on, _turn.bind(true))
 		"mode", "teams":  # few enough to show every choice
 			var all: PackedStringArray = MODES if id == "mode" else SIDES

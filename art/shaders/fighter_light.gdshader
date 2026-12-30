@@ -86,7 +86,8 @@ void fragment() {
 		c.rgb = alt_to[1] * max(texel.r, max(texel.g, texel.b)) * modulate_c.rgb;
 	}
 	vec2 d = normalize(vec2(rim_dir.x * facing, rim_dir.y));
-	vec2 lp = (floor(uv) + 0.5 - ground) * zoom;  // game px from his ground point
+	vec2 kept = round(size * TEXTURE_PIXEL_SIZE * 2.0) / 2.0;  // 1, or 0.5 where the sheet is read at half size (FramePlayer.fit)
+	vec2 lp = ((floor(uv) + 0.5) / kept - ground) * zoom;  // game px from his ground point
 	if (blood > 0.0 && zoom > 0.0 && lp.y < 0.0) {
 		ivec2 at = ivec2(floor(lp / 0.4432)) + ivec2(24, 234);
 		ivec2 most = textureSize(worn, 0);
@@ -101,7 +102,7 @@ void fragment() {
 		vec3 tint = clamp(ambient / max(dot(ambient, lum), 0.001), 0.0, 2.0);
 		vec3 ktint = clamp(key / max(dot(key, lum), 0.001), 0.0, 2.0);
 		vec3 stint = clamp(shadow_c / max(dot(shadow_c, lum), 0.001), 0.0, 2.0);
-		ivec2 here = ivec2(floor(uv));
+		ivec2 here = ivec2(floor((floor(uv) + 0.5) / kept));  // in the whole sheet's texels, as region and zoom
 		bool outlined = reach > 0.5 && region.z > 0.0 && zoom > 0.0;
 		vec2 per = d / max(zoom, 0.001);  // texels a game px toward the light
 		float lw = 0.0;    // the lit side: 1 up to 4 px from the outline, 0.55 up to 9
@@ -109,14 +110,14 @@ void fragment() {
 		if (outlined) {
 			for (int k = 0; k < 4; k++) {
 				ivec2 at = here + ivec2(round(per * (k == 0 ? 2.0 : (k == 1 ? 4.0 : (k == 2 ? 6.5 : 9.0)))));
-				if (!inside(at) || texelFetch(TEXTURE, at, 0).a < 0.5) {
+				if (!inside(at) || texelFetch(TEXTURE, ivec2(vec2(at) * kept), 0).a < 0.5) {
 					lw = k < 2 ? 1.0 : 0.55;
 					break;
 				}
 			}
 			for (int k = 0; k < 6 && lw == 0.0; k++) {
 				ivec2 at = here - ivec2(round(per * (k == 0 ? 2.0 : (k == 1 ? 4.0 : (k == 2 ? 6.5 : (k == 3 ? 9.0 : (k == 4 ? 12.0 : 15.0)))))));
-				if (!inside(at) || texelFetch(TEXTURE, at, 0).a < 0.5) {
+				if (!inside(at) || texelFetch(TEXTURE, ivec2(vec2(at) * kept), 0).a < 0.5) {
 					band = k < 2 ? 1.0 : (k < 4 ? 0.7 : 0.4);
 					break;
 				}
@@ -136,7 +137,7 @@ void fragment() {
 		bool edge = false;
 		for (int n = 1; n <= rim_px && region.z > 0.0 && key_strength > 0.0; n++) {
 			ivec2 at = here + ivec2(step1 * thick * float(n));
-			if (!inside(at) || texelFetch(TEXTURE, at, 0).a < 0.5) {
+			if (!inside(at) || texelFetch(TEXTURE, ivec2(vec2(at) * kept), 0).a < 0.5) {
 				edge = true;
 				break;
 			}
@@ -146,7 +147,7 @@ void fragment() {
 		} else if (outline > 0.0 && outlined) {
 			for (int k = 0; k < 4; k++) {
 				ivec2 at = here + ivec2(k == 0 ? int(thick) : (k == 1 ? -int(thick) : 0), k == 2 ? int(thick) : (k == 3 ? -int(thick) : 0));
-				if (!inside(at) || texelFetch(TEXTURE, at, 0).a < 0.5) {
+				if (!inside(at) || texelFetch(TEXTURE, ivec2(vec2(at) * kept), 0).a < 0.5) {
 					col = mix(col, lift, outline);
 					break;
 				}
@@ -163,7 +164,7 @@ void fragment() {
 				face = 0.0;
 				for (int k = 0; k < 3; k++) {
 					ivec2 at = here + ivec2(round(n / zoom * (k == 0 ? 1.0 : (k == 1 ? 2.0 : 4.0))));
-					if (!inside(at) || texelFetch(TEXTURE, at, 0).a < 0.5) {
+					if (!inside(at) || texelFetch(TEXTURE, ivec2(vec2(at) * kept), 0).a < 0.5) {
 						face = k == 0 ? 1.0 : 0.4;
 						break;
 					}

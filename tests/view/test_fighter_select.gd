@@ -227,7 +227,7 @@ func test_online_nobody_is_asked_to_join() -> void:
 	screen.online = true
 	assert_false(screen._open())
 	screen.online = false
-	cpu = [false, false, true, true]
+	cpu = [false, false, true, true, true, true, true, true]
 	screen._refresh()
 	assert_false(screen._open(), "no more than the game holds")
 
@@ -254,9 +254,14 @@ func test_cpu_seats_are_added_and_taken_away() -> void:
 	assert_true(s._cpu[3], "a CPU")
 	assert_true(s.picked[3], "ready")
 	assert_ne(s._ids[s.cursor[3]], FighterSelect.RANDOM, "with a fighter on his card")
-	s._input(click)
-	s._refresh()
-	assert_eq(s._cpu.size(), 4, "four at most")
+	for n: int in [5, 6, 7, 8, 8]:
+		s._input(click)
+		s._refresh()
+		assert_eq(s._cpu.size(), n, "eight at most")
+	for n: int in [7, 6, 5, 4]:
+		s.remove_cpu()
+		s._refresh()
+		assert_eq(s._cpu.size(), n)
 	click.position = s._remove_rect(3).get_center()
 	s._input(click)
 	s._refresh()
@@ -403,8 +408,10 @@ func test_one_to_eight_sit_round_the_fire_and_clear() -> void:
 		cpu.fill(true)
 		screen._refresh()
 		for p in n:
-			assert_eq(signf(screen._feet(p).x - 480.0), 1.0 if p % 2 else -1.0, "left and right in turn")
-			assert_gte(absf(screen._feet(p).x - 480.0) - screen._seat_w() / 2.0, 71.0, "clear of the fire")
+			var off: float = screen._feet(p).x - SelectScene.fire_x(p, n)  # from the fifth on there are two
+			assert_eq(signf(off), 1.0 if p % 2 else -1.0, "left and right in turn")
+			assert_gte(absf(off) - screen._seat_w() / 2.0, 71.0 * screen._size(), "clear of the fire")
+			assert_gte(absf(screen._plaque(p).get_center().x - SelectScene.fire_x(p, n)) - screen._plaque(p).size.x / 2.0, SelectScene.PIT_HALF * screen._size() - 2.0, "no name over a pit")
 			assert_true(Rect2(0, 0, 960, 540).encloses(screen._card(p)), "%d fit across" % n)
 			for q in p:
 				assert_false(screen._card(p).grow(-1.0).intersects(screen._card(q)), "%d seats: apart" % n)
@@ -412,6 +419,11 @@ func test_one_to_eight_sit_round_the_fire_and_clear() -> void:
 			assert_lte(screen._level_rect(p).end.y, 505.0, "the line under it clears the foot")
 			assert_true(screen._card(p).grow(1.0).encloses(screen._plaque(p)), "%d seats: a name stays in its own" % n)
 			assert_false(screen._remove_rect(p).intersects(screen._level_rect(p)), "the X is clear of the level")
+			if p == n - 1:
+				var x: float = screen._remove_rect(p).get_center().x
+				assert_true(x > 26.0 and x < 934.0, "%d: his X is inside the margin" % n)
+			if n > 4:
+				assert_between(screen._row(p)[0], 22.0, 938.0, "%d: and his words" % n)
 	assert_eq(screen.colours.size(), 8)
 	cpu.resize(4)
 	screen.room = 4

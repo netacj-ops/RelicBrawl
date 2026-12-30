@@ -51,7 +51,7 @@ func test_names_are_saved_and_loaded() -> void:
 	assert_true(PlayerNames.save_file())
 	PlayerNames.list = PackedStringArray(["", "", "", ""])
 	PlayerNames.load_file()
-	assert_eq(PlayerNames.list, PackedStringArray(["Ronin Fan", "Bo", "", ""]))
+	assert_eq(PlayerNames.list, PackedStringArray(["Ronin Fan", "Bo", "", "", "", "", "", ""]))
 
 
 func test_a_bad_file_gives_the_defaults_and_its_names_are_cleaned() -> void:
@@ -59,12 +59,12 @@ func test_a_bad_file_gives_the_defaults_and_its_names_are_cleaned() -> void:
 	file.store_string(JSON.stringify(["ok", 5, "<script>bad</script>long name"]))
 	file.close()
 	PlayerNames.load_file()
-	assert_eq(PlayerNames.list, PackedStringArray(["ok", "", "scriptbads", ""]))
+	assert_eq(PlayerNames.list, PackedStringArray(["ok", "", "scriptbads", "", "", "", "", ""]), "a file of four")
 	file = FileAccess.open(PlayerNames.path, FileAccess.WRITE)
 	file.store_string("not json")
 	file.close()
 	PlayerNames.load_file()
-	assert_eq(PlayerNames.list, PackedStringArray(["", "", "", ""]))
+	assert_eq(PlayerNames.list, PackedStringArray(["", "", "", "", "", "", "", ""]))
 
 
 func test_a_pad_cycles_the_presets() -> void:
