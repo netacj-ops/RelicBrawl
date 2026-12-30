@@ -111,7 +111,7 @@ SPEC = {
         weather={
             "wisps": w(MIST, 1, "#d8dedc", 1.0, 0.1, 0, 0.4, 150), "mist": w(MIST, 1, "#dce2e0", 1.0, 0.2, 0, 0.6, 330),
             "weather_far": w(MOTES0, 0.2, "#f4ecd0", 0.5, 0.05, -0.05, 0.35), "weather": w(MOTES1, 0.12, "#f8f0d8", 0.8, 0.08, -0.06, 0.45)}),
-    "hotgates": dict(name="The Hot Gates", main=[120, 360], thin=[], room=(160, 112, 68), size=(1280, 720), sun={"period": 1500, "min": 0.15, "max": 0.4}, glitter=(310, 606, 380), glow="#f0b070",
+    "hotgates": dict(name="The Hot Gates", main=[120, 360], thin=[], room=(160, 112, 68), size=(1280, 720), sun={"period": 1500, "min": 0.15, "max": 0.4}, glow="#f0b070",
         mood={"dir": [0.86, -0.51], "key": "#fbd490", "lit": 1.08, "ambient": "#7c7064", "ambient_strength": 0.42, "exposure": 0.74, "shadow": "#1e1a18",
               "shade": 0.5, "outline": 0.5, "cast": {"lean": -0.55, "alpha": 0.62}, "haze": ["#b89c78", 0.12], "edges": 0.48, "front": 0.36, "pool": 0.12, "mute": 0.03, "contrast": 0.25, "sink": 0.1,
               "lights": [{"id": "sun", "kind": "sun", "at": [385, 126], "colour": "#fbe49f", "reach": 460, "strength": 1.0}]},
