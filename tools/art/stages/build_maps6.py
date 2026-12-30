@@ -765,7 +765,7 @@ def lamps(far, side, up, spots):
     a = np.asarray(far.convert("RGB"), float)
     y, x = np.mgrid[:far.height, :far.width]
     al = np.max([much * np.clip(1 - np.hypot(x - cx - side, y - cy - up) / reach, 0, 1) for cx, cy, reach, much in spots], axis=0)
-    al *= np.clip((a[..., 0] - a[..., 2]) / 60, 0, 1)
+    al *= np.clip(np.maximum(a[..., 0] - a[..., 2], a.min(axis=2) - 180) / 60, 0, 1)  # what is warm, and a flame's white heart
     al = np.round(al * 24) / 24 * 255
     return Image.fromarray(np.dstack([a * (al > 0)[..., None], al]).astype(np.uint8), "RGBA")
 
