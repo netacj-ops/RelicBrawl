@@ -132,6 +132,7 @@ var frames: Array[FramePlayer] = []
 var props: Array[FighterProps] = []  # what a fighter's own drawing does not hold (view/fighter_props.gd), or null
 var _phase := PackedFloat64Array()  # each fighter's place in his walk or run cycle (MVP §8.6), view only
 var _cycle := PackedStringArray()
+var _skid_from := PackedInt32Array()  # the run drawing each fighter last began to brake on, -1: he did not run
 var _air_anim := PackedStringArray()  # the AIR animation shown and the sim frame it began on
 var _aerial: PackedStringArray = ["", "", "", "", "", "", "", ""]  # his last aerial, for its own landing
 var _air_from := PackedInt32Array()
@@ -1205,6 +1206,8 @@ func _reset_view() -> void:
 	_phase.fill(0.0)
 	_cycle.resize(count)
 	_cycle.fill("")
+	_skid_from.resize(count)
+	_skid_from.fill(-1)
 	_air_anim.resize(count)
 	_air_anim.fill("")
 	_air_from.resize(count)
@@ -1932,6 +1935,12 @@ func _cycle_t(i: int, anim: String, f: Fighter) -> float:
 	return float(frames[i].anims[anim].at[k]) if _drawn(i, anim) else float(k)
 
 
+## The brake begins on the foot that is ahead: "skid2" is its first drawing with the legs the other way round, for the run's
+## drawings in its "after".
+func _skid(i: int, t: float) -> String:
+	return "skid2" if _drawn(i, "skid2") and t < _len(i, "skid2") and frames[i].anims.skid2.after.has(float(_skid_from[i])) else "skid"
+
+
 ## [animation, frame, facing, shakes in hitlag]: the table of MVP §8.6.
 func _anim(i: int, f: Fighter) -> Array:
 	var t := float(f.state_frame)
@@ -1940,6 +1949,8 @@ func _anim(i: int, f: Fighter) -> Array:
 	_jumps[i] = f.jumps_left
 	if f.state != _states[i].x:
 		_states[i] = Vector2i(f.state, _states[i].x)
+		if f.state in [S.SKID, S.RUN_TURN]:
+			_skid_from[i] = int(_phase[i]) % _cycle_frames(i, "run") if _cycle[i] == "run" and _drawn(i, "run") else -1
 		if f.state == S.LANDING:  # as the rules have it: a move can begin, or end, on the very step he lands
 			if f.came >= 0:
 				_states[i].y = S.AIR_ATTACK if f.came < Moves.NAMES.size() else S.SPECIAL
@@ -1977,6 +1988,8 @@ func _anim(i: int, f: Fighter) -> Array:
 		S.WALK:
 			var walk := _walk_name(i, f)
 			return [walk, _cycle_t(i, walk, f), face, false]
+		S.RUN when _states[i].y == S.RUN_TURN and _has(i, "skid_run") and t < _len(i, "skid_run"):  # off again out of the turn
+			return ["skid_run", t, face, false]
 		S.RUN:
 			return ["run", _cycle_t(i, "run", f), face, false]
 		S.DASH:
@@ -1992,7 +2005,9 @@ func _anim(i: int, f: Fighter) -> Array:
 		S.RUN_TURN:
 			if _has(i, "turn_run"):
 				return ["turn_run", t, face, false]
-			return ["skid", t, -face if f.vx * f.facing < 0 else face, false]
+			return [_skid(i, t), t, -face if f.vx * f.facing < 0 else face, false]
+		S.SKID:
+			return [_skid(i, t), t, face, false]
 		S.AIR:
 			if f.stool_wait > 0 and f.vy < 0 and _has(i, "footstool_jump"):  # the spring off a head, over its 8 frames
 				return ["footstool_jump", float(Fighter.STOOL_WAIT - f.stool_wait) * _len(i, "footstool_jump") / Fighter.STOOL_WAIT, face, false]
