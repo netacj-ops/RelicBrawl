@@ -207,7 +207,7 @@
       ]
     },
     "uspecial_chain": {
-      "_note": "Held: a longer dash. Three quick cuts carry the struck one along, then one strong blow.", "kind": "special", "len": 46, "iasa": 42, "any_way": true, "helpless": true, "air_once": true, "landing_lag": 24, "helpless_drift": 60, "drift": 20, "slow_fall": 100, "ledge_from": 22, "rehit": [8, 14, 21], "drag": {"from": 2, "to": 20},
+      "_note": "Held: a longer dash. Three quick cuts carry the struck one along, then one strong blow.", "kind": "special", "len": 46, "iasa": 42, "any_way": true, "helpless": true, "air_once": true, "landing_lag": 24, "helpless_drift": 60, "drift": 20, "slow_fall": 100, "ledge_from": 22, "rehit": [8, 14, 21], "drag": {"from": 2, "to": 20, "ahead": 24},
       "movement": [{"from": 1, "to": 18, "vx": 0, "along": 1750}, {"from": 19, "to": 24, "vx": 0, "along": 800}],
       "hitboxes": [
         {"id": 0, "from": 2, "to": 4, "x": -2, "y": -24, "x2": 30, "y2": -23, "r": 13, "damage": 25, "angle": 80, "bkb": 30, "kbg": 0, "hitlag": 50, "flip": "F", "tags": [], "steady": true, "stun": 14, "sdi": 50},

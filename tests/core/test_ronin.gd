@@ -154,7 +154,9 @@ func test_up_special_goes_the_way_of_the_stick_and_held_it_is_a_chain() -> void:
 func test_the_chain_carries_him_along_to_the_last_blow() -> void:
 	var sim := _sim(24)
 	var seen := _step(sim, _in(SP, 0, -127), 30)
-	seen.append_array(_step(sim, _in(0, 40, -120), 60))
+	seen.append_array(_step(sim, _in(0, 40, -120), 8))
+	assert_gt((sim.fighters[1].x - sim.fighters[0].x) / SUB, 18, "carried on the blade, not over him")
+	seen.append_array(_step(sim, _in(0, 40, -120), 52))
 	var hits := _hits(seen)
 	assert_eq(hits.size(), 4, "three cuts and the last blow")
 	if hits.size() == 4:

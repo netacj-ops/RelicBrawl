@@ -414,11 +414,12 @@ func _drag_along() -> void:
 				continue
 			var px: int = g.x
 			var py: int = g.y
-			var side: int = signi(g.x - f.x) if g.x != f.x else f.facing
+			var ahead: int = 0 if f.whirling() else f._now().drag_ahead
+			var side: int = signi(g.x - f.x) if ahead == 0 and g.x != f.x else f.facing
 			g.kb_speed = 0
 			g.vx = 0
 			g.vy = 0
-			g.x += f.x - f._x0 + (g._left_x() * DRAG_WAY / 127 if g._left_x() != 0 else (f.x + side * DRAG_AT.x * Fighter.SUB - g.x) / 4)
+			g.x += f.x - f._x0 + (g._left_x() * DRAG_WAY / 127 if g._left_x() != 0 else (f.x + side * (ahead if ahead > 0 else DRAG_AT.x) * Fighter.SUB - g.x) / 4)
 			g.y += (f.y - DRAG_AT.y * Fighter.SUB - g.y) / 4
 			if stage.platforms.any(func(p: Vector3i) -> bool: return py <= p.z and g.y > p.z and g.x >= p.x and g.x <= p.y):
 				g.y = py  # not down through a thin platform
