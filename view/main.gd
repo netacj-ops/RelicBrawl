@@ -1942,6 +1942,7 @@ func _after_step() -> void:
 	run_through.step(sim)
 	effects.sound.moves(events, sim.fighters, sim.frame, effects.view)  # the air jump, bounces, the ledge, rolls and dodges (view/sfx.gd)
 	effects.feedback.heard(events, sim, camera.confirmed)  # the tech, wall jumps, steam, the sky twinkle, the gasp (view/feedback.gd)
+	effects.status.heard(events, sim)  # armour, dodges, charges, techs (view/status_cues.gd)
 	ko_show.heard(events, sim, _dress)
 	effects.moments.quiet = hud.muted or Training.on
 	effects.moments.heard(events, sim, stage_id, camera.confirmed)
@@ -2557,7 +2558,8 @@ func _place(i: int) -> void:
 			if props[i].mist:
 				effects.mist(i, f, sim.frame, (props[i].back.position.x - pos.x) * f.facing / VIEW_SCALE)
 	node.modulate = Color.WHITE if show_frames and not swap.is_empty() else alt_tint(i)  # the tint stays for the doll and a fighter with no ramps
-	node.modulate.a = 0.5 if not won and f.invincibility > 0 and (f.invincibility / 4) % 2 == 1 else 1.0
+	node.modulate.a = 0.5 if not show_frames and not won and f.invincibility > 0 and (f.invincibility / 4) % 2 == 1 else 1.0  # the doll blinks; a drawn fighter has StatusGlow
+	StatusGlow.follow(drawn, f, sim.frame, show_frames and node.visible and not won and deep == 0.0, effects.status.full_at(i, f), effects.status.flash(i, sim.frame))
 	Aura.follow(drawn, f, anim, int(a[1]), sim.frame, show_frames and not won and deep == 0.0)
 	SunLight.follow(drawn, f, anim, int(a[1]), sim.frame, show_frames and not won and deep == 0.0)
 	SwordFire.follow(drawn, i, sim, anim, int(a[1]), show_frames and not won and deep == 0.0, f.ground >= 0 and sim.stage.on_surface(f.ground, f.x + int(Effects.BURN_AT) * f.facing * Fighter.SUB))
