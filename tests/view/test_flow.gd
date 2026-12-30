@@ -46,6 +46,7 @@ func test_a_brake_begins_on_the_foot_that_is_ahead_and_a_turned_run_sets_off() -
 			game._phase[0] = float(k)
 			f.state = S.SKID
 			f.state_frame = 0
+			game._advance_phase(0)  # as in a match: before the picture is chosen
 			var first: String = game._anim(0, f)[0]
 			assert_eq(first, "skid2" if after.has(float(k)) else "skid", "%s, run drawing %d" % [id, k])
 			seen[first] = true
@@ -62,6 +63,29 @@ func test_a_brake_begins_on_the_foot_that_is_ahead_and_a_turned_run_sets_off() -
 		assert_eq(game._anim(0, f)[0], "skid_run", id)
 		f.state_frame = game._len(0, "skid_run")
 		assert_eq(game._anim(0, f)[0], "run", id)
+
+
+func test_both_brakes_are_seen_in_a_match() -> void:
+	var seen := {}
+	for ran in range(20, 48):
+		var game := _game("medjay")
+		game.set_physics_process(false)
+		var f: Fighter = game.sim.fighters[0]
+		f.spawn(0, 0)
+		f.x = 180 * Fighter.SUB
+		game.sim.fighters[1].x = 470 * Fighter.SUB
+		f.y = game.sim.stage.floor_y
+		f.ground = 0
+		f.state = S.IDLE
+		f.facing = 1
+		for k in ran + 12:
+			game.sim.step(PackedInt32Array([InputFrame.pack(0, 127 if k < ran else 0, 0), InputFrame.NEUTRAL]))
+			game._after_step()
+			game._place(0)
+			if f.state == S.SKID:
+				seen[game.frames[0].shown[0]] = true
+				break
+	assert_eq(seen.size(), 2, "of %s" % [seen.keys()])
 
 
 func test_a_stand_of_one_tick_does_not_flash_up() -> void:
