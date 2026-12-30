@@ -52,7 +52,7 @@ const STOCKS_MAX := 99  # the tuning's own limit for lives
 const TIME := Rect2(270, 428, 250, 36)  # the time picker beside it (view/match_clock.gd): the left half steps back, the right on
 const TIME_KEYS := {KEY_T: 1}
 const TIME_BUTTONS := {JOY_BUTTON_Y: 1}  # the top face button
-const PLATFORMS := Rect2(56, 466, 250, 36)  # with them or the main deck alone, under those two; its key stands beside it
+const PLATFORMS := Rect2(56, 466, 250, 36)  # with them or the main deck alone, under those two
 const PLATFORM_KEYS := [KEY_P]
 const PLATFORM_BUTTONS := [JOY_BUTTON_RIGHT_STICK]
 const INFO := true  # decision 147's look: tile names and the layout tag (false: as before)
@@ -390,7 +390,6 @@ func _draw_screen() -> void:
 		_draw_rule(TIME, "Time limit", MatchClock.label(minutes).trim_prefix("TIME  "))
 	if _has_platforms():
 		_draw_rule(PLATFORMS, "Platforms", "On" if platforms else "Off")
-		PixelLetters.sign(_canvas, PLATFORMS.end.x + 14.0, PLATFORMS.get_center().y, button(PLATFORM_BUTTONS[0]) if Menu.on_pad else "P")
 	else:
 		_pixels(PLATFORMS.position.x, PLATFORMS.get_center().y, "Platforms", CAPTION)
 		_carve(PLATFORMS.get_center().x + 6.0, PLATFORMS.get_center().y, "None", 24, CAPTION)
@@ -403,6 +402,8 @@ func hints(stocked: bool, timed: bool) -> Array:
 		out.append(["%s %s" % [button(JOY_BUTTON_LEFT_SHOULDER), button(JOY_BUTTON_RIGHT_SHOULDER)] if Menu.on_pad else "Q E", "stocks"])  # the shoulders
 	if timed:
 		out.append([button(JOY_BUTTON_Y) if Menu.on_pad else "T", "time"])
+	if _has_platforms():
+		out.append([button(PLATFORM_BUTTONS[0]) if Menu.on_pad else "P", "platforms"])
 	out.append([button(JOY_BUTTON_X) if Menu.on_pad else "X", "random pool"])
 	out.append([button(JOY_BUTTON_B) if Menu.on_pad else "Enter", "confirm"])
 	out.append([button(JOY_BUTTON_A) if Menu.on_pad else "Esc", "back"])
