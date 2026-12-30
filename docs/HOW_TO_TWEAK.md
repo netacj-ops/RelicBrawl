@@ -95,13 +95,15 @@ Keyboard 1 is the owner's own layout. These are the defaults: change them on the
 
 **Controls** is on the main menu, and on the pause panel (Esc, or a gamepad's Start, during a fight; Resume goes back to the fight, Menu to the main menu).
 
-- Pick the player (P1 to P4) and the device: **Keyboard & mouse** (players 1 and 2) or **Gamepad**. Click an action, or move to it and press Enter or the gamepad's right face button, then press its new key, mouse button, gamepad button or trigger. That one input replaces the action's old ones. Esc (a gamepad's Back) cancels.
+- Pick the player (P1 to P4) and the device: **Keyboard & mouse** (players 1 and 2) or **Gamepad**. Click an action, or move to it and press Enter or the gamepad's right face button, then press its new key, mouse button, gamepad button or trigger, or push a stick one way. That one input replaces the action's old ones. Esc (a gamepad's Back) cancels.
 - An input that another action already had swaps: that action takes your action's old input, and the screen says "Swapped with ...". A key that the other keyboard player uses is allowed, with a warning: both players would act on it.
 - Not allowed, because they run the game: Esc, Enter, the period key, F1 to F12, and a gamepad's Start, Back and Guide.
-- A gamepad's left stick always moves and its right stick always smashes. A gamepad button made Smash aims with the left stick.
+- A gamepad's left stick moves and its right stick smashes, until one of their directions is given another action. A gamepad button made Smash aims with the left stick or whatever moves.
+- **Left stick: Off** and **Right stick: Off** (page 2, Gamepad) are for playing with the D-pad alone: that stick then does nothing, in the menus neither. On controls nobody changed, the D-pad moves, the left bumper is held to walk (and to tilt, or to crouch on a platform), the left trigger with a direction smashes, and the taunt goes to the left stick's press. All of it can be changed.
+- **Smash up, down, left, right** and a **Pause** button of your own are on page 3. Start and Esc always pause too.
 - **Tap jump** (up jumps) and **Light attack** (Attack never smashes) are switches for the device shown.
 - **Reset to defaults** puts back that player's keyboard and gamepad. Back (or Esc, or a gamepad's Back or bottom face button) leaves the screen.
-- **Every change is saved at once**, in `user://controls.json`. On Windows that is `%APPDATA%\Godot\app_userdata\Relic Brawl\controls.json`; in a browser, the browser's storage for the page. To put every player back to the defaults, close the game and delete that file. If the file cannot be read (after a hand edit, say), the game says so for 5 seconds, plays with the defaults, and the next change saves a good file over it. F9 is saved there too.
+- **Every change is saved at once**, in `user://controls_2.json`. On Windows that is `%APPDATA%\Godot\app_userdata\Relic Brawl\controls_2.json`; in a browser, the browser's storage for the page. To put every player back to the defaults, close the game and delete that file and `controls.json` beside it (the older versions' file: read until the first change, never written). If the file cannot be read (after a hand edit, say), the game says so for 5 seconds, plays with the defaults, and the next change saves a good file over it. F9 is saved there too.
 - Online, the other player sees the same moves whatever keys you use: your controls stay on your machine.
 
 ## 4. Debug keys
