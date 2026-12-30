@@ -151,7 +151,8 @@ func _draw_front() -> void:
 			_put(_front, t, t.at, t.size, t.turn, t.get("tint", tint))
 
 
-## Dark, in lumps and thin necks, thinner the longer it is drawn; snapped in its middle, both ends whip back.
+## Dark, in lumps and thin necks, thinner the longer it is drawn. It hangs lower and lower, and drawn far its necks part: long
+## drops are left between the ends; snapped in its middle, both ends whip back.
 func _draw_strand(s: Dictionary) -> void:
 	var a: Vector2 = s.a.at * 2.0
 	var b: Vector2 = s.b.at * 2.0
@@ -162,20 +163,26 @@ func _draw_strand(s: Dictionary) -> void:
 	var thick: float = clampf(330.0 / (far + 40.0), 1.6, 5.0) / px  # drawn px
 	var torn: float = 0.5 * clampf((s.age - s.snap) / WHIP, 0.0, 1.0) + (0.03 if s.age >= s.snap else 0.0)
 	var bow: Vector2 = (b - a).orthogonal().normalized() * minf(far * 0.16, 16.0) * (1.0 if fposmod(s.some, 2.0) < 1.0 else -1.0)
-	var steps: int = clampi(int(far / (px * 2.0)), 8, 130)
-	for shade in 2:  # its dark rim first
-		for k in steps + 1:
-			var u: float = float(k) / steps
-			if torn > 0.0 and absf(u - 0.5) < torn:
-				continue
-			var mid: float = 4.0 * u * (1.0 - u)
-			var lump: float = 0.66 + 0.24 * sin(u * 8.0 + s.some * 5.0) + 0.2 * sin(u * 19.0 + s.some * 3.0 + s.age * 0.3)
-			var wide: float = maxf(roundf(thick * lump * (0.7 + 0.6 * absf(u - 0.5)) * (1.0 - 1.2 * torn)), 1.0)
-			var at: Vector2 = a.lerp(b, u) + bow * mid + Vector2(sin(u * 17.0 + s.some) * 1.6, mid * minf(far * 0.1, 12.0) + sin(u * 12.0 + s.age * 0.7) * (1.0 + 5.0 * torn))
-			at = at.snappedf(px) - Vector2.ONE * px * wide / 2.0
-			if shade == 0:
-				_front.draw_rect(Rect2(at - Vector2.ONE * px, Vector2.ONE * px * (wide + 2.0)), REDS[0] * tint)
-				continue
-			_front.draw_rect(Rect2(at, Vector2.ONE * px * wide), REDS[1 if sin(u * 15.0 + s.some * 4.0) < -0.2 else 2] * tint)
-			if wide > 3.0:  # wet along its upper side, where it is thick
-				_front.draw_rect(Rect2(at + Vector2.ONE * px, Vector2.ONE * px), (WET if k % 17 == 5 else REDS[3]) * tint)
+	var hang: float = minf(far * 0.4, 10.0 + 7.0 * s.age)
+	var loose: float = 9.0 * maxf(s.age - s.snap, 0.0)  # its two free ends fall
+	var steps: int = clampi(int((far + 1.6 * (hang + loose)) / px), 8, 420)  # no gaps but the parted necks
+	var part: float = lerpf(-1.1, 0.3, clampf((far - 50.0) / 200.0, 0.0, 1.0))  # a neck thinner than this has parted
+	var beads: Array = []  # [where, how wide, how far along]
+	for k in steps + 1:
+		var u: float = float(k) / steps
+		if torn > 0.0 and absf(u - 0.5) < torn:
+			continue
+		var neck: float = 0.45 * sin(u * 24.0 + s.some * 5.0) + 0.35 * sin(u * 55.0 + s.some * 3.0) + 0.2 * sin(u * 93.0 + s.some * 7.0)
+		if neck < part and absf(u - 0.5) < 0.44:
+			continue
+		var mid: float = 4.0 * u * (1.0 - u)
+		var wide: float = maxf(roundf(thick * (0.85 + 0.9 * neck) * (0.7 + 0.6 * absf(u - 0.5)) * (1.0 - 1.2 * torn)), 1.0)
+		var at: Vector2 = a.lerp(b, u) + bow * mid + Vector2(sin(u * 17.0 + s.some) * 1.6, mid * hang + mid * mid * loose + sin(u * 12.0 + s.age * 0.7) * (1.0 + 5.0 * torn))
+		at = at.snappedf(px) - Vector2.ONE * px * wide / 2.0
+		beads.append([at, wide, u])
+		_front.draw_rect(Rect2(at - Vector2.ONE * px, Vector2.ONE * px * (wide + 2.0)), REDS[0] * tint)  # its dark rim first
+	for k in beads.size():
+		var at: Vector2 = beads[k][0]
+		_front.draw_rect(Rect2(at, Vector2.ONE * px * beads[k][1]), REDS[1 if sin(beads[k][2] * 15.0 + s.some * 4.0) < -0.2 else 2] * tint)
+		if beads[k][1] > 3.0:  # wet along its upper side, where it is thick
+			_front.draw_rect(Rect2(at + Vector2.ONE * px, Vector2.ONE * px), (WET if k % 17 == 5 else REDS[3]) * tint)
