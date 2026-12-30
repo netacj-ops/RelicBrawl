@@ -21,6 +21,16 @@ function open() {
 	return { Loader, at, later, beats, wait: (ms) => { clock += ms; letters = ""; beats.forEach((f) => f()); return letters; } };
 }
 
+{  // the cut (SCISSOR_TEST) is known without asking the browser
+	const asked = [], set = [];
+	class WebGL2RenderingContext { enable(k) { set.push(k); } disable(k) { set.push(-k); } getParameter(k) { asked.push(k); return 7; } }
+	const at = page.indexOf("(function(P){");
+	new Function("window", "WebGL2RenderingContext", page.slice(at, page.indexOf("</script>", at)))({ WebGL2RenderingContext }, WebGL2RenderingContext);
+	const gl = new WebGL2RenderingContext(), seen = () => gl.getParameter(3089);
+	const all = [seen()]; gl.enable(3089); all.push(seen()); gl.disable(3042); all.push(seen()); gl.disable(3089); all.push(seen());
+	assert.deepEqual([all, set, asked, gl.getParameter(36006)], [[false, true, true, false], [3089, -3042, -3089], [36006], 7]);
+}
+
 {  // bytes in, glow on
 	const { Loader, at, wait } = open();
 	Loader.progress(5, 0);
