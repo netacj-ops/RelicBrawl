@@ -197,7 +197,7 @@ func test_while_others_fight_on() -> void:
 				seen.most = maxi(seen.most, one.chunks.size() + one.bits.size() + one.drops.size())
 				seen.blood = maxf(seen.blood, s.stained(0)))
 		assert_gt(seen.open, Finisher.FADE, "it was shown")
-		assert_lte(seen.most, 10 + Finisher.FEW_BITS + Finisher.FEW_DROPS)
+		assert_lte(seen.most, 10 + Finisher.FEW_BITS + Finisher.FEW_INNARDS + Finisher.FEW_DROPS)
 		assert_eq(seen.blood, 1.0)
 		assert_true(show.others[1]._show.is_empty(), "and it is over")
 		assert_eq([show.has(1), show.stained(0)], [false, 0.0])
@@ -218,7 +218,7 @@ func test_the_last_one_in_every_mode() -> void:
 				seen.most = maxi(seen.most, s._show.chunks.size() + s._show.bits.size() + s._show.drops.size()))
 		assert_eq(seen.dark, Finisher.DARK, "mode %d" % rules.mode)
 		assert_gt(seen.stop, 8)
-		assert_between(seen.most, 20, 10 + Finisher.BITS + Finisher.MOST_DROPS)
+		assert_between(seen.most, 20, 10 + Finisher.BITS + Finisher.INNARDS + Finisher.MOST_DROPS)
 		assert_true(show.others.is_empty())
 		assert_eq(show.stained(0), 1.0, "till the results")
 
@@ -463,7 +463,7 @@ func test_the_pictures_are_read_ahead() -> void:
 		var n := 0
 		while Finisher.warm_next(who):
 			n += 1
-		assert_between(n, 3, 4, who)
+		assert_between(n, 2, 4, who)  # the guts are everybody's, read once
 		assert_not_null(Finisher._art.get(Finisher.drawn()[who].file), who)
 	assert_false(Finisher.warm_next("gladiator"))
 
