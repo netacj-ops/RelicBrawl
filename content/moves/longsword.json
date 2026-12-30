@@ -362,7 +362,11 @@
         {"from": 9, "to": 9, "vx": 1416},
         {"from": 10, "to": 10, "vx": 0},
         {"from": 11, "to": 11, "vx": 2372},
-        {"from": 12, "to": 35, "vx": 0}
+        {"from": 12, "to": 12, "vx": 0},
+        {"from": 13, "to": 15, "vx": 256},
+        {"from": 16, "to": 17, "vx": 192},
+        {"from": 18, "to": 20, "vx": 128},
+        {"from": 21, "to": 35, "vx": 0}
       ],
       "hitboxes": [
         {"id": 0, "from": 12, "to": 15, "x": 24, "y": -39, "x2": 52, "y2": -39, "r": 6, "damage": 30, "angle": 42, "bkb": 56, "kbg": 0, "hitlag": 45, "steady": true, "flip": "F", "tags": []},
@@ -372,7 +376,7 @@
     "slash_2": {
       "kind": "special", "len": 33, "iasa": 33, "next": "slash_3", "next_from": 19, "next_from_whiff": 21, "armour": {"from": 3, "to": 13, "kb": 80},
       "movement": [
-        {"from": 0, "to": 1, "vx": 0},
+        {"from": 0, "to": 1, "vx": 128},
         {"from": 2, "to": 2, "vx": 126},
         {"from": 3, "to": 3, "vx": 0},
         {"from": 4, "to": 4, "vx": 1960},
@@ -382,7 +386,11 @@
         {"from": 8, "to": 8, "vx": 2845},
         {"from": 9, "to": 9, "vx": 0},
         {"from": 10, "to": 10, "vx": 260},
-        {"from": 11, "to": 32, "vx": 0}
+        {"from": 11, "to": 11, "vx": 0},
+        {"from": 12, "to": 14, "vx": 256},
+        {"from": 15, "to": 16, "vx": 192},
+        {"from": 17, "to": 19, "vx": 128},
+        {"from": 20, "to": 32, "vx": 0}
       ],
       "hitboxes": [
         {"id": 0, "from": 11, "to": 14, "x": 12, "y": -38, "x2": 40, "y2": -39, "r": 6, "damage": 30, "angle": 55, "bkb": 57, "kbg": 0, "hitlag": 45, "steady": true, "flip": "F", "tags": []},
@@ -392,13 +400,18 @@
     "slash_3": {
       "kind": "special", "len": 35, "iasa": 35, "next": "slash_4", "next_from": 20, "next_from_whiff": 22, "next_ways": {"back": "slash_4_back", "up": "slash_4_up", "down": "slash_4_down"}, "armour": {"from": 3, "to": 14, "kb": 80},
       "movement": [
-        {"from": 0, "to": 3, "vx": 0},
+        {"from": 0, "to": 1, "vx": 128},
+        {"from": 2, "to": 3, "vx": 0},
         {"from": 4, "to": 4, "vx": 2754},
         {"from": 5, "to": 6, "vx": 0},
         {"from": 7, "to": 7, "vx": 3112},
         {"from": 8, "to": 10, "vx": 0},
         {"from": 11, "to": 11, "vx": 680},
-        {"from": 12, "to": 34, "vx": 0}
+        {"from": 12, "to": 12, "vx": 0},
+        {"from": 13, "to": 15, "vx": 256},
+        {"from": 16, "to": 17, "vx": 192},
+        {"from": 18, "to": 20, "vx": 128},
+        {"from": 21, "to": 34, "vx": 0}
       ],
       "hitboxes": [
         {"id": 0, "from": 12, "to": 15, "x": 24, "y": -46, "x2": 48, "y2": -46, "r": 9, "damage": 40, "angle": 58, "bkb": 57, "kbg": 0, "hitlag": 45, "steady": true, "flip": "F", "tags": []},
@@ -408,7 +421,7 @@
     "slash_4": {
       "kind": "special", "len": 38, "iasa": 38, "armour": {"from": 3, "to": 14, "kb": 80},
       "movement": [
-        {"from": 0, "to": 1, "vx": 0},
+        {"from": 0, "to": 1, "vx": 128},
         {"from": 2, "to": 2, "vx": 126},
         {"from": 3, "to": 3, "vx": 0},
         {"from": 4, "to": 4, "vx": 1939},
@@ -425,7 +438,7 @@
     "slash_4_back": {
       "kind": "special", "len": 41, "iasa": 41, "turn": 14, "armour": {"from": 3, "to": 17, "kb": 80},
       "movement": [
-        {"from": 0, "to": 1, "vx": 0},
+        {"from": 0, "to": 1, "vx": 128},
         {"from": 2, "to": 2, "vx": 126},
         {"from": 3, "to": 3, "vx": 0},
         {"from": 4, "to": 4, "vx": 1939},
@@ -444,7 +457,7 @@
     "slash_4_up": {
       "kind": "special", "len": 38, "iasa": 38, "armour": {"from": 3, "to": 14, "kb": 80},
       "movement": [
-        {"from": 0, "to": 1, "vx": 0},
+        {"from": 0, "to": 1, "vx": 128},
         {"from": 2, "to": 2, "vx": 126},
         {"from": 3, "to": 3, "vx": 0},
         {"from": 4, "to": 4, "vx": 1939},
@@ -462,7 +475,7 @@
     "slash_4_down": {
       "kind": "special", "len": 38, "iasa": 38, "armour": {"from": 3, "to": 14, "kb": 80},
       "movement": [
-        {"from": 0, "to": 1, "vx": 0},
+        {"from": 0, "to": 1, "vx": 128},
         {"from": 2, "to": 2, "vx": 126},
         {"from": 3, "to": 3, "vx": 0},
         {"from": 4, "to": 4, "vx": 1939},
