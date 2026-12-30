@@ -134,11 +134,16 @@ func test_no_cpu_runs_or_strikes_itself_over_the_left_line() -> void:
 				var sim := Sim.new(2, seed_value, 9, Tuning.from_file(), null, ["knight", who], MAP)
 				sim.start_left = 0
 				_on_floor(sim.fighters[1], 60, -1)
+				var way := []  # what he did on the way out, and from where
 				for k in 600:
 					if k % 60 == 0:
 						_on_floor(sim.fighters[0], at, 1)
+					var f: Fighter = sim.fighters[1]
+					var doing: String = f._moves.names[f.move] if f.move >= 0 else S.keys()[f.state]
+					if f.lives == 9 and (way.is_empty() or way[-1][0] != doing):
+						way.append([doing, f.x / SUB])
 					sim.step(PackedInt32Array([N, Bot.think(sim, 1, Bot.Mode.FIGHT)]))
-				assert_eq(sim.fighters[1].lives, 9, "%s, the other at %d, seed %d" % [who, at, seed_value])
+				assert_eq(sim.fighters[1].lives, 9, "%s, the other at %d, seed %d: %s" % [who, at, seed_value, way.slice(-8)])
 
 
 func test_the_cpu_keeps_off_the_left_line() -> void:

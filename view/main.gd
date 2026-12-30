@@ -2473,6 +2473,7 @@ func _place(i: int) -> void:
 	if finisher.holds(i, sim):
 		if sim.fighters[i].state == S.OUT and _has(i, "hurt_heavy"):  # out of HP: the sim has no freeze for it
 			drawn.play("hurt_heavy", 0, false, false)
+			StatusGlow.follow(drawn, sim.fighters[i], sim.frame, false)
 		drawn.visible = true
 		return
 	drawn.visible = false
