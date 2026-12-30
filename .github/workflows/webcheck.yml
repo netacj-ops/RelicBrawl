@@ -1,0 +1,46 @@
+name: webcheck
+on: {push: {branches: ['ci/webcheck']}}
+permissions: {contents: read}
+env: {GODOT: Godot_v4.7.2-stable_linux.x86_64, GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4}
+defaults: {run: {shell: bash}}
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with: {path: ci, persist-credentials: false}
+      - run: echo "SHA=$(cat ci/sha)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+        with:
+          ref: '${{ env.SHA }}'
+          path: game
+          filter: 'blob:none'
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/art/reference/
+            !/art/models/
+          persist-credentials: false
+      - uses: actions/cache/restore@v6
+        with: {path: game/.godot, key: 'import2-4.7.2-${{ env.SHA }}', restore-keys: import2-4.7.2-}
+      - run: |
+          B=https://github.com/godotengine/godot/releases/download/4.7.2-stable
+          curl -fsSL --retry 3 -o godot.zip "$B/$GODOT.zip"; echo "$GODOT_SHA256  godot.zip" | sha256sum -c; unzip -q godot.zip
+          curl -fsSL --retry 3 -o t.tpz "$B/Godot_v4.7.2-stable_export_templates.tpz"
+          T=$HOME/.local/share/godot/export_templates/4.7.2.stable; mkdir -p $T
+          unzip -q -j t.tpz 'templates/web_*.zip' 'templates/version.txt' -d $T; rm t.tpz
+          tar -C game --skip-old-files -xf game/.godot/imports.tar || true
+          cp ci/timing.gd ci/timing.tscn ci/move_fx_old.gd game/view/; cd game
+          sed -i 's#^run/main_scene=.*#run/main_scene="res://view/timing.tscn"#' project.godot
+          sed -i 's#^html/custom_html_shell=.*#html/custom_html_shell=""#' export_presets.cfg
+          "../$GODOT" --headless --path . --import > ../import.log 2>&1 || true
+          mkdir -p out; timeout 60 xvfb-run -a "../$GODOT" --rendering-driver opengl3 --audio-driver Dummy --path . 2>&1 | grep -a TIMING | sed "s/TIMING/NATIVE/" > ../native.txt || true; "../$GODOT" --headless --path . --export-release Web out/index.html > ../export.log 2>&1 || tail -30 ../export.log; ls -l out
+          python3 tools/net/serve_web.py 8775 out > /dev/null 2>&1 & sleep 2
+          mkdir -p ../empty; python3 -u -m http.server 8776 -d ../empty > ../edge.log 2>&1 &
+          timeout 240 microsoft-edge --headless=new --no-first-run --user-data-dir=/tmp/edge --no-sandbox --mute-audio --use-angle=swiftshader --enable-unsafe-swiftshader --enable-logging=stderr --autoplay-policy=no-user-gesture-required http://127.0.0.1:8775/index.html > ../edge_own.log 2>&1 &
+          for k in $(seq 230); do grep -q "TIMING%20done" ../edge.log && break; sleep 1; done
+          mkdir -p ../r; cp ../native.txt ../r/ || true; tail -c 6000 ../edge.log > ../r/edge.txt; grep -aE 'ERROR|timing|move_fx_old' ../import.log ../export.log | head -40 > ../r/godot.txt || true; grep -aoE "TIMING[^ ]*" ../edge.log | sed "s/%20/ /g; s/%3A/:/g; s/%2C/,/g" | sort -u | tee ../r/timing.txt || true; pkill -f 127.0.0.1:8775 || true
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: {name: webcheck, path: r, retention-days: 1}
