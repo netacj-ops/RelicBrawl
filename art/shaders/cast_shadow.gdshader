@@ -39,7 +39,7 @@ ivec2 from(vec2 p, float tall) {
 
 void fragment() {
 	vec2 on = UV * quad - vec2(quad.x * 0.5, 3.0);
-	vec2 p = on / size;
+	vec2 p = vec2(on.x, on.y * (quad.y - 3.0) / deep) / size;  // on a thin platform it lies flatter, as much of him in it
 	vec2 kept = round(vec2(textureSize(TEXTURE, 0)) * TEXTURE_PIXEL_SIZE * 2.0) / 2.0;  // as in fighter_light.gdshader: 0.5 for a sheet read at half size
 	float a = 0.0;
 	if (on.y <= deep && on.x >= span.x && on.x <= span.y) {
@@ -57,7 +57,7 @@ void fragment() {
 				bool thick = (u.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(u) * kept), 0).a >= 0.5) || (b.x >= 0 && texelFetch(TEXTURE, ivec2(vec2(b) * kept), 0).a >= 0.5);
 				whole = wide && thick;
 			}
-			float part = on.y / (quad.y - 3.0);  // three flat steps down the piece of floor: the far end is the faintest
+			float part = on.y / deep;  // three flat steps down the piece of floor: the far end is the faintest
 			a = whole ? dark * (part < 0.34 ? 1.0 : (part < 0.67 ? 0.75 : 0.5)) : 0.0;
 		}
 	}
