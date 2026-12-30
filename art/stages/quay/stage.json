@@ -21,7 +21,6 @@
    "alive": {
     "mask": "moves.png",
     "mask_at": [-224, -112],
-    "water": [250, 608, 3, 110],
     "light": [-0.05, 0.12, 1500]
    }
   },
@@ -125,23 +124,6 @@
    }
   },
   {
-   "file": "splash.png",
-   "at": [0, 0],
-   "parallax": 1.0,
-   "alpha": 0.6,
-   "frames": {
-    "cells": 8,
-    "ticks": 6
-   },
-   "bits": {
-    "does": "once",
-    "count": 5,
-    "area": [40, 312, 900, 52],
-    "foot": 18,
-    "rest": 220
-   }
-  },
-  {
    "file": "main.png",
    "at": [-224, 378],
    "parallax": 1.0
@@ -159,45 +141,6 @@
    "parallax": 1.0,
    "platforms": true,
    "follow": 0
-  },
-  {
-   "file": "splash.png",
-   "at": [0, 0],
-   "parallax": 1.0,
-   "alpha": 0.6,
-   "frames": {
-    "cells": 8,
-    "ticks": 6
-   },
-   "bits": {
-    "does": "once",
-    "count": 8,
-    "area": [-220, 470, 1400, 120],
-    "foot": 18,
-    "rest": 200
-   }
-  },
-  {
-   "file": "splash.png",
-   "at": [0, 0],
-   "parallax": 1.0,
-   "alpha": 0.5,
-   "frames": {
-    "cells": 8,
-    "ticks": 8
-   },
-   "bits": {
-    "does": "loop",
-    "spots": [
-     [-133, 544],
-     [63, 544],
-     [369, 544],
-     [592, 544],
-     [890, 544]
-    ],
-    "foot": 18
-   },
-   "full": true
   }
  ],
  "lift": 22,

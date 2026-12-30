@@ -21,7 +21,6 @@
    "alive": {
     "mask": "moves.png",
     "mask_at": [-224, -112],
-    "grass": [380, 608, 64, 6],
     "light": [-0.05, 0.12, 1200]
    }
   },
@@ -29,12 +28,7 @@
    "file": "bare.png",
    "at": [54, 288],
    "parallax": 1.0,
-   "platforms": false,
-   "alive": {
-    "mask": "moves.png",
-    "mask_at": [-224, -112],
-    "grass": [380, 608, 64, 6]
-   }
+   "platforms": false
   },
   {
    "file": "glow.png",
@@ -113,50 +107,13 @@
    "file": "main.png",
    "at": [50, 301],
    "parallax": 1.0,
-   "platforms": true,
-   "alive": {
-    "mask": "moves.png",
-    "mask_at": [-224, -112],
-    "grass": [372, 440, 16, 3]
-   }
+   "platforms": true
   },
   {
    "file": "main_bare.png",
    "at": [50, 375],
    "parallax": 1.0,
-   "platforms": false,
-   "alive": {
-    "mask": "moves.png",
-    "mask_at": [-224, -112],
-    "grass": [372, 440, 16, 3]
-   }
-  },
-  {
-   "file": "fern.png",
-   "at": [0, 0],
-   "parallax": 1.0,
-   "alpha": 1.0,
-   "frames": {
-    "cells": 8,
-    "ticks": 6
-   },
-   "bits": {
-    "does": "bend",
-    "foot": 25,
-    "spots": [
-     [-176, 560],
-     [-96, 586],
-     [-20, 602],
-     [70, 612],
-     [250, 612],
-     [430, 606],
-     [560, 614],
-     [740, 608],
-     [930, 612],
-     [1040, 590],
-     [1130, 606]
-    ]
-   }
+   "platforms": false
   },
   {
    "file": "leaves.png",

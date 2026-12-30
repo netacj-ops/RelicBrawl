@@ -19,8 +19,6 @@
    "alive": {
     "mask": "moves.png",
     "mask_at": [-160, -112],
-    "water": [600, 700, 7, 340],
-    "grass": [430, 608, 54, 7],
     "light": [-0.05, 0.12, 1200]
    }
   },
@@ -173,13 +171,7 @@
   {
    "file": "main.png",
    "at": [169, 387],
-   "parallax": 1.0,
-   "alive": {
-    "mask": "moves.png",
-    "mask_at": [-160, -112],
-    "water": [600, 700, 7, 340],
-    "grass": [430, 608, 54, 7]
-   }
+   "parallax": 1.0
   },
   {
    "file": "near.png",
@@ -198,69 +190,6 @@
     "push": 2.6,
     "flutter": [14, 140]
    }
-  },
-  {
-   "file": "tuft1.png",
-   "at": [0, 0],
-   "parallax": 1.0,
-   "alpha": 1.0,
-   "frames": {
-    "cells": 8,
-    "ticks": 6
-   },
-   "bits": {
-    "does": "bend",
-    "foot": 26,
-    "spots": [
-     [66, 596],
-     [116, 574],
-     [160, 604],
-     [806, 588],
-     [856, 606],
-     [30, 612]
-    ]
-   }
-  },
-  {
-   "file": "tuft2.png",
-   "at": [0, 0],
-   "parallax": 1.0,
-   "alpha": 1.0,
-   "frames": {
-    "cells": 8,
-    "ticks": 6
-   },
-   "bits": {
-    "does": "bend",
-    "foot": 29,
-    "spots": [
-     [92, 608],
-     [142, 590],
-     [832, 612],
-     [790, 606]
-    ]
-   }
-  },
-  {
-   "file": "tuft3.png",
-   "at": [0, 0],
-   "parallax": 1.0,
-   "alpha": 1.0,
-   "frames": {
-    "cells": 8,
-    "ticks": 6
-   },
-   "bits": {
-    "does": "bend",
-    "foot": 20,
-    "spots": [
-     [50, 586],
-     [130, 558],
-     [814, 560],
-     [844, 584]
-    ]
-   },
-   "full": true
   }
  ],
  "lift": 21,

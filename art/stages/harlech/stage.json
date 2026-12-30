@@ -20,7 +20,6 @@
    "alive": {
     "mask": "moves.png",
     "mask_at": [-224, -112],
-    "water": [258, 608, 5, 120],
     "light": [-0.05, 0.14, 1200]
    }
   },
@@ -167,137 +166,9 @@
    }
   },
   {
-   "file": "ripples.png",
-   "at": [0, 0],
-   "parallax": 1.0,
-   "alpha": 0.8,
-   "frames": {
-    "cells": 8,
-    "ticks": 12
-   },
-   "bits": {
-    "does": "once",
-    "count": 14,
-    "area": [-224, 284, 1300, 96],
-    "speed": [0.15, 0],
-    "rest": 130
-   }
-  },
-  {
    "file": "main.png",
    "at": [34, 379],
    "parallax": 1.0
-  },
-  {
-   "file": "waves_far.png",
-   "at": [0, 0],
-   "parallax": 1.0,
-   "alpha": 1.0,
-   "frames": {
-    "cells": 8,
-    "ticks": 10
-   },
-   "bits": {
-    "does": "once",
-    "count": 6,
-    "area": [-200, 470, 220, 70],
-    "speed": [0.3, 0],
-    "rest": 120
-   }
-  },
-  {
-   "file": "waves_far.png",
-   "at": [0, 0],
-   "parallax": 1.0,
-   "alpha": 1.0,
-   "frames": {
-    "cells": 8,
-    "ticks": 10
-   },
-   "bits": {
-    "does": "once",
-    "count": 4,
-    "area": [950, 440, 120, 120],
-    "speed": [0.3, 0],
-    "rest": 130
-   }
-  },
-  {
-   "file": "waves.png",
-   "at": [0, 0],
-   "parallax": 1.0,
-   "alpha": 1.0,
-   "frames": {
-    "cells": 8,
-    "ticks": 9
-   },
-   "bits": {
-    "does": "once",
-    "count": 3,
-    "area": [380, 588, 560, 18],
-    "speed": [0.6, 0],
-    "rest": 110
-   }
-  },
-  {
-   "file": "burst.png",
-   "at": [0, 0],
-   "parallax": 1.0,
-   "alpha": 0.95,
-   "frames": {
-    "cells": 8,
-    "ticks": 6
-   },
-   "bits": {
-    "does": "once",
-    "spots": [
-     [-14, 530],
-     [24, 524],
-     [-112, 526],
-     [80, 544],
-     [930, 566],
-     [968, 560],
-     [680, 562],
-     [1090, 470]
-    ],
-    "foot": 23,
-    "rest": 150
-   }
-  },
-  {
-   "file": "splash.png",
-   "at": [0, 0],
-   "parallax": 1.0,
-   "alpha": 0.7,
-   "frames": {
-    "cells": 8,
-    "ticks": 4
-   },
-   "bits": {
-    "does": "once",
-    "count": 12,
-    "area": [50, 386, 850, 34],
-    "foot": 18,
-    "rest": 60
-   }
-  },
-  {
-   "file": "splash.png",
-   "at": [0, 0],
-   "parallax": 1.0,
-   "alpha": 0.5,
-   "frames": {
-    "cells": 8,
-    "ticks": 4
-   },
-   "bits": {
-    "does": "once",
-    "count": 8,
-    "area": [-200, 440, 240, 120],
-    "foot": 18,
-    "rest": 60
-   },
-   "full": true
   },
   {
    "file": "wave.png",

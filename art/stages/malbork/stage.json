@@ -105,7 +105,7 @@
    "at": [-224, -112],
    "parallax": 1.0,
    "pulse": {
-    "period": 90,
+    "period": 130,
     "min": 0.25,
     "max": 0.8,
     "phase": 0.0
@@ -117,7 +117,7 @@
    "at": [-224, -112],
    "parallax": 1.0,
    "pulse": {
-    "period": 118,
+    "period": 170,
     "min": 0.25,
     "max": 0.8,
     "phase": 0.4
