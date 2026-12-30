@@ -21,11 +21,11 @@ const PIT_LEFT := 418.0  # where the stones begin; no name comes nearer
 ## The ring's left side, for up to four, six and eight; the right side is its mirror. The first two sit nearest to us across the
 ## fire, the next two farthest back, the others between: [where his place is, x, y; which of SIZE he has; the middle of the words under it, x]
 const SEATS := [
-	[[184, 442, 0, 170], [342, 392, 1, 350]],
+	[[184, 442, 0, 170], [342, 405, 1, 350]],
 	[[140, 452, 1, 140], [352, 390, 2, 354], [246, 421, 1, 246]],
 	[[116, 453, 2, 116], [374, 389, 2, 374], [202, 431, 2, 202], [288, 406, 2, 288]]]
 const SEAT_W: Array[float] = [150.0, 100.0, 86.0]  # a seat's share of the ground
-const SIZE: Array[float] = [1.0, 0.8333, 0.7368]  # the men's, tools/art/ui/select_ring.py SIZES
+const SIZE: Array[float] = [1.0, 0.8509, 0.7368]  # the men's, tools/art/ui/select_ring.py SIZES
 const SEAT_FOOT := Vector2(84.4, 62.4)  # his place in seat.png, at the largest size
 const FACES_AT := Vector2(47, 38)  # the first face's place; five on each banner, the open sky between them
 const FACE_STEP := Vector2(66.5, 73)
@@ -267,12 +267,12 @@ func _draw_fires() -> void:
 			[Vector2(0, 0), Vector2(0.999, 0), Vector2(0.999, 1), Vector2(0, 1)])
 
 
-## The seat under a man of the middle seats, where no painted log lies: a short log, a little to his outer side (seat.png).
+## The seat under a man of the middle seats, where no painted log lies, and of the outer ones with seven and eight, whose log lies in the dark: a short log, a little to his outer side (seat.png).
 func _draw_ground() -> void:
 	var t: Texture2D = tex.seat
 	var room := Vector2(t.get_width() / 3.0, t.get_height())
-	for p in range(4, MOST):
-		if here[p] <= 0.01:
+	for p: int in [6, 7, 4, 5, 0, 1]:
+		if here[p] <= 0.01 or (p < 2 and sizes[p] > 0.8):
 			continue
 		var side: float = 1.0 if p % 2 == 0 else -1.0
 		var from := Rect2(Vector2(room.x * (0 if sizes[p] > 0.9 else (1 if sizes[p] > 0.8 else 2)), 0), room)
