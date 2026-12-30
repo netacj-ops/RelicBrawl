@@ -124,7 +124,7 @@ func step(stage: Stage, dt: float) -> Array:
 		var u: int = up[i]
 		if u >= 0:
 			var to: Vector2 = p[u] - p[i]
-			if r[u] <= 0.0 or to.length() > minf(0.8 + 4.6 * thick, 8.5) * (0.6 + 0.8 * fposmod(i * 0.618, 1.0)):
+			if r[u] <= 0.0 or to.length() > minf(0.8 + 4.6 * thick, 15.0) * (0.6 + 0.8 * fposmod(i * 0.618, 1.0)):
 				down[u] = -1
 				up[i] = -1
 			else:
@@ -262,8 +262,8 @@ func mesh() -> Array:
 			continue
 		var along: Vector2 = (p[u] if u >= 0 else p[i]) - (p[d] if d >= 0 else p[i])
 		var drawn: float = along.length() / (2.0 if u >= 0 and d >= 0 else 1.0)
-		var neck: float = clampf((drawn - REST) / 9.0, 0.0, 0.75) * (0.5 + 0.5 * sin(i * 2.2))  # before it breaks it runs together in beads
-		var half: float = maxf(thick * clampf(sqrt(REST / (drawn + 0.5)), 0.35, 1.0) * (1.0 - neck), 0.45)
+		var neck: float = clampf((drawn - REST) / 9.0, 0.0, 0.6) * (0.5 + 0.5 * sin(i * 2.2))  # before it breaks it runs together in beads
+		var half: float = maxf(thick * clampf(sqrt(REST / (drawn + 0.5)), 0.35, 1.0) * (1.0 - neck), 0.7)
 		side[i] = along.orthogonal().normalized() * half * SOFT * (0.35 if d < 0 else 0.6 if u < 0 else 1.0)
 		if u < 0:
 			_one(here, v[i], half * 1.2, points, much, uvs)

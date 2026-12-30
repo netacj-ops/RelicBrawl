@@ -827,7 +827,7 @@ func _tear(sim: Sim, t: int, far: float) -> void:
 		_spit(mid, s.way, fast * 1.3, 0.6, 12 if _few() else 26, 0.42)
 		s.pumps = []
 		for k in 1 if _few() else 4:
-			s.pumps.append({on = s.rims[[4, 6, 1, 7][k]][k % 2], way = s.way.rotated([0.25, -0.3, 0.5, 0.1][k]), fast = fast * 0.75, r = 1.9 - 0.2 * k, age = -0.6 * k, last = -1})
+			s.pumps.append({on = s.rims[[4, 6, 1, 7][k]][k % 2], way = s.way.rotated([0.25, -0.3, 0.5, 0.1][k]), fast = fast * 0.75, r = 2.7 - 0.25 * k, age = -0.6 * k, last = -1})
 	_pump(1.0)
 	if t in [2, 4] and (not _few() or t == 2):
 		_spray("gore_burst", mid, s.way.angle(), 0.0)
@@ -997,7 +997,7 @@ func _part(sim: Sim) -> void:
 	_show.pumps = []  # out of the torn end of what flies, two or three surges
 	for k in 1 if _few() else 4:
 		if k < _show.chunks.size() and k != weapon[0]:
-			_show.pumps.append({on = _show.chunks[k], way = (-_show.chunks[k].v).normalized().rotated(0.6 * (1 - 2 * (k % 2))), fast = 7.0, r = 1.8 if k < 3 else 1.3, age = -1.0 * k, last = -1})
+			_show.pumps.append({on = _show.chunks[k], way = (-_show.chunks[k].v).normalized().rotated(0.6 * (1 - 2 * (k % 2))), fast = 7.0, r = 2.5 if k < 3 else 1.8, age = -1.0 * k, last = -1})
 	var under: int = sim.stage.landing(int(here.x * Fighter.SUB), int(here.y * Fighter.SUB) - 4, int((here.y + 60.0) * Fighter.SUB))
 	for k: int in [0, -1, 1] if under >= 0 and not _few() else [0] if under >= 0 else []:  # these run together into one wide puddle
 		_mark(sim, Vector2(here.x + 13.0 * k, sim.stage.surface_y(under) / float(Fighter.SUB)), 2.0 * k, true, _show.seed + k)
@@ -1140,7 +1140,7 @@ func _pump(dt: float) -> void:
 		if beat < 0.0 or beat >= SURGES or strong < 0.12 or one.on.get("hit", 0) > 0 or one.on.get("near", -1.0) >= 0.0:
 			one.last = -1
 			continue
-		one.last = _liquid.add(one.on.at, one.on.get("v", Vector2.ZERO) * 0.5 + one.way.rotated(0.3 * sin(one.age * 1.1)) * one.fast * strong, one.r * (0.5 + 0.6 * strong), one.last)
+		one.last = _liquid.add(one.on.at, one.on.get("v", Vector2.ZERO) * 0.5 + one.way.rotated(0.75 * sin(one.age * 1.3 + one.r * 5.0)) * one.fast * strong, one.r * (0.5 + 0.6 * strong), one.last)
 
 
 ## What flies trails a line of blood: his pieces, some of the small ones, the loose end of a rope.
