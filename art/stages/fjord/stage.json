@@ -46,22 +46,22 @@
   {
    "file": "gust_wisps.png",
    "at": [0, 44],
-   "parallax": 0.25,
+   "parallax": 1.0,
    "scroll": -0.25,
    "alpha": 0.1,
    "wind": {
-    "push": -1.6,
+    "push": -0.4,
     "alpha": 0.14
    }
   },
   {
    "file": "gust_wisps.png",
    "at": [0, 336],
-   "parallax": 0.4,
+   "parallax": 1.0,
    "scroll": -0.3,
    "alpha": 0.14,
    "wind": {
-    "push": -2.0,
+    "push": -0.4,
     "alpha": 0.3
    }
   },
@@ -92,10 +92,10 @@
    "file": "foot_dust.png",
    "at": [0, 456],
    "parallax": 1.0,
-   "scroll": -0.5,
+   "scroll": -0.3,
    "alpha": 0.08,
    "wind": {
-    "push": -3.0,
+    "push": -0.4,
     "alpha": 0.45
    }
   }

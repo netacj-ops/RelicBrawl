@@ -33,11 +33,11 @@
   {
    "file": "mist.png",
    "at": [0, 330],
-   "parallax": 0.4,
+   "parallax": 1.0,
    "scroll": 0.15,
    "alpha": 0.35,
    "wind": {
-    "push": 0.8,
+    "push": 0.4,
     "alpha": 0.3
    }
   },
