@@ -100,6 +100,8 @@ func _init() -> void:
 		m.set_shader_parameter("lean", TitleShine.LEAN)
 	add_child(_place)
 	_lay(_place, Sprite2D.new(), PLATE, Rect2(Vector2.ZERO, StageView.SCREEN), Vector2.ZERO)
+	if Lighting.level() == Lighting.FULL:
+		(_place.get_child(0) as Sprite2D).material = Lighting.picture("menu")
 	for k in 2:  # the title's own light within the clouds, from here
 		_lay(_place, _bolt[k], TitleScreen.LIT, Rect2(480 * k, 0, 480, TitleScreen.LIT_SKY), EYE + (Vector2(480 * k, 0) - EYE) * NEAR)
 		_bolt[k].scale = Vector2(NEAR, NEAR)

@@ -175,6 +175,23 @@ void fragment() {
 			float w = flash.a * close * face;
 			col = min(col * (1.0 + 0.45 * w) + flash.rgb * 0.2 * w, c.rgb * 1.25 + 0.05);  // his own colours brighter, never over 125 %
 		}
+		if (fire > 0.0 && zoom > 0.0) {  // a burning sword near him (as in the branch below): the side toward it warm, its edge in the fire's colour
+			vec2 lamp = normalize(vec2(fire_dir.x * facing, fire_dir.y) + vec2(1e-4));
+			float near = clamp(0.5 + 0.5 * dot(vec2(lp.x, lp.y + 42.0) / vec2(body_half, 42.0), lamp), 0.0, 1.0);
+			col *= mix(vec3(1.0), vec3(1.16, 0.98, 0.80), fire * floor(near * 4.0 + 0.5) / 4.0);
+			ivec2 step2 = ivec2(lamp.x > 0.38 ? 1 : (lamp.x < -0.38 ? -1 : 0), lamp.y > 0.38 ? 1 : (lamp.y < -0.38 ? -1 : 0)) * int(thick);
+			float hem = 0.0;
+			if (region.z > 0.0) {
+				ivec2 e1 = here + step2;
+				ivec2 e2 = here + step2 * 2;
+				if (!inside(e1) || texelFetch(TEXTURE, ivec2(vec2(e1) * kept), 0).a < 0.5) {
+					hem = 1.0;
+				} else if (!inside(e2) || texelFetch(TEXTURE, ivec2(vec2(e2) * kept), 0).a < 0.5) {
+					hem = 0.5;
+				}
+			}
+			col = mix(col, vec3(1.0, 0.62, 0.26) * min(dot(c.rgb, lum) * 0.5 + 0.7, 1.1), fire * 0.75 * hem);
+		}
 		c.rgb = mix(col, haze.rgb, haze.a);
 	} else if (c.a > 0.0) {
 		vec3 lum = vec3(0.299, 0.587, 0.114);
