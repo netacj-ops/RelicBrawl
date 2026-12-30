@@ -531,3 +531,16 @@ func test_the_blade_strikes_all_along_its_way_up() -> void:
 		for at: Array in c[3]:
 			var hits := _play(c[1], c[2], [at])
 			assert_eq(hits.map(func(e: Dictionary) -> int: return e.move), [Moves.id_of(c[0])], "%s at %s" % [c[0], at])
+
+
+func test_the_standing_grab_catches_from_its_seventh_tick() -> void:
+	var sim := _sim(30)
+	var before := -1
+	for k in 20:
+		_step(sim, _in(InputFrame.GRAB) if k < 2 else N, 1)
+		var me: Fighter = sim.fighters[0]
+		if me.state != S.GRAB:
+			assert_eq([sim.fighters[1].state, before], [S.HELD, 6])
+			return
+		before = me.state_frame
+	fail_test("he caught nobody")
