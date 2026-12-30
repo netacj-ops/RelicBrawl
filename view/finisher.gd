@@ -51,6 +51,9 @@ const SKID := 1.0  # and who still goes along faster than this then skids on, le
 const SMEAR := 12.0
 const DROPS := 14  # drops at the parting; then each chunk trails its own for TRAILS frames
 const TRAILS := 26
+const SURGES := 3.0  # of a torn end, BEAT frames each
+const BEAT := 6.0
+const POOLED := 110  # frames after the parting the pools still spread
 const MOST_DROPS := 48  # in the air at once, and the spots on the floor: what a frame costs at the most
 const MOST_MARKS := 40
 const BITS := 60  # pieces of his insides
@@ -130,6 +133,7 @@ var _top := Node2D.new()  # what flies, over them
 var _behind := Node2D.new()  # and what has not come down yet, under them
 var _pale := Color.WHITE  # the light on bones
 var _rush := GoreRush.new()  # and what comes at the camera
+var _liquid := Liquid.new()  # his blood in the air
 var _frames: Array = []  # the fighters as last drawn
 var _halves: Array[Polygon2D] = []  # of him as he was struck, while he is torn
 var _shock: ShockWave  # the boss's
@@ -146,6 +150,7 @@ func _init() -> void:
 	add_child(_top)
 	add_child(_behind)
 	add_child(_rush)
+	add_child(_liquid)
 
 
 func _ready() -> void:
@@ -379,6 +384,7 @@ func _stop() -> void:
 		_show.node.queue_free()
 		_show = {}
 		_rush.clear()
+		_liquid.clear()
 
 
 ## Once a sim step, before anyone else hears its events. `state_of`(k): the saved state frame k started from, [] if it
@@ -747,6 +753,11 @@ func _cues(sim: Sim) -> void:
 		_rush.sheets = fx.sheets
 		_rush.few = _few()
 		_rush.tint = _light()
+		_liquid.clear()
+		_liquid.few = _few()
+		_liquid.tint = _rush.tint
+		if floor_blood != null:
+			floor_blood.light = _rush.tint
 		_pale = _light(true)
 		if s.flat >= 0:
 			s.at.y = sim.stage.surface_y(s.flat) / float(Fighter.SUB)
@@ -795,7 +806,9 @@ func _tear(sim: Sim, t: int, far: float) -> void:
 	s.turns = [over * (0.25 + 1.4 * far), over * (0.1 + 0.7 * far)] if s.across else [over * 0.7 * far, over * 0.25 * far]
 	for pair: Array in s.rims:
 		for k in 2:
-			pair[k].at = _bent(k, pair[k].from)
+			var to: Vector2 = _bent(k, pair[k].from)
+			pair[k].v = to - pair[k].at
+			pair[k].at = to
 	for k in _rush.strands.size():
 		var one: Dictionary = _rush.strands[k]
 		one.age = t
@@ -805,13 +818,24 @@ func _tear(sim: Sim, t: int, far: float) -> void:
 	if t == 0:
 		var way: String = "l" if s.way.x < 0.0 else "r"
 		_sound("finish_rip_" + ("short_" + way if _few() else "%s_%s" % ["crush" if s.torn else "axe" if s.axe else "blade", way if s.across else "d"]), {}, Vector2.INF)
-	if t in [0, 2, 4] and (not _few() or t == 2):
+	if t == 0:  # the first gushes, out of both edges, and a breath of spray
+		var fast: float = 9.0 + 5.0 * float(s.power)
+		_liquid.gush(mid, s.way, fast, 0.9, 2 if _few() else 4, 5 if _few() else 8, 2.6, s.seed % 9)
+		if not _few():
+			_liquid.gush(mid, s.way.rotated(-0.7 * over), fast * 0.7, 0.4, 2, 7, 1.7, s.seed % 9 + 4)
+		_spit(mid, s.way, fast * 1.3, 0.6, 12 if _few() else 26, 0.42)
+		s.pumps = []
+		for k in 1 if _few() else 4:
+			s.pumps.append({on = s.rims[[4, 6, 1, 7][k]][k % 2], way = s.way.rotated([0.25, -0.3, 0.5, 0.1][k]), fast = fast * 0.75, r = 1.9 - 0.2 * k, age = -0.6 * k, last = -1})
+	_pump(1.0)
+	if t in [2, 4] and (not _few() or t == 2):
 		_spray("gore_spray" if t < 4 else "gore_burst", mid, s.way.angle(), 0.0)
 	for k in 1 if _few() else 4 + t / 2:
 		var some: int = t * 7 + k
 		_drop(s.rims[some % s.rims.size()][k % 2].at, s.way.rotated((fposmod(some * 0.618, 1.0) - 0.5) * 1.6) * (2.0 + 7.0 * far * fposmod(some * 0.382, 1.0)) - Vector2(0, 1.0), some)
 	s.clock += 1.0
 	_drip(sim, 1.0)
+	_wet(sim, 1.0)
 
 
 ## The wound's middle, world px, and how long it is by ROOTS, in the drawing he was struck in (tools/art/fx/waist.py): he leans, and his
@@ -854,6 +878,8 @@ func _crushed(sim: Sim) -> void:
 	_spray("gore_crown", _show.at, 0.0, 0.0)
 	for way: float in [-0.1, PI + 0.1, -0.4, PI + 0.4]:
 		_spray("gore_spray", _show.at + Vector2(cos(way) * 14.0, -3.0), way, absf(sin(way)) * 3.0)
+	for side: float in [-1.0, 1.0]:
+		_liquid.gush(_show.at + Vector2(10.0 * side, -3), Vector2(side, -0.22).normalized(), 12.0 * float(_show.power), 0.35, 2 if _few() else 3, 5 if _few() else 8, 2.3, _show.seed % 9 + side)
 	for k in DROPS + 8:
 		var low := Vector2(dice.randf_range(4.0, 12.0) * (1 if k % 2 else -1), dice.randf_range(-2.4, -0.4)) * float(_show.power)
 		_drop(_show.at - Vector2(0, 3), low, k)
@@ -886,12 +912,13 @@ func _part(sim: Sim) -> void:
 	var floored: bool = sim.stage.landing(int(here.x * Fighter.SUB), int(here.y * Fighter.SUB) - 4, int((here.y + 60.0) * Fighter.SUB)) >= 0
 	var held: Array = _rush.strands.duplicate() if _show.has("off") else []  # by these he hung together: now they snap
 	_rush.clear()
-	for k in held.size():
-		held[k].snap = mini(held[k].snap, held[k].age + k % 3)
-		_rush.strands.append(held[k])
-	for k in _show.get("rims", []).size():  # their ends are flung apart, every one another way: left standing they were a row of bars
-		for j in 2:
-			_show.rims[k][j].v = _show.way.rotated(0.9 * sin(k * 2.7 + j)) * (10.0 - 6.0 * j) * (0.7 + 0.5 * fposmod(k * 0.618, 1.0)) + Vector2(0, 1.5 * j)
+	for k in held.size():  # each goes on as liquid from where it hung, bent another way in every place: it curls and breaks up
+		var line: Dictionary = _rush._line(held[k])
+		var after := -1
+		for j in range(0, line.at.size(), 4 if _few() else 3):
+			var u: float = float(j) / line.at.size()
+			var whirl: Vector2 = Vector2.from_angle(j * 0.75 + k * 2.4) * 2.6
+			after = _liquid.add(line.at[j] / 2.0, _show.way * lerpf(11.0, 2.0, u) * (0.75 + 0.5 * fposmod(k * 0.618, 1.0)) + whirl, maxf(line.wide[j] * 0.8, 0.6), after) if line.wide[j] > 0.0 else -1
 	_rush.sheets = fx.sheets
 	_rush.guts = _art.get("guts.png")
 	_rush.few = _few()
@@ -961,10 +988,17 @@ func _part(sim: Sim) -> void:
 	for k in 1 if _few() else GoreRush.ROPES:
 		_rush.fling(mid, (_goes(k, floored).rotated([-0.55, 0.1][k]) * 12.0 * minf(hard, 1.2) - Vector2(0, 1.5)).limit_length(13.0), [8.0, 6.0][k], k, _show.seed % 7 + k)
 	_rush.burst(mid, _show.way, 14 if _few() else 46, clampf(_show.power, 0.8, 1.5), dice, rush)
-	for k in 1 if _few() else GoreRush.STRANDS:  # what still holds the parts together, until it snaps
-		var a: int = [0, 3][k]
-		if a < _show.chunks.size() and _show.chunks.size() > 2:
-			_rush.strands.append({a = _show.chunks[a], b = _show.bits[k * 5], age = 0, snap = 6 + k, some = k * 1.7})
+	var gush: float = 13.0 * clampf(_show.power, 0.8, 1.5)
+	for k in 2 if _few() else 6:  # the big ones: four ahead, one to a side, one back
+		var to: Vector2 = _goes(k, floored).rotated([-0.12, 0.42, -0.6, 0.12, -1.7, 2.6][k])
+		_liquid.gush(mid, to, gush * [1.25, 0.85, 1.0, 0.6, 0.6, 0.45][k], [0.5, 0.7, 0.3, 1.1, 0.6, 0.8][k], [4, 3, 2, 4, 2, 2][k] / (2 if _few() else 1), [10, 8, 11, 7, 6, 5][k] / (2 if _few() else 1), [3.4, 2.5, 1.9, 3.0, 1.9, 1.6][k], _show.seed % 11 + k * 1.3, FloorBlood.deep(fx.stage.id if fx.stage != null else "", k))
+	for k in 2:
+		_spit(mid, _goes(k, floored), gush * 1.3, [0.75, PI][k], (30 if k == 0 else 10) / (2 if _few() else 1), 1.0)
+		_spit(mid, _goes(k, floored), gush * 1.6, [0.9, PI][k], (30 if k == 0 else 12) / (2 if _few() else 1), 0.42)
+	_show.pumps = []  # out of the torn end of what flies, two or three surges
+	for k in 1 if _few() else 4:
+		if k < _show.chunks.size() and k != weapon[0]:
+			_show.pumps.append({on = _show.chunks[k], way = (-_show.chunks[k].v).normalized().rotated(0.6 * (1 - 2 * (k % 2))), fast = 7.0, r = 1.8 if k < 3 else 1.3, age = -1.0 * k, last = -1})
 	var under: int = sim.stage.landing(int(here.x * Fighter.SUB), int(here.y * Fighter.SUB) - 4, int((here.y + 60.0) * Fighter.SUB))
 	for k: int in [0, -1, 1] if under >= 0 and not _few() else [0] if under >= 0 else []:  # these run together into one wide puddle
 		_mark(sim, Vector2(here.x + 13.0 * k, sim.stage.surface_y(under) / float(Fighter.SUB)), 2.0 * k, true, _show.seed + k)
@@ -1050,9 +1084,6 @@ func _dust(at: Vector2, side: float, late := 0.0) -> void:
 ## One frame of the flight, dt of it in the show's time.
 func _fly(sim: Sim, dt: float) -> void:
 	_show.clock += dt
-	for pair: Array in _show.get("rims", []):
-		for one: Dictionary in pair:
-			one.at += one.v * dt
 	_rush.step(fx.view)
 	for k in _show.chunks.size():
 		var c: Dictionary = _show.chunks[k]
@@ -1071,6 +1102,8 @@ func _fly(sim: Sim, dt: float) -> void:
 		if c.has("hangs") and _show.flown < 150 and (_show.flown + int(c.turn)) % 17 == 0:
 			_drop(c.at + Vector2(0, c.hangs), Vector2.ZERO, _show.flown)
 	_rush.whip(sim.stage, dt)
+	_trail()
+	_pump(dt)
 	for r: Dictionary in _rush.ropes:
 		if r.rest and not r.has("wet"):
 			r.wet = true
@@ -1090,6 +1123,83 @@ func _fly(sim: Sim, dt: float) -> void:
 			var part: float = fposmod(n * 0.618, 1.0)  # evenly mixed, never two alike in a row
 			_drop(j.at if j.chunk < 0 else _show.chunks[j.chunk].at, j.way.rotated((part - 0.5) * 0.7) * j.fast * (0.45 + 0.55 * fposmod(n * 0.382, 1.0)) - Vector2(0, 1.0 + 2.0 * part), n)
 	_drip(sim, dt)
+	_wet(sim, dt)
+	_pool(sim)
+
+
+## n points of spray or fine drops, a fan `wide` to either side of `way`; the thinner than Liquid.MIST are a mist.
+func _spit(at: Vector2, way: Vector2, fast: float, wide: float, n: int, thick: float) -> void:
+	for k in n:
+		var one: float = fposmod(k * 0.618 + 0.13 * (_show.seed % 7), 1.0)
+		var to: Vector2 = way.rotated((one - 0.5) * 2.0 * wide)
+		_liquid.add(at + to * 6.0 * fposmod(k * 0.271, 1.0), to * fast * (0.25 + 0.75 * fposmod(k * 0.382, 1.0)), thick * (0.6 + 0.8 * fposmod(k * 0.733, 1.0)) if thick > Liquid.MIST else thick, -1, -1, FloorBlood.deep(fx.stage.id if fx.stage != null else "", k))
+
+
+## The torn ends pump: SURGES, each weaker, every one a ribbon that breaks up.
+func _pump(dt: float) -> void:
+	for one: Dictionary in _show.get("pumps", []):
+		one.age += dt
+		var beat: float = one.age / BEAT
+		var strong: float = sin(fposmod(beat, 1.0) * PI) * pow(0.62, floorf(beat))
+		if beat < 0.0 or beat >= SURGES or strong < 0.12 or one.on.get("hit", 0) > 0 or one.on.get("near", -1.0) >= 0.0:
+			one.last = -1
+			continue
+		one.last = _liquid.add(one.on.at, one.on.get("v", Vector2.ZERO) * 0.5 + one.way.rotated(0.3 * sin(one.age * 1.1)) * one.fast * strong, one.r * (0.5 + 0.6 * strong), one.last)
+
+
+## What flies trails a line of blood: his pieces, some of the small ones, the loose end of a rope.
+func _trail() -> void:
+	if _show.flown > TRAILS:
+		return
+	for k in _show.chunks.size() + _show.bits.size():
+		var bit: bool = k >= _show.chunks.size()
+		if bit and k % (12 if _few() else 6) != 0:
+			continue
+		var c: Dictionary = _show.bits[k - _show.chunks.size()] if bit else _show.chunks[k]
+		if c.hit > 0 or c.near >= 0.0 or c.get("bone", false):
+			continue
+		c.line = _liquid.add(c.at, c.v * 0.45 + Vector2.from_angle(_show.flown * 0.9 + k) * 0.8, (0.8 if bit else 1.2) * (1.0 - 0.5 * _show.flown / TRAILS), c.get("line", -1))
+	for r: Dictionary in _rush.ropes:
+		if not r.rest and _show.flown % 2 == 0:
+			r.line = _liquid.add(r.p[GoreRush.LINKS - 1], (r.p[GoreRush.LINKS - 1] - r.o[GoreRush.LINKS - 1]) * 0.4, 0.9, r.get("line", -1))
+
+
+## The liquid flies on, and where it comes down it stains, and splashes up and to the sides.
+func _wet(sim: Sim, dt: float) -> void:
+	var stains: int = 1 if _few() else 4  # a frame, at the most
+	var crowns: int = 1 if _few() else 4
+	for one: Array in _liquid.step(sim.stage, dt):
+		var thick: float = one[2]
+		if stains > 0 and (thick >= 1.4 or int(one[5]) % 3 == 0):
+			stains -= 1
+			_mark(sim, one[0], one[3], thick > 2.4, one[5])
+		if crowns > 0 and thick >= 1.2 and not one[4]:
+			crowns -= 1
+			for k in 2 if _few() else 4:  # low to both sides, more the way it came
+				var side: float = 1.0 - 2.0 * (k % 2)
+				_liquid.add(one[0] - Vector2(0, 0.5), Vector2(side * (0.8 + 0.7 * k) + one[1].x * 0.22, -1.4 - thick * (0.75 if k < 2 else 0.4)), thick * (0.5 if k < 2 else 0.35), -1, -1, one[3], true)
+
+
+## Where he lies it goes on running out of him: the pools under him spread and meet, run on the way he was struck, and over the deck's
+## edge it falls in threads.
+func _pool(sim: Sim) -> void:
+	var now: int = _show.flown
+	if boss != null or now < 14 or now > POOLED:
+		return
+	if now % (12 if _few() else 5) == 0:
+		var lie: Array = (_show.chunks + _show.bits).filter(func(c: Dictionary) -> bool: return c.hit > 0 and not c.has("hangs"))
+		if not lie.is_empty():
+			var c: Dictionary = lie[now * 7 % lie.size()]
+			var foot := Vector2(c.at.x + (_show.way.x * 0.3 * now + 9.0 * sin(now * 1.7)) * float(now) / POOLED, sim.stage.floor_y / float(Fighter.SUB))
+			if absf(c.at.y - foot.y) < 14.0 and foot.x > sim.stage.floor_left / float(Fighter.SUB) and foot.x < sim.stage.floor_right / float(Fighter.SUB):
+				_mark(sim, foot, FloorBlood.deep(fx.stage.id if fx.stage != null else "", now), true, now)
+	if floor_blood == null:
+		return
+	for k in floor_blood.spouts.size():
+		if (now + k * 7) % 19 == 0:
+			var last := -1
+			for j in 3:
+				last = _liquid.add(floor_blood.spouts[k] / 2.0 - Vector2(0, 1.2 * j), Vector2(0, 0.5 - 0.2 * j), 0.95 - 0.2 * j, last)
 
 
 ## Over the main floor, `near` world px from the end it flies toward.
@@ -1259,6 +1369,9 @@ func place(sim: Sim, frames: Array = []) -> void:
 	_behind.queue_redraw()
 	_rush.behind(not _show.is_empty() and _show.done == 2)
 	_rush.place()
+	_liquid.z_index = _rush._threads.z_index
+	_liquid.loose = _show.get("drops", []).filter(func(d: Dictionary) -> bool: return not d.down).map(func(d: Dictionary) -> Array: return [d.at, d.v, [0.7, 1.0, 1.7][int(d.some) % 3], d.off * minf(d.age / 20.0, 1.0)])
+	_liquid.queue_redraw()
 	if _show.is_empty():
 		return
 	var t: int = sim.frame - int(_show.open)
@@ -1271,6 +1384,7 @@ func place(sim: Sim, frames: Array = []) -> void:
 	_top.modulate.a = left
 	_behind.modulate.a = left
 	_rush.modulate.a = left
+	_liquid.modulate.a = left
 	if boss != null and _show.flown > 45:
 		_top.z_index = 0
 	var own: Dictionary = _show.own
@@ -1414,11 +1528,9 @@ func _draw_air() -> void:
 		var k: int = int(one.get("first", 0)) + floori((_show.clock - one.since) / s.ticks) if one.chunk >= 0 or _show.flat < 0 or _show.done == 2 else int(one.get("first", 0)) + _shown / int(s.ticks)
 		if k >= int(one.get("first", 0)) and k < s.frames:
 			_blood(s, k, one.at + (_show.way * (_show.clock - one.since) * 1.5 if one.sheet == "gore_mist" else Vector2.ZERO) if one.chunk < 0 else _show.chunks[one.chunk].at, one.angle, signf(_show.way.x) if one.sheet == "gore_mist" and _show.way.x != 0.0 else float(one.get("side", 1.0)), one.get("tint", Color.WHITE))
-	for d: Dictionary in _show.drops:
-		var s: Dictionary = fx.sheets.gore_splash if d.down else fx.sheets.gore_drops
-		var most: int = s.frames - 1
-		var fast: int = int(d.v.length() / 9.0 * most) + (int(d.some) * 5) % 3 - 1
-		_blood(s, int(d.some) * 7 % s.frames if d.down else clampi(fast, 0, most), d.at + Vector2(0, d.off / 2.0 * minf(d.age / 20.0, 1.0)), 0.0 if d.down else snappedf(d.v.angle() + LEAN, PI / 12.0))
+	for d: Dictionary in _show.drops:  # in the air they are the liquid's (place())
+		if d.down:
+			_blood(fx.sheets.gore_splash, int(d.some) * 7 % fx.sheets.gore_splash.frames, d.at + Vector2(0, d.off / 2.0), 0.0)
 
 
 func _piece(cell: Rect2, at: Vector2, turn: float, tint: Color, on_to: Node2D = _top) -> void:

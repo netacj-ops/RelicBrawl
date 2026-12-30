@@ -12,8 +12,7 @@ const DROP_MOST := 3.0  # no drop is seen bigger than this many times itself: no
 const GHOSTS: Array[float] = [0.45, 0.9, 1.4]  # frames back, each fainter
 const REDS: Array[Color] = [Color8(44, 2, 6), Color8(74, 3, 9), Color8(106, 6, 13), Color8(134, 16, 20)]
 const WET := Color8(214, 148, 138)
-const STRANDS := 2  # at most, between the parts, once he has burst; while he is torn more, of KINDS kinds
-const KINDS := 9
+const KINDS := 9  # of strands, between his halves while he is torn
 const WAVES := 1024  # places along a strand its waves are known at
 const ROPES := 2  # guts flung out whole
 const LINKS := 9  # points along one
@@ -242,11 +241,11 @@ func _draw_front() -> void:
 		var at: Vector2 = ((_middle + d.p / d.z) * 2.0).round()
 		if d.fine:
 			_front.draw_set_transform(at, snappedf(v.angle(), PI / 12.0), Vector2(px, px))
-			_front.draw_rect(Rect2(0, 0, clampf(roundf(v.length() * 0.5), 1.0, 7.0), 1 + int(d.some) % 2), Color(REDS[1 + int(d.some) % 3] * tint, dry))
+			_front.draw_rect(Rect2(0, 0, clampf(roundf(v.length() * 0.5), 1.0, 3.0), 1 + int(d.some) % 2), Color(REDS[1 + int(d.some) % 3] * tint, dry))
 		else:
 			var sheet: Dictionary = sheets.gore_drops
 			_front.draw_set_transform(at, snappedf(v.angle() + Finisher.LEAN, PI / 12.0), Vector2(px, px))
-			_front.draw_texture_rect_region(sheet.tex, Rect2(-sheet.anchor, sheet.cell), Rect2(Vector2(clampi(int(v.length() / 9.0 * 4.0) + int(d.some) % 3 - 1, 0, 4) * sheet.cell.x, 0), sheet.cell), Color(tint, dry))
+			_front.draw_texture_rect_region(sheet.tex, Rect2(-sheet.anchor, sheet.cell), Rect2(Vector2(clampi(int(v.length() / 9.0 * 4.0) + int(d.some) % 3 - 1, 0, 2) * sheet.cell.x, 0), sheet.cell), Color(tint, dry))
 	for t: Dictionary in things:
 		if not t.gone and not t.drawn:
 			_put(_front, t, t.at, t.size, t.turn, t.get("tint", tint))

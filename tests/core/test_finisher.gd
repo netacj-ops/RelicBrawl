@@ -461,7 +461,7 @@ func test_most_blows_send_nothing_at_the_camera() -> void:
 	var seen := {}
 	var dear := {true: 0, false: 0}  # the most drawn in one picture
 	var red := {true: 0, false: 0}
-	var strand := {true: 0, false: 0}  # of it the strands' squares
+	var wet := {pieces = 0, usec = 0}  # the liquid: its squares, all in one draw, and the dearest frame
 	var stay := 0
 	var of := 0
 	for one_seed in 24:
@@ -478,7 +478,7 @@ func test_most_blows_send_nothing_at_the_camera() -> void:
 		assert_eq(show._show.chunks.size(), own.chunks.size(), "no piece is missing")
 		assert_eq(show._show.chunks.filter(func(c: Dictionary) -> bool: return c.near >= 0.0).size() > 0, rush)
 		assert_eq(show._rush.things.is_empty(), not rush)
-		assert_true(not show._rush.strands.is_empty() and not show._rush.drops.is_empty() and not show._show.bits.is_empty() and not show._show.drops.is_empty(), "blood, guts and strands")
+		assert_true(show._liquid.alive > 100 and not show._rush.drops.is_empty() and not show._show.bits.is_empty() and not show._show.drops.is_empty(), "blood, guts and drops")
 		assert_eq(show._show.bits.size() + show._rush.things.filter(func(t: Dictionary) -> bool: return not t.drawn).size(), Finisher.BITS, "as many small ones")
 		if not rush:
 			var big: Array = show._show.chunks.duplicate()
@@ -490,9 +490,12 @@ func test_most_blows_send_nothing_at_the_camera() -> void:
 			assert_true(rush or show._rush.drops.all(func(d: Dictionary) -> bool: return d.z == 1.0), "nothing comes nearer")
 			var blood: int = show._rush.drops.size() + show._show.drops.size()
 			red[rush] = maxi(red[rush], blood)
-			var hang: int = show._rush.strands.reduce(func(sum: int, s: Dictionary) -> int: return sum + show._rush.ribbons([s])[0].size() / 4, 0) \
-					+ show._rush.ropes.reduce(func(sum: int, r: Dictionary) -> int: return sum + 7 * GoreRush.stamps(r).size() / 2, 0)
-			strand[rush] = maxi(strand[rush], hang)
+			var since: int = Time.get_ticks_usec()
+			show._liquid.step(sim.stage, 0.0)
+			wet.pieces = maxi(wet.pieces, show._liquid.mesh()[0].size() / 4)
+			wet.usec = maxi(wet.usec, Time.get_ticks_usec() - since)
+			assert_lte(show._liquid.alive, Liquid.MOST)
+			var hang: int = show._rush.ropes.reduce(func(sum: int, r: Dictionary) -> int: return sum + 7 * GoreRush.stamps(r).size() / 2, 0)
 			dear[rush] = maxi(dear[rush], hang + blood + show._show.bits.size() + show._rush.things.filter(func(t: Dictionary) -> bool: return not t.gone).size() * (1 + GoreRush.GHOSTS.size()))
 		for _n in 0 if rush else Finisher.BURST - 24:
 			show._fly(sim, 1.0)
@@ -502,11 +505,40 @@ func test_most_blows_send_nothing_at_the_camera() -> void:
 		show.free()
 	assert_gt(stay, of * 9 / 10, "nearly all of him lies on the deck: %d of %d" % [stay, of])
 	assert_eq(seen.size(), 2, "both kinds")
-	gut.p("drawn %s, of it strands %s, blood %s" % [dear, strand, red])
+	gut.p("drawn %s, blood %s, liquid %s" % [dear, red, wet])
 	assert_gte(red[false], red[true])
 	assert_lte(dear[false], dear[true] * 1.15)  # the strands are the same ones, now a little longer, now shorter
 	assert_lt(dear[false], 2200, "no more than before the guts")
 	Gore.mode = was
+
+
+## A gush is drawn out and tears: first one sheet, then ribbons, then drops; it comes down, splashes and is gone.
+func test_the_blood_is_a_liquid() -> void:
+	var stage := Stage.new()
+	var blood: Liquid = autofree(Liquid.new())
+	blood.gush(Vector2(240, stage.floor_y / float(SUB) - 40.0), Vector2.from_angle(-0.6), 14.0, 0.6, 4, 9, 2.5, 3.0)
+	var links := func() -> int: return Array(blood.up).filter(func(k: int) -> bool: return k >= 0).size()
+	var sheets := func() -> int: return Array(blood.beside).filter(func(k: int) -> bool: return k >= 0).size()
+	assert_eq([blood.alive, links.call(), sheets.call()], [36, 32, 27])
+	var way := 0.0
+	for one: Vector2 in blood.v:
+		way += one.x
+	assert_gt(way, 0.0, "the way it was struck")
+	var landed := 0
+	var whole := 32
+	for t in 90:
+		landed += blood.step(stage, 1.0).size()
+		assert_lte(links.call(), whole, "what is torn stays torn")
+		whole = links.call()
+		assert_eq(blood.mesh()[0].size(), blood.mesh()[1].size())
+		if t == 3:
+			assert_gt(whole, 12, "still ribbons")
+	assert_gt(landed, 25)
+	assert_eq([blood.alive, blood.p.size()], [0, 0])
+	blood.few = true
+	for k in 900:
+		blood.add(Vector2.ZERO, Vector2.ZERO, 1.0)
+	assert_eq(blood.alive, Liquid.FEW, "never more")
 
 
 ## Before he bursts he is torn the way the blow goes: the flesh between his two parts is drawn longer every frame, and bleeds.
