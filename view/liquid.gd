@@ -17,6 +17,10 @@ const STRONG := Color(0.6, 0, 0)
 const TAIL := Color(0.38, 0, 0)
 const FULL: PackedColorArray = [STRONG, STRONG, STRONG, STRONG, STRONG, STRONG, STRONG, STRONG]
 const ACROSS: PackedVector2Array = [Vector2(0.5, 0), Vector2(0.5, 1), Vector2(0.5, 1), Vector2(0.5, 0), Vector2(0.5, 0), Vector2(0.5, 1), Vector2(0.5, 1), Vector2(0.5, 0)]
+const DROP: PackedColorArray = [STRONG, STRONG, STRONG, STRONG]  # a drop's,
+const DROP_IN: PackedVector2Array = [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
+const TAILED: PackedColorArray = [STRONG, STRONG, STRONG, STRONG, TAIL, TAIL, TAIL, TAIL]  # and one with its tail
+const TAILED_IN: PackedVector2Array = [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(0.5, 0), Vector2(0.5, 1), Vector2(0.5, 1), Vector2(0.5, 0)]
 const MIDDLE: PackedVector2Array = [Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5)]
 
 static var _drop: ImageTexture  # a soft round one
@@ -229,6 +233,9 @@ func _paint() -> void:
 	for one: Variant in _of:
 		if is_instance_valid(one):
 			var its: Array = one.mesh()
+			if made[0].is_empty():
+				made = its
+				continue
 			for k in 3:
 				made[k].append_array(its[k])
 	if not made[0].is_empty():
@@ -243,10 +250,12 @@ func _show() -> void:
 
 ## All of it but the spray, four corners a piece, art px; how much blood that is, and where in _drop.
 func mesh() -> Array:
-	var points := PackedVector2Array()
+	var points := PackedVector2Array()  # as long as it can get, filled by index: thousands a picture
+	var m := 0
 	var much := PackedColorArray()
 	var uvs := PackedVector2Array()
 	var n: int = p.size()
+	points.resize((n - _first) * 12 + loose.size() * 8)
 	var at := PackedVector2Array()
 	var side := PackedVector2Array()  # from a point's middle to where its softness ends
 	at.resize(n)
@@ -260,32 +269,51 @@ func mesh() -> Array:
 		var u: int = up[i]
 		var d: int = down[i]
 		if u < 0 and d < 0:
-			_one(here, v[i], thick, points, much, uvs)
+			m = _one(here, v[i], thick, points, m, much, uvs)
 			continue
 		var along: Vector2 = (p[u] if u >= 0 else p[i]) - (p[d] if d >= 0 else p[i])
 		var drawn: float = along.length() / (2.0 if u >= 0 and d >= 0 else 1.0)
 		var neck: float = clampf((drawn - REST) / 9.0, 0.0, 0.6) * (0.5 + 0.5 * sin(i * 2.2))  # before it breaks it runs together in beads
 		var half: float = maxf(thick * clampf(sqrt(REST / (drawn + 0.5)), 0.35, 1.0) * (1.0 - neck), 0.7)
-		side[i] = along.orthogonal().normalized() * half * SOFT * (0.35 if d < 0 else 0.6 if u < 0 else 1.0)
+		var a_side: Vector2 = along.orthogonal().normalized() * half * SOFT * (0.35 if d < 0 else 0.6 if u < 0 else 1.0)
+		side[i] = a_side
 		if u < 0:
-			_one(here, v[i], half * 1.2, points, much, uvs)
+			m = _one(here, v[i], half * 1.2, points, m, much, uvs)
 			continue
-		var a: Vector2 = here
 		var c: Vector2 = at[u]
-		var mid: Vector2 = _bend(a, c, d, u)
-		var by_mid: Vector2 = (side[i] + side[u]) * 0.5
-		points.append_array(PackedVector2Array([a - side[i], a + side[i], mid + by_mid, mid - by_mid, mid - by_mid, mid + by_mid, c + side[u], c - side[u]]))
+		var c_side: Vector2 = side[u]
+		var mid: Vector2 = _bend(here, c, d, u)
+		var by_mid: Vector2 = (a_side + c_side) * 0.5
+		points[m] = here - a_side
+		points[m + 1] = here + a_side
+		points[m + 2] = mid + by_mid
+		points[m + 3] = mid - by_mid
+		points[m + 4] = mid - by_mid
+		points[m + 5] = mid + by_mid
+		points[m + 6] = c + c_side
+		points[m + 7] = c - c_side
+		m += 8
 		much.append_array(FULL)
 		uvs.append_array(ACROSS)
 		var by: int = beside[i]
 		if by >= 0 and up[by] >= 0 and r[by] > 0.0 and by < i:  # the sheet between two ribbons: the farther apart, the thinner; none at its ends
-			var here_much: float = 0.0 if d < 0 else _film(a, at[by])
-			var there_much: float = 0.0 if up[u] < 0 else _film(c, at[up[by]])
-			points.append_array(PackedVector2Array([a, at[by], at[up[by]], c]))
-			much.append_array(PackedColorArray([Color(here_much, 0, 0), Color(here_much, 0, 0), Color(there_much, 0, 0), Color(there_much, 0, 0)]))
+			var b: Vector2 = at[by]
+			var e: Vector2 = at[up[by]]
+			var here_much := Color(0.0 if d < 0 else _film(here, b), 0, 0)
+			var there_much := Color(0.0 if up[u] < 0 else _film(c, e), 0, 0)
+			points[m] = here
+			points[m + 1] = b
+			points[m + 2] = e
+			points[m + 3] = c
+			m += 4
+			much.append(here_much)
+			much.append(here_much)
+			much.append(there_much)
+			much.append(there_much)
 			uvs.append_array(MIDDLE)
 	for one: Array in loose:
-		_one(one[0] * 2.0 + Vector2(0, one[3]), one[1], one[2], points, much, uvs)
+		m = _one(one[0] * 2.0 + Vector2(0, one[3]), one[1], one[2], points, m, much, uvs)
+	points.resize(m)
 	return [points, much, uvs]
 
 
@@ -300,21 +328,28 @@ static func _film(a: Vector2, b: Vector2) -> float:
 	return 0.3 * clampf(2.2 - a.distance_to(b) * 0.06, 0.0, 1.5)
 
 
-## A drop: the faster, the longer and narrower, no two alike, and drawn out behind.
-func _one(here: Vector2, with: Vector2, thick: float, points: PackedVector2Array, much: PackedColorArray, uvs: PackedVector2Array) -> void:
+## A drop: the faster, the longer and narrower, no two alike, and drawn out behind. Into `points` from `m` on; where the next one goes.
+func _one(here: Vector2, with: Vector2, thick: float, points: PackedVector2Array, m: int, much: PackedColorArray, uvs: PackedVector2Array) -> int:
 	var wide: float = thick * SOFT
 	var fast: float = with.length()
 	var way: Vector2 = with / fast if fast > 0.01 else Vector2.RIGHT
 	var long: float = minf(fast * 0.05, 0.7) * (0.4 + fposmod(thick * 37.0, 1.0))
 	var ahead: Vector2 = way * wide * (1.0 + long)
 	var side: Vector2 = way.orthogonal() * wide / (1.0 + 0.7 * long)
-	points.append_array(PackedVector2Array([here - ahead - side, here + ahead - side, here + ahead + side, here - ahead + side]))
-	much.append_array(PackedColorArray([STRONG, STRONG, STRONG, STRONG]))
-	uvs.append_array(PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]))
+	points[m] = here - ahead - side
+	points[m + 1] = here + ahead - side
+	points[m + 2] = here + ahead + side
+	points[m + 3] = here - ahead + side
 	if fast < 2.0:
-		return
+		much.append_array(DROP)
+		uvs.append_array(DROP_IN)
+		return m + 4
+	much.append_array(TAILED)
+	uvs.append_array(TAILED_IN)
 	var out: Vector2 = side * 0.8
 	var tail: Vector2 = here - way * (thick + minf(fast * 0.8, thick * 3.4))
-	points.append_array(PackedVector2Array([here - out, here + out, tail + out * 0.3, tail - out * 0.3]))
-	much.append_array(PackedColorArray([TAIL, TAIL, TAIL, TAIL]))
-	uvs.append_array(PackedVector2Array([Vector2(0.5, 0), Vector2(0.5, 1), Vector2(0.5, 1), Vector2(0.5, 0)]))
+	points[m + 4] = here - out
+	points[m + 5] = here + out
+	points[m + 6] = tail + out * 0.3
+	points[m + 7] = tail - out * 0.3
+	return m + 8
