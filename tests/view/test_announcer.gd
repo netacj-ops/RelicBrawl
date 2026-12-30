@@ -56,4 +56,4 @@ func test_his_own_volume_and_off() -> void:
 	Music.path = real
 	Music._volumes = {}
 	Music.apply_volumes()
-	assert_true("announcer" in ControlsScreen.PAGES[2])
+	assert_true("announcer" in ControlsScreen.PAGES.back())
