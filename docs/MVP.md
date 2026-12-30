@@ -530,6 +530,7 @@ Rules for both files:
 | `no_body`, `low`, `safe` | optional | `{from, to}`: no push body, so he passes through fighters (unlike `close_in`); the crouch's hurtboxes, or with `"flat": true` those of a slide, lower still; intangible |
 | `aim_turn` | optional | A back stick on `aim_frame` turns him round, and a sideways one counts as straight |
 | `in`, `held` | on a special's movement entry (`in`) or any hitbox | `"in": "ground"` or `"air"`: it counts only there. `"held": {from, to}`: the hitbox is out only if the move was held that many frames (`to` may be left out). Two hitboxes with one `id` may share a frame when they can never be out together |
+| `floor` | on any hitbox | It is out only while the floor he stands on reaches this many px before him: for a fire that runs along it |
 | `steer` | on a special's movement entry | The speed a full stick adds to `vx`, either way |
 | `full_vx`, `full_vy` | on a movement entry with a `vy`, of a special with a `hold` | `vx` and `vy` at the longest hold; a shorter one goes evenly between |
 | `air_len`, `helpless_drift`, `on_land` | special only | It ends on this frame in the air; the % of his air speed in the helpless fall; the special that landing in it starts |

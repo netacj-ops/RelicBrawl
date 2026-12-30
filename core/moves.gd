@@ -232,6 +232,7 @@ class Hitbox:
 	var sdi := 100               # SDI strength in hundredths (Ultimate's per-hitbox SDI multiplier)
 	var push := 0                # the speed it pushes a raised shield away at, sub-pixels per frame; 0 = by its damage (Combat.shield_push)
 	var guard := 0               # % more damage to a raised shield
+	var floor_at := 0            # it is out only where his floor reaches this many px before him: a fire that runs along it; 0 = anywhere
 	var over := 0                # % more damage on one who already has more than 100 %; never on a shield
 
 
@@ -880,6 +881,8 @@ static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedSt
 		h.guard = _num(d, "guard", 1, 300, at, errors)
 	if d.has("over"):
 		h.over = _num(d, "over", 1, 100, at, errors)
+	if d.has("floor"):
+		h.floor_at = _num(d, "floor", 1, 200, at, errors)
 	h.gain = d.get("gain", false) == true
 	h.ghost = d.get("ghost", false) == true
 	h.answer = d.get("answer", false) == true
