@@ -55,7 +55,7 @@ const BLOW_FROM := -288.0
 const STIR := 80  # frames the grass takes to calm after someone lands or dashes by it
 const STIR_FAR := 180.0  # art px it is felt
 const BEAT := 5  # game frames a picture stays, for all that sways: 12 a second
-const PASSED: PackedStringArray = ["edges", "front", "haze", "sky", "grade", "glow", "glow_c", "wide", "line"]  # the map's mood, handed on to a living layer's own material
+const PASSED: PackedStringArray = ["edges", "front", "haze", "sky", "grade", "glow", "glow_c", "wide", "line", "lights", "day", "back", "under"]  # the map's mood, handed on to a living layer's own material
 
 var living := false  # the fight's, set by main.gd: the menus' maps stand still
 var _way := 1.0
@@ -200,6 +200,7 @@ func _own(layer: Layer, l: Dictionary, dir: String) -> ShaderMaterial:
 			layer.sheets.append(load("%s%d.png" % [stem, layer.sheets.size()]))
 	else:
 		m.set_shader_parameter("moves", load(dir + String(l.alive.mask)))
+		m.set_shader_parameter("far", 1.0)  # the far painting: a fighter's light reaches it only where the map says so (Lighting.back_of)
 		if l.alive.has("clouds"):
 			layer.clouds = load(dir + String(l.alive.clouds.file))
 			m.set_shader_parameter("clouds", layer.clouds)
