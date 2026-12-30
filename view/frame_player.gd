@@ -24,6 +24,7 @@ static var _cache: Dictionary = {}  # folder -> {man, strips, slashes}: a second
 static var loads := 0  # files read for the cache, for the test
 const FULL_MOST := 4  # different fighters a browser page has the memory for at full size: eight take 2 GB
 static var tight := OS.has_feature("web")  # a browser page; the game on a PC keeps every drawing whole
+var _whole := false  # his own sheets are at full size all the same (whole())
 static var half := false  # his sheets are read at half their width and height now (fit())
 var slash: Sprite2D = null  # his slash arcs, a child so it moves, flips and blinks with him; null without slash.json
 var status: StatusGlow = null  # what state he is in, once he has shown one (view/status_glow.gd)
@@ -181,8 +182,8 @@ static func fit(warriors: PackedStringArray) -> bool:
 
 ## A sheet, whole or with `half` at a quarter of its memory. It says its full size all the same, so every place on it
 ## stays as it is. Read from the imported file itself: load() would put all of it on the graphics card first.
-static func _picture(path: String) -> Texture2D:
-	if not half:
+static func _picture(path: String, full := false) -> Texture2D:
+	if full or not half:
 		return load(path)
 	var from := ConfigFile.new()
 	from.load(path + ".import")
@@ -284,9 +285,20 @@ func _form(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("form_size", _map.get_size() if _map != null else Vector2.ZERO)
 
 
+## His own copy of the sheets of `anim` at full size, where the match's are at half (fit()): the win screen shows him twice
+## as large. They go when he does.
+func whole(anim: String) -> void:
+	if not half or _sheets.is_empty() or not anims.has(anim):
+		return
+	_whole = true
+	_strips = {}
+	for r: Array in anims[anim].rects:
+		_sheet(_sheets[int(r[0])])
+
+
 func _sheet(file: String) -> Texture2D:
 	if not _strips.has(file):
-		_strips[file] = _picture(PATH % [_folder, file])
+		_strips[file] = _picture(PATH % [_folder, file], _whole)
 		var map: String = PATH % [_folder, file.get_basename() + "_light.png"]  # read with its sheet, never in the middle of a fight
 		if ResourceLoader.exists(map):
 			_maps[PATH % [_folder, file]] = load(map)
