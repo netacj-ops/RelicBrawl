@@ -15,16 +15,8 @@ const BASE := {"dir": [0.5, -0.87], "key": "#ffffff", "key_strength": 1.0, "rim_
 	"ambient": "#808080", "ambient_strength": 0.4, "exposure": 0.75, "shadow": "#202020", "shade": 0.4, "outline": 0.0,
 	"cast": {"lean": 0.4, "fall": 0.28, "alpha": 0.5}, "haze": ["#ffffff", 0.0], "edges": 0.4, "front": 0.3, "pool": 0.14,
 	"mute": 0.0, "contrast": 0.0, "sink": 0.0, "sky": 0.0}  # the last four: 0 = as update 15 was
-## A fighter's own share of the map's light, times its tint, its shade and its bright edge: bare faces and dark skin
-## stay true under a strong map, white cloth and hide do not burn out. Who is not here takes the map's light whole.
-const FIGHTERS := {
-	"monk": {"ambient_strength": 0.8, "shade": 0.5},
-	"huscarl": {"shade": 0.6},
-	"medjay": {"ambient_strength": 0.65, "shade": 0.6, "key_strength": 0.6},
-	"jaguar": {"ambient_strength": 0.75, "shade": 0.65},
-	"chief": {"ambient_strength": 0.8, "shade": 0.75, "key_strength": 0.8},
-	"knight": {"shade": 0.8},
-}
+## How strong the fighters' light by form is, 0 calm to 1 dramatic: art/shaders/fighter_light.gdshader `drama`.
+const DRAMA := 0.6
 ## What keeps the fight readable (tests/view/test_lighting.gd): [least, most].
 const LIMITS := {"exposure": [0.55, 1.0], "shade": [0.0, 0.6], "rim_px": [1, 3], "edges": [0.0, 0.7], "front": [0.0, 0.5], "outline": [0.0, 0.7], "pool": [0.0, 0.4], "sky": [0.0, 0.5], "mute": [0.0, 0.4], "contrast": [0.0, 0.6], "sink": [0.0, 0.35]}
 # The screens outside a fight, one mood each: the painting sinks under the fighters and the words, which stay as they are
@@ -46,8 +38,6 @@ const FALL := 0.11
 const GLOWS := "res://content/attack_lights.json"
 const SHARP := preload("res://view/sharp_pixels.gdshader")
 const GRADE := preload("res://art/shaders/stage_grade.gdshader")
-
-const BANDS := false  # the key light in bands on the bodies (key_light): off till it is finer; the soft light of stage.json "light" meanwhile
 
 static var mode := FULL
 static var path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://lighting.json"  # "": nothing read or kept; tests point it elsewhere
@@ -111,33 +101,15 @@ static func of(id: String) -> Dictionary:
 	var m: Dictionary = block(id)
 	if m.is_empty() or level() == OFF:
 		return StageView.info(id).get("light", {})
-	return key_light(m, level() == FULL) if BANDS else soft_light(id, m)
+	return key_light(m, level() == FULL)
 
 
-## The soft light, from the side the map's light comes from, as the cast shadows. No light of a hit is on him: it has none.
-static func soft_light(id: String, m: Dictionary) -> Dictionary:
-	var out: Dictionary = StageView.info(id).get("light", {}).duplicate()
-	if out.has("rim_dir"):
-		out.rim_dir = [absf(out.rim_dir[0]) * signf(m.dir[0]), out.rim_dir[1]]
-	out.strong = 0.0
-	return out
-
-
+## The map's light on a fighter, by his form (art/shaders/fighter_light.gdshader, his light map): from the side the cast shadows fall away from.
 static func key_light(m: Dictionary, full: bool) -> Dictionary:
 	return {"strong": 1.0, "reach": 1.0 if full else 0.0, "ambient": m.ambient, "ambient_strength": m.ambient_strength,
 		"exposure": m.exposure, "rim_dir": m.dir, "key": m.key, "key_strength": m.key_strength, "lit": m.lit,
 		"lit_tint": m.lit_tint, "shadow_c": m.shadow, "shade": m.shade, "rim_px": int(m.rim_px),
-		"outline": m.outline if full else 0.0}
-
-
-## The map's light `light` as fighter `who` takes it (FramePlayer.set_light()); another light, a menu's, stays as it is.
-static func on(who: String, light: Dictionary) -> Dictionary:
-	if float(light.get("strong", 0.0)) <= 0.0 or not FIGHTERS.has(who):
-		return light
-	var out: Dictionary = light.duplicate()
-	for k: String in FIGHTERS[who]:
-		out[k] = float(out[k]) * float(FIGHTERS[who][k])
-	return out
+		"drama": DRAMA, "outline": m.outline if full else 0.0}
 
 
 func _init() -> void:
@@ -467,6 +439,7 @@ class Shade extends Node2D:
 		m.set_shader_parameter("region", Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
 		m.set_shader_parameter("zoom", zoom)
 		m.set_shader_parameter("facing", -1.0 if left else 1.0)
+		m.set_shader_parameter("planted", low > -0.5)
 		m.set_shader_parameter("size", lerpf(1.0, 0.5, high))
 		m.set_shader_parameter("dark", _dark * lerpf(1.0, 0.35, high))
 
