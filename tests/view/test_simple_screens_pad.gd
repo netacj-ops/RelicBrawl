@@ -203,7 +203,7 @@ func test_the_replays() -> void:
 
 ## The foot's hints stay on the screen with every make of pad, and without one: they stand at its right.
 func test_the_foot_fits_with_every_pad() -> void:
-	var sel: StageSelect = _open(StageSelect.new("colosseum"))
+	var sel: StageSelect = _open(StageSelect.new("fleet"))  # it has platforms, so their key too
 	var con: ControlsScreen = _open(ControlsScreen.new())
 	for pad: String in ["", "Some Gamepad", "Xbox 360 Controller", "Sony DualSense", "Nintendo Switch Pro Controller"]:
 		Menu.on_pad = pad != ""
