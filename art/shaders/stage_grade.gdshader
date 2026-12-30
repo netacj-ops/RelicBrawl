@@ -11,6 +11,8 @@ uniform float sky = 0.0;             // how dark the map gets high over the floo
 uniform vec3 grade = vec3(0.0);     // mute (toward grey), contrast, sink (darker under the fighters)
 uniform vec4 glow = vec4(0.0);      // an attack's light: where (SCREEN_UV), 1 / its reach squared (art px), how strong
 uniform vec3 glow_c = vec3(0.0);
+uniform sampler2D lights : filter_linear, hint_default_black, repeat_disable;  // every light on the map now, one small picture of the screen (view/lighting.gd Lamps): colour times strength
+uniform float day = 1.0;            // the sun or moon behind a passing cloud: the whole map this bright
 uniform float wide = 1.7778;        // the screen's width over its height
 uniform vec2 line = vec2(2.0, 1.0);  // the floor line on the screen (SCREEN_UV) and how many art px the screen is tall there
 
@@ -40,5 +42,7 @@ void fragment() {
 	vec2 g = (SCREEN_UV - glow.xy) * vec2(line.y * wide, line.y);
 	float near_it = clamp(1.0 - dot(g, g) * glow.z, 0.0, 1.0);
 	c.rgb += c.rgb * glow_c * (glow.w * near_it * near_it);  // the map's own colours brighter: no wash of light over it
+	vec3 by = texture(lights, SCREEN_UV).rgb;  // read once: no loop over lights here
+	c.rgb = (c.rgb + (c.rgb + 0.03) * by) * day;  // the map's own colours brighter and warmer; a breath of the light's own colour on what is dark
 	COLOR = c;
 }
