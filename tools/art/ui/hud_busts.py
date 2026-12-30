@@ -123,12 +123,12 @@ DRAWN = {
     "monk": ((82, 412, 406, 728), [(82, 412), (344, 412), (344, 470), (240, 520), (243, 590), (262, 625), (310, 635), (310, 728), (82, 728)]),
     "shinobi": ((530, 412, 848, 728), [(530, 480), (668, 480), (690, 540), (760, 540), (760, 728), (530, 728)]),
     "medjay": ((970, 412, 1294, 728), [(970, 412), (1100, 540), (1150, 560), (1150, 728), (970, 728)]),
+    "pirate": ((188, 40, 502, 345), [(188, 48), (502, 298), (502, 345), (188, 345)]),  # out of pirate_1.png, pirate_2.png
 }
 HELMS = {
     "gladiator": ((70, 0, 290, 215), [(20, 60), (40, 0), (160, 0), (160, 80), (215, 125), (215, 142), (172, 150), (166, 214), (100, 172), (0, 178), (0, 145)]),
     "ronin": ((55, 0, 285, 190), [(0, 100), (60, 0), (229, 0), (229, 110), (215, 185), (110, 130), (80, 180), (0, 175)]),
     "celtic_champion": ((115, 10, 325, 250), [(0, 0), (208, 0), (208, 142), (165, 142), (165, 190), (143, 190), (140, 145), (92, 145), (100, 235), (80, 240), (36, 215), (34, 145), (0, 145)]),
-    "pirate": ((440, 45, 895, 240), [(0, 0), (455, 0), (455, 110), (380, 140), (300, 128), (200, 138), (110, 165), (60, 195), (0, 195)]),
 }
 CELL = 22
 
@@ -191,7 +191,7 @@ def outlined(a):
 def sign(name, folder):
     if name in DRAWN:
         box, shape = DRAWN[name]
-        whole, broken = [Image.open(folder / f"../hud/raw/signs_{k}.png").convert("RGB").crop(box) for k in (1, 2)]
+        whole, broken = [Image.open(folder / f"../hud/raw/{'pirate' if name == 'pirate' else 'signs'}_{k}.png").convert("RGB").crop(box) for k in (1, 2)]
         left = shaped(whole.size, [(x - box[0], y - box[1]) for x, y in shape])
         whole, broken = off_tile(name, whole), off_tile(name, broken)
         if name == "shinobi":  # his came back whole: the ball cracks and the chain tears at its second link
@@ -209,11 +209,7 @@ def sign(name, folder):
     box, shape = HELMS[name]
     im = Image.open(RAW / f"{FACE.get(name, name)}.png").convert("RGB").crop(box)
     im = solid(im, ~backdrop(np.asarray(im), False) & shaped(im.size, shape))
-    if name == "pirate":  # his hat without the firelight of that picture
-        a = np.asarray(im).copy()
-        a[..., :3] = (a[..., :3] @ [0.299, 0.587, 0.114])[..., None] * [1.25, 1.12, 0.95]
-        im = Image.fromarray(a)
-    a = np.asarray(small(im, im.getbbox(), name == "pirate"))
+    a = np.asarray(small(im, im.getbbox(), False))
     seam = np.array([CELL // 2 + (3 - y) // 6 + (0, 1, 2, 1, 0, -1)[y % 6] + 1 for y in range(CELL)])
     left = np.arange(CELL)[None] < seam[:, None]
     out = [Image.fromarray(a)]

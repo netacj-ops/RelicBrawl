@@ -8,7 +8,7 @@ extends RefCounted
 const SETTLE := 7  # ticks from a new man's coming until he sits still
 ## Each one's mouth: px right of the middle and down from the top of his picture, then of the picked one
 const MOUTH := {"celtic_champion": [-1, 41, -1, 41], "chief": [0, 52, 0, 42], "huscarl": [0, 29, 0, 34], "jaguar": [0, 38, 0, 39], "knight": [0, 36, 0, 55],
-		"medjay": [0, 29, 0, 29], "monk": [2, 49, 2, 48], "shinobi": [2, 31, 2, 48]}
+		"medjay": [0, 29, 0, 29], "monk": [2, 49, 2, 48], "pirate": [1, 34, 1, 47], "shinobi": [2, 31, 2, 48]}
 const FOOT := {"shinobi": 11}  # rows of a picture under his feet: his ball and chain lie nearer to us
 const EVERY := 210  # ticks from breath to breath
 const OUT := 95  # and one hangs in the air so long

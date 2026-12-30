@@ -4,7 +4,7 @@ extends GutTest
 
 const SUB := Fighter.SUB
 const NAMES: PackedStringArray = ["knight", "ronin", "gladiator", "huscarl", "chief", "monk"]
-static var FIGHTERS := NAMES + PackedStringArray(["shinobi", "medjay", "jaguar", "celtic_champion"].filter(func(who: String) -> bool: return FileAccess.file_exists(Sim.FIGHTERS_DIR + who + ".json")))
+static var FIGHTERS := NAMES + PackedStringArray(["shinobi", "medjay", "jaguar", "celtic_champion", "pirate"].filter(func(who: String) -> bool: return FileAccess.file_exists(Sim.FIGHTERS_DIR + who + ".json")))
 const MASH: PackedInt32Array = [InputFrame.JUMP, InputFrame.SHIELD, InputFrame.SPECIAL, InputFrame.ATTACK, InputFrame.SMASH, InputFrame.GRAB]
 
 
