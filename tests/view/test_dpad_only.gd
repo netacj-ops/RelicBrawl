@@ -219,13 +219,20 @@ func test_every_attack_comes_out_with_the_d_pad_alone() -> void:
 	_hold([RIGHT], 25)
 	_hold([RIGHT, ATTACK], 2)
 	assert_eq(_move(), "dash_attack")
-	var air := {"nair": [ATTACK], "fair": [RIGHT, ATTACK], "bair": [LEFT, ATTACK], "uair": [WALK, UP, ATTACK], "dair": [SMASH, DOWN]}  # down and Attack is a down air too, falling fast
+	var air := {"nair": [ATTACK], "fair": [RIGHT, ATTACK], "bair": [LEFT, ATTACK], "uair": [WALK, UP, ATTACK], "dair": [SMASH, DOWN]}
 	for want: String in air:
 		_fight(true)
 		_hold([], 2)
 		var jumps: int = f.jumps_left
 		_hold(air[want], 2)
 		assert_eq([f.state, _move(), f.fast_fall, f.jumps_left], [S.AIR_ATTACK, want, 0, jumps], want)
+	_fight(true)
+	_hold([], 2)
+	_hold([DOWN, ATTACK], 8)
+	assert_eq([_move(), f.fast_fall], ["dair", 0], "down and Attack is a down air too, held on or not")
+	_hold([], 3)
+	_hold([DOWN], 1)
+	assert_eq([_move(), f.fast_fall], ["dair", 1], "down again: a fast fall")
 
 
 func test_every_special_comes_out_with_the_d_pad_alone() -> void:

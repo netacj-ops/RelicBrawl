@@ -315,15 +315,33 @@ func test_the_clap_springs_once_until_he_lands() -> void:
 		assert_gt(me.vy, 0, "not again")
 
 
-func test_the_stamp_falls_fast_by_itself() -> void:
-	var sim := _sim()
-	var me: Fighter = sim.fighters[0]
-	_put(sim, 0, 150, 300)
-	me._start_aerial(Moves.id_of("dair"))
-	_step(sim, N, 9)
-	assert_eq(me.fast_fall, 0)
-	_step(sim, N, 5)
-	assert_eq(me.fast_fall, 1)
+## The owner, 29 Dec 2026: "He falls too fast, so it doesn't lend him into doing good spikes." Out over the edge, down and
+## Attack at once and held: it spikes on its first and its last strong frame, he never falls fast, and he gets home.
+func test_the_stamp_spikes_over_the_edge_and_he_gets_home() -> void:
+	for at: int in [11, 16]:
+		var sim := _sim()
+		var me: Fighter = sim.fighters[0]
+		_put(sim, 0, sim.stage.floor_right / SUB + 40, 20)
+		me.vy = 1
+		var seen: Array[Dictionary] = []
+		while me.state_frame < at - 1 or me.state != S.AIR_ATTACK:
+			_step(sim, _in(AT, 0, 127), 1)
+		_put(sim, 1, me.x / SUB, 0)
+		sim.fighters[1].y = me.y + 25 * SUB
+		sim.fighters[1].ground = -1
+		sim.fighters[1].state = S.AIR
+		while me.state == S.AIR_ATTACK:
+			seen.append_array(_step(sim, _in(0, 0, 127), 1))
+			assert_eq(me.fast_fall, 0)
+		var hits := _of(seen, "hit")
+		assert_eq(hits.size(), 1, "frame %d" % at)
+		assert_true(hits.size() > 0 and hits[0].tags.has("sweetspot"), "frame %d: the spike" % at)
+		for k in 240:
+			if me.ground >= 0:
+				break
+			_step(sim, Bot.think(sim, 0, Bot.Mode.FIGHT), 1)
+		assert_gte(me.ground, 0, "frame %d: home" % at)
+		assert_eq(me.lives, 1)
 
 
 func test_the_hop_back_stops_at_the_edge() -> void:

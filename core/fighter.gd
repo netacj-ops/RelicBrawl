@@ -91,8 +91,9 @@ const CROUCH_STICK := 84
 const JUMP_STICK := 89        # a tap up within JUMP_FLICK frames: a ledge jump
 const JUMP_FLICK := 3
 const JUMP_HOLD_STICK := 95   # a stick jump held up this far at take-off stays a full hop
-const DIVE_STICK := 84        # a fast fall: down this far within DIVE_FLICK frames
-const DIVE_FLICK := 4
+const DIVE_STICK := 100       # a fast fall: down this far within DIVE_FLICK frames. Harder than Ultimate's 84 within 4 (the
+const DIVE_FLICK := 3         # owner, 29 Dec 2026): a round pad's diagonal gives 90, the walk modifier 86, a key 127 on its 1st frame
+const DIVE_TAKEN_BACK := 5    # an aerial this soon after the flick was what the flick was for: he falls on as before it
 const LEDGE_DIVE_STICK := 108 # ... just after a ledge drop
 const LEDGE_DIVE_FLICK := 2
 const DROP_STICK := 87        # drop through a thin platform
@@ -305,6 +306,7 @@ var facing := 1
 var ground := -1       # -1 in the air, 0 main platform, k + 1 thin platform k
 var jumps_left := AIR_JUMPS
 var fast_fall := 0
+var slow_vy := 0       # his vy as the last fast fall began: _start_aerial gives it back
 var boost := 0         # frames left of a full hop's fast start
 var ledge := -1        # the ledge this fighter hangs from or is getting up from
 var ledge_cooldown := 0
@@ -405,7 +407,7 @@ const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_f
 	&"smash_dir", &"flicks", &"top_fall", &"invincibility", &"launched", &"parry_lock", &"parried",
 	&"grab_kind", &"partner", &"hold", &"grab_immune", &"no_grab_from", &"no_grab_wait", &"hold_armour", &"catch_wait", &"stool_wait", &"out_frame", &"doomed", &"hit_frame",
 	&"hit_by", &"aim", &"air_used", &"helpless_drift", &"delay", &"caught", &"coup", &"ghost", &"hook_x", &"hook_y", &"hook_angle",
-	&"shot", &"shot_x", &"shot_y", &"shot_dir", &"shot_age", &"shot_left", &"shot_mask", &"stuck_wait", &"tech_wait", &"wall_jumps", &"charges", &"lifts", &"sleeve", &"sleeve_blow", &"came"]
+	&"shot", &"shot_x", &"shot_y", &"shot_dir", &"shot_age", &"shot_left", &"shot_mask", &"stuck_wait", &"tech_wait", &"wall_jumps", &"charges", &"lifts", &"sleeve", &"sleeve_blow", &"came", &"slow_vy"]
 
 # Settings, not state: the Sim sets both before spawn(). A Fighter made by hand gets the defaults and no moves.
 var _t: Tuning
@@ -461,6 +463,7 @@ func spawn(px: int, py: int) -> void:
 	buffer = BUFFER_EMPTY  # prev_input stays: a button held through the KO is no new press
 	jumps_left = _t.air_jumps
 	fast_fall = 0
+	slow_vy = 0
 	boost = 0
 	ledge_grabs = 0
 	airtime = 0
@@ -1092,6 +1095,7 @@ func write_state(out: PackedInt64Array, at: int) -> void:
 	out[at + 92] = sleeve
 	out[at + 93] = sleeve_blow
 	out[at + 94] = came
+	out[at + 95] = slow_vy
 
 
 func read_state(src: PackedInt64Array, at: int) -> void:
@@ -1190,6 +1194,7 @@ func read_state(src: PackedInt64Array, at: int) -> void:
 	sleeve = src[at + 92]
 	sleeve_blow = src[at + 93]
 	came = src[at + 94]
+	slow_vy = src[at + 95]
 	_move0 = -1  # no sweep until the next step
 
 
