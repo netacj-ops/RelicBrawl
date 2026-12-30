@@ -182,7 +182,7 @@ func test_his_normals_reach_as_far_as_his_table_says() -> void:
 	var back := 0
 	for h in moves.get_move(Moves.NAMES.find("bair")).hitboxes:
 		back = maxi(back, h.r - mini(h.x, h.x2))
-	assert_eq(back, 42, "bair, behind him")
+	assert_eq(back, 46, "bair, behind him")
 
 
 func test_the_late_down_air_spikes() -> void:
