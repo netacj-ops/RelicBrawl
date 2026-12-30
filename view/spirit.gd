@@ -46,13 +46,13 @@ static func there(how: Dictionary, age: float, u: float) -> float:
 	return clampf(minf(come, 1.0 - go), 0.0, 1.0)
 
 
-## Its drawing at that age, and which way it faces: `poses` is [[from tick, picture, -1 for mirrored], ...].
-static func _pose(how: Dictionary, age: float) -> Vector2i:
-	var on: Array = how.poses[0]
+## Its drawing at that age: `poses` is [[from tick, picture], ...].
+static func _pose(how: Dictionary, age: float) -> int:
+	var pic: int = how.poses[0][1]
 	for p: Array in how.poses:
 		if age >= p[0]:
-			on = p
-	return Vector2i(int(on[1]), int(on[2]) if on.size() > 2 else 1)
+			pic = p[1]
+	return pic
 
 
 ## Less of it behind a foe, softly on both sides of him.
@@ -67,8 +67,7 @@ static func _seen(p: Vector2, foes: Array) -> float:
 static func _body(out: Array, s: Dictionary, how: Dictionary, b: Dictionary, foes: Array, age: float, strength: float, earlier: float, light: bool) -> void:
 	if age < how.come[0] or age >= how.go[1]:
 		return
-	var pose := _pose(how, age)
-	var box: Array = s.rects[pose.x]
+	var box: Array = s.rects[_pose(how, age)]
 	var at := place(how, age)
 	var wave: Array = how.get("wave", [0, 1, 0])  # how far its body sways, art px, over what length, how fast: the head keeps still
 	var all: Vector2 = s.tex.get_size()
@@ -77,8 +76,8 @@ static func _body(out: Array, s: Dictionary, how: Dictionary, b: Dictionary, foe
 		var u := float(j) / SLICES
 		var x: float = (box[4] + box[2] * u) * s.px
 		var sway: float = sin(x / wave[1] + age * wave[2]) * wave[0] * clampf((1.0 - u) * 1.4 - 0.3, 0.0, 1.0)
-		var up := _put(b, Vector2(x * pose.y, box[5] * s.px + sway).rotated(deg_to_rad(at.z)) + Vector2(at.x, at.y))
-		var low := _put(b, Vector2(x * pose.y, (box[5] + box[3]) * s.px + sway).rotated(deg_to_rad(at.z)) + Vector2(at.x, at.y))
+		var up := _put(b, Vector2(x, box[5] * s.px + sway).rotated(deg_to_rad(at.z)) + Vector2(at.x, at.y))
+		var low := _put(b, Vector2(x, (box[5] + box[3]) * s.px + sway).rotated(deg_to_rad(at.z)) + Vector2(at.x, at.y))
 		var c := Color(there(how, age, u), (u * 1.6 + 5.0 - age / 14.0) / 8.0 if light else 0.0, earlier, strength * _seen((up + low) / 2.0, foes))
 		var n: int = out[1].size()
 		if j > 0:
@@ -109,7 +108,6 @@ static func _bits(how: Dictionary, seed_value: int) -> Array:
 			var comes: bool = kind == PIECE and way < 0.3
 			var life := dice.randf_range(16.0, 30.0)
 			var spot: Vector3  # on the animal: art px from its point, and how far from its tail
-			var pose: Vector2i
 			if kind == MIST:
 				born = lerpf(how.come[1], how.go[1], way)
 				life = dice.randf_range(26.0, 40.0)
@@ -122,34 +120,31 @@ static func _bits(how: Dictionary, seed_value: int) -> Array:
 				life = dice.randf_range(9.0, 17.0)
 			var goes: bool = kind == PIECE and way >= 0.55
 			if goes or comes:  # as its edge passes them
-				pose = _pose(how, how.go[0] if goes else how.come[1])
-				spot = _spot(how, pose, dice, kind)
+				spot = _spot(how, _pose(how, how.go[0] if goes else how.come[1]), dice, kind)
 				born = how.go[0] + (how.go[1] - how.go[0]) * (0.15 + 0.6 * spot.z) + dice.randf_range(-2.0, 2.0) if goes else maxf(0.0, how.come[0] + (how.come[1] - how.come[0]) * (1.1 - 0.6 * spot.z) - life)
 			else:
-				pose = _pose(how, born)
-				spot = _spot(how, pose, dice, kind)
+				spot = _spot(how, _pose(how, born), dice, kind)
 			var at := place(how, born + life if comes else born)
 			var from := Vector2(spot.x, spot.y).rotated(deg_to_rad(at.z)) + Vector2(at.x, at.y)
-			var on := Vector2(drift.x * pose.y, drift.y)
-			var v := on * dice.randf_range(0.3, 1.1) + Vector2.from_angle(dice.randf() * TAU) * dice.randf_range(0.2, 0.9)
+			var v := drift * dice.randf_range(0.3, 1.1) + Vector2.from_angle(dice.randf() * TAU) * dice.randf_range(0.2, 0.9)
 			if kind == MIST:
 				v *= 0.3
 			elif kind == MOTE:
-				v = on.rotated(dice.randf_range(-0.6, 0.6)) * dice.randf_range(2.0, 4.5)
+				v = drift.rotated(dice.randf_range(-0.6, 0.6)) * dice.randf_range(2.0, 4.5)
 			elif comes:
-				v = -on.normalized().rotated(dice.randf_range(-1.1, 1.1)) * dice.randf_range(16.0, 58.0)  # how far off it begins
-			out.append([kind, born, life, from, v, int(pics[0]) + dice.randi() % int(pics[1]), 0.0 if kind == MIST else on.angle() + dice.randf_range(-0.7, 0.7), dice.randf_range(-0.09, 0.09) if kind == PIECE else 0.0, dice.randf() * TAU, comes])
+				v = -drift.normalized().rotated(dice.randf_range(-1.1, 1.1)) * dice.randf_range(16.0, 58.0)  # how far off it begins
+			out.append([kind, born, life, from, v, int(pics[0]) + dice.randi() % int(pics[1]), 0.0 if kind == MIST else drift.angle() + dice.randf_range(-0.7, 0.7), dice.randf_range(-0.09, 0.09) if kind == PIECE else 0.0, dice.randf() * TAU, comes])
 	return out
 
 
 ## A place on that drawing: mist from its hind half, motes from its front, pieces from all over.
-static func _spot(how: Dictionary, pose: Vector2i, dice: RandomNumberGenerator, kind: int) -> Vector3:
-	var all: Array = how.points[str(pose.x)]  # by their way from the tail
+static func _spot(how: Dictionary, pic: int, dice: RandomNumberGenerator, kind: int) -> Vector3:
+	var all: Array = how.points[str(pic)]  # by their way from the tail
 	var u := dice.randf() * (0.5 if kind == MIST else 1.0)
 	if kind == MOTE:
 		u = lerpf(0.75, 1.0, u)
 	var p: Array = all[int(u * (all.size() - 1))]
-	return Vector3(p[0] * pose.y, p[1], p[2])
+	return Vector3(p[0], p[1], p[2])
 
 
 static func _loose(out: Array, s: Dictionary, how: Dictionary, b: Dictionary, foes: Array, strength: float, kind: int, step: int) -> void:
@@ -169,7 +164,7 @@ static func _loose(out: Array, s: Dictionary, how: Dictionary, b: Dictionary, fo
 		var on := _put(b, p)
 		var c := Color(1.0, 0.0, 0.0, strength * _seen(on, foes))
 		if kind == MIST:
-			c.a *= 0.34 * sin(PI * minf(u * 1.4, 0.5 + u * 0.5))
+			c.a *= 0.55 * sin(PI * minf(u * 1.4, 0.5 + u * 0.5))
 		elif bit[9]:
 			c.a *= 0.3 + 0.7 * u
 		elif kind == PIECE:  # it fades in and out a few times before it is gone
