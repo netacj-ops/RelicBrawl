@@ -20,7 +20,8 @@ const MOST_DRIPS := 5
 const DRIES := 260.0  # frames till it has settled: darker, its shine nearly gone
 
 var pale := 1.0  # how strongly it shows
-var _view: SubViewport
+var _view: SubViewport  # null: no blood lies here
+var _spare: SubViewport  # the same one while none does: making it in the blow stops the browser until the graphics card is done
 var _brush: Node2D
 var _wet: Array[Dictionary] = []  # to be painted: {tex, from, to}
 var _growing: Array[Dictionary] = []  # {sheet, cell, to, age}
@@ -44,8 +45,9 @@ func _init() -> void:
 
 func clear() -> void:
 	if _view != null:
-		_view.queue_free()
+		_spare = _view
 		_view = null
+		_brush.queue_redraw()  # nothing of this fight in the next one's first picture
 	_wet.clear()
 	_growing.clear()
 	_drips.clear()
@@ -68,23 +70,35 @@ static func pick(s: Dictionary, big: bool, some: int, rows: int) -> int:
 	return fits[posmod(some, fits.size())] if not fits.is_empty() else 0
 
 
+## The picture for `stage`'s deck, made ahead of the first blood.
+func ahead(stage: Stage) -> void:
+	var deck: Array = DECK.get(stage.id, EDGE)
+	var size := Vector2i(mini(ceili((stage.floor_right - stage.floor_left) * 2.0 / Fighter.SUB / TEXEL), 4096), int((deck[1] - deck[0]) / TEXEL) + DRIP)
+	if _spare == null:
+		_spare = SubViewport.new()
+		_spare.transparent_bg = true
+		_spare.disable_3d = true
+		_spare.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_brush = Node2D.new()
+		_brush.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_brush.draw.connect(_paint)
+		_spare.add_child(_brush)
+		add_child(_spare)
+	if _spare.size != size:
+		_spare.size = size
+
+
 ## Something came down at `at` (world px), `off` art px before the floor's line.
 func stain(stage: Stage, sheets: Dictionary, at: Vector2, off: float, big: bool, some: int) -> void:
 	var deck: Array = DECK.get(stage.id, EDGE)
 	if _view == null:
 		_left = Vector2(stage.floor_left, stage.floor_y) * 2.0 / Fighter.SUB + Vector2(0, deck[0])
 		_rows = int((deck[1] - deck[0]) / TEXEL)
-		_view = SubViewport.new()
-		_view.size = Vector2i(mini(ceili((stage.floor_right - stage.floor_left) * 2.0 / Fighter.SUB / TEXEL), 4096), _rows + DRIP)
-		_view.transparent_bg = true
-		_view.disable_3d = true
-		_view.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
+		ahead(stage)
+		_view = _spare
+		_spare = null
+		_view.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE  # the last fight's blood out of it
 		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
-		_brush = Node2D.new()
-		_brush.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_brush.draw.connect(_paint)
-		_view.add_child(_brush)
-		add_child(_view)
 	var s: Dictionary = sheets.gore_puddles
 	var k: int = pick(s, big, some, _rows)
 	var half := Vector2i(int(s.sizes[k][0]) / 2 + 1, int(s.sizes[k][1]) / 2)

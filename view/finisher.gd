@@ -129,6 +129,7 @@ var _struck := Vector2.ZERO  # where, world px
 var others := {}  # fighter -> the Finisher of his KO while others fight on
 var boss: Finisher  # whose `others` this one is among; null: the match's own
 var floor_blood: FloorBlood  # the boss's
+var _stale := false  # placed anew, not drawn yet
 var _under := Node2D.new()  # the blood on the floor, under every fighter
 var _top := Node2D.new()  # what flies, over them
 var _behind := Node2D.new()  # and what has not come down yet, under them
@@ -1343,28 +1344,39 @@ func _heard(slot: String, at: Vector2, big: bool, instead := {}) -> void:
 
 
 func _drip(sim: Sim, dt: float) -> void:
+	var left: Array = []
 	for d: Dictionary in _show.drops:
-		d.age += dt
-		if not d.down and _moved(sim, d, 0.0, dt):
+		var age: float = d.age + dt
+		d.age = age
+		if d.down:
+			if age >= 60.0 + SPLASH:
+				_mark(sim, d.at, d.off, false, d.some)
+				continue
+		elif _moved(sim, d, 0.0, dt):
 			d.down = true
 			d.age = 60.0
 			if not _on_floor(sim, d.at):
 				d.off = 0.0
-		elif d.down and d.age >= 60.0 + SPLASH:
-			_mark(sim, d.at, d.off, false, d.some)
-	_show.drops = _show.drops.filter(func(d: Dictionary) -> bool: return d.age < (60.0 + SPLASH if d.down else 60.0))
+		elif age >= 60.0:
+			continue
+		left.append(d)
+	_show.drops = left
 
 
 ## dt of free fall for one thing, `low` world px deep, `slack` of it perhaps in the floor already by its turning; true if it came to a floor.
 func _moved(sim: Sim, one: Dictionary, low: float, dt: float, slack := 0.0) -> bool:
 	if one.get("down", false):
 		return false
-	one.v = one.v / (1.0 + float(one.get("air", AIR)) * one.v.length() * dt) + Vector2(0, GRAVITY * dt)
-	var was: float = one.at.y + low - slack
-	one.at += one.v * dt
-	if one.v.y <= 0.0:
+	var v: Vector2 = one.v
+	v = v / (1.0 + float(one.get("air", AIR)) * v.length() * dt) + Vector2(0, GRAVITY * dt)
+	one.v = v
+	var at: Vector2 = one.at
+	var was: float = at.y + low - slack
+	at += v * dt
+	one.at = at
+	if v.y <= 0.0:
 		return false
-	var g: int = sim.stage.landing(int(one.at.x * Fighter.SUB), int(was * Fighter.SUB), int((one.at.y + low) * Fighter.SUB))
+	var g: int = sim.stage.landing(int(at.x * Fighter.SUB), int(was * Fighter.SUB), int((at.y + low) * Fighter.SUB))
 	if g >= 0:
 		one.at.y = sim.stage.surface_y(g) / float(Fighter.SUB) - low
 	return g >= 0
@@ -1377,21 +1389,17 @@ func place(sim: Sim, frames: Array = []) -> void:
 		one.place(sim, frames)
 	if _shock != null:
 		_shock.place(wave(sim), sim.stage, fx.ground)
-	_under.queue_redraw()
-	_top.queue_redraw()
-	_behind.queue_redraw()
+	_stale = true
 	_rush.behind(not _show.is_empty() and _show.done == 2)
-	_rush.place()
 	_liquid.z_index = _rush._threads.z_index - 1
 	if _show.is_empty():  # this one draws the blood of the others too: in their light, behind who fights on
+		if boss == null and floor_blood != null and floor_blood._view == null and shows():
+			floor_blood.ahead(sim.stage)
 		for one: Finisher in others.values():
 			if not one._show.is_empty():
 				_liquid.tint = one._liquid.tint
 				_liquid.z_index = mini(_liquid.z_index, one._liquid.z_index)
 	_liquid.loose = _show.get("drops", []).filter(func(d: Dictionary) -> bool: return not d.down).map(func(d: Dictionary) -> Array: return [d.at, d.v, [0.6, 0.85, 1.5][int(d.some) % 3], d.off * minf(d.age / 20.0, 1.0)])
-	_liquid.queue_redraw()
-	if boss == null and _liquid._field != null:
-		_liquid.show_all([_liquid] + others.values().map(func(one: Finisher) -> Liquid: return one._liquid), fx.view)
 	if _show.is_empty():
 		return
 	var t: int = sim.frame - int(_show.open)
@@ -1424,6 +1432,20 @@ func place(sim: Sim, frames: Array = []) -> void:
 			node.visible = not one.get("gone", false)
 			node.z_index = 0 if boss != null and one.rest else Doll.Z_SPAN * 5 - 2 if one.hit > 0 or one.near >= 0.0 else Doll.Z_SPAN - 1  # in the air behind the winner; at rest behind those who fight on
 			_draw_part(node, c, mid, mid - Vector2(c[4], c[5]), one.at, snappedf(one.turn, 15.0), Vector2.ONE * float(one.get("size", 1.0)))  # steps keep the pixels crisp
+
+
+## Once a drawn picture: what is asked for in a sim step is drawn after each of them, two for one picture where a PC is slow.
+func _process(_delta: float) -> void:
+	if not _stale:
+		return
+	_stale = false
+	_under.queue_redraw()
+	_top.queue_redraw()
+	_behind.queue_redraw()
+	_rush.place()
+	_liquid.queue_redraw()
+	if boss == null and _liquid._field != null:
+		_liquid.show_all([_liquid] + others.values().map(func(one: Finisher) -> Liquid: return one._liquid), fx.view)
 
 
 ## A point of him, world px, now that he is torn: his part k is flung and turned, and bends, its far end more than its wound.

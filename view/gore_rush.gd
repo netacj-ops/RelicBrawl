@@ -123,12 +123,17 @@ func step(view: Rect2) -> void:
 		t.gone = t.z <= PAST or not view.grow(t.half.length() * t.size).has_point(t.at)
 		if not t.gone:
 			_shed(t)
+	var left: Array[Dictionary] = []
 	for d: Dictionary in drops:
 		d.age += 1
-		d.v.y += 0.22
-		d.p += d.v
+		var v: Vector2 = d.v
+		v.y += 0.22
+		d.v = v
+		d.p += v
 		d.z -= d.dz
-	drops = drops.filter(func(d: Dictionary) -> bool: return d.age < d.life and d.z > 0.15)
+		if d.age < d.life and d.z > 0.15:
+			left.append(d)
+	drops = left
 	for s: Dictionary in strands:
 		s.age += 1
 		if s.age < s.snap and s.a.at.distance_to(s.b.at) > 48.0 + 9.0 * fposmod(s.some, 3.0):
