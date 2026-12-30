@@ -14,6 +14,8 @@ func test_nothing_outlasts_its_drawing() -> void:
 	for key: String in p._slashes:
 		var s: Dictionary = p._slashes[key]
 		var anim := key.trim_suffix("_back")
+		for step: String in ["_1", "_2", "_3_air", "_3"]:  # the bear by how long he held it: over the same drawings
+			anim = anim.trim_suffix(step)
 		assert_true(ResourceLoader.exists("res://art/fx/%s/%s" % [WHO, s.file]), key)
 		assert_true(p.anims.has(anim), key)
 		if not s.has("loop") and p.anims.has(anim):
@@ -189,6 +191,40 @@ func test_the_blade_goes_through_him_and_he_bleeds_where_the_switch_allows_it() 
 		assert_eq(game._anim(0, t)[0], "down_wait")
 		assert_eq(game.run_through._drops.size() > 5, on)
 	Finisher.on = was
+
+
+## The held neutral special: in every step another bear, its pictures there for the whole hold and changing all the time, larger
+## at the end, and no wisps along the floor in the air.
+func test_the_bear_gathers_in_clear_steps() -> void:
+	var p: FramePlayer = autofree(FramePlayer.new(WHO))
+	var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray([WHO, "knight"]))
+	var f: Fighter = sim.fighters[0]
+	var mv: Moves.Move = f._moves.get_move(f._moves.names.find("nspecial"))
+	assert_gte(int(p.anims.nspecial_hold.len), mv.hold_max, "drawings for all of it")
+	var tall := {}
+	var run := 0
+	for charge in range(1, mv.hold_max + 1):
+		f.charge = charge
+		var key := Effects.bear_trail("nspecial_hold", f)
+		var s: Dictionary = p._slashes[(key if key != "" else "nspecial_hold") + "_back"]
+		var r: Array = s.rects[charge - int(s.start)]
+		assert_gt(int(r[2]), 1, "held %d" % charge)
+		run = run + 1 if charge > 1 and tall.has("last") and tall.last == r else 1
+		assert_lte(run, 4, "a new shape, held %d" % charge)
+		tall.last = r
+		if charge in [17, 40, 80, 130]:
+			tall[charge] = -int(r[5])
+	assert_gt(tall[80], tall[40] + 20, "it stands up")
+	assert_gt(tall[130], tall[80] + 60, "and is larger")
+	f.charge = 100
+	f.ground = 0
+	assert_true(p._slashes.has(Effects.bear_trail("nspecial", f)), "wisps along the floor")
+	f.ground = -1
+	assert_false(p._slashes.has(Effects.bear_trail("nspecial", f)))
+	assert_true(p._slashes.has(Effects.bear_trail("nspecial", f) + "_back"))
+	for charge: int in [0, 17, 18, 45, 90]:
+		f.charge = charge
+		assert_eq(Effects.bear_step(charge), mv.hitboxes.filter(func(h: Moves.Hitbox) -> bool: return h.id == 0 and h.first == 24).map(func(h: Moves.Hitbox) -> int: return h.held.x).filter(func(at: int) -> bool: return at <= charge).size() - 1, "drawn as it strikes, %d" % charge)
 
 
 ## The ghost bear of the charge is whole only while it can strike: from the tick after that it goes.

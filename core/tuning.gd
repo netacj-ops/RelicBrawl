@@ -161,10 +161,10 @@ var getup_invuln: int = 22
 # Match
 var lives: int = 3
 # Stage, in px (the Stage keeps sub-pixels: Sim.apply_tuning())
-var blast_left: int = -100
-var blast_right: int = 580
-var blast_top: int = -100
-var blast_bottom: int = 360
+var blast_left: int = -150
+var blast_right: int = 630
+var blast_top: int = -150
+var blast_bottom: int = 410
 
 var errors := PackedStringArray()  # empty = good
 

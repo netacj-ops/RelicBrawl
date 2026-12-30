@@ -67,7 +67,7 @@ const DOLL_GROUND := {"walk": 618 * 2.0 / 256.0, "run": Fighter.RUN_SPEED * 2.0 
 ## The Jarl's body slam and the foe his leap drives into the floor: where each fighter is drawn (art/frames/huscarl/carry.json).
 static var CARRY: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/huscarl/carry.json"))
 const BLOWN := Fighter.BLOWN
-const BALL_LOW := 4.4
+const BALL_LOW := 4.6
 const SQUASH := Vector2(1.12, 0.84)  # and pressed flat
 const TURN_DIP := Vector2(0.88, 0.95)  # turning round in a special (Moves.Move.turns)
 const HOP := {21: 4.0, 22: 6.0, 23: 4.0, 24: 1.0}  # frame of his body slam -> world px
@@ -2545,7 +2545,7 @@ func _place(i: int) -> void:
 			drawn.chain.foe = Vector2.INF if g == null else Vector2((g.x - f.x) * f.facing, g.y - f.y) / Fighter.SUB * VIEW_SCALE / drawn._zoom
 		var held: Array = props[i].in_hand(f, anim, int(a[1])) if props[i] != null else [anim, int(a[1])]
 		drawn.play(held[0], held[1], f.charging() and not won, f.attacking() and trail != -2, sim.frame, trail,  # the sim's clock: no tremble while paused
-				Effects.burn_trail(f.charge) if anim == "nspecial" and _who(i) == "knight" else ("nspecial_full" if f.charge >= Effects.TRUCE_FULL else "nspecial_half" if f.charge >= 7 else "") if anim == "nspecial" else "")
+				Effects.bear_trail(anim, f) if _who(i) == "celtic_champion" else Effects.burn_trail(f.charge) if anim == "nspecial" and _who(i) == "knight" else ("nspecial_full" if f.charge >= Effects.TRUCE_FULL else "nspecial_half" if f.charge >= 7 else "") if anim == "nspecial" else "")
 		drawn.set_sunk(maxf(deep * VIEW_SCALE - (OWN_HOLE if effects.buried.own[i] else HOLE), 0.0))
 		drawn.set_blood(finisher.stained(i))
 	else:

@@ -14,13 +14,16 @@ extends Node2D
 ## (tests/view/test_stages.gd).
 
 const IDS: PackedStringArray = ["colosseum", "fjord", "temple", "castle", "pyramid", "causeway", "swamp",
-	"montsaintmichel", "hotgates", "citadel", "cloudstep", "oldstones", "steppe", "quay"]  # the stage select's order: the Tempest's maps first, then the original, then the maps of tools/art/stages/build_maps6.py
+	"montsaintmichel", "hotgates", "citadel", "cloudstep", "oldstones", "steppe", "quay",
+	"harlech", "hohenwerfen", "malbork", "grove", "fleet"]  # the stage select's order: the Tempest's maps first, then the original, then the maps of tools/art/stages/build_maps6.py
 const DIR := "res://art/stages/%s/"
 const SCREEN := Vector2(960, 540)
-const SHAKE_PAD := 14.0  # art px the screen shake moves the widest view at most: a layer's screen-wide edges reach this far past
-## The pictures end at SCREEN (or their "wide"), the camera's widest view does not (FightCamera.FRAME): the picture's
+const SHAKE_PAD := 16.0  # art px the screen shake moves the widest view at most: a layer's screen-wide edges reach this far past
+## A map whose "wide" reaches FightCamera.FRAME is painted to the edge of the widest view. Until the others are, their
+## pictures end at SCREEN and the view at UNPAINTED: the picture's
 ## outer bands are stretched to its edge, SIDE_BAND px at each side, clear of every deck, and a band of open sky, by map
 ## where the usual one would pull a moon or a sun long. No new art, no mirrored cloud.
+const UNPAINTED := Rect2(-24, -27, 528, 297)  # world px
 const SIDE_BAND := 140.0
 const SKY_BAND := Vector2(0, 130)
 const SKY_BANDS := {"castle": Vector2(0, 72), "temple": Vector2(125, 230), "swamp": Vector2(0, 100)}
@@ -55,21 +58,20 @@ static func layers(id: String, trial: bool = TRIAL_LOOKS) -> Array:
 	return all.filter(func(l: Dictionary) -> bool: return bool(l.get("trial", trial)) == trial)
 
 
-## World px stage `id`'s camera may show: the widest view, or its art's "wide" where that is more (art px, 2 a world px):
-## to each side, and upward on a map with platforms, where two jumps from one leave the screen's top.
+## World px stage `id`'s camera may show: UNPAINTED, or its art's "wide" where that is more (art px, 2 a world px).
 static func span(id: String) -> Rect2:
 	var wide: Dictionary = info(id).get("wide", {})
-	var each: float = maxf(float(wide.get("art_px_each_side", 0)) / 2.0, -FightCamera.FRAME.position.x)
-	var up: float = maxf(float(wide.get("art_px_top", 0)) / 2.0, -FightCamera.FRAME.position.y)
-	return Rect2(Vector2.ZERO, SCREEN / 2.0).grow_individual(each, up, each, 0.0)
+	var each: float = maxf(float(wide.get("art_px_each_side", 0)) / 2.0, -UNPAINTED.position.x)
+	var up: float = maxf(float(wide.get("art_px_top", 0)) / 2.0, -UNPAINTED.position.y)
+	return Rect2(Vector2.ZERO, SCREEN / 2.0).grow_individual(each, up, each, float(wide.get("art_px_bottom", 0)) / 2.0)
 
 
 ## How stage `id`'s still layers are stretched to the widest view: [across, down], each a list of (art px, where it is
 ## drawn). Between two the picture is stretched evenly, outside them it moves with the nearest.
 static func stretch(id: String) -> Array[PackedVector2Array]:
 	var wide: Dictionary = info(id).get("wide", {})
-	var side: float = maxf(-FightCamera.FRAME.position.x * 2.0 - float(wide.get("art_px_each_side", 0)), 0.0)
-	var up: float = maxf(-FightCamera.FRAME.position.y * 2.0 - float(wide.get("art_px_top", 0)), 0.0)
+	var side: float = maxf(-UNPAINTED.position.x * 2.0 - float(wide.get("art_px_each_side", 0)), 0.0)
+	var up: float = maxf(-UNPAINTED.position.y * 2.0 - float(wide.get("art_px_top", 0)), 0.0)
 	var sky: Vector2 = SKY_BANDS.get(id, SKY_BAND)
 	return [PackedVector2Array([Vector2(0, -side), Vector2(SIDE_BAND, SIDE_BAND), Vector2(SCREEN.x - SIDE_BAND, SCREEN.x - SIDE_BAND), Vector2(SCREEN.x, SCREEN.x + side)]),
 		PackedVector2Array([Vector2(sky.x, sky.x - up), Vector2(sky.y, sky.y)])]

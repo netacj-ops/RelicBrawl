@@ -183,7 +183,10 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary, rim := false) -
 					if s.has("rects"):  # each picture its own box, before him and behind
 						var near := false
 						var fine := float(s.get("zoom", 1.0))
-						for part: String in [mv.name, mv.name + "_back"]:
+						var shown := "%s_%d" % [mv.name, Effects.bear_step(h.held.x)]  # the Highlander's bear has its own pictures for every step of the hold
+						if not fx.has(shown + "_back"):
+							shown = mv.name
+						for part: String in [shown, shown + "_back"]:
 							var q: Dictionary = fx.get(part, {})
 							var n: int = (f - int(q.get("start", 0))) / int(q.get("ticks", 1))
 							if q.is_empty() or f < int(q.start) or n >= int(q.frames):

@@ -16,7 +16,8 @@ STAGES = ROOT / "art/stages"
 CUT = {  # map: its drawing, and where the screen lies in it
     "montsaintmichel": ("W7_montsaintmichel", 250, 98), "cloudstep": ("W1_cloudstep", 230, 112), "hotgates": ("W2_hotgates", 150, 106),
     "steppe": ("W3_steppe", 312, 100), "citadel": ("W4_citadel", 290, 108), "oldstones": ("W5_oldstones", 238, 116),
-    "quay": ("W6_quay", 240, 112), "fjord": ("V_fjord", 240, 108), "swamp": ("V_swamp", 214, 104)}
+    "quay": ("W6_quay", 240, 112), "harlech": ("W8_harlech", 330, 108), "hohenwerfen": ("W9_hohenwerfen", 150, 63),
+    "malbork": ("W10_malbork", 130, 108), "grove": ("W11_grove", 240, 121), "fleet": ("W12_fleet", 230, 90), "fjord": ("V_fjord", 240, 108), "swamp": ("V_swamp", 214, 104)}
 OLD = {"colosseum": 340, "temple": 330, "castle": 330, "pyramid": 330}  # map: where its deck starts
 DOWN = 52  # px the four are moved down, their sky drawn out to the top
 SKY = {"castle": (0, 72), "temple": (125, 230)}  # the rows drawn out, as StageView.SKY_BANDS

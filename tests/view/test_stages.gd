@@ -91,7 +91,7 @@ func test_a_strip_of_cells_plays_by_the_game_frame() -> void:
 		assert_eq(grass._cell, c[1], "there and back, frame %d" % c[0])
 	var water := _layer(view, Vector2i(1920, 40), {"at": [0, 500], "frames": {"cells": 2, "ticks": 10}})
 	view.at_frame(10)
-	assert_eq(water.pieces().slice(0, 3).map(func(p: Array) -> Rect2: return p[1]), [Rect2(960, 0, -14, 40), Rect2(960, 0, 960, 40), Rect2(1906, 0, -14, 40)],
+	assert_eq(water.pieces().slice(0, 3).map(func(p: Array) -> Rect2: return p[1]), [Rect2(960, 0, -16, 40), Rect2(960, 0, 960, 40), Rect2(1904, 0, -16, 40)],
 		"a screen-wide strip mirrors the shown cell's own edge, not the strip's")
 	var still := _layer(view, Vector2i(64, 64), {"at": [0, 0]})
 	assert_eq([still.cells, still.ticks, still.follow], [1, 1, -1], "no keys: one picture, as before")
@@ -216,25 +216,26 @@ func test_pulse_and_scroll_follow_the_game_frame() -> void:
 
 
 func test_the_select_moves_and_wraps() -> void:
-	var sel := _select("temple")  # 3 columns: colosseum fjord temple / castle pyramid causeway / ... / steppe quay Random
+	var sel := _select("temple")  # 4 columns: colosseum fjord temple castle / pyramid ... / malbork grove fleet Random
 	assert_eq(sel.cursor, 2, "it opens on the last stage played")
 	_key(sel, KEY_RIGHT)
-	assert_eq(sel.cursor, 0, "right from the third column: round to the first, colosseum")
+	_key(sel, KEY_RIGHT)
+	assert_eq(sel.cursor, 0, "right twice from the third column: round to the first, colosseum")
 	_key(sel, KEY_S)
-	assert_eq(sel.cursor, 3, "down: castle")
+	assert_eq(sel.cursor, 4, "down: pyramid")
 	_button(sel, JOY_BUTTON_DPAD_DOWN)
-	assert_eq(sel.cursor, 6, "down: swamp")
+	assert_eq(sel.cursor, 8, "down: hot gates")
 	_key(sel, KEY_DOWN)
 	_key(sel, KEY_DOWN)
-	assert_eq(sel.cursor, 12, "down twice: steppe, in the last row")
+	assert_eq(sel.cursor, 16, "down twice: malbork, in the last row")
 	_key(sel, KEY_DOWN)
 	assert_eq(sel.cursor, 0, "down from the last row: the top")
 	_key(sel, KEY_W)
-	assert_eq(sel.cursor, 12, "up from the top: the last row")
+	assert_eq(sel.cursor, 16, "up from the top: the last row")
 	_key(sel, KEY_LEFT)
-	assert_eq(sel.cursor, 14, "left from steppe: round to Random")
+	assert_eq(sel.cursor, 19, "left from malbork: round to Random")
 	_key(sel, KEY_RIGHT, false)
-	assert_eq(sel.cursor, 14, "a release moves nothing")
+	assert_eq(sel.cursor, 19, "a release moves nothing")
 
 
 func test_the_select_picks_on_the_confirm_press() -> void:
@@ -250,7 +251,7 @@ func test_the_select_picks_on_the_confirm_press() -> void:
 	_button(sel, JOY_BUTTON_DPAD_DOWN)
 	_button(sel, JOY_BUTTON_B)  # Attack, the right face button
 	_button(sel, JOY_BUTTON_B, false)
-	assert_signal_emitted_with_parameters(sel, "chosen", ["castle"])
+	assert_signal_emitted_with_parameters(sel, "chosen", ["pyramid"])
 	assert_signal_emit_count(sel, "chosen", 2)
 	sel.cursor = StageView.IDS.size()  # Random, after the stages
 	_key(sel, KEY_KP_1)  # keyboard 2's Attack
@@ -281,10 +282,12 @@ func test_one_stick_push_moves_one_tile() -> void:
 	assert_eq(sel.cursor, 2, "back to the centre and pushed again: the next tile")
 	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.0)
 	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.9)
-	assert_eq(sel.cursor, 0, "and once more: round")
+	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.0)
+	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.9)
+	assert_eq(sel.cursor, 0, "and twice more: round")
 	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.0)
 	_stick(sel, 0, JOY_AXIS_LEFT_Y, 0.8)
-	assert_eq(sel.cursor, 3, "pushed down: the row below")
+	assert_eq(sel.cursor, 4, "pushed down: the row below")
 
 
 func test_the_mouse_points_and_clicks() -> void:

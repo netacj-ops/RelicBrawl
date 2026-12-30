@@ -64,6 +64,7 @@
 			"The Highlander's wolf bites above him first, then in front.",
 			"Strike the Highlander as he waits and he pins you down.",
 			"The Highlander catches the ankles of those above his flame steps.",
+			"The longer the Highlander holds Special, the larger his bear.",
 			"Attack in the Highlander's charge swings his claymore."
 		]
 	},
@@ -117,12 +118,32 @@
 			"From this floor a full hop reaches either platform."
 		],
 		"steppe": [
-			"This floor is 360 across, the widest between two ledges.",
+			"This floor is 360 across, from ledge to ledge.",
 			"No platforms on the steppe: only room to run."
 		],
 		"quay": [
 			"One platform here, and it rides: left, right and back again.",
 			"With Hazards off in the rules, the platform stands still."
+		],
+		"harlech": [
+			"The widest floor between two ledges: 420 across.",
+			"No platforms on this sea wall: only the long floor."
+		],
+		"hohenwerfen": [
+			"One wide platform, right in the middle of the floor.",
+			"A full hop from the floor reaches the timber stage."
+		],
+		"malbork": [
+			"Two timber stages, one at each end of the floor.",
+			"Tap down on a timber stage to drop through it."
+		],
+		"grove": [
+			"One platform: the fallen trunk on the left half.",
+			"The right half of this floor has nothing over it."
+		],
+		"fleet": [
+			"This floor is 330 across, from ledge to ledge.",
+			"Two platforms hang on ropes: a yard and a cargo net."
 		]
 	}
 }

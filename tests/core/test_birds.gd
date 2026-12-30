@@ -4,7 +4,7 @@ extends GutTest
 const Fixture := preload("res://tests/core/combat_fixture.gd")
 
 
-const NONE: PackedStringArray = ["steppe", "causeway"]  # the owner: "No birds there at all"
+const NONE: PackedStringArray = ["steppe", "causeway", "fleet"]  # the owner on the first two: "No birds there at all"
 
 
 func test_the_same_seed_flies_the_same_birds_from_outside_to_outside() -> void:
