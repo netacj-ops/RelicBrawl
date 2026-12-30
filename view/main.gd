@@ -133,7 +133,7 @@ var frames: Array[FramePlayer] = []
 var props: Array[FighterProps] = []  # what a fighter's own drawing does not hold (view/fighter_props.gd), or null
 var _phase := PackedFloat64Array()  # each fighter's place in his walk or run cycle (MVP §8.6), view only
 var _cycle := PackedStringArray()
-var _skid_from := PackedInt32Array()  # the run drawing each fighter last began to brake on, -1: he did not run
+var _skid_from := PackedInt32Array()  # the run drawing each fighter left his run on, -1: he has walked or run since
 var _air_anim := PackedStringArray()  # the AIR animation shown and the sim frame it began on
 var _aerial: PackedStringArray = ["", "", "", "", "", "", "", ""]  # his last aerial, for its own landing
 var _air_from := PackedInt32Array()
@@ -2028,6 +2028,7 @@ func _advance_phase(i: int) -> void:
 		c = "run"
 	var old: String = _cycle[i]
 	if c != old:
+		_skid_from[i] = int(_phase[i]) % _cycle_frames(i, old) if old == "run" else -1
 		if c.begins_with("walk") and old.begins_with("walk"):
 			_phase[i] = _phase[i] / _cycle_frames(i, old) * _cycle_frames(i, c)
 		else:
@@ -2119,8 +2120,6 @@ func _anim(i: int, f: Fighter) -> Array:
 	_jumps[i] = f.jumps_left
 	if f.state != _states[i].x:
 		_states[i] = Vector2i(f.state, _states[i].x)
-		if f.state in [S.SKID, S.RUN_TURN]:
-			_skid_from[i] = int(_phase[i]) % _cycle_frames(i, "run") if _cycle[i] == "run" and _drawn(i, "run") else -1
 		if f.state == S.LANDING:  # as the rules have it: a move can begin, or end, on the very step he lands
 			if f.came >= 0:
 				_states[i].y = S.AIR_ATTACK if f.came < Moves.NAMES.size() else S.SPECIAL

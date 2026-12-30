@@ -200,3 +200,12 @@ func test_his_sheets_are_held_only_for_his_matches() -> void:
 	assert_eq(ahead, used, "all are read ahead")
 	fx.moving.keep(PackedStringArray(["knight"]))
 	assert_null(fx.moving.sheets.mdj_fist.tex, "let go")
+
+
+func test_every_drawing_has_its_place_for_the_golden_eyes() -> void:
+	var eyes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/medjay/eyes.json"))
+	var anims: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/medjay/medjay.json")).anims
+	for a: String in eyes:
+		assert_eq(eyes[a].size(), int(anims[a].frames), a)
+	for a in ["skid2", "skid_run"]:
+		assert_true(eyes.has(a), a)
