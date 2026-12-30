@@ -1377,7 +1377,7 @@ func _knight(i: int, f: Fighter, doing: String, from: int, frame: int) -> void:
 		return
 	if doing == "nspecial" and f.charge >= BURN_STEPS[1] and _own(i, "fire") != "" and _passed(BURN_DOWN, from, f) and not _again(["burn", i], frame):
 		_play(_own(i, "fire"), -3.0 if f.charge < BURN_STEPS[2] else 0.0, i, feet, 1.25)  # the flames on the way down
-	if SwordFire.CUTS.has(doing) and _own(i, "fire") != "" and _passed(int(SwordFire.CUTS[doing][2][0][0]), from, f) and not _again([doing, i, "fire"], frame):
+	if SwordFire.CUTS.has(doing) and _own(i, "fire") != "" and _passed(SwordFire.CUTS[doing][2].keys()[0], from, f) and not _again([doing, i, "fire"], frame):
 		_play(_own(i, "fire"), -15.0 + 1.5 * SwordFire.CUTS[doing][0], i, feet, 1.7)  # light flames: far under the burning sword's
 	var ahead: float = BURN_AT if doing == "nspecial" else (35.0 if doing == "cleave_land" else 0.0)
 	if not doing in ["nspecial", "cleave_land", "crash"] or not _passed(BURN_FLOOR if doing == "nspecial" else 0, from, f) or f.ground < 0 \

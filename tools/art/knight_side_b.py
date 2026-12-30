@@ -218,7 +218,7 @@ def main():
             boxes.append({"id": 0, "from": steps[i][0], "to": until[i], "x": round(hx), "y": round(hy), "x2": round(tx), "y2": round(ty), "r": wide, **does, "flip": "F",
                           "tags": ["sweetspot"] if name.startswith("slash_4") else []})
         if name == "slash_4_up":                                       # on its way up it goes through the one before him, where the slash before has put him
-            boxes.append({**boxes[0], "id": 1, "x": 10, "y": -38, "x2": 39, "y2": -39, "r": HIGH, "to": boxes[0]["from"] + 3, "tags": []})
+            boxes.append({**boxes[0], "id": 1, "x": 10, "y": -38, "x2": 43, "y2": -39, "r": HIGH, "to": boxes[0]["from"] + 3, "tags": []})
         head = {"kind": "special", "len": length, "iasa": length}
         if name == "sspecial":
             head |= {"air": "sspecial_air"}

@@ -726,7 +726,7 @@ func test_when_the_last_slash_finishes() -> void:
 					from = p
 					break
 			gut.p("%s, %s at %d: finishes from %d %%" % [way, c[0], c[1], from])
-			assert_gte(from, 100 if c[1] == 240 else 60, "%s, %s at %d" % [way, c[0], c[1]])
+			assert_gte(from, 100 if c[1] == 240 else 75, "%s, %s at %d" % [way, c[0], c[1]])
 
 
 # --- the rising thrust, in the air ---

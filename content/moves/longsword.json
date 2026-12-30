@@ -479,7 +479,7 @@
       ],
       "hitboxes": [
         {"id": 0, "from": 22, "to": 27, "x": 8, "y": -49, "x2": 8, "y2": -78, "r": 6, "damage": 105, "angle": 88, "bkb": 58, "kbg": 94, "hitlag": 130, "flip": "F", "tags": ["sweetspot"]},
-        {"id": 1, "from": 22, "to": 25, "x": 10, "y": -38, "x2": 39, "y2": -39, "r": 9, "damage": 105, "angle": 88, "bkb": 58, "kbg": 94, "hitlag": 130, "flip": "F", "tags": []}
+        {"id": 1, "from": 22, "to": 25, "x": 10, "y": -38, "x2": 43, "y2": -39, "r": 9, "damage": 105, "angle": 88, "bkb": 58, "kbg": 94, "hitlag": 130, "flip": "F", "tags": []}
       ]
     },
     "slash_4_down": {

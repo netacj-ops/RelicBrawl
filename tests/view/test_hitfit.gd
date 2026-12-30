@@ -8,11 +8,12 @@ const GAP := 5  # hitfit.py's GAP
 ## "fighter move hitbox id" centres allowed off the art, each with the owner's word. The Knight's landing
 ## strikes 25 px to both sides of him with the dust and the broken floor (his clip of 22 Dec: "6 % beside him").
 ## The Knight's last slash upward sweeps through the one before him; the drawing already has the blade over his head, its flames show the way.
+## His third and last slash hang a little under the blade, in the flames of their swing: a foe who has just landed crouches there, still held by the slash before.
 ## The fire of his burning sword
 ## runs along the floor past the point (view/sword_fire.gd draws it). The Shinobi's force field is one disc over the ring his burning ball draws: its middle is in the ring's hollow.
 ## The Medjay's and the Jaguar's ledge attacks are drawn from the stage's corner, not from their feet. The Jaguar's slam sends its
 ## wave along the floor to both sides of him.
-const ALLOWED: PackedStringArray = ["knight crash 0", "knight nspecial 1", "knight slash_4_up 1", "shinobi nspecial 0", "shinobi nspecial_air 0", "medjay ledge_attack 0",
+const ALLOWED: PackedStringArray = ["knight crash 0", "knight nspecial 1", "knight slash_4_up 1", "knight slash_3 0", "knight slash_4 0", "knight slash_4_back 0", "shinobi nspecial 0", "shinobi nspecial_air 0", "medjay ledge_attack 0",
 	"jaguar ledge_attack 0", "jaguar slam_land 1", "celtic_champion ledge_attack 0"]
 
 ## The second gate: nor may an area's rim reach farther than RIM art px (9 px of the game) past everything drawn. Not yet for the
