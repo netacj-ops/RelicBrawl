@@ -191,7 +191,7 @@ def split(pack: bytes) -> dict:
     for f, n in zip(files, names):
         found = re.fullmatch(r"(art/stages/([a-z0-9_]+)/)stage\.json", n)
         if found:
-            close = {"art/ui/close/%s%s.png" % (found.group(2), bare) for bare in ("", "_bare")}
+            close = {"art/ui/close/%s%s.png" % (found.group(2), bare) for bare in ("", "_bare")} - {"art/ui/close/dusk.png"}  # the menus' own plate
             maps |= {p: found.group(2) for p in living(found.group(1), json.loads(pack[f[1]:f[1] + f[2]]), plain) | close}
     starts = sorted({f[1] for f in files}) + [directory]
     after = {s: starts[k + 1] for k, s in enumerate(starts[:-1])}
