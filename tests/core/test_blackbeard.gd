@@ -471,10 +471,45 @@ func test_the_back_throw_steps_past_and_stays_on_the_floor_at_the_edge() -> void
 
 func test_each_foe_has_his_own_rum() -> void:
 	var f: Fighter = _sim().fighters[0]
-	f.set_wet(3, Fighter.WET_MAX)
-	f.set_wet(1, -120)
-	f.set_wet(0, 7)
-	assert_eq([f.wet(0), f.wet(1), f.wet(2), f.wet(3)], [7, -120, 0, Fighter.WET_MAX])
+	for t in MatchRules.SEATS:
+		for v: int in [480, 300, 4, Fighter.WET_MAX, -120, -1]:
+			for others: int in [0, 480, -120]:
+				var want := []
+				for k in MatchRules.SEATS:
+					f.set_wet(k, others)
+					want.append(others)
+				f.set_wet(t, v)
+				want[t] = v
+				assert_eq(range(MatchRules.SEATS).map(f.wet), want, "player %d at %d" % [t + 1, v])
+
+
+func test_the_moves_rum_and_fire_fit() -> void:
+	for mv: Moves.Move in Moves.from_file(Sim.MOVES_DIR + "cutlass.json").list:
+		for h: Moves.Hitbox in mv.hitboxes if mv != null else []:
+			assert_between(h.soak, 0, Fighter.WET_MAX)
+			assert_between(h.burn, 0, Fighter.WET_BURNS - 1)
+
+
+## With eight in the fight: the last one soaked dries and the one before him burns out, each in his own time, and nobody else is touched.
+func test_the_rum_among_eight() -> void:
+	var sim := Sim.new(MatchRules.SEATS, 1, 9, Tuning.from_file(), null, PackedStringArray([WHO, FOE, FOE, FOE, FOE, FOE, FOE, FOE]))
+	sim.start_left = 0
+	var me: Fighter = sim.fighters[0]
+	me.set_wet(7, 480)
+	me.set_wet(6, -120)
+	var none := PackedInt32Array()
+	none.resize(MatchRules.SEATS)
+	none.fill(N)
+	var others := []
+	for k in 480:
+		sim.step(none)
+		if range(6).any(func(t: int) -> bool: return me.wet(t) != 0):
+			others.append(k)
+		if k == 100:
+			assert_eq(me.wet(6), -19)
+			assert_between(me.wet(7), 480 - 101, 480 - 101 + Fighter.WET_STEP)
+	assert_eq([me.wet(6), me.wet(7), others], [0, 0, []])
+	assert_eq(sim.fighters.map(func(f: Fighter) -> int: return f.percent), [0, 0, 0, 0, 0, 0, 10 * Sim.BURN_HIT, 0])
 
 
 # --- the ghost ship, the plank ---

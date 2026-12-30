@@ -884,7 +884,10 @@ func _step_wet() -> void:
 			if fighters[t].state == Fighter.State.OUT or fighters[t].state == Fighter.State.RESPAWN:
 				f.set_wet(t, 0)
 				continue
-			f.set_wet(t, left - signi(left))
+			if left < 0:
+				f.set_wet(t, left + 1)
+			elif frame % Fighter.WET_STEP == 0:
+				f.set_wet(t, left - Fighter.WET_STEP)
 			if left < 0 and -left % BURN_EVERY == 0:
 				_extra(t, _shown(BURN_HIT))
 				_credit(t, i)

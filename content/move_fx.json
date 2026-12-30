@@ -678,7 +678,7 @@
     {"sheet": "bb_wisp", "at": [18, -94], "behind": false, "from": 25, "ticks": [0, 6, 13, 20], "strength": [0.8, 0.7, 0.5]}, {"sheet": "bb_wisp", "at": [22, -21], "behind": false, "from": 38, "ticks": [0, 5, 10, 15], "strength": [0.6, 0.5, 0.4]}],
   "pirate/bottle": [{"sheet": "bb_bottle", "loop": true, "ticks": [0, 4, 8, 12, 16], "at": [[0, 24, 16], [8, 0, 0]], "behind": false}],
   "pirate/bottle_break": [{"sheet": "bb_glass", "ticks": [0, 3, 7], "at": [0, 0], "behind": false}, {"sheet": "bb_grain", "grains": "rum", "ticks": [0, 32], "at": [0, 0], "behind": false}, {"sheet": "bb_grain", "grains": "shards", "ticks": [0, 34], "at": [0, 0], "behind": false}],
-  "pirate/soaked": [{"sheet": "bb_grain", "grains": "drip", "every": 14, "ticks": [0, 26], "at": [0, -50], "behind": false}],
+  "pirate/soaked": [{"sheet": "bb_grain", "grains": "drip", "every": 12, "ticks": [0, 26], "at": [0, -50], "behind": false}],
   "pirate/alight": [{"sheet": "bb_flames", "loop": true, "last": 13, "ticks": [0, 4, 8, 12, 16], "at": [0, -20], "behind": false, "strength": [0.85, 0.85, 0.85, 0.85]}, {"sheet": "bb_flames_end", "ride": true, "last": 13, "ticks": [0, 3, 6, 10, 13], "at": [0, -20], "behind": false},
     {"sheet": "bb_grain", "grains": "sparks_up", "every": 6, "ticks": [0, 40], "at": [0, -26], "behind": false}],
   "pirate/landing": [{"sheet": "bb_grain", "grains": "dust", "from": 0, "ticks": [0, 26], "at": [0, -2], "floor": true, "tint": true, "behind": false}],

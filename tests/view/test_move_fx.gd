@@ -335,7 +335,7 @@ func test_his_rum_drips_and_burns_on_the_foe() -> void:
 	var s := _setup("pirate", _all())
 	var f: Fighter = s[0].fighters[0]
 	var move: MoveFx = s[1].moving
-	for row: Array in [[100, []], [98, ["bb_grain"]], [-40, ["bb_flames"]], [-5, ["bb_flames_end"]]]:
+	for row: Array in [[100, []], [96, ["bb_grain"]], [-40, ["bb_flames"]], [-5, ["bb_flames_end"]]]:
 		move._bursts.clear()
 		f.set_wet(1, row[0])
 		s[1].step(NONE, s[0].fighters, 1)

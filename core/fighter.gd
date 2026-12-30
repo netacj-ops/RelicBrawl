@@ -295,9 +295,10 @@ const STUCK_WAIT := 90       # and not again for so many frames
 const STUCK_SAFE := 8        # intangible as he hops out
 const ECHO_LAG := 8          # the ancestor's blow lands this long after the smash's: both freeze until it does
 const CHARGES := 5           # whirls a life (Moves.Move.whirl_to)
-const WET_BITS := 12         # what his rum does to each player (Fighter.wet): this many bits a player,
-const WET_BURNS := 1 << 11   # the highest: he burns
-const WET_MAX := WET_BURNS - 1  # frames at most
+const WET_BITS := 8          # what his rum does to each player (Fighter.wet): this many bits a player, so all MatchRules.SEATS fit in one number,
+const WET_BURNS := 1 << 7    # the highest: he burns, the others then count frames;
+const WET_STEP := 4          # soaked, they count so many frames each
+const WET_MAX := (WET_BURNS - 1) * WET_STEP  # frames he can be soaked at most, and WET_BURNS - 1 he can burn
 const SLEEVE_FRAMES := 600   # what is in his sleeve is his this long, if no blow knocks him off his feet
 const SUN_FULL := 334        # 5.6 s of holding fill the bar of the sun's power, in as many goes as he likes (Moves.Move.sun),
 const SUN_POWER := 420       # and it lasts 7 s: his blows launch half as hard again (Combat.SUN_LAUNCH), blows hurt him twice and
@@ -687,15 +688,15 @@ func pet_home() -> bool:
 	return shot == 0 or not _moves.get_move(shot).pet
 
 
-## Fighter t under this one's rum: frames he is still soaked (more than 0) or burning (less), or 0. Twelve bits each in
+## Fighter t under this one's rum: frames he is still soaked (more than 0, in whole WET_STEP) or burning (less), or 0. Eight bits each in
 ## sleeve_blow, which nobody else with a "soak" uses.
 func wet(t: int) -> int:
 	var v: int = (sleeve_blow >> (t * WET_BITS)) & (2 * WET_BURNS - 1) if _moves.soaks else 0
-	return v if v < WET_BURNS else WET_BURNS - v
+	return v * WET_STEP if v < WET_BURNS else WET_BURNS - v
 
 
 func set_wet(t: int, v: int) -> void:
-	sleeve_blow = sleeve_blow & ~((2 * WET_BURNS - 1) << (t * WET_BITS)) | ((v if v >= 0 else WET_BURNS - v) << (t * WET_BITS))
+	sleeve_blow = sleeve_blow & ~((2 * WET_BURNS - 1) << (t * WET_BITS)) | ((mini((v + WET_STEP - 1) / WET_STEP, WET_BURNS - 1) if v >= 0 else WET_BURNS + mini(-v, WET_BURNS - 1)) << (t * WET_BITS))
 
 
 ## His move, or null when he is in none.
