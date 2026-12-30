@@ -49,7 +49,7 @@ const GUST_EVERY := 600
 const GUST_LONG := 330
 const GUST_FORCE: Array[float] = [1.0, 0.6, 0.85]  # one after the other, so they are not all the same
 
-const PASSED: PackedStringArray = ["edges", "front", "haze", "sky", "grade", "glow", "glow_c", "wide", "line", "lights", "day", "back", "under", "any_light"]  # the map's mood, handed on to a living layer's own material
+const PASSED: PackedStringArray = ["edges", "front", "haze", "sky", "grade", "glow", "glow_c", "wide", "line", "lights", "lit", "day", "back", "under", "any_light"]  # the map's mood, handed on to a living layer's own material
 
 var living := false  # the fight's, set by main.gd: the menus' maps stand still
 var _way := 1.0
@@ -77,7 +77,13 @@ static func info(id: String) -> Dictionary:
 ## Stage `id`'s layers as drawn: one with "trial" only when the trial looks are on (true) or off (false), "platforms" the same.
 static func layers(id: String, trial: bool = TRIAL_LOOKS, thin := true) -> Array:
 	var all: Array = info(id).get("layers", [])
-	return all.filter(func(l: Dictionary) -> bool: return bool(l.get("trial", trial)) == trial and bool(l.get("platforms", thin)) == thin)
+	all = all.filter(func(l: Dictionary) -> bool: return bool(l.get("trial", trial)) == trial and bool(l.get("platforms", thin)) == thin)
+	if not Packs.coming("map/" + id):
+		return all
+	return all.filter(func(l: Dictionary) -> bool: return not l.has("loop")).map(func(l: Dictionary) -> Dictionary:  # what lives of it is still on its way (tools/net/cut_pck.py): it stands still
+		var still: Dictionary = l.duplicate()
+		still.erase("alive")
+		return still)
 
 
 ## World px stage `id`'s camera may show: UNPAINTED, or its art's "wide" where that is more (art px, 2 a world px).
@@ -202,8 +208,9 @@ func _own(layer: Layer, l: Dictionary, dir: String) -> ShaderMaterial:
 		m.set_shader_parameter("tuft", 1.0)
 		return m
 	if l.has("loop"):
-		m.set_shader_parameter("palette", load(dir + String(l.loop.palette)))
-		m.set_shader_parameter("cell", Vector2(l.loop.cell[0], l.loop.cell[1]))
+		m.set_shader_parameter("cell", layer.cell_size())
+		layer.paint(load(dir + String(l.loop.palette)))
+		m.set_shader_parameter("now", layer.now.get_texture())
 		m.set_shader_parameter("water", 1.0 if l.loop.get("water", false) else 0.0)  # a loop the map marks as water: lights run down it in streaks (stage_grade.gdshader)
 		var stem: String = dir + String(l.file).trim_suffix("0.png")
 		layer.sheets = [layer.tex]
@@ -355,6 +362,9 @@ class Layer extends Node2D:
 	var bits: Dictionary
 	var loop: Dictionary
 	var sheets: Array[Texture2D] = []  # the loop's
+	const PICTURE: Shader = preload("res://view/loop_picture.gdshader")
+	var now: SubViewport = null  # its picture now, drawn when it changes (view/loop_picture.gdshader)
+	var _paint: ShaderMaterial = null
 	var clouds: Texture2D = null
 	var full: bool
 	var _picture := -1  # the loop's now
@@ -448,6 +458,23 @@ class Layer extends Node2D:
 	func a_sheet() -> int:
 		return tex.get_width() / int(loop.cell[0]) * (tex.get_height() / int(loop.cell[1]))
 
+	## The picture a loop's cells are drawn into, one at a time, in the colours of `palette`.
+	func paint(palette: Texture2D) -> void:
+		now = SubViewport.new()
+		now.size = Vector2i(cell_size())
+		now.transparent_bg = true
+		now.disable_3d = true
+		now.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		var all := ColorRect.new()
+		all.size = cell_size()
+		_paint = ShaderMaterial.new()
+		_paint.shader = PICTURE
+		_paint.set_shader_parameter("palette", palette)
+		_paint.set_shader_parameter("cell", cell_size())
+		all.material = _paint
+		now.add_child(all)
+		add_child(now)
+
 	## Art px its platform has moved from its rest place.
 	func carry(px: float) -> void:
 		if px != _shift.x:
@@ -483,12 +510,15 @@ class Layer extends Node2D:
 
 	## Game frame `f` for what lives here: the wind's way and who fell.
 	func live(f: int, way: float, falls: Array[Vector4]) -> void:
-		if not loop.is_empty() and f / int(loop.ticks) % int(loop.count) != _picture:
+		if not loop.is_empty() and not StageView._full():
+			_picture = -1  # not shown: drawn at once when it is again
+		elif not loop.is_empty() and f / int(loop.ticks) % int(loop.count) != _picture:
 			_picture = f / int(loop.ticks) % int(loop.count)
 			var n: int = _picture % a_sheet()
 			var across: int = tex.get_width() / int(loop.cell[0])
-			(material as ShaderMaterial).set_shader_parameter("sheet", sheets[_picture / a_sheet()])
-			(material as ShaderMaterial).set_shader_parameter("corner", Vector2(n % across, n / across) * cell_size())
+			_paint.set_shader_parameter("sheet", sheets[_picture / a_sheet()])
+			_paint.set_shader_parameter("corner", Vector2(n % across, n / across) * cell_size())
+			now.render_target_update_mode = SubViewport.UPDATE_ONCE
 		if not alive.is_empty():
 			var m := material as ShaderMaterial
 			if clouds != null:
