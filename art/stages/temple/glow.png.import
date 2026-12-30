@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bjked4wmr5swa"
-path="res://.godot/imported/gust_glow.png-4e5ff6304a58f6d589fcb2766227092c.ctex"
+uid="uid://r6y76n1y8x0s"
+path="res://.godot/imported/glow.png-8adcb990fef4d169bb6a738152a422c2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/colosseum/gust_glow.png"
-dest_files=["res://.godot/imported/gust_glow.png-4e5ff6304a58f6d589fcb2766227092c.ctex"]
+source_file="res://art/stages/temple/glow.png"
+dest_files=["res://.godot/imported/glow.png-8adcb990fef4d169bb6a738152a422c2.ctex"]
 
 [params]
 

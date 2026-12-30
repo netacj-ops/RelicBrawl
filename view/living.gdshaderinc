@@ -70,7 +70,7 @@ vec2 alive(vec2 uv, out float bright) {
 			}
 			vec2 from = vec2(x, p.y - floor(tip * b * q * 0.2 + 0.5));
 			if (moves_of(from + place).r > 0.5) {
-				bright += 0.2 * (b - 0.3) * (0.4 + 0.6 * q);  // bands of light and dark run over the field: the gust's silver on bent blades
+				bright += 0.22 * (wind_at(at.x) - 0.3) * clamp((at.y - field.x) / (0.3 * deep), 0.0, 1.0) * (0.7 + 0.3 * q);  // bands of light and dark run over the field: the gust's silver on bent blades
 				return from + fract(uv);
 			}
 		}

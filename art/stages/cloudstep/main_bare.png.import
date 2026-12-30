@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b26crbkctpk0t"
-path="res://.godot/imported/causeway_shine.png-e48faf0739b92820ff0ebcb06d884283.ctex"
+uid="uid://bd3ehlpgxohnu"
+path="res://.godot/imported/main_bare.png-66993957f40bae63163e3a150f499529.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/close/causeway_shine.png"
-dest_files=["res://.godot/imported/causeway_shine.png-e48faf0739b92820ff0ebcb06d884283.ctex"]
+source_file="res://art/stages/cloudstep/main_bare.png"
+dest_files=["res://.godot/imported/main_bare.png-66993957f40bae63163e3a150f499529.ctex"]
 
 [params]
 

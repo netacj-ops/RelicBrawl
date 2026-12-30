@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ua37qh24jjms"
-path="res://.godot/imported/foot.png-b02254200f1853b3869357add6a40511.ctex"
+uid="uid://bxf6uy4nasy52"
+path="res://.godot/imported/glow.png-451a5e263bd9c858c39127e8365ba2d2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/fjord/foot.png"
-dest_files=["res://.godot/imported/foot.png-b02254200f1853b3869357add6a40511.ctex"]
+source_file="res://art/stages/fjord/glow.png"
+dest_files=["res://.godot/imported/glow.png-451a5e263bd9c858c39127e8365ba2d2.ctex"]
 
 [params]
 

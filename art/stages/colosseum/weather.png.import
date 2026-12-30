@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bjlhrh0wrhr1s"
-path="res://.godot/imported/fireflies1.png-e426b36476cd183a5e81348eea35a237.ctex"
+uid="uid://bn6gqxo6jrvpb"
+path="res://.godot/imported/weather.png-be25639553399a763ded207118e0409c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/swamp/fireflies1.png"
-dest_files=["res://.godot/imported/fireflies1.png-e426b36476cd183a5e81348eea35a237.ctex"]
+source_file="res://art/stages/colosseum/weather.png"
+dest_files=["res://.godot/imported/weather.png-be25639553399a763ded207118e0409c.ctex"]
 
 [params]
 

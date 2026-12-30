@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://byov7pym1fp7j"
-path="res://.godot/imported/mist.png-ea0266b3f668cae7d82d62ad99d7f10e.ctex"
+uid="uid://xpo3i1f01230"
+path="res://.godot/imported/glow.png-2b17074efa48e8f42144a5fffeaf5f16.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/fjord/mist.png"
-dest_files=["res://.godot/imported/mist.png-ea0266b3f668cae7d82d62ad99d7f10e.ctex"]
+source_file="res://art/stages/castle/glow.png"
+dest_files=["res://.godot/imported/glow.png-2b17074efa48e8f42144a5fffeaf5f16.ctex"]
 
 [params]
 
