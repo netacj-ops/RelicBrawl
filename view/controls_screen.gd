@@ -245,12 +245,14 @@ func _process(delta: float) -> void:
 	if capturing == "" and message.text != "" and not "Warning" in message.text and not message.text.begins_with("Could not") \
 			and Engine.get_process_frames() - _said_at > SAY_FRAMES:
 		_say("")  # "Attack: cleared" has been read: the hints again (a warning stays till the next change)
+	if Menu.Held.quiet and capturing == "" and Menu.Held.at_rest():
+		Menu.Held.quiet = false  # the push that was the new input is let go: the next one steps again
 	if not LIVE_TEST:
 		return
 	var pad: int = InputReader.seats[player]
 	var dev: Dictionary = _dev()
 	for action in Bindings.ACTIONS:
-		var held: bool = dev.binds[action].any(_held.bind(pad))
+		var held: bool = dev.binds[action].any(_held.bind(pad)) or (kind == "pad" and _own_held(dev, action, pad))
 		if held != _lit.get(action, false):
 			_lit[action] = held
 			_canvas.queue_redraw()
@@ -268,6 +270,12 @@ static func _held(code: String, pad: int) -> bool:
 	if code.begins_with("mouse:"):
 		return Input.is_mouse_button_pressed(int(code.get_slice(":", 1)) as MouseButton)
 	return InputReader._held(code, pad)
+
+
+## Whether a stick itself plays `action` now (Bindings.built_in).
+static func _own_held(dev: Dictionary, action: String, pad: int) -> bool:
+	var way: int = Bindings.DIRECTIONS.find(action.trim_prefix("smash_")) + (4 if action in Bindings.SMASHES else 0)
+	return pad >= 0 and Bindings.built_in(dev, action) in ["Left stick", "Right stick"] and InputReader._down("stick:%d" % way, pad)
 
 
 ## Delete, Backspace or the pad's left face button on a row (or its "+"): the action has no input now.
@@ -315,10 +323,18 @@ func _take(event: InputEvent) -> void:
 	var action: String = capturing
 	var dev: Dictionary = _dev()
 	var swapped: String = Bindings.add(dev, action, code) if adding else Bindings.assign(dev, action, code)
+	if code == "stick:%d" % Bindings.DIRECTIONS.find(action):
+		dev.binds[action].erase(code)  # its own stick way: the stick plays it by itself, and walks and tilts as well
+	var given: String = Bindings.built_in(dev, action) if dev.binds[action].is_empty() else Bindings.codes_name(dev.binds[action], " / ", _joy())
 	var text: String = "%s %s" % ["Taken from" if adding else "Swapped with", Bindings.action_name(swapped)] if swapped != "" else "%s: %s" % [
-		Bindings.action_name(action), Bindings.codes_name(dev.binds[action], " / ", _joy())]
+		Bindings.action_name(action), given]
 	if swapped != "":
 		text += _lost(swapped)
+	elif code.begins_with("stick:"):  # what the stick played that way by itself
+		var way: int = int(code.get_slice(":", 1))
+		var own: String = Bindings.DIRECTIONS[way] if way < 4 else "smash_" + Bindings.DIRECTIONS[way - 4]
+		if own != action and (way < 4 or dev.right_stick == "smash"):
+			text += _lost(own)
 	var shared: String = Bindings.other_keyboard(player, code) if kind == "keys" else ""
 	if shared != "":
 		text += "   Warning: %s is P%d's %s too" % [Bindings.code_name(code), 2 - player, Bindings.action_name(shared)]
@@ -434,7 +450,6 @@ func _save() -> void:
 func _end(text: String) -> void:
 	capturing = ""
 	adding = false
-	Menu.Held.quiet = false
 	_say(text)
 	_show()
 

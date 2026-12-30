@@ -918,9 +918,7 @@ func edit_name(p: int, by_pad := false) -> void:
 	_edit.placeholder_text = PlayerNames.shown(p)
 	_edit.position = _name_rect(p).position
 	_edit.size = _name_rect(p).size
-	_edit.add_theme_font_size_override("font_size", 14)
-	for look: StringName in [&"normal", &"focus"]:  # no box: it would lie over his P1 and the name above
-		_edit.add_theme_stylebox_override(look, StyleBoxEmpty.new())
+	_edit.self_modulate.a = 0.0  # it only takes the keys: _draw_seat writes its text as the name will stand there
 	_edit.text_submitted.connect(func(text: String) -> void:
 		PlayerNames.rename(p, text)
 		PlayerNames.save_file()
@@ -1285,11 +1283,9 @@ func _row(p: int) -> Array:
 	var more: float = PixelLetters.wide(said) if said != "" else 0.0
 	if _writes(p) != "":
 		more = MapScreen.hints_width([[_writes(p), "name"]])
-	if p == _edit_for:
-		more = 90.0
 	var small: bool = PixelLetters.wide(tag) + 8.0 + more > _seat_w() - 4.0
 	var first: float = tag.length() * 6.0 if small else PixelLetters.wide(tag)
-	more = said.length() * 6.0 if small and p != _edit_for else more
+	more = said.length() * 6.0 if small else more
 	return [roundf(_feet(p).x - (first + (8.0 + more if more > 0.0 else 0.0)) / 2.0), first, more, small]
 
 
@@ -1689,8 +1685,12 @@ func _draw_seat(p: int) -> void:
 		PixelLetters.say(_top, row[0], y, _tag(p), ink)
 		if _writes(p) != "":
 			PixelLetters.say(_top, PixelLetters.sign(_top, from, y, _writes(p)) + 8.0, y, "name", CloseView.QUIET)
-		elif p != _edit_for:
+		else:
 			PixelLetters.say(_top, from, y, said[0], said[1])
+	if p == _edit_for and _t % 60 < 36:  # where the next letter goes
+		var typed: String = _edit.text.left(_edit.caret_column)
+		var at: float = from + (typed.length() * 6.0 if row[3] else PixelLetters.wide(typed + ".") - PixelLetters.wide("."))
+		_top.draw_rect(Rect2(roundf(at) + 1.0, y - 8.0, 2, 16), Tempest.CREAM)
 	if can_remove(p):
 		var at := _remove_rect(p).get_center()
 		for way: Array in [[Vector2(1, 1), CloseView.UNDER], [Vector2.ZERO, CloseView.QUIET]]:
@@ -1709,6 +1709,8 @@ func _tag(p: int) -> String:
 
 ## What stands beside it, [the words, their ink]: a CPU's level, a person's own name or colour, or what is still to do.
 func _says(p: int) -> Array:
+	if p == _edit_for:  # as he types it; gold while the next letter replaces it all
+		return [_edit.text, Tempest.GOLD if _edit.has_selection() else Tempest.CREAM]
 	var colour: String = "%d/%d" % [alts[p] + 1, _colours(p)] if alts[p] >= 0 else ""
 	if _t - _asked[p] < 90 and not picked[p]:  # somebody wants to go on: his pick is missing
 		return ["Pick a fighter" if _cpu.size() <= 4 else "Pick one", Tempest.GOLD]

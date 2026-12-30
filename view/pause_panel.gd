@@ -60,6 +60,7 @@ var _resume_button: Button
 var _cards: Array[Label] = []
 var _card := 0  # the one shown when there are more than two
 var pauser := -1  # the player whose Start or Esc alone resumes (_input); -1 = anyone's, KEYBOARD = Esc only
+var _pushed := {}  # [pad, axis] -> true: a trigger or stick held since before the panel, perhaps what opened it: no resume before it is let go
 
 
 ## `by`: the player who paused, -1 if not known. `people`: the players a person plays (no CPU), each gets a card.
@@ -67,6 +68,10 @@ func _init(by := -1, people: Array = []) -> void:
 	super("PAUSED", "", false)
 	add_child(_shade)
 	move_child(_shade, 0)
+	for device: int in InputReader.seats.filter(func(d: int) -> bool: return d >= 0):
+		for axis in range(JOY_AXIS_RIGHT_X, JOY_AXIS_TRIGGER_RIGHT + 1):
+			if absf(Input.get_joy_axis(device, axis as JoyAxis)) >= InputReader.TRIGGER:
+				_pushed[[device, axis]] = true
 	if by >= 0:
 		besides = PackedStringArray(["by %s" % PlayerNames.shown(by)])
 	_blade_low = 19.0  # as much air under the blade as between the other lines
@@ -305,10 +310,16 @@ static func may_resume(by: int, device: int) -> bool:
 	return device < 0 or by >= Bindings.KEYBOARDS
 
 
-## Whether player `p` bound this key or button to Pause. The d-pad and the two buttons that work this panel stay its own.
+## Whether player `p` bound this input to Pause. The d-pad, the left stick, the two buttons and the left mouse button that
+## work this panel stay its own.
 static func _pauses(p: int, event: InputEvent) -> bool:
 	var pad := event as InputEventJoypadButton
-	return p >= 0 and not (pad != null and (pad.button_index in Menu.Held.DIRS or pad.button_index in [JOY_BUTTON_A, JOY_BUTTON_B])) and Bindings.code_of(event) in Bindings.device(p, "pad" if event is InputEventJoypadButton else "keys").binds.pause
+	var stick := event as InputEventJoypadMotion
+	var mouse := event as InputEventMouseButton
+	if (pad != null and (pad.button_index in Menu.Held.DIRS or pad.button_index in [JOY_BUTTON_A, JOY_BUTTON_B])) \
+			or (stick != null and stick.axis <= JOY_AXIS_LEFT_Y) or (mouse != null and mouse.button_index == MOUSE_BUTTON_LEFT):
+		return false
+	return p >= 0 and Bindings.code_of(event) in Bindings.device(p, "pad" if pad != null or stick != null else "keys").binds.pause
 
 
 func _input(event: InputEvent) -> void:
@@ -317,10 +328,16 @@ func _input(event: InputEvent) -> void:
 	seen(event)
 	var key := event as InputEventKey
 	var pad := event as InputEventJoypadButton
-	var start: bool = pad != null and (pad.button_index == JOY_BUTTON_START or _pauses(InputReader.seats.find(pad.device), event))
-	if start or (key != null and range(Bindings.KEYBOARDS).any(_pauses.bind(event))) or (key != null and key.physical_keycode == KEY_ESCAPE):
+	var stick := event as InputEventJoypadMotion
+	if stick != null and not stick.is_pressed():
+		_pushed.erase([stick.device, stick.axis])
+	var pushed: bool = stick != null and stick.is_pressed() and not _pushed.has([stick.device, stick.axis])
+	var mouse := event as InputEventMouseButton
+	var clicks: bool = mouse != null and mouse.pressed  # its release is view/main.gd's (InputReader.mouse_down)
+	var start: bool = (pad != null and pad.button_index == JOY_BUTTON_START) or ((pad != null or pushed) and _pauses(InputReader.seats.find(event.device), event))
+	if start or ((key != null or clicks) and range(Bindings.KEYBOARDS).any(_pauses.bind(event))) or (key != null and key.physical_keycode == KEY_ESCAPE):
 		get_viewport().set_input_as_handled()
-		if event.is_pressed() and not event.is_echo() and may_resume(pauser, pad.device if start else -1):
+		if event.is_pressed() and not event.is_echo() and may_resume(pauser, event.device if start else -1):
 			Tempest.Sound.play("back")
 			resume.emit()
 		return
