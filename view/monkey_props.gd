@@ -202,7 +202,7 @@ func _climbs() -> void:
 func _on_him(strip: String, t: int, p: Vector2, side: int) -> void:
 	var at: Vector2 = _who.position + p * _who._zoom * _who.scale
 	for n: FramePlayer in [_pet, _tail]:
-		n.z_index = _who.z_index + int(n.get_meta("above"))
+		n.z_index = Doll.Z_SPAN * 5 - 1 if strip == "pet_punch" else _who.z_index + int(n.get_meta("above"))  # its fists go over the one they strike
 		_put(n, strip + ("_b" if n == _tail else ""), t, at, side * int(signf(_who.scale.x)), _who.modulate.a)
 
 

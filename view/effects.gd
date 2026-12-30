@@ -54,6 +54,7 @@ const SWING_A_BLOW: PackedStringArray = ["chief", "huscarl", "monk"]
 ## What a fighter's weapon sounds like on a body (steel: the others), and the moves that hit with a bare foot, hand or sleeve.
 const MATTER := {"gladiator": "mat_bronze", "monk": "mat_wood", "jaguar": "mat_wood"}
 const BARE: PackedStringArray = ["monk/dash_attack", "monk/usmash", "monk/bair", "monk/nspecial", "monk/sspecial", "monk/dspecial", "monk/slide_kick", "monk/dive"]
+const PAWS: PackedStringArray = ["pirate/monkey", "pirate/monkey_air", "pirate/monkey_on", "pirate/monkey_ball", "pirate/ftilt", "pirate/bair"]  # the monkey's hands and feet, his own boot: no blade's spark
 ## The fighters' own sounds (Sfx.OWN), each used once its files are there, else today's shared ones as before. A swing's
 ## loudest point lies SWING_LEAD frames into its take (the cutting program sees to it), so it starts that long before the blow.
 const SWING_LEAD := {"swing_light": 3, "toss": 6, "swing_heavy": 8, "swing_big": 8}
@@ -560,7 +561,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 			"bomb_burst":
 				_play("thump", 0.0, int(e.player), at)
 				_play("wood_crack", -6.0, int(e.player), at)
-			"shot_end" when _kind(int(e.player)) in ["shinobi", "medjay"]:  # his bomb's smoke is gone, or it fell off the world; the Medjay's sand has run out
+			"shot_end" when _kind(int(e.player)) in ["shinobi", "medjay", "pirate"]:  # his bomb's smoke is gone, or it fell off the world; the Medjay's sand has run out
 				pass
 			"shot_end":  # stuck in a floor, or spent in the air: nothing to ring on there
 				if stage != null and at.y * Fighter.SUB <= stage.floor_y:
@@ -778,7 +779,7 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 	else:
 		var spray: bool = not layers.hit(e, at, fighters, step, level == 5 or finish_hold > 0)
 		if not e.has("move") or who < 0 or who >= fighters.size() or not moving.replaces("%s/%s" % [_kind(who), fighters[who]._moves.names[int(e.move)]]):  # his own drawn hit
-			_spark(level, e, at, "dull" if bare else _metal(who, e), step, spray)
+			_spark(level, e, at, "dull" if bare or (e.has("move") and who >= 0 and who < fighters.size() and PAWS.has("%s/%s" % [_kind(who), fighters[who]._moves.names[int(e.move)]])) else _metal(who, e), step, spray)
 	moving.hit(e, at, fighters)
 	var along := Vector2.from_angle(-deg_to_rad(int(e.get("angle", 0)) / 100.0))  # world angles go up, the screen's y down
 	_shake(SHAKE_FINISH if finish_hold > 0 else SHAKES[level - 1], along, t)  # no event says finish: the sim's hold does

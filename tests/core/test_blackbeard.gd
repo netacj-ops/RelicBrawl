@@ -144,7 +144,9 @@ func test_the_monkey_scratches_pushes_off_and_comes_home() -> void:
 	seen = _until(sim, "hit", 20)
 	assert_eq(_of(seen, "hit").size(), 1, "the push")
 	assert_eq(_shot(me), "monkey_off")
-	_step(sim, N, 45)
+	for t in 45:
+		_step(sim, N, 1)
+		assert_lte(me.shot_y, sim.stage.floor_y, "not through the floor")
 	assert_eq(_shot(me), "monkey_home")
 	seen = _step(sim, N, 200)
 	assert_eq(_of(seen, "shot_back").size(), 1)

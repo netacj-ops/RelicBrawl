@@ -781,6 +781,8 @@ func _step_shots() -> void:
 		f.shot_x += by.x
 		f.shot_y += by.y
 		f.shot_left -= 1
+		if flies.pet:
+			_shot_lands(f, by.y)  # on the floor before it counts as in the stone: it goes on from there
 		if f.shot_x < stage.blast_left or f.shot_x > stage.blast_right or f.shot_y > stage.blast_bottom or f.shot_left == 0 or (f.shot_x > stage.floor_left and f.shot_x < stage.floor_right
 				and f.shot_y > stage.floor_y and f.shot_y < stage.floor_bottom) or _shot_lands(f, by.y):
 			_spend_shot(i, "shot_end")
