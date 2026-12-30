@@ -7,6 +7,7 @@
  "_loop": "loop: a burst that stays with him, its drawings round and round as long as the move or state lasts. as: a name; the wakes of several states that share it are one, so it runs on from the dash into the run. foe: with \"on\", a wake for so many frames behind the one he struck; every blow has the tag \"blow\".",
  "_on": "on: shown where a blow of this move lands that has this tag (sweetspot); every blow has \"light\" or \"heavy\". Besides his moves a fighter's entry may be a state (dash, jumpsquat, landing, roll_f ...), double_jump, or hit: all his blows.",
  "_off": "off: not shown; take it out once the owner has seen that one in motion.",
+ "_thrown": "Of a thing he throws: from: one tick or a list of them, a burst at each, by turns the sheet's rows, and with swap every second one mirrored. lands: as it comes down on a floor. skin: only on one whose hide (HIDE in view/move_fx.gd) is armour, cloth or bare; bare is blood and goes with the switch Finishing blows. colour: laid over the sheet's own. pet: only with the monkey on his hand.",
  "_roll": "strew: from its frame `from` to `to` a drawn piece every so many art px of his way, turned along it, every second one upside down (the Shinobi's teleport); flat: it stays upright, a wisp left on the ground. A thrown bomb (\"bomb\" in the moves) has entries by its own name and by what it goes off as; roll: so many drawings a turn, it turns as far as it rolls, the drawings between are its sparks; in: ground: low over a floor.",
  "moves": {
   "huscarl/sspecial": [
@@ -642,6 +643,22 @@
   "jaguar/getup": [{"sheet": "jag_dust", "ticks": [0, 2, 4, 7, 10], "at": [-10, 0], "floor": true, "from": 8}],
   "jaguar/throw_f": [{"sheet": "jag_dust", "ticks": [0, 2, 4, 7, 10], "at": [38, 0], "floor": true, "from": 9}],
   "jaguar/throw_b": [{"sheet": "jag_dust", "ticks": [0, 2, 4, 7, 10], "at": [-24, 0], "floor": true, "from": 14}],
-  "jaguar/throw_u": [{"sheet": "jag_touch", "ticks": [0, 1, 3, 5, 8, 11], "at": [-2, 0], "floor": true, "from": 10}]
+  "jaguar/throw_u": [{"sheet": "jag_touch", "ticks": [0, 1, 3, 5, 8, 11], "at": [-2, 0], "floor": true, "from": 10}],
+  "pirate/monkey": [{"sheet": "pet_fur", "at": [[0, 47, 0], [16, 0, 0]], "fade": 9, "strength": 0.85, "from": 6, "to": 60}],
+  "pirate/monkey_on": [{"sheet": "pet_claw", "ticks": [0, 1, 2, 3, 4, 5, 6, 8], "at": [2, 4], "behind": false, "swap": true, "from": [9, 17, 25, 33]},
+    {"sheet": "hit_steel", "ticks": [0, 1, 2, 3, 4, 5, 6, 8, 10], "at": [4, 6], "behind": false, "skin": "armour", "from": [9, 17, 25, 33]},
+    {"sheet": "hit_bark", "ticks": [0, 1, 2, 3, 4, 5, 6, 8, 10], "at": [4, 6], "behind": false, "skin": "cloth", "from": [9, 17, 25, 33]},
+    {"sheet": "hit_bark", "ticks": [0, 1, 2, 3, 4, 5, 6, 8, 10], "at": [4, 6], "behind": false, "skin": "bare", "from": [9, 17, 25, 33], "colour": "b01c18"}],
+  "pirate/monkey_off": [{"sheet": "pet_burst", "ticks": [0, 1, 3, 5, 7, 9, 11, 13, 15], "at": [8, 14], "tint": true, "strength": [0.6, 0.6, 0.6, 0.6, 0.6, 0.5, 0.4, 0.3]},
+    {"sheet": "pet_fur", "at": [0, 0], "fade": 9, "strength": 0.85, "from": 1, "to": 20}],
+  "pirate/monkey_home": [{"sheet": "pet_dust", "ticks": [0, 1, 3, 5, 7, 9, 11, 13, 15], "at": [-8, -3], "tint": true, "floor": true, "strength": [0.6, 0.6, 0.6, 0.6, 0.6, 0.5, 0.4, 0.3], "lands": true},
+    {"sheet": "pet_dust", "ticks": [0, 1, 3, 5, 7, 9, 11, 13, 15], "at": [9, -3], "tint": true, "floor": true, "strength": [0.6, 0.6, 0.6, 0.6, 0.6, 0.5, 0.4, 0.3], "lands": true},
+    {"sheet": "pet_dust", "ticks": [0, 1, 3, 5, 7, 9, 11, 13, 15], "at": [-10, -3], "tint": true, "floor": true, "strength": [0.6, 0.6, 0.6, 0.6, 0.6, 0.5, 0.4, 0.3], "from": 46, "every": 12},
+    {"sheet": "pet_fur", "at": [-8, -13], "fade": 9, "strength": 0.85, "from": 46}],
+  "pirate/monkey_ball": [{"sheet": "pet_fur", "at": [0, 0], "fade": 9, "strength": 0.85, "from": 2}],
+  "pirate/monkey_up": [{"sheet": "pet_burst", "ticks": [0, 1, 3, 5, 7, 9, 11, 13, 15], "at": [0, 8], "tint": true, "strength": [0.6, 0.6, 0.6, 0.6, 0.6, 0.5, 0.4, 0.3]},
+    {"sheet": "pet_fur", "at": [0, 0], "fade": 9, "strength": 0.85, "from": 3}],
+  "pirate/ftilt": [{"sheet": "pet_fur", "at": [[6, 24, -62], [8, 62, -62], [9, 84, -70]], "fade": 9, "strength": 0.85, "from": 6, "to": 10, "pet": true}],
+  "pirate/bair": [{"sheet": "pet_fur", "at": [[11, -28, -28], [12, -72, -28], [14, -92, -36]], "fade": 9, "strength": 0.85, "from": 11, "to": 14, "pet": true}]
 }
 }

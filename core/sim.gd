@@ -805,7 +805,7 @@ func _step_pet(i: int, mv: Moves.Move) -> bool:
 			return true
 		f.shot_x = g.x
 		f.shot_y = g.y - PET_HEAD
-		f.shot_dir = -g.facing
+		f.shot_dir = signi(g.x - f.x) if g.x != f.x else f.shot_dir  # on the side of him who threw it: its push is away from him
 		if f.shot_age in mv.scratches:
 			_extra(f.hook_x, _shown(mv.scratch * 100))
 			_credit(f.hook_x, i)
@@ -819,6 +819,14 @@ func _step_pet(i: int, mv: Moves.Move) -> bool:
 		events.append({"type": "shot_back", "player": i, "x": f.x, "y": f.y})
 		return true
 	var runs: bool = f.shot_age >= mv.runs.x
+	var round_it: int = _pet_edge(f) if runs else -1
+	if round_it >= 0:  # twice as fast: the way round takes about as long as straight through the stone would
+		var out: int = stage.ledge_x(round_it) - stage.ledge_side(round_it) * PET_NEAR - f.shot_x
+		f.shot_x += clampi(out, -2 * mv.runs.y, 2 * mv.runs.y)
+		f.shot_dir = stage.ledge_side(round_it)
+		var top: int = stage.floor_y - 1 if out * f.shot_dir >= 0 else stage.floor_bottom  # still under the stone: first out from there
+		f.shot_y = maxi(f.shot_y - 2 * mv.runs.y, mini(f.shot_y, top))
+		return true
 	if runs:
 		f.shot_x += clampi(to_x, -mv.runs.y, mv.runs.y)
 		f.shot_dir = signi(to_x) if to_x != 0 else f.shot_dir
@@ -828,6 +836,14 @@ func _step_pet(i: int, mv: Moves.Move) -> bool:
 		f.shot_y += PET_FALL
 		_shot_lands(f, PET_FALL)
 	return true
+
+
+## The edge the monkey comes home round: it is lower than the floor, and the stage lies between it and him. -1: it is not.
+func _pet_edge(f: Fighter) -> int:
+	if f.shot_y < stage.floor_y or f.shot_x >= stage.floor_left and f.shot_x <= stage.floor_right and f.shot_y == stage.floor_y:
+		return -1
+	var k := int(f.shot_x * 2 > stage.floor_left + stage.floor_right)
+	return k if (f.x - stage.ledge_x(k)) * stage.ledge_side(k) > 0 else -1
 
 
 func _pet_goes(i: int, id: int) -> void:

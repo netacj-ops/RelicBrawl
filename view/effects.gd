@@ -73,7 +73,7 @@ const OWN_HITS := {"shinobi/jab3": "ball", "shinobi/nair": "ball", "huscarl/jab1
 	"jaguar/nair": "paw_hit", "jaguar/sspecial": "snake_bite", "jaguar/sspecial_air": "snake_bite", "jaguar/chain_catch": "kick_hit", "jaguar/leap_catch": "kick_hit", "jaguar/leap_catch_air": "kick_hit",
 	"celtic_champion/utilt": "wolf_bite", "celtic_champion/nspecial": "bear_hit", "celtic_champion/sspecial": "bear_hit", "celtic_champion/sspecial_air": "bear_hit",
 	"pirate/jab1": "slice", "pirate/jab3": "stab", "pirate/dtilt": "slice", "pirate/uair": "slice", "pirate/usmash": "stab", "pirate/ftilt": "hit_light", "pirate/bair": "hit_light", "pirate/utilt": "hit_light",
-	"pirate/monkey": "monkey_scratch", "pirate/monkey_ball": "hit_light", "pirate/bottle": "hit_light", "pirate/sspecial": "hit_light"}  # not with the weapon's edge
+	"pirate/monkey": "monkey_scratch", "pirate/monkey_on": "hit_light", "pirate/monkey_ball": "hit_light", "pirate/bottle": "hit_light", "pirate/sspecial": "hit_light"}  # not with the weapon's edge
 const BLUNT: PackedStringArray = ["chief/utilt", "chief/dtilt", "chief/bair", "chief/dair"]  # the back of the axe: BLUNT_PITCH
 const BLUNT_PITCH := 0.92
 const HEAVY_DAMAGE := 110  # a heavy swing that deals this much (tenths of a %) lands with hit_heavy at any knockback
@@ -163,8 +163,8 @@ const OWN_ONLY := {"shinobi/nspecial": SPIN, "shinobi/nspecial_air": SPIN, "shin
 	"pirate/dspecial": [[2, "gear", 3.0], [11, "rum_throw", 0.0]], "pirate/dspecial_air": [[6, "rum_throw", 0.0], [11, "monkey_screech", -3.0]],
 	"pirate/taunt": [[8, "coins", 0.0], [34, "coins_down", 0.0], [46, "laugh", 0.0]]}
 ## The thrown monkey, by the way it is on and its age there: [frame, slot, dB]. Its feet as it runs home: every MONKEY_STEP frames.
-const PET_SOUNDS := {"monkey_on": [[0, "monkey_catch", 0.0], [4, "monkey_screech", -2.0], [10, "monkey_scratch", 0.0], [20, "monkey_scratch", 0.0], [30, "monkey_scratch", 0.0], [34, "monkey_chatter", 0.0],
-		[40, "monkey_scratch", 0.0], [50, "monkey_scratch", 0.0], [60, "monkey_scratch", 0.0]],
+const PET_SOUNDS := {"monkey_on": [[0, "monkey_catch", 0.0], [4, "monkey_screech", -2.0], [9, "monkey_scratch", 0.0], [17, "monkey_scratch", 0.0], [25, "monkey_scratch", 0.0], [33, "monkey_scratch", 0.0]],
+	"monkey_off": [[0, "monkey_chatter", 0.0]],
 	"monkey_home": [[0, "monkey_yelp", 0.0]], "monkey_up": [[0, "monkey_bounce", 0.0]]}
 const MONKEY_STEP := 6
 const BURN_EVERY := 24  # frames between two takes of a burning foe's flames, as HUMS

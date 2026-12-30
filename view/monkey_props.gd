@@ -4,8 +4,8 @@ extends FighterProps
 ## [how, x, y, side]); between two ways of holding it goes by drawings of its own. Thrown it flies, rides the one it struck,
 ## runs home and climbs him. From the sim's state alone; nothing is written back.
 
-const CLINGS := 18.0  # view px: it hangs before the one it rides, not inside him
-const STRIPS := {"monkey": "pet_fly", "monkey_on": "pet_on", "monkey_ball": "pet_ball", "monkey_up": "pet_up"}
+const CLINGS := 18.0  # view px: it hangs before the one it rides, not inside him; made up over CLINGS ticks when it has pushed off
+const STRIPS := {"monkey": "pet_fly", "monkey_on": "pet_on", "monkey_off": "pet_off", "monkey_ball": "pet_ball", "monkey_up": "pet_up"}
 const NECK: PackedStringArray = ["neck", "flat"]
 const COMES := 4  # ticks from where it ran to the foot it climbs from
 const FOOT := 42.0  # view px that foot is ahead of him
@@ -15,7 +15,9 @@ var _who: FramePlayer  # his own drawing
 var _pet: FramePlayer
 var _tail: FramePlayer  # what of it is behind him
 var _over: FramePlayer  # his fist closed on it, his blade before it
-var _fell := false  # it was on somebody: it comes off on its back; one that struck nobody lands on its hands
+var _lies := "pet_miss"  # how it comes down: on its hands; shaken off somebody on its back (pet_home), after its push on its feet (pet_land)
+var _high := 0.0  # view px: its height a step ago
+var _rises := false  # up beside the edge of the stage
 var _how := ""  # how it held on in the drawing before; "": it was away
 var _link := ""  # the strip it goes from one hold to the next by, "" none
 var _link_t := 0
@@ -72,15 +74,15 @@ func _comes(f: Fighter) -> bool:
 
 
 ## [strip, frame] of the monkey away from him. `runs`: the frame of its way home it gets up on.
-static func away(move: String, age: int, runs: int, fell: bool) -> Array:
+static func away(move: String, age: int, runs: int, lies: String) -> Array:
 	if move != "monkey_home":
 		return [STRIPS[move], age]
-	return ["pet_run", age - runs] if age >= runs else ["pet_home" if fell else "pet_miss", age]
+	return ["pet_run", age - runs] if age >= runs else [lies, age]
 
 
 ## The strip that joins two ways of holding on, "" for two at the same place.
 static func link(was: String, now: String) -> String:
-	if was == now or now == "throw":
+	if was == now or now in ["throw", "punch"]:
 		return ""
 	if was == "":
 		return "pet_quick" if now in NECK or now == "coat" else "pet_caught"  # just home: in his hand at once
@@ -110,7 +112,7 @@ func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictio
 		var mv: Moves.Move = f._moves.get_move(f.shot)
 		if f.shot_left < 0:
 			return
-		_fell = mv.name == "monkey_on" or _fell and mv.name == "monkey_home"
+		_lies = {"monkey_on": "pet_home", "monkey_off": "pet_land"}.get(mv.name, _lies if mv.name == "monkey_home" else "pet_miss")
 		var p := Vector2(f.shot_x, f.shot_y) / Fighter.SUB * 2.0
 		if stands and (_climb >= 0 or _comes(f)):
 			if _climb < 0:
@@ -119,7 +121,7 @@ func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictio
 			_climbs()
 			return
 		_climb = -1
-		var strip: Array = away(mv.name, f.shot_age, mv.runs.x, _fell)
+		var strip: Array = away(mv.name, f.shot_age, mv.runs.x, _lies)
 		if mv.name == "monkey":
 			if f.shot_age <= 1:
 				_led = LEAD.get(_who.shown[0], Vector2.ZERO)
@@ -127,7 +129,12 @@ func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictio
 		_leap = _leap + steps if _leap >= 0 else 0 if strip[0] == "pet_run" and absi(f.x - f.shot_x) <= Sim.PET_NEAR and f.shot_y < f.y - Sim.PET_NEAR / 2 else -1
 		if _leap >= 0 and mv.name == "monkey_home":
 			strip = ["pet_leap", _leap]
-		p.x -= CLINGS * f.shot_dir if mv.name == "monkey_on" else 0.0
+		if steps > 0:
+			_rises = strip[0] == "pet_run" and p.y < _high - 8.0
+			_high = p.y
+		if _rises and strip[0] == "pet_run":
+			strip = ["pet_leap", 4]
+		p.x -= CLINGS * f.shot_dir * (1.0 if mv.name == "monkey_on" else maxf(1.0 - f.shot_age / CLINGS, 0.0) if mv.name == "monkey_off" else 0.0)
 		_pet.z_index = Doll.Z_SPAN * 5 - 1  # as every thrown thing: over the fighters
 		_put(_pet, strip[0], strip[1], p, f.shot_dir)
 		return
@@ -167,7 +174,7 @@ func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictio
 		_on_him("pet_throw", f.state_frame, to, int(seat[3]))
 		_overlay("nspecial", f.state_frame)
 	else:
-		_on_him("pet_" + how, frame, to, int(seat[3]))
+		_on_him("pet_" + how, f.state_frame if how == "punch" else frame, to, int(seat[3]))
 		if how == "hang":
 			_overlay(_who.shown[0], int(e.at[_who.shown[1]]))
 

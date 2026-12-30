@@ -42,6 +42,16 @@ func _step(sim: Sim, mine: int, frames: int, his := N) -> Array[Dictionary]:
 	return out
 
 
+## On without a press until `what` happens, `most` frames at the most.
+func _until(sim: Sim, what: String, most: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for k in most:
+		out.append_array(_step(sim, N, 1))
+		if not _of(out, what).is_empty():
+			break
+	return out
+
+
 func _of(seen: Array[Dictionary], what: String) -> Array[Dictionary]:
 	return seen.filter(func(e: Dictionary) -> bool: return e.type == what)
 
@@ -122,20 +132,113 @@ func test_the_held_jab_lets_a_foe_go_in_the_end() -> void:
 
 # --- the monkey thrown ---
 
-func test_the_monkey_scratches_falls_off_and_comes_home() -> void:
+func test_the_monkey_scratches_pushes_off_and_comes_home() -> void:
 	var sim := _sim(90)
 	var me: Fighter = sim.fighters[0]
 	var seen := _step(sim, _in(SP), 2)
-	seen.append_array(_step(sim, N, 60))
-	assert_eq(_of(seen, "hit").size(), 1)
+	seen.append_array(_until(sim, "hit", 60))
 	assert_eq(_shot(me), "monkey_on")
 	assert_false(me.pet_home())
-	seen = _step(sim, N, 60)
-	assert_gte(_of(seen, "damage").size(), 3, "scratch after scratch")
+	seen = _step(sim, N, 38)
+	assert_eq(_of(seen, "damage").size(), 4, "scratch after scratch")
+	seen = _until(sim, "hit", 20)
+	assert_eq(_of(seen, "hit").size(), 1, "the push")
+	assert_eq(_shot(me), "monkey_off")
+	_step(sim, N, 45)
 	assert_eq(_shot(me), "monkey_home")
 	seen = _step(sim, N, 200)
 	assert_eq(_of(seen, "shot_back").size(), 1)
 	assert_eq(me.shot, 0)
+
+
+## Thrown out of a full hop: the push pops everybody up a little and away from him, alike at every percent; he can strike
+## again before that one may act, and the monkey is not back by then: no loop.
+func test_the_air_throw_pops_a_foe_up_for_his_next_blow() -> void:
+	var follows := 0
+	for foe: String in ["gladiator", "ronin", "knight", "huscarl", "shinobi", "medjay", "chief", "celtic_champion", "monk", "jaguar"]:
+		var pushes := []
+		for percent: int in [0, 60, 120]:
+			var sim := Sim.new(2, 1, 9, Tuning.from_file(), null, PackedStringArray([WHO, foe]), "")
+			sim.start_left = 0
+			for i in 2:
+				_put(sim, i, 150 + i * 110, 0)
+				sim.fighters[i].facing = 1 - 2 * i
+			var me: Fighter = sim.fighters[0]
+			var g: Fighter = sim.fighters[1]
+			g.percent = percent * 1000
+			_step(sim, _in(InputFrame.JUMP), 14)
+			_step(sim, _in(SP), 2)
+			_until(sim, "hit", 60)
+			assert_eq(_shot(me), "monkey_on", "%s %d: it lands on him" % [foe, percent])
+			var pushed := 0  # ticks since the push, 0: not yet
+			var free := -1
+			var back := -1
+			var struck := -1
+			var from := 0
+			var top := 0
+			for t in 200:
+				var press := N
+				if me.state == S.IDLE or me.ground >= 0 or me.state == S.AIR:  # a plain pursuit: to him, up, and a cut
+					var gap: int = (g.x - me.x) / SUB
+					press = _in(InputFrame.JUMP if pushed > 0 and me.ground >= 0 and absi(gap) < 45 else 0, 100 * signi(gap) if absi(gap) > 14 else 0)
+					if pushed > 0 and me.ground < 0 and absi(gap) < 42 and t % 2 == 0:
+						press = _in(AT, 0, 100) if absi(gap) < 26 else _in(AT, 100 * signi(gap))
+				var seen := _step(sim, press, 1)
+				for e in _of(seen, "hit"):
+					if pushed == 0:
+						pushed = 1
+						from = g.y
+						pushes.append([e.kb, signi(g.x - me.x)])
+					elif struck < 0:
+						struck = pushed
+				if not _of(seen, "shot_back").is_empty() and back < 0:
+					back = pushed
+				if pushed > 0:
+					if pushed == 12:
+						assert_lt(g.vy, 1, "%s %d: up" % [foe, percent])
+						assert_eq(signi(g.vx), 1, "%s %d: away from him" % [foe, percent])
+					top = maxi(top, from - g.y) if struck < 0 else top
+					if free < 0 and pushed > 8 and g.stun == 0:
+						free = pushed
+					pushed += 1
+			assert_gt(back, free, "%s %d: he may act before the monkey is back" % [foe, percent])
+			follows += int(struck > 0 and (free < 0 or struck <= free))
+			gut.p("PUSH %s %d: free after %d, %d px up, struck after %d, monkey back after %d" % [foe, percent, free, top / SUB, struck, back])
+		assert_eq(pushes.size(), 3, "%s: the push" % foe)
+		assert_eq(pushes.count(pushes[0]), 3, "%s: the same at every percent" % foe)
+	assert_gte(follows, 24, "of 30 he strikes again in time")
+
+
+func test_a_dodge_shakes_the_monkey_off_and_a_shield_stops_its_push() -> void:
+	for down: int in [-100, 0]:
+		var sim := _sim(90)
+		_step(sim, _in(SP), 2)
+		_until(sim, "hit", 60)
+		var hurt := []
+		for t in 60:
+			var his: int = _in(InputFrame.SHIELD, 0, down) if t >= 14 else N
+			hurt.append_array(_of(_step(sim, N, 1, his), "hit"))
+		assert_eq(hurt.size(), 0, "%d" % down)
+
+
+func test_fallen_off_the_stage_it_comes_home_round_the_edge() -> void:
+	for at: Array in [[-40, 60], [60, 260], [-90, 10]]:  # px from the stage's left end, and under its floor
+		var sim := _sim()
+		var me: Fighter = sim.fighters[0]
+		me.shot = _id(me, "monkey_home")
+		me.shot_left = 300
+		me.shot_age = 45
+		me.shot_x = sim.stage.floor_left + at[0] * SUB
+		me.shot_y = sim.stage.floor_y + at[1] * SUB
+		var under: bool = me.shot_y < sim.stage.floor_bottom
+		var took := 0
+		while me.shot != 0 and took < 260:
+			_step(sim, N, 1)
+			took += 1
+			if me.shot != 0 and me.shot_x > sim.stage.floor_left and me.shot_x < sim.stage.floor_right:
+				assert_false(me.shot_y > sim.stage.floor_y and me.shot_y < sim.stage.floor_bottom, "%s: in the stone after %d" % [at, took])
+		assert_lt(took, 200, "%s" % [at])
+		gut.p("HOME %s %s: %d ticks" % [at, under, took])
 
 
 func test_a_shield_or_a_miss_sends_the_monkey_back_without_a_scratch() -> void:

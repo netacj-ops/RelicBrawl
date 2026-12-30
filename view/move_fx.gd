@@ -15,6 +15,7 @@ const FLUTTER := 3  # ticks a drawing of the wake stays
 const FADE := 9.0  # art px a tick the wake falls behind once its move is over
 const OPENS := 40.0  # art px over which its ends narrow
 const LOW := 3072  # a bomb goes off "on the ground" up to so far over a floor, 12 px
+const HIDE := {"knight": "armour", "huscarl": "armour", "ronin": "armour", "gladiator": "bare", "chief": "bare", "monk": "bare", "jaguar": "bare"}  # what a scratch tears at ("skin"); any other wears cloth
 const CROWD := 0.65  # with three or more alive: this much of a wake's length
 
 var sheets: Dictionary = {}
@@ -27,7 +28,7 @@ var _bursts: Array[Dictionary] = []  # {rule, at, side, age, who, id, colour}
 var _chases: Array[Dictionary] = []  # {rule, target, left, id, key}: a wake behind one he has struck
 var _was: Array = []  # each fighter's [move, its frame] a step ago
 var _strewn: Dictionary = {}  # "fighter number/move/entry" -> {last, frame, n}: pieces laid on his way
-var _shots: Array = []  # each fighter's [shot, its age] a step ago
+var _shots: Array = []  # each fighter's [shot, its age, its height] a step ago
 var _clock := 0
 var _drawn := false
 static var built := 0  # ribbons built in script so far: tests count them
@@ -100,6 +101,8 @@ func follow(fighters: Array) -> void:
 		for k in entries.size():
 			var r: Dictionary = entries[k]
 			if r.has("on") or not sheets.has(r.sheet) or (r.has("in") and (f.ground >= 0) != (r["in"] == "ground")):
+				continue
+			if r.has("pet") and not f.pet_home():
 				continue
 			var id := "%d/%s" % [i, r["as"]] if r.has("as") else "%d/%s/%d" % [i, doing, k]
 			if r.get("ride", false):
@@ -199,11 +202,12 @@ func withdraw(keys: Array) -> void:
 
 
 ## What a bomb he has thrown shows on its own way (Moves.Move.bomb), and what it goes off as: rules by the names of those two moves.
+## A burst begins at its `from`, or at each of them by turns (every second one mirrored with "swap"); "lands": when it comes down on a floor.
 ## `roll`: so many drawings a turn, it turns as far as it has gone (on its hitbox's radius); any others are for its sparks.
 func _shot(i: int, f: Fighter) -> void:
 	_shots.resize(maxi(_shots.size(), i + 1))
-	var was: Array = _shots[i] if _shots[i] != null else [0, 0]
-	_shots[i] = [f.shot, f.shot_age]
+	var was: Array = _shots[i] if _shots[i] != null else [0, 0, 0]
+	_shots[i] = [f.shot, f.shot_age, f.shot_y]
 	if f.shot == 0 or f.shot_left <= 0:
 		return
 	var mv: Moves.Move = f._moves.get_move(f.shot)
@@ -220,6 +224,8 @@ func _shot(i: int, f: Fighter) -> void:
 			continue
 		var id := "%d/%s/%d" % [i, name, k]
 		var here := at + _spot(r.at, f.shot_age, f.shot_dir)
+		if r.has("skin") and (HIDE.get(_fx._kind(f.hook_x), "cloth") != r.skin or (r.skin == "bare" and not Finisher.on)):
+			continue
 		if r.get("ride", false):  # by the shot's own age: it waits when the shot does
 			if f.shot_age < int(r.ticks[-1]):
 				_bursts.append({rule = r, at = here, side = f.shot_dir, age = f.shot_age, who = -1, id = id, colour = Color.WHITE})
@@ -229,12 +235,20 @@ func _shot(i: int, f: Fighter) -> void:
 			var angle: float = f.shot_x / float(mv.bomb[5] * Fighter.SUB) / TAU * turns
 			_bursts.append({rule = r, at = here, side = 1, age = 0, who = -1, id = id, colour = Color.WHITE, frame = posmod(roundi(angle), turns) * more + f.shot_age / 2 % more})
 		elif r.has("ticks") and not r.get("loop", false):
-			if was[0] != f.shot or was[1] > f.shot_age:
-				_bursts.append({rule = r, at = here, side = f.shot_dir, age = f.shot_age, who = -1, id = id,
-					colour = Effects.GROUNDS[_fx.ground][1] if r.get("tint", false) and Effects.GROUNDS.has(_fx.ground) else Color.WHITE})
+			var past: int = was[1] if was[0] == f.shot and was[1] <= f.shot_age else -1
+			var begins: Array = r.from if r.get("from") is Array else [int(r.get("from", 0))]
+			if r.has("every"):
+				begins = range(int(r.from), f.shot_age + 1, int(r.every))
+			var n: int = begins.rfind_custom(func(t: int) -> bool: return t > past and t <= f.shot_age)
+			if r.get("lands", false):
+				n = 0 if low and was[2] < f.shot_y and _fx.stage.landing(f.shot_x, f.shot_y, f.shot_y) >= 0 else -1
+			if n >= 0:
+				_bursts.append({rule = r, at = here, side = f.shot_dir, age = 0 if r.has("lands") else f.shot_age - int(begins[n]), who = -1, id = id,
+					over = r.get("swap", false) and n % 2 == 1, row = n % int(sheets[r.sheet].rows),
+					colour = Color(String(r.colour)) if r.has("colour") else Effects.GROUNDS[_fx.ground][1] if r.get("tint", false) and Effects.GROUNDS.has(_fx.ground) else Color.WHITE})
 		elif r.get("loop", false):
 			_bursts.append({rule = r, at = here, side = f.shot_dir, age = _clock % int(r.ticks[-1]), who = -1, id = id, colour = Color.WHITE})
-		else:
+		elif f.shot_age >= int(r.get("from", 0)) and f.shot_age <= int(r.get("to", 9999)):
 			_lay(here, r, id, f.shot_dir, false)
 
 
