@@ -211,6 +211,7 @@ func _own(layer: Layer, l: Dictionary, dir: String) -> ShaderMaterial:
 		layer.paint(load(dir + String(l.loop.palette)))
 		m.set_shader_parameter("now", layer.now.get_texture())
 		m.set_shader_parameter("water", 1.0 if l.loop.get("water", false) else 0.0)  # a loop the map marks as water: lights run down it in streaks (stage_grade.gdshader)
+		m.set_shader_parameter("offing", float(l.loop.get("offing", 0)))
 		var stem: String = dir + String(l.file).trim_suffix("0.png")
 		layer.sheets = [layer.tex]
 		while layer.sheets.size() * layer.a_sheet() < int(l.loop.count):

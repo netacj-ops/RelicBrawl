@@ -19,6 +19,7 @@ uniform float back = 1.0;           // how much of a fighter's or a hit's light 
 uniform float under = 1.0;          // and how much of it the far painting takes under the floor line: 1 ground at the deck's foot, 0 clouds far below
 uniform float far = 0.0;            // 1 on the far painting's layer (view/stage_view.gd)
 uniform float water = 0.0;          // 1 on a layer of water: a light over it is drawn down it in a streak, on the crests
+uniform float offing = 0.0;         // on water: this many art px over the floor line it is far off and takes no fighter's light, like the still sea painted beside it; 0 = near all over
 uniform float wide = 1.7778;        // the screen's width over its height
 uniform vec2 line = vec2(2.0, 1.0);  // the floor line on the screen (SCREEN_UV) and how many art px the screen is tall there
 
@@ -50,6 +51,9 @@ void fragment() {
 		// The far painting holds the sky and the ground at the deck's foot alike: over the floor line it is far, under it near.
 		float low = clamp((px + 40.0) * 0.0125, 0.0, 1.0);  // from 40 px over the floor line to 40 under it, eased: a short straight ramp showed as a level band in the mist
 		float takes = mix(mix(mix(0.3, 1.0, step(0.9, c.a)), 1.0, max(back, water)), mix(back, under, low * low * (3.0 - 2.0 * low)), far);
+		if (offing > 0.0) {
+			takes *= smoothstep(-offing, 60.0 - offing, px);
+		}
 		if (glow.w > 0.0) {  // the attack light as it was, only where the moving lights are off
 			vec2 g = (SCREEN_UV - glow.xy) * vec2(line.y * wide, line.y);
 			float near_it = clamp(1.0 - dot(g, g) * glow.z, 0.0, 1.0);
