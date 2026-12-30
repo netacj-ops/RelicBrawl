@@ -12,8 +12,11 @@ const DROP_MOST := 3.0  # no drop is seen bigger than this many times itself: no
 const GHOSTS: Array[float] = [0.45, 0.9, 1.4]  # frames back, each fainter
 const REDS: Array[Color] = [Color8(44, 2, 6), Color8(74, 3, 9), Color8(106, 6, 13), Color8(134, 16, 20)]
 const WET := Color8(214, 148, 138)
+const STRANDS := 4  # at most, between the parts
+const WAVES := 1024  # places along a strand its waves are known at
 const WHIP := 6.0  # frames a snapped strand takes to run back to its ends
 
+static var _waves := {}  # a strand's `some` -> _waves_of()
 var sheets := {}
 var few := false
 var tint := Color.WHITE  # the map's light on it
@@ -26,6 +29,8 @@ var _middle := Vector2.ZERO
 
 
 func _init() -> void:
+	for k in STRANDS:
+		_waves_of(k * 1.7)  # now, not in the burst
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_wake.z_index = Doll.Z_SPAN * 5 - 3
 	_front.z_index = Doll.Z_SPAN * 5
@@ -154,11 +159,17 @@ func _draw_front() -> void:
 ## Dark, in lumps and thin necks, thinner the longer it is drawn. It hangs lower and lower, and drawn far its necks part: long
 ## drops are left between the ends; snapped in its middle, both ends whip back.
 func _draw_strand(s: Dictionary) -> void:
+	for one: Array in squares(s):
+		_front.draw_rect(one[0], one[1])
+
+
+## What it is drawn of, in this order: [where, its colour].
+func squares(s: Dictionary) -> Array:
 	var a: Vector2 = s.a.at * 2.0
 	var b: Vector2 = s.b.at * 2.0
 	var far: float = a.distance_to(b)
 	if far < 4.0:
-		return
+		return []
 	var px: float = Finisher.TEXEL
 	var thick: float = clampf(330.0 / (far + 40.0), 1.6, 5.0) / px  # drawn px
 	var torn: float = 0.5 * clampf((s.age - s.snap) / WHIP, 0.0, 1.0) + (0.03 if s.age >= s.snap else 0.0)
@@ -167,22 +178,43 @@ func _draw_strand(s: Dictionary) -> void:
 	var loose: float = 9.0 * maxf(s.age - s.snap, 0.0)  # its two free ends fall
 	var steps: int = clampi(int((far + 1.6 * (hang + loose)) / px), 8, 420)  # no gaps but the parted necks
 	var part: float = lerpf(-1.1, 0.3, clampf((far - 50.0) / 200.0, 0.0, 1.0))  # a neck thinner than this has parted
-	var beads: Array = []  # [where, how wide, how far along]
+	var waves: PackedVector4Array = _waves_of(s.some)
+	var sway := Vector2.from_angle(s.age * 0.7) * (1.0 + 5.0 * torn)
+	var rim: Color = REDS[0] * tint
+	var dark: Color = REDS[1] * tint
+	var light: Color = REDS[2] * tint
+	var wet: Color = REDS[3] * tint
+	var glint: Color = WET * tint
+	var rims: Array = []
+	var cores: Array = []
+	var last := Rect2()  # the square before
+	var n := 0
 	for k in steps + 1:
 		var u: float = float(k) / steps
-		if torn > 0.0 and absf(u - 0.5) < torn:
-			continue
-		var neck: float = 0.45 * sin(u * 24.0 + s.some * 5.0) + 0.35 * sin(u * 55.0 + s.some * 3.0) + 0.2 * sin(u * 93.0 + s.some * 7.0)
-		if neck < part and absf(u - 0.5) < 0.44:
+		var wave: Vector4 = waves[int(u * WAVES)]
+		if (torn > 0.0 and absf(u - 0.5) < torn) or (wave.x < part and absf(u - 0.5) < 0.44):
 			continue
 		var mid: float = 4.0 * u * (1.0 - u)
-		var wide: float = maxf(roundf(thick * (0.85 + 0.9 * neck) * (0.7 + 0.6 * absf(u - 0.5)) * (1.0 - 1.2 * torn)), 1.0)
-		var at: Vector2 = a.lerp(b, u) + bow * mid + Vector2(sin(u * 17.0 + s.some) * 1.6, mid * hang + mid * mid * loose + sin(u * 12.0 + s.age * 0.7) * (1.0 + 5.0 * torn))
-		at = at.snappedf(px) - Vector2.ONE * px * wide / 2.0
-		beads.append([at, wide, u])
-		_front.draw_rect(Rect2(at - Vector2.ONE * px, Vector2.ONE * px * (wide + 2.0)), REDS[0] * tint)  # its dark rim first
-	for k in beads.size():
-		var at: Vector2 = beads[k][0]
-		_front.draw_rect(Rect2(at, Vector2.ONE * px * beads[k][1]), REDS[1 if sin(beads[k][2] * 15.0 + s.some * 4.0) < -0.2 else 2] * tint)
-		if beads[k][1] > 3.0:  # wet along its upper side, where it is thick
-			_front.draw_rect(Rect2(at + Vector2.ONE * px, Vector2.ONE * px), (WET if k % 17 == 5 else REDS[3]) * tint)
+		var wide: float = maxf(roundf(thick * (0.85 + 0.9 * wave.x) * (0.7 + 0.6 * absf(u - 0.5)) * (1.0 - 1.2 * torn)), 1.0)
+		var at: Vector2 = a.lerp(b, u) + bow * mid + Vector2(wave.y, mid * hang + mid * mid * loose + wave.z * sway.x + wave.w * sway.y)
+		var one := Rect2(at.snappedf(px) - Vector2.ONE * px * wide / 2.0, Vector2.ONE * px * wide)
+		if last.size.x > 3.5 * px and not one.has_point(last.position + Vector2.ONE * px * 1.5):  # wet along its upper side, where it is thick and nothing covers it
+			cores.append([Rect2(last.position + Vector2.ONE * px, Vector2.ONE * px), glint if n % 17 == 6 else wet])
+		rims.append([one.grow(px), rim])
+		cores.append([one, dark if fposmod(u * 15.0 + s.some * 4.0 - 3.343, TAU) < 2.739 else light])
+		last = one
+		n += 1
+	if last.size.x > 3.5 * px:
+		cores.append([Rect2(last.position + Vector2.ONE * px, Vector2.ONE * px), glint if n % 17 == 6 else wet])
+	return rims + cores
+
+
+## Its necks (x), its sideways waves (y) and the sine and cosine of its sway, along it: worked out once for each strand's `some`.
+static func _waves_of(some: float) -> PackedVector4Array:
+	if not _waves.has(some):
+		var out := PackedVector4Array()
+		for k in WAVES + 1:
+			var u: float = float(k) / WAVES
+			out.append(Vector4(0.45 * sin(u * 24.0 + some * 5.0) + 0.35 * sin(u * 55.0 + some * 3.0) + 0.2 * sin(u * 93.0 + some * 7.0), 1.6 * sin(u * 17.0 + some), sin(u * 12.0), cos(u * 12.0)))
+		_waves[some] = out
+	return _waves[some]
