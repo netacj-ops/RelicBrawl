@@ -338,3 +338,12 @@ func test_his_rum_drips_and_burns_on_the_foe() -> void:
 		f.set_wet(1, row[0])
 		s[1].step(NONE, s[0].fighters, 1)
 		assert_eq(move._bursts.map(func(b: Dictionary) -> String: return b.rule.sheet), row[1], "%d left" % row[0])
+
+
+func test_his_bottle_breaks_to_be_seen_without_its_sound() -> void:
+	var s := _setup("pirate", _all())
+	var f: Fighter = s[0].fighters[0]
+	s[1].sound.takes = {}
+	f.shot = f._moves.names.find("bottle")
+	s[1].step([{"type": "shot_end", "player": 0, "x": 150 * Fighter.SUB, "y": 190 * Fighter.SUB}] as Array[Dictionary], s[0].fighters, 1)
+	assert_true(s[1].moving._bursts.any(func(b: Dictionary) -> bool: return b.rule.sheet == "bb_glass"))

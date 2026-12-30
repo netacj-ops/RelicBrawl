@@ -543,7 +543,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				_play("wood_crack" if wood else "clank", 3.0, -1, at)
 				if not layers.clash(at, int(e.get("attacker", -1)), int(e.get("target", -1)), fighters) and _sheet("clank", at):
 					_sync(int(e.get("target", -1)), 8, lag)
-			"shot_hit", "shot_end" when _own(int(e.player), "rum_glass") != "":  # his bottle breaks; the monkey's own way has its sounds (PET_SOUNDS)
+			"shot_hit", "shot_end" when _kind(int(e.player)) == "pirate":  # his bottle breaks; the monkey's own way has its sounds (PET_SOUNDS)
 				var his: Fighter = fighters[int(e.player)] if int(e.player) < fighters.size() else null
 				if his != null and his._moves.names[his.shot] == "bottle" and (stage == null or int(e.y) <= stage.floor_y):  # not one that fell off the world
 					_play(_own(int(e.player), "rum_glass"), 0.0, int(e.player), at)
