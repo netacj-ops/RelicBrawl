@@ -1,0 +1,77 @@
+# Four players online in headless Edge against a web build served on the same machine (handoff/online_check.sh). No sounds, no pictures, no upload, no deploy.
+name: webcheck
+on: {push: {branches: ['ci/webcheck']}}
+permissions: {contents: read}
+env: {GODOT: Godot_v4.7.2-stable_linux.x86_64, GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4}
+defaults: {run: {shell: bash}}
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+        with: {path: ci, persist-credentials: false}
+      - run: echo "SHA=$(cat ci/sha)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+        with:
+          ref: '${{ env.SHA }}'
+          path: game
+          filter: 'blob:none'
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/art/reference/
+            !/art/models/
+          persist-credentials: false
+      - uses: actions/cache/restore@v6
+        with: {path: game/.godot, key: 'import2-4.7.2-${{ env.SHA }}', restore-keys: import2-4.7.2-}
+      - name: Its own rooms
+        run: |
+          export PATH=$(ls -d /opt/hostedtoolcache/node/2[2-9]*/x64/bin | tail -1):$PATH; node --version
+          cp -r game/net/worker rooms; cd rooms; npm ci --no-audit --no-fund 2>&1 | tail -3
+          CI=1 nohup npx cf dev --port 8787 > ../rooms.log 2>&1 &
+          node ../ci/rooms_ready.mjs || { tail -40 ../rooms.log; exit 1; }
+      - name: Godot and the web template
+        run: |
+          B=https://github.com/godotengine/godot/releases/download/4.7.2-stable
+          curl -fsSL --retry 3 -o godot.zip "$B/$GODOT.zip"; echo "$GODOT_SHA256  godot.zip" | sha256sum -c; unzip -q godot.zip
+          time curl -fsSL --retry 3 -o t.tpz "$B/Godot_v4.7.2-stable_export_templates.tpz"
+          T=$HOME/.local/share/godot/export_templates/4.7.2.stable; mkdir -p $T
+          unzip -q -j t.tpz 'templates/web_release.zip' 'templates/web_debug.zip' 'templates/version.txt' -d $T; rm t.tpz; ls -l $T
+      - name: Export
+        run: |
+          tar -C game --skip-old-files -xf game/.godot/imports.tar || true
+          (cd game && time "../$GODOT" --headless --path . --import > ../import.log 2>&1; grep -c ERROR ../import.log || true)
+          # export_web.sh looks for Godot where Windows keeps it
+          export LOCALAPPDATA=$RUNNER_TEMP/la; P=$LOCALAPPDATA/Microsoft/WinGet/Packages/GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe; mkdir -p $P
+          ln -s "$PWD/$GODOT" "$P/Godot_v4.7.2-stable_win64_console.exe"
+          python3 ci/mapmarks.py game ci/drawn.gd
+          cd game; grep -q '"key": "lives", "value": 3,' content/tuning.json; sed -i 's/"key": "lives", "value": 3,/"key": "lives", "value": 8,/' content/tuning.json  # so that the fight still runs when game 4 leaves
+          # every way of the probe once without a picture first: a red here costs minutes, not the export
+          mkdir -p ../r
+          export PCK_CUT=$(cat ../ci/cut); [ "$PCK_CUT" != one ] || PCK_CUT=   # first: title first, one pack a fighter, as update 14 ships
+          { time bash tools/net/export_web.sh out ; } > ../export.log 2>&1 || { tail -40 ../export.log; exit 1; }
+          tail -5 ../export.log; { echo "-- .import and .uid files the import or the build changed or made:"; git status --porcelain -- "*.import" "*.uid"; git diff -U0 -- "*.import" "*.uid" | grep -E "^[-+]" | head -80 || true; git ls-files -o --exclude-standard -- "*.import" "*.uid" | xargs -r tail -n +1 | head -40 || true; } > ../imports.txt; ls out/pck | wc -l; du -sh out
+          { grep -E '^real' ../export.log || true; grep -nE 'no drawings|ERROR|WARNING|Over ' ../export.log | sort | uniq -c | sort -rn | head -40 || true; echo "-- drawings packs, sheets left:"; ls -l out/pck | awk '{n+=$5} END {print "pck pieces: " NR-1 ", bytes: " n}'; du -sb out; tail -60 ../export.log; } > ../export_look.txt
+      - name: Keep the new build
+        run: cp export_look.txt r/; mv game/out out_new; cp game/tools/net/two_tab_test.mjs out_gate.mjs
+      - name: Stills
+        run: |
+          export PATH=$(ls -d /opt/hostedtoolcache/node/2[2-9]*/x64/bin | tail -1):$PATH
+          sed -i 's/def log_message(self, \*_):/def _quiet(self, *_):/' game/tools/net/serve_web.py
+          python3 game/tools/net/serve_web.py 8775 out_new > serve.log 2>&1 & sleep 2
+          python3 - out_new <<'P' > r/packs.txt
+          import json, re, sys
+          for o in sys.argv[1:]:
+              got = json.loads(re.search(r"LATER = JSON\.parse\('(\[.*?\])'\)", open(o + "/index.html", encoding="utf-8").read()).group(1))
+              print(o, " ".join("%s=%.2f" % (g[0], g[1] / 1e6) for g in got))
+          P
+          sed -e 's#"C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"#"/usr/bin/microsoft-edge"#; s#"--headless=new",#"--headless=new", "--no-sandbox", "--mute-audio", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",#; s#norender=1&##g' out_gate.mjs > gate.mjs
+          python3 ci/grid.py game/view/fighter_select.gd gate.mjs; python3 ci/gate_ways.py gate.mjs; grep -q mute-audio gate.mjs; ! grep -q 'norender=1&' gate.mjs
+          for w in 1 2; do p=8775; k=; echo "== pass $w $(cat ci/sha) keys"
+            NOKEYS=$k ICE=host STAGE=fleet FIGHTER=knight,huscarl timeout 700 node gate.mjs "http://127.0.0.1:$p/index.html?light=simple&rooms=ws://localhost:8787" 150 2 2>&1 | perl -ne 'BEGIN{$|=1;$s=time} print time-$s,"s ",substr($_,0,400)' || true; sleep 5; done > r/online.txt; cat r/online.txt
+          tail -30 rooms.log | sed 's/^/rooms: /'
+          { wc -l serve.log; grep -E '" (4|5)[0-9][0-9] ' serve.log | sort | uniq -c | head -40 || true; } > r/serve_look.txt
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: {name: webcheck, path: r, retention-days: 1}
