@@ -278,7 +278,9 @@ const GROUNDS := {"colosseum": ["billow", Color("ecbe8c")], "temple": ["billow",
 	"swamp": ["soft", Color("9cb488")],
 	"cloudstep": ["grit", Color("c6d6ca")], "hotgates": ["billow", Color("dca37c")], "steppe": ["billow", Color("d6c08c")],
 	"citadel": ["grit", Color("b2a8da")], "oldstones": ["splash", Color("c0bcc8")], "quay": ["splash", Color("b0d4dc")],
-	"montsaintmichel": ["soft", Color("c4d6b0")]}
+	"montsaintmichel": ["soft", Color("c4d6b0")],
+	"harlech": ["splash", Color("bcc2ba")], "hohenwerfen": ["powder", Color("eceef4")], "malbork": ["grit", Color("c8a490")], "grove": ["soft", Color("b2c48e")],
+	"fleet": ["grit", Color("b0a498")]}
 const GROUND_ACTS := {"land_dust": "land", "dash_dust": "dash", "footstool_puff": "jump"}
 const HEAVY: PackedStringArray = ["knight", "huscarl"]  # their falls slam at a lower speed
 const SLAM_VY := 1300  # sub-px a frame: a fall this fast (a fast fall) lands as a slam; the heavy ones from HEAVY_VY

@@ -1,0 +1,329 @@
+{
+ "_note": "Made by tools/art/stages/build_maps6.py; run it again when a picture is added. Same format as the other stages; geometry.platforms are core/stage.gd's thin platforms, [left, right, top]. stand_in: the deck is not drawn yet, plain slabs on the layout stand in.",
+ "name": "Malbork, the Brick Courtyard",
+ "short": "Malbork",
+ "thumb": "thumb.png",
+ "size": [
+  960,
+  540
+ ],
+ "geometry": {
+  "main": [
+   36,
+   200,
+   444,
+   240
+  ],
+  "ledges": [
+   [
+    36,
+    200
+   ],
+   [
+    444,
+    200
+   ]
+  ],
+  "platforms": [
+   [
+    57,
+    152,
+    154
+   ],
+   [
+    328,
+    423,
+    154
+   ]
+  ]
+ },
+ "layers": [
+  {
+   "file": "far.png",
+   "at": [
+    -224,
+    -112
+   ],
+   "parallax": 0.1
+  },
+  {
+   "file": "glow.png",
+   "at": [
+    518,
+    -112
+   ],
+   "parallax": 1.0,
+   "pulse": {
+    "period": 130,
+    "min": 0.55,
+    "max": 0.8,
+    "phase": 0.0
+   },
+   "blend": "add"
+  },
+  {
+   "file": "mist.png",
+   "at": [
+    0,
+    -60
+   ],
+   "parallax": 0.25,
+   "scroll": 0.2,
+   "alpha": 0.14,
+   "wind": {
+    "push": 1.2,
+    "alpha": 0.14
+   }
+  },
+  {
+   "file": "blaze2.png",
+   "at": [
+    2,
+    50
+   ],
+   "parallax": 1.0,
+   "frames": {
+    "cells": 36,
+    "ticks": 5,
+    "phase": 0
+   }
+  },
+  {
+   "file": "mist.png",
+   "at": [
+    0,
+    330
+   ],
+   "parallax": 0.4,
+   "scroll": 0.15,
+   "alpha": 0.5,
+   "wind": {
+    "push": 1.0,
+    "alpha": 0.15
+   }
+  },
+  {
+   "filled": [352, 0, 32, 32, 720, 0, 32, 16, 480, 112, 32, 32, 208, 128, 32, 16, 784, 128, 32, 32, 672, 144, 32, 16, 368, 160, 16, 32, 352, 336, 32, 32, 240, 448, 32, 32, 480, 448, 16, 32, 848, 480, 32, 32, 880, 496, 16, 16, 352, 528, 16, 12], "file": "weather_far.png",
+   "at": [
+    0,
+    0
+   ],
+   "parallax": 0.5,
+   "scroll": 0.5,
+   "scroll_y": 0.4,
+   "alpha": 0.8,
+   "wind": {
+    "push": 1.6,
+    "alpha": 0.1
+   }
+  },
+  {
+   "filled": [880, 176, 32, 32, 160, 192, 16, 16, 528, 208, 32, 32, 560, 224, 16, 16, 32, 256, 16, 48, 48, 272, 16, 32, 400, 272, 32, 16, 160, 384, 32, 32, 848, 384, 16, 32, 352, 400, 16, 32, 464, 400, 32, 16, 864, 400, 16, 16, 368, 416, 16, 16, 464, 416, 16, 16], "file": "weather.png",
+   "at": [
+    0,
+    0
+   ],
+   "parallax": 0.8,
+   "scroll": 0.8,
+   "scroll_y": 0.6,
+   "alpha": 0.9,
+   "wind": {
+    "push": 2.6,
+    "alpha": 0.1
+   }
+  },
+  {
+   "file": "main.png",
+   "at": [
+    61,
+    300
+   ],
+   "parallax": 1.0
+  },
+  {
+   "file": "foot.png",
+   "at": [
+    0,
+    470
+   ],
+   "parallax": 1.0,
+   "scroll": 0.15,
+   "alpha": 0.3,
+   "wind": {
+    "push": 1.0,
+    "alpha": 0.2
+   }
+  }
+ ],
+ "lift": 12,
+ "light": {
+  "ambient": "#352c29",
+  "ambient_strength": 0.42,
+  "exposure": 0.91,
+  "rim": "#805037",
+  "rim_strength": 0.75,
+  "rim_dir": [
+   -0.8,
+   -0.6
+  ],
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
+ },
+ "mood": {
+  "dir": [
+   -0.9,
+   -0.44
+  ],
+  "key": "#f0a860",
+  "lit": 1.08,
+  "ambient": "#5c5a62",
+  "ambient_strength": 0.42,
+  "exposure": 0.72,
+  "shadow": "#14100e",
+  "shade": 0.5,
+  "outline": 0.6,
+  "cast": {
+   "lean": 0.5,
+   "alpha": 0.68,
+   "contact": 0.78
+  },
+  "haze": [
+   "#7c8088",
+   0.12
+  ],
+  "edges": 0.55,
+  "front": 0.4,
+  "pool": 0.12,
+  "lights": [
+   {
+    "id": "basket",
+    "kind": "fire",
+    "at": [
+     26,
+     110
+    ],
+    "colour": "#f0a048",
+    "reach": 420,
+    "strength": 1.0,
+    "wave": [
+     0.85,
+     1.0,
+     1
+    ]
+   },
+   {
+    "id": "moon",
+    "kind": "moon",
+    "at": [
+     343,
+     -50
+    ],
+    "colour": "#8088a0",
+    "reach": 520,
+    "strength": 0.25
+   },
+   {
+    "id": "torch0",
+    "kind": "fire",
+    "at": [
+     -84,
+     22
+    ],
+    "colour": "#b87838",
+    "reach": 40,
+    "strength": 0.3,
+    "wave": [
+     0.8,
+     1.0,
+     1.1
+    ]
+   },
+   {
+    "id": "torch1",
+    "kind": "fire",
+    "at": [
+     170,
+     47
+    ],
+    "colour": "#b87838",
+    "reach": 40,
+    "strength": 0.3,
+    "wave": [
+     0.8,
+     1.0,
+     0.9
+    ]
+   },
+   {
+    "id": "torch2",
+    "kind": "fire",
+    "at": [
+     367,
+     47
+    ],
+    "colour": "#b87838",
+    "reach": 40,
+    "strength": 0.3,
+    "wave": [
+     0.8,
+     1.0,
+     1.3
+    ]
+   },
+   {
+    "id": "torch3",
+    "kind": "fire",
+    "at": [
+     557,
+     22
+    ],
+    "colour": "#b87838",
+    "reach": 40,
+    "strength": 0.3,
+    "wave": [
+     0.8,
+     1.0,
+     1.0
+    ]
+   },
+   {
+    "id": "torch4",
+    "kind": "fire",
+    "at": [
+     105,
+     135
+    ],
+    "colour": "#b87838",
+    "reach": 40,
+    "strength": 0.3,
+    "wave": [
+     0.8,
+     1.0,
+     1.2
+    ]
+   },
+   {
+    "id": "torch5",
+    "kind": "fire",
+    "at": [
+     303,
+     134
+    ],
+    "colour": "#b87838",
+    "reach": 40,
+    "strength": 0.3,
+    "wave": [
+     0.8,
+     1.0,
+     0.8
+    ]
+   }
+  ]
+ },
+ "wide": {
+  "art_px_each_side": 224,
+  "art_px_top": 112,
+  "art_px_bottom": 68
+ }
+}

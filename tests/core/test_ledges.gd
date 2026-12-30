@@ -15,7 +15,8 @@ const DECK_ART := {"colosseum": [196, 763, 404], "fjord": [192, 773, 398], "temp
 	"castle": [188, 773, 402], "pyramid": [192, 770, 408], "swamp": [180, 780, 400], "causeway": [-16, 959, 400],
 	# the seven new maps: fitted by tools/art/stages/build_maps6.py, measured by tests/view/test_new_maps.gd
 	"cloudstep": [190, 770, 400], "hotgates": [240, 720, 400], "steppe": [120, 840, 400], "citadel": [160, 800, 400],
-	"oldstones": [180, 780, 400], "quay": [180, 780, 400], "montsaintmichel": [180, 780, 400]}
+	"oldstones": [180, 780, 400], "quay": [180, 780, 400], "montsaintmichel": [180, 780, 400],
+	"harlech": [60, 900, 400], "hohenwerfen": [114, 846, 400], "malbork": [72, 888, 400], "grove": [64, 896, 400], "fleet": [150, 810, 400]}
 
 var sim: Sim
 var f: Fighter

@@ -14,7 +14,8 @@ extends Node2D
 ## (tests/view/test_stages.gd).
 
 const IDS: PackedStringArray = ["colosseum", "fjord", "temple", "castle", "pyramid", "causeway", "swamp",
-	"montsaintmichel", "hotgates", "citadel", "cloudstep", "oldstones", "steppe", "quay"]  # the stage select's order: the Tempest's maps first, then the original, then the maps of tools/art/stages/build_maps6.py
+	"montsaintmichel", "hotgates", "citadel", "cloudstep", "oldstones", "steppe", "quay",
+	"harlech", "hohenwerfen", "malbork", "grove", "fleet"]  # the stage select's order: the Tempest's maps first, then the original, then the maps of tools/art/stages/build_maps6.py
 const DIR := "res://art/stages/%s/"
 const SCREEN := Vector2(960, 540)
 const SHAKE_PAD := 14.0  # art px the screen shake moves the widest view at most: a layer's screen-wide edges reach this far past

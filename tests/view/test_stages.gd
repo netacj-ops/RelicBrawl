@@ -216,25 +216,26 @@ func test_pulse_and_scroll_follow_the_game_frame() -> void:
 
 
 func test_the_select_moves_and_wraps() -> void:
-	var sel := _select("temple")  # 3 columns: colosseum fjord temple / castle pyramid causeway / ... / steppe quay Random
+	var sel := _select("temple")  # 4 columns: colosseum fjord temple castle / pyramid ... / malbork grove fleet Random
 	assert_eq(sel.cursor, 2, "it opens on the last stage played")
 	_key(sel, KEY_RIGHT)
-	assert_eq(sel.cursor, 0, "right from the third column: round to the first, colosseum")
+	_key(sel, KEY_RIGHT)
+	assert_eq(sel.cursor, 0, "right twice from the third column: round to the first, colosseum")
 	_key(sel, KEY_S)
-	assert_eq(sel.cursor, 3, "down: castle")
+	assert_eq(sel.cursor, 4, "down: pyramid")
 	_button(sel, JOY_BUTTON_DPAD_DOWN)
-	assert_eq(sel.cursor, 6, "down: swamp")
+	assert_eq(sel.cursor, 8, "down: hot gates")
 	_key(sel, KEY_DOWN)
 	_key(sel, KEY_DOWN)
-	assert_eq(sel.cursor, 12, "down twice: steppe, in the last row")
+	assert_eq(sel.cursor, 16, "down twice: malbork, in the last row")
 	_key(sel, KEY_DOWN)
 	assert_eq(sel.cursor, 0, "down from the last row: the top")
 	_key(sel, KEY_W)
-	assert_eq(sel.cursor, 12, "up from the top: the last row")
+	assert_eq(sel.cursor, 16, "up from the top: the last row")
 	_key(sel, KEY_LEFT)
-	assert_eq(sel.cursor, 14, "left from steppe: round to Random")
+	assert_eq(sel.cursor, 19, "left from malbork: round to Random")
 	_key(sel, KEY_RIGHT, false)
-	assert_eq(sel.cursor, 14, "a release moves nothing")
+	assert_eq(sel.cursor, 19, "a release moves nothing")
 
 
 func test_the_select_picks_on_the_confirm_press() -> void:

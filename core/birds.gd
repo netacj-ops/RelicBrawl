@@ -4,8 +4,8 @@ extends RefCounted
 ## match's seed and the frame alone, so nothing is saved, every peer sees the same bird and a rollback finds it again.
 ## Sim._hit_birds() tells who struck one as a "bird" event; nothing in core/ reads that back, so a bird never touches the match.
 
-const FROM := -100  # world px: a flight starts here, off the widest map's view (the causeway's ends at -64), and crosses ACROSS px to the other side
-const ACROSS := 680
+const FROM := -132  # world px: a flight starts here, off the widest map's view (the large maps' ends at -112), and crosses ACROSS px to the other side
+const ACROSS := 744
 const FIRST := Sim.START_COUNT  # none in the countdown
 ## Fast, some 4 seconds from side to side: a bird keeps its place in the world, as it is struck there on every PC, and the
 ## slower it flew the more its slide against the far sky looked like the camera carrying it (the owner: "The birds should not move with the camera").
@@ -15,7 +15,7 @@ const SWAY := 1  # world px it goes up and down in SWAY_FRAMES: hardly any, or i
 const SWAY_FRAMES := 300
 ## They fly over the picture of a fight on the ground, the widest (one fighter at each ledge) and one single jump
 ## included, and under the highest the camera goes (y -27, on a map with platforms -48): who goes up finds them there.
-## None on the steppe and the causeway: that picture reaches the camera's top itself (the owner: "No birds there at all").
+## None over the burning fleet, and none on the steppe and the causeway: that picture reaches the camera's top itself (the owner: "No birds there at all").
 ## stage: [the bird's sheet, its length in art px (2 a world px), speed in sub-pixels a frame, its height's highest and
 ## lowest world y, how many fly together]
 const KINDS := {
@@ -31,6 +31,10 @@ const KINDS := {
 	"cloudstep": ["magpie", 21, 700, -15, -11, 1],
 	"oldstones": ["lapwing", 19, 680, -22, -18, 1],
 	"quay": ["pelican", 23, 640, -24, -20, 1],
+	"harlech": ["gull", 22, 680, -46, -36, 1],
+	"hohenwerfen": ["raven", 20, 700, -18, -12, 2],
+	"malbork": ["owl", 20, 560, -44, -34, 1],
+	"grove": ["magpie", 21, 640, -46, -38, 1],
 }
 
 

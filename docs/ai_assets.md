@@ -2412,3 +2412,9 @@ Not made by an image model: `ribbon.png` and `light.png` there (`tools/art/ui/se
 `art/frames/knight/sheet_0.png` and `art/frames/medjay/sheet_0.png`, the idle's two drawings of a breath each (half in, full in; 2026-12-25): **AI art**, Gemini 3.1 (Nano Banana 2) in Adobe Firefly, 1K, 0 credits, each from his own standing drawing; keyed and sized by script, feet, shins, the Medjay's cloth and every pixel that did not move kept from that drawing. They replace drawings that slid his upper body.
 
 `art/frames/<fighter>/between.png` of the Warchief, the Jarl, the Shaolin, the Knight, the Shinobi, the Medjay, the Jaguar and the Highlander, 17 drawings between two older ones (rolls, ledge climbs, the brake on the other foot, off again out of a turned run), 25 and 29 December 2026: **AI art**, drawn on Google's own pages with the two neighbouring drawings of the game as the pictures to follow; the model's name was not recorded. Keyed, sized to the game's dots, placed and marked for the other colours by script; on the Medjay's ledge drawing the hide behind his back is taken off.
+
+## Five large maps (2026-12-29)
+
+`art/stages/{harlech,hohenwerfen,malbork,grove,fleet}/`: `far.png`, `main.png`, `glow.png`, the thumbnails and `art/ui/close/<map>.png`. **AI art**: one whole painting a map with its deck in it, drawn with Google's Nano Banana 2.1; stages, trunk and ledges set on the layout by script (`tools/art/stages/mend_large.py`), cut and reduced to a palette by `tools/art/stages/build_maps6.py`. The owner on the first four: "Those maps look fire."; the fifth has the owner's yes too.
+
+Their mist, rain, snow, leaves, motes and sparks, and the moving flames (`blaze*.png`) are **not** AI art: pixelfx frames (MIT) in each map's colour.
