@@ -32,12 +32,12 @@ void fragment() {
 		for (int k = 0; k < 8; k++) {
 			float turn = float(k) * 0.7854;
 			vec2 a = vec2(cos(turn), sin(turn)) * px;
-			near = max(near, HIS(at + a * 1.3));
-			soft += HIS(at + a * 3.2) / 8.0;
+			near = max(near, HIS(at + a * 1.0));
+			soft += HIS(at + a * 2.4) / 8.0;
 		}
 	}
-	float line = max(smoothstep(0.3, 0.6, near), min(soft * 0.9, 0.45)) * edge * (1.0 - his);
+	float line = max(smoothstep(0.3, 0.6, near), min(soft * 0.6, 0.3)) * edge * (1.0 - his);
 	float up = 1.0 - (at.y - box.y) / max(box.w, 1.0) + (at.x - box.x) / max(box.w, 1.0) * 0.35;
-	float shine = band < 0.0 ? 0.0 : 0.3 * step(abs(up - band * 1.4), 0.06);
+	float shine = band < 0.0 ? 0.0 : 0.06 * step(abs(up - band * 1.4), 0.06);
 	COLOR = vec4(colour, his * min(fill + shine, 1.0) + line) * tint;
 }
