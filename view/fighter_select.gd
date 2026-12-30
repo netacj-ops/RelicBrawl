@@ -27,6 +27,7 @@ signal chosen(picks: PackedStringArray)
 signal back
 signal seat_toggled(p: int)  # keyboard 2's Attack, or a click on a seat's seal: CPU <-> person (attack audit #32)
 signal seat_freed(p: int)  # nobody is at seat p: the CPU's (_free_idle)
+signal invite  # the button for a friend online: a room, its link, or a seat each for who is here (view/main.gd _invite)
 signal seats(n: int)  # the players wanted now: a CPU seat added or taken away; view/main.gd sets its count
 
 const RANDOM := "random"
@@ -105,6 +106,14 @@ var colours: Array[Color] = [Color.RED, Color.BLUE, Color.YELLOW, Color.GREEN, M
 var room := 4  # the seats there can be: the game's MAX_PLAYERS
 var players: Callable  # () -> Array[bool]: one entry per player in the fight, true = the CPU plays him
 var online := false  # only player 1 picks here (view/main.gd): nobody can join the empty seats, so they stay blank
+var invites := false  # the foot offers `invite`
+var together := false  # everybody here goes online with his own pad or keys: no CPU sits at the fire
+var own := 0  # the seats at this computer; behind them sit `away`
+var away: Array[Dictionary] = []  # the friends online: [{"fighter", "name", "alt"}]
+var code := ""  # the room's, over the fire
+var wait := ""  # and what it waits for
+var _told := ""  # tell()'s words
+var _told_at := -999
 var cursor := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0])  # each player's fighter: an index into _ids
 var picked: Array[bool] = [false, false, false, false, false, false, false, false]
 var _picked_at := PackedInt32Array([-1, -1, -1, -1, -1, -1, -1, -1])  # the frame each chip was dropped by hand, -1 = not on this screen
@@ -331,23 +340,60 @@ func _physics_process(_delta: float) -> void:
 		for k in Bindings.KEYBOARDS:
 			if _played[k]:  # keys of the fight before say nothing about who is here now
 				InputReader.split(k)  # a keyboard and a pad both steering one seat are two people: the pad takes the next seat
-	for p in _cpu.size():
-		if p >= _cpu.size():
+	for p in own:
+		if p >= own:
 			break  # an empty seat went as somebody went on (_free_idle)
 		if not _cpu[p]:
 			feed(p, _device(p))
 		elif p < Bindings.KEYBOARDS and not InputReader.has_pad(p):  # a keyboard seat the CPU holds: Attack takes it
-			var used: int = InputReader.keys_used[p]
-			var input: int = InputReader.read(p)
-			InputReader.keys_used[p] = used  # nobody's keyboard until then: player 1 steps with its arrows, and a pad may still sit here
-			if InputFrame.pressed(input, _last[p], InputFrame.ATTACK):
-				seat_toggled.emit(p)
-			_last[p] = input
+			_ask_keys(p)
+	if together and own < Bindings.KEYBOARDS and _cpu.size() < room:
+		_ask_keys(own)
+
+
+## Keyboard p has no player: its Attack makes it one.
+func _ask_keys(p: int) -> void:
+	var used: int = InputReader.keys_used[p]
+	var input: int = InputReader.read(p)
+	InputReader.keys_used[p] = used  # nobody's keyboard until then: player 1 steps with its arrows, and a pad may still sit here
+	if InputFrame.pressed(input, _last[p], InputFrame.ATTACK):
+		seat_toggled.emit(p)
+	_last[p] = input
+
+
+## A friend online sits on seat p.
+func _is_away(p: int) -> bool:
+	return p >= own and p - own < away.size()
+
+
+## A line over the fire for a few seconds.
+func tell(words: String) -> void:
+	_told = words
+	_told_at = _t
+
+
+## Who sat on seat `from` sits on the empty seat `to` now, with his chip and his colour.
+func shift(from: int, to: int) -> void:
+	for list: Variant in [cursor, _at, _free, _last, picked, alts]:
+		list[to] = list[from]
+	_focus[to] = -1
+	picked[from] = false
+	alts[from] = -1
+	if to < _cpu.size():
+		_cpu[to] = false
 
 
 ## The players now (a gamepad may join while the screen is open); a new CPU gets a fighter, shown on his card.
 func _refresh() -> void:
 	var now: Array[bool] = players.call()
+	var were: int = own
+	own = now.size()
+	for p in range(were, mini(own, _cpu.size())):  # one more here, where a friend online sat: that one moves on
+		picked[p] = false
+		_last[p] = InputReader.read(p)
+	for k in away.size():
+		if now.size() < room:
+			now.append(false)
 	for p in now.size():
 		if p >= _cpu.size() or now[p] != _cpu[p]:
 			picked[p] = now[p]
@@ -372,6 +418,12 @@ func _refresh() -> void:
 	for p in range(before, mini(now.size(), room)) if _t > 0 else []:
 		_place[p] = _spot(p)  # he comes in where he belongs
 		_came(p)
+	for p in range(own, now.size()):  # his page picked for him
+		var one: Dictionary = away[p - own]
+		cursor[p] = maxi(_ids.find(one.get("fighter", "knight")), 0)
+		_at[p] = _slot_of(cursor[p])
+		picked[p] = true
+		alts[p] = one.get("alt", -1)
 	_show()
 
 
@@ -724,7 +776,7 @@ func move(p: int, dx: int) -> void:
 func _edit_cpu(p: int, input: int, was: int) -> bool:
 	if _focus[p] >= 0 and (_focus[p] >= _cpu.size() or not _cpu[_focus[p]]):
 		_focus[p] = -1  # the seat is gone, or a person's now
-	if online:
+	if online or together:
 		return false
 	var c: int = _focus[p]
 	if InputFrame.pressed(input, was, InputFrame.GRAB):
@@ -751,7 +803,7 @@ func _edit_cpu(p: int, input: int, was: int) -> bool:
 
 ## A CPU in the first empty seat (offline, up to what the game holds).
 func add_cpu() -> void:
-	if online or _cpu.size() >= room:
+	if online or together or _cpu.size() >= room:
 		return
 	Tempest.Sound.play("click")
 	seats.emit(_cpu.size() + 1)
@@ -759,7 +811,7 @@ func add_cpu() -> void:
 
 ## True if seat p can go: the last seat, a CPU, with more than two seats.
 func can_remove(p: int) -> bool:
-	return not online and p == _cpu.size() - 1 and p >= MIN_SEATS and _cpu[p]
+	return not online and not together and p == _cpu.size() - 1 and p >= MIN_SEATS and _cpu[p]
 
 
 ## The last seat goes, if it is a CPU.
@@ -817,7 +869,7 @@ func _free_idle() -> void:
 			continue
 		var from: int = q
 		if q == 0:
-			from = range(_cpu.size()).filter(InputReader.has_pad).max()
+			from = range(own).filter(InputReader.has_pad).max()
 			InputReader.move(from, 0)
 			cursor[0] = cursor[from]
 			_at[0] = _at[from]
@@ -832,7 +884,7 @@ func _free_idle() -> void:
 		if can_remove(from):
 			seats.emit(from)  # it was there for his pad only
 			_refresh()
-		elif not _cpu[from]:
+		elif from < own and not _cpu[from] and not (together and picked[from]):
 			drop(from)  # the CPU is off (F6): this one stands still, and needs a fighter all the same
 
 
@@ -931,6 +983,9 @@ func _input(event: InputEvent) -> void:
 			InputReader.keys_used[0] = Engine.get_process_frames()  # as Enter above
 			_nudge(0, d)
 			_show()
+		elif key.physical_keycode == KEY_C and _invites() != "":
+			get_viewport().set_input_as_handled()
+			invite.emit()
 		elif key.physical_keycode == KEY_ESCAPE:
 			Tempest.Sound.play("back")
 			get_viewport().set_input_as_handled()
@@ -945,11 +1000,15 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()  # else the fight that starts now takes this Start for a pause
 		go_on(0 if online else InputReader.seats.find(button.device))
 		return
+	if button != null and button.pressed and button.button_index == JOY_BUTTON_BACK and button.device in InputReader.seats and _invites() != "":
+		get_viewport().set_input_as_handled()
+		invite.emit()
+		return
 	if button != null and button.pressed and button.button_index in StageSelect.PAD_MOVES:  # the d-pad steps, as on the stage select
 		var p: int = InputReader.seats.find(button.device)
 		if online and p > 0:
 			p = 0
-		if p >= 0 and p < _cpu.size() and not _cpu[p]:
+		if p >= 0 and p < own and not _cpu[p]:
 			_nudge(p, StageSelect.PAD_MOVES[button.button_index])
 			_show()
 		return
@@ -1008,10 +1067,13 @@ func _input(event: InputEvent) -> void:
 		if _open() and _foot_rect("join").has_point(click.position):
 			add_cpu()
 			return
+		if _invites() != "" and _foot_rect(_invites()).has_point(click.position):
+			invite.emit()
+			return
 		if can_remove(_cpu.size() - 1) and _remove_rect(_cpu.size() - 1).has_point(click.position):
 			remove_cpu()
 			return
-		for p in _cpu.size():
+		for p in own:
 			if not _cpu[p] and _name_rect(p).has_point(click.position):
 				edit_name(p)
 				return
@@ -1171,7 +1233,7 @@ func _coin_at(p: int) -> Vector2:
 
 ## True while one more can join.
 func _open() -> bool:
-	return not online and _cpu.size() < room
+	return not online and not together and _cpu.size() < room
 
 
 ## How large the fighters and logs are, 1 = twice the game's size: smaller by whole dots (at 1080 lines) as more join.
@@ -1448,8 +1510,11 @@ func foot() -> Array:
 	if _focus[_me()] < 0:
 		if _open():
 			left.append(join_rows()[1])
+		if _open() or (together and _cpu.size() < room):
 			if Array(Input.get_connected_joypads()).any(func(d: int) -> bool: return not d in InputReader.seats):
 				left.append(join_rows()[0])
+		if _invites() != "":
+			left.append(["Back" if Menu.on_pad else "C", _invites()])
 		if true in _cpu and _changes() != "":
 			rows.append([_changes(), "change"])
 	var spare: Array[String] = ["choose", "change", "colour", "level"]
@@ -1475,9 +1540,21 @@ static func _foot_end(h: Array) -> float:
 	return h[0] + (PixelLetters.sign_wide(h[1]) + 8.0 if h[1] != "" else 0.0) + PixelLetters.wide(h[2])
 
 
-## For the mouse and a finger: "back", or "join", the words for one more (a click adds a CPU), where they stand now.
+## What the button for friends online does now; "": nothing.
+func _invites() -> String:
+	if not invites:
+		return ""
+	if online:
+		return "more players here"
+	return "invite online" if not together else ("copy the link" if code != "" and Menu.web else "")
+
+
+## For the mouse and a finger: "back", one of _invites(), or "join", the words for one more (a click adds a CPU), where they stand now.
 func _foot_rect(which: String) -> Rect2:
 	var all := foot()
+	if which == _invites() and which != "":
+		var k: int = all.find_custom(func(h: Array) -> bool: return h[2] == which)
+		return Rect2(all[k][0] - 12.0, 502, _foot_end(all[k]) - all[k][0] + 24.0, 38) if k >= 0 else Rect2()
 	var joins: int = all.find_custom(func(h: Array) -> bool: return h[2] == "add a CPU")
 	if which == "join" and joins < 0:
 		return Rect2()
@@ -1509,7 +1586,7 @@ func hint_rows() -> Array:
 	elif me < _cpu.size() and not _cpu[me] and picked[me]:
 		rows = [[sides, "colour"], [special, "lift"]]
 		if all_ready() or (pad and _only_idle()):
-			rows.push_front(["Start" if pad else "Enter", "go on" if online else "choose a stage"])
+			rows.push_front(["Start" if pad else "Enter", "go on" if online or (together and code == "") else "choose a stage"])
 	return rows.filter(func(row: Array) -> bool: return row[0] != "")
 
 
@@ -1575,6 +1652,12 @@ func _draw_top() -> void:
 	for p in range(_cpu.size() - 1, -1, -1):
 		if not _is_down(p):
 			_coin(p)
+	if code != "":  # in the open sky between the faces, over the cloth, large enough to read out
+		_line(Vector2(SelectScene.MIDDLE, 28.0), "Room code", CloseView.QUIET)
+		_carve(_top, Vector2(SelectScene.MIDDLE, 63.0), code, 36, Color("f0dca4"), CloseView.UNDER)
+	var told: bool = _t - _told_at < 240
+	if told or wait != "":
+		_line(Vector2(SelectScene.MIDDLE, 186.0), _told if told else wait, Tempest.GOLD if told else Tempest.CREAM)
 	for h: Array in foot():
 		var x: float = h[0]
 		if h[1] != "":
@@ -1631,6 +1714,8 @@ func _says(p: int) -> Array:
 		return ["Pick a fighter" if _cpu.size() <= 4 else "Pick one", Tempest.GOLD]
 	if _t - _no_pad[p] < 150:  # a click on a seat with no device for it: how to join instead
 		return ["Press a gamepad" if _cpu.size() <= 4 else "Use a pad", Tempest.CREAM]
+	if _is_away(p):
+		return [away[p - own].name if away[p - own].get("name", "") != "" else "Online", Tempest.CREAM]
 	if _cpu[p]:
 		return [("Level %d" if _cpu.size() <= 4 else "Lv %d") % levels[p], CloseView.QUIET]
 	if _soon(p) != "":
@@ -1642,7 +1727,7 @@ func _says(p: int) -> Array:
 
 ## The button that writes the name of the player at the controls, said beside his P1 while he has none; else "".
 func _writes(p: int) -> String:
-	if _cpu[p] or not picked[p] or p != _me() or p == _edit_for or PlayerNames.list[p] != "" or _cpu.size() > 4 or _t - _no_pad[p] < 150:
+	if _cpu[p] or _is_away(p) or not picked[p] or p != _me() or p == _edit_for or PlayerNames.list[p] != "" or _cpu.size() > 4 or _t - _no_pad[p] < 150:
 		return ""
 	return _first(Bindings.device(p, "pad").binds.jump, false, InputReader.seats[p]) if Menu.on_pad else _first(Bindings.device(p, "keys").binds.taunt, true)
 

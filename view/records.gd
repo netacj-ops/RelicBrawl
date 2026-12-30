@@ -173,7 +173,7 @@ static func clock(frames: int) -> String:
 ## A match's results open (view/main.gd's match_over; its summary: docs of part 4). The solo mode that is on hears
 ## it first, then the named human seats are counted, the solo bests and the feats, `notes` is written for the
 ## results, and the file is saved. `own`: online, this PC's seat, the only one counted; -1 = every seat.
-static func on_match_over(summary: Dictionary, own := -1) -> void:
+static func on_match_over(summary: Dictionary, own := -1, people := 1) -> void:
 	notes = PackedStringArray()
 	if str(summary.get("solo", "")) in ["replay", "training"]:
 		return
@@ -184,7 +184,7 @@ static func on_match_over(summary: Dictionary, own := -1) -> void:
 	var seats: Variant = summary.get("seats")
 	_flawless = false
 	for seat: Variant in seats if typeof(seats) == TYPE_ARRAY else []:
-		if typeof(seat) != TYPE_DICTIONARY or seat.get("cpu", true) or (own >= 0 and _num(seat.get("seat")) != own):
+		if typeof(seat) != TYPE_DICTIONARY or seat.get("cpu", true) or (own >= 0 and not _num(seat.get("seat")) in range(own, own + people)):
 			continue
 		var name: String = PlayerNames.clean(str(seat.get("name", "")))
 		if not named(name) or (not d["players"].has(name) and d["players"].size() >= NAMES_MAX):
