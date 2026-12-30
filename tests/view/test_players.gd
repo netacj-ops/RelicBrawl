@@ -194,7 +194,7 @@ func test_nobody_at_the_fire_reaches_into_the_band() -> void:
 ## Every colour of every fighter who sits there: the man on the log and the man in the fight wear the same one.
 func test_the_man_at_the_fire_wears_what_the_fight_will_show() -> void:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
-	for id: String in ["knight", "chief", "huscarl", "monk", "shinobi", "medjay", "jaguar", "celtic_champion"]:
+	for id: String in ["knight", "chief", "huscarl", "monk", "shinobi", "medjay", "jaguar", "celtic_champion", "pirate"]:
 		FighterSelect.alts.fill(-1)
 		_select([id, id, "knight", "knight"])
 		_tap(0, ATTACK)

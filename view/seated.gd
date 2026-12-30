@@ -12,7 +12,7 @@ const EVERY := 210  # ticks from breath to breath
 const OUT := 95  # and one hangs in the air so long
 ## What colour his cloth is as drawn here, by night and fire, for his other colours (main.gd ALTS has the same for his sheets)
 const BASE := {"knight": ["98765a"], "monk": ["d0793f"], "huscarl": ["34372c"], "medjay": ["5e544f", "dc784f"], "chief": ["93664a"], "shinobi": ["4a3a31", "887b71"],
-	"celtic_champion": ["2f372d"], "jaguar": ["8a6951", "465f4e"]}
+	"celtic_champion": ["2f372d"], "jaguar": ["8a6951", "465f4e"], "pirate": ["602d2b"]}
 ## The night's blue-green on him turns old gold to olive: here it is dyed so much warmer (main.gd DYES)
 const GOLD := "d0822a"
 

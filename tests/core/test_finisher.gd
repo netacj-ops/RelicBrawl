@@ -4,7 +4,7 @@ extends GutTest
 
 const SUB := Fighter.SUB
 const NAMES: PackedStringArray = ["knight", "ronin", "gladiator", "huscarl", "chief", "monk"]
-static var FIGHTERS := NAMES + PackedStringArray(["shinobi", "medjay", "jaguar", "celtic_champion"].filter(func(who: String) -> bool: return FileAccess.file_exists(Sim.FIGHTERS_DIR + who + ".json")))
+static var FIGHTERS := NAMES + PackedStringArray(["shinobi", "medjay", "jaguar", "celtic_champion", "pirate"].filter(func(who: String) -> bool: return FileAccess.file_exists(Sim.FIGHTERS_DIR + who + ".json")))
 const MASH: PackedInt32Array = [InputFrame.JUMP, InputFrame.SHIELD, InputFrame.SPECIAL, InputFrame.ATTACK, InputFrame.SMASH, InputFrame.GRAB]
 
 
@@ -145,7 +145,7 @@ func _play(players: int, rules: MatchRules, frames: int, each: Callable, loser :
 
 ## On a dark map the bones are as dark as on every other fighter where he wears dyed cloth too, and his first piece keeps the map's colours.
 func test_the_light_on_the_pieces() -> void:
-	for loser: String in ["huscarl", "shinobi", "jaguar"]:
+	for loser: String in ["huscarl", "shinobi", "jaguar", "pirate"]:
 		var seen := []
 		_play(2, MatchRules.new(), 200, func(_sim: Sim, show: Finisher) -> void:
 			if show.has(1) and not show._show.chunks.is_empty() and seen.is_empty():
@@ -407,7 +407,7 @@ func test_what_comes_at_the_camera() -> void:
 	var counts: Array = []
 	for mode: int in [Gore.FULL, Gore.LIGHT]:
 		Gore.mode = mode
-		for who: String in ["knight", "huscarl", "jaguar", "celtic_champion"]:
+		for who: String in ["knight", "huscarl", "jaguar", "celtic_champion", "pirate"]:
 			for hard: float in [Finisher.POWER.x, Finisher.POWER.y]:
 				for one_seed in 4:
 					var show := Finisher.new()

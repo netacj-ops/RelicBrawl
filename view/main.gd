@@ -2443,8 +2443,10 @@ func _shown_pos(i: int) -> Vector2:
 	return (Vector2(f.x, f.y) + (Vector2(net.session.ease_offset(i)) if net != null and net.session != null else Vector2.ZERO)) / float(Fighter.SUB)
 
 
-## Hud.raised: on top of his staff (a taunt marked "tall") the Shaolin is drawn at twice his height, and his name goes up with him.
+## Hud.raised: on top of his staff (a taunt marked "tall") the Shaolin is drawn at twice his height, and his name goes up with him; so it does while the monkey sits on a head.
 func _raised(i: int) -> float:
+	if sim.fighters.any(func(f: Fighter) -> bool: return f.shot != 0 and f.hook_x == i and f._moves.names[f.shot] == "monkey_down"):
+		return 22.0  # over the monkey that sits on his head
 	var drawn: FramePlayer = frames[i]
 	if sim.fighters[i].state != S.TAUNT or not drawn.visible or not drawn.anims.get("taunt", {}).has("tall"):
 		return 0.0
@@ -2656,6 +2658,8 @@ func _place(i: int) -> void:
 	if show_frames:
 		drawn.set_alt(swap)
 		if props[i] != null and _drawn(i, anim):
+			if props[i] is MonkeyProps:
+				props[i].fighters = sim.fighters
 			props[i].show_for(f, pos, anim, a[1], frames[i].anims[anim], sim.frame)
 			if props[i].mist:
 				effects.mist(i, f, sim.frame, (props[i].back.position.x - pos.x) * f.facing / VIEW_SCALE)
@@ -2693,6 +2697,7 @@ const ALTS := {
 	"medjay": {"base": ["746860", "cc543e"], "dyes": ["red black", "blue white", "green gold", "white blue", "gold black", "ember black", "ice dark"]},  # his kilt, dark, and the red cloth before it
 	"jaguar": {"base": ["9d7a5e", "3f664c"], "dyes": ["red black", "blue white", "green gold", "white blue", "black gold", "ember black", "ice dark"]},  # his quilted cotton; his belt, its cloth and his feathers
 	"celtic_champion": {"base": ["303c33"], "dyes": ["red", "blue", "gold", "white", "steel", "ember", "ice"]},  # his cloak, dark green
+	"pirate": {"base": ["602d2b"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his waistcoat and scarf, dark red
 }
 ## The colour of ALTS nearest each seat's own (P3's gold has none: he takes the first one left).
 const ALT_SEATS: PackedInt32Array = [1, 2, 0, 3]

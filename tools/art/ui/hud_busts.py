@@ -17,6 +17,7 @@ from scipy import ndimage
 
 SIZE, FRONT, EYES = (100, 66), 70, 43  # the picture; the column the face ends on; the row the eyes are on
 RAW, OUT = Path("art/ui/raw/portraits"), Path("art/ui/portraits/hud")
+FACE = {"pirate": "pirate_face"}  # his approved face; pirate.png is the old roster's
 # source picture, its px for one drawn pixel, the face's front edge and the eyes' row in drawn pixels, what is cut away (a weapon beside him)
 WHO = {
     "knight": ("", 6.25, 51, 28, []),
@@ -27,6 +28,7 @@ WHO = {
     "medjay": ("medjay_elite", 5.12, 118, 34, []),
     "jaguar": ("jaguar_aztec", 5.12, 122, 44, []),  # his nose, the cat's; his own eyes. His sign is set by hand
     "celtic_champion": ("", 4.375, 70, 38, []),
+    "pirate": ("", 8.2, 100, 31, []),
     "gladiator": ("", 6.1, 39, 26, [(41, 24), (69, 20), (69, 69), (36, 69), (39, 40)]),
     "ronin": ("", 6.73, 40, 16, [(44, 10), (62, 10), (62, 62), (44, 62)]),
 }
@@ -50,16 +52,20 @@ def backdrop(a, grey):
     i = a.astype(int)
     r, g, b = i[..., 0], i[..., 1], i[..., 2]
     back = (np.abs(i - (146, 146, 151)).max(-1) < 22) if grey else ((b > g * 1.25) & (r > g * 1.1) & (r + g + b > 60) & (b > r * 0.72))
+    back |= (r > 170) & (b > 170) & (g < 90)  # the magenta the Pirate is drawn on
     parts, _ = ndimage.label(back)
     return np.isin(parts, np.setdiff1d(np.r_[parts[0], parts[:, 0], parts[:, -1]], [0]))
 
 
 def head(name, folder):
     pic, px, front, eyes, away = WHO[name]
-    im = Image.open(folder / f"warrior_{pic}.png" if pic else RAW / f"{name}.png").convert("RGB")
+    im = Image.open(folder / f"warrior_{pic}.png" if pic else RAW / f"{FACE.get(name, name)}.png").convert("RGB")
     a = drawn(im, px)
-    if name == "knight":
-        a = finer(im, px)
+    if name in ("knight", "pirate"):  # the Pirate's head is drawn larger than the others'
+        a = np.asarray(im).copy()
+        if name == "pirate":
+            a[backdrop(a, False)] = (18, 10, 12)  # no magenta in his edge
+        a = finer(Image.fromarray(a), px)
         n = len(a)  # his edge from the fine drawing: half of the pixel is him
         him = np.asarray(Image.fromarray((~backdrop(np.asarray(im), False) * 255).astype(np.uint8)).resize((n, n), Image.BOX)) > 110
     else:
@@ -117,6 +123,7 @@ DRAWN = {
     "monk": ((82, 412, 406, 728), [(82, 412), (344, 412), (344, 470), (240, 520), (243, 590), (262, 625), (310, 635), (310, 728), (82, 728)]),
     "shinobi": ((530, 412, 848, 728), [(530, 480), (668, 480), (690, 540), (760, 540), (760, 728), (530, 728)]),
     "medjay": ((970, 412, 1294, 728), [(970, 412), (1100, 540), (1150, 560), (1150, 728), (970, 728)]),
+    "pirate": ((188, 40, 502, 345), [(188, 48), (502, 298), (502, 345), (188, 345)]),  # out of pirate_1.png, pirate_2.png
 }
 HELMS = {
     "gladiator": ((70, 0, 290, 215), [(20, 60), (40, 0), (160, 0), (160, 80), (215, 125), (215, 142), (172, 150), (166, 214), (100, 172), (0, 178), (0, 145)]),
@@ -184,7 +191,7 @@ def outlined(a):
 def sign(name, folder):
     if name in DRAWN:
         box, shape = DRAWN[name]
-        whole, broken = [Image.open(folder / f"../hud/raw/signs_{k}.png").convert("RGB").crop(box) for k in (1, 2)]
+        whole, broken = [Image.open(folder / f"../hud/raw/{'pirate' if name == 'pirate' else 'signs'}_{k}.png").convert("RGB").crop(box) for k in (1, 2)]
         left = shaped(whole.size, [(x - box[0], y - box[1]) for x, y in shape])
         whole, broken = off_tile(name, whole), off_tile(name, broken)
         if name == "shinobi":  # his came back whole: the ball cracks and the chain tears at its second link
@@ -200,7 +207,7 @@ def sign(name, folder):
         box = (*np.min(frames, 0)[:2], *np.max(frames, 0)[2:])  # one scale and one place for all three
         return cells([small(im, box, name in ("chief", "shinobi")) for im in [whole] + parts])
     box, shape = HELMS[name]
-    im = Image.open(RAW / f"{name}.png").convert("RGB").crop(box)
+    im = Image.open(RAW / f"{FACE.get(name, name)}.png").convert("RGB").crop(box)
     im = solid(im, ~backdrop(np.asarray(im), False) & shaped(im.size, shape))
     a = np.asarray(small(im, im.getbbox(), False))
     seam = np.array([CELL // 2 + (3 - y) // 6 + (0, 1, 2, 1, 0, -1)[y % 6] + 1 for y in range(CELL)])

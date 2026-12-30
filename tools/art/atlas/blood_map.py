@@ -70,6 +70,7 @@ ARMS = {
     "monk": [[((1, 157), (52, 106), 3), ((120, 38), (146, 11), 3)]],
     "shinobi": [[((5, 2), (30, 0), (46, 14), (30, 9), (14, 16), (6, 16)), ((12, 14), (12, 46), 3)]],  # not the ball: a hood or a knee looks like it
     "medjay": [[((28, 102), (45, 106), (55, 116), (75, 120), (90, 117), (103, 110), 4)]],
+    "pirate": [[((21, 108), (40, 119), (62, 134), (78, 142), (92, 145), 4.5)]],
     # the Jaguar's club has none: it is drawn anew in nearly every blow, and his dark cloak looks more like it than it does
 }
 
@@ -577,6 +578,8 @@ class Fighter:
         """[(animation, its drawings no animation before had)], each drawing once"""
         seen, out = set(), []
         for name, v in s.man["anims"].items():
+            if name.startswith("pet_"):  # Blackbeard's monkey is no part of him
+                continue
             mine = []
             for r in v.get("rects", []):
                 r = tuple(int(q) for q in r)

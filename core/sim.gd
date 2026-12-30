@@ -17,6 +17,13 @@ const BALL_BITS := 6      # a shot's balls (Moves.Move.balls): Fighter.hook_x co
 const BALL_BURST := 9     # frames a burst is there to be seen
 const BOMB_FALL := 1280   # the fastest it falls, 5 px a frame,
 const BOMB_REST := 130    # and a bounce slower than this is its last
+const PET_HEAD := 34 * Fighter.SUB  # the monkey over the feet of the one it rides,
+const PET_HAND := 24 * Fighter.SUB  # and of the one it comes home to,
+const PET_NEAR := 10 * Fighter.SUB  # there once it is this near
+const PET_FALL := 1100
+const BURN_EVERY := 12  # one who burns takes BURN_HIT, thousandths of a %, this often
+const BURN_HIT := 1000
+const LIT_MORE := 25  # % more damage of the blow that lights him
 const START_COUNT := 220   # a real match's countdown (decision 45): 3, 2, 1 at 60 frames each, then GO for GO_FRAMES
 const GO_FRAMES := 40      # inputs are locked while start_left is above this
 const FINISH_FREEZE := 20  # the finishing blow (decision 26): the whole sim holds this long (ours),
@@ -302,6 +309,7 @@ func step(inputs: PackedInt32Array) -> void:
 	_push_in_air()
 	_push_on_ground(had)
 	_step_shots()
+	_step_wet()
 	for f in fighters:
 		if f.state == Fighter.State.TEETER and f.ground >= 0 and f.x != stage.surface_end(f.ground, f.facing):
 			f._enter(Fighter.State.IDLE)  # pushed in from the edge; after both pushes, so one that puts him back does not restart it
@@ -777,6 +785,8 @@ func _step_shots() -> void:
 		if _balls_wait(f, flies):
 			continue
 		f.shot_age += 1
+		if flies.pet and _step_pet(i, flies):
+			continue
 		if not flies.balls.is_empty():
 			_throw_balls(i, flies)
 		if flies.burst >= 0:
@@ -786,14 +796,106 @@ func _step_shots() -> void:
 		f.shot_x += by.x
 		f.shot_y += by.y
 		f.shot_left -= 1
+		if flies.pet:
+			_shot_lands(f, by.y)  # on the floor before it counts as in the stone: it goes on from there
 		if f.shot_x < stage.blast_left or f.shot_x > stage.blast_right or f.shot_y > stage.blast_bottom or f.shot_left == 0 or (f.shot_x > stage.floor_left and f.shot_x < stage.floor_right
-				and f.shot_y > stage.floor_y and f.shot_y < stage.floor_bottom):
+				and f.shot_y > stage.floor_y and f.shot_y < stage.floor_bottom) or _shot_lands(f, by.y):
 			_spend_shot(i, "shot_end")
+
+
+## What he threw meets a floor or a thin platform, by a fall of `down`: it stops there.
+func _shot_lands(f: Fighter, down: int) -> bool:
+	var k: int = stage.landing(f.shot_x, f.shot_y - down, f.shot_y) if down > 0 else -1
+	if k >= 0:
+		f.shot_y = stage.surface_y(k)
+	return k >= 0
+
+
+## The monkey rides whom it struck and scratches him, until it is done or he slips out from under it; then it lies where it
+## fell, runs back and climbs up him. False: it still flies.
+func _step_pet(i: int, mv: Moves.Move) -> bool:
+	var f: Fighter = fighters[i]
+	if not mv.scratches.is_empty():
+		var g: Fighter = fighters[f.hook_x]
+		if f.shot_age >= mv.len or g.state == Fighter.State.OUT or g.intangible() or g.invincible():
+			_spend_shot(i, "shot_end")
+			return true
+		f.shot_x = g.x
+		f.shot_y = g.y - PET_HEAD
+		f.shot_dir = signi(g.x - f.x) if g.x != f.x else f.shot_dir  # on the side of him who threw it: its push is away from him
+		if f.shot_age in mv.scratches:
+			_extra(f.hook_x, _shown(mv.scratch * 100))
+			_credit(f.hook_x, i)
+		return true
+	if mv.runs.x < 0:
+		return false
+	var to_x: int = f.x - f.shot_x
+	var to_y: int = f.y - PET_HAND - f.shot_y
+	if f.shot_age >= mv.len or (absi(to_x) <= PET_NEAR and absi(to_y) <= PET_NEAR and f.shot_age >= mv.runs.x):
+		f.shot = 0
+		events.append({"type": "shot_back", "player": i, "x": f.x, "y": f.y})
+		return true
+	var runs: bool = f.shot_age >= mv.runs.x
+	var round_it: int = _pet_edge(f) if runs else -1
+	if round_it >= 0:  # twice as fast: the way round takes about as long as straight through the stone would
+		var out: int = stage.ledge_x(round_it) - stage.ledge_side(round_it) * PET_NEAR - f.shot_x
+		f.shot_x += clampi(out, -2 * mv.runs.y, 2 * mv.runs.y)
+		f.shot_dir = stage.ledge_side(round_it)
+		var top: int = stage.floor_y - 1 if out * f.shot_dir >= 0 else stage.floor_bottom  # still under the stone: first out from there
+		f.shot_y = maxi(f.shot_y - 2 * mv.runs.y, mini(f.shot_y, top))
+		return true
+	if runs:
+		f.shot_x += clampi(to_x, -mv.runs.y, mv.runs.y)
+		f.shot_dir = signi(to_x) if to_x != 0 else f.shot_dir
+	if runs and (mv.runs_up or absi(to_x) <= PET_NEAR or stage.landing(f.shot_x, f.shot_y, stage.blast_bottom) < 0):
+		f.shot_y += clampi(to_y, -mv.runs.y, mv.runs.y)  # up him, or home over the gap
+	else:
+		f.shot_y += PET_FALL
+		_shot_lands(f, PET_FALL)
+	return true
+
+
+## The edge the monkey comes home round: it is lower than the floor, and the stage lies between it and him. -1: it is not.
+func _pet_edge(f: Fighter) -> int:
+	if f.shot_y < stage.floor_y or f.shot_x >= stage.floor_left and f.shot_x <= stage.floor_right and f.shot_y == stage.floor_y:
+		return -1
+	var k := int(f.shot_x * 2 > stage.floor_left + stage.floor_right)
+	return k if (f.x - stage.ledge_x(k)) * stage.ledge_side(k) > 0 else -1
+
+
+func _pet_goes(i: int, id: int) -> void:
+	var f: Fighter = fighters[i]
+	f.shot = id
+	f.shot_age = 0
+	f.shot_left = f._moves.get_move(id).len
+	f.shot_mask = 0
+
+
+## The rum on each foe (Fighter.wet) dries; one who burns takes BURN_HIT every BURN_EVERY frames.
+func _step_wet() -> void:
+	for i in fighters.size():
+		var f: Fighter = fighters[i]
+		if not f._moves.soaks or f.sleeve_blow == 0:
+			continue
+		for t in fighters.size():
+			var left: int = f.wet(t)
+			if left == 0:
+				continue
+			if fighters[t].state == Fighter.State.OUT or fighters[t].state == Fighter.State.RESPAWN:
+				f.set_wet(t, 0)
+				continue
+			if left < 0:
+				f.set_wet(t, left + 1)
+			elif frame % Fighter.WET_STEP == 0:
+				f.set_wet(t, left - Fighter.WET_STEP)
+			if left < 0 and -left % BURN_EVERY == 0:
+				_extra(t, _shown(BURN_HIT))
+				_credit(t, i)
 
 
 ## He throws them right now, in the move they come from. A freeze of his stops them too: they go by his arm.
 static func _throwing(f: Fighter) -> bool:
-	return f.state == Fighter.State.SPECIAL and f._now().shot == f.shot
+	return f.state == Fighter.State.SPECIAL and f.shot in [f._now().shot, f._now().shot_air]
 
 
 static func _balls_wait(f: Fighter, mv: Moves.Move) -> bool:
@@ -917,6 +1019,11 @@ static func _shot_step(f: Fighter) -> Vector2i:
 
 func _spend_shot(i: int, why: String) -> void:
 	var f: Fighter = fighters[i]
+	var home: int = f._moves.get_move(f.shot).home
+	if home >= 0 and f.shot_x >= stage.blast_left and f.shot_x <= stage.blast_right and f.shot_y <= stage.blast_bottom:
+		events.append({"type": why, "player": i, "x": f.shot_x, "y": f.shot_y})
+		_pet_goes(i, home)
+		return
 	f.shot_left = -Fighter.SHOT_REST
 	if f._moves.get_move(f.shot).stands:
 		f.shot = 0
@@ -1128,8 +1235,9 @@ func _find_hits_of(a: int, boxes: Array[PackedInt32Array], thrown: bool, out: Ar
 			var h: Moves.Hitbox = mv.hitboxes[box[5]]
 			var shield: bool = hurt[5] < 0 or g.parrying()  # parrying, a hit on his body is parried too (intangible)
 			var blow: PackedInt32Array = _blow(f, mv, h, f.charge, mask, f.short_hop == 1 and mv.kind == Moves.Kind.AERIAL, shield)
-			if h.over > 0 and not shield and g.percent > 100000:
-				blow[0] = blow[0] * (100 + h.over) / 100
+			var more: int = h.over if h.over > 0 and not shield and g.percent > 100000 else (LIT_MORE if h.burn > 0 and not shield and f.wet(t) > 0 else 0)
+			if more > 0:
+				blow[0] = blow[0] * (100 + more) / 100
 				blow[2] = Combat.staled(blow[0], blow[1])
 			var tx: int = box[0] + (hurt[0] - box[0]) / 2  # a shield hit's touch point: halfway to the bubble's centre
 			var ty: int = box[1] + (hurt[1] - box[1]) / 2
@@ -1257,6 +1365,14 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 			_burst_ball(r.a, r.ball, r.x, r.y)
 		if r.voided:
 			continue
+		if not r.shield and (r.h.soak > 0 or r.h.burn > 0) and not fighters[r.t].invincible():
+			var left: int = fighters[r.a].wet(r.t)
+			if r.h.soak > 0 and left >= 0:
+				fighters[r.a].set_wet(r.t, r.h.soak)
+				events.append({"type": "soaked", "player": r.a, "target": r.t, "x": r.x, "y": r.y})
+			elif r.h.burn > 0 and left > 0:
+				fighters[r.a].set_wet(r.t, -r.h.burn)
+				events.append({"type": "ignite", "player": r.a, "target": r.t, "x": r.x, "y": r.y})
 		if r.get("coup", false) and fighters[r.a].state != Fighter.State.TUMBLE:  # after every launch: no port order
 			fighters[r.a].coup = Fighter.COUP_FRAMES
 			events.append({"type": "coup", "player": r.a, "target": r.t, "x": r.x, "y": r.y})
@@ -1300,7 +1416,14 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 			elif first.ball >= 0:
 				fighters[a].shot_mask |= Fighter.QUEUED  # six balls, one use of the move
 		if thrown and found.any(func(r: Dictionary) -> bool: return r.thrown and r.a == a and not r.h.apart):  # a blast burns on
-			_spend_shot(a, "shot_hit")
+			var cling: int = fighters[a]._moves.get_move(fighters[a].shot).cling
+			var on: int = found.find_custom(func(r: Dictionary) -> bool: return r.thrown and r.a == a and not r.voided and not r.shield and not fighters[r.t].invincible())
+			if cling >= 0 and on >= 0:
+				events.append({"type": "shot_hit", "player": a, "x": fighters[a].shot_x, "y": fighters[a].shot_y})
+				_pet_goes(a, cling)
+				fighters[a].hook_x = found[on].t
+			else:
+				_spend_shot(a, "shot_hit")
 
 
 ## The bit that says the blow of record r has met its target.
@@ -1852,13 +1975,14 @@ func hitboxes(i: int) -> Array[PackedInt32Array]:
 			continue
 		if h.floor_at > 0 and (f.ground < 0 or not stage.on_surface(f.ground, f.x + h.floor_at * f.facing * Fighter.SUB)):
 			continue
-		var ax: int = f.x + f.facing * h.x * Fighter.SUB
+		var more: int = h.r * h.grow * mini(f.charge, tuning.charge_max) * Fighter.SUB / (100 * tuning.charge_max)
+		var ax: int = f.x + f.facing * (h.x * Fighter.SUB + more)
 		var ay: int = f.y + h.y * Fighter.SUB
-		var bx: int = f.x + f.facing * h.x2 * Fighter.SUB
+		var bx: int = f.x + f.facing * (h.x2 * Fighter.SUB + more)
 		var by: int = f.y + h.y2 * Fighter.SUB
-		var was: Moves.Hitbox = _out_on(f, mv, h.id, f._f0) if sweeps else null
+		var was: Moves.Hitbox = _out_on(f, mv, h.id, f._f0) if sweeps and h.grow == 0 else null  # a blast hangs in the air: nothing to sweep
 		if was == null:
-			out.append(PackedInt32Array([ax, ay, bx, by, h.r * Fighter.SUB, n]))
+			out.append(PackedInt32Array([ax, ay, bx, by, h.r * Fighter.SUB + more, n]))
 			continue
 		var px: int = f._x0 + f._facing0 * was.x * Fighter.SUB
 		var py: int = f._y0 + was.y * Fighter.SUB

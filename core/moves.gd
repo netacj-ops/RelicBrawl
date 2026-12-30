@@ -40,6 +40,8 @@ var names := PackedStringArray(NAMES)  # by id: NAMES, then SPECIALS and his fol
 var has_specials := false  # a value, not a call: every fighter asks it several times a step
 var has_windows := false   # some move of his has a "low", "safe" or "no_body" window
 var has_close_in := false
+var pets := false  # some thrown thing of his is alive: it runs back to him (Move.pet)
+var soaks := false  # some blow of his soaks whom it hits (Hitbox.soak)
 var taunt := 0  # the taunt's frames; 0 = none
 var cools := false  # some special of his has a cooldown
 var sun := -1  # the special that sets off the full bar of a fighter who gathers the sun's power (Move.sun); -1 = he gathers none
@@ -60,6 +62,7 @@ class Move:
 	var next := -1               # move id, -1 if none
 	var next_from := -1          # after this jab hit a fighter or a shield
 	var next_from_whiff := -1    # after a miss; equals next_from when the file has none
+	var finish := -1             # a jab: it ends in this one, unless the next was called for
 	var next_ways := PackedInt32Array()  # a special's `next` by the way the stick is held at the press, in Way order; empty = always `next`
 	var landing_lag := 0
 	var hop := Vector2i(-1, 0)   # an aerial: (frame, speed) of a spring up in it, once until he lands
@@ -114,6 +117,7 @@ class Move:
 	var full := -1               # until it is given back, or lost, his press starts this one instead
 	var shot_at := -1            # specials: the frame `shot` leaves his hand at (shot_x, shot_y) px; it is a move of its
 	var shot := -1               # own, whose hitboxes and movement (vx, vy) count the frames of its flight
+	var shot_air := -1           # and this instead when he is off the floor (-1: the same)
 	var shot_x := 0
 	var shot_y := 0
 	var shot_life := 0           # frames it flies, and as many more as he held the move
@@ -130,6 +134,7 @@ class Move:
 	var chain := NONE            # specials: thrown up ahead on these frames, it bites a ledge in front of him within chain_reach px of his hand
 	var chain_reach := 0         # (all of it after chain_out frames) and he goes on to chain_go. Whom it catches is a "seize" (Fighter._chain_bites)
 	var chain_out := 1
+	var chain_over := 24         # px his feet may be over the floor then
 	var chain_go := -1
 	var pull := NONE             # with a climb: still until the first frame, drawn in under the ledge by the second
 	var wait := -1               # what the chain drew in from afar: he stands on this frame for Fighter.charge more
@@ -181,6 +186,13 @@ class Move:
 	var stands := false          # a shot that stays where it rose: its first frame is 0, and when it is over he has nothing to catch
 	var balls: Array[PackedInt32Array] = []  # a shot of balls in one straight throw each: [the frame it leaves, x, y px, vx, vy sub-px a
 								 # frame]. Its first hitbox is a ball in flight, its second the burst (Sim._throw_balls)
+	var pet := false             # a shot that is alive (Sim._step_pet): it has one of these:
+	var home := -1               # its flight over, it goes on to this one,
+	var cling := -1              # or, on a body it has struck, to this one,
+	var scratches := PackedInt32Array()  # in which it rides him and scratches him on these frames,
+	var scratch := 0             # so hard, tenths of a %;
+	var runs := Vector2i(-1, 0)  # and in this one, from its first frame at its second, sub-px a frame, it comes back to who threw it,
+	var runs_up := false         # straight through the air, else along the floor
 	var delay_at := -1           # a smash waits here while Attack is held, `delay_max` frames at most
 	var delay_max := 0
 	var close_in := NONE  # (from, to): he and a fighter in front stop at Sim.PUSH_CLOSE, not chest to chest; none
@@ -236,7 +248,11 @@ class Hitbox:
 	var sdi := 100               # SDI strength in hundredths (Ultimate's per-hitbox SDI multiplier)
 	var push := 0                # the speed it pushes a raised shield away at, sub-pixels per frame; 0 = by its damage (Combat.shield_push)
 	var guard := 0               # % more damage to a raised shield
+	var pet := -1                # it is out only with his pet at hand (1), or away (0)
+	var soak := 0                # frames it leaves him soaked
+	var burn := 0                # frames one whom it finds soaked burns
 	var floor_at := 0            # it is out only where his floor reaches this many px before him: a fire that runs along it; 0 = anywhere
+	var grow := 0                # % bigger at a full charge, away from him: a blast stays at the muzzle
 	var over := 0                # % more damage on one who already has more than 100 %; never on a shield
 
 
@@ -304,7 +320,7 @@ static func from_dict(data: Dictionary) -> Moves:
 		else:
 			found.append(_read_move(id, specials[m.names[id]], m.errors, m.names))
 	for mv in found:
-		for to: int in ([mv.next, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.burst, mv.sun, mv.chain_go] + mv.branch + Array(mv.next_ways) if mv != null else []):
+		for to: int in ([mv.next, mv.finish, mv.home, mv.cling, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.shot_air, mv.burst, mv.sun, mv.chain_go] + mv.branch + Array(mv.next_ways) if mv != null else []):
 			if to >= 0 and to < found.size() and found[to] == null:
 				m.errors.append("%s goes on to \"%s\", which he does not have." % [mv.name, m.names[to]])
 	if data.has("grab"):
@@ -318,6 +334,15 @@ static func from_dict(data: Dictionary) -> Moves:
 				m.sun = mv.sun
 			m.cools = m.cools or (mv != null and mv.cooldown > 0)
 		m.has_windows = found.any(func(mv: Move) -> bool: return mv != null and (mv.low != NONE or mv.safe != NONE or mv.no_body != NONE))
+		for mv in found:
+			if mv != null:
+				m.pets = m.pets or mv.pet
+				m.soaks = m.soaks or mv.hitboxes.any(func(h: Hitbox) -> bool: return h.soak > 0)
+				for to: int in ([mv.next, mv.finish] if mv.kind == Kind.JAB else []):
+					if to >= 0 and found[to].kind != Kind.JAB:
+						m.errors.append("%s goes on to \"%s\", which is no jab." % [mv.name, found[to].name])
+		if not m.errors.is_empty():
+			m.list = []
 		m.has_close_in = found.any(func(mv: Move) -> bool: return mv != null and mv.close_in != NONE)
 	return m
 
@@ -401,6 +426,8 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 	mv.id = id
 	mv.name = all[id]
 	var kind: int = NAME_KINDS[id] if id < NAME_KINDS.size() else int(Kind.SPECIAL)
+	if id >= NAMES.size() and str(d.get("kind", "")) == KIND_NAMES[Kind.JAB]:
+		kind = Kind.JAB  # one more cut of a jab that goes on
 	var at: String = mv.name
 	var before: int = errors.size()
 	mv.kind = KIND_NAMES.find(str(d.get("kind", "")))
@@ -443,7 +470,7 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 		mv.next = all.find(str(d["next"]))
 		if mv.next < 0:
 			errors.append("%s: \"next\" is \"%s\", which is not a move." % [at, str(d["next"])])
-		elif (mv.next >= NAMES.size()) != (kind == Kind.SPECIAL) and kind != Kind.TILT:  # a tilt's may be a follow-up of his own
+		elif (mv.next >= NAMES.size()) != (kind == Kind.SPECIAL) and kind != Kind.TILT and kind != Kind.JAB:  # a tilt's may be a follow-up of his own, a jab's another jab
 			errors.append("%s: \"next\" must be %s." % [at, "another special" if kind == Kind.SPECIAL else "an attack"])
 		mv.next_attack = d.get("next_attack", false) == true
 		mv.next_from = _num(d, "next_from", 0, mv.iasa - 1, at, errors)
@@ -452,6 +479,10 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 			mv.next_from_whiff = _num(d, "next_from_whiff", mv.next_from, mv.iasa - 1, at, errors)
 	elif d.has("next_from_whiff"):
 		errors.append("%s: \"next_from_whiff\" needs a \"next\"." % at)
+	if d.has("finish"):
+		mv.finish = all.find(str(d["finish"]))
+		if mv.finish < 0 or mv.next < 0 or mv.kind != Kind.JAB:
+			errors.append("%s: a \"finish\" is a jab's, beside its \"next\"." % at)
 	if mv.kind == Kind.AERIAL:
 		mv.landing_lag = _num(d, "landing_lag", 1, 60, at, errors)
 		mv.autocancel_before = _num(d, "autocancel_before", 0, mv.len, at, errors)
@@ -560,6 +591,7 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 			mv.bounce_turn = _num(d["bounce"], "turn", 1, 60, at + ", bounce", errors)
 			mv.bounce_open = _num(d["bounce"], "open", mv.bounce_turn, mv.len - 1, at + ", bounce", errors)
 	_read_parts(mv, d, at, errors, all)
+	_read_pet(mv, d, at, errors, all)
 	_read_catch(mv, d, at, errors, all)
 	if d.has("hold"):
 		if typeof(d["hold"]) != TYPE_DICTIONARY:
@@ -662,6 +694,8 @@ static func _read_parts(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 	if d.has("shot"):
 		var s: Dictionary = d["shot"]
 		mv.shot = _special_id(s, "move", at + ", shot", errors, all)
+		if s.has("air"):
+			mv.shot_air = _special_id(s, "air", at + ", shot", errors, all)
 		mv.shot_at = _num(s, "at", mv.hold_at + 1, mv.iasa - 1, at + ", shot", errors)
 		mv.shot_x = _num(s, "x", -100, 100, at + ", shot", errors)
 		mv.shot_y = _num(s, "y", -100, 0, at + ", shot", errors)
@@ -704,7 +738,33 @@ static func _read_parts(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 		var c: Dictionary = d["chain"]
 		mv.chain_go = _special_id(c, "go", at + ", chain", errors, all)
 		mv.chain_reach = _num(c, "reach", 1, 200, at + ", chain", errors)
+		if c.has("over"):
+			mv.chain_over = _num(c, "over", 0, 100, at + ", chain", errors)
 		mv.chain_out = _num(c, "out", 1, 60, at + ", chain", errors)
+
+
+## A shot that is alive: what it goes on to, its scratches, its way back.
+static func _read_pet(mv: Move, d: Dictionary, at: String, errors: PackedStringArray, all: PackedStringArray) -> void:
+	for go: String in ["home", "cling"]:
+		if d.has(go):
+			mv.set(go, _special_id(d, go, at, errors, all))
+	if d.has("scratch"):
+		var s: Variant = d["scratch"]
+		if typeof(s) != TYPE_DICTIONARY or typeof(s.get("on")) != TYPE_ARRAY or s["on"].is_empty() or mv.home < 0:
+			errors.append("%s: \"scratch\" is written as { \"on\": [frames], \"hit\" } and needs a \"home\"." % at)
+		else:
+			mv.scratch = _num(s, "hit", 1, 100, at + ", scratch", errors)
+			for k in s["on"].size():
+				mv.scratches.append(_num({"on": s["on"][k]}, "on", 1, mv.len - 1, at + ", scratch", errors))
+	if d.has("runs"):
+		if typeof(d["runs"]) != TYPE_DICTIONARY:
+			errors.append("%s: \"runs\" is not written as { ... }." % at)
+		else:
+			mv.runs = Vector2i(_num(d["runs"], "from", 0, mv.len - 1, at + ", runs", errors), _num(d["runs"], "speed", 1, 4000, at + ", runs", errors))
+			mv.runs_up = d["runs"].get("up", false) == true
+	if mv.cling >= 0 and mv.home < 0:
+		errors.append("%s: \"cling\" needs a \"home\"." % at)
+	mv.pet = mv.home >= 0 or mv.runs.x >= 0
 
 
 ## A catch that is not the grab, and what he does with the fighter he caught; the reach of a special that hooks a ledge.
@@ -812,7 +872,7 @@ static func _window(d: Dictionary, field: String, move_len: int, at: String, err
 
 ## Two hitboxes that can be out in the same use of a move: not for two aims, two places or two lengths of hold.
 static func _together(a: Hitbox, b: Hitbox) -> bool:
-	return ((a.aim < 0 or b.aim < 0 or a.aim == b.aim) and (a.place < 0 or b.place < 0 or a.place == b.place)
+	return ((a.aim < 0 or b.aim < 0 or a.aim == b.aim) and (a.place < 0 or b.place < 0 or a.place == b.place) and (a.pet < 0 or b.pet < 0 or a.pet == b.pet)
 			and a.held.x <= b.held.y and b.held.x <= a.held.y)
 
 
@@ -895,8 +955,16 @@ static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedSt
 		h.push = _num(d, "push", 1, 1600, at, errors)
 	if d.has("guard"):
 		h.guard = _num(d, "guard", 1, 300, at, errors)
+	if d.has("grow"):
+		h.grow = _num(d, "grow", 1, 100, at, errors)
 	if d.has("over"):
 		h.over = _num(d, "over", 1, 100, at, errors)
+	if d.has("soak"):
+		h.soak = _num(d, "soak", 1, Fighter.WET_MAX, at, errors)
+	if d.has("burn"):
+		h.burn = _num(d, "burn", 1, Fighter.WET_MAX, at, errors)
+	if d.has("pet"):
+		h.pet = int(d["pet"] == true)
 	if d.has("floor"):
 		h.floor_at = _num(d, "floor", 1, 200, at, errors)
 	h.gain = d.get("gain", false) == true
@@ -910,7 +978,7 @@ static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedSt
 	h.sticks = d.get("sticks", false) == true
 	if h.sticks and h.on != 0:
 		errors.append("%s: \"sticks\" needs \"on\": \"ground\"." % at)
-	h.plain = h.aim < 0 and h.place < 0 and not h.ghost and h.held == Vector2i(0, 999)
+	h.plain = h.aim < 0 and h.pet < 0 and h.place < 0 and not h.ghost and h.held == Vector2i(0, 999)
 	if d.has("echo"):
 		h.echo = _num(d, "echo", 0, 200, at, errors)
 	return h

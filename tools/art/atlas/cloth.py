@@ -35,6 +35,9 @@ WORN = {
                    gold=dict(seed=(74, 160, .2, 1.01, .16, 1.01), body=(66, 166, .12, 1.01, .07, 1.01), thick=1, grow=3, least=4),
                    blue=dict(seed=(166, 222, .38, 1.01, .28, 1.01), body=(158, 232, .22, 1.01, .14, 1.01), thick=1, grow=3, least=5)),
     "celtic_champion": dict(seed=(70, 165, .2, 1.01, .13, 1.01), body=(56, 248, .12, 1.01, .05, .3), thick=1.5, grow=12, least=40, whole=True),  # his cloak
+    # shortcut: his waistcoat and head scarf only, his coat has the colour of his boots and beard; teach it (`learnt`) once all of him is drawn
+    "pirate": dict(seed=(-24, 9, .4, 1.01, .12, .5), body=(-30, 12, .34, 1.01, .08, .55), thick=1, grow=3, least=15, apart=80,
+                   skin=(4, 35, .25, .9, .5, 1.01), skin_least=8, skin_grow=4, skin_body=(-30, 40, .25, 1.01, .12, 1.01)),
     "monk": dict(seed=(9, 42, .555, .80, .20, .75), body=(-20, 44, .46, .95, .09, .80), skin=(5, 25, .35, .57, .56, .9), skin_body=(-5, 21.5, .35, .61, .3, .9),
                  skin_least=25, skin_grow=25, thick=3, grow=16, least=25, close=1, piece=.14, piece_hue=14, stick_hue=19, full=.518),  # his robe
 }
@@ -124,7 +127,29 @@ def cloth(drawing, w):
         lab, n = nd.label(m, BLOCK)
         full = np.r_[0, nd.median(s, lab, np.arange(1, n + 1))] if n else np.zeros(1)
         m &= ~((np.bincount(lab.ravel(), minlength=n + 1) < w["stray"][0]) & (full > w["stray"][1]))[lab]
+    if "apart" in w:
+        m = at_least(m, w["least"])
+        m &= ~specks(m, solid, h, s, v, w["apart"])
     return at_least(m, w["least"])
+
+
+def specks(m, solid, h, s, v, px):
+    """Red shadows on a fist, a pistol's grip or lips: small patches away from the largest one, lighter than a head scarf under its hat or, fuller in colour, set in skin."""
+    lab, n = nd.label(m, BLOCK)
+    size = np.bincount(lab.ravel())
+    size[0] = 0
+    out = np.zeros_like(m)
+    if n < 2:
+        return out
+    far = nd.distance_transform_edt(lab != size.argmax())
+    skin = solid & ~m & within(h, s, v, (2, 40, .25, 1.01, .42, 1.01))
+    for k in np.flatnonzero((size > 0) & (size < px)):
+        one = lab == k
+        ring = nd.binary_dilation(one, BLOCK, 2) & solid & ~m
+        bare, gone = skin[ring].mean() if ring.any() else 0, far[one].min()
+        if gone > 18 and (v[one].mean() > .265 and (bare > .17 or gone < 40) or s[one].mean() > .5 and bare > .12 and v[one].mean() > .17):
+            out |= one
+    return out
 
 
 def quilt(drawing, solid, h, s, v):
@@ -261,7 +286,9 @@ def drawings(fighter):
     home = ROOT / "art/frames" / fighter
     man = json.loads((home / (fighter + ".json")).read_text(encoding="utf-8"))
     out = {}
-    for e in man["anims"].values():
+    for name, e in man["anims"].items():
+        if name.startswith("pet_"):  # Blackbeard's monkey wears nothing
+            continue
         if e.get("rects"):
             for r in e["rects"]:
                 out.setdefault(home / man["sheets"][r[0]], set()).add(tuple(r[1:5]))

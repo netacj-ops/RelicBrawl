@@ -77,10 +77,14 @@ var _ring_at := Vector2.ZERO
 
 ## Null for a fighter who has none of it.
 static func make(who: FramePlayer) -> FighterProps:
+	if who.anims.has("pet_stand"):
+		return MonkeyProps.new(who)
 	return FighterProps.new(who.warrior) if who.anims.has("anc_answer") else null
 
 
 func _init(warrior: String) -> void:
+	if warrior == "":  # MonkeyProps has its own
+		return
 	back = FramePlayer.new(warrior)
 	_twin = FramePlayer.new(warrior)
 	_arm = FramePlayer.new(warrior)

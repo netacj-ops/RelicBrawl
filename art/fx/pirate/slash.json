@@ -1,0 +1,201 @@
+{
+ "_note": "His cutlass's trails (tools/art/fx/pirate_trails.py); same format as native_slash.py's.",
+ "slash": {
+  "fsmash": {
+   "file": "fsmash.png",
+   "cell": [
+    285,
+    190
+   ],
+   "anchor": [
+    101,
+    200
+   ],
+   "frames": 11,
+   "ticks": 1,
+   "start": 18,
+   "zoom": 0.4565
+  },
+  "nair": {
+   "file": "nair.png",
+   "cell": [
+    144,
+    159
+   ],
+   "anchor": [
+    -17,
+    226
+   ],
+   "frames": 5,
+   "ticks": 1,
+   "start": 8,
+   "zoom": 0.4565
+  },
+  "uair": {
+   "file": "uair.png",
+   "cell": [
+    343,
+    239
+   ],
+   "anchor": [
+    187,
+    286
+   ],
+   "frames": 10,
+   "ticks": 1,
+   "start": 8,
+   "zoom": 0.4565
+  },
+  "fair": {
+   "file": "fair.png",
+   "cell": [
+    205,
+    242
+   ],
+   "anchor": [
+    47,
+    274
+   ],
+   "frames": 8,
+   "ticks": 1,
+   "start": 14,
+   "zoom": 0.4565
+  },
+  "dair": {
+   "file": "dair.png",
+   "cell": [
+    99,
+    174
+   ],
+   "anchor": [
+    -38,
+    214
+   ],
+   "frames": 5,
+   "ticks": 1,
+   "start": 14,
+   "zoom": 0.4565
+  },
+  "usmash": {
+   "file": "usmash.png",
+   "cell": [
+    292,
+    277
+   ],
+   "anchor": [
+    155,
+    298
+   ],
+   "frames": 11,
+   "ticks": 1,
+   "start": 15,
+   "zoom": 0.4565
+  },
+  "jab1": {
+   "file": "jab1.png",
+   "cell": [
+    162,
+    194
+   ],
+   "anchor": [
+    -30,
+    239
+   ],
+   "frames": 6,
+   "ticks": 1,
+   "start": 5,
+   "zoom": 0.4565
+  },
+  "jab2": {
+   "file": "jab2.png",
+   "cell": [
+    157,
+    85
+   ],
+   "anchor": [
+    23,
+    230
+   ],
+   "frames": 5,
+   "ticks": 1,
+   "start": 4,
+   "zoom": 0.4565
+  },
+  "jab3": {
+   "file": "jab3.png",
+   "cell": [
+    222,
+    71
+   ],
+   "anchor": [
+    70,
+    58
+   ],
+   "frames": 5,
+   "ticks": 1,
+   "start": 4,
+   "zoom": 0.4565
+  },
+  "jab_end": {
+   "file": "jab_end.png",
+   "cell": [
+    171,
+    227
+   ],
+   "anchor": [
+    -34,
+    265
+   ],
+   "frames": 5,
+   "ticks": 1,
+   "start": 9,
+   "zoom": 0.4565,
+   "any": true
+  },
+  "dtilt": {
+   "file": "dtilt.png",
+   "cell": [
+    200,
+    48
+   ],
+   "anchor": [
+    46,
+    39
+   ],
+   "frames": 5,
+   "ticks": 1,
+   "start": 9,
+   "zoom": 0.4565
+  },
+  "utilt": {
+   "file": "utilt.png",
+   "cell": [
+    203,
+    241
+   ],
+   "anchor": [
+    -12,
+    249
+   ],
+   "frames": 5,
+   "ticks": 1,
+   "start": 16,
+   "zoom": 0.4565
+  },
+  "dsmash": {
+   "file": "dsmash.png",
+   "cell": [
+    97,
+    154
+   ],
+   "anchor": [
+    193,
+    179
+   ],
+   "frames": 6,
+   "ticks": 1,
+   "start": 19,
+   "zoom": 0.4565
+  }
+ }
+}

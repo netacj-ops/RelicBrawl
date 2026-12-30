@@ -14,7 +14,7 @@ const HEAVY := {"huscarl": ["nspecial", "slam", "lift", "heave"], "chief": ["ssp
 	"knight": ["nspecial", "sspecial_air", "slash_4", "slash_4_back", "slash_4_up", "slash_4_down", "plunge", "dspecial"], "jaguar": ["dspecial", "dspecial_air", "slam_land"], "celtic_champion": ["nspecial", "pin", "pin_air"]}  # specials: only what deals BIG or more
 const TORN: PackedStringArray = ["shinobi/fsmash", "shinobi/usmash", "shinobi/dsmash",
 	"medjay/nair", "medjay/bair", "medjay/uair", "medjay/fist", "medjay/rain", "medjay/dspecial_air",
-	"jaguar/fsmash", "jaguar/usmash", "jaguar/dsmash"]  # the iron ball, sand and fire, the Jaguar's kick and claps; with fx_layers.json's "blunt": no edge
+	"jaguar/fsmash", "jaguar/usmash", "jaguar/dsmash", "pirate/dsmash"]  # the iron ball, sand and fire, the Jaguar's kick and claps; with fx_layers.json's "blunt": no edge
 const CRUSH := {"huscarl": ["slam", "lift", "heave"], "chief": ["bounce"], "knight": ["dspecial", "plunge"], "medjay": ["dspecial_air"], "jaguar": ["dspecial", "dspecial_air", "slam_land"]}  # down from above, and every dair
 const BIG := 130  # tenths of a %, before the 1 on 1's x1.2
 const CLEAN := 90  # % of the move's strongest box it must deal: no weak edge, no first cut, no worn-out move

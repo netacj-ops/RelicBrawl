@@ -59,7 +59,7 @@ func test_a_sheet_fighters_drawings_match_his_moves() -> void:
 		var moves := Moves.from_file(Sim.MOVES_DIR + str(Sim.fighter_def(fighter).moves) + ".json")
 		var slash: Dictionary = _json("res://art/fx/%s/slash.json" % fighter).get("slash", {})
 		for mv in moves.list:
-			if mv == null or mv.name in ["axe", "pot", "blast", "fist", "rain"]:  # the thrown weapon's own move
+			if mv == null or mv.pet or mv.name in ["axe", "pot", "blast", "fist", "rain", "bottle"]:  # the thrown weapon's own move, or the monkey's
 				continue
 			var at := "%s %s" % [fighter, mv.name]
 			var e: Dictionary = man.anims.get(mv.name, {})
@@ -68,7 +68,7 @@ func test_a_sheet_fighters_drawings_match_his_moves() -> void:
 				continue
 			if int(e.len) != mv.len + mv.bounce_turn * 2 - mv.bounce_open:  # a bounce has two whole turns of the ball, begun at any drawing (FighterProps.bounce_tick)
 				bad.append("%s: the animation is %d frames long, the move %d" % [at, int(e.len), mv.len])
-			for w: Array in _merged_windows(mv, true):
+			for w: Array in _merged_windows(mv, true, fighter):
 				if not e.at.any(func(t: float) -> bool: return int(t) <= w[0] and int(t) >= w[0] - 2):
 					bad.append("%s: no drawing for the hit on frame %d" % [at, w[0]])
 				if slash.has(mv.name) and int(slash[mv.name].start) > w[0]:
@@ -79,17 +79,23 @@ func test_a_sheet_fighters_drawings_match_his_moves() -> void:
 
 ## The move's hitbox windows as [first, last] frames, merged where they touch or overlap.
 ## `own`: the blows of his own drawings: not the ancestor's, nor the Jarl's arms, which only catch before his axe comes down.
-static func _merged_windows(mv: Moves.Move, own := false) -> Array:
+static func _merged_windows(mv: Moves.Move, own := false, who := "") -> Array:
 	var out := []
 	for f in mv.len:
 		var on := false
 		for h in mv.hitboxes:
-			on = on or (f >= h.first and f <= h.last and not (own and (h.ghost or (mv.seize_blows and h.first < mv.hitboxes[0].first))))
+			on = on or (f >= h.first and f <= h.last and not (own and (h.ghost or (who == "pirate" and _drawn_apart(mv, h)) or (mv.seize_blows and h.first < mv.hitboxes[0].first))))
 		if on and not out.is_empty() and out[-1][1] == f - 1:
 			out[-1][1] = f
 		elif on:
 			out.append([f, f])
 	return out
+
+
+## Blackbeard's blows that are a picture of their own (content/move_fx.json): the ball of fire before his pistol, and the ghost ship as it
+## comes over him ahead of his cutlass.
+static func _drawn_apart(mv: Moves.Move, h: Moves.Hitbox) -> bool:
+	return h.burn > 0 or (mv.name == "utilt" and h.first == 13)
 
 
 static func _json(path: String) -> Dictionary:
