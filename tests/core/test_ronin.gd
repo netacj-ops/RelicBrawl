@@ -422,7 +422,7 @@ func _chain(at: int, up: int, side: int, y: int, percent := 0) -> Array:
 		if _hits(seen).is_empty() and sim.fighters[1].hitlag == 0:
 			_put(sim, 1, sim.fighters[0].x / SUB + side * 22, (sim.stage.floor_y - sim.fighters[0].y) / SUB)
 			sim.fighters[1].percent = percent * 1000
-		seen.append_array(_step(sim, _in(SP if k < 16 else 0, side * 100, y), 1))
+		seen.append_array(_step(sim, _in(SP if k < 26 else 0, side * 100, y), 1))
 		if _hits(seen).size() == 4:
 			break
 	return [sim, _hits(seen)]
@@ -502,7 +502,7 @@ func _play(mine: int, up: int, at: Array) -> Array[Dictionary]:
 
 
 func test_down_smash_and_neutral_air_strike_the_one_ahead_and_the_one_behind_once_each() -> void:
-	for c: Array in [["dsmash", InputFrame.pack(0, 0, 0, InputFrame.C_DOWN), 0, 24], ["nair", _in(InputFrame.ATTACK), 90, 34]]:
+	for c: Array in [["dsmash", InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_DOWN), 0, 24], ["nair", _in(InputFrame.ATTACK), 90, 34]]:
 		var hits := _play(c[1], c[2], [[c[3], 0], [-c[3], 0]])
 		var whom: Array = hits.map(func(e: Dictionary) -> int: return e.target)
 		whom.sort()
@@ -535,7 +535,7 @@ func test_a_back_air_that_lands_early_costs_him_fourteen_ticks() -> void:
 func test_the_up_smash_is_hardest_at_its_tip() -> void:
 	var hard: Array[int] = []
 	for up: int in [80, 14]:
-		var hits := _play(InputFrame.pack(0, 0, 0, InputFrame.C_UP), 0, [[4, up]])
+		var hits := _play(InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_UP), 0, [[4, up]])
 		assert_eq(hits.size(), 1, "%d px" % up)
 		hard.append(int(hits[0].damage) if hits.size() == 1 else 0)
 	assert_almost_eq(float(hard[0]) / maxf(hard[1], 1.0), 165.0 / 130.0, 0.03, "16.5 against 13 %%: %s" % [hard])

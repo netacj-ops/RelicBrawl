@@ -280,7 +280,7 @@ func _strew(i: int, f: Fighter, r: Dictionary, id: String) -> void:
 		return
 	var at := Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing)
 	var s: Dictionary = _strewn.get(id, {})
-	if not s.is_empty() and f.state_frame == s.frame and _clock == s.clock + 1:  # a blow holds him still: his trail stands with him
+	if not s.is_empty() and f.state_frame == s.frame and _clock == s.clock + 1:  # a blow holds him still: no rollback, his trail stays
 		s.clock = _clock
 		return
 	if s.is_empty() or f.state_frame <= s.frame:
