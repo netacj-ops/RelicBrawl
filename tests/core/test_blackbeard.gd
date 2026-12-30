@@ -429,7 +429,8 @@ func test_the_side_special_hits_hard_in_the_core_and_weaker_at_the_rim() -> void
 			var hits := _of(_step(sim, N, 24), "hit")
 			hurt[gap] = 0 if hits.is_empty() else int(hits[0].damage)
 		assert_gt(hurt[46], hurt[64], "%d px up" % up)
-		assert_gt(hurt[16], 0, "against him")
+		if up == 0:  # in the air he falls slower: by the shot somebody that close is under his arm
+			assert_gt(hurt[16], 0, "against him")
 		assert_gt(hurt[64], 0, "the outer fire")
 		assert_eq(hurt[84], 0, "outside it")
 

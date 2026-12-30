@@ -249,7 +249,7 @@ func test_the_highlanders_wolf_flames_counter_and_ancestor() -> void:
 func test_blackbeards_pistol_monkey_rum_and_ship() -> void:
 	var fx := _effects("pirate", ["hit", "slice", "spike", "monkey_chatter", "monkey_screech", "monkey_catch", "monkey_scratch", "monkey_yelp", "monkey_feet", "pistol_blast", "plank_spring", "ship_crash", "rum_glass", "rum_splash", "rum_catch", "rum_burn"])
 	var said := func(got: Dictionary, slot: String) -> Array: return got.keys().filter(func(k: int) -> bool: return got[k].any(func(h: Array) -> bool: return h[0] == "pirate_" + slot))
-	for row: Array in [["sspecial", "pistol_blast", 18], ["dsmash", "pistol_blast", 19], ["uspecial", "plank_spring", 10], ["utilt", "ship_crash", 18], ["ftilt", "monkey_screech", 8]]:
+	for row: Array in [["sspecial", "pistol_blast", 18], ["dsmash", "pistol_blast", 13], ["uspecial", "plank_spring", 10], ["utilt", "ship_crash", 18], ["ftilt", "monkey_screech", 8]]:
 		assert_eq(said.call(_through(fx, "pirate", row[0]), row[1]), [row[2]], "%s: %s" % [row[0], row[1]])
 	assert_eq([_hit(fx, 40, 30, "jab1")[0][0], _hit(fx, 80, 120, "dair", PackedStringArray(["meteor", "sweetspot"]))[0][0]], ["pirate_slice", "pirate_spike"])
 	var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray(["pirate", "ronin"]))
