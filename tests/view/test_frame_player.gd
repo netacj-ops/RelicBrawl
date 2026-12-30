@@ -113,7 +113,7 @@ func test_a_fighter_shows_his_own_frames_or_the_stand_in() -> void:
 	var p := FramePlayer.new("ronin")
 	add_child_autofree(p)
 	assert_eq(p.warrior, "ronin")
-	assert_true(p.play("run", 0), "the stand-in's until his new drawings are in")
+	assert_true(p.play("idle", 0), "his own")
 
 
 ## MVP §8.6: the bound, lying, the lock and every getup show their own drawings (the owner's "kind aclunky").
