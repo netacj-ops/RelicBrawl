@@ -3,7 +3,7 @@
 // and ICE candidates between seats. No game data passes through here.
 import { DurableObject } from "cloudflare:workers";
 
-const SEATS = 4; // the most a room can hold; the host's hello says how many his build plays with (2 if it does not say)
+const SEATS = 8; // the most a room can hold; the host's hello says how many his build plays with (2 if it does not say)
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no I, O, 0, 1
 const MAX_MESSAGE = 16384;
 const SILENT_MS = 15000; // a socket this old that never said hello gives its seat back (the game itself gives up at 10 s)

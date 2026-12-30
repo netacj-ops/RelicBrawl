@@ -169,7 +169,7 @@ const DUST_MAX := 4  # a lively fighter's live dust: his oldest goes, never a sp
 const SOFT := 6  # the cell a soft puff starts on, past the sheet's bright ring
 ## What a move kicks up: [its frame, world px ahead of him, sheet, first cell].
 const KICKS := {
-	"knight/sspecial": [[12, -11, "dash_dust", 0]], "knight/nspecial": [[29, 32, "dash_dust", SOFT], [29, 53, "dash_dust", SOFT]], "knight/uspecial": [[15, 7, "land_dust", 0]], "knight/dspecial": [[9, 0, "land_dust", SOFT]],
+	"knight/sspecial": [[12, -11, "dash_dust", 0]], "knight/nspecial": [[26, 32, "dash_dust", SOFT], [26, 53, "dash_dust", SOFT]], "knight/uspecial": [[15, 7, "land_dust", 0]], "knight/dspecial": [[9, 0, "land_dust", SOFT]],
 	"knight/cleave_land": [[0, 44, "land_dust", SOFT]], "knight/crash": [[4, 0, "land_dust", SOFT]],
 	"chief/jab3": [[9, -14, "dash_dust", SOFT]], "chief/dtilt": [[7, 22, "land_dust", SOFT]],
 	"chief/dash_attack": [[2, 10, "dash_dust", SOFT], [7, 10, "dash_dust", SOFT], [12, 10, "dash_dust", SOFT], [17, 10, "dash_dust", SOFT]],
@@ -205,7 +205,7 @@ const KICKS := {
 }
 ## Sounds on a move's own frames, beside its swishes (a lively fighter has one a blow: _blows()): [frame, slot, dB, and its pitch if not 1].
 const CUES := {
-	"knight/nspecial": [[24, "whiff_heavy", 4.0, 0.9]], "knight/uspecial": [[15, "jump", 2.0], [16, "whiff_heavy", 2.0], [21, "whiff_light", -4.0], [26, "whiff_light", -4.0], [31, "whiff_light", -4.0], [37, "whiff_heavy", 0.0]],
+	"knight/nspecial": [[21, "whiff_heavy", 4.0, 0.9]], "knight/uspecial": [[15, "jump", 2.0], [16, "whiff_heavy", 2.0], [21, "whiff_light", -4.0], [26, "whiff_light", -4.0], [31, "whiff_light", -4.0], [37, "whiff_heavy", 0.0]],
 	"knight/sspecial": [[12, "whiff_light", 2.0], [16, "whiff_heavy", 2.0, 1.1], [17, "jump", 0.0]], "knight/cleave": [[8, "whiff_heavy", 4.0]], "knight/cleave_land": [[0, "thump", 0.0], [0, "metal_ring", -8.0, 0.8]],
 	"knight/dspecial": [[10, "jump", 2.0], [30, "whiff_heavy", 2.0, 0.8]], "knight/plunge": [[14, "whiff_heavy", 2.0, 0.8]], "knight/crash": [[0, "thump", 3.0, 0.85], [0, "land", 2.0]],
 	"chief/nspecial": [[16, "throw", 3.0]], "chief/sspecial": [[1, "jump", -6.0, 0.7], [6, "jump", 0.0], [20, "jump", -5.0, 1.1]],
@@ -293,6 +293,8 @@ const CHI := {30: [["metal_ring", -16.0, 0.6]], 60: [["metal_ring", -15.0, 0.7]]
 const BURN_TRAILS := {90: "nspecial_hot", 54: "nspecial_flames", 45: "nspecial_kindled", 18: "nspecial_red", 6: "nspecial_warm", 0: ""}
 const BURN_STEPS: PackedInt32Array = [18, 45, 90]
 const BURN_AT := 45.0
+const BURN_DOWN := 21  # and starts down
+const BURN_FLOOR := 26  # the frame it meets the floor on
 const BURN_LOADS := {18: [["metal_tick", -14.0, 0.7]], 45: [["whiff_light", -7.0, 0.6]], 90: [["metal_ring", -10.0, 0.5], ["whiff_light", -5.0, 0.5]]}
 const THRUST_GLINT := 17  # ticks his thrust has been held
 const CORK_EVERY := 4  # frames of the Knight's climb one piece of its trail takes, and how many there are
@@ -318,6 +320,7 @@ var stage: Stage  # set by main.gd: no dust where there is no floor
 var ground := ""  # the stage's id, set by main.gd: what its floor raises (GROUNDS); "" or unknown: the old tan dust
 var dust_tint := Color.WHITE  # the stage's "dust" (its stage.json, dust_of()), set by main.gd: white is the sheets as drawn
 var feedback := Feedback.new(self)  # the small answers to the fight (view/feedback.gd); main.gd feeds it each step
+var moments := Moments.new()  # and the big ones' own sounds (view/moments.gd)
 var view := SCREEN:  # the camera's view in world px (main.gd): a KO bursts on its edge and stays there as it moves
 	set(v):
 		view = v
@@ -353,7 +356,7 @@ var _skip := 0.0  # s into the take the next _play() starts
 var _heard: Dictionary = {}  # [slot, fighter, the frame he entered the state] -> true: a rollback's re-step is not heard twice
 var _shakes: Array[Dictionary] = []  # {dir, kick, px, total, left, target, age, key}: each its own size and end
 var shield_hits: Dictionary = {}  # target -> {at, age, key}: his last shield_hit, for the bubble's ripple (view/main.gd)
-var shimmer: PackedInt32Array = [0, 0, 0, 0]  # each fighter's frames outside a freeze: the clock of his bubble's shimmer
+var shimmer: PackedInt32Array = [0, 0, 0, 0, 0, 0, 0, 0]  # each fighter's frames outside a freeze: the clock of his bubble's shimmer
 var buried := Buried.new(self)  # a fighter driven into the floor: the hole, the slabs (view/buried.gd)
 var layers := FxLayers.new(self)  # the hand-drawn layers of moves, blows and launches (view/fx_layers.gd)
 var moving := MoveFx.new(self)  # what the up and side specials leave in the air (view/move_fx.gd)
@@ -1181,7 +1184,7 @@ func _own_swings(key: String, from: int, i: int, f: Fighter, frame: int) -> bool
 			for wait: int in [mv.charge, mv.delay_at, mv.hold_at]:
 				if wait <= at:
 					start = maxi(start, wait + 1)
-			if _passed(start, from, f) and (ghost == 0 or (f.ghost == 1 and f.hit_mask & 15 == 0)):  # his ancestor's own, if he missed
+			if _passed(start, from, f) and (ghost == 0 or (f.ghost == 1 and f.hit_mask & Fighter.HIT_PLAYERS == 0)):  # his ancestor's own, if he missed
 				_skip = (SWING_LEAD[kind] - (at + 1 - start)) / 60.0
 				_play_once(own, 0.0 if ghost == 1 else float(swing[1]), i, f, frame, start, 0.76 if f.charge >= TRUCE_FULL and key == "huscarl/nspecial" else 1.0)
 				if FULL_BLOWS.has(key) and FULL_BLOWS[key][at + 1] != "":
@@ -1243,7 +1246,7 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 				if _passed(at, from, f):
 					_play_once(swing[0], swing[1], i, f, frame, at, 0.76 if f.charge >= TRUCE_FULL and key == "huscarl/nspecial" else 1.0)  # the loaded cut is lower
 			for at: int in blows[1]:
-				if _passed(at, from, f) and f.ghost == 1 and f.hit_mask & 15 == 0:  # his ancestor's own, if he missed
+				if _passed(at, from, f) and f.ghost == 1 and f.hit_mask & Fighter.HIT_PLAYERS == 0:  # his ancestor's own, if he missed
 					_play_once(swing[0], 0.0, i, f, frame, at)
 		if _kind(i) == "knight":
 			_knight(i, f, doing, from, frame)
@@ -1328,8 +1331,10 @@ func _knight(i: int, f: Fighter, doing: String, from: int, frame: int) -> void:
 					_fx[-1].row = k
 				layers.piece("KNB", feet, k, f.facing)
 		return
+	if doing == "nspecial" and f.charge >= BURN_STEPS[1] and _own(i, "fire") != "" and _passed(BURN_DOWN, from, f) and not _again(["burn", i], frame):
+		_play(_own(i, "fire"), -3.0 if f.charge < BURN_STEPS[2] else 0.0, i, feet, 1.25)  # the flames on the way down
 	var ahead: float = BURN_AT if doing == "nspecial" else (34.0 if doing == "cleave_land" else 0.0)
-	if not doing in ["nspecial", "cleave_land", "crash"] or not _passed(29 if doing == "nspecial" else 0, from, f) or f.ground < 0 \
+	if not doing in ["nspecial", "cleave_land", "crash"] or not _passed(BURN_FLOOR if doing == "nspecial" else 0, from, f) or f.ground < 0 \
 			or (stage != null and not stage.on_surface(f.ground, f.x + int(ahead) * f.facing * Fighter.SUB)) or _again([doing, i], frame):
 		return
 	feet.x += ahead * f.facing
@@ -1339,10 +1344,12 @@ func _knight(i: int, f: Fighter, doing: String, from: int, frame: int) -> void:
 		return
 	var step: int = Array(BURN_STEPS).filter(func(at: int) -> bool: return f.charge >= at).size()
 	_sheet("kn_crack_%d" % step, feet, Color.WHITE, 0.0, f.facing)
-	_sheet("kn_fire_%d" % step, feet, Color.WHITE, 0.0, f.facing)
-	_play(_own(i, "slam") if _own(i, "slam") != "" else "thump", -2.0 + step, i, feet, 1.0 - 0.06 * step)
-	if step >= 2 and _own(i, "fire") != "":  # the flames of the blade burst on the floor
-		_play(_own(i, "fire"), 2.0 * (step - 2), i, feet)
+	_shake([mini(step, 1), step, 6 + 2 * step], Vector2.DOWN, -1)  # the fire itself: view/sword_fire.gd
+	_play(_own(i, "slam") if _own(i, "slam") != "" else "thump", -2.0 + 2.0 * step, i, feet, 1.0 - 0.07 * step)  # heavier by step
+	if step >= 1 and _own(i, "fire") != "":  # the red steel hisses on the floor, the flames of the blade burst on it
+		_play(_own(i, "fire"), [-9.0, 0.0, 3.0][step - 1], i, feet, [1.5, 1.0, 0.85][step - 1])
+	if step >= 2 and _own(i, "slam") != "":  # and under them the ground
+		_play("thump", -4.0 + 3.0 * (step - 2), i, feet, 0.7)
 
 
 ## Dust, the fast-fall glint and the ledge catch for changes the sim sends no event for: behind the back foot when a dash
@@ -1386,7 +1393,7 @@ func _dust(fighters: Array, frame := -1) -> void:
 		if f.state == Fighter.State.LEDGE_HANG and f.state_frame >= 1 and (_was[i] != Fighter.State.LEDGE_HANG or _was_f[i] < 1):
 			# state_frame 1 ends the snap with the hand home: Ultimate's catch effect is on its frame 2 (MVP §11)
 			_sheet("ledge_catch", Vector2(f.x + f.facing * Fighter.HANG_X, f.y - Fighter.HANG_Y) / Fighter.SUB)
-		if f.fast_fall == 1 and _was_ff[i] == 0 and not (_kind(i) == "jaguar" and _doing(f) == "dair"):  # Ultimate's twinkle as a fast fall starts; it stays where he was. His down air shows its own dust
+		if f.fast_fall == 1 and _was_ff[i] == 0:  # Ultimate's twinkle as a fast fall starts; it stays where he was
 			var glint_at := Vector2(f.x, f.y) / Fighter.SUB - Vector2(0.0, GLINT_UP)
 			_sheet("fastfall_glint", glint_at)  # drawn pale violet: untinted
 		if _trails.has(i) and f.hitlag == 0:  # the launch smoke: only once his body moves
@@ -1451,6 +1458,7 @@ func withdraw(keys: Array) -> void:
 	if keys.is_empty():
 		return
 	feedback.withdraw(keys)
+	moments.withdraw(keys)
 	var keep := func(x: Dictionary) -> bool: return x.age >= WITHDRAW_AGE or x.key == null or not keys.has(x.key)
 	_fx = _fx.filter(keep)
 	_shakes = _shakes.filter(func(x: Dictionary) -> bool: return x.key == null or not keys.has(x.key) or (x.age >= WITHDRAW_AGE and x.left < x.total))
@@ -1476,6 +1484,7 @@ func calm() -> bool:
 
 func clear() -> void:
 	feedback.clear()
+	moments.clear()
 	_fx.clear()
 	shield_hits.clear()
 	shimmer.fill(0)

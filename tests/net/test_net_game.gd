@@ -487,7 +487,7 @@ func test_the_start_carries_every_seats_colour() -> void:
 	_run(30)
 	for g: NetGame in [_games[0], _games[2]]:
 		assert_eq(Array(g.session.sim.rules.alts), [1, 1], "seat %d keeps his" % g.net.me)
-	for bad: Array in [[7.0, 5], [-9.0, -1], [1e30, 5], [0.5, -1], ["2", -1], [null, -1], [2.0, 2]]:
+	for bad: Array in [[7.0, 7], [-9.0, -1], [1e30, 7], [0.5, -1], ["2", -1], [null, -1], [2.0, 2]]:
 		_games[0]._guest_said(2, {"links": 2.0, "alt": bad[0]})
 		assert_eq(_games[0]._alts[2], bad[1], "told %s" % [bad[0]])
 
@@ -1009,9 +1009,9 @@ func test_everybody_hears_the_next_stage_before_it_starts() -> void:
 	_games[0].rules.stage_pick = MatchRules.StagePick.RANDOM
 	_games[0].confirm()
 	_run(30)
-	var next: String = _games[0]._next_stage()
+	var next: String = _games[0]._next_stage(_games.size())
 	assert_ne(next, "temple", "Random: drawn before the rematch")
-	assert_eq(_games[0]._next_stage(), next, "and once")
+	assert_eq(_games[0]._next_stage(_games.size()), next, "and once")
 	_games[0]._ticks = 2  # the tick the lobby message goes out on
 	_games[0]._tell_picks(PackedInt32Array([1]))
 	_run(10)
@@ -1279,3 +1279,180 @@ func test_a_quick_again_leaves_the_others_time_to_change() -> void:
 	host._until = 1
 	_run(20)
 	assert_ne(host.session, old, "it starts by itself")
+
+
+## How long a start has waited for the friend on `seat`, and how long ago he last got further, ms.
+func _waited(host: NetGame, seat: int, all: int, still: int) -> void:
+	var now: int = Time.get_ticks_msec()
+	host._unready[seat] = [now - all, now - still]
+
+
+## A first visit on a slow line is no fault: while he gets on with his loading the start waits, and the host reads for whom.
+func test_a_friend_who_gets_on_with_his_loading_is_waited_for() -> void:
+	_open(3)
+	_games[2].loading = true
+	_run(90)
+	var host: NetGame = _games[0]
+	assert_eq(RoomScreen.of(host, true).wait, "Player 3 is loading")
+	host.confirm()
+	_run(5)
+	for k in 4:
+		_waited(host, 2, 60000, NetGame.STILL_MS - 5000)
+		var asked: int = Time.get_ticks_msec()
+		_games[2].progress += 1
+		_run(40)
+		assert_gte(host._unready[2][1], asked, "his time runs again from here")
+	assert_null(host.session)
+	_games[2].loading = false
+	_run(60)
+	for g in _games:
+		assert_eq(g.session.sim.fighters.size(), 3, "seat %d: he is in" % g.net.me)
+
+
+func test_a_friend_whose_loading_stands_still_is_left_out() -> void:
+	_open(3)
+	_games[2].loading = true
+	_games[2].progress = 7
+	_run(90)
+	var host: NetGame = _games[0]
+	host.confirm()
+	_run(40)
+	assert_null(host.session, "he has his time")
+	_waited(host, 2, NetGame.STILL_MS + 1, NetGame.STILL_MS + 1)
+	_run(30)
+	for seat in 2:
+		assert_eq(_games[seat].session.sim.fighters.size(), 2, "seat %d: the match starts without him" % seat)
+	assert_eq(_games[2].over, "The match started without you", "and he is told")
+	assert_string_contains(host.notice, "Player 3 was not ready in time")
+	_open(2)
+	_games[1].loading = true
+	_run(90)
+	_games[0].confirm()
+	_run(5)
+	_waited(_games[0], 1, NetGame.MOST_MS + 1, NetGame.STILL_MS + 1)
+	_run(30)
+	assert_eq([_games[0].session, _games[0].over, _games[1].over], [null, "", ""], "nobody else to play with: the room goes on waiting")
+
+
+func test_three_minutes_are_the_end_however_well_he_gets_on() -> void:
+	assert_eq([NetGame.STILL_MS, NetGame.MOST_MS], [40000, 180000])
+	assert_gt(NetGame.STILL_MS, WebRtcTransport.RETRY_MS + WebRtcTransport.LINK_MS, "a failing link is given up first")
+	_open(3)
+	_games[2].loading = true
+	_run(90)
+	_games[0].confirm()
+	_run(5)
+	_games[2].progress += 1
+	_waited(_games[0], 2, NetGame.MOST_MS + 1, 0)
+	_run(30)
+	assert_eq(_games[0].session.sim.fighters.size(), 2)
+	assert_eq(_games[2].over, "The match started without you")
+
+
+func test_a_newcomer_who_stops_loading_holds_no_rematch_for_ever() -> void:
+	_decided(2)
+	var host: NetGame = _games[0]
+	var old: Rollback = host.session
+	var tuning := Tuning.new()
+	tuning.lives = 1
+	_games.append(NetGame.new(tuning, Fixture.moves(), LoopbackTransport.new(_hub, 2), Bot.think.bind(Bot.Mode.FIGHT)))
+	_games[2].loading = true
+	_run(40)
+	host.confirm()
+	_games[1].confirm()
+	_run(30)
+	assert_string_contains(host.choice_line(), "Waiting for player 3 to load")
+	_waited(host, 2, 60000, NetGame.STILL_MS - 5000)
+	var asked: int = Time.get_ticks_msec()
+	_games[2].progress += 1
+	_run(40)
+	assert_gte(host._unready[2][1], asked, "he gets on: his time runs again")
+	assert_eq(host.session, old, "and it waits")
+	_waited(host, 2, 60000, NetGame.STILL_MS + 1)
+	_run(30)
+	for seat in 2:
+		assert_ne(_games[seat].session, old)
+		assert_eq(_games[seat].session.sim.fighters.size(), 2, "seat %d: the rematch of those who are ready" % seat)
+		assert_false(_games[seat].session.decided(), "seat %d: a new match" % seat)
+	assert_eq(_games[2].over, "The match started without you")
+
+
+## The host's own art for a newcomer counts too: without it he would play a live match behind his loading screen.
+func test_a_rematch_waits_until_the_host_has_read_the_newcomers_fighter() -> void:
+	_decided(2)
+	var host: NetGame = _games[0]
+	var old: Rollback = host.session
+	host.has = PackedStringArray(["knight"])
+	var tuning := Tuning.new()
+	tuning.lives = 1
+	_games.append(NetGame.new(tuning, Fixture.moves(), LoopbackTransport.new(_hub, 2), Bot.think.bind(Bot.Mode.FIGHT)))
+	_games[2].fighter = "huscarl"
+	_run(60)
+	host.confirm()
+	_games[1].confirm()
+	_run(5)
+	host._open_until = 1  # every other wait is long over
+	host._until = 1 - NetGame.READ_MS
+	_run(30)
+	assert_eq(host.session, old, "it waits for the host's own reading")
+	host.has = Sim.fighter_list()
+	_run(30)
+	assert_ne(host.session, old)
+	assert_eq(Array(host.session.sim.fighter_names), ["knight", "knight", "huscarl"])
+
+
+func test_a_start_without_a_middle_player_leaves_the_others_their_team_and_damage() -> void:
+	_open(4)
+	_games[1].loading = true
+	_run(90)
+	var host: NetGame = _games[0]
+	host.rules.teams = PackedInt32Array([0, 1, 0, 1])
+	host.rules.start = PackedInt32Array([0, 50, 100, 150])
+	host.confirm()
+	_run(5)
+	_waited(host, 1, NetGame.STILL_MS + 1, NetGame.STILL_MS + 1)
+	_run(30)
+	for g: NetGame in [_games[0], _games[2], _games[3]]:
+		var r: MatchRules = g.session.sim.rules
+		assert_eq([Array(r.teams), Array(r.start)], [[0, 0, 1], [0, 100, 150]], "seat %d" % g.net.me)
+	host._to_lobby()
+	assert_eq([Array(host.rules.teams), Array(host.rules.start)], [[0, 1, 0, 1], [0, 50, 100, 150]], "the next lobby has them as picked")
+
+
+## Dropped for his silence while the start waited for him, he comes back on the same seat: his time starts afresh.
+func test_a_friend_who_comes_back_is_waited_for_afresh() -> void:
+	_open(3)
+	_games[1].loading = true
+	_games[2].loading = true
+	_run(90)
+	var host: NetGame = _games[0]
+	host.confirm()
+	_run(5)
+	_waited(host, 2, NetGame.MOST_MS + 1, 0)
+	host._heard[2] = Time.get_ticks_msec() - NetGame.TIMEOUT_MS - 1
+	host._lobby(host.net.peers())
+	assert_false(2 in host.net.peers(), "dropped")
+	_games[2].leave()
+	_games.remove_at(2)
+	_run(5)
+	assert_false(host._unready.has(2) or host._parts.has(2), "nothing of his is kept")
+	(host.net as LoopbackTransport)._dropped.erase(2)  # his new links
+	_games.append(NetGame.new(Tuning.new(), Fixture.moves(), LoopbackTransport.new(_hub, 2), Bot.think.bind(Bot.Mode.FIGHT)))
+	_games[2].loading = true
+	_games[1].loading = false
+	_run(60)
+	assert_null(host.session, "the start waits for him")
+	assert_eq(_games[2].over, "")
+
+
+## The line to a friend who is left out says nothing about the match of the others.
+func test_the_delay_does_not_count_who_is_left_out() -> void:
+	_open(3)
+	_run(60)
+	var host: NetGame = _games[0]
+	host._pings = {1: 40, 2: 200}
+	host._their_pings = {1: 200, 2: 200}  # guest 2's report holds his line to guest 3 too
+	host.ping_ms = 200
+	assert_eq(host._delay([0, 1]), Rollback.delay_for(40, 2))
+	assert_eq(host._delay([0, 1, 2]), Rollback.delay_for(200, 3), "with him in it, it counts")
+	assert_ne(Rollback.delay_for(40, 2), Rollback.delay_for(200, 2))

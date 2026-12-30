@@ -73,11 +73,12 @@ func set_light(body: ShaderMaterial) -> void:
 		_lit.append(lit(body))
 
 
-## The light his body has, without its bright edge and the shadow under his feet.
+## The light his body has, without its bright edge.
 static func lit(body: ShaderMaterial) -> ShaderMaterial:
 	var m: ShaderMaterial = body.duplicate()
 	m.set_shader_parameter("rim_strength", 0.0)
-	m.set_shader_parameter("contact", 0.0)
+	for part: String in ["key_strength", "outline", "reach"]:  # and of the key light (view/lighting.gd)
+		m.set_shader_parameter(part, 0.0)
 	return m
 
 

@@ -172,6 +172,7 @@
   "shade": 0.2,
   "contact": 0.45
  },
+ "mood": {"dir": [0.25, -0.97], "key": "#eceaf4", "ambient": "#8b8994", "exposure": 0.74, "shadow": "#2a2834", "shade": 0.6, "cast": {"lean": -0.15, "alpha": 0.54, "contact": 0.73}, "haze": ["#c8c6d4", 0.19], "edges": 0.62, "front": 0.46, "shafts": {"from": [560, 40], "slope": [-0.2], "alpha": 0.09}, "mute": 0.12, "contrast": 0.5, "sink": 0.26, "pool": 0.28},
  "wide": {
   "art_px_each_side": 0,
   "art_px_top": 96

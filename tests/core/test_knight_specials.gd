@@ -64,28 +64,28 @@ func test_the_moves_load() -> void:
 	assert_eq(Moves.from_file("res://content/moves/longsword.json").errors, PackedStringArray())
 
 
-func test_the_blow_comes_14_ticks_after_letting_go_and_54_open() -> void:
+func test_the_blow_comes_11_ticks_after_letting_go_and_54_open() -> void:
 	for held: int in [20, 60, 130]:
 		var sim := _sim([200, 450])
 		var f: Fighter = sim.fighters[0]
 		_step(sim, [_in(SP)], held)
 		assert_eq([_does(f), f.state_frame], ["nspecial", 14], "he holds")
 		var t := 0
-		while f.state_frame < 29:
+		while f.state_frame < 26:
 			_step(sim)
 			t += 1
-		assert_eq(t, 15)  # the tick he lets go on, then 14
+		assert_eq(t, 12)  # the tick he lets go on, then 11
 		while f.state == S.SPECIAL:
 			_step(sim)
 			t += 1
-		assert_eq(t, 15 + 54)
+		assert_eq(t, 12 + 54)
 		assert_eq(f.x, 200 * SUB, "rooted")
 
 
 ## Damage as shown between two: 1.2 times the file's, and 1.05 for a fresh move.
 func test_four_steps_by_the_hold() -> void:
 	var last := 0
-	for c: Array in [[16, 163, 6], [32, 163, 6], [34, 226, 8], [59, 226, 8], [61, 277, 11], [104, 277, 11], [106, 328, 14], [149, 328, 14]]:
+	for c: Array in [[16, 189, 7], [32, 189, 7], [34, 264, 11], [59, 264, 11], [61, 327, 14], [104, 327, 14], [106, 378, 18], [149, 378, 18]]:
 		var sim := _sim([200, 241])
 		var g: Fighter = sim.fighters[1]
 		var hits := _of(_burn(sim, c[0]), "hit")
@@ -133,7 +133,7 @@ func _finishes(who: String, at: int, percent: int, held := 130) -> bool:
 
 
 func test_when_the_longest_hold_finishes() -> void:
-	for c: Array in [["huscarl", 240, 65, 105, 130], ["huscarl", 350, 40, 75, 130], ["monk", 240, 55, 95, 130], ["monk", 350, 30, 65, 130], ["huscarl", 240, 80, 130, 80]]:
+	for c: Array in [["huscarl", 240, 60, 130, 130], ["huscarl", 350, 35, 110, 130], ["monk", 240, 45, 100, 130], ["monk", 350, 30, 90, 130], ["huscarl", 240, 70, 140, 80]]:
 		var from := -1
 		for p in range(0, 200, 5):
 			if _finishes(c[0], c[1], p, c[4]):
@@ -141,20 +141,20 @@ func test_when_the_longest_hold_finishes() -> void:
 				break
 		gut.p("held %d, %s at %d: finishes from %d %%" % [c[4], c[0], c[1], from])
 		assert_between(from, c[2] + 5, c[3], "held %d, %s at %d" % [c[4], c[0], c[1]])
-	for who: String in ["ronin", "chief", "gladiator", "knight"]:
+	for who: String in ["chief", "knight"]:
 		assert_false(_finishes(who, 350, 0), who + " at 0 % near the edge")
 
 
 ## The number of the full charge, one after the other from 0 % at the same place, that finishes him.
-func _charges_to_finish(who: String, at: int, up := 0) -> int:
+func _charges_to_finish(who: String, at: int, up := 0, held := 130) -> int:
 	var percent := 0
 	var stale := 0
 	for n in range(1, 7):
 		var sim := _sim([mini(at - 41, 386), 450], ["knight", who])
 		var g: Fighter = sim.fighters[1]
-		_step(sim, [_in(SP)], 130)
+		_step(sim, [_in(SP)], held)
 		sim.fighters[0].stale = stale
-		while sim.fighters[0].state_frame < 25:
+		while sim.fighters[0].state_frame < 22:
 			_step(sim)
 		g.x = at * SUB
 		g.y = sim.stage.floor_y
@@ -176,7 +176,7 @@ func _charges_to_finish(who: String, at: int, up := 0) -> int:
 
 ## The owner, 23 December: two full charges from 0 % never knock out, three may.
 func test_two_full_charges_do_not_finish() -> void:
-	for who: String in ["huscarl", "knight", "gladiator", "ronin", "chief", "monk"]:
+	for who: String in ["huscarl", "knight", "chief", "monk", "shinobi", "medjay", "jaguar", "celtic_champion"]:  # all on the roster
 		var at_n: Array = [[240, 0], [350, 0], [385, 0], [385, 25]].map(func(c: Array) -> int: return _charges_to_finish(who, c[0], c[1]))
 		gut.p("%s: centre, 40 px, 5 px from the edge, there in the air: full charge %s" % [who, at_n])
 		assert_gte(at_n.min(), 3, who)
@@ -185,7 +185,7 @@ func test_two_full_charges_do_not_finish() -> void:
 
 
 func test_over_100_it_hurts_a_quarter_more() -> void:
-	for c: Array in [[80, 100000, 277], [80, 100001, 346], [130, 150000, 409], [50, 150000, 226]]:
+	for c: Array in [[80, 100000, 327], [80, 100001, 409], [130, 150000, 472], [50, 150000, 264]]:
 		var sim := _sim([200, 241])
 		var g: Fighter = sim.fighters[1]
 		g.percent = c[1]
@@ -193,14 +193,44 @@ func test_over_100_it_hurts_a_quarter_more() -> void:
 		assert_almost_eq((g.percent - int(c[1])) / 100, c[2], 1, "held %d at %d" % [c[0], c[1]])
 
 
+## The fire that runs along the floor strikes too, from the flames on, as far as it is drawn; in the air there is none.
+func test_the_fire_on_the_floor_strikes_past_the_point() -> void:
+	for c: Array in [[50, 0, 0], [80, 0, 1], [130, 0, 1], [130, 60, 0]]:
+		var sim := _sim([200, 268])
+		_step(sim, [_in(SP)], c[0])
+		if c[1] > 0:
+			for f in sim.fighters:
+				_lift(f, c[1])
+		assert_eq(_of(_step(sim, [N], 20), "hit").size(), c[2], "held %d, %d up" % [c[0], c[1]])
+
+
+## Its place on the floor is 45 px before him (Effects.BURN_AT): where the floor ends sooner no fire is drawn, and none strikes.
+func test_no_fire_strikes_past_the_end_of_the_floor() -> void:
+	for c: Array in [[46, 1], [44, 0]]:
+		var sim := _sim([200, 268])
+		var f: Fighter = sim.fighters[0]
+		var g: Fighter = sim.fighters[1]
+		f.x = sim.stage.floor_right - int(c[0]) * SUB
+		_step(sim, [_in(SP)], 130)
+		var hits := 0
+		for t in 20:  # he hangs in the air past the edge, at the deck's height, where only the fire reaches
+			g.x = f.x + 68 * SUB
+			g.y = sim.stage.floor_y
+			g.ground = -1
+			g.state = S.AIR
+			g.vy = 0
+			hits += _of(_step(sim, [N]), "hit").size()
+		assert_eq(hits, c[1], "%d px before the edge" % c[0])
+
+
 func test_it_falls_by_itself() -> void:
 	var sim := _sim([200, 450])
 	var f: Fighter = sim.fighters[0]
 	var t := 0
-	while f.state_frame < 29 and t < 300:
+	while f.state_frame < 26 and t < 300:
 		_step(sim, [_in(SP)])
 		t += 1
-	assert_eq(t, 1 + 150 + 14)
+	assert_eq(t, 1 + 150 + 11)
 
 
 func test_any_hit_stops_it() -> void:
@@ -272,7 +302,7 @@ func test_the_stick_turns_him_while_he_holds() -> void:
 	assert_eq(f.facing, -1, "letting go of the stick does not turn him")
 	var hits := _of(_step(sim, [N], 20), "hit")
 	assert_eq(hits.size(), 1, "the foe who was behind him")
-	assert_almost_eq(sim.fighters[1].percent / 100, 277, 1, "with all he had charged: the flames")
+	assert_almost_eq(sim.fighters[1].percent / 100, 327, 1, "with all he had charged: the flames")
 
 
 func test_a_snap_back_does_not_turn_him() -> void:
@@ -291,10 +321,10 @@ func test_he_turns_up_to_the_last_frame_before_the_blow() -> void:
 		var sim := _sim([200, 159])
 		var f: Fighter = sim.fighters[0]
 		_step(sim, [_in(SP)], 20)
-		while f.state_frame < 24 + late:
+		while f.state_frame < 21 + late:
 			_step(sim)
 		var hits := _step(sim, [_in(0, -127)])
-		assert_eq([f.state_frame, f.facing], [25 + late, 1 if late else -1])
+		assert_eq([f.state_frame, f.facing], [22 + late, 1 if late else -1])
 		hits.append_array(_step(sim, [_in(0, -127)], 8))
 		assert_eq(f.facing, 1 if late else -1, "the side is settled")
 		assert_eq(_of(hits, "hit").size(), 1 - late)
@@ -551,6 +581,22 @@ func test_the_landing_from_the_air_and_off_the_stage() -> void:
 	assert_lt(t, 110, "he falls to his end")
 
 
+## By the stick's place, not its flick: a fast fall or an aerial that used the flick up does not take it from him.
+func test_the_landing_comes_out_of_a_fast_fall_and_of_an_aerial() -> void:
+	for aerial: bool in [false, true]:
+		var sim := _sim([200, 450])
+		var f: Fighter = sim.fighters[0]
+		_lift(f, 280)
+		while f.vy <= 0:
+			_step(sim)
+		_step(sim, [_in(InputFrame.ATTACK if aerial else 0, 0, 127)])
+		assert_eq([f.state, f.fast_fall], [S.AIR_ATTACK, 0] if aerial else [S.AIR, 1])
+		while f.state == S.AIR_ATTACK:
+			_step(sim, [_in(0, 0, 127)])
+		_step(sim, [_in(SP, 0, 127)])
+		assert_eq(_does(f), "plunge", "after an aerial" if aerial else "in a fast fall")
+
+
 func test_half_a_shield() -> void:
 	var sim := _sim([200, 200])
 	var g: Fighter = sim.fighters[1]
@@ -663,7 +709,9 @@ func test_a_blow_stops_the_thrust() -> void:
 
 # --- all of them ---
 
+## Each special and its follow-ups once at fixed frames, the friend idle; then both press whatever they like.
 func test_specials_roll_back() -> void:
+	var sure := {0: _in(SP, 0, -127), 200: _in(SP), 300: _in(SP, 0, 127), 400: _in(InputFrame.JUMP), 415: _in(SP, 0, 127), 520: _in(SP, 127)}
 	var a := _sim([200, 240])
 	var b := _sim([200, 240])
 	var rng := RandomNumberGenerator.new()
@@ -671,7 +719,10 @@ func test_specials_roll_back() -> void:
 	var seen := {}
 	var held: Array[int] = [N, N]
 	for t in 6000:
-		for p in 2:
+		if t < 640:
+			var f: Fighter = a.fighters[0]
+			held[0] = _in(SP) if _does(f) == "uspecial" and f.state_frame == 33 else sure.get(t, N)  # 33: the slam out of the corkscrew
+		for p in 2 if t >= 640 else 0:
 			if rng.randi_range(0, 9) == 0 and (rng.randi_range(0, 3) == 0 or a.fighters[p].charge == 0 or a.fighters[p].charge > 100):
 				held[p] = _in([0, SP, SP, SP, InputFrame.JUMP, InputFrame.ATTACK, InputFrame.SHIELD][rng.randi_range(0, 6)],
 						[0, 0, 100, -100][rng.randi_range(0, 3)], [0, -127, 127, 0][rng.randi_range(0, 3)])

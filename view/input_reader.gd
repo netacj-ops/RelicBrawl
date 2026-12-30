@@ -2,8 +2,8 @@ class_name InputReader
 extends RefCounted
 ## Turns real devices into InputFrame ints (MVP §2.1, §2.2), through each player's controls (view/bindings.gd). Lives
 ## outside core/: the sim never touches devices, and a remap never changes what an InputFrame means.
-## Player 1 = keyboard 1 and the first gamepad to join, player 2 = keyboard 2 and the second, players 3 and 4 = the
-## third and fourth, except that a pad skips a seat whose keyboard has been played (decision 156: a lone pad against
+## Player 1 = keyboard 1 and the first gamepad to join, player 2 = keyboard 2 and the second, players 3 to 8 = the
+## third to eighth, except that a pad skips a seat whose keyboard has been played (decision 156: a lone pad against
 ## keyboard 1 is player 2). A gamepad joins with its first button press (join()) and keeps its seat until it is unplugged
 ## (leave()), so plugging one in or out never moves another player, and a device that only looks like a gamepad
 ## never takes a seat. Both devices at once: buttons are OR-ed and the larger left-stick push wins, the pad on a tie.
@@ -15,7 +15,7 @@ const TRIGGER := 0.5  # shield past half
 const BUTTON_KEYS := {"jump": InputFrame.JUMP, "attack": InputFrame.ATTACK, "smash": InputFrame.SMASH,
 	"shield": InputFrame.SHIELD, "special": InputFrame.SPECIAL, "grab": InputFrame.GRAB, "taunt": InputFrame.TAUNT}
 
-static var seats: Array[int] = [-1, -1, -1, -1]  # the gamepad device in each player's seat, -1 = none
+static var seats: Array[int] = [-1, -1, -1, -1, -1, -1, -1, -1]  # the gamepad device in each player's seat, -1 = none
 static var mouse_down: Array[int] = []  # mouse buttons pressed on the fight, not on the tuning panel or a menu (view/main.gd)
 static var _sent: Dictionary = {}  # pad * 8 + axis -> the stick value last given (steady())
 static var taps: Array[String] = []  # codes pressed on the fight since the last tick, held or let go already (view/main.gd)
@@ -27,7 +27,7 @@ static var _left := {}  # an unplugged gamepad's device -> the seat it had, kept
 static var _dirs := {}  # last key wins: slot -> [left, right, up, down held last frame, x winner, y winner (-1, 0, 1)]
 static var keys_used: Array[int] = [-KEYS_FRESH - 1, -KEYS_FRESH - 1]  # the process frame a keyboard last gave a button or a push through read()
 const KEYS_FRESH := 600  # a keyboard that gave input this many frames ago (10 s) is still a player's: a stray click expires
-static var pads_used: Array[int] = [-KEYS_FRESH - 1, -KEYS_FRESH - 1, -KEYS_FRESH - 1, -KEYS_FRESH - 1]  # the same for the gamepad in each seat
+static var pads_used: Array[int] = [-KEYS_FRESH - 1, -KEYS_FRESH - 1, -KEYS_FRESH - 1, -KEYS_FRESH - 1, -KEYS_FRESH - 1, -KEYS_FRESH - 1, -KEYS_FRESH - 1, -KEYS_FRESH - 1]  # the same for the gamepad in each seat
 
 
 ## A keyboard's seat is a player's if it gave input in the last KEYS_FRESH frames (decision 156).
@@ -37,7 +37,7 @@ static func played(keyboard: int) -> bool:
 
 ## Seats a gamepad: back in the seat it was unplugged from if that is still free, else the lowest free seat whose
 ## keyboard has not been played (keys_used), else the lowest free seat. Returns
-## the seat, or -1 if it already has one or all four are taken.
+## the seat, or -1 if it already has one or all are taken.
 ## shortcut: a pad is known by its device number, which Godot may hand another pad after both were unplugged; key it on the
 ## pad's GUID too if same-model pads get mixed up.
 static func join(device: int) -> int:
@@ -80,22 +80,22 @@ static func device_name(player: int) -> String:
 	return " + ".join(names) if not names.is_empty() else "none"
 
 
-## True when a gamepad drives this player (the CPU takes players 3 and 4 when not).
+## True when a gamepad drives this player (the CPU takes players 3 to 8 when not).
 static func has_pad(player: int) -> bool:
 	return _pad(player) >= 0
 
 
 ## This player's input now: his keyboard and his gamepad through his controls (view/bindings.gd), merged. `frozen`:
 ## his fighter is in his own hit freeze (hitlag > 0), where the sim does not age a press (decision 76), so neither does
-## light attack's memory.
-static func read(player: int, frozen := false) -> int:
+## light attack's memory. `in_aerial`: he is in AIR_ATTACK, where light attack leaves the push down whole (_pack).
+static func read(player: int, frozen := false, in_aerial := false) -> int:
 	var pad: int = _pad(player)
-	var keys: int = keys_frame(Bindings.device(player, "keys"), _held.bind(-1), player * 2, frozen) if player < Bindings.KEYBOARDS else -1
+	var keys: int = keys_frame(Bindings.device(player, "keys"), _held.bind(-1), player * 2, frozen, in_aerial) if player < Bindings.KEYBOARDS else -1
 	if keys >= 0 and (InputFrame.buttons(keys) != 0 or InputFrame.stick_x(keys) != 0 or InputFrame.stick_y(keys) != 0):
 		keys_used[player] = Engine.get_process_frames()
 	if pad < 0:
 		return keys if keys >= 0 else InputFrame.NEUTRAL
-	var from_pad: int = pad_frame(Bindings.device(player, "pad"), _held.bind(pad), _stick.bind(pad), player * 2 + 1, frozen)
+	var from_pad: int = pad_frame(Bindings.device(player, "pad"), _held.bind(pad), _stick.bind(pad), player * 2 + 1, frozen, in_aerial)
 	if InputFrame.buttons(from_pad) != 0 or maxi(absi(InputFrame.stick_x(from_pad)), absi(InputFrame.stick_y(from_pad))) >= RIGHT_PUSHED:  # no drift
 		pads_used[player] = Engine.get_process_frames()
 	return from_pad if keys < 0 else merge(keys, from_pad)
@@ -129,12 +129,12 @@ static func move(from: int, to: int) -> void:
 ## Online every local device is this one player's: player 1's keyboard and gamepad, merged with every other seated pad
 ## (decision 156 may have seated a lone pad as player 2, and online only player 1 is read). Player 1's name brings its
 ## own controls to every pad; without them each pad plays by its seat's, never by the name that last sat there.
-static func read_online(frozen := false) -> int:
-	var mine: int = read(0, frozen)
+static func read_online(frozen := false, in_aerial := false) -> int:
+	var mine: int = read(0, frozen, in_aerial)
 	for s in range(1, seats.size()):
 		if seats[s] >= 0:
 			var dev: Dictionary = Bindings.players[s].pad if Bindings.of_name(0).is_empty() else Bindings.device(0, "pad")
-			mine = merge(mine, pad_frame(dev, _held.bind(seats[s]), _stick.bind(seats[s]), s * 2 + 1, frozen))
+			mine = merge(mine, pad_frame(dev, _held.bind(seats[s]), _stick.bind(seats[s]), s * 2 + 1, frozen, in_aerial))
 	return mine
 
 
@@ -160,8 +160,8 @@ static func _pad(player: int) -> int:
 ## right stick: aimed by up, then down, then left, then right, and while it is held the stick's y reads 0 (W and S
 ## only aim: no drop, no crouch). `slot` is the device's memory (light attack's, _attack_waits, and last key wins,
 ## _last_wins), read() gives player * 2; -1 (one frame on its own) holds the stick only while Attack is held and
-## cancels opposite keys. `frozen` as for read().
-static func keys_frame(dev: Dictionary, down: Callable, slot := -1, frozen := false) -> int:
+## cancels opposite keys. `frozen` and `in_aerial` as for read().
+static func keys_frame(dev: Dictionary, down: Callable, slot := -1, frozen := false, in_aerial := false) -> int:
 	var b: int = _buttons(dev, down)
 	var held: Array = _last_wins(slot, dev.binds.left.any(down), dev.binds.right.any(down), dev.binds.up.any(down),
 		dev.binds.down.any(down))
@@ -172,8 +172,10 @@ static func keys_frame(dev: Dictionary, down: Callable, slot := -1, frozen := fa
 	var m: int = MODIFIER if dev.binds.mod.any(down) else 127
 	var sx: int = (m if right else 0) - (m if left else 0)
 	var sy: int = (m if dn else 0) - (m if up else 0)
-	var c: int = InputFrame.C_NONE
-	if b & InputFrame.SMASH:
+	var c: int = _smash_way(dev, down)
+	if c != InputFrame.C_NONE:
+		b |= InputFrame.SMASH  # aimed by its own key: the direction keys stay the stick, as beside a pad's right stick
+	elif b & InputFrame.SMASH:
 		c = InputFrame.C_UP if up else (InputFrame.C_DOWN if dn else (InputFrame.C_LEFT if left else (InputFrame.C_RIGHT if right else InputFrame.C_NONE)))
 		sy = 0
 		_aimed[slot] = up or dn
@@ -182,7 +184,15 @@ static func keys_frame(dev: Dictionary, down: Callable, slot := -1, frozen := fa
 			sy = 0  # Smash let go before W or S: no fresh flick, so no jump, drop or fast fall (attack audit #17)
 		else:
 			_aimed.erase(slot)
-	return _pack(dev, b, sx, sy, c, slot, frozen)
+	return _pack(dev, b, sx, sy, c, slot, frozen, in_aerial)
+
+
+## The direction of the smash direction held (Bindings.SMASHES), or C_NONE.
+static func _smash_way(dev: Dictionary, down: Callable) -> int:
+	for i in Bindings.SMASHES.size():
+		if dev.binds[Bindings.SMASHES[i]].any(down):
+			return InputFrame.C_UP + i
+	return InputFrame.C_NONE
 
 
 ## Last key pressed wins on opposite directions (decision 157): while left and right (or up and down) are both held,
@@ -214,26 +224,49 @@ static func _winner(last: int, minus_new: bool, plus_new: bool) -> int:
 ## axis, a tie up or down) by the pad's mode (decision 159, Ultimate's C-stick setting): "smash" holds Smash aimed that
 ## way; "tilt" and "special" hold Attack or Special aimed that way, which the sim reads as a push of AIM_STICK: a tilt (an
 ## aerial in the air) or a directed special, never a smash. The left stick stays its own. A button bound to Smash works as the keyboard's
-## Smash key, aimed with the left stick. `down(code)` says whether a button or trigger is held, `axis(JoyAxis)` gives a
-## stick axis as -127..127. `slot` and `frozen` as for keys_frame (read() gives player * 2 + 1).
-static func pad_frame(dev: Dictionary, down: Callable, axis: Callable, slot := -1, frozen := false) -> int:
+## Smash key, aimed with the left stick. Buttons bound to the directions push the left stick all the way, Walk modifier held
+## keeps it at MODIFIER, and a stick that is off, or a way of one with an action of its own, pushes nothing. `down(code)` says whether a button or trigger is held, `axis(JoyAxis)` gives a
+## stick axis as -127..127. `slot`, `frozen` and `in_aerial` as for keys_frame (read() gives player * 2 + 1).
+static func pad_frame(dev: Dictionary, down: Callable, axis: Callable, slot := -1, frozen := false, in_aerial := false) -> int:
 	var b: int = _buttons(dev, down)
-	var sx: int = axis.call(JOY_AXIS_LEFT_X)
-	var sy: int = axis.call(JOY_AXIS_LEFT_Y)
+	var sx: int = _own_push(dev, JOY_AXIS_LEFT_X, axis)
+	var sy: int = _own_push(dev, JOY_AXIS_LEFT_Y, axis)
+	var held: Array = _last_wins(slot, dev.binds.left.any(down), dev.binds.right.any(down), dev.binds.up.any(down),
+		dev.binds.down.any(down))
+	if held[0] or held[1]:
+		sx = 127 * (int(held[1]) - int(held[0]))
+	if held[2] or held[3]:
+		sy = 127 * (int(held[3]) - int(held[2]))
+	if dev.binds.mod.any(down):
+		sx = clampi(sx, -MODIFIER, MODIFIER)
+		sy = clampi(sy, -MODIFIER, MODIFIER)
 	var rx: int = axis.call(JOY_AXIS_RIGHT_X)
 	var ry: int = axis.call(JOY_AXIS_RIGHT_Y)
-	var c: int = InputFrame.C_NONE
-	var mode: String = dev.get("right_stick", "smash")
-	if maxi(absi(rx), absi(ry)) >= RIGHT_PUSHED and mode != "smash":
-		b |= InputFrame.ATTACK if mode == "tilt" else InputFrame.SPECIAL
-		c = _aim(rx, ry)
-	elif maxi(absi(rx), absi(ry)) >= RIGHT_PUSHED:
+	var c: int = _smash_way(dev, down)
+	var mode: String = dev.right_stick
+	var pushed: bool = maxi(absi(rx), absi(ry)) >= RIGHT_PUSHED and mode != "off" \
+		and Bindings.action_of(dev, "stick:%d" % [0, 6, 7, 4, 5][_aim(rx, ry)]) == ""
+	if c != InputFrame.C_NONE:
 		b |= InputFrame.SMASH
+	elif pushed:
+		b |= {"smash": InputFrame.SMASH, "tilt": InputFrame.ATTACK, "special": InputFrame.SPECIAL}[mode]
 		c = _aim(rx, ry)
 	elif b & InputFrame.SMASH:
 		c = _aim(sx, sy) if maxi(absi(sx), absi(sy)) >= RIGHT_PUSHED else InputFrame.C_NONE
 		sy = 0
-	return _pack(dev, b, sx, sy, c, slot, frozen)
+		_aimed[slot] = held[2] or held[3]
+	elif _aimed.get(slot, false):
+		if held[2] or held[3]:
+			sy = 0  # as on the keyboard: a button that aimed the smash is no fresh flick once Smash is let go
+		else:
+			_aimed.erase(slot)
+	return _pack(dev, b, sx, sy, c, slot, frozen, in_aerial)
+
+
+## A left stick axis's own push: none while the stick is off or that way has an action of its own.
+static func _own_push(dev: Dictionary, at: int, axis: Callable) -> int:
+	var v: int = axis.call(at)
+	return 0 if v == 0 or Bindings.stick_off(dev, at) or Bindings.action_of(dev, "stick:%d" % (at * 2 + int(v > 0))) != "" else v
 
 
 ## The bound buttons held, and JUMP_BOTH while two jump inputs are (a short hop).
@@ -248,13 +281,14 @@ static func _buttons(dev: Dictionary, down: Callable) -> int:
 
 
 ## The device's switches: light attack keeps the stick at MODIFIER while an Attack press may still be used (so Attack
-## never smashes or jumps), tap jump sets TAP_JUMP.
-static func _pack(dev: Dictionary, b: int, sx: int, sy: int, c: int, slot: int, frozen := false) -> int:
+## never smashes or jumps), tap jump sets TAP_JUMP. In an aerial the push down is whole: the press is used, and it is a
+## fast fall (Fighter.DIVE_STICK).
+static func _pack(dev: Dictionary, b: int, sx: int, sy: int, c: int, slot: int, frozen := false, in_aerial := false) -> int:
 	var attack: bool = (b & InputFrame.ATTACK) != 0
 	var waits: bool = _attack_waits(slot, attack, frozen) if slot >= 0 else attack  # every frame: the memory must not go stale while the switch is off
 	if dev.light_attack and waits:
 		sx = clampi(sx, -MODIFIER, MODIFIER)
-		sy = clampi(sy, -MODIFIER, MODIFIER)
+		sy = clampi(sy, -MODIFIER, 127 if in_aerial else MODIFIER)
 	return InputFrame.pack(b, sx, sy, c, dev.tap_jump)
 
 
@@ -286,6 +320,12 @@ static func hush() -> void:
 	for device: int in Input.get_connected_joypads() + seats.filter(func(d: int) -> bool: return d >= 0):
 		for b: JoyButton in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_BACK, JOY_BUTTON_START]:
 			_hush("joy:%d@%d" % [b, device])
+	for s in seats.size():
+		for code: String in Bindings.device(s, "pad").binds.pause if seats[s] >= 0 else []:
+			_hush("%s@%d" % [code, seats[s]])
+	for p in Bindings.KEYBOARDS:
+		for code: String in Bindings.device(p, "keys").binds.pause:
+			_hush(code)
 	for k: int in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE] + Bindings.keys_of("attack") + Bindings.keys_of("special"):
 		_hush("key:%d" % k)
 
@@ -295,6 +335,26 @@ static func _hush(code: String) -> void:
 		hushed.append(code)
 
 
+## Whether the input bound to Pause is held on the gamepad in seat `by`, or with `by` under 0 on either keyboard.
+static func pausing(by: int) -> bool:
+	if by >= 0:
+		return seats[by] >= 0 and Bindings.device(by, "pad").binds.pause.any(_held.bind(seats[by]))
+	return range(Bindings.KEYBOARDS).any(func(p: int) -> bool: return Bindings.device(p, "keys").binds.pause.any(_held.bind(-1)))
+
+
+## Whether the player in this gamepad's seat turned the stick of `axis` off: no screen may take its pushes.
+static func stick_off(device: int, axis: int) -> bool:
+	var s: int = seats.find(device) if device >= 0 else -1
+	return s >= 0 and Bindings.stick_off(Bindings.device(s, "pad"), axis)
+
+
+## A gamepad's left stick as the menus read it.
+static func lean(device: int) -> Vector2:
+	if stick_off(device, JOY_AXIS_LEFT_X):
+		return Vector2.ZERO
+	return Vector2(Input.get_joy_axis(device, JOY_AXIS_LEFT_X), Input.get_joy_axis(device, JOY_AXIS_LEFT_Y))
+
+
 ## Once a tick, screens or not: a hushed code that was let go counts again.
 static func wake() -> void:
 	for code in hushed.duplicate():
@@ -302,7 +362,7 @@ static func wake() -> void:
 			hushed.remove_at(hushed.find(code))
 
 
-## Whether a code is held on the real devices; `pad` is the gamepad's device for "joy:" and "axis:" codes. A mouse
+## Whether a code is held on the real devices; `pad` is the gamepad's device for "joy:", "axis:" and "stick:" codes. A mouse
 ## button counts only when its press went to the fight (mouse_down). A key or click pressed since the last tick counts
 ## too (taps): the devices are read once a tick, after the drawn frame's events, so a tap let go in the frame it went
 ## down in would never reach the sim.
@@ -325,6 +385,8 @@ static func _down(code: String, pad: int) -> bool:
 			return Input.is_joy_button_pressed(pad, n as JoyButton)
 		"axis":
 			return Input.get_joy_axis(pad, n as JoyAxis) >= TRIGGER
+		"stick":
+			return Input.get_joy_axis(pad, (n / 2) as JoyAxis) * (1.0 if n % 2 == 1 else -1.0) >= TRIGGER
 	return false
 
 

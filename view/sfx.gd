@@ -427,6 +427,11 @@ static func ui_stream(name: String) -> AudioStream:
 static func ui(name: String, db := 0.0) -> void:
 	if not UI_SOUNDS:
 		return
+	if Moments.play(name, db):  # a big moment's own sound (view/moments.gd), when its files are there
+		last_ui = name
+		_ui_frame = Engine.get_process_frames()  # and the press that made it needs no click
+		_ui_click = -1
+		return
 	var s: AudioStream = ui_stream(name)
 	var tree := Engine.get_main_loop() as SceneTree
 	if s == null or tree == null:

@@ -5,7 +5,7 @@ Read this first, then the docs it points to. Every task you take should end with
 
 ## 1. What the game is
 
-A 2D platform fighter in the style of Super Smash Bros. Ultimate, for 2 to 4 friends: couch play or online in the browser.
+A 2D platform fighter in the style of Super Smash Bros. Ultimate, for 2 to 8 friends: couch play, online in the browser, or both in one match.
 - **Engine:** Godot 4.7.2 (GDScript, static types everywhere). Web export served from Cloudflare.
 - **Live link (anyone can play):** https://relic-brawl-mvp.scratch-2026-11-27-0a6e7c.workers.dev
 - **Code:** private GitHub repo `netacj-ops/RelicBrawl` (branch `master`). The repo holds everything. The hand-off zip (`master` at `322b2ef`) leaves out `art/reference/` (1.8 GB of redraw sources) and `art/models/` (121 MB of 3D models): the game runs and exports without them, so clone the repo if you need them.
@@ -16,7 +16,7 @@ A 2D platform fighter in the style of Super Smash Bros. Ultimate, for 2 to 4 fri
   - KO close-up
   - CPU players, level 1-9
   - Fighter and stage select, title, pause, controls remapping, results
-  - Online rollback for up to 4 players (WebRTC)
+  - Online rollback for up to 8 players on up to 4 computers (WebRTC)
   - Dynamic recorded sound (CC0)
   - HUD with portraits and stock heads
 

@@ -280,7 +280,12 @@ const last = (c, key) => [...c.msgs].reverse().find((m) => key in m);
   const lower = await w.connect("/room/abcde");
   check("a join of a room that does not exist is refused", lower.msgs[0]?.error === "No room with that code");
   const h = await w.connect("/room/new"); await h.say({ hello: "b1", seats: 99 });
-  check("the host's seats are clamped to 4", h.server.deserializeAttachment().seats === 4);
+  check("the host's seats are clamped to 8", h.server.deserializeAttachment().seats === 8);
+  const big = await w.connect("/room/new"); await big.say({ hello: "b1", seats: 8 }); // a build that says 4 still gets 4 (above)
+  const all = [];
+  for (let i = 0; i < 8; i++) { all.push(await w.connect("/room/" + last(big, "you").code)); await all[i].say({ hello: "b1", seats: 8 }); }
+  check("eight pages fit in a room that asks for eight, the ninth is refused", all.slice(0, 7).every((p, i) => last(p, "you")?.you === i + 1) &&
+    last(all[6], "you")?.peers.length === 7 && all[7].msgs[0]?.error === "That room is full");
   const first = await w.connect("/room/" + last(h, "you").code);
   await first.say({ to: 0, sdp: "x" });
   check("a message before hello closes the socket", first.closed?.reason === "hello first");

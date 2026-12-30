@@ -22,10 +22,15 @@ var _strips: Dictionary = {}  # anim -> texture, filled as he plays (strip()): s
 var _folder := ""
 static var _cache: Dictionary = {}  # folder -> {man, strips, slashes}: a second player of a fighter loads no file
 static var loads := 0  # files read for the cache, for the test
+const FULL_MOST := 4  # different fighters a browser page has the memory for at full size: eight take 2 GB
+static var tight := OS.has_feature("web")  # a browser page; the game on a PC keeps every drawing whole
+static var half := false  # his sheets are read at half their width and height now (fit())
 var slash: Sprite2D = null  # his slash arcs, a child so it moves, flips and blinks with him; null without slash.json
 var aura: Aura = null  # his chi aura, once he has had one (view/aura.gd)
 var sun: SunLight = null  # the Medjay's sand and sun (view/sun_light.gd)
 var wisps: Wisps = null  # the Highlander's ghostly particles (view/wisps.gd)
+var fire: SwordFire = null  # the Knight's burning sword, once he has charged it (view/sword_fire.gd)
+var _lit := false
 var bright := 0.0  # 0 to 1: how bright the map is, by its light: the aura is a touch clearer there
 var back: Sprite2D = null  # and what of a slash goes behind him: its sheet is the entry "<move>_back"
 var slash_fade := 1.0  # the fight sets it before play(): how strong both show
@@ -157,6 +162,46 @@ static func keep(warriors: PackedStringArray) -> void:
 			_cache.erase(folder)
 
 
+## Before the fighters of a match are read: with more than FULL_MOST different ones a browser gets their sheets at half
+## size. True when that changed: what was read goes, and is read again as it is needed.
+static func fit(warriors: PackedStringArray) -> bool:
+	var who := {}
+	for id in warriors:
+		if not FileAccess.file_exists(Drawings.from % [id, id]):  # his drawings come one by one: never at half size
+			who[id] = true
+	if (tight and who.size() > FULL_MOST) == half:
+		return false
+	half = not half
+	for c: Dictionary in _cache.values():  # emptied in place: the players on show hold them
+		c.strips.clear()
+		for s: Dictionary in c.slashes.values():
+			s.erase("tex")
+	return true
+
+
+## A sheet, whole or with `half` at a quarter of its memory. It says its full size all the same, so every place on it
+## stays as it is. Read from the imported file itself: load() would put all of it on the graphics card first.
+static func _picture(path: String) -> Texture2D:
+	if not half:
+		return load(path)
+	var from := ConfigFile.new()
+	from.load(path + ".import")
+	var bytes := FileAccess.get_file_as_bytes(String(from.get_value("remap", "path", "")))
+	var image := Image.new()
+	# Godot's lossless texture file: a head of 52 bytes, the length of the WebP, the WebP
+	if bytes.size() < 60 or bytes.slice(0, 4).get_string_from_ascii() != "GST2" or bytes.slice(56, 60).get_string_from_ascii() != "RIFF" \
+			or image.load_webp_from_buffer(bytes.slice(56, 56 + bytes.decode_u32(52))) != OK:
+		push_error("FramePlayer: %s cannot be read at half size" % path)
+		return load(path)
+	image.convert(Image.FORMAT_RGBA8)
+	var whole := Vector2i(image.get_width() + image.get_width() % 2, image.get_height() + image.get_height() % 2)
+	image.crop(whole.x, whole.y)
+	image.shrink_x2()
+	var tex := ImageTexture.create_from_image(image)
+	tex.set_size_override(whole)
+	return tex
+
+
 ## Loads the next of a warrior's strips and slash sheets still unread, one file, so a caller can spread them over
 ## frames; false once none is left.
 static func warm_next(warrior: String) -> bool:
@@ -168,7 +213,7 @@ static func warm_next(warrior: String) -> bool:
 		if not f._strips.has(anim):
 			found = true
 			var sheeted: bool = not f._sheets.is_empty()
-			if not Ahead.come(PATH % [warrior, anim if sheeted else String(f.anims[anim].png)]):
+			if not (half and sheeted) and not Ahead.come(PATH % [warrior, anim if sheeted else String(f.anims[anim].png)]):
 				break
 			if sheeted:
 				f._sheet(anim)
@@ -179,7 +224,7 @@ static func warm_next(warrior: String) -> bool:
 		for move: String in f._slashes:
 			if not f._slashes[move].has("tex") and f._drawings == null:
 				found = true
-				if Ahead.come(SLASH_PATH % [warrior, f._slashes[move].file]):
+				if half or Ahead.come(SLASH_PATH % [warrior, f._slashes[move].file]):
 					f._slash_tex(f._slashes[move])
 				break
 	f.free()
@@ -280,7 +325,7 @@ func _drawing(r: Array) -> Texture2D:
 
 func _sheet(file: String) -> Texture2D:
 	if not _strips.has(file):
-		_strips[file] = load(PATH % [_folder, file])
+		_strips[file] = _picture(PATH % [_folder, file])
 		Transition.read(_strips[file])
 		loads += 1
 	return _strips[file]
@@ -292,7 +337,7 @@ func _slash_tex(s: Dictionary) -> Texture2D:
 			if other.file == s.file and other.has("tex"):
 				s.tex = other.tex
 				return s.tex
-		s.tex = load(SLASH_PATH % [_folder, s.file])
+		s.tex = _picture(SLASH_PATH % [_folder, s.file])
 		Transition.read(s.tex)
 		loads += 1
 	return s.tex
@@ -333,6 +378,7 @@ static func _undo(v: float) -> float:
 ## For the fight only: the fighter select and the move viewer leave him nearest, with no material.
 ## Keys left out keep the shader's defaults, which light nothing. The slash arcs, a child, stay unlit like the effects.
 func set_light(light: Dictionary) -> void:
+	light = Lighting.on(warrior, light)
 	bright = smoothstep(0.4, 0.7, Color(String(light.get("ambient", "#000000"))).get_luminance())
 	# The shader also keeps his pixels even under the camera's zoom (it samples sharp bilinear), so he keeps it unlit too,
 	# with its neutral defaults, and is filtered linearly; at 1x it draws exactly as nearest did.
@@ -346,7 +392,7 @@ func set_light(light: Dictionary) -> void:
 			back.material = s
 			back.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var m := light_material(light)
-	m.set_shader_parameter("zoom", _zoom)  # the shade and the contact shadow work in game px from the ground point (play())
+	m.set_shader_parameter("zoom", _zoom)  # the shade works in game px from the ground point (play())
 	body.material = m
 	if stripes != null:
 		stripes.set_light(m)
@@ -378,18 +424,20 @@ func set_alt(swap: Dictionary) -> void:
 		m.set_shader_parameter("alt_gold", swap.get("cloth", 0.0) > 0.0 and swap.to.size() > 1)
 
 
-## Whether he stands on something this frame: the contact shadow shows only then.
-func set_grounded(on: bool) -> void:
-	if body.material is ShaderMaterial:
-		(body.material as ShaderMaterial).set_shader_parameter("grounded", 1.0 if on else 0.0)
-
-
 ## Stuck in a floor `deep` game px: he is drawn that much lower and cut off at the floor line. 0: not.
 func set_sunk(deep: float) -> void:
 	if body.material is ShaderMaterial:
 		(body.material as ShaderMaterial).set_shader_parameter("sunk", deep)
 	if stripes != null:
 		stripes.set_sunk(deep)
+
+
+## The light of a burning sword (view/sword_fire.gd) on the side of him toward it. `to`: the way there on the screen.
+func set_fire(to: Vector2, strong: float) -> void:
+	if body.material is ShaderMaterial and (strong > 0.0 or _lit):
+		_lit = strong > 0.0
+		(body.material as ShaderMaterial).set_shader_parameter("fire", strong)
+		(body.material as ShaderMaterial).set_shader_parameter("fire_dir", to)
 
 
 ## The blood of a finishing blow on his front and his weapon, 0 to 1.
@@ -466,6 +514,8 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 			chain.show_on(anim, t, held)
 	if body.material is ShaderMaterial:
 		(body.material as ShaderMaterial).set_shader_parameter("ground", body.region_rect.position - body.offset)
+		var r: Rect2 = body.region_rect  # the key light looks along his outline: not into the next drawing on the sheet
+		(body.material as ShaderMaterial).set_shader_parameter("region", Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
 	position = position.round() + Vector2(tremble(clock if clock >= 0 else Engine.get_physics_frames()) if charging else 0.0, 0.0)
 	if back != null:
 		_show_slash(back, _slashes.get(slash_key + "_back", _slashes.get(anim + "_back", {})), anim, t, charging, with_slash)

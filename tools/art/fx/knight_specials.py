@@ -4,7 +4,7 @@
   python tools/art/fx/knight_specials.py <redesigns/knight_specials>
 
 His body is read from his own sheets (art/frames/knight), and the flames are made on the same grid. It writes
-  art/fx/knight/nspecial_*.png and their slash.json entries: the heat of his blade and the flames on it, laid over his body.
+  art/fx/knight/nspecial_*.png and their slash.json entries: the heat of his blade, laid over his body.
     Each is the clip's picture less his plain body, so they must be made again when his sheets are.
     "rects" as in his manifest, [x, y, w, h, left, top]: a cell of one size would be five times the memory.
   art/fx/kn_*.png and art/fx/layers/KNB.png with their fx.json entries: the crack, the fire on the floor, the broken floor
@@ -38,9 +38,9 @@ SHEETS = [Image.open(HIS / f).convert("RGBA") for f in MAN["sheets"]]
 W, H, AX, AY = 256, 230, 112, 213  # the canvas, art px, and his ground point on it (the cells' own is 70 higher)
 RED, FIRE, HOT, MAX = 15, 60, 105, 150  # ticks held, as nb.py
 UP = 15  # ticks he lifts it; held = UP + charge
-CUT_AT = [("hold", 3), ("push", 7), ("top", 1), ("over", 1), ("level", 1), ("low", 1)]
+CUT_AT = [("hold", 2), ("push", 5), ("top", 1), ("over", 1), ("level", 1), ("low", 1)]
 REST = [("hit", 16), ("heave", 14), ("up2", 8), ("up3", 5), ("up4", 5), ("up5", 6)]
-HIT = UP + 14
+HIT = UP + 11
 TRAILS = {"warm": 12, "red": 30, "kindled": 49, "flames": 75, "hot": 118}  # the charge each trail is drawn for (Effects.BURN_TRAILS)
 HEAT = [(0, None), (.25, (96, 44, 40)), (.5, (158, 42, 28)), (.75, (214, 74, 30)), (1., (246, 132, 48)), (1.4, (255, 196, 96)), (1.8, (255, 236, 176))]
 
@@ -150,7 +150,7 @@ def body(name, heat, lean):
         al = px * ux + py * uy - (x0 * ux + y0 * uy)
         ac = np.abs(-(px - x0) * uy + (py - y0) * ux)
         lum = a[..., :3] @ np.array([.299, .587, .114])
-        steel = (a[..., 3] > 0) & (lum > 34) & (al > 4) & (al < n + 4) & (ac < 4.6) & (np.abs(a[..., 0].astype(int) - a[..., 2]) < 26)
+        steel = (a[..., 3] > 0) & (lum > 34) & (al > (12 if name == "level" else 4)) & (al < n + 4) & (ac < 4.6) & (np.abs(a[..., 0].astype(int) - a[..., 2]) < 26)
         for y, x in zip(*np.nonzero(steel)):
             k = round(min(1.8, max(0, h - .35 * (1 - min(1, h)) * (1 - al[y, x] / n))) * 8) / 8
             g = a[y, x, :3].astype(float)
@@ -161,23 +161,6 @@ def body(name, heat, lean):
             lo = g if cp is None else np.array(cp, float)
             a[y, x, :3] = np.clip((lo + (np.array(cq, float) - lo) * u) * (.62 + .5 * lum[y, x] / 190), 0, 255)
     return a, left, top
-
-
-def blade_at(name, lean):
-    b = BL[name]
-    return b[0] + lean[0], b[1] + lean[1], b[2] + lean[0], b[3] + lean[1]
-
-
-def fire(c, bl, n, grow, pale, front):
-    x0, y0, x1, y1 = bl
-    m = 7
-    for i in range(m):
-        if (i % 2 == 0) != front or (grow < .25 and i % 3):
-            continue
-        u = (i + 1.3) / (m + .6)
-        g = grow * (1.15 if 1 < i < 6 else .8)
-        h = 6 if g < .45 else 9 if g < .8 else 13 if (g < 1.35 or i % 3) else 18
-        tongue(c, x0 + (x1 - x0) * u, y0 + (y1 - y0) * u + 1.5, n // 2 + i * 17, min(h, 9) if front else h, pale, i % 4 > 1)
 
 
 def hold_pose(charge):
@@ -196,7 +179,7 @@ def fall_pose(frame):
         if t < d:
             break
         t -= d
-    if name == "hold" or (name == "push" and frame - UP > 5) :
+    if name == "hold" or (name == "push" and frame - UP > 3) :
         return name, (-1, 1)
     return name, (1, 1) if name == "hit" and t < 4 else (0, 0)
 
@@ -209,12 +192,8 @@ def heat_of(held):
     return 1 + .8 * min(1, max(0, (held - HOT) / 25)) + .15 * (held < HOT)
 
 
-def grow_of(held):
-    return 0 if held < FIRE else min(1, .15 + (held - FIRE) / 16) if held < HOT else 1.25
-
-
-def layer(name, lean, heat, grow, pale, n, up, past=None, burnt=0):
-    """The clip's picture of him less his plain body."""
+def layer(name, lean, heat):
+    """The heat of his blade: the clip's picture of him less his plain body. Its flames are drawn (view/sword_fire.gd)."""
     hot = np.zeros((round(H * F), round(W * F), 4), np.uint8)
     ground = np.array((round(AX * F), round((AY + 1) * F)))
 
@@ -224,30 +203,8 @@ def layer(name, lean, heat, grow, pale, n, up, past=None, burnt=0):
         im.alpha_composite(Image.fromarray(a), (int(ground[0]) + left, int(ground[1]) + top))
         dst[...] = np.asarray(im)
 
-    bl = blade_at(name, lean) if BL.get(name) else None
-    if grow and bl:
-        if past:  # flames left behind along the blade's way
-            way = [(name, lean)] + past[:3]
-            for j in range(len(way) - 1):
-                a, b = blade_at(*way[j]), blade_at(*way[j + 1])
-                if a == b:
-                    continue
-                aa, ab = math.atan2(a[3] - a[1], a[2] - a[0]), math.atan2(b[3] - b[1], b[2] - b[0])
-                m = max(2, int(abs(aa - ab) / .11))
-                for i in range(m):
-                    u = (i + .5) / m
-                    an, age = aa + (ab - aa) * u, j + u + burnt
-                    hx, hy = a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u
-                    for r in (43, 37, 30):
-                        if age < 2.4 - (43 - r) * .06:
-                            tongue(hot, hx + r * math.cos(an), hy + r * math.sin(an) + 4, n + i * 13 + j * 7 + r, 13 if age < .8 else 9 if age < 1.6 else 6, pale)
-        fire(hot, bl, n, grow, pale, False)
-    lay(hot, round(heat * 20))
-    if grow and bl:
-        fire(hot, bl, n, grow, pale, True)
-        if grow > .9 and up:
-            sparks(hot, (bl[0] + bl[2]) / 2, (bl[1] + bl[3]) / 2, n // 2, pale)
     plain = np.zeros_like(hot)
+    lay(hot, round(heat * 20))
     lay(plain, 0)
     hot[(hot == plain).all(-1)] = 0
     return hot
@@ -258,19 +215,17 @@ def main_blade():
     path = folder / "slash.json"
     raw = path.read_bytes()
     man = json.loads(raw)
-    sheets = {"nspecial_hold": (1, 2, [layer(*hold_pose(c), heat_of(UP + c), grow_of(UP + c), UP + c >= HOT + 8, UP + c, True) for c in range(1, 136, 2)])}
+    sheets = {"nspecial_hold": (1, 2, [layer(*hold_pose(c), heat_of(UP + c)) for c in range(1, 136, 2)])}
     for name, charge in TRAILS.items():
-        held, cells, past = UP + charge, [], [hold_pose(charge)]
+        held, cells = UP + charge, []
         for f in range(UP, HIT + 34):
             pose = fall_pose(f)
             t = f - HIT
-            heat, grow = heat_of(held), grow_of(held)
+            heat = heat_of(held)
             if t >= 0:
                 c = max(0, 1 - t / 34)
-                heat, grow = min(1, max(0, (held - RED) / (FIRE - RED))) * c + (.5 * c if held >= HOT else 0), (held >= FIRE) * max(0, 1 - t / 16)
-            sweeps = pose[0] in ("top", "over", "level", "low") or 0 <= t < 5
-            cells.append(layer(*pose, heat, grow, held >= HOT + 8, held + f, False, past if sweeps else None, max(t, 0)))
-            past = [pose] + past[:5]
+                heat = min(1, max(0, (held - RED) / (FIRE - RED))) * c + (.5 * c if held >= HOT else 0)
+            cells.append(layer(*pose, heat))
         while not cells[-1][..., 3].any():
             cells.pop()
         sheets["nspecial_" + name] = (UP, 1, cells)
@@ -331,7 +286,7 @@ def main_floor():
             cells.append(np.pad(a, ((1, 1), (1, 1), (0, 0))))
         cell, (x, y) = row_sheet([cells], ROOT / f"art/fx/kn_crack_{step}.png")
         out[f"kn_crack_{step}"] = dict(cell=cell, frames=62, ticks=2, anchor=[half + 1 - x, 1 - y], use="the Knight's burning sword: the crack where it meets the floor, by its heat", source="pixelfx impacts/ground-slam")
-    for step, (m, life, last) in enumerate(((0, 0, 0), (2, 12, 40), (5, 26, 40), (8, 38, 40))):
+    for step, (m, life, last) in enumerate(((0, 0, 0), (2, 12, 40), (5, 26, 40))):
         cells = []
         for b in range(0, last, 2):
             c = np.zeros((H, W, 4), np.uint8)

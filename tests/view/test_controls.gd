@@ -81,7 +81,7 @@ func test_the_defaults_are_the_owners_layout_keyboard_2_and_ultimates_pad() -> v
 	var p1: Dictionary = Bindings.device(0, "keys")
 	assert_eq(p1.binds, {"left": [KA], "right": [KD], "up": [KW], "down": [KS], "mod": [SHIFT], "jump": [],
 		"attack": [LMB], "smash": [RMB], "shield": [SPACE], "special": NEW_SPECIAL, "grab": NEW_GRAB,
-		"taunt": [_k(KEY_T)]}, "keyboard 1 is the owner's mouse and keyboard layout")
+		"taunt": [_k(KEY_T)], "smash_up": [], "smash_down": [], "smash_left": [], "smash_right": [], "pause": []}, "keyboard 1 is the owner's mouse and keyboard layout")
 	assert_true(p1.tap_jump and p1.light_attack, "W jumps, and Attack never smashes")
 	var old := {"left": KEY_LEFT, "right": KEY_RIGHT, "up": KEY_UP, "down": KEY_DOWN, "mod": KEY_KP_ADD, "jump": KEY_KP_0,
 		"attack": KEY_KP_1, "smash": KEY_KP_4, "shield": KEY_KP_3, "special": KEY_KP_2, "grab": KEY_KP_5, "taunt": KEY_KP_6}  # its old KEYBOARDS[1], Numpad Add for Ctrl
@@ -97,8 +97,10 @@ func test_the_defaults_are_the_owners_layout_keyboard_2_and_ultimates_pad() -> v
 	var pad := {"jump": [_j(JOY_BUTTON_Y), _j(JOY_BUTTON_X)], "attack": [_j(JOY_BUTTON_B)], "smash": [], "shield": [LT, RT],
 		"special": [_j(JOY_BUTTON_A)], "grab": [_j(JOY_BUTTON_LEFT_SHOULDER), _j(JOY_BUTTON_RIGHT_SHOULDER)],
 		"taunt": [_j(JOY_BUTTON_DPAD_UP), _j(JOY_BUTTON_DPAD_DOWN), _j(JOY_BUTTON_DPAD_LEFT), _j(JOY_BUTTON_DPAD_RIGHT)]}
+	for action: String in ["left", "right", "up", "down", "mod", "smash_up", "smash_down", "smash_left", "smash_right", "pause"]:
+		pad[action] = []
 	for p in 4:
-		assert_eq(Bindings.device(p, "pad"), {"binds": pad, "tap_jump": true, "light_attack": false, "right_stick": "smash"},
+		assert_eq(Bindings.device(p, "pad"), {"binds": pad, "tap_jump": true, "light_attack": false, "left_stick": true, "right_stick": "smash"},
 			"P%d's pad: Ultimate's layout, stick jump on, the right stick smashes" % (p + 1))
 	assert_true(Bindings.device(2, "keys").is_empty(), "players 3 and 4 have no keyboard")
 
@@ -200,11 +202,23 @@ func _fight(facing := 1, air := false) -> void:
 func _step(held: Array, frames := 1) -> void:
 	for i in frames:
 		var down := func(code: String) -> bool: return code in held
-		sim.step(PackedInt32Array([InputReader.keys_frame(Bindings.device(0, "keys"), down, 0)]))
+		sim.step(PackedInt32Array([InputReader.keys_frame(Bindings.device(0, "keys"), down, 0, f.hitlag > 0, f.state == S.AIR_ATTACK)]))
 
 
 func _move() -> String:
 	return Moves.NAMES[f.move] if f.move >= 0 else ""
+
+
+## Light attack holds the stick at 86 for some frames after a click; in the aerial it started a new S is a fast fall all the same.
+func test_s_soon_after_a_click_in_the_air_falls_fast() -> void:
+	_fight(1, true)
+	while f.vy <= 0:
+		_step([])
+	_step([LMB])
+	_step([], 2)
+	assert_eq(f.state, S.AIR_ATTACK)
+	_step([KS])
+	assert_eq(f.fast_fall, 1)
 
 
 func test_w_with_lmb_is_an_up_tilt_or_up_air_never_a_jump() -> void:
@@ -523,7 +537,6 @@ func test_the_pad_confirms_and_takes_a_trigger_by_its_push() -> void:
 	var screen := _screen()
 	screen._pick_kind("pad")
 	assert_eq(screen._rows["left"].text, "Left stick", "the pad moves with its left stick")
-	assert_true(screen._rows["left"].disabled)
 	screen._rows["smash"].grab_focus()
 	_button(screen, JOY_BUTTON_B)
 	assert_eq(screen.capturing, "smash", "the right face button confirms on its press")
@@ -532,9 +545,9 @@ func test_the_pad_confirms_and_takes_a_trigger_by_its_push() -> void:
 	assert_string_contains(screen.message.text, "pad button or trigger")
 	_button(screen, JOY_BUTTON_START)
 	assert_eq(screen.capturing, "smash", "Start is the game's: refused")
-	_motion(screen, JOY_AXIS_LEFT_X, 0.9)
+	_motion(screen, JOY_AXIS_LEFT_X, 0.3)
 	_motion(screen, JOY_AXIS_TRIGGER_LEFT, 0.3)
-	assert_eq(screen.capturing, "smash", "a stick, or a trigger under half, is not taken")
+	assert_eq(screen.capturing, "smash", "a stick or a trigger under half is not taken")
 	_motion(screen, JOY_AXIS_TRIGGER_LEFT, 0.8)
 	var pad: Dictionary = Bindings.device(0, "pad")
 	assert_eq([pad.binds.smash, pad.binds.shield], [[LT], [RT]], "the left trigger smashes, Shield keeps the right one")
@@ -571,7 +584,7 @@ func test_reset_switches_players_and_back() -> void:
 
 ## Swarm sound #3: the volumes and full screen are on the controls screen too (the menu and, online, F8 open it), and
 ## a slider's move is saved at once.
-## Down leads through the three pages; Right on an input's line adds a second; left and right step a choice.
+## Down leads through the four pages; Right on an input's line adds a second; left and right step a choice.
 func test_every_line_is_reached_and_left_and_right_work_on_it() -> void:
 	var screen := _screen()
 	await wait_process_frames(1)
@@ -579,7 +592,7 @@ func test_every_line_is_reached_and_left_and_right_work_on_it() -> void:
 	for n in screen.lines.size():
 		seen[screen._ids[screen.chosen]] = true
 		get_viewport().gui_get_focus_owner().find_valid_focus_neighbor(SIDE_BOTTOM).grab_focus()
-	assert_eq(seen.size(), screen.lines.size() - 2, "all but a pad's right stick and a name's set")
+	assert_eq(seen.size(), screen.lines.size() - 3, "all but a pad's two sticks and a name's set")
 	screen._rows["attack"].grab_focus()
 	_key(screen, KEY_RIGHT)
 	assert_eq([screen.capturing, screen.adding], ["attack", true])
@@ -589,7 +602,21 @@ func test_every_line_is_reached_and_left_and_right_work_on_it() -> void:
 	assert_eq(screen.kind, "pad")
 	screen._turn_to(1)
 	await wait_process_frames(2)
-	assert_eq(screen._ids[screen.chosen], "mod" if not screen._rows["mod"].disabled else "tap_jump", "the first line of page 2 that a pad has")
+	assert_eq(screen._ids[screen.chosen], "left", "the first line of page 2")
+
+
+func test_the_announcers_volume_shows_only_when_he_has_lines() -> void:
+	Announcer._takes.clear()
+	var mute := ControlsScreen.new()
+	add_child_autofree(mute)
+	assert_false("announcer" in mute._ids, "no voice, no line for it")
+	assert_eq(mute.find_children("*", "HSlider", true, false).size(), 2)
+	Announcer._takes["fight"] = AudioStreamWAV.new()
+	var voiced := ControlsScreen.new()
+	add_child_autofree(voiced)
+	assert_true("announcer" in voiced._ids, "his files are there: the line is back")
+	assert_eq(voiced.find_children("*", "HSlider", true, false).size(), 3)
+	Announcer._takes.clear()
 
 
 func test_the_controls_screen_sets_and_saves_the_volumes() -> void:
@@ -599,7 +626,7 @@ func test_the_controls_screen_sets_and_saves_the_volumes() -> void:
 	var screen := ControlsScreen.new()
 	add_child_autofree(screen)
 	var sliders: Array = screen.find_children("*", "HSlider", true, false)
-	assert_eq(sliders.size(), 2, "Music and Effects")
+	assert_eq(sliders.size(), 2, "Music and Effects: the Announcer has no lines in the repository")
 	(sliders[0] as HSlider).value = 0.35
 	assert_almost_eq(Music.get_volume("Music"), 0.35, 0.0001, "the music's")
 	assert_true(FileAccess.file_exists(Music.path), "saved at once")
@@ -1070,12 +1097,12 @@ func test_the_right_stick_mode_is_picked_and_saved() -> void:
 	var line: Button = screen.lines[screen._ids.find("right_stick")]
 	assert_false(line.visible, "a keyboard has no right stick")
 	screen._pick_kind("pad")
-	assert_eq([line.visible, screen._choices("right_stick")], [true, [["Smash", "Tilt", "Special"], 0]])
+	assert_eq([line.visible, screen._choices("right_stick")], [true, [["Smash", "Tilt", "Special", "Off"], 0]])
 	screen._step("right_stick", 1)
 	assert_eq([Bindings.device(0, "pad").right_stick, screen._choices("right_stick")[1]], ["tilt", 1])
-	for n in 3:
+	for n in 4:
 		screen._step("right_stick", 1)
-	assert_eq(Bindings.device(0, "pad").right_stick, "tilt", "Special, Smash, Tilt: round again")
+	assert_eq(Bindings.device(0, "pad").right_stick, "tilt", "Special, Off, Smash, Tilt: round again")
 	Bindings.players = Bindings.defaults()
 	assert_eq(Bindings.load_file(), "")
 	assert_eq(Bindings.device(0, "pad").right_stick, "tilt", "saved")

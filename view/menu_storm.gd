@@ -18,7 +18,7 @@ const SKYLINE := 434.0  # the deck's back edge: the host stands behind it
 const FLAME := Vector2(72, 128)  # the fire's room over a bowl, px: two to a dot
 const HOT := 0.75
 const LIGHT := {"ambient": "#674741", "ambient_strength": 0.42, "exposure": 0.93, "rim": "#ffb468", "rim_strength": 0.55, "rim_dir": [0.8, -0.6],
-	"feet_dark": 0.14, "shade": 0.2, "contact": 0.45}  # the Causeway's, its edge lit by the bowl (the shader turns it with him)
+	"feet_dark": 0.14, "shade": 0.2}  # the Causeway's, its edge lit by the bowl (the shader turns it with him)
 
 ## The fire in a bowl, as the fighter select has it: noise pulled upward, cut to 36 x 64 dots and six steps of colour. UV.x's whole part
 ## tells one from the other, 8 and up the slower, wider one behind; COLOR is the light on its edges, and in the alpha its strength (of 1.6).
@@ -62,6 +62,7 @@ func _init(bowls: Array) -> void:
 	_bowls = bowls
 	var sharp := ShaderMaterial.new()
 	sharp.shader = CloseView.SHARP
+	Lighting.dress(sharp, Lighting.SCREENS.storm)
 	material = sharp
 	var burning := ShaderMaterial.new()
 	burning.shader = Transition.shader(FIRE_CODE)
@@ -156,7 +157,6 @@ func _draw_glow() -> void:
 static func man(on: Node, fighter: String, x: float, left: bool) -> FramePlayer:
 	var f := FramePlayer.new(fighter)
 	f.set_light(LIGHT)
-	f.set_grounded(true)
 	f.scale = Vector2(-2 if left else 2, 2)
 	f.position = Vector2(x, STAND)
 	var wet := Node2D.new()
@@ -169,5 +169,6 @@ static func man(on: Node, fighter: String, x: float, left: bool) -> FramePlayer:
 			CloseView.mirror(wet, f.body.texture, f.body.region_rect, f.body.offset, 5.0, CloseView.EDGE - STAND, k, 1.0))
 	f.add_child(wet)
 	f.set_meta("wet", wet)
+	Lighting.Shade.under(f, "causeway")
 	on.add_child(f)
 	return f

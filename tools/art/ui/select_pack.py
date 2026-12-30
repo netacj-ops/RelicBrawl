@@ -69,20 +69,15 @@ def camp(folder):  # the painted camp, one canvas in layers (their list: its NAM
 # brightness from, to; the part of the picture: x from its middle, y from its top], and the parts that stay as drawn
 WORN = {"celtic_champion": [[MARK, (66, 170, .14, 1.01, .05, 1.01), (-90, 90, 20, 130)]],
     "huscarl": [[MARK, (48, 170, .14, 1.01, .05, 1.01), (-60, 60, 28, 150)]],
-    "chief": [[MARK, (21, 50, .3, .75, .25, 1.01), (-46, 46, 50, 104)], [MARK, (12, 52, .25, .8, .2, 1.01), (-39, 39, 104, 134)]],
-    "knight": [[MARK, (20, 70, .1, .8, .16, 1.01), (-19, 20, 42, 70)], [MARK, (20, 70, .16, .8, .2, 1.01), (-32, 32, 89, 110)]],
-    "monk": [[MARK, (26, 50, .55, 1.01, .3, 1.01), (-34, 45, 50, 160)]],
-    "shinobi": [[MARK, (-181, 181, -1, .55, .03, .34), (-60, 62, 0, 98)]],
-    "medjay": [[MARK, (-20, 17, .5, 1.01, .25, 1.01), (-22, 22, 72, 118)]],
-    "jaguar": [[MARK, (74, 160, .2, 1.01, .12, 1.01), (-90, 90, 60, 170)], [GOLD, (161, 222, .3, 1.01, .2, 1.01), (-90, 90, 60, 170)]]}
-STAYS = {"chief": [(-46, -20, 86, 104)], "knight": [(-5, 6, 60, 170)], "monk": [(20, 42, 102, 124)], "shinobi": [(-60, -17, 0, 30), (-48, 14, 87, 98)]}
+    "chief": [[MARK, (21, 50, .3, .75, .25, 1.01), (-46, 46, 50, 104)], [MARK, (12, 52, .25, .8, .2, 1.01), (-39, 39, 104, 134)]]}  # the others: tools/art/ui/select_cloth.py
+STAYS = {"chief": [(-46, -20, 86, 104)]}
 
 
 def seated(folder):  # a fighter's main pose and his answer, turned to us, as tall as he is shown: view/seated.gd
     for f in sorted(pathlib.Path(folder).glob("sit_*.png")):
         a = np.asarray(Image.open(f).convert("RGBA")).copy(); who = f.stem[4:].removesuffix("_pick"); h, s, v = hsv(a[..., :3] / 255.0)
         y, x = np.mgrid[:a.shape[0], :a.shape[1]]; x = x - a.shape[1] // 2; part = lambda p: (x >= p[0]) & (x < p[1]) & (y >= p[2]) & (y < p[3])
-        for mark, box, where in WORN[who]:
+        for mark, box, where in WORN.get(who, []):
             free = (a[..., 3] == 255) & part(where)
             for p in STAYS.get(who, []): free &= ~part(p)
             m = at_least(within(h, s, v, box) & free, 10); m |= nd.binary_closing(m, np.ones((3, 3))) & free & (v < .3); a[m, 3] = mark
@@ -129,3 +124,4 @@ def drawn(folder):
 
 OUT.mkdir(parents=True, exist_ok=True)
 drawn(sys.argv[1]); camp(sys.argv[2]); banners(sys.argv[3]); seated(sys.argv[1]); ribbon(); light()
+print("now select_cloth.py: the cloth of the men whose parts are outlined by hand")

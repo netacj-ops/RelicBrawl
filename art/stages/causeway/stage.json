@@ -117,6 +117,7 @@
   "shade": 0.2,
   "contact": 0.45
  },
+ "mood": {"dir": [-0.5, -0.87], "key": "#ff9a68", "ambient": "#674741", "ambient_strength": 0.45, "exposure": 0.74, "shadow": "#2c1418", "shade": 0.6, "outline": 0.5, "cast": {"lean": 0.4, "alpha": 0.72, "contact": 0.78}, "haze": ["#c8705a", 0.16], "edges": 0.64, "front": 0.46, "mute": 0.05, "contrast": 0.5, "sink": 0.22, "pool": 0.28},
  "wide": {
   "art_px_each_side": 128,
   "note": "far and main reach WIDE art px past both screen edges; the floor (geometry.main) is unchanged and the bridge breaks off just past its ends"

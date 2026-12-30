@@ -33,6 +33,61 @@ func test_a_run_begins_on_the_foot_the_dash_ends_on() -> void:
 	assert_eq(game._phase[0], float(table.shinobi.run[S.DASH]))
 
 
+func test_a_brake_begins_on_the_foot_that_is_ahead_and_a_turned_run_sets_off() -> void:
+	for id in ["chief", "medjay", "monk", "shinobi"]:
+		var game := _game(id)
+		var f: Fighter = game.sim.fighters[0]
+		var after: Array = game.frames[0].anims.skid2.after
+		var seen := {}
+		for k in int(game.frames[0].anims.run.frames):
+			f.state = S.RUN
+			game._anim(0, f)
+			game._advance_phase(0)
+			game._phase[0] = float(k)
+			f.state = S.SKID
+			f.state_frame = 0
+			game._advance_phase(0)  # as in a match: before the picture is chosen
+			var first: String = game._anim(0, f)[0]
+			assert_eq(first, "skid2" if after.has(float(k)) else "skid", "%s, run drawing %d" % [id, k])
+			seen[first] = true
+			f.state_frame = game._len(0, "skid2")
+			assert_eq(game._anim(0, f)[0], "skid", "then his one brake")
+		assert_eq(seen.size(), 2, id)
+	for id in ["huscarl", "medjay", "shinobi"]:
+		var game := _game(id)
+		var f: Fighter = game.sim.fighters[0]
+		f.state = S.RUN_TURN
+		game._anim(0, f)
+		f.state = S.RUN
+		f.state_frame = 0
+		assert_eq(game._anim(0, f)[0], "skid_run", id)
+		f.state_frame = game._len(0, "skid_run")
+		assert_eq(game._anim(0, f)[0], "run", id)
+
+
+func test_both_brakes_are_seen_in_a_match() -> void:
+	var seen := {}
+	for ran in range(20, 48):
+		var game := _game("medjay")
+		game.set_physics_process(false)
+		var f: Fighter = game.sim.fighters[0]
+		f.spawn(0, 0)
+		f.x = 180 * Fighter.SUB
+		game.sim.fighters[1].x = 470 * Fighter.SUB
+		f.y = game.sim.stage.floor_y
+		f.ground = 0
+		f.state = S.IDLE
+		f.facing = 1
+		for k in ran + 12:
+			game.sim.step(PackedInt32Array([InputFrame.pack(0, 127 if k < ran else 0, 0), InputFrame.NEUTRAL]))
+			game._after_step()
+			game._place(0)
+			if f.state == S.SKID:
+				seen[game.frames[0].shown[0]] = true
+				break
+	assert_eq(seen.size(), 2, "of %s" % [seen.keys()])
+
+
 func test_a_stand_of_one_tick_does_not_flash_up() -> void:
 	var game := _game("jaguar")
 	var f: Fighter = game.sim.fighters[0]

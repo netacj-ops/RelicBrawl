@@ -277,7 +277,10 @@ func test_the_stage_and_the_fighters_keep_even_pixels_when_zoomed() -> void:
 		assert_eq([(drawn.body.material as ShaderMaterial).shader, drawn.body.texture_filter], [FramePlayer.LIGHT, CanvasItem.TEXTURE_FILTER_LINEAR])
 		if drawn.slash != null and drawn.slash.material != null:  # a drawn fighter's slash is on his own sheet, in his light
 			assert_eq([(drawn.slash.material as ShaderMaterial).shader, drawn.slash.texture_filter], [shader, CanvasItem.TEXTURE_FILTER_LINEAR])
-	assert_eq([(game.stage.material as ShaderMaterial).shader, game.stage.texture_filter], [shader, CanvasItem.TEXTURE_FILTER_LINEAR])
+	var stage_shader: Shader = (game.stage.material as ShaderMaterial).shader  # with Lighting on Full the stage's own, which samples the same way and adds the map's mood (view/lighting.gd)
+	assert_true(stage_shader in [shader, Lighting.GRADE], "the stage through sharp pixels, or through its lit copy")
+	assert_string_contains(stage_shader.code, "seam + clamp((uv - seam) / max(fw, vec2(1e-5)), -0.5, 0.5)", "either way texels stay even squares")
+	assert_eq(game.stage.texture_filter, CanvasItem.TEXTURE_FILTER_LINEAR)
 	for layer: CanvasItem in game.stage.get_children():
 		var light := layer.material as ShaderMaterial
 		assert_true(layer.use_parent_material or (light != null and "blend_add" in light.shader.code and "fwidth" in light.shader.code),
@@ -292,11 +295,14 @@ func test_the_sim_is_the_same_with_and_without_the_camera() -> void:
 	add_child_autofree(game)  # on the menu: the engine's frames step nothing
 	game.count = 2
 	game.lives_arg = 3
-	game.seed_value = 28  # a fight with a KO at frame 1586
+	game.seed_value = 28
 	game._set_stage("swamp")  # the usual layout, as before the painted-lip floors: its bots' fight reaches a KO in time
 	game._restart()
 	var bare := Sim.new(2, 28, 3, game.tuning, game.moves, game.sim.fighter_names, game.stage_id)  # the game's stage and its floor
 	bare.start_left = Sim.START_COUNT  # as the game's match start
+	for sim: Sim in [bare, game.sim]:
+		for f: Fighter in sim.fighters:
+			f.percent = 100000  # 100 %: a KO comes soon, whatever the moves' numbers are
 	var same := true
 	var kos := 0
 	var nearest := FRAME.size.x
