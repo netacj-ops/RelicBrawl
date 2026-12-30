@@ -2437,3 +2437,7 @@ Their mist, rain, snow, leaves, motes and sparks, and the moving flames (`blaze*
 ## The last four painted anew: Mont-Saint-Michel, the Fjord, the Swamp and the Colosseum (2026-12-29)
 
 `art/stages/{montsaintmichel,fjord,swamp,colosseum}/`: `far.png`, `main.png`, `glow.png`, `thumb.png`, and `art/ui/close/<map>.png`. **AI art**: whole paintings by Google's Nano Banana 2.1, cut by `tools/art/stages/build_maps6.py` as the maps above. The Citadel's sky was turned from violet to blue by script, and the Causeway got a little cold mist behind the dark end of its deck. Mist, snow, dust, motes and blown grass are pixelfx frames (MIT). `art/ui/close/causeway.png` is now cut from the new Causeway; the old one, which the title and the menus show, is `dusk.png` with `dusk_shine.png`.
+
+## Living maps: Harlech, Hohenwerfen, Malbork, the Grove, the Fleet, the Cave and the Summit (2026-12-29)
+
+`malbork/leaves.png`, `grove/leaves.png` and `pyramid/near.png` are the leaves and seeds of the other living maps in these maps' colours, `quay/drop.png`, `flakes.png`, `sparks.png`, `flies.png` and `powder.png` are pixelfx frames (MIT). Malbork's large oak leaf `oak.png` is **AI art** (Google's Nano Banana 2.1). `moves.png` and Malbork's `lamps*.png` are made by script from the paintings. `sky.png` and `clouds.png` of Harlech, Hohenwerfen, Malbork, the Fleet and the Summit, the open sky and the clouds that pass over it, are **AI art** (Google's Nano Banana 2.1).

@@ -422,8 +422,8 @@ func test_the_stage_and_the_fighters_keep_even_pixels_when_zoomed() -> void:
 	assert_eq(game.stage.texture_filter, CanvasItem.TEXTURE_FILTER_LINEAR)
 	for layer: CanvasItem in game.stage.get_children():
 		var light := layer.material as ShaderMaterial
-		assert_true(layer.use_parent_material or (light != null and "blend_add" in light.shader.code and "fwidth" in light.shader.code),
-			"every layer through the shader; an additive light through its additive copy (attack audit #63)")
+		assert_true(layer.use_parent_material or (light != null and ("blend_add" in light.shader.code or "living.gdshaderinc" in light.shader.code) and "fwidth" in light.shader.code),
+			"every layer through the shader; an additive light through its additive copy (attack audit #63), living ground through its own")
 	var preview: StageView = autofree(StageView.new())  # the stage select's: no material, drawn as before
 	preview.show_stage("swamp")
 	assert_null(preview.material)
@@ -565,7 +565,7 @@ func test_the_shake_moves_the_tags_and_shows_no_layer_edge() -> void:
 	var plate: StageView.Layer = null
 	for c in game.stage.get_children():
 		var layer := c as StageView.Layer
-		if layer.tex.resource_path.ends_with("/far.png"):
+		if layer.plate:
 			plate = layer
 	assert_not_null(plate)
 	var drawn := Rect2(plate.at, plate.cell_size())

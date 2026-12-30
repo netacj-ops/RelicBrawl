@@ -109,8 +109,9 @@ func test_every_new_map_matches_its_layout_and_has_its_pictures() -> void:
 		assert_lte(seen.size(), 128, "%s: its select picture in the map's own colours" % id)
 		var view: StageView = autofree(StageView.new())
 		view.show_stage(id)
-		assert_eq(view.get_child_count(), StageView.layers(id).size(), "%s: every picture loads" % id)
-		var over: Array = StageView.layers(id).map(func(l: Dictionary) -> String: return String(l.file))
+		var still: Array = StageView.layers(id).filter(func(l: Dictionary) -> bool: return not l.has("bits") and not l.has("loop"))  # those only in a fight
+		assert_eq(view.get_child_count(), still.size(), "%s: every picture loads" % id)
+		var over: Array = still.map(func(l: Dictionary) -> String: return String(l.file))
 		over = over.slice(over.find("main.png") + 1).filter(func(f: String) -> bool: return f not in ["foot_far.png", "foot.png", "wave.png"])
 		assert_eq(over, ["sling.png"] if Stage.MOVING.has(id) else [], "%s: only what lives at its foot is drawn over the deck" % id)
 		for l: Dictionary in StageView.layers(id):
@@ -217,7 +218,8 @@ func test_every_map_has_its_light_and_effects() -> void:
 		assert_gte(depths.size(), 2 if fresh else 1, "%s: weather, how many depths" % id)
 		if fresh:
 			assert_has(files, "mist.png", id)
-			assert_eq(String(all[files.find("glow.png")].get("blend", "")), "add", "%s: its glow" % id)
+			if files.has("glow.png"):  # where clouds pass, the painted light swells instead
+				assert_eq(String(all[files.find("glow.png")].get("blend", "")), "add", "%s: its glow" % id)
 
 
 ## The owner: "the mont saint Michael one has grass that makes the bottom of the stage better I want more stuff like that".
@@ -246,6 +248,9 @@ func test_the_wind_on_mont_saint_michel_blows_one_way() -> void:
 	for l: StageView.Layer in view.get_children():
 		if l.move.x == 0.0:
 			continue  # the still pictures and the drawn grass
+		if l.gust.is_empty():
+			assert_gt(l.move.x, 0.0, "the clouds too")
+			continue
 		blown += 1
 		assert_eq(int(l.gust.period), 540, "one beat")
 		assert_gt(l.move.x - float(l.gust.px) * TAU / float(l.gust.period), 0.0, "never backwards")
