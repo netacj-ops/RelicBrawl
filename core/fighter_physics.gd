@@ -322,8 +322,9 @@ func _land(stage: Stage, g: int) -> void:
 		kb_speed = 0
 		_enter(State.BREAK_DOWN)
 		return
-	if state == State.TUMBLE or state == State.TREAD_FALL:  # no floor bounce: he lies down (MVP §6.6; [07] 1.10)
-		var tech: bool = _techs()
+	var dodge_tech: bool = dodge != 0 and _dodge_techs()
+	if state == State.TUMBLE or state == State.TREAD_FALL or dodge_tech:  # no floor bounce: he lies down (MVP §6.6; [07] 1.10)
+		var tech: bool = dodge_tech or _techs()
 		vx = 0
 		stun = 0 if tech else _t.down_frames
 		locks = 0
@@ -365,6 +366,14 @@ func _land(stage: Stage, g: int) -> void:
 ## Not in the Sim's kill check, which flies the launch with no one steering.
 func _techs() -> bool:
 	return (state == State.TUMBLE or state == State.TREAD_FALL) and not _probe and tech_wait >= TECH_LOCK - TECH_WINDOW
+
+
+## An air dodge out of a tumble, begun close above the floor, was meant as the tech: the press is as fresh as a tech's, or
+## Shield is still held.
+## shortcut: the floor only; on a wall or under the stage Ultimate does the same, build it if players miss it
+func _dodge_techs() -> bool:
+	return land_lag == FROM_TUMBLE and state_frame < DODGE_TECH_FRAMES and not _probe \
+			and (tech_wait >= TECH_LOCK - TECH_WINDOW or InputFrame.held(_input, InputFrame.SHIELD))
 
 
 ## A launch at `speed` is too fast to tech on a wall or under the stage; `limit` 0 = none is.

@@ -10,6 +10,7 @@ func _start_air_dodge() -> bool:
 	_enter(State.AIR_DODGE)
 	dodge_tick = 0
 	dodge_rest = 0
+	land_lag = 2  # _hitstun() makes it FROM_TUMBLE
 	dodged = 1  # a neutral one keeps vx, vy and the fall it started in
 	if _sx * _sx + _sy * _sy >= AIR_DODGE_STICK * AIR_DODGE_STICK:
 		dodged = 2
@@ -168,6 +169,7 @@ func _air_attack() -> void:
 ## HITSTUN and TUMBLE (MVP §4.1 to §4.3): the stun counter and the hitstun cancel by an air dodge or an aerial;
 ## once the stun is over, HITSTUN acts as IDLE or AIR and TUMBLE as AIR.
 func _hitstun() -> void:
+	var tumbling: bool = state == State.TUMBLE
 	if stun > 0:
 		stun -= 1
 		_stunned = true
@@ -190,6 +192,8 @@ func _hitstun() -> void:
 	else:
 		_enter(State.AIR)
 		_air()
+	if tumbling and state == State.AIR_DODGE:
+		land_lag = FROM_TUMBLE
 
 
 ## What every move does by its frame: the stick aims it once, on aim_frame, and on its rehit frames it may hit again.

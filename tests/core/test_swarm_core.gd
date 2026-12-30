@@ -224,3 +224,30 @@ func test_a_floor_tech_has_its_own_length_and_safe_frames() -> void:
 				safe += 1
 			_step()
 		assert_eq([frames, safe], [Fighter.TECH_ROLL_FRAMES if dir != 0 else Fighter.TECH_FRAMES, 20], "stick %d" % dir)
+
+
+## Out of a tumble whose stun is over he dodges at every height: [state on landing, the dodge's frame then, from 0].
+func _dodge_down(from: int, up_px: int, hold: bool) -> Array:
+	var v := _tumbling(0)
+	v.state = from
+	v.stun = 0
+	v.y -= up_px * SUB
+	v.vy = 600
+	var n := 0
+	_step(InputFrame.pack(SHIELD, 0, 0))
+	while v.ground < 0 and n < 60:
+		n += 1
+		_step(InputFrame.pack(SHIELD, 0, 0) if hold else InputFrame.NEUTRAL)
+	return [v.state, n]
+
+
+func test_an_air_dodge_out_of_a_tumble_close_to_the_floor_techs() -> void:
+	for hold: bool in [false, true]:
+		var last := 14 if hold else 11  # the first 15 frames; a press alone is fresh for 12
+		var both := 0
+		for up in range(0, 70, 2):
+			var r: Array = _dodge_down(S.TUMBLE, up, hold)
+			both |= 1 if r[1] <= last else 2
+			assert_eq(r[0], S.GETUP if r[1] <= last else S.LANDING, "%d px up, frame %d, held %s" % [up, r[1], hold])
+			assert_eq(_dodge_down(S.AIR, up, hold)[0], S.LANDING, "not out of a plain fall")
+		assert_eq(both, 3, "landings on both sides of the limit")
