@@ -106,7 +106,7 @@ static var force_rush := false  # tests and measurements: pieces come at the cam
 static var path := "user://finisher.cfg"
 static var _loaded := false
 static var _far := {}  # fighter -> _limits()
-static var _man: Dictionary = {}  # fighter -> {file, zoom, across (if drawn), down: two cells each, [x, y, w, h, feet x, feet y]; chunks: [x, y, w, h, the middle from the feet x, y], the big ones first; flat: a cell, if drawn; gore: [blood strands, spurting pieces], else 4 and 2; weapon: [its chunk, the turn it sticks in the floor at]; bits: [file, x, y, w, h, soft]; cloth: his scraps are marked to be coloured}; and "chance", % : {heavy, other}
+static var _man: Dictionary = {}  # fighter -> {file, zoom, across (if drawn), down: two cells each, [x, y, w, h, feet x, feet y]; chunks: [x, y, w, h, the middle from the feet x, y], the big ones first; flat: a cell, if drawn; gore: [not read any more, spurting pieces], else 4 and 2; weapon: [its chunk, the turn it sticks in the floor at]; bits: [file, x, y, w, h, soft]; cloth: his scraps are marked to be coloured}; and "chance", % : {heavy, other}
 
 static var _over_top := false  # flight()'s last answer goes over the top line
 const FLESH := 29  # of the GUTS; what comes after are bones
@@ -830,7 +830,7 @@ func _tear(sim: Sim, t: int, far: float) -> void:
 			s.pumps.append({on = s.rims[[4, 6, 1, 7][k]][k % 2], way = s.way.rotated([0.25, -0.3, 0.5, 0.1][k]), fast = fast * 0.75, r = 1.9 - 0.2 * k, age = -0.6 * k, last = -1})
 	_pump(1.0)
 	if t in [2, 4] and (not _few() or t == 2):
-		_spray("gore_spray" if t < 4 else "gore_burst", mid, s.way.angle(), 0.0)
+		_spray("gore_burst", mid, s.way.angle(), 0.0)
 	for k in 1 if _few() else 4 + t / 2:
 		var some: int = t * 7 + k
 		_drop(s.rims[some % s.rims.size()][k % 2].at, s.way.rotated((fposmod(some * 0.618, 1.0) - 0.5) * 1.6) * (2.0 + 7.0 * far * fposmod(some * 0.382, 1.0)) - Vector2(0, 1.0), some)
@@ -877,8 +877,6 @@ func _crushed(sim: Sim) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = _show.seed
 	_spray("gore_crown", _show.at, 0.0, 0.0)
-	for way: float in [-0.1, PI + 0.1, -0.4, PI + 0.4]:
-		_spray("gore_spray", _show.at + Vector2(cos(way) * 14.0, -3.0), way, absf(sin(way)) * 3.0)
 	for side: float in [-1.0, 1.0]:
 		_liquid.gush(_show.at + Vector2(10.0 * side, -3), Vector2(side, -0.22).normalized(), 12.0 * float(_show.power), 0.35, 2 if _few() else 3, 5 if _few() else 8, 2.3, _show.seed % 9 + side)
 	for k in DROPS + 8:
@@ -1006,9 +1004,6 @@ func _part(sim: Sim) -> void:
 	for k in DROPS if rush or _few() else DROPS + MORE_DROPS:
 		_drop(mid, (Vector2.from_angle(dice.randf_range(-PI, 0.3)) * dice.randf_range(2.0, 9.0) if k % 4 == 3 or kind == "crush" else _goes(k, floored).rotated(dice.randf_range(-0.6, 0.6)) * dice.randf_range(3.0, 14.0)) * float(_show.power) + along_v * way[1] * 0.4, k)
 	var gore: Array = own.get("gore", [4, 2]) if not _few() else [4, 2]
-	for k in mini(int(gore[0]), _show.chunks.size()):  # strands off the cut faces, back to where they were one
-		var c: Dictionary = _show.chunks[k]
-		_spray("gore_spray", c.at, (mid - c.at).angle() if c.at.distance_to(mid) > 4.0 else (-c.v).angle(), k * 0.7, k)
 	_spray("gore_fine", mid + Vector2(0, 8), 0.0, 0.0)
 	var along: Vector2 = _show.way if kind != "crush" else Vector2(_show.face, -0.25).normalized()
 	_show.jets = [{chunk = -1, at = mid, way = along, from = 0.0, to = 9.0, fast = 13.0 * float(_show.power), owed = 0.0}]  # along the blow, then spurts out of the big pieces
@@ -1021,9 +1016,9 @@ func _part(sim: Sim) -> void:
 	if not _few():  # where he was there is only spray
 		_spray("gore_mist", mid - along * 14.0, 0.0, 3.0)
 		_spray("gore_fine", mid - Vector2(0, 14), 0.0, 1.0)
-		for k in 9:
-			var round_him: float = snappedf(along.angle() + PI * pow((k + 1) / 9.0, 1.7) * (1 - 2 * (k % 2)), PI / 12.0)  # densest the way he was struck
-			_spray("gore_burst" if k % 3 else "gore_spray", mid + Vector2.from_angle(round_him) * Vector2(8.0, 14.0), round_him, 0.4 * (k % 4))
+		for k in 6:
+			var round_him: float = snappedf(along.angle() + PI * pow((k + 1) / 6.0, 1.7) * (1 - 2 * (k % 2)), PI / 12.0)  # densest the way he was struck
+			_spray("gore_burst", mid + Vector2.from_angle(round_him) * Vector2(8.0, 14.0), round_him, 0.4 * (k % 4))
 	for j: Dictionary in _show.jets:
 		j.from += _show.clock
 		j.to += _show.clock

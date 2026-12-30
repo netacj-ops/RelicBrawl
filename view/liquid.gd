@@ -124,7 +124,7 @@ func step(stage: Stage, dt: float) -> Array:
 		var u: int = up[i]
 		if u >= 0:
 			var to: Vector2 = p[u] - p[i]
-			if r[u] <= 0.0 or to.length() > (2.5 + 5.0 * thick) * (0.6 + 0.8 * fposmod(i * 0.618, 1.0)):
+			if r[u] <= 0.0 or to.length() > (0.8 + 4.6 * thick) * (0.6 + 0.8 * fposmod(i * 0.618, 1.0)):
 				down[u] = -1
 				up[i] = -1
 			else:

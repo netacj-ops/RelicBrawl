@@ -492,11 +492,12 @@ func test_most_blows_send_nothing_at_the_camera() -> void:
 			red[rush] = maxi(red[rush], blood)
 			var since: int = Time.get_ticks_usec()
 			show._liquid.step(sim.stage, 0.0)
-			wet.pieces = maxi(wet.pieces, show._liquid.mesh()[0].size() / 4)
+			var wets: int = show._liquid.mesh()[0].size() / 4
+			wet.pieces = maxi(wet.pieces, wets)
 			wet.usec = maxi(wet.usec, Time.get_ticks_usec() - since)
 			assert_lte(show._liquid.alive, Liquid.MOST)
 			var hang: int = show._rush.ropes.reduce(func(sum: int, r: Dictionary) -> int: return sum + 7 * GoreRush.stamps(r).size() / 2, 0)
-			dear[rush] = maxi(dear[rush], hang + blood + show._show.bits.size() + show._rush.things.filter(func(t: Dictionary) -> bool: return not t.gone).size() * (1 + GoreRush.GHOSTS.size()))
+			dear[rush] = maxi(dear[rush], wets + hang + blood + show._show.bits.size() + show._rush.things.filter(func(t: Dictionary) -> bool: return not t.gone).size() * (1 + GoreRush.GHOSTS.size()))
 		for _n in 0 if rush else Finisher.BURST - 24:
 			show._fly(sim, 1.0)
 			show._show.flown += 1
@@ -508,7 +509,7 @@ func test_most_blows_send_nothing_at_the_camera() -> void:
 	gut.p("drawn %s, blood %s, liquid %s" % [dear, red, wet])
 	assert_gte(red[false], red[true])
 	assert_lte(dear[false], dear[true] * 1.15)  # the strands are the same ones, now a little longer, now shorter
-	assert_lt(dear[false], 2200, "no more than before the guts")
+	assert_lt(dear[false], 2200, "no more than before the guts, the liquid with it")
 	Gore.mode = was
 
 
