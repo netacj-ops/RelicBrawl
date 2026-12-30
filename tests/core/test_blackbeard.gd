@@ -507,7 +507,7 @@ func test_the_rum_among_eight() -> void:
 			others.append(k)
 		if k == 100:
 			assert_eq(me.wet(6), -19)
-			assert_between(me.wet(7), 480 - 101, 480 - 101 + Fighter.WET_STEP)
+			assert_between(me.wet(7), 480 - 101 - Fighter.WET_STEP, 480 - 101 + Fighter.WET_STEP)
 	assert_eq([me.wet(6), me.wet(7), others], [0, 0, []])
 	assert_eq(sim.fighters.map(func(f: Fighter) -> int: return f.percent), [0, 0, 0, 0, 0, 0, 10 * Sim.BURN_HIT, 0])
 

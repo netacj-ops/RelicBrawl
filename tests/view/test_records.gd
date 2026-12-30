@@ -189,7 +189,7 @@ func test_the_feats_board() -> void:
 	for id: String in ["win_50", "flawless", "win_huscarl"]:
 		assert_false(Records.done(id), id)
 	var page: RecordsScreen = add_child_autofree(RecordsScreen.new(true))
-	assert_eq(page.lines.size(), 23, "every feat is on the board, done or not: nothing is locked")
+	assert_eq(page.lines.size(), 24, "every feat is on the board, done or not: nothing is locked")
 	assert_eq(page.pages, PackedInt32Array([0, 9, 18]))
 	var lit: int = Records.feats().filter(func(f: Dictionary) -> bool: return Records.done(f["id"])).size()
 	assert_eq(lit, 7, "the done ones are lit")

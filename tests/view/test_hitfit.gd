@@ -164,6 +164,8 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary, rim := false) -
 		var met := {}  # the centres that are on the drawing at some time,
 		var off := []  # and those that are not: [centre, what to say]
 		for h in mv.hitboxes:
+			if fighter == "pirate" and (h.burn > 0 or (h.pet == 1 and mv.name in ["ftilt", "bair"]) or mv.name == "utilt"):  # the ball of fire, his monkey out on his fist or foot, the ghost ship and its wave: pictures of their own (content/move_fx.json, FighterProps)
+				continue
 			if h.ghost or "%s/%s" % [fighter, mv.name] == "chief/uspecial" or (mv.name == "slam" and h.id == 3):  # the vulture's wings: test_fighter_props.gd; the slam's wave is the floor's dust
 				continue
 			var anim: String = mv.name
