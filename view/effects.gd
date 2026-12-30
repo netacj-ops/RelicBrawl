@@ -170,8 +170,8 @@ const DUST_MAX := 4  # a lively fighter's live dust: his oldest goes, never a sp
 const SOFT := 6  # the cell a soft puff starts on, past the sheet's bright ring
 ## What a move kicks up: [its frame, world px ahead of him, sheet, first cell].
 const KICKS := {
-	"knight/sspecial_air": [[12, -11, "dash_dust", 0]], "knight/sspecial": [[7, 23, "dash_dust", SOFT]], "knight/slash_2": [[6, 19, "dash_dust", SOFT]], "knight/slash_3": [[7, 10, "dash_dust", SOFT]],
-	"knight/slash_4": [[6, 10, "dash_dust", SOFT]], "knight/slash_4_back": [[6, 10, "dash_dust", SOFT]], "knight/slash_4_up": [[6, 10, "dash_dust", SOFT]], "knight/slash_4_down": [[6, 10, "dash_dust", SOFT]], "knight/nspecial": [[26, 33, "dash_dust", SOFT], [26, 55, "dash_dust", SOFT]], "knight/uspecial": [[15, 7, "land_dust", 0]], "knight/dspecial": [[9, 0, "land_dust", SOFT]],
+	"knight/sspecial_air": [[12, -11, "dash_dust", 0]], "knight/sspecial": [[10, 23, "dash_dust", SOFT]], "knight/slash_2": [[8, 19, "dash_dust", SOFT]], "knight/slash_3": [[9, 10, "dash_dust", SOFT]],
+	"knight/slash_4": [[11, 10, "dash_dust", SOFT]], "knight/slash_4_back": [[11, 10, "dash_dust", SOFT]], "knight/slash_4_up": [[11, 10, "dash_dust", SOFT]], "knight/slash_4_down": [[11, 10, "dash_dust", SOFT]], "knight/nspecial": [[26, 33, "dash_dust", SOFT], [26, 55, "dash_dust", SOFT]], "knight/uspecial": [[15, 7, "land_dust", 0]], "knight/dspecial": [[9, 0, "land_dust", SOFT]],
 	"knight/cleave_land": [[0, 46, "land_dust", SOFT]], "knight/crash": [[4, 0, "land_dust", SOFT]],
 	"chief/jab3": [[9, -15, "dash_dust", SOFT]], "chief/dtilt": [[7, 23, "land_dust", SOFT]],
 	"chief/dash_attack": [[2, 10, "dash_dust", SOFT], [7, 10, "dash_dust", SOFT], [12, 10, "dash_dust", SOFT], [17, 10, "dash_dust", SOFT]],
@@ -208,8 +208,8 @@ const KICKS := {
 ## Sounds on a move's own frames, beside its swishes (a lively fighter has one a blow: _blows()): [frame, slot, dB, and its pitch if not 1].
 const CUES := {
 	"knight/nspecial": [[21, "whiff_heavy", 4.0, 0.9]], "knight/uspecial": [[15, "jump", 2.0], [16, "whiff_heavy", 2.0], [21, "whiff_light", -4.0], [26, "whiff_light", -4.0], [31, "whiff_light", -4.0], [37, "whiff_heavy", 0.0]],
-	"knight/sspecial": [[7, "land", -7.0, 0.9]], "knight/slash_2": [[6, "land", -7.0, 0.9]], "knight/slash_3": [[7, "land", -7.0, 0.85]],  # the step, before each slash
-	"knight/slash_4": [[6, "land", -5.0, 0.8]], "knight/slash_4_back": [[6, "land", -5.0, 0.8]], "knight/slash_4_up": [[6, "land", -5.0, 0.8]], "knight/slash_4_down": [[6, "land", -5.0, 0.8]],
+	"knight/sspecial": [[10, "land", -7.0, 0.9]], "knight/slash_2": [[8, "land", -7.0, 0.9]], "knight/slash_3": [[9, "land", -7.0, 0.85]],  # the step, before each slash
+	"knight/slash_4": [[11, "land", -5.0, 0.8]], "knight/slash_4_back": [[11, "land", -5.0, 0.8]], "knight/slash_4_up": [[11, "land", -5.0, 0.8]], "knight/slash_4_down": [[11, "land", -5.0, 0.8]],
 	"knight/sspecial_air": [[12, "whiff_light", 2.0], [16, "whiff_heavy", 2.0, 1.1], [17, "jump", 0.0]], "knight/cleave": [[8, "whiff_heavy", 4.0]], "knight/cleave_land": [[0, "thump", 0.0], [0, "metal_ring", -8.0, 0.8]],
 	"knight/dspecial": [[10, "jump", 2.0], [30, "whiff_heavy", 2.0, 0.8]], "knight/plunge": [[14, "whiff_heavy", 2.0, 0.8]], "knight/crash": [[0, "thump", 3.0, 0.85], [0, "land", 2.0]],
 	"chief/nspecial": [[16, "throw", 3.0]], "chief/sspecial": [[1, "jump", -6.0, 0.7], [6, "jump", 0.0], [20, "jump", -5.0, 1.1]],

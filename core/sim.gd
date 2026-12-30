@@ -1233,7 +1233,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 				events.append({"type": "stuck", "attacker": best.a, "target": t, "x": target.x, "y": target.y})
 			else:
 				target.sdi_mult = best.h.sdi
-				target.take_hit(best.kb, best.angle, best.a + 1, toward, victim_lag[t])
+				target.take_hit(best.kb, best.angle, best.a + 1, toward, victim_lag[t], best.h.stun)
 			_struck(t, best.a)
 			took_hit[t] = true
 			# a new launch sets kb_from to this attacker; a stacked hit on someone else's launch leaves it

@@ -617,7 +617,7 @@ func _slashes(sim: Sim, presses: int, way := Vector2i(127, 0), foe := N) -> Arra
 	var did: Array[String] = []
 	var hits: Array[Dictionary] = []
 	var due := true
-	for t in 260:
+	for t in 320:
 		var press: int = N
 		if due:
 			press = _in(SP, 127) if did.size() < 3 else _in(SP, way.x, way.y)
@@ -627,7 +627,7 @@ func _slashes(sim: Sim, presses: int, way := Vector2i(127, 0), foe := N) -> Arra
 		hits.append_array(_of(_step(sim, [press, foe if not hits.is_empty() else N]), "hit"))
 		if _does(f) != "" and (did.is_empty() or did[-1] != _does(f)):
 			did.append(_does(f))
-		elif did.size() < presses and f.state_frame == 16 and f.hitlag == 0 and _does(f) != "":
+		elif did.size() < presses and f.state_frame == (22 if did.size() == 1 else 20) and f.hitlag == 0 and _does(f) != "":
 			due = true
 		if not did.is_empty() and f.state != S.SPECIAL:
 			break
@@ -637,7 +637,7 @@ func _slashes(sim: Sim, presses: int, way := Vector2i(127, 0), foe := N) -> Arra
 func test_four_presses_four_slashes_from_hit_to_hit() -> void:
 	for who: String in ["huscarl", "chief", "monk", "shinobi", "medjay", "jaguar", "celtic_champion", "knight"]:
 		for gap: int in [30, 60, 80]:
-			for percent: int in [0, 60]:
+			for percent: int in [0, 60, 120]:
 				var sim := _sim([150, 150 + gap], ["knight", who])
 				sim.fighters[1].percent = percent * 1000
 				var got := _slashes(sim, 4, Vector2i(127, 0), _in(InputFrame.SHIELD))  # once struck he shields as soon as he can
@@ -684,8 +684,8 @@ func test_small_blows_do_not_stop_a_slash() -> void:
 	var f: Fighter = sim.fighters[0]
 	_step(sim, [_in(SP, 127)])
 	var mv: Moves.Move = f._now()
-	assert_true(Combat.armoured(60000, mv, 8), "a little")
-	assert_false(Combat.armoured(120000, mv, 8), "no more than that")
+	assert_true(Combat.armoured(60000, mv, 12), "a little")
+	assert_false(Combat.armoured(120000, mv, 12), "no more than that")
 	assert_false(Combat.armoured(60000, mv, 1), "nor before he steps")
 
 
@@ -726,7 +726,7 @@ func test_when_the_last_slash_finishes() -> void:
 					from = p
 					break
 			gut.p("%s, %s at %d: finishes from %d %%" % [way, c[0], c[1], from])
-			assert_gte(from, 90, "%s, %s at %d" % [way, c[0], c[1]])
+			assert_gte(from, 100 if c[1] == 240 else 60, "%s, %s at %d" % [way, c[0], c[1]])
 
 
 # --- the rising thrust, in the air ---
