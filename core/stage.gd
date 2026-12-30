@@ -42,11 +42,15 @@ const DECKS := {"colosseum": [98, 382, 202], "fjord": [96, 386, 199], "temple": 
 	"castle": [94, 387, 201], "pyramid": [96, 385, 204], "causeway": [0, 480, 200],
 	# the seven maps of 22 December: their drawings are fitted to these numbers (tools/art/stages/build_maps6.py)
 	"cloudstep": [95, 385, 200], "hotgates": [120, 360, 200], "steppe": [60, 420, 200],
-	"citadel": [80, 400, 200], "oldstones": [90, 390, 200], "quay": [90, 390, 200], "montsaintmichel": [90, 390, 200]}
+	"citadel": [80, 400, 200], "oldstones": [90, 390, 200], "quay": [90, 390, 200], "montsaintmichel": [90, 390, 200],
+	# the five large maps of 29 December, by the same script
+	"harlech": [30, 450, 200], "hohenwerfen": [57, 423, 200], "malbork": [36, 444, 200], "grove": [32, 448, 200], "fleet": [75, 405, 200]}
 ## Each stage's thin platforms, px: [left, right, top]. At most 46 px over the surface below (one full hop for every
 ## fighter) or 78 and more (two jumps for everybody), 10 px or more in from the ledges, none over a ledge.
 const THIN := {"cloudstep": [[125, 195, 156], [285, 355, 156], [205, 275, 112]], "citadel": [[96, 179, 157], [299, 374, 120]],
-	"oldstones": [[106, 178, 155], [301, 375, 155]], "quay": [[204, 276, 154]]}
+	"oldstones": [[106, 178, 155], [301, 375, 155]], "quay": [[204, 276, 154]],
+	"hohenwerfen": [[166, 314, 154]], "malbork": [[57, 152, 154], [328, 423, 154]], "grove": [[56, 196, 154]],
+	"fleet": [[110, 180, 154], [300, 370, 154]]}
 ## Respawn x per seat where the usual four would come down onto a high platform (the plate is 24 px wide, a drawn
 ## fighter 44.5 px tall): 56 px above every platform, or 24 px outside its ends (tests/core/test_stage_maps.gd).
 const RESPAWN_X := {"citadel": [150, 264, 214, 239], "cloudstep": [150, 330, 180, 300]}

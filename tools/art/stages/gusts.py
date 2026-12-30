@@ -53,6 +53,22 @@ GUSTS = {
                      bird(820, 48, 0.26, -0.75, 0.65, 15)],
              "near": [driven(0.4)],
              "front": [wave(740, 432, 140, 1.0), wave(566, 446, 172, 0.85), wave(120, 434, 216, 0.95)]},
+    "harlech": {"wind": {"mist.png": (-1.6, 0.2), "foot.png": (-1.6, 0.2), "spray.png": (-4.0, 0.4), "weather_far.png": (-0.9, 0.1), "weather.png": (-1.4, 0.1)},
+                "birds": ((58, 64, 70), (222, 222, 208)), "surf": ((112, 130, 134), (212, 222, 220)),
+                "sky": [wisps("mist.png", 40, -0.3, -1.8, 0.08, 0.1), bird(560, 96, 0.22, -0.8, 0.75, 0), bird(612, 118, 0.2, -0.85, 0.7, 9), bird(900, 66, 0.26, -0.75, 0.65, 15)],
+                "front": [wave(-70, 432, 140, 0.9), wave(900, 440, 172, 0.9)]},
+    # snow dust off the rampart, two ravens far off
+    "hohenwerfen": {"wind": {"mist.png": (-1.6, 0.2), "weather_far.png": (-1.6, 0.2), "weather.png": (-2.6, 0.1), "foot.png": (-2.0, 0.35)},
+                    "birds": ((42, 46, 58), (112, 118, 130)),
+                    "sky": [wisps("mist.png", 40, -0.2, -1.5, 0.1, 0.12), bird(420, 70, 0.2, -0.7, 0.85, 0), bird(452, 84, 0.2, -0.7, 0.8, 11)]},
+    # a closed yard: the wind comes down into it now and then and takes some leaves along
+    "malbork": {"wind": {"mist.png": (1.0, 0.15), "foot.png": (1.0, 0.2), "weather_far.png": (1.6, 0.1), "weather.png": (2.6, 0.1)},
+                "sky": [wisps("mist.png", -60, 0.2, 1.2, 0.14, 0.14)]},
+    # no gust under the crowns, only the mist breathes; now and then a single bird far back
+    "grove": {"wind": {"mist.png": (0.7, 0.2), "foot.png": (0.6, 0.2)}, "birds": ((56, 76, 64), (150, 170, 146)),
+              "sky": [{**bird(300, 128, 0.3, 0.2, 0.7, 5), "wrap": 3600}]},
+    # the smoke's own way, to the left
+    "fleet": {"wind": {"mist.png": (-1.0, 0.15), "foot.png": (-1.2, 0.2), "weather_far.png": (-1.4, 0.2), "weather.png": (-2.0, 0.1)}},
     # it blows to the right, as the wind there does already. No birds: among the blown blades they would be lost
     "montsaintmichel": {"wind": {"mist.png": (1.4, 0.2), "weather_far.png": (1.6, 0.15), "seeds.png": (2.2, 0.15), "weather.png": (2.8, 0.1)},
                         "hurry": 1.2, "crests": (40, 118, 0.16),
@@ -132,14 +148,14 @@ def gull(folder, dark, pale):
     return np.concatenate(cells, axis=1)
 
 
-def breaking(folder):
+def breaking(folder, dark=(96, 150, 156), pale=(205, 243, 238)):
     """The wave from the moment it breaks, coming from the right, without the effect's own flat sea line."""
     cells = []
     for k in range(21, 35):
         a = frame(folder, "wave_%d" % k)[:, ::-1][8:92, 42:142].copy()
         a[77:] = 0
         a[74:, :22] = a[74:, 78:] = 0
-        cells.append(tint(a, (96, 150, 156), (205, 243, 238)))
+        cells.append(tint(a, dark, pale))
     return np.concatenate(cells, axis=1)
 
 
@@ -229,7 +245,7 @@ def add(folder, sid, art=b.ART):
     if "gust_rain.png" in used:
         save(driving_rain(folder, *g.get("rain", ((137, 178, 179), (199, 240, 236)))), "gust_rain.png")
     if "wave.png" in used:
-        save(breaking(folder), "wave.png")
+        save(breaking(folder, *g.get("surf", ())), "wave.png")
     files = [l["file"] for l in man["layers"]]
     first = max((files.index(f) + 1 for f in ("far.png", "glow.png", "foot.png") if f in files and files.index(f) < files.index("main.png")))
     deck = files.index("main.png")

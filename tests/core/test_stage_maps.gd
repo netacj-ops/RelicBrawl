@@ -1,5 +1,5 @@
 extends GutTest
-## The seven new maps (core/stage.gd DECKS and THIN, redesigns/stages2): each layout builds, its thin
+## The new maps (core/stage.gd DECKS and THIN, redesigns/stages2): each layout builds, its thin
 ## platforms take a landing, a jump up through them and a drop with a down flick, its blast lines and spawns sit
 ## where the plan says; and the quay's moving platform (Stage.MOVING, Sim._move_platforms). Tuning.new(), no moves.
 
@@ -7,7 +7,8 @@ const S := Fighter.State
 const SUB := Fighter.SUB
 const N := InputFrame.NEUTRAL
 const J := InputFrame.NEUTRAL | InputFrame.JUMP
-const MAPS: PackedStringArray = ["cloudstep", "hotgates", "steppe", "citadel", "oldstones", "quay", "montsaintmichel"]
+const MAPS: PackedStringArray = ["cloudstep", "hotgates", "steppe", "citadel", "oldstones", "quay", "montsaintmichel",
+	"harlech", "hohenwerfen", "malbork", "grove", "fleet"]
 const SHIPPED: PackedStringArray = ["", "colosseum", "fjord", "temple", "castle", "pyramid", "causeway", "swamp"]
 
 
@@ -32,7 +33,7 @@ func test_every_map_builds_and_the_shipped_stages_keep_no_platforms() -> void:
 		assert_eq(st.floor_y, 200 * SUB, "%s: the floor's top stays at 200" % id)
 		assert_false(st.walk_off, "%s: two ledges" % id)
 		for p in st.platforms:
-			assert_between((p.y - p.x) / SUB, 70, 84, "%s: 70 to 84 px wide" % id)
+			assert_between((p.y - p.x) / SUB, 70, 150, "%s: 70 to 150 px wide" % id)
 			assert_gte((p.x - st.floor_left) / SUB, 10, "%s: 10 px in from the left ledge" % id)
 			assert_gte((st.floor_right - p.y) / SUB, 10, "%s: and from the right" % id)
 			assert_gt(p.z, 76 * SUB, "%s: under the respawn points" % id)
@@ -83,10 +84,10 @@ func test_every_map_places_eight() -> void:
 					assert_gte(absi(st.spawns_px[i].x - st.spawns_px[k].x), 28, "%s, %d: seats %d and %d" % [id, n, k, i])
 					assert_gte(absi(st.respawns_px[i].x - st.respawns_px[k].x), 24, "%s, %d: back, seats %d and %d" % [id, n, k, i])
 	var all: Array = Array(SHIPPED.slice(1)) + Array(MAPS)
-	assert_eq(all.filter(Stage.holds.bind(4)).size(), 14)
-	assert_eq(all.filter(Stage.holds.bind(5)).size(), 14)
+	assert_eq(all.filter(Stage.holds.bind(4)).size(), 19)
+	assert_eq(all.filter(Stage.holds.bind(5)).size(), 19)
 	assert_eq(all.filter(func(id: String) -> bool: return not Stage.holds(id, 6)), ["hotgates"])
-	assert_eq(all.filter(Stage.holds.bind(8)), ["causeway", "cloudstep", "steppe", "citadel", "oldstones", "quay"])
+	assert_eq(all.filter(Stage.holds.bind(8)), ["causeway", "cloudstep", "steppe", "citadel", "oldstones", "quay", "harlech", "hohenwerfen", "malbork", "grove", "fleet"])
 	assert_eq(all.filter(Stage.holds.bind(7)), all.filter(Stage.holds.bind(8)))
 
 
