@@ -62,7 +62,7 @@ func test_a_maps_own_source_breathes_without_a_jump() -> void:
 	assert_between(Lighting.level_of(fire, 17), 0.4, 0.8, "between its least and its most")
 
 
-func test_simple_looks_at_no_outline_and_a_slow_pc_gets_it() -> void:
+func test_simple_looks_at_no_outline_and_a_slow_pc_keeps_its_light() -> void:
 	var castle: Dictionary = Lighting.block("castle")
 	assert_eq(float(Lighting.key_light(castle, true).reach), 1.0, "full: the bands follow his outline")
 	Lighting.mode = Lighting.SIMPLE
@@ -70,7 +70,20 @@ func test_simple_looks_at_no_outline_and_a_slow_pc_gets_it() -> void:
 	assert_eq([float(simple.reach), float(simple.outline)], [0.0, 0.0], "no extra reads of his drawing")
 	Lighting.mode = Lighting.FULL
 	DrawSize.low = true
-	assert_eq(Lighting.level(), Lighting.SIMPLE, "the PC turned out slow")
+	assert_eq(Lighting.level(), Lighting.FULL, "the PC turned out slow: the light is the player's setting all the same")
+	var game := _fight("malbork")
+	var light: Lighting = game.lighting
+	var sources: int = light._lights.size()
+	watch_signals(light)
+	for slow: bool in [false, true, false, true]:  # the picture's size steps down and up in the middle of a fight
+		DrawSize.low = slow
+		light._process(0.0)
+		_run(game, 2)
+		assert_eq([Lighting.level(), light._level, light._lights.size()], [Lighting.FULL, Lighting.FULL, sources], "the map keeps its light and its sources")
+	assert_signal_not_emitted(light, "relit", "nothing on the map is lit anew by itself")
+	Lighting.mode = Lighting.SIMPLE
+	light._process(0.0)
+	assert_signal_emitted(light, "relit", "the player's own change still is")
 
 
 func _fight(stage: String) -> Node2D:
@@ -247,6 +260,133 @@ func test_a_move_that_gives_light_lights_the_other_fighter_the_floor_and_the_map
 	for name: String in Lighting._glows:
 		if name != "_note":
 			assert_true(FileAccess.file_exists("res://content/fighters/%s.json" % name.get_slice("/", 0)), name + ": a fighter there is")
+
+
+## A cloud before the sun: no map goes darker than to about 95 %, on the same slow curve. Fires breathe as they did.
+func test_a_cloud_dims_no_map_deeper_than_to_95_in_100() -> void:
+	for id: String in StageView.IDS:
+		for l: Dictionary in Lighting.sources(Lighting.block(id)):
+			if l.far:
+				for tick in range(0, 2400, 7):
+					assert_gt(0.55 + 0.45 * Lighting.level_of(l, tick) / maxf(float(l.strength), 0.01), 0.949, "%s at frame %d" % [id, tick])
+	var sun: Dictionary = Lighting.sources({"key": "#ffffff", "lights": [{"kind": "sun", "at": [0, 0], "wave": [0.5, 1.0, 10.0]}]})[0]
+	assert_almost_eq(Lighting.level_of(sun, 300), Lighting.CLOUD, 0.001, "its deepest")
+	assert_almost_eq(Lighting.level_of(sun, 0), 1.0, 0.001, "its brightest")
+	var fire: Dictionary = Lighting.sources({"key": "#ffffff", "lights": [{"kind": "fire", "at": [0, 0], "wave": [0.5, 1.0, 1.0]}]})[0]
+	assert_lt(range(120).map(func(t: int) -> float: return Lighting.level_of(fire, t)).min(), 0.7, "a fire's own depth")
+
+
+## The painting's own light swells by itself too: on no map by more than StageView.SWELL, darkest to brightest, round its old middle.
+func test_the_paintings_own_light_swells_by_little() -> void:
+	var some := 0
+	for id: String in StageView.IDS:
+		for l: Dictionary in StageView.layers(id):
+			if l.has("alive") and (l.alive as Dictionary).has("light"):
+				some += 1
+				var own: Array = l.alive.light
+				assert_lt(StageView.swell(own, 1.0) - StageView.swell(own, 0.0), StageView.SWELL + 0.001, id)
+				assert_almost_eq(StageView.swell(own, 0.5), (float(own[0]) + float(own[1])) * 0.5, 0.001, id + ": its middle")
+	assert_gt(some, 5, "maps with such a light")
+	assert_eq([StageView.swell([0.0, 0.04, 100], 0.0), StageView.swell([0.0, 0.04, 100], 1.0)], [0.0, 0.04], "a small one keeps its own")
+
+
+## What lives of a map was read too late for the picture's opening and comes in under the count: the light is not set anew
+## (its haze and foreground shade were off for a picture) and the layers stand at the game's frame, not at 0.
+func test_what_lives_of_a_map_comes_in_without_a_jump_of_the_light() -> void:
+	var game := _fight("fleet")
+	_run(game, 40)
+	var whole: int = game.stage.get_child_count()
+	var line: Variant = game.lighting.grade.get_shader_parameter("line")
+	var sources: Array = game.lighting._lights
+	game.stage.show_stage("fleet", game.stage.platforms, true)
+	assert_lt(game.stage.get_child_count(), whole, "it stands still without its loops")
+	game._still = true
+	game._warming = PackedStringArray(["knight"])
+	game.sim.start_left = 60  # the count is seen, no screen over it
+	for n in 2000:
+		if not game._still:
+			break
+		game._come_alive()
+		if game._still:
+			await wait_frames(1)
+	game._warming.clear()
+	assert_false(game._still, "read")
+	assert_eq(game.stage.get_children().filter(func(l: Node2D) -> bool: return not l.leaving).size(), whole, "all of it is there")
+	assert_eq(game.lighting.grade.get_shader_parameter("line"), line, "the floor line of the haze stays")
+	assert_same(game.lighting._lights, sources, "the light was not set anew")
+	assert_eq(game.stage.get_children().map(func(l: Node) -> int: return l._f).max(), game.sim.frame, "the layers stand at the game's frame")
+	assert_false(game._come_alive(), "once")
+
+
+## Each fighter's light is eased by itself, where it is: a short strong one neither puts out a steady one nor slides over from it.
+func test_a_short_light_beside_a_steady_one_adds_to_it() -> void:
+	Lighting.mode = Lighting.FULL
+	var game := _fight("castle")
+	var light: Lighting = game.lighting
+	_run(game, 2)
+	var kept: Dictionary = Lighting._glows.duplicate()
+	var rest: int = game.sim.fighters[1].state
+	var a: float = game.frames[0].position.x
+	var b: float = game.frames[1].position.x
+	assert_gt(absf(b - a), 60.0, "they stand apart")
+	for i in 2:
+		var f: Fighter = game.sim.fighters[i]
+		f.move = 0
+		f.state_frame = 5
+		Lighting._glows["%s/%s" % [game.sim.fighter_names[i], f._moves.names[0]]] = {"colour": "#ff8a34", "at": [0, -40], "reach": 100, "strength": 0.3, "from": 0, "to": 1000}
+	game.sim.fighters[0].state = Fighter.State.ATTACK
+	for n in 30:
+		light.follow(game.frames, game.sim)
+	assert_almost_eq(float(light._fires["0/body"].strength), 0.3, 0.02, "the steady one")
+	Lighting._glows["%s/%s" % [game.sim.fighter_names[1], game.sim.fighters[1]._moves.names[0]]].strength = 0.7
+	if game.sim.fighter_names[0] == game.sim.fighter_names[1]:
+		pending("a mirror match: one rule for both")
+		Lighting._glows = kept
+		return
+	var most := 0.0
+	for n in 60:
+		game.sim.fighters[1].state = Fighter.State.ATTACK if n < 5 else rest  # five frames of it
+		light.follow(game.frames, game.sim)
+		var total := 0.0
+		for l: Dictionary in light._fires.values():
+			total += float(l.strength)
+			assert_true(absf(l.at.x - a) < 3.0 or absf(l.at.x - b) < 3.0, "frame %d: each at its own fighter (%.0f)" % [n, l.at.x])
+		assert_gt(total, 0.28, "frame %d: never darker than the steady one alone" % n)
+		assert_almost_eq(float(light._fires["0/body"].strength), 0.3, 0.02, "frame %d: the steady one stays" % n)
+		most = maxf(most, total)
+	assert_gt(most, 0.6, "the short one came on top")
+	assert_eq(light._fires.keys(), ["0/body"], "and is gone")
+	assert_eq(light._fire, light._fires["0/body"], "the bodies have the strongest")
+	Lighting._glows = kept
+
+
+## What lives of a map came in under a fight that is seen: only the far painting is kept twice, the still one fading out over the
+## living one; a glow or a mist kept twice gave twice its light. The loops fade in, and the painting stays whole under them.
+func test_what_lives_of_a_map_comes_in_softly() -> void:
+	var game := _fight("fleet")
+	var whole: int = game.stage.get_child_count()
+	game.stage.show_stage("fleet", game.stage.platforms, true)
+	var loops: int = whole - game.stage.get_child_count()
+	assert_gt(loops, 0, "it stands still without its loops")
+	game.stage.show_stage("fleet", game.stage.platforms, false, true)
+	var layers: Array = game.stage.get_children()
+	assert_eq(layers.size(), whole + 1, "one layer is there twice")
+	var twice: Array = layers.filter(func(l: Node2D) -> bool: return l.leaving)
+	assert_eq(twice.size(), 1)
+	assert_eq(twice[0].tex.resource_path.get_file(), "far.png", "the still far painting")
+	assert_eq(twice[0].get_index(), 1, "over the living one")
+	assert_eq(float(twice[0].material.get_shader_parameter("fade")), 1.0, "in full at first")
+	assert_eq(layers.filter(func(l: Node2D) -> bool: return not l.loop.is_empty() and float(l.material.get_shader_parameter("fade")) == 0.0).size(), loops, "the loops start unseen")
+	assert_true(layers.all(func(l: Node2D) -> bool: return l.self_modulate.a == 1.0 and (l.leaving or not l.loop.is_empty() or l.material == null or l.material.get_shader_parameter("fade") == null)), "every other layer once, in full")
+	game.stage._process(0.0)
+	assert_false(layers[0]._seen, "nothing of the living painting is left out while the loops come in")
+	assert_eq(twice[0].material.shader, game.stage.material.shader, "it is lit as the map is")
+	await wait_seconds(StageView.SOFT + 0.3)
+	layers = game.stage.get_children()
+	assert_eq(layers.size(), whole, "the still one is gone")
+	assert_true(layers.all(func(l: Node2D) -> bool: return l.loop.is_empty() or float(l.material.get_shader_parameter("fade")) == 1.0), "the loops are there in full")
+	game.stage.show_stage("fleet", game.stage.platforms)
+	assert_eq(game.stage.get_child_count(), whole, "under a screen: complete at once")
 
 
 ## The recordings must not change: the same fight, with blows, ends in the same state at every level.
