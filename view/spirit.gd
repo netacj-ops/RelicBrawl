@@ -168,7 +168,7 @@ static func _loose(out: Array, s: Dictionary, how: Dictionary, b: Dictionary, fo
 		elif bit[9]:
 			c.a *= 0.3 + 0.7 * u
 		elif kind == PIECE:  # it fades in and out a few times before it is gone
-			c.a *= (1.0 - u * u) * (0.55 + 0.45 * cos(age * 0.62 + bit[8]))
+			c.a *= (1.0 - u * u) * (0.55 + 0.45 * cos(age * (0.45 + 0.05 * bit[8]) + bit[8]))
 		else:
 			c.a *= 1.0 - u * u
 		var box: Array = s.rects[bit[5]]
