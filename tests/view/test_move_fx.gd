@@ -45,6 +45,8 @@ func test_every_entry_names_a_sheet_and_a_move_he_has() -> void:
 			assert_has(fx.moving.sheets, r.sheet, m)
 			if r.has("grains"):
 				assert_has(fx.moving.grains, r.grains, m)
+			elif r.has("spirit"):
+				assert_has(fx.moving.spirits, r.spirit, m)
 			elif r.has("ticks") and not r.has("roll"):
 				assert_eq(r.ticks.size() - 1, int(fx.moving.sheets[r.sheet].frames), "%s: a tick for each drawing" % m)
 
@@ -501,3 +503,46 @@ func _squares(move: MoveFx) -> int:
 		move._run_uvs.clear()
 	move._run = null
 	return n
+
+
+## A spirit animal comes, stands whole at its blow, goes and leaves nothing; behind a foe there is less of it.
+func test_a_spirit_animal_comes_and_goes() -> void:
+	var fx := Effects.new()
+	add_child_autofree(fx)
+	for id: String in fx.moving.spirits:
+		var how: Dictionary = fx.moving.spirits[id]
+		var s: Dictionary = fx.moving.sheets[how.sheet]
+		s.tex = load(s.path)
+		for u: float in [0.0, 0.5, 1.0]:
+			assert_eq(Spirit.there(how, how.come[0], u), 0.0, id)
+			assert_eq(Spirit.there(how, how.hit, u), 1.0, id + ": whole at the blow")
+			assert_almost_eq(Spirit.there(how, how.go[1], u), 0.0, 0.001, id)
+		for p: Array in how.poses:
+			assert_gt(how.points[str(int(p[1]))].size(), 5, id)
+		var b := {at = Vector2.ZERO, side = 1, age = int(how.hit), who = 0, id = "0/x", left = 1.0}
+		var rich := Spirit.mesh(s, how, b, [], true)
+		assert_lt(Spirit.mesh(s, how, b, [], false)[0].size(), rich[0].size(), id + ": less of it in Simple light")
+		assert_lt(rich[1].size(), 700, id + ": cheap")
+		b.erase("bits")
+		assert_eq(Spirit.mesh(s, how, b, [], true)[1], rich[1], id + ": the same again after a rollback")
+		var sum := func(m: Array) -> float: return Array(m[2]).reduce(func(a: float, c: Color) -> float: return a + c.a, 0.0)
+		assert_lt(sum.call(Spirit.mesh(s, how, b, [Vector2(20, 0)], true)), sum.call(rich), id)
+		for e: Array in fx.moving.rules.values():
+			for r: Dictionary in e:
+				if r.get("spirit") == id:
+					b.age = int(r.ticks[-1])
+					assert_eq(Spirit.mesh(s, how, b, [], true)[0].size(), 0, id + ": nothing is cut off")
+
+
+func test_a_spirit_goes_with_a_move_broken_off_before_its_blow() -> void:
+	var s := _setup("knight", {"knight/ftilt": [{"sheet": "vg_beasts", "spirit": "vg_tiger", "from": 0, "ticks": [0, 80], "at": [0, 0]}]})
+	var f: Fighter = s[0].fighters[0]
+	for k in 5:
+		f._start_attack(Moves.id_of("ftilt"), 1)
+		f.state_frame = k
+		s[1].step(NONE, s[0].fighters, k)
+	assert_eq(s[1].moving._bursts.size(), 1)
+	f.state = Fighter.State.IDLE
+	for k in 10:
+		s[1].step(NONE, s[0].fighters, 5 + k)
+	assert_eq(s[1].moving._bursts.size(), 0)

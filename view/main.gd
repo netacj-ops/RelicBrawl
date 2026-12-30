@@ -2449,6 +2449,8 @@ func _anim(i: int, f: Fighter) -> Array:
 				var down: Array = _run_through(i, -1)
 				if _has(i, down[0]):
 					return down + [face, false]
+			if holder != null and RunThrough.stab(holder) >= 0 and _has(i, "held"):  # bent over the Vanguard's blade; upright his cloak would hide its point
+				return ["held", float(_len(i, "held") - 1), face, false]
 			if holder != null and holder.state == S.THROW and _has(i, "thrown"):
 				return ["thrown", t, face, false]
 			if holder != null and holder.state == S.GRAB_PUMMEL and holder.hit_mask != 0 and _has(i, "held_hit"):
@@ -2526,7 +2528,7 @@ const IN_HAND := {
 
 ## World px one held in IN_HAND is drawn from where the sim has him: the arm is long, and nearer their heads would be in one place.
 static func at_fist(by: Fighter, who: String) -> Vector2:
-	if not IN_HAND.has(who):
+	if not IN_HAND.has(who) or RunThrough.stab(by) >= 0:  # on his blade, not in his hand
 		return Vector2.ZERO
 	var at := Vector2(IN_HAND[who][0][0][1], 0.0)
 	if by.state == S.THROW:
@@ -2733,7 +2735,7 @@ func _place(i: int) -> void:
 			drawn.z_index = Doll.layer((f.partner if f.partner > 0 else f.kb_from) - 1) + (-2 if carried.behind else 2)
 		elif f.state == S.HELD and f.partner > 0 and _who(f.partner - 1) == "ronin":  # his fist is on the foe's chest, not behind it
 			drawn.z_index = Doll.layer(f.partner - 1) - 2
-		if f.state == S.HELD and f.partner > 0 and RunThrough.at(sim.fighters[f.partner - 1]) >= 8 or _torn(f):  # before the Highlander, so the point is in him and not on him
+		if f.state == S.HELD and f.partner > 0 and (RunThrough.at(sim.fighters[f.partner - 1]) >= 8 or RunThrough.stab(sim.fighters[f.partner - 1]) >= 0) or _torn(f):  # before the Highlander or the Vanguard, so the point is in him and not on him
 			drawn.z_index = Doll.layer((f.kb_from if f.partner == 0 else f.partner) - 1) + 2
 		drawn.position = pos  # before play(): it adds the charge tremble
 		if drawn.stripes != null:
