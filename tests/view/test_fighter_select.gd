@@ -429,7 +429,6 @@ func test_one_to_eight_sit_round_the_fire_and_clear() -> void:
 	screen.room = 4
 	screen._refresh()
 	FighterSelect.levels.resize(4)
-	FighterSelect.alts.resize(4)
 	FighterSelect.alts.fill(-1)
 
 
@@ -1070,4 +1069,3 @@ func test_a_seats_words_stay_in_its_place() -> void:
 	cpu.resize(4)
 	screen.room = 4
 	FighterSelect.levels.resize(4)
-	FighterSelect.alts.resize(4)

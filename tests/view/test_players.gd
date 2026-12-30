@@ -91,10 +91,11 @@ func test_a_dropped_chip_takes_the_first_free_colour_and_steps_past_one_held() -
 	assert_eq(FighterSelect.alts[0], 1)
 	_tap(0, InputFrame.pack(0, RIGHT, 0))
 	assert_eq(FighterSelect.alts[0], 3, "past the one player 2 holds")
-	_tap(0, InputFrame.pack(0, RIGHT, 0))
-	assert_eq(FighterSelect.alts[0], 0, "and round")
+	for k in 5:
+		_tap(0, InputFrame.pack(0, RIGHT, 0))
+	assert_eq(FighterSelect.alts[0], 0, "through all eight and round")
 	_tap(0, InputFrame.pack(0, LEFT, 0))
-	assert_eq(FighterSelect.alts[0], 3, "left: back")
+	assert_eq(FighterSelect.alts[0], 7, "left: back")
 
 
 func test_another_fighter_holds_no_colour_against_him_and_a_lifted_chip_keeps_its_own() -> void:
