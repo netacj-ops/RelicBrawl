@@ -169,6 +169,6 @@ static func man(on: Node, fighter: String, x: float, left: bool) -> FramePlayer:
 			CloseView.mirror(wet, f.body.texture, f.body.region_rect, f.body.offset, 5.0, CloseView.EDGE - STAND, k, 1.0))
 	f.add_child(wet)
 	f.set_meta("wet", wet)
-	Lighting.Shade.under(f, "causeway")
+	Lighting.Shade.under(f, "dusk")
 	on.add_child(f)
 	return f

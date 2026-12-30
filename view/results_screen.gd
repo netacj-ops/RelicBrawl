@@ -63,6 +63,7 @@ var line: Label = null  # online: who is choosing a fighter, who has taken anoth
 var men := {}  # player -> his FramePlayer here; view/main.gd gives them the colours they fought in
 var _figure: FramePlayer  # the winner's
 var _stage := "causeway"
+var _light := "dusk"  # whose light is on it: the Causeway's close picture is still the old one at dusk
 var _stats: MatchStats = null  # the match's numbers (view/match_stats.gd), or null
 var _tally: Array = []  # [KOs scored, falls nobody caused] by player (the HUD's count), or empty
 var _hurt := PackedInt32Array()  # each player's damage when the clock ended the match (it decides between level stocks), or empty
@@ -95,6 +96,7 @@ var _weather: Array[Node2D] = []
 func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, names := PackedStringArray(), bots: Array[bool] = [],
 		tally: Array = [], extra := {}) -> void:
 	_stage = extra.get("stage", _stage)
+	_light = "dusk" if _stage == "causeway" else _stage
 	_stats = extra.get("stats")
 	_tally = tally if sim.fighters.size() > 2 and tally.size() == 2 else []
 	if sim.timed_out():
@@ -218,7 +220,7 @@ func _small(text: String, ink: Color, y: float) -> Label:
 func _place(root: Control) -> void:
 	var sharp := ShaderMaterial.new()
 	sharp.shader = CloseView.SHARP
-	Lighting.dress(sharp, Lighting.block(_stage))
+	Lighting.dress(sharp, Lighting.block(_light))
 	var files := [_stage if ResourceLoader.exists(CloseView.DIR + _stage + ".png") else "causeway"]
 	if _stage == "causeway":
 		files.append("causeway_shine")
@@ -267,7 +269,7 @@ static func _middle(n: int) -> float:
 
 ## The fighters: the winner in front, twice as large as the others behind him, all turned to each other. Every dot of a drawing covers whole view px.
 func _stand(root: Control, sim: Sim, w: int, rows: Array) -> void:
-	var light: Dictionary = StageView.info(_stage).get("light", {}).duplicate()
+	var light: Dictionary = StageView.info(_light).get("light", {}).duplicate()
 	var bright: bool = LOOK.get(_stage, LOOK.causeway)[1] >= 0.88
 	var air := Color(LOOK.get(_stage, LOOK.causeway)[0], 0.3)
 	var others: Array = rows.map(func(r: Array) -> int: return r[1]).filter(func(i: int) -> bool: return i != w)
@@ -287,7 +289,7 @@ func _stand(root: Control, sim: Sim, w: int, rows: Array) -> void:
 func _man(root: Control, i: int, light: Dictionary, at: Vector2, dot: float, turned: bool, won: bool) -> FramePlayer:
 	var f := FramePlayer.new(_sim_names[i] if i < _sim_names.size() and _sim_names[i] != "" else "knight")
 	f.set_light(light)
-	Lighting.Shade.under(f, _stage)
+	Lighting.Shade.under(f, _light)
 	f.position = at
 	var size: float = dot / f.body.scale.x if f.body != f else dot * 2.0  # the oldest drawings have dots twice as large
 	f.scale = Vector2(-size if turned else size, size)

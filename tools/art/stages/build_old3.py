@@ -123,7 +123,8 @@ def build(folder, sid):
 
 
 def title(folder):
-    """The title's picture (view/title_screen.gd): the Causeway from further off, its walking line on the screen's row 437, the cloud mirrored on
+    """shortcut: it reads the Causeway's old foot.png and stage.json; to draw the title anew, take them from git before the map was painted anew.
+    The title's picture (view/title_screen.gd): the Causeway from further off, its walking line on the screen's row 437, the cloud mirrored on
     over its top; title_waves.png: the sea's three drawings, one under the other, only where the map's foot.png moves."""
     size, line = 0.85, 437
     foot = Image.open(b.ART / "causeway" / "foot.png")
@@ -196,5 +197,5 @@ def storm(folder, plate, line, out):
 
 
 if __name__ == "__main__":
-    for stage in sys.argv[2:] or [*DECK, "title"]:
+    for stage in sys.argv[2:] or ["fjord", "swamp", "title"]:
         title(sys.argv[1]) if stage == "title" else build(sys.argv[1], stage)

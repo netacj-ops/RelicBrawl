@@ -194,6 +194,9 @@
   "edges": 0.55,
   "front": 0.4,
   "pool": 0.12,
+  "mute": 0.02,
+  "contrast": 0.15,
+  "sink": 0.06,
   "lights": [
    {
     "id": "basket",

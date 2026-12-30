@@ -78,8 +78,7 @@ GUSTS = {
                            {"file": "gust_dust.png", "at": [0, 300], "parallax": 0.7, "scroll": 1.2, "alpha": 0.0,
                             "wind": {"push": 3.5, "alpha": 0.9}}],
                   "front": [low("foot_dust.png", 446, 0.5, 3.0, 0.12, 0.6)]},
-    "steppe": {"wind": {"mist.png": (1.4, 0.2), "weather_far.png": (2.0, 0.2), "weather.png": (2.8, 0.1)}, "hurry": 1.2, "crests": (50, 118, 0.14),
-               "sky": [wisps("mist.png", 30, 0.25, 1.8, 0.08, 0.12)]},
+    "steppe": {"wind": {"mist.png": (1.4, 0.2), "weather_far.png": (2.0, 0.2), "weather.png": (2.8, 0.1)}, "sky": [wisps("mist.png", 30, 0.25, 1.8, 0.08, 0.12)]},
     # the surf runs up faster; no breaking wave: the sea lies on the side the wind blows to
     "hotgates": {"wind": {"mist.png": (1.2, 0.2), "weather_far.png": (2.2, 0.3), "weather.png": (1.8, 0)}, "hurry": 1.2, "crests": (50, 130, 0.17),
                  "sky": [wisps("mist.png", 40, 0.2, 1.5, 0.1, 0.12)]},
@@ -110,9 +109,7 @@ GUSTS = {
               "front": [low("foot_dust.png", 456, -0.5, -3.0, 0.08, 0.45)]},
     # no wind under these trees: the mist breathes and the water stirs, no more; it is full as it is
     "swamp": {"wind": {"mist.png": (0.8, 0.3)}, "hurry": 0.8},
-    "causeway": {"wind": {"rain.png": (-1.4, 0.1)}, "hurry": 1.2, "rain": ((128, 92, 88), (214, 170, 160)),
-                 "tiles": {"gust_wisps.png": (b.MIST, 1, "#a07068", 86)},
-                 "near": [wisps("gust_wisps.png", 40, -0.25, -1.6, 0.08, 0.12), driven(0.35)]},
+    "causeway": {"wind": {"rain.png": (-1.4, 0.1), "mist.png": (-1.2, 0.15), "weather_far.png": (-1.0, 0.1)}, "rain": ((128, 92, 88), (214, 170, 160)), "near": [driven(0.25)]},
 }
 
 

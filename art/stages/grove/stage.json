@@ -171,6 +171,9 @@
   "front": 0.36,
   "lit": 1.08,
   "pool": 0.12,
+  "mute": 0.03,
+  "contrast": 0.25,
+  "sink": 0.1,
   "lights": [
    {
     "id": "sun",
