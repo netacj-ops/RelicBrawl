@@ -176,6 +176,8 @@ static func keep(warriors: PackedStringArray) -> void:
 	for folder: String in _cache.keys():
 		if not folder in warriors:
 			_cache.erase(folder)
+		elif _cache[folder].get("drawings") != null:
+			_cache[folder].drawings.todo = null  # listed anew: with fewer fighters each has more room
 
 
 ## Before the fighters of a match are read: with more than FULL_MOST different ones a browser gets their sheets at half
@@ -250,23 +252,32 @@ static func warm_next(warrior: String) -> bool:
 ## Unpacks the next of his most used drawings (FIRST) under the versus screen; false once they are in, or he has sheets.
 static func unpack_next(warrior: String) -> bool:
 	var f := FramePlayer.new(warrior)
-	var until: int = Time.get_ticks_usec() + 2000
-	var bytes := 0
-	var most: int = Drawings.share()
-	var found := false
-	for anim: String in FIRST if f._drawings != null else []:
-		for r: Array in f.anims[anim].rects if f.anims.has(anim) else []:
-			bytes += int(r[3]) * int(r[4]) * 5  # with his light picture and the clear edges
-			var sheet: String = f._sheets[int(r[0])]
-			var part := Rect2i(r[1], r[2], r[3], r[4])
-			if bytes > most or (found and Time.get_ticks_usec() > until) or f._drawings._shown.has(Drawings.key(sheet, part)):
-				continue
-			found = true
-			f._drawings.picture(sheet, part)
-			f._drawings.light(sheet, part)
-			f._drawings.light(sheet, part, "blood")
+	var d: Drawings = f._drawings
+	if d != null and d.todo == null:
+		d.todo = []
+		var bytes := 0
+		var most: int = Drawings.share()
+		for anim: String in FIRST:
+			for r: Array in f.anims[anim].rects if f.anims.has(anim) else []:
+				bytes += int(r[3]) * int(r[4]) * 5  # with his light picture and the clear edges
+				if bytes <= most:
+					d.todo.append([f._sheets[int(r[0])], Rect2i(r[1], r[2], r[3], r[4])])
+		d.todo.reverse()
 	f.free()
-	return found
+	var until: int = Time.get_ticks_usec() + 2000
+	while d != null and not d.todo.is_empty():
+		var one: Array = d.todo.pop_back()
+		if d._shown.has(Drawings.key(one[0], one[1])):
+			continue
+		d.picture(one[0], one[1])
+		d.light(one[0], one[1])
+		if Gore.mode != Gore.OFF:  # ready for the first hit
+			d.light(one[0], one[1], "blood")
+		if Time.get_ticks_usec() > until:
+			return true
+	if d != null:
+		d.todo = null  # looked at anew before the next match: some of them may have gone by then
+	return false
 
 
 ## False while the two pictures his making reads (his stripes, his chain) are on their way.
@@ -524,8 +535,20 @@ func set_blood(much: float) -> void:
 ## The blood on his body, 1 as at 100 %, and on his weapon, 0 to 1 (view/gore.gd).
 func set_gore(much: Vector2) -> void:
 	if body.material is ShaderMaterial and much != _gore:
+		var first: bool = _gore == Vector2.ZERO
 		_gore = much
 		(body.material as ShaderMaterial).set_shader_parameter("gore", much)
+		if first and not shown.is_empty() and not _sheets.is_empty():  # the drawing on show came without it
+			_gore_map = _bled(anims[shown[0]].rects[shown[1]])
+			_form(body.material)
+
+
+## Where the blood goes on drawing r: null while none is on him, so that nothing is unpacked for it.
+func _bled(r: Array) -> Texture2D:
+	if _worn.is_empty() or _gore == Vector2.ZERO:
+		return null
+	var sheet: String = _sheets[int(r[0])]
+	return _drawings.light(sheet, Rect2i(r[1], r[2], r[3], r[4]), "blood") if _drawings != null else _maps.get(PATH % [_folder, sheet] + "blood")
 
 
 ## The lowest texel of blood.png marked as his weapon: that picture lies over the first drawing of his idle.
@@ -596,18 +619,16 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 	else:
 		var r: Array = entry.rects[i]
 		var map: Texture2D = null
-		var bled: Texture2D = null
+		var bled: Texture2D = _bled(r)
 		if _drawings != null:
 			var part := Rect2i(r[1], r[2], r[3], r[4])
 			map = _drawings.light(_sheets[int(r[0])], part)
-			bled = _drawings.light(_sheets[int(r[0])], part, "blood") if not _worn.is_empty() else null
 			_map_at = Drawings.light_at(part)
 			body.texture = _drawing(r)
 			body.region_rect = Rect2(Drawings.EDGE, Drawings.EDGE, r[3], r[4])
 		else:
 			body.texture = _sheet(_sheets[int(r[0])])
 			map = _maps.get(PATH % [_folder, _sheets[int(r[0])]])
-			bled = _maps.get(PATH % [_folder, _sheets[int(r[0])]] + "blood")
 			body.region_rect = Rect2(r[1], r[2], r[3], r[4])
 		if _map != map or _gore_map != bled:
 			_map = map

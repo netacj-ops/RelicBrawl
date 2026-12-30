@@ -24,6 +24,7 @@ var _seen: Dictionary = {}  # key -> when it was last shown, on _clock
 static var _clock := 0
 static var _stores: Array[WeakRef] = []  # every fighter's
 var _held := 0
+var todo: Variant = null  # [sheet, part] of what is to be unpacked before the fight, the first one last (FramePlayer.unpack_next); null: not listed
 static var _unpacks := -1  # the picture (Engine.get_process_frames()) in which one was last unpacked, whoever's
 
 
@@ -60,9 +61,9 @@ func light(sheet: String, part: Rect2i, what := "light") -> Texture2D:
 	return _unpacked(what + "|" + key(sheet, part), light_cut(part).size)
 
 
-## A drawing soon to be shown is unpacked in a picture that has nothing else to unpack. False: not yet.
+## A drawing soon to be shown is unpacked in a picture that has nothing else to unpack. False: not yet. No blood where it is switched off.
 func ahead(sheet: String, part: Rect2i) -> bool:
-	for what: String in ["", "light", "blood"]:
+	for what: String in ["", "light", "blood"] if Gore.mode != Gore.OFF else ["", "light"]:
 		var k: String = key(sheet, part) if what == "" else what + "|" + key(sheet, part)
 		if _where.has(k) and not _shown.has(k):
 			if _unpacks == Engine.get_process_frames():

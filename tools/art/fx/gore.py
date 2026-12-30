@@ -3,7 +3,7 @@
     python tools/art/fx/gore.py <folder with water-jet.png/.json and splash.png/.json, rendered by pixelfx>
 
 gore_jet: a blade's long spray to the right, three lengths in rows, breaking off from the wound. gore_splat: an axe's short
-heavy one, upward. gore_bits: 0-5 scraps, 6-7 a tooth, 8-9 spit, 10-11 a foot's print. gore_smear: a mark drawn out. Hard-edged, in the drawn blood's reds.
+heavy one, upward. gore_bits: 0-5 scraps, 6-7 a tooth, 8-9 spit, 10-11 a foot's print. gore_marks: what lies on the floor (without a folder only these two are made). Hard-edged, in the drawn blood's reds.
 """
 import json
 import os
@@ -91,23 +91,68 @@ def bits():
     return {"cell": [7, 5], "frames": len(BITS), "ticks": 1, "anchor": [3, 2], "use": "scraps, a tooth, spit, prints of a bloody foot (view/gore.gd)", "source": "tools/art/fx/gore.py"}
 
 
-def smear():
-    rng, cells = np.random.default_rng(9), []
-    for _ in range(4):  # a puddle drawn out along the floor, to the right: hairs of blood, thinner and shorter outward from its middle row
-        c = np.zeros((7, 64, 4), np.uint8)
-        for y in range(7):
-            x, end = int(rng.integers(0, 6)), int(62 - 7 * abs(y - 3) - rng.integers(0, 12))
-            while x < end:
-                run = int(rng.integers(8, 26) * (1 - .6 * x / 64)) + 2
-                c[y, x:min(x + run, end)] = (*RAMP[1 if (y + x) % 3 else 0], 255)
-                x += run + int(rng.integers(1, 3 + x // 8))
-        cells.append(c)
-    Image.fromarray(np.concatenate(cells, 1)).save(os.path.join(HERE, "gore_smear.png"))
-    return {"cell": [64, 7], "frames": 4, "ticks": 1, "anchor": [4, 3], "use": "a mark someone slid through, drawn out to the right (view/gore.gd)", "source": "tools/art/fx/gore.py"}
+MARKS = [("drop", 5, 3), ("drop", 9, 4), ("drop", 14, 5), ("splash", 18, 6), ("splash", 27, 8), ("pool", 36, 9), ("pool", 48, 12), ("pool", 66, 16),
+         ("tail", 14, 3), ("tail", 24, 4), ("tail", 38, 6), ("smear", 20, 3), ("smear", 33, 5), ("smear", 50, 5), ("smear", 66, 7)]  # Gore.POOL, TAIL, SMEAR
+
+
+def marks():
+    """what lies on the floor, seen as flat as the deck: rows are how far it has spread; tails and smears run to the right"""
+    W, H, cells = 88, 22, []
+    y, x = np.mgrid[:H, :W]
+    for n, (kind, w, h) in enumerate(MARKS):
+        rng = np.random.default_rng(40 + n)
+
+        def soft(a, b):
+            z = nd.gaussian_filter(rng.normal(size=(H, W)), (a, b))
+            return z / z.std()
+        rough, hair, fine = soft(1.2, 3.5), soft(.45, 7), soft(.6, 1.6)
+        X, Y = (x - W / 2 + .5) / (w / 2), (y - H / 2 + .5) / (h / 2)
+        spots = [(rng.uniform(1.15, 1.6) * rng.choice([-1, 1]), rng.uniform(-.9, .9), rng.integers(1, 3 + w // 14)) for _ in range({"drop": n // 2, "splash": 6, "pool": 4, "tail": 2, "smear": 0}[kind])]
+        hairs, col = rng.uniform(-.5, 1, H), []
+        for grown in (.5, .7, .87, 1.0):
+            X1, Y1 = X / grown, Y / grown ** .7
+            if kind == "tail":  # a round head, then thinner the way it flew
+                X1 = -X1
+                lie = np.clip((X1 + 1) / 1.75, 0, 1) ** 1.3
+                d = 1 - np.abs(Y1) / np.maximum(lie, .02) + .16 * rough
+                d = np.where(X1 > .75, 1 - np.hypot((X1 - .75) / .25, Y1), d)
+                d[np.abs(X1) > 1] = -1
+            elif kind == "smear":  # a little where it began, then hairs that break off
+                d = .55 - np.hypot((X1 + .82) / .2, Y1 * .8) + .2 * rough
+                for row in range(H // 2 - h // 2, H // 2 + h // 2 + 1):  # each hair of it as long as it likes
+                    far = hairs[row] * (1 - .35 * abs(row - H // 2) / (h / 2))
+                    d[row] = np.maximum(d[row], np.where((X1[row] > -.9) & (X1[row] < far) & (hair[row] > -1.1 + 1.5 * (X1[row] + .9) / (far + .95)), .3, -1))
+                d[np.abs(X1) > 1] = -1
+            else:
+                a = np.arctan2(Y1, X1)
+                rim = {"drop": .05, "splash": .24, "pool": .13}[kind]
+                star = sum(np.sin(a * f + n * f) for f in ((5, 8, 13) if kind == "splash" else (2, 3, 5))) / 2
+                d = 1 + rim * star + rim * .5 * rough - np.hypot(X1, Y1)
+                if kind == "pool":  # drops that ran together
+                    for sx, sy, r in ((-.62, .3, .42), (.6, -.25, .46)):
+                        d = np.maximum(d, (1 - np.hypot((X1 - sx) / r, (Y1 - sy) / (r * 1.25))) * .5 + .06 * rough)
+            on = d > .06
+            for sx, sy, r in spots if grown > .6 else []:
+                on |= (np.abs(X - sx * grown) * w / 2 < r / 2 + .3) & (np.abs(Y - sy) * h / 2 < .6)
+            edge = on & ~nd.binary_erosion(on, np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]]))
+            c = np.zeros((H, W, 4), np.uint8)
+            c[on] = (*RAMP[2], 255)
+            c[on & (fine + rough * .5 > .9)] = (*((RAMP[2] + RAMP[3]) // 2), 255)
+            c[on & (fine < -1.1)] = (*((RAMP[1] + RAMP[2]) // 2), 255)
+            c[edge] = (*((RAMP[1] + RAMP[2]) // 2 if h < 5 else RAMP[1]), 255)
+            wet = on & ~edge & (np.abs(Y1 + .45) < 1 / h) & (hair > .7) & (X1 < .3)
+            if h > 5:
+                c[wet] = (*RAMP[4], 255)
+            col.append(c)
+        cells.append(np.concatenate(col))
+    Image.fromarray(np.concatenate(cells, 1)).save(os.path.join(HERE, "gore_marks.png"))
+    return {"cell": [W, H], "frames": len(MARKS), "rows": 4, "ticks": 1, "anchor": [W // 2, H // 2], "use": "the fight's blood on the floor: drops, splashes, pools, tails, smears, four sizes each as it spreads (view/gore.gd)", "source": "tools/art/fx/gore.py"}
 
 
 if __name__ == "__main__":
-    made = {"gore_smear": smear(), "gore_jet": jet(sys.argv[1]), "gore_splat": splat(sys.argv[1]), "gore_bits": bits()}
+    made = {"gore_marks": marks(), "gore_bits": bits()}
+    if len(sys.argv) > 1:
+        made |= {"gore_jet": jet(sys.argv[1]), "gore_splat": splat(sys.argv[1])}
     path = os.path.join(HERE, "fx.json")
     raw = open(path, encoding="utf8", newline="").read()
     nl = "\r\n" if "\r\n" in raw else "\n"

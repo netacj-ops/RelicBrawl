@@ -146,6 +146,7 @@ func _init() -> void:
 
 ## A fighter's own takes, once his pack has arrived (view/packs.gd): at _init they were not there yet.
 func read_own(who: String) -> void:
+	_ready_for.clear()
 	for slot: String in OWN if OWN_ON else {}:
 		if not takes.has(who + "_" + slot):
 			_load_takes(OWN_DIR, who + "_" + slot)
@@ -212,16 +213,38 @@ func _ready() -> void:
 var _tried := {}  # each take once: a browser that never registers one must not hold the match back for ever
 
 
-## The next take without its Sample copy gets it (web only: made on first play otherwise, a stall); false: none left.
-func warm_next() -> bool:
-	if OS.has_feature("web"):
-		for slot: String in takes:
-			for s: AudioStream in takes[slot]:
-				if not _tried.has(s) and not AudioServer.is_stream_registered_as_sample(s):
-					_tried[s] = true
-					AudioServer.register_stream_as_sample(s)
-					return true
-	return false
+var _to_warm: Array[AudioStream] = []  # what warm_next() has still to do
+var _ready_for := PackedStringArray()  # the fighters for whom nothing was left: not listed again for each file of the map
+
+
+## The next take that a fight of these fighters may play gets its Sample copy (web only: made on first play otherwise,
+## a stall); false: none left. The other fighters' takes wait for a fight of theirs.
+func warm_next(who: PackedStringArray) -> bool:
+	if not OS.has_feature("web"):
+		return false
+	if _to_warm.is_empty() and who != _ready_for:
+		_to_warm = unwarmed(who)
+	if _to_warm.is_empty():
+		_ready_for = who.duplicate()
+		return false
+	var s: AudioStream = _to_warm.pop_back()
+	_tried[s] = true
+	AudioServer.register_stream_as_sample(s)
+	return true
+
+
+func unwarmed(who: PackedStringArray) -> Array[AudioStream]:
+	var slots: Array = SLOTS.duplicate()
+	for id: String in who + PackedStringArray(["finish", "show", "fling"]):
+		for slot: String in OWN:
+			if not slots.has(id + "_" + slot):  # two of one fighter
+				slots.append(id + "_" + slot)
+	var out: Array[AudioStream] = []
+	for slot: String in slots:
+		for s: AudioStream in takes.get(slot, []):
+			if not _tried.has(s) and not AudioServer.is_stream_registered_as_sample(s):
+				out.append(s)
+	return out
 
 
 ## Decision EN6, before GO: each voice starts once, silent, so its first real sound has nothing to set up.

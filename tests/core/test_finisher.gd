@@ -108,8 +108,8 @@ func test_the_chance() -> void:
 
 
 ## Steps a fight of `players` in which the Knight strikes the Jarl's last life away, as main.gd does, `frames` long; `each` hears every frame.
-func _play(players: int, rules: MatchRules, frames: int, each: Callable) -> Finisher:
-	var names := PackedStringArray(["knight", "huscarl", "chief", "monk"]).slice(0, players)
+func _play(players: int, rules: MatchRules, frames: int, each: Callable, loser := "huscarl", ground := "") -> Finisher:
+	var names := PackedStringArray(["knight", loser, "chief", "monk"]).slice(0, players)
 	var sim := Sim.new(players, 5, 1, Tuning.new(), null, names, "", 0, rules)
 	for i in players:
 		var f: Fighter = sim.fighters[i]
@@ -123,6 +123,8 @@ func _play(players: int, rules: MatchRules, frames: int, each: Callable) -> Fini
 	var fx := Effects.new()
 	add_child_autofree(fx)
 	fx.names = names
+	fx.ground = ground
+	var light: Dictionary = Lighting.of(ground) if ground != "" else {}
 	var show := Finisher.new()
 	show.fx = fx
 	add_child_autofree(show)
@@ -134,11 +136,41 @@ func _play(players: int, rules: MatchRules, frames: int, each: Callable) -> Fini
 		row[0] = smash if n >= 2 and n < 5 else 0
 		sim.step(row)
 		fx.stage = sim.stage
-		show.step(sim.events, sim, FightCamera.OFFLINE, func(k: int) -> PackedInt64Array: return sim.save_state() if k == sim.frame else PackedInt64Array(), func(_i: int, node: FramePlayer) -> void: node.set_light({}))
+		show.step(sim.events, sim, FightCamera.OFFLINE, func(k: int) -> PackedInt64Array: return sim.save_state() if k == sim.frame else PackedInt64Array(), func(_i: int, node: FramePlayer) -> void: node.set_light(light))
 		show.place(sim)
 		each.call(sim, show)
 	Finisher.force = false
 	return show
+
+
+## On a dark map the bones are as dark as on every other fighter where he wears dyed cloth too, and his first piece keeps the map's colours.
+func test_the_light_on_the_pieces() -> void:
+	for loser: String in ["huscarl", "shinobi", "jaguar"]:
+		var seen := []
+		_play(2, MatchRules.new(), 200, func(_sim: Sim, show: Finisher) -> void:
+			if show.has(1) and not show._show.chunks.is_empty() and seen.is_empty():
+				seen.append((show._show.node.get_child(0).body.material as ShaderMaterial).get_shader_parameter("ambient"))
+				seen.append(show._pale.get_luminance()), loser, "causeway")
+		assert_eq(seen.size(), 2, loser + " burst")
+		if seen.size() == 2:
+			if loser != "shinobi":  # shortcut: his chain turns his own light white, in the fight too, till light_material() writes Vector3
+				assert_eq(seen[0], Color(String(Lighting.of("causeway").ambient)), loser)
+			assert_lt(seen[1], 0.6, loser)
+
+
+## He stays struck, as last drawn, till the frame he bursts: never upright and whole in between.
+func test_he_is_held_till_he_bursts() -> void:
+	var stamina := MatchRules.new()
+	stamina.mode = MatchRules.Mode.STAMINA
+	for rules: MatchRules in [MatchRules.new(), stamina]:
+		var seen := {}
+		_play(2, rules, 200, func(sim: Sim, show: Finisher) -> void:
+			if not show.has(1):
+				return
+			var burst: bool = not show._show.chunks.is_empty()
+			seen[burst] = true
+			assert_eq([show.holds(1, sim), show._show.node.get_child(0).visible], [not burst, false], "frame %d" % sim.frame))
+		assert_eq(seen.size(), 2, "held, then in pieces")
 
 
 ## A blow that was to get it and could not promise it: he bursts at the line instead, inside the view, and nobody is bloody.
@@ -197,7 +229,7 @@ func test_while_others_fight_on() -> void:
 				seen.most = maxi(seen.most, one.chunks.size() + one.bits.size() + one.drops.size())
 				seen.blood = maxf(seen.blood, s.stained(0)))
 		assert_gt(seen.open, Finisher.FADE, "it was shown")
-		assert_lte(seen.most, 10 + Finisher.FEW_BITS + Finisher.FEW_DROPS)
+		assert_lte(seen.most, 10 + Finisher.FEW_BITS + Finisher.FEW_INNARDS + Finisher.FEW_DROPS)
 		assert_eq(seen.blood, 1.0)
 		assert_true(show.others[1]._show.is_empty(), "and it is over")
 		assert_eq([show.has(1), show.stained(0)], [false, 0.0])
@@ -218,7 +250,7 @@ func test_the_last_one_in_every_mode() -> void:
 				seen.most = maxi(seen.most, s._show.chunks.size() + s._show.bits.size() + s._show.drops.size()))
 		assert_eq(seen.dark, Finisher.DARK, "mode %d" % rules.mode)
 		assert_gt(seen.stop, 8)
-		assert_between(seen.most, 20, 10 + Finisher.BITS + Finisher.MOST_DROPS)
+		assert_between(seen.most, 20, 10 + Finisher.BITS + Finisher.INNARDS + Finisher.MOST_DROPS)
 		assert_true(show.others.is_empty())
 		assert_eq(show.stained(0), 1.0, "till the results")
 
@@ -366,6 +398,55 @@ func test_a_hard_blow_bursts_faster() -> void:
 	assert_true(far[0] * 1.5 < far[1] and far[1] < far[2], str(far))
 
 
+## What comes at the camera: every frame faster and bigger, out over an edge in 9 to 24 frames, the big ones never over more
+## than a third of the picture and over a fifth for 5 frames at most; the short version throws less.
+func test_what_comes_at_the_camera() -> void:
+	var was: int = Gore.mode
+	var sim := Sim.new(2, 5, 1, Tuning.new(), null, PackedStringArray(["knight", "huscarl"]), "")
+	var floor_y: float = sim.stage.floor_y / float(SUB)
+	var counts: Array = []
+	for mode: int in [Gore.FULL, Gore.LIGHT]:
+		Gore.mode = mode
+		for who: String in ["knight", "huscarl", "jaguar", "celtic_champion"]:
+			for hard: float in [Finisher.POWER.x, Finisher.POWER.y]:
+				for one_seed in 4:
+					var show := Finisher.new()
+					show.fx = autofree(Effects.new())
+					show.fx.sheets = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/fx.json")).fx
+					show.fx.view = Rect2(100, floor_y - 170, 300, 169) if one_seed % 2 else Effects.SCREEN
+					show._show = {who = 1, by = 0, at = Vector2(240, floor_y - 30.0), way = Vector2.from_angle(-0.7), flat = -1, torn = false, across = true, power = hard, kb = 140.0 * hard, seed = one_seed, face = 1.0,
+						own = Finisher.drawn()[who], done = 2, clock = 0.0, flown = 0, chunks = [], bits = [], drops = [], sprays = [], marks = [], jets = []}
+					show._part(sim)
+					var things: Array = show._rush.things
+					var big: Array = things.filter(func(t: Dictionary) -> bool: return t.drawn)
+					counts.append([things.size(), big.size()])
+					var wide := 0
+					for n in 24:
+						var before: Array = things.map(func(t: Dictionary) -> float: return t.size)
+						var grew: Array = things.map(func(t: Dictionary) -> float: return t.get("grew", 0.0))
+						show._fly(sim, 1.0)
+						show._show.flown += 1
+						var most := 0.0
+						for k in things.size():
+							var t: Dictionary = things[k]
+							if t.gone:
+								continue
+							t.grew = t.size - before[k]
+							assert_gt(t.grew, grew[k], "it never slows down")
+							var half: Vector2 = Vector2.ONE * t.half.length() * 0.8 * t.size
+							most = maxf(most, Rect2(t.at - half, half * 2.0).intersection(show.fx.view).get_area() / show.fx.view.get_area())
+						assert_lt(most, 0.34, who)
+						wide += int(most > 0.2)
+						assert_true(n > 8 or big.all(func(t: Dictionary) -> bool: return not t.gone), "not gone at once")
+					assert_lte(wide, 5, who)
+					assert_true(things.all(func(t: Dictionary) -> bool: return t.gone), "all are past")
+					show.free()
+	Gore.mode = was
+	for k in counts.size():
+		assert_eq(counts[k][0] - counts[k][1], Finisher.NEAR if k < counts.size() / 2 else Finisher.FEW_NEAR)
+		assert_between(counts[k][1], 1 if k < counts.size() / 2 else 0, 2 if k < counts.size() / 2 else 1)
+
+
 ## A fighter without drawings cut across the waist is cut down the middle by such a blow.
 func test_every_cut_has_its_drawings() -> void:
 	for who: String in FIGHTERS:
@@ -414,7 +495,7 @@ func test_the_pictures_are_read_ahead() -> void:
 		var n := 0
 		while Finisher.warm_next(who):
 			n += 1
-		assert_between(n, 2, 3, who)
+		assert_between(n, 2, 4, who)  # the guts are everybody's, read once
 		assert_not_null(Finisher._art.get(Finisher.drawn()[who].file), who)
 	assert_false(Finisher.warm_next("gladiator"))
 

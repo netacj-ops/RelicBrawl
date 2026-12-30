@@ -225,13 +225,21 @@ func _place(root: Control) -> void:
 	var close: String = CloseView.DIR + (own if ResourceLoader.exists(CloseView.DIR + own + ".png") else "causeway") + ".png"
 	if Packs.coming("map/" + _stage):  # a slow line: his map's far painting till then
 		s.texture = load(StageView.DIR % _stage + "far.png")
-		s.scale = Vector2.ONE * maxf(DrawSize.VIEW.x / s.texture.get_width(), DrawSize.VIEW.y / s.texture.get_height())
+		s.scale = Vector2(1.5, 1.5)
+		s.position = _stand_in(_stage, s.texture.get_width())
 	else:
 		s.texture = load(close)
 	s.centered = false
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	s.material = sharp
 	root.add_child(s)
+
+
+## Where a map's far painting, half as large again, lies so that its deck runs under them all: its right end past the screen's, its line where the winner stands.
+static func _stand_in(id: String, wide: float) -> Vector2:
+	var deck: Array = StageView.info(id).geometry.main  # world px: left, top, right, bottom; the painting has 2 px to each
+	var from: Array = StageView.info(id).layers[0].at
+	return Vector2(maxf(975.0 - (deck[2] * 2.0 - from[0]) * 1.5, DrawSize.VIEW.x - wide * 1.5), STAND - 4.0 - (deck[1] * 2.0 - from[1]) * 1.5).round()
 
 
 ## The map's weather, what of it is far off or what is near: the moving layers of the fight.

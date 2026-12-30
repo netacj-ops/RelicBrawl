@@ -194,6 +194,7 @@ var _stage_told := ""
 var _stage_files := PackedStringArray()
 var _still := false  # the map was shown before what lives of it had come in (Packs, "map/<id>")
 var _warming := PackedStringArray()  # fighters whose strips are still being read, a few a frame (_warm_some)
+var _warmed := {}  # those of them with nothing left to read: not looked through again for each file of the others
 var _booted := false  # _ready is done: a fight made after this is warmed up (_warm_up)
 var _moves_at := 0  # the next pick whose moves the stage select reads (Sim.read_ahead)
 var _figure_at := 0  # the next seat whose standing drawings the menu reads for the fighter select
@@ -256,7 +257,7 @@ func _process(_delta: float) -> void:
 			loader.read()
 			if _warming.is_empty():
 				_close_versus()
-	elif _read_stage_ahead():
+	elif _come_alive() or _read_stage_ahead():
 		draw_size.busy = true  # a frame spent reading says nothing of this computer's speed
 	elif (title != null or menu != null or ruler != null) and not FighterSelect.warm_next() and not StageSelect.warm_next() and _figure_at < MAX_PLAYERS:
 		var id: String = _start_picks()[_figure_at]  # then the fighters who will stand on it, one a frame
@@ -938,6 +939,7 @@ func _pick_fighters(then: Callable, online := false, back := Callable()) -> void
 			_take_pick()
 		if net == null:  # with a room open _read_picks sizes the sheets by everybody in it
 			FramePlayer.fit(chose)
+		_warmed.clear()
 		_warming = chose  # read while the next screen (the stage select, the lobby) is up
 		_close_menu()
 		(_pick_stage if _camp else then).call())
@@ -1035,9 +1037,11 @@ func _save_last() -> void:
 func _set_stage(id: String, thin: bool = rules.platforms) -> void:
 	stage_id = id
 	_still = Packs.coming("map/" + id)
-	if _still:
+	if _still and _booted:  # not the one behind the title: the fighters go before it
 		Packs.hurry("map/" + id)
 	stage.show_stage(id, thin)
+	if net == null:
+		_stage_ahead.clear()  # the map holds them now
 	birds.clear()  # the old map's, over a held fight
 	ambience.show_map(id)
 	lighting.show_stage(id, stage.stage)
@@ -1232,6 +1236,7 @@ func _read_picks() -> void:
 	var all: PackedStringArray = PackedStringArray([net.fighter] + net.more.map(func(one: Dictionary) -> String: return one.fighter)) + net.room_picks
 	if FramePlayer.fit(all):
 		net.has.clear()  # to be read again, in the other size
+		_warmed.clear()
 	for id: String in all:
 		if not id in net.has and not id in _warming:
 			_warming.append(id)
@@ -1450,7 +1455,7 @@ func _reset_view() -> void:
 	camera.reset(sim)
 	_look()
 	hud.sim = sim
-	if stage.platforms != sim.rules.platforms:  # a replay's or a solo mode's rules, not the ones picked here
+	if stage.platforms != sim.rules.platforms or _alive_now():  # a replay's or a solo mode's rules, not the ones picked here; or what lives of the map came in since
 		_set_stage(stage_id, sim.rules.platforms)
 	stage.stage.hazards = sim.rules.hazards  # the drawn platform stands when the real one does
 	_show_fighters()
@@ -1492,6 +1497,7 @@ func _show_fighters() -> void:
 			_doll_who[i] = fighter
 	if net == null or net.session != null:
 		FramePlayer.fit(sim.fighter_names + _warming)
+	_warmed.clear()  # what goes here may be among theirs
 	FramePlayer.keep(sim.fighter_names + _warming)
 	effects.moving.keep(sim.fighter_names)
 	for id: String in OWN_FX:
@@ -1522,6 +1528,7 @@ func _warm_some() -> void:
 				net.has.append(id)
 		net.loading = false
 	_warming.clear()
+	_warmed.clear()
 
 
 ## True while a fighter to be read is still downloading (view/packs.gd): his pack goes first, and the shut tempest
@@ -1531,7 +1538,9 @@ func _late() -> bool:
 	Packs.waits = Packs.words(ids)
 	if ids.is_empty():
 		return false
-	Packs.want(ids[0])
+	ids.reverse()
+	for id in ids:  # the first of them last, so he is next; all of them before the map picked, which stands still without its pack
+		Packs.want(id)
 	return true
 
 
@@ -1545,6 +1554,8 @@ func _packs_in(ids: PackedStringArray) -> void:
 
 func _warm_next() -> bool:
 	for fighter in _warming:
+		if _warmed.has(fighter):
+			continue
 		if FramePlayer.warm_next(fighter) or Finisher.warm_next(fighter) or Decisive.warm_next(fighter) or _read_one(_extras(fighter), _ahead) \
 				or (OWN_FX.has(fighter) and _read_one(PackedStringArray(OWN_FX[fighter]), _ahead)):
 			return true
@@ -1553,18 +1564,31 @@ func _warm_next() -> bool:
 		if fighter == "knight" and SwordFire._tex == null:
 			SwordFire.warm()
 			return SwordFire._tex != null
+		_warmed[fighter] = true
+	if effects.sound.warm_next(_warming):
+		return true
 	if _read_one(stage_files(stage_id).slice(StageView.layers(stage_id).size()), _ahead):  # the map's birds and the HUD's bursts: small, kept
 		return true  # they were read at the first bird and the first lost stock, in the fight
-	if _still and (versus != null or loader != null) and not Packs.coming("map/" + stage_id):  # what lives of the map came in under the splash
-		if not _read_one(stage_files(stage_id, stage.platforms) + StageView.living_files(stage_id, stage.platforms), _stage_ahead):
-			_still = false
-			stage.show_stage(stage_id, stage.platforms)
-			stage.stage.hazards = sim.rules.hazards
-			lighting.show_stage(stage_id, stage.stage)
-			_look()  # the new layers take the camera's view
-			_stage_ahead.clear()  # the map holds them now
-		return true
-	return effects.sound.warm_next()
+	return _come_alive()
+
+
+## The map on screen stands still, and what lives of it is here by now.
+func _alive_now() -> bool:
+	return _still and not Packs.coming("map/" + stage_id)
+
+
+## What lives of the map came in under the splash: read, one picture a call, then shown. False: nothing to do.
+func _come_alive() -> bool:
+	if (versus == null and loader == null) or not _alive_now():
+		return false
+	if not _read_one(stage_files(stage_id, stage.platforms) + StageView.living_files(stage_id, stage.platforms), _stage_ahead):
+		_still = false
+		stage.show_stage(stage_id, stage.platforms)
+		stage.stage.hazards = sim.rules.hazards
+		lighting.show_stage(stage_id, stage.stage)
+		_look()  # the new layers take the camera's view
+		_stage_ahead.clear()  # the map holds them now
+	return true
 
 
 ## A fighter's pictures that are no strips, each read at its first use till now: his stripes, his glass drawing,
@@ -1645,6 +1669,7 @@ func _warm_all() -> void:
 	while _warm_next():
 		pass
 	_warming.clear()
+	_warmed.clear()
 
 
 func _who(i: int) -> String:
