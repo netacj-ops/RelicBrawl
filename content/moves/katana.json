@@ -63,7 +63,7 @@
       "hitboxes": [
         {"id": 0, "from": 6, "to": 7, "x": 12, "y": -9, "x2": 22, "y2": -8, "r": 6, "damage": 55, "angle": 30, "bkb": 35, "kbg": 40, "hitlag": 100, "flip": "POS", "tags": []},
         {"id": 1, "from": 6, "to": 7, "x": 28, "y": -8, "r": 7, "damage": 85, "angle": 30, "bkb": 35, "kbg": 60, "hitlag": 125, "flip": "POS", "tags": ["sweetspot"]},
-        {"id": 2, "from": 6, "to": 9, "x": 33, "y": -5, "x2": 40, "y2": -5, "r": 6, "damage": 65, "angle": 30, "bkb": 35, "kbg": 50, "hitlag": 110, "flip": "POS", "tags": []}
+        {"id": 2, "from": 6, "to": 9, "x": 33, "y": -5, "x2": 40, "y2": -5, "r": 6, "damage": 50, "angle": 30, "bkb": 35, "kbg": 40, "hitlag": 100, "flip": "POS", "tags": []}
       ]
     },
     "dash_attack": {
