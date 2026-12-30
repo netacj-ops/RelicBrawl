@@ -716,13 +716,45 @@ func test_online_the_finishing_blow_takes_no_guess() -> void:
 			game.net.session._events.append(hit)
 		else:
 			game.net.session._blows.push_front(truly)
-		game.sim.fighters[1].lives = 1
+		game.net.session._states[0][Sim.HEADER + Fighter.FIELDS.size() + Fighter.FIELDS.find(&"lives")] = 1  # his last life, as the state right after the blow has it
 		game.effects.names = PackedStringArray(["knight", "huscarl"])
 		var at: int = game.sim.frame
 		game._physics_process(1.0 / 60.0)
 		assert_eq(game.sim.frame, at + 1, "it stepped")
 		assert_eq(game.finisher._due.get(1, {}).get("seed"), null if from == "the guess" else Finisher._seed(truly, game.sim), from)
 	Finisher.force = false
+	await wait_process_frames(1)
+
+
+## Stamina online: till the last blow is sure both stay as last drawn. No empty place, no victory pose that the finishing blow takes back.
+func test_online_the_last_blow_of_stamina_waits_to_be_sure() -> void:
+	var game := _game()
+	var hub := LoopbackTransport.hub(5, 0, 0, 0)
+	game._go_online("", LoopbackTransport.new(hub, 0))
+	var guest := NetGame.new(Tuning.from_file(), Moves.from_file(), LoopbackTransport.new(hub, 1), Bot.think.bind(Bot.Mode.FIGHT))
+	for g: NetGame in [game.net, guest]:
+		g._begin(11, 0, 1, PackedInt32Array([0, 1]))
+	LoopbackTransport.step(hub)
+	_tick(game)
+	var sim: Sim = game.sim
+	var session: Rollback = game.net.session
+	sim.rules.mode = MatchRules.Mode.STAMINA
+	for f in sim.fighters:
+		f.lives = 1
+		f.ground = 0
+		f.y = sim.stage.floor_y
+		f.state = Fighter.State.IDLE
+	_tick(game)
+	var before: Array = [game.frames[0].shown[0], game.frames[1].visible]
+	assert_true(before[1], "both are drawn")
+	sim.fighters[1].percent = sim.rules.hp * 1000
+	_tick(game, 2)
+	assert_eq([sim.winner(), sim.fighters[1].state, session.decided()], [0, Fighter.State.OUT, false], "a win that is only guessed")
+	assert_eq([game.frames[0].shown[0], game.frames[1].visible], before, "as last drawn")
+	session._known[1] = sim.frame - 1
+	_tick(game, 2)
+	assert_true(session.decided())
+	assert_eq([game.frames[0].shown[0], game.frames[1].visible], ["victory", false], "now it stands")
 	await wait_process_frames(1)
 
 
