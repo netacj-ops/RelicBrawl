@@ -1,13 +1,27 @@
 extends "res://tests/core/test_blackbeard.gd"
+func test_cpu() -> void:
+	for n in 8:
+		var u := {}
+		var sim := Sim.new(2, n + 1, 3, Tuning.from_file(), null, PackedStringArray([WHO, FOE]))
+		sim.start_left = 0
+		var was := ""
+		for k in 3600:
+			sim.step(PackedInt32Array([Bot.think(sim, 0, Bot.Mode.FIGHT), Bot.think(sim, 1, Bot.Mode.FIGHT, 1)]))
+			var d: String = _doing(sim.fighters[0]) if sim.fighters[0].attacking() else ""
+			if d != was:
+				u[d] = u.get(d, 0) + 1
+			was = d
+		gut.p("TRACE cpu %d %s" % [n, u])
+
 func test_tune() -> void:
-	for kb: Array in [[0, 0], [20, 90], [30, 110], [30, 150], [30, 200]]:  # 0, 0: no push at all, what the CPU does by itself
+	for kb: Array in [[5, 100], [10, 100], [5, 115], [12, 95], [0, 125]]:  # 0, 0: no push at all, what the CPU does by itself
 		for foe: String in ["shinobi", "medjay", "knight"]:
-			for at: Array in [[25, 15], [45, 0], [15, 40], [60, 30]]:  # px out, px his feet are under the edge
+			for at: Array in [[25, 15], [45, 10], [60, 30]]:  # px out, px his feet are under the edge
 				var line := ""
 				for jumps in 2:
 					line += " | j%d" % jumps
-					for percent: int in ([0] if kb[1] == 0 else [0, 20, 40, 60, 70, 80, 90, 100, 120, 150]):
-						for side in 2:
+					for percent: int in ([0] if kb[1] == 0 else [0, 20, 40, 50, 60, 70, 80, 90, 100, 120]):
+						for side in 1:
 							var sim := Sim.new(2, 1, 9, Tuning.from_file(), null, PackedStringArray([WHO, foe]), "")
 							sim.start_left = 0
 							var me: Fighter = sim.fighters[0]
