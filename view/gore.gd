@@ -34,7 +34,7 @@ const POST_TOP := -14.0  # what lies farther back than this, art px, is seen ove
 const SNOW: PackedStringArray = ["fjord", "hohenwerfen"]  # it soaks round a drop and stays red
 const RAIN: PackedStringArray = ["causeway", "harlech"]  # it washes the floor
 const WASH := [300, 1200]  # frames until it begins to, and until nothing is left of a mark
-const WATER := {"quay": 516, "harlech": 548, "causeway": 500, "fleet": 536}  # its surface before the deck, art px: what falls in clouds it
+const WATER := {"quay": 516, "harlech": 548, "causeway": 500, "fleet": 474}  # its surface before the deck, art px: what falls in clouds it
 const CLOUD := 200  # frames until that is gone
 
 static var mode := FULL
@@ -278,7 +278,7 @@ func _fly(sim: Sim, d: Dictionary) -> void:
 		d.age = 0
 		d.off = 0.0
 		if not d.has("cell") and (mode == FULL or int(d.some) % 2 == 1):
-			marks.append({sheet = "gore_puddles", cell = 3 + int(d.some) % 3, on = -1, x = d.at.x, y = sea * 2.0, off = 0.0, flip = 1.0, fine = true, age = 0, gone = 0})
+			marks.append({sheet = "gore_puddles", cell = 5 + int(d.some) % 2, on = -1, x = d.at.x, y = sea * 2.0, off = 0.0, flip = 1.0, fine = true, age = 0, gone = 0})
 
 
 ## A drop has come down: it stays, or makes the one that is there bigger.
@@ -310,7 +310,8 @@ func _draw_low() -> void:
 		if m.on < 0:  # a cloud in the water: it spreads, thins and drifts
 			var old: float = m.age / float(CLOUD)
 			_low.draw_set_transform(Vector2(m.x * 2.0 + 8.0 * old, m.y).round(), 0.0, Vector2(Finisher.TEXEL, Finisher.TEXEL))
-			_low.draw_texture_rect_region(s.tex, Rect2(-s.anchor, s.cell), Rect2(Vector2(m.cell, mini(int(old * 6.0), 3)) * s.cell, s.cell), Color(1.4, 1.4, 1.4, 0.7 * (1.0 - old)))
+			for wide in 2:  # thin and wide under, thick and small over
+				_low.draw_texture_rect_region(s.tex, Rect2(-s.anchor, s.cell), Rect2(Vector2(m.cell + 1 - wide * 3, mini(int(old * 9.0), 3)) * s.cell, s.cell), Color(1.5, 1.5, 1.5, (0.45 + 0.4 * wide) * (1.0 - old)))
 			continue
 		var at := Vector2(m.x + _stage.surface_end(m.on, -1) / float(Fighter.SUB), _stage.surface_y(m.on) / float(Fighter.SUB)) * 2.0 + Vector2(0, m.off)
 		var snow: bool = _stage.id in SNOW
