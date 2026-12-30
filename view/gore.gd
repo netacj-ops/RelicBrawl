@@ -29,6 +29,10 @@ const POOL_FROM := 12  # px over a floor, at most, for a pool under him
 const PLATE := [-3, 4]  # a platform's top, art px from its line
 ## What stands before a deck, left and right end in world px: no drop stays on it, a pool is pushed beside it.
 const POSTS := {"quay": [[-74, -57], [24, 41], [176, 193], [288, 305], [437, 470]]}
+## The cells of gore_marks: 0-7 rounder and bigger, 8-10 with a tail the way it flew, 11-14 drawn out; half of each one's width, world px.
+const TAIL := 8
+const SMEAR := 11
+const HALF: Array[float] = [0.6, 1.0, 1.4, 2.0, 3.0, 4.0, 5.3, 7.3, 1.6, 2.7, 4.2, 2.2, 3.7, 5.5, 7.3]
 const POST_TOP := -14.0  # what lies farther back than this, art px, is seen over them
 
 const SNOW: PackedStringArray = ["fjord", "hohenwerfen"]  # it soaks round a drop and stays red
@@ -202,9 +206,14 @@ func _struck(e: Dictionary, sim: Sim, held: Callable) -> void:
 	var g: Fighter = sim.fighters[t]
 	var ground: int = sim.stage.landing(g.x, g.y - Fighter.SUB, g.y + POOL_FROM * Fighter.SUB)
 	if kind != "blunt" and size >= 3 and full and ground >= 0:  # what runs out of him where he stood
-		_lay({sheet = "gore_puddles", cell = (5 if size == 3 else 7 if size == 4 else 8) if ground == 0 else 2, on = ground, x = (g.x - sim.stage.surface_end(ground, -1)) / float(Fighter.SUB) + 4.0 * signf(way.x),
+		_lay({sheet = "gore_marks", cell = (size + 1) if ground == 0 else 2, on = ground, x = (g.x - sim.stage.surface_end(ground, -1)) / float(Fighter.SUB) + 4.0 * signf(way.x),
 			off = 2.0 if ground == 0 else 0.0, flip = 1.0, fine = false})
-		marks[-1].age = -int(e.get("hitlag", 0))
+		var pool: Dictionary = marks[-1]
+		var had: int = marks.size()
+		marks = marks.filter(func(o: Dictionary) -> bool: return is_same(o, pool) or o.sheet != "gore_marks" or o.cell >= SMEAR or o.on != ground or absf(o.x - pool.x) > HALF[pool.cell] or absf(o.off - pool.off) > 5.0)
+		if marks.size() < had and ground == 0:  # it runs together with what lay there
+			pool.cell = mini(pool.cell + 1, TAIL - 1)
+		pool.age = 10 if marks.size() < had else -int(e.get("hitlag", 0))
 	for list: Array in [_sprays.slice(first[0]), _drops.slice(first[1])]:
 		for x: Dictionary in list:
 			x.key = e.get("key")
@@ -243,7 +252,10 @@ func _carry(i: int, f: Fighter, drawn: FramePlayer) -> void:
 			continue
 		if absf(fast) >= SLIDE and not m.has("drawn_out"):
 			m.drawn_out = true
-			_lay({sheet = "gore_smear", cell = _some % 4, on = f.ground, x = m.x, off = m.off, flip = signf(fast), fine = true})
+			var size: int = m.cell if m.cell < TAIL else m.cell - TAIL + 2
+			var to: float = m.x + signf(fast) * HALF[SMEAR + size / 2]
+			if size > 0 and not marks.any(func(o: Dictionary) -> bool: return o.sheet == "gore_marks" and o.cell >= SMEAR and o.on == m.on and absf(o.x - to) < 9.0 and absf(o.off - m.off) < 3.0):
+				_lay({sheet = "gore_marks", cell = SMEAR + size / 2, on = f.ground, x = to, off = m.off, flip = signf(fast), fine = true})
 		if _soles[i].left == 0:
 			_soles[i] = {left = PRINTS, x = feet.x}
 	if _soles[i].left > 0 and absf(feet.x - _soles[i].x) >= STRIDE:
@@ -292,11 +304,19 @@ func _land(_sim: Sim, d: Dictionary, on: int) -> void:
 		_lay({sheet = "gore_bits", cell = d.cell, on = on, x = x, off = d.off, flip = 1.0, fine = true})
 		return
 	for m in marks:
-		if not m.fine and m.on == on and m.gone == 0 and absf(m.x - x) < 5.0 and absf(m.off - d.off) < 4.0:
-			m.cell = maxi(m.cell, mini(m.cell + 1, 5 if on == 0 else 2))
+		if not m.fine and m.on == on and m.gone == 0 and absf(m.x - x) < maxf(5.0, HALF[m.cell] + 1.5) and absf(m.off - d.off) < 4.0:
+			if m.cell >= TAIL:
+				m.cell -= TAIL - 2 if on == 0 else TAIL - 1
+			m.fed = m.get("fed", 0) + 1
+			if m.cell < 3 or m.fed % 2 == 0:  # a pool takes more to grow
+				m.cell = maxi(m.cell, mini(m.cell + 1, 6 if on == 0 else 2))
 			m.age = mini(m.age, 30)
 			return
-	_lay({sheet = "gore_puddles", cell = int(d.some) % 3 + (3 if on == 0 and d.get("big", false) and d.some % 3 == 0 else 1 if d.get("big", false) else 0), on = on, x = x, off = d.off, flip = 1.0 if d.some % 2 == 0 else -1.0, fine = false})
+	var big: bool = d.get("big", false)
+	var cell: int = 3 if big and on == 0 and d.some % 3 == 0 else int(d.some) % 3 + int(big and on == 0)
+	if absf(d.v.x) > 1.3 and d.some % 4 != 0:
+		cell = TAIL + (0 if on > 0 else int(d.some) % 2 + int(big and d.some % 3 == 0))
+	_lay({sheet = "gore_marks", cell = cell, on = on, x = x, off = d.off, flip = signf(d.v.x) if d.v.x != 0.0 else 1.0, fine = false})
 
 
 func _draw_low() -> void:
@@ -306,7 +326,7 @@ func _draw_low() -> void:
 		var s: Dictionary = _fx.sheets[m.sheet]
 		if m.age < 0:
 			continue
-		var row: int = mini(m.age / FloorBlood.GROW, 3) if m.sheet == "gore_puddles" else 0
+		var row: int = mini(m.age / FloorBlood.GROW, 3) if m.sheet != "gore_bits" else 0
 		if m.on < 0:  # a cloud in the water: it spreads, thins and drifts
 			var old: float = m.age / float(CLOUD)
 			_low.draw_set_transform(Vector2(m.x * 2.0 + 8.0 * old, m.y).round(), 0.0, Vector2(Finisher.TEXEL, Finisher.TEXEL))
@@ -320,6 +340,6 @@ func _draw_low() -> void:
 		if _stage.id in RAIN:
 			left *= 1.0 - clampf((m.age - WASH[0]) / float(WASH[1] - WASH[0]), 0.0, 1.0)
 		_low.draw_set_transform(at.round(), 0.0, Vector2(Finisher.TEXEL * m.flip, Finisher.TEXEL))
-		if snow and m.sheet == "gore_puddles":  # the snow round it soaks slowly
-			_low.draw_texture_rect_region(s.tex, Rect2(-s.anchor, s.cell), Rect2(Vector2(mini(m.cell + 3, int(s.frames) - 1), mini(m.age / 40, 3)) * s.cell, s.cell), Color(2.0, 2.0, 1.6, 0.6 * left))
+		if snow and m.sheet == "gore_marks" and m.cell < TAIL:  # the snow round it soaks slowly
+			_low.draw_texture_rect_region(s.tex, Rect2(-s.anchor, s.cell), Rect2(Vector2(mini(m.cell + 2, TAIL - 1), mini(m.age / 40, 3)) * s.cell, s.cell), Color(2.0, 2.0, 1.6, 0.6 * left))
 		_low.draw_texture_rect_region(s.tex, Rect2(-s.anchor, s.cell), Rect2(Vector2(m.cell, row) * s.cell, s.cell), Color(dry, dry, dry, m.get("faint", 1.0) * left))
