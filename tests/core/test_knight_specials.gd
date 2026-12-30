@@ -648,7 +648,7 @@ func test_four_presses_four_slashes_from_hit_to_hit() -> void:
 						assert_between(int(got[1][k].hitlag), 3, 4, "only the last one stops them for long")
 	var alone := _slashes(_sim([150, 500]), 4)
 	assert_eq(alone[0], ["sspecial", "slash_2", "slash_3", "slash_4"] as Array[String])
-	assert_almost_eq(alone[3], 147, 3, "one step a slash, and on after three of them")
+	assert_almost_eq(alone[3], 126, 3, "one step a slash")
 	assert_eq(_slashes(_sim([150, 500]), 1)[0], ["sspecial"] as Array[String], "one press, one slash")
 
 

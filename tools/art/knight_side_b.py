@@ -189,7 +189,9 @@ def main():
         by = [0] * length
         for m in moved:
             by[m["from"]] = m["vx"]
-        if name in START:                                              # between the slashes his weight goes on, slower and slower
+        if name in START:                                              # his weight went on after the last blow, and so much less is left to go
+            less = 1 - (sum(GOES) + GOES[-1] * 2) / sum(abs(v) for v in by)
+            by = [round(v * less) for v in by]
             by[0:2] = GOES[-1:] * 2
         if not name.startswith("slash_4"):
             by[window[0] + 1:window[0] + 1 + len(GOES)] = GOES

@@ -343,7 +343,7 @@ func _swing(hilt: Vector2, off: Vector2, hilt_to: Vector2, off_to: Vector2, bend
 				continue
 			_flames.append({at = b[0] + b[1] * along, v = way * 1.4 * strong, way = (out * 0.22 - way - Vector2(0, 0.15)).angle() + _dice.randf_range(-0.38, 0.38),
 				long = (10.0 + 26.0 * u * u) * big * (1.05 if along > 0.9 else 0.85) * _dice.randf_range(0.65, 1.25) * lerpf(0.5, 1.0, strong), shape = _dice.randi() % 3,
-				age = (1.0 - u) * 4.5, life = (4.8 + 1.2 * _cut) * lerpf(0.4, 1.0, strong) * _dice.randf_range(0.7, 1.45), front = strong >= 0.8 and bend >= 0.0 and (bend == 0.0 or u > 0.15)})
+				age = (1.0 - u) * 4.5, life = (4.8 + 1.2 * _cut) * lerpf(0.15, 1.0, strong) * _dice.randf_range(0.7, 1.45), front = strong >= 0.8 and bend >= 0.0 and (bend == 0.0 or u > 0.15)})
 		if _dice.randf() < 0.5 * strong * big:  # embers thrown outward
 			_motes.append({at = b[0] + b[1], v = way * _dice.randf_range(0.6, 3.0) + out * _dice.randf_range(0.2, 1.4) + Vector2(0, _dice.randf_range(-1.2, 0.3)), part = "",
 				age = 0, ticks = 0, front = true, fall = 0.06, life = _dice.randi_range(12, 26)})
