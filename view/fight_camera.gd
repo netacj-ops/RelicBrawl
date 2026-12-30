@@ -21,8 +21,8 @@ const PAN := Vector2(0.13, 0.19)  # the middle's speed: the fighters together, a
 const PAN_Y := 0.8  # up and down, of that: a hop does not carry the picture along
 const OPEN := 0.24  # the speed the view widens with, and its middle moves with meanwhile
 const CLOSE := 0.065  # and it narrows with, once
-const CLOSE_WAIT := 18  # frames have passed in which it could have been
-const CLOSE_LEAST := 14.0  # world px narrower: less is let be, so it does not breathe
+const CLOSE_WAIT := 26  # frames have passed in which it could have been
+const CLOSE_LEAST := 20.0  # world px narrower: less is let be, so it does not breathe
 const LEAD := Vector2(12.0, 7.0)  # frames of his own speed a fighter's room lies ahead of him
 const LEAD_MOST := Vector2(44, 32)  # world px, less than the room has round his body
 const LEAD_FACE := 10.0  # world px more to where he looks, while he moves
@@ -43,6 +43,7 @@ const CROWD_SLOWER := 0.08  # share it is slower
 const FINISH_FOLLOW := 0.16  # each frame this share of the way to the finishing blow's place
 const FINISH_OUT := 0.3  # the same after the finish's close-up, while its look lasts: the launch is seen (ours)
 const CATCH_UP := 12.0  # world px an edge may move in a frame to keep a BODY in view, so never a cut (ours)
+const MOST := 15.0  # world px an edge moves in a frame at all, the finishing blow aside
 const FINISH_CLOSE_UP := true  # false: no close-up on the finishing blow (the one switch for its sample)
 const FINISH_ZOOM := 8.0 / 3.0  # 240 px wide: the finishing blow's close-up shows FRAME's size / this, round its victim: whole art pixels (ours)
 const AFTER_ZOOM := 20.0 / 11.0  # the finishing blow's pieces landing, until the results
@@ -118,6 +119,9 @@ func follow(sim: Sim) -> void:
 		_settle()
 		return
 	var goal := framing(sim)
+	var was: Rect2 = _base if _weight > 0.0 else view
+	if _weight > 0.0:
+		was = _base
 	var shown: bool = look or (show != null and (show.middle() != Vector2.INF or show.stays()))  # the finishing blow keeps its own motion
 	if shown:
 		var rate: float = FINISH_OUT if look else FINISH_FOLLOW
@@ -144,6 +148,9 @@ func follow(sim: Sim) -> void:
 	if shown:
 		_settle()
 	else:
+		var step: Vector2 = (view.position - was.position).abs().max((view.end - was.end).abs())
+		var k: float = minf(1.0, MOST / maxf(maxf(step.x, step.y), 0.001))
+		view = Rect2(was.position.lerp(view.position, k), was.size.lerp(view.size, k))
 		_base = view
 		_wide = maxf(_wide, minf(view.size.x, widest()))
 		_weigh(sim)
