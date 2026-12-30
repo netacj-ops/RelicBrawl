@@ -70,6 +70,8 @@ def thumb(sid):
     small = win.reshape(90, step, 160, step, 3).mean(axis=(1, 3))
     pal = palette(folder, man)
     out = Image.fromarray(small.round().astype(np.uint8)).quantize(palette=pal, dither=Image.Dither.NONE).convert("RGB")
+    if len(out.getcolors(99999)) > 128:  # tests/view/test_new_maps.gd
+        out = out.quantize(128, dither=Image.Dither.NONE).convert("RGB")
     out.save(folder / "thumb.png")
     return out
 
