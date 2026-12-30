@@ -153,8 +153,8 @@ func test_the_light_on_the_pieces() -> void:
 				seen.append(show._pale.get_luminance()), loser, "causeway")
 		assert_eq(seen.size(), 2, loser + " burst")
 		if seen.size() == 2:
-			if loser != "shinobi":  # shortcut: his chain turns his own light white, in the fight too, till light_material() writes Vector3
-				assert_eq(seen[0], Color(String(Lighting.of("causeway").ambient)), loser)
+			var round_him := Color(String(Lighting.of("causeway").ambient))
+			assert_eq(seen[0], Vector3(round_him.r, round_him.g, round_him.b), loser)
 			assert_lt(seen[1], 0.6, loser)
 
 

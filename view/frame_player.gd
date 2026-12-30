@@ -487,7 +487,8 @@ static func light_material(light: Dictionary) -> ShaderMaterial:
 	for key: String in light:
 		var v: Variant = light[key]
 		if v is String:
-			v = Color(v)
+			var c := Color(v)
+			v = Vector3(c.r, c.g, c.b)  # as the shader has it: duplicate() (a chain, stripes) turns a Color there white, in this one too
 		elif v is Array:
 			v = Vector2(v[0], v[1])
 		m.set_shader_parameter(key, v)

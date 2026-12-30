@@ -9,7 +9,7 @@ func test_a_stage_light_sets_the_shader_and_none_clears_it() -> void:
 		"rim_strength": 0.75, "rim_dir": [0.28, -0.75], "feet_dark": 0.14})
 	var m := p.body.material as ShaderMaterial
 	assert_not_null(m, "lit")
-	assert_eq(m.get_shader_parameter("ambient"), Color("#925c3b"))
+	assert_eq(m.get_shader_parameter("ambient"), Vector3(Color("#925c3b").r, Color("#925c3b").g, Color("#925c3b").b))
 	assert_eq(m.get_shader_parameter("rim_dir"), Vector2(0.28, -0.75))
 	assert_almost_eq(float(m.get_shader_parameter("exposure")), 0.92, 0.001)
 	assert_eq(m.get_shader_parameter("zoom"), p._zoom, "his sheets are drawn finer than the game")
