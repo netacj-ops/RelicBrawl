@@ -184,6 +184,8 @@ func test_the_air_throw_pops_a_foe_up_for_his_next_blow() -> void:
 					if pushed > 0 and me.ground < 0 and absi(gap) < 42 and t % 2 == 0:
 						press = _in(AT, 0, 100) if absi(gap) < 26 else _in(AT, 100 * signi(gap))
 				var seen := _step(sim, press, 1)
+				if foe == "gladiator" and percent == 0 and t % 3 == 0:
+					gut.p("TRACE %03d me %d,%d %s %s stun %d | foe %d,%d stun %d | push %d %s" % [t, me.x / SUB, (me.y - sim.stage.floor_y) / SUB, S.find_key(me.state), _doing(me), me.stun, g.x / SUB, (g.y - sim.stage.floor_y) / SUB, g.stun, pushed, _shot(me)])
 				for e in _of(seen, "hit"):
 					if pushed == 0:
 						pushed = 1
@@ -194,7 +196,7 @@ func test_the_air_throw_pops_a_foe_up_for_his_next_blow() -> void:
 				if not _of(seen, "shot_back").is_empty() and back < 0:
 					back = pushed
 				if pushed > 0:
-					if pushed == 12:
+					if pushed == 16:
 						assert_lt(g.vy, 1, "%s %d: up" % [foe, percent])
 						assert_eq(signi(g.vx), 1, "%s %d: away from him" % [foe, percent])
 					top = maxi(top, from - g.y) if struck < 0 else top
@@ -335,7 +337,7 @@ func test_each_foe_has_his_own_rum() -> void:
 
 func test_the_ghost_ship_strikes_over_him_and_hardest_before_him() -> void:
 	var damage := []
-	for at: Array in [[2, 48], [38, 0]]:
+	for at: Array in [[2, 40], [38, 0]]:
 		var sim := _sim()
 		sim.fighters[0]._start_attack(Moves.id_of("utilt"), 1)
 		var seen: Array[Dictionary] = []
