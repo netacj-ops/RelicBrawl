@@ -67,7 +67,7 @@ var by_score := false  # a Time match: a clock always, and no stocks to pick
 var minutes := 0  # the match's time limit, 0 = none: view/main.gd reads it on `chosen`
 var _ids: PackedStringArray  # the stages offered, then Random
 var _names := PackedStringArray()
-const SHORT := {"colosseum": "Colosseum", "temple": "Temple", "castle": "Castle", "pyramid": "The Summit", "causeway": "Causeway",
+const SHORT := {"colosseum": "Colosseum", "temple": "Temple", "castle": "Castle", "pyramid": "Summit", "causeway": "Causeway",
 	"fjord": "Fjord", "steppe": "Grass Sea", "swamp": "Swamp", "montsaintmichel": "St-Michel", "hotgates": "Hot Gates", "citadel": "Citadel", "cloudstep": "Monastery",
 	"oldstones": "Stones", "quay": "The Cave",
 	"harlech": "Harlech", "hohenwerfen": "Snow Pass", "malbork": "Malbork", "grove": "The Grove", "fleet": "The Fleet"}  # on the small pictures; the whole name stands under the big one

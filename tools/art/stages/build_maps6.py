@@ -169,7 +169,7 @@ SPEC = {
                          {"id": "bowl1", "kind": "fire", "at": [323, 164], "colour": "#f0a048", "reach": 50, "strength": 0.3, "wave": [0.8, 1.0, 1.2]}]},
         weather={
             "mist": w(MIST, 1, "#c4bca0", 0.4, 0.12, 0, 0.35, 330), "weather_far": w(SAND, 0.3, "#d8c890", 0.5, 0.3, -0.06, 0.3),
-            "weather": w(MOTES0, 0.2, "#f0dc98", 0.8, 0.1, -0.12, 0.7)}),
+            "weather": w(MOTES0, 0.2, "#f0dc98", 0.8, 0.1, -0.12, 0.55)}),
     "fleet": dict(name="The Burning Fleet", main=[75, 405], thin=[[110, 180, 154], [300, 370, 154]], hung=[(28, 700, 440, 380), (758, 1296, 480, 270)], room=(160, 112, 68), foot="mist", sun={"period": 150, "min": 0.4, "max": 0.75},
         fire=[[424, 142, 2], [130, 138, 1]], glitter=(296, 528),
         mood={"dir": [0.93, -0.36], "key": "#f0985a", "lit": 1.08, "ambient": "#56606e", "ambient_strength": 0.42, "exposure": 0.73, "shadow": "#10141a",

@@ -94,7 +94,7 @@ const CHAIN_AT := 10  # frames from the press until it leaves his hand; it runs 
 const CHAIN_TRY := 30  # frames a throw at the ledge is tried for on a copy of him
 const CHAIN_FAR := Vector2i(130, 80)  # px past the edge and under the floor: past the first when he is as low as the second, the chain is short
 const CHAIN_LOW := 190  # px under the floor: no chain gets there
-const OPEN_ROOM := 110  # px he keeps from the kill line that lies on a floor (Stage.OPEN_LEFT)
+const OPEN_ROOM := 150  # px, to a little inside the picture: he keeps so far from the kill line that lies on a floor (Stage.OPEN_LEFT)
 const JUMP_EVERY := 60  # frames: the JUMP dummy's full hops
 const WALK_STICK := 80  # the stick of a walk, never a dash
 

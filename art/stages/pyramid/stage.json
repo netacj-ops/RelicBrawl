@@ -165,7 +165,7 @@
    "parallax": 0.8,
    "scroll": 0.1,
    "scroll_y": -0.12,
-   "alpha": 0.7,
+   "alpha": 0.55,
    "wind": {
     "push": 1.2,
     "alpha": 0.1
