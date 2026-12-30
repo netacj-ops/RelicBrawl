@@ -19,6 +19,7 @@ const KNOWN: Array[String] = [
 	"credits_screen.gd:_init",
 	"decisive.gd:warm_next",
 	"doll.gd:_init",
+	"drawings.gd:of",
 	"doll.gd:_json",
 	"effects.gd:load_sheets",
 	"effects.gd:_read_slashes",
