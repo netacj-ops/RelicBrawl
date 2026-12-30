@@ -23,6 +23,7 @@ var rules: Dictionary = {}  # "fighter/move" -> its entries
 var grains: Dictionary = {}  # name -> how loose bits fly (_grains): content/move_fx.json, "grains"
 var back := Node2D.new()  # under every fighter
 var rain := Callable()  # Sim.rain_balls, set by the fight: the Medjay's six fire balls are one shot
+var trail := Callable()  # Finisher.trail, set by the fight: how strong a blade's own trail shows in the finishing hold
 var _fx: Effects
 var _wakes: Dictionary = {}  # "fighter number/move/entry" -> {rule, points: Array[Vector3] (world px, z 1: before him), off, live, side, spin}
 var _bursts: Array[Dictionary] = []  # {rule, at, side, age, who, id, colour}
@@ -118,6 +119,8 @@ func follow(fighters: Array) -> void:
 				if f.state_frame >= int(r.from) and f.state_frame < int(r.from) + int(r.ticks[-1]):
 					var b := {rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), side = f.facing,
 						age = f.state_frame - int(r.from), who = i, id = id, colour = Color.WHITE, turn = 0.0 if r.get("flat", false) else rad_to_deg(atan2(f.vy, f.vx * f.facing))}
+					if r.get("flat", false) and trail.is_valid():
+						b.left = trail.call(i)
 					if r.has("hand"):  # the Jaguar's chain: from where it holds, a ledge or the one he caught, to his fist, cut to that length
 						if r.has("held") and f.partner == 0:
 							continue
@@ -318,6 +321,13 @@ func pop(i: int, what: String, at: Vector2, side: int, key: Variant = null) -> v
 	for r: Dictionary in rules.get("%s/%s" % [_fx._kind(i), what], []):
 		if sheets.has(r.sheet):
 			_bursts.append({rule = r, at = at + _spot(r.at, 0, side), side = side, age = 0, who = i if key == null else -1, id = "%d/%s" % [i, what], colour = Color.WHITE, key = key})
+
+
+## A shield breaks round world point `at`: its glass in the player's `colour`, its rim as drawn.
+func shatter(at: Vector2, colour: Color, key: Variant) -> void:
+	for r: Dictionary in rules.get("any/shield_break", []):
+		if sheets.has(r.sheet):
+			_bursts.append({rule = r, at = at, side = 1, age = 0, who = -1, id = "shatter", colour = colour if r.get("own", false) else Color.WHITE, key = key})
 
 
 ## His rum on each foe (Fighter.wet): "soaked" or "alight", at the foe's feet. `every`: bits so often; `ride`: the `last` frames of it;
@@ -567,6 +577,10 @@ func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
 				on = Vector3(deg_to_rad(lerpf(arc[2], arc[3], u)), float(g.lanes[dice.randi() % g.lanes.size()]) * sin(PI * u), 0.0 if g.has("aim") else signf(float(arc[3]) - float(arc[2])))
 				from = _on_arc(arc, on, 0.0)
 				wait += int(u * int(arc[4]))
+			if g.has("rim"):  # evenly round, outward from a circle this wide
+				from = Vector2.from_angle(TAU * (k + dice.randf()) / many)
+				v = from * v.length()
+				from *= float(g.rim)
 			b.bits.append([from, v, life, wait, dice.randi(), dice.randf_range(g.stay[0], g.stay[1]) if g.has("stay") else 0.0, on])
 	var big: float = float(b.rule.get("scale", 1.0)) * float(b.get("big", 1.0))
 	var drag: float = float(g.get("drag", 1.0))
@@ -594,7 +608,7 @@ func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
 		var size: Vector2
 		if g.has("pic"):
 			var many := int(g.pic[1])
-			pic = int(g.pic[0]) + (mini(int(u * many), many - 1) if g.pic[2] == "life" else bit[4] % many if g.pic[2] == "one" or lies else (int(age) / 3 + bit[4]) % many)
+			pic = int(g.pic[0]) + bit[4] / many % int(g.get("kinds", 1)) * many + (mini(int(u * many), many - 1) if g.pic[2] == "life" else bit[4] % many if g.pic[2] == "one" or lies else (int(age) / 3 + bit[4]) % many)
 			size = Vector2(s.rects[pic][2], s.rects[pic][3])
 		else:
 			size = Vector2.ONE * maxf(1.0, roundf(lerpf(g.size[0], g.size[1], u)) - bit[4] / 7 % (int(g.get("uneven", 0)) + 1))
