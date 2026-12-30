@@ -236,16 +236,17 @@ func test_a_great_move_gets_a_close_up_one_on_one_only() -> void:
 	var widths := {}
 	for what: String in ["great", "half charged", "four", "guessed", "reduced"]:
 		var points: Array = [Vector2(220, 200), Vector2(255, 200), Vector2(200, 200), Vector2(280, 200)]
-		var sim := _sim(points if what == "four" else points.slice(0, 2))
+		var n: int = 4 if what == "four" else 2
+		var sim := Sim.new(n, 1, 3, null, null, PackedStringArray(["ronin", "ronin", "ronin", "ronin"]).slice(0, n))  # his great move is the forward smash
+		for i in n:
+			_put(sim.fighters[i], points[i])
 		var cam := FightCamera.new()
 		cam.reset(sim)
 		var start: float = cam.view.size.x
-		sim.fighter_names = PackedStringArray(["ronin", "ronin", "ronin", "ronin"])  # his is the forward smash
 		var by: Fighter = sim.fighters[0]
 		by.state = S.ATTACK
-		for id in range(0, 40):
-			if by._moves.get_move(id) != null and by._moves.get_move(id).name == &"fsmash":
-				by.move = id
+		by.move = Moves.NAMES.find("fsmash")
+		assert_not_null(by._now(), "he swings")
 		by.charge = by._t.charge_max if what != "half charged" else by._t.charge_max / 2
 		by.hitlag = 20
 		var f: Fighter = sim.fighters[1]
