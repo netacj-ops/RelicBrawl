@@ -35,8 +35,9 @@ func _blow(sim: Sim, kb: int, move := "fsmash") -> Dictionary:
 
 
 func _run(at: Array, events: Array[Dictionary], steps: int) -> void:
+	var none: Array[Dictionary] = []
 	for k in steps:
-		(at[1] as Gore).bleed(events if k == 0 else [] as Array[Dictionary], at[0], [], func(_i: int) -> bool: return false)
+		(at[1] as Gore).bleed(events if k == 0 else none, at[0], [], func(_i: int) -> bool: return false)
 
 
 func test_a_blade_bleeds_more_than_a_staff_and_a_strong_blow_more_than_a_light_one() -> void:

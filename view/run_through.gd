@@ -59,12 +59,20 @@ func _age(sim: Sim) -> void:
 		return
 	_bare = _sprays.is_empty() and _drops.is_empty()
 	for s in _sprays:
-		s.age += 1
+		if not _waits(s):
+			s.age += 1
 	_sprays = _sprays.filter(func(s: Dictionary) -> bool: return s.age < int(_fx.sheets[s.sheet].frames) * int(_fx.sheets[s.sheet].ticks))
 	for d in _drops:
-		_fly(sim, d)
+		if not _waits(d):
+			_fly(sim, d)
 	_drops = _drops.filter(func(d: Dictionary) -> bool: return d.age < 90 and not (d.down and d.age > 6))
 	queue_redraw()
+
+
+## Held in the blow's freeze (view/gore.gd), one frame less each time it is asked.
+func _waits(x: Dictionary) -> bool:
+	x.wait = int(x.get("wait", 0)) - 1
+	return x.wait >= 0
 
 
 func _bleed(sim: Sim, f: Fighter, t: int) -> void:
@@ -138,6 +146,8 @@ func _draw() -> void:
 		var sheet: Dictionary = _fx.sheets[s.sheet]
 		_put(sheet, int(s.age) / int(sheet.ticks), s.at, s.angle, s.flip, s.get("row", 0), s.get("flip_y", 1.0))
 	for d: Dictionary in _drops:
+		if int(d.get("wait", 0)) > 0:
+			continue
 		if d.has("cell"):  # a scrap, a tooth, spit (view/gore.gd)
 			_put(_fx.sheets.gore_bits, d.cell, d.at, 0.0, 1.0)
 			continue

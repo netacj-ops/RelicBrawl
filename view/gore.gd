@@ -88,7 +88,7 @@ func on_body(i: int, f: Fighter) -> Vector2:
 	if mode == OFF:
 		return Vector2.ZERO
 	var hurt: float = f.percent / 100000.0
-	return Vector2(hurt if mode == FULL else minf(hurt, LIGHT_MOST), _red[i] if i < _red.size() else 0.0)
+	return Vector2(hurt if mode == FULL else minf(hurt, LIGHT_MOST), sqrt(_red[i]) if i < _red.size() else 0.0)  # the first blows show most
 
 
 static func kind_of(who: String, move: String, blunt: Array) -> String:
@@ -168,8 +168,12 @@ func _struck(e: Dictionary, sim: Sim, held: Callable) -> void:
 				_sprays[-1].flip_y = -1.0 if way.x < 0.0 else 1.0  # its drops sink, whichever way it flies
 			elif size == 2:
 				_spray("gore_burst", wound, way)
-			if size == 5 and full:
+			if size >= 4 and full:
 				_spray("gore_spray", wound, way.rotated(-0.35 * signf(way.x)))
+			if size == 5 and full:
+				_spray("gore_jet", wound, way.rotated(0.3 * signf(way.x)))
+				_sprays[-1].row = 1
+				_sprays[-1].flip_y = -1.0 if way.x < 0.0 else 1.0
 		"axe":
 			if size >= 3:
 				_sprays.append({sheet = "gore_splat", at = wound - way * 3.0, angle = snappedf(way.angle() + PI / 2.0, PI / 12.0), flip = 1.0, age = 0})
@@ -187,6 +191,8 @@ func _struck(e: Dictionary, sim: Sim, held: Callable) -> void:
 	for list: Array in [_sprays.slice(first[0]), _drops.slice(first[1])]:
 		for x: Dictionary in list:
 			x.key = e.get("key")
+			x.wait = int(e.get("hitlag", 0))  # its first drawing stands in the freeze, the rest flies with him
+			x.big = size >= 4
 
 
 ## A scrap, a tooth or spit, cell `cell` of gore_bits.
@@ -251,7 +257,7 @@ func _land(_sim: Sim, d: Dictionary, on: int) -> void:
 			m.cell = mini(m.cell + 1, 5 if on == 0 else 2)
 			m.age = mini(m.age, 30)
 			return
-	_lay({sheet = "gore_puddles", cell = int(d.some) % 3, on = on, x = x, off = d.off, flip = 1.0 if d.some % 2 == 0 else -1.0, fine = false})
+	_lay({sheet = "gore_puddles", cell = int(d.some) % 3 + (3 if on == 0 and d.get("big", false) and d.some % 3 == 0 else 1 if d.get("big", false) else 0), on = on, x = x, off = d.off, flip = 1.0 if d.some % 2 == 0 else -1.0, fine = false})
 
 
 func _draw_low() -> void:
