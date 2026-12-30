@@ -406,3 +406,16 @@ func test_the_credits_read_as_plain_text() -> void:
 	for name: String in ["Gregor Quendel", "Salamander", "Cinzel", "Alegreya"]:
 		assert_string_contains(all, name, "a credit a player can find")
 	assert_false(all.contains("art/") or all.contains(".py"), "no file names: they say nothing to a player")
+
+
+# --- the Ronin's hold ---
+
+func test_the_one_he_holds_hangs_at_his_fist_and_is_pulled_in_for_the_throw() -> void:
+	var by := Fighter.new()
+	by.facing = -1
+	by.state = Fighter.State.GRAB_HOLD
+	assert_eq(Main.at_fist(by, "ronin"), -12.0)
+	assert_eq(Main.at_fist(by, "knight"), 0.0)
+	by.state = Fighter.State.THROW
+	by.state_frame = 8
+	assert_eq(Main.at_fist(by, "ronin"), 0.0, "every throw lets go later than this")
