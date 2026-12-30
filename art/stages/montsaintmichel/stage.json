@@ -27,11 +27,11 @@
   {
    "file": "mist.png",
    "at": [0, 36],
-   "parallax": 0.25,
+   "parallax": 1.0,
    "scroll": 0.3,
    "alpha": 0.14,
    "wind": {
-    "push": 1.8,
+    "push": 0.4,
     "alpha": 0.16
    },
    "gust": {
@@ -42,7 +42,7 @@
   {
    "file": "mist.png",
    "at": [0, 335],
-   "parallax": 0.4,
+   "parallax": 1.0,
    "scroll": 0.35,
    "alpha": 0.4,
    "gust": {
@@ -50,7 +50,7 @@
     "period": 540
    },
    "wind": {
-    "push": 1.4,
+    "push": 0.4,
     "alpha": 0.2
    }
   },

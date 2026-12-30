@@ -61,3 +61,8 @@ func test_one_stage_is_held_ahead_and_none_after_leaving() -> void:
 	game.net.room_stage = ""
 	assert_false(game._read_stage_ahead())
 	assert_eq(game._stage_ahead.size(), 0, "none told: none held")
+	game.net.room_stage = "harlech"
+	while game._read_stage_ahead():
+		pass
+	for file: String in ["sky.png", "clouds.png", "moves.png"]:
+		assert_not_null(game._stage_ahead.get(StageView.DIR % "harlech" + file), "a living map's " + file)

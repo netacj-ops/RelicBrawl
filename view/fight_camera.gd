@@ -17,24 +17,26 @@ const MAX_ZOOM := 5.0 / 3.0  # 384 px wide: the nearest view is FRAME's size / t
 const ROOM := Rect2(-80, -76, 160, 140)  # world px round a fighter's centre that the camera frames (ours)
 const BODY := Rect2(-24, -32, 48, 64)  # round his centre: the view widens fast to keep it in view (ours)
 ## The motion, all ours, to be tuned by eye. A speed is a damped spring's: about 2 / speed frames behind, no overshoot.
-const PAN := Vector2(0.16, 0.21)  # the middle's speed: the fighters together, and as far apart as the view gets
-const PAN_Y := 0.8  # up and down, of that: a hop does not carry the picture along
-const OPEN := 0.24  # the speed the view widens with, and its middle moves with meanwhile
-const CLOSE := 0.065  # and it narrows with, once
-const CLOSE_WAIT := 34  # frames have passed in which it could have been
-const CLOSE_LEAST := 36.0  # world px narrower: less is let be, so it does not breathe
-const LEAD := Vector2(18.0, 8.0)  # frames of his own speed a fighter's room lies ahead of him
-const LEAD_MOST := Vector2(64, 36)  # world px
-const LEAD_FACE := 14.0  # world px more to where he looks, while he moves
-const LEAD_EASE := 0.07  # each frame: turning round quickly does not sway the picture
-const FLIGHT := 26.0  # frames ahead a launch is framed
-const FLIGHT_FROM := 5.0  # world px a frame: a launch as fast, or faster
+const PAN := Vector2(0.10, 0.17)  # the middle's speed: the fighters together, and as far apart as the view gets
+const PAN_Y := 0.55  # up and down, of that: a hop does not carry the picture along
+const QUIET := Vector2(14.0, 10.0)  # world px the framing's middle may be off the view's before the view goes after it, and it stops that far short (the owner, 2026-12-30: "a little too active")
+const QUIET_EDGE := Vector2(8.0, 32.0)  # none of it while a BODY is as near the view's edge as x world px, all of it from y on
+const OPEN := 0.21  # the speed the view widens with, and its middle moves with meanwhile
+const CLOSE := 0.045  # and it narrows with, once
+const CLOSE_WAIT := 55  # frames have passed in which it could have been
+const CLOSE_LEAST := 56.0  # world px narrower: less is let be, so it does not breathe
+const LEAD := Vector2(10.0, 4.0)  # frames of his own speed a fighter's room lies ahead of him
+const LEAD_MOST := Vector2(36, 20)  # world px
+const LEAD_FACE := 6.0  # world px more to where he looks, while he moves
+const LEAD_EASE := 0.045  # each frame: turning round quickly does not sway the picture
+const FLIGHT := 20.0  # frames ahead a launch is framed
+const FLIGHT_FROM := 7.0  # world px a frame: a launch as fast, or faster
 const FLIGHT_EARLY := 4  # frames before his freeze ends the view begins to open
 const LANDING := Rect2(-44, -44, 88, 88)  # round where he will be
 const LEDGE := Rect2(-36, -52, 72, 88)  # round the ledge someone off the stage comes back to
-const HEAVY := 7.0  # world px a frame: from this launch on a blow has weight in its freeze:
-const HEAVY_NEAR := 0.11  # so much nearer,
-const HEAVY_LEAN := 0.22  # and this share of the way to the one hit; half of both with three or more
+const HEAVY := 10.0  # world px a frame: from this launch on a blow has weight in its freeze:
+const HEAVY_NEAR := 0.06  # so much nearer,
+const HEAVY_LEAN := 0.12  # and this share of the way to the one hit; half of both with three or more
 const GREAT := {"knight": "nspecial", "huscarl": "nspecial"}  # each fighter's one great move, else his forward smash: fully charged and one on one it draws the view
 const GREAT_NEAR := 0.26  # so much nearer (the finishing blow's close-up stays the nearer one),
 const GREAT_LEAN := 0.6  # and this share of the way to the one hit
@@ -139,7 +141,7 @@ func follow(sim: Sim) -> void:
 		view = Rect2(view.position.lerp(goal.position, rate), view.size.lerp(goal.size, rate))
 	var before := _base
 	if not shown:
-		_glide(goal, _many(sim))
+		_glide(goal, _many(sim), QUIET * _clear(sim))
 		view = _base
 	var glided: float = view.size.x
 	var held := view
@@ -178,7 +180,7 @@ static func _near(from: Rect2, to: Rect2) -> Rect2:
 
 
 ## A step of the springs toward `goal`: out at once and fast, in slowly after a wait.
-func _glide(goal: Rect2, many: int) -> void:
+func _glide(goal: Rect2, many: int, quiet: Vector2) -> void:
 	if goal.size.x >= _wide - CLOSE_LEAST:
 		_wide = maxf(_wide, goal.size.x)
 		_calm = 0
@@ -193,12 +195,25 @@ func _glide(goal: Rect2, many: int) -> void:
 		pan = maxf(pan, OPEN)
 	var half := Vector2(_wide, _wide / VIEW.aspect()) / 2.0
 	var to: Vector2 = goal.get_center().clamp(span.position + half, span.end - half)
+	var off: Vector2 = to - _base.get_center()
+	to -= off.clamp(-quiet, quiet)
 	var x := _spring(_base.get_center().x, _speed.x, to.x, pan)
 	var y := _spring(_base.get_center().y, _speed.y, to.y, pan * (1.0 if opens else PAN_Y))
 	var w := _spring(_base.size.x, _speed.z, _wide, OPEN if opens else CLOSE * slower)
 	_speed = Vector3(x.y, y.y, w.y)
 	var size := Vector2(minf(w.x, widest()), minf(w.x, widest()) / VIEW.aspect())
 	_base = Rect2((Vector2(x.x, y.x) - size / 2.0).clamp(span.position, span.end - size), size)
+
+
+## How clear of the view's edges everybody is: 0 somebody is at one, 1 nobody is near (QUIET_EDGE).
+func _clear(sim: Sim) -> float:
+	var gap: float = QUIET_EDGE.y
+	for i in sim.fighters.size():
+		if _shown(sim, i):
+			var body := Rect2(_centre(sim, i) + BODY.position, BODY.size)
+			var room: Vector2 = (body.position - _base.position).min(_base.end - body.end)
+			gap = minf(gap, minf(room.x, room.y))
+	return clampf(inverse_lerp(QUIET_EDGE.x, QUIET_EDGE.y, gap), 0.0, 1.0)
 
 
 ## A critically damped spring's next frame: [where it is, its speed].

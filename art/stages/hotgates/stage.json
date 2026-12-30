@@ -35,11 +35,11 @@
   {
    "file": "mist.png",
    "at": [0, 40],
-   "parallax": 0.25,
+   "parallax": 1.0,
    "scroll": 0.2,
    "alpha": 0.1,
    "wind": {
-    "push": 1.5,
+    "push": 0.4,
     "alpha": 0.12
    }
   },
@@ -70,11 +70,11 @@
   {
    "file": "mist.png",
    "at": [0, 330],
-   "parallax": 0.4,
+   "parallax": 1.0,
    "scroll": 0.15,
    "alpha": 0.4,
    "wind": {
-    "push": 1.2,
+    "push": 0.4,
     "alpha": 0.2
    }
   },
@@ -175,6 +175,5 @@
   "art_px_each_side": 160,
   "art_px_top": 112,
   "art_px_bottom": 68
- },
- "way": -1
+ }
 }

@@ -46,22 +46,22 @@
   {
    "file": "gust_wisps.png",
    "at": [0, 60],
-   "parallax": 0.25,
+   "parallax": 1.0,
    "scroll": -0.2,
    "alpha": 0.12,
    "wind": {
-    "push": -1.4,
+    "push": -0.4,
     "alpha": 0.16
    }
   },
   {
    "file": "gust_wisps.png",
    "at": [0, 336],
-   "parallax": 0.4,
+   "parallax": 1.0,
    "scroll": -0.25,
    "alpha": 0.12,
    "wind": {
-    "push": -1.6,
+    "push": -0.4,
     "alpha": 0.25
    }
   },
@@ -78,7 +78,7 @@
     "does": "fly",
     "count": 9,
     "area": [-200, 40, 1360, 500],
-    "speed": [0.7, 0.35],
+    "speed": [-0.7, 0.35],
     "push": 2.0,
     "flutter": [16, 130]
    }
@@ -95,7 +95,7 @@
    "scroll": -0.3,
    "alpha": 0.1,
    "wind": {
-    "push": -1.6,
+    "push": -0.4,
     "alpha": 0.25
    }
   }
@@ -151,5 +151,6 @@
   "art_px_each_side": 160,
   "art_px_top": 112,
   "art_px_bottom": 68
- }
+ },
+ "way": -1
 }

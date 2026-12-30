@@ -43,11 +43,11 @@
   {
    "file": "mist.png",
    "at": [0, 40],
-   "parallax": 0.25,
+   "parallax": 1.0,
    "scroll": -0.3,
    "alpha": 0.08,
    "wind": {
-    "push": -1.8,
+    "push": -0.4,
     "alpha": 0.1
    }
   },
@@ -126,11 +126,11 @@
   {
    "file": "mist.png",
    "at": [0, 330],
-   "parallax": 0.4,
+   "parallax": 1.0,
    "scroll": -0.2,
    "alpha": 0.5,
    "wind": {
-    "push": -1.6,
+    "push": -0.4,
     "alpha": 0.2
    }
   },
@@ -201,10 +201,10 @@
    "file": "foot.png",
    "at": [0, 478],
    "parallax": 1.0,
-   "scroll": 0.15,
+   "scroll": -0.15,
    "alpha": 0.3,
    "wind": {
-    "push": -1.6,
+    "push": -0.4,
     "alpha": 0.2
    }
   }

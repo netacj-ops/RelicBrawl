@@ -8,7 +8,7 @@
 Then tools/art/atlas/cloth.py knight and tools/art/boxes/bodies.py knight --only <the moves>. A new cut of all his sheets by fine.py takes these in too.
 Whole drawings only. A drawing is set down by the heel of the foot that stands, so no foot slides: how far he steps is what is
 drawn, and the sim moves him by it on the tick the drawing changes. Only after a blow his weight goes on a little (GOES). The fourth slash's first four drawings are the same for
-every way it goes. The slash back is drawn to the right; he turns round on its 14th tick, and the game mirrors him.
+every way it goes. The slash back is drawn to the right; he turns round on the tick before the blow, and the game mirrors him.
 """
 import json
 import re
@@ -92,20 +92,21 @@ D = {
     62: ("SB62", .87, 973, dict(far=327, near=558), 532, (600, 481, 319, 221)),
 }
 FAR, NEAR = "far", "near"
-STEP4 = [(0, 8, NEAR), (2, 55, NEAR), (4, 29, NEAR), (6, 30, NEAR)]
+STEP4 = [(0, 8, NEAR), (3, 55, NEAR), (6, 29, NEAR), (11, 38, NEAR), (16, 30, NEAR)]  # the last one once high over his head and back again
+# Slow to start, then it snaps out: he draws the blade back and holds it, the last drawings before the blow are as quick as ever.
 # move: (length, [first tick, drawing, the foot that stands], the drawings that strike, the tick he turns round on, what it does)
 CHAIN = {
-    "sspecial": (36, [(0, 1, FAR), (2, 52, FAR), (4, 2, FAR), (7, 3, FAR), (9, 53, NEAR), (11, 4, NEAR), (12, 5, NEAR), (16, 6, NEAR), (18, 54, NEAR), (19, 7, NEAR), (22, 62, NEAR), (26, 17, NEAR), (31, 18, NEAR)], (5, 6), None,
-                 {"damage": 30, "angle": 42, "bkb": 56, "kbg": 0, "hitlag": 45, "steady": True}),
-    "slash_2": (33, [(0, 8, NEAR), (2, 55, NEAR), (4, 9, NEAR), (6, 10, NEAR), (8, 56, FAR), (10, 11, FAR), (11, 12, FAR), (15, 13, FAR), (17, 57, FAR), (19, 14, FAR), (22, 15, FAR), (27, 16, FAR)], (12, 13), None,
-                {"damage": 30, "angle": 55, "bkb": 57, "kbg": 0, "hitlag": 45, "steady": True}),
-    "slash_3": (35, [(0, 19, FAR), (2, 58, FAR), (4, 20, FAR), (7, 21, FAR), (11, 22, NEAR), (12, 23, NEAR), (16, 24, NEAR), (18, 59, NEAR), (19, 25, NEAR), (22, 62, NEAR), (25, 26, NEAR), (30, 27, NEAR)], (23, 24), None,
-                {"damage": 40, "angle": 58, "bkb": 57, "kbg": 0, "hitlag": 45, "steady": True}),
-    "slash_4": (38, [*STEP4, (11, 31, FAR), (12, 32, FAR), (18, 60, FAR), (20, 33, FAR), (24, 34, FAR), (31, 35, FAR)], (32,), None, {"damage": 75, "angle": 40, "bkb": 62, "kbg": 62, "hitlag": 130}),
-    "slash_4_back": (41, [*STEP4, (11, 46, FAR), (14, 47, NEAR), (15, 48, NEAR), (21, 61, NEAR), (23, 49, NEAR), (27, 50, NEAR), (34, 51, NEAR)], (48,), 14,
-                     {"damage": 75, "angle": 42, "bkb": 62, "kbg": 62, "hitlag": 130}),
-    "slash_4_up": (38, [*STEP4, (11, 36, FAR), (12, 37, FAR), (18, 38, FAR), (22, 39, FAR), (30, 40, FAR)], (37,), None, {"damage": 70, "angle": 88, "bkb": 58, "kbg": 62, "hitlag": 130}),
-    "slash_4_down": (38, [*STEP4, (11, 41, FAR), (12, 42, FAR), (18, 45, FAR), (24, 44, FAR)], (42,), None, {"damage": 70, "angle": 28, "bkb": 58, "kbg": 58, "hitlag": 130}),
+    "sspecial": (47, [(0, 1, FAR), (2, 52, FAR), (5, 2, FAR), (10, 3, FAR), (15, 53, NEAR), (17, 4, NEAR), (18, 5, NEAR), (22, 6, NEAR), (24, 54, NEAR), (25, 7, NEAR), (28, 62, NEAR), (33, 17, NEAR), (40, 18, NEAR)], (5, 6), None,
+                 {"damage": 40, "angle": 42, "bkb": 56, "kbg": 0, "hitlag": 45, "steady": True, "stun": 31}),
+    "slash_2": (41, [(0, 8, NEAR), (2, 55, NEAR), (4, 9, NEAR), (8, 10, NEAR), (13, 56, FAR), (15, 11, FAR), (16, 12, FAR), (20, 13, FAR), (22, 57, FAR), (24, 14, FAR), (28, 15, FAR), (34, 16, FAR)], (12, 13), None,
+                {"damage": 40, "angle": 55, "bkb": 57, "kbg": 0, "hitlag": 45, "steady": True, "stun": 31}),
+    "slash_3": (42, [(0, 19, FAR), (2, 58, FAR), (5, 20, FAR), (9, 21, FAR), (15, 22, NEAR), (16, 23, NEAR), (20, 24, NEAR), (22, 59, NEAR), (23, 25, NEAR), (26, 62, NEAR), (30, 26, NEAR), (36, 27, NEAR)], (23, 24), None,
+                {"damage": 60, "angle": 62, "bkb": 57, "kbg": 0, "hitlag": 45, "steady": True, "stun": 36}),
+    "slash_4": (54, [*STEP4, (21, 31, FAR), (22, 32, FAR), (28, 60, FAR), (30, 33, FAR), (35, 34, FAR), (44, 35, FAR)], (32,), None, {"damage": 110, "angle": 40, "bkb": 62, "kbg": 78, "hitlag": 130}),
+    "slash_4_back": (56, [*STEP4, (20, 46, FAR), (23, 47, NEAR), (24, 48, NEAR), (30, 61, NEAR), (32, 49, NEAR), (37, 50, NEAR), (46, 51, NEAR)], (48,), 23,
+                     {"damage": 110, "angle": 42, "bkb": 62, "kbg": 80, "hitlag": 130}),
+    "slash_4_up": (54, [*STEP4, (21, 36, FAR), (22, 37, FAR), (28, 38, FAR), (33, 39, FAR), (43, 40, FAR)], (37,), None, {"damage": 105, "angle": 88, "bkb": 58, "kbg": 94, "hitlag": 130}),
+    "slash_4_down": (54, [*STEP4, (21, 41, FAR), (22, 42, FAR), (28, 45, FAR), (36, 44, FAR)], (42,), None, {"damage": 105, "angle": 28, "bkb": 58, "kbg": 75, "hitlag": 130}),
 }
 START = {"slash_2": "sspecial", "slash_3": "slash_2", "slash_4": "slash_3", "slash_4_back": "slash_3", "slash_4_up": "slash_3", "slash_4_down": "slash_3"}
 
@@ -172,6 +173,8 @@ def sheets():
 def main():
     cells, man_path, moves_path = ROOT / "tools/art/atlas/knight_cells.json", ROOT / "art/frames/knight/knight.json", ROOT / "content/moves/longsword.json"
     rows, man, ends, new = json.loads(cells.read_text("utf-8")), json.loads(man_path.read_text("utf-8")), {None: {FAR: HEEL, NEAR: -HEEL}}, {}
+    cut = {r[0]: (r[1], at) for n in CHAIN if n in rows for r, at in zip(rows[n], man["anims"][n].get("rects", []))}  # new times alone need no new cut
+    source = man["anims"]["sspecial"].get("art_source", "")
     if "sspecial_air" not in rows:                                     # his rising thrust, now only in the air
         rows["sspecial_air"], man["anims"]["sspecial_air"] = rows.pop("sspecial"), man["anims"].pop("sspecial")
     for name, (length, steps, strikes, turn, does) in CHAIN.items():
@@ -180,7 +183,10 @@ def main():
         out = [i for i, s in enumerate(steps) if s[1] in strikes]
         until = [s[0] - 1 for s in steps[1:]] + [length - 1]
         window = [steps[out[0]][0], until[out[-1]]]
-        man["anims"][name] = {"frames": len(steps), "at": [s[0] for s in steps], "len": length, "loop": False, "blades": [g[6] for g in got], "art_source": "", "active": [window]}
+        kept = {}
+        if all(r[0] in cut for r in rows[name]):
+            kept = {"art_source": source, "rects": [[*cut[f][1][:5], cut[f][1][5] - round((x - cut[f][0]) * SIZE / s / man["zoom"]), cut[f][1][6]] for f, x, _, s, *_ in rows[name]]}
+        man["anims"][name] = {"frames": len(steps), "at": [s[0] for s in steps], "len": length, "loop": False, "blades": [g[6] for g in got], "art_source": "", "active": [window]} | kept
         moved, was, boxes = [], 0.0, []
         for i, g in enumerate(got):
             go, was = round(g[5] * 256) - round(was * 256), g[5]
@@ -207,10 +213,12 @@ def main():
             hx, hy = hx - (tx - hx) / long * 5, hy - (ty - hy) / long * 5  # his hands with it: one who stands close is struck too
             wide = HIGH if name in ("slash_3", "slash_4", "slash_4_back") else WIDE
             tx, ty = tx - (tx - hx) / long * (wide - WIDE), ty - (ty - hy) / long * (wide - WIDE) + 3 * (turn is not None)  # as far as the thin ones; the slash back slants up, so a little lower
+            if wide == HIGH:                                               # and with the flames under the blade: a foe who has just landed crouches
+                hy, ty = hy + 5, ty + 5
             boxes.append({"id": 0, "from": steps[i][0], "to": until[i], "x": round(hx), "y": round(hy), "x2": round(tx), "y2": round(ty), "r": wide, **does, "flip": "F",
                           "tags": ["sweetspot"] if name.startswith("slash_4") else []})
         if name == "slash_4_up":                                       # on its way up it goes through the one before him, where the slash before has put him
-            boxes.append({**boxes[0], "id": 1, "x": 10, "y": -41, "x2": 39, "y2": -44, "r": HIGH, "to": boxes[0]["from"] + 3, "tags": []})
+            boxes.append({**boxes[0], "id": 1, "x": 10, "y": -38, "x2": 43, "y2": -39, "r": HIGH, "to": boxes[0]["from"] + 3, "tags": []})
         head = {"kind": "special", "len": length, "iasa": length}
         if name == "sspecial":
             head |= {"air": "sspecial_air"}
@@ -220,7 +228,7 @@ def main():
             head |= {"next_ways": {"back": "slash_4_back", "up": "slash_4_up", "down": "slash_4_down"}}
         if turn is not None:
             head |= {"turn": turn}
-        head |= {"armour": {"from": 3, "to": steps[out[0]][0] + 2, "kb": 80}}
+        head |= {"armour": {"from": 3, "to": window[0], "kb": 80} if name.startswith("slash_4") else {"from": window[0] - 9, "to": window[0] + 2, "kb": 80}}  # all the last wind-up; of the others no more than before they were slowed
         new[name] = (head, stands, boxes)
         print(name, "steps", round(far, 1), "strikes", window, [b[6] for b in got if b[1] in [D[s][0] for s in strikes]], [round(g[5], 1) for g in got])
     raw = moves_path.read_bytes().decode("utf-8")

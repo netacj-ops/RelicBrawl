@@ -9,6 +9,9 @@ extends Node2D
 ## The slashes of his side special (CUTS) burn otherwise: tongues along the blade, as it is drawn, that stream back against its way and
 ## rise when it rests, and the swing itself, laid of tongues where the blade went, white at the blade, torn and dark at its tail. Many
 ## tongues are one fire: all their rims are drawn first, their hearts last (art/fx/knight/tongues.png, tools/art/fx/knight_tongues.py).
+## His steel glows as long as it burns: his own blade as hot iron over each drawing (heat.png, tools/art/fx/knight_heat.py). Its point draws
+## a bright line on the way it really takes, the outer blade a red sheet behind that (_tips). While he draws it back it heats, embers rise
+## and its point leaves a thin dark trail (_drawn_back), the more the heavier the blow. Lighting on Simple: no sheet, half the sparks.
 
 const DIR := "res://art/fx/knight/"
 const HIT := Effects.BURN_FLOOR
@@ -27,18 +30,25 @@ const BURNS := 44  # ticks a foe struck by the flames sheds embers
 ## The slashes of his side special: which one of the chain, which way the sparks fly, and the ticks the blade goes over in one step: how far
 ## the swing bends before him (view px, up -; none: the short way round) and how strong it burns.
 const CUTS := {
-	"sspecial": [1, Vector2(1, 0.1), {12: [27.0, 1.0]}],
-	"slash_2": [2, Vector2(1, 0.1), {10: [0.0, 0.9]}],
-	"slash_3": [3, Vector2(1, 0.1), {12: [24.0, 1.0]}],
-	"slash_4": [4, Vector2(1, 0.0), {12: [38.0, 1.0]}],
-	"slash_4_back": [4, Vector2(1, -0.3), {14: [-24.0, 0.8], 15: [30.0, 1.0]}],
-	"slash_4_up": [4, Vector2(0.15, -1), {12: [0.0, 1.0]}],
-	"slash_4_down": [4, Vector2(0.9, 0.3), {12: [0.0, 1.0]}],
+	"sspecial": [1, Vector2(1, 0.1), {18: [27.0, 1.0]}],
+	"slash_2": [2, Vector2(1, 0.1), {15: [0.0, 0.9]}],
+	"slash_3": [3, Vector2(1, 0.1), {16: [24.0, 1.0]}],
+	"slash_4": [4, Vector2(1, 0.0), {22: [38.0, 1.0]}],
+	"slash_4_back": [4, Vector2(1, -0.3), {23: [-24.0, 0.8], 24: [30.0, 1.0]}],
+	"slash_4_up": [4, Vector2(0.15, -1), {22: [0.0, 1.0]}],
+	"slash_4_down": [4, Vector2(0.9, 0.3), {22: [0.0, 1.0]}],
+	"sspecial_air": [3, Vector2(1, -0.7), {12: [0.0, 0.9]}],  # the thrust: its point draws its line as long as it flies
 }
+const FLIES := 13  # ticks the thrust strikes on
+const THRUST_FULL := 30.0  # ticks he can hold it
 const CUT_LAMPS: PackedFloat32Array = [0.34, 0.42, 0.52, 0.75]  # how bright each slash of the chain is
 const CUT_HIGH: PackedFloat32Array = [0.7, 0.82, 0.95, 1.2]  # and how large its flames
 const SWUNG := 30.0  # view px its point goes in a tick: from here on the swing burns
 const SLOTS := 13  # tongues along the blade
+const TIP_LIFE := 13.0  # ticks the line of the point stands
+const BACK_LIFE := 10.0  # and the thin one of the blade drawn back
+const SHEET: Array[Color] = [Color("#a3130c"), Color("#f0401a")]  # the red behind the line, inner and outer
+const LINE: PackedFloat32Array = [1.0, 0.62, 0.3]  # how wide its rim, orange and gold are
 const FASTEST := 15.0  # view px a tick, what the flames stream by at most
 ## By how much of a tongue's life is over: its rim, orange, yellow and heart; clear: no more of it.
 const HEAT: Array = [[Color("#d8481c"), Color("#ff8a2a"), Color("#ffd257"), Color("#fff6d0")], [Color("#b5341a"), Color("#ff8a2a"), Color("#ffc23d"), Color("#ffe58a")],
@@ -47,6 +57,8 @@ const HEAT: Array = [[Color("#d8481c"), Color("#ff8a2a"), Color("#ffd257"), Colo
 
 static var _tex: Texture2D = null
 static var _tongue_tex: Texture2D = null
+static var _heat_tex: Texture2D = null
+static var _heats: Dictionary = {}  # "sheet,x,y" of his drawing -> [x, y, w, h, left, top], from its corner (heat.json)
 static var _tongues: Dictionary = {}  # long, shapes, ways, layers, rects (tongues.json)
 static var _parts: Dictionary = {}  # name -> {rects, zoom}; a rect is [x, y, w, h, left, top], left and top from its point
 static var _soft: GradientTexture2D = null
@@ -68,9 +80,19 @@ var _was := 0  # his frame of it a step ago
 var _grounded := false
 var _power := 0.0
 var _flames: Array[Dictionary] = []  # the swing, tongue by tongue: {at, v, way (its angle), long, shape, age, life, front}
+var _tips: Array[Dictionary] = []  # the way of the point, close together, the oldest first: {tip, inner, age, behind, thin (how wide it is laid), with_him}
+var _licks: Array = []  # tongues over the corner where the swing ends at the point, as _held
+var _swept := Vector2.ZERO  # which way the point came there
+var _low := Vector2.ZERO  # where the point was as the thrust began, as _blade
+var _way := Vector2.ZERO  # how far he went this step
+var _drawn_back: Array[Dictionary] = []  # its way back before the blow: {tip, age}
+var _grow := 0.0  # how near the blow is, 0 to 1
+var _heat := Sprite2D.new()  # the glowing blade, on his drawing
+var _hot := 0.0  # how hot it is, 0 steel
 var _held: Array = []  # the tongues on the blade this tick: [at, way, long, shape, how burnt]
 var _speeds: Array[Vector2] = []  # how fast the blade goes under each, view px a tick, a little late
 var _steel_was: Array[Vector2] = []  # the blade a step ago, view px in the world
+var _posed: Array[Vector2] = []  # the blade of the drawing a step ago
 var _cut := 0  # which slash of his side special is out, 0 none
 var _steel: Array[Vector2] = []  # and its blade, as _blade
 var _burns := 0.0  # how it burns
@@ -88,6 +110,12 @@ func _init(of: FramePlayer) -> void:
 	of.add_child(_back)
 	of.move_child(_back, 0)
 	of.add_child(self)
+	_heat.texture = _heat_tex
+	_heat.centered = false
+	_heat.region_enabled = true
+	_heat.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_heat.visible = false
+	of.body.add_child(_heat)
 
 
 ## Read before the fight.
@@ -98,6 +126,8 @@ static func warm() -> void:
 	_parts = JSON.parse_string(FileAccess.get_file_as_string(DIR + "fire.json")).parts
 	_tongue_tex = load(DIR + "tongues.png")
 	_tongues = JSON.parse_string(FileAccess.get_file_as_string(DIR + "tongues.json"))
+	_heat_tex = load(DIR + "heat.png")
+	_heats = JSON.parse_string(FileAccess.get_file_as_string(DIR + "heat.json")).cells
 	_soft = GradientTexture2D.new()
 	_soft.gradient = Gradient.new()
 	_soft.gradient.colors = [Color.WHITE, Color(1, 1, 1, 0)]
@@ -131,7 +161,7 @@ static func follow(drawn: FramePlayer, i: int, sim: Sim, anim: String, t: int, s
 		if _tex == null:
 			return
 		drawn.fire = SwordFire.new(drawn)
-	for n: Node2D in [drawn.fire, drawn.fire._back]:
+	for n: Node2D in [drawn.fire, drawn.fire._back, drawn.fire._heat]:
 		n.visible = shown
 	if not shown:  # his victory has no blade to burn
 		return
@@ -175,8 +205,8 @@ static func lamp_of(f: Fighter) -> Array:
 	var cut := _cutting(f)
 	if not cut.is_empty():
 		var t: int = f.state_frame - _struck(cut)
-		var burns: float = 0.18 * _burning_down(f)  # the blade burns before and after
-		return [Vector2(f.x, f.y) / Fighter.SUB + Vector2(31.0 * f.facing, -39.0), maxf(burns, CUT_LAMPS[cut[0] - 1] * clampf(1.0 - t / 18.0, 0.0, 1.0) if t >= 0 else 0.0)]
+		var burns: float = (0.12 + 0.05 * cut[0] * _grown(f)) * _burning_down(f)  # the blade burns before and after
+		return [Vector2(f.x, f.y) / Fighter.SUB + (Vector2(31.0 * f.facing, -39.0) if t >= 0 else Vector2(-14.0 * f.facing, -48.0)), maxf(burns, CUT_LAMPS[cut[0] - 1] * clampf(1.0 - t / 18.0, 0.0, 1.0) if t >= 0 else 0.0)]
 	if not _doing(f) or f.charge < Effects.BURN_STEPS[0]:
 		return [Vector2.ZERO, 0.0]
 	var step := step_of(f.charge)
@@ -191,6 +221,14 @@ static func lamp_of(f: Fighter) -> Array:
 ## The tick the blade comes down on.
 static func _struck(cut: Array) -> int:
 	return cut[2].keys()[-1]
+
+
+## How far his wind-up is, 0 to 1 as the blade strikes; the thrust's grows on as he holds it.
+static func _grown(f: Fighter) -> float:
+	var hits: int = _struck(_cutting(f))
+	if f._now().hold_at >= 0 and f.state_frame < hits:
+		return 0.5 * f.state_frame / (hits - 1.0) + 0.5 * minf(1.0, f.charge / THRUST_FULL)
+	return clampf(f.state_frame / (hits - 2.0), 0.0, 1.0)
 
 
 ## How the blade burns in a slash of his side special, 0 to 1: it catches in the first, and goes out as the slash ends.
@@ -210,11 +248,14 @@ func _go(drawn: FramePlayer, i: int, sim: Sim, anim: String, t: int, floor_there
 		_marks.clear()
 		_burning.clear()
 		_flames.clear()
+		_tips.clear()
+		_drawn_back.clear()
 		_steel_was.clear()
 		_frame = sim.frame - 1
 		_at = drawn.position
 	var way: Vector2 = drawn.position - _at
 	_at = drawn.position
+	_way = way if way.length() < JUMP else Vector2.ZERO
 	_face = f.facing
 	_grounded = f.ground >= 0
 	var on: bool = _doing(f) and f.charge >= Effects.BURN_STEPS[0]
@@ -239,10 +280,26 @@ func _go(drawn: FramePlayer, i: int, sim: Sim, anim: String, t: int, floor_there
 			_age(f, on)
 		_slash(drawn, f, sim, i, anim, t)
 		_shed(sim)
+	_glow(drawn, f, anim, t)
 	_was = f.state_frame if on else 0
 	_frame = maxi(sim.frame, _frame)
 	queue_redraw()
 	_back.queue_redraw()
+
+
+## His blade as glowing iron on the drawing he is shown in. It heats quickly and cools with the fire, darker as it does.
+func _glow(drawn: FramePlayer, f: Fighter, anim: String, t: int) -> void:
+	var cell: Array = []
+	var r: Array = []
+	if not _cutting(f).is_empty() and drawn.anims.has(anim) and drawn.anims[anim].has("rects"):
+		r = drawn.anims[anim].rects[FramePlayer.frame_at(drawn.anims[anim], t)]
+		cell = _heats.get("%d,%d,%d" % [r[0], r[1], r[2]], [])
+	_heat.visible = not cell.is_empty() and _hot > 0.0
+	if _heat.visible:
+		_heat.region_rect = Rect2(cell[0], cell[1], cell[2], cell[3])
+		_heat.offset = Vector2(r[5] + cell[4], r[6] + cell[5])
+		var white: float = 1.0 + 0.09 * _cut * _grow * _grow if f.state_frame < _struck(_cutting(f)) else 1.0  # hottest just before the blow
+		_heat.modulate = modulate * Color(white, white * lerpf(0.55, 1.0, _hot), white * lerpf(0.4, 1.0, _hot), _hot)
 
 
 ## The slashes of his side special: the blade burns and leaves its swing, and a foe they strike throws sparks where he is struck.
@@ -252,14 +309,22 @@ func _slash(drawn: FramePlayer, f: Fighter, sim: Sim, i: int, anim: String, t: i
 	_cut_was = Vector2i(f.move, f.state_frame) if not cut.is_empty() else Vector2i(-1, 0)
 	_steel.clear()
 	_held.clear()
+	_licks.clear()
 	_cut = 0
+	_grow = 0.0 if cut.is_empty() else _grown(f)
+	var hot: float = 0.0 if cut.is_empty() else minf(lerpf(0.35, 1.0, _grow), clampf((f._now().len - 1 - f.state_frame) / 9.0, 0.0, 1.0))
+	_hot = move_toward(_hot, hot, 0.25 if hot > _hot or cut.is_empty() else 0.12)
 	if cut.is_empty() or not drawn.anims.has(anim) or not drawn.anims[anim].has("blades"):
 		_steel_was.clear()
+		_drawn_back.clear()
 		return
 	_cut = cut[0]
 	if f.state_frame == 0 and not still:  # the last swing goes out before the next
 		for m in _flames:
 			m.age += 2.0
+		for m in _tips:
+			m.age += 3.0
+		_tips = _tips.filter(func(m: Dictionary) -> bool: return m.age < TIP_LIFE)
 	for e in sim.events:
 		if e.type == "hit" and int(e.get("attacker", -1)) == i:
 			var at := Vector2(e.x, e.y) / Fighter.SUB * 2.0
@@ -270,26 +335,56 @@ func _slash(drawn: FramePlayer, f: Fighter, sim: Sim, i: int, anim: String, t: i
 				var way: Vector2 = (cut[1] * Vector2(_face, 1)).normalized().rotated(_dice.randf_range(-0.45, 0.45))
 				_flames.append({at = at + way * _dice.randf_range(4.0, 22.0) + way.orthogonal() * _dice.randf_range(-12.0, 12.0), v = way * _dice.randf_range(1.6, 3.2), way = way.angle(), long = _dice.randf_range(11.0, 25.0), shape = k, age = 0.0, life = _dice.randf_range(9.0, 14.0), front = true})
 	var b: Array = drawn.anims[anim].blades[FramePlayer.frame_at(drawn.anims[anim], t)]
-	_steel = [Vector2(b[0], b[1]), Vector2(b[2], b[3])]
+	var posed: Array[Vector2] = [Vector2(b[0], b[1]), Vector2(b[2], b[3])]
+	var redrawn: bool = posed != _posed
+	_posed = posed
+	_steel = posed.duplicate()
 	_burns = _burning_down(f)
 	var now: Array[Vector2] = [_at + _steel[0] * Vector2(_face, 1), _at + _steel[1] * Vector2(_face, 1)]
 	if f.hitlag > 0 and still and not _steel_was.is_empty():  # he trembles, his fire does not
 		now = _steel_was
-	elif not _steel_was.is_empty() and _steel_was[1].distance_to(now[1]) > SWUNG and _steel_was[1].distance_to(now[1]) < JUMP * 2.0:
+	elif not _steel_was.is_empty() and _steel_was[1] != now[1] and _steel_was[1].distance_to(now[1]) < JUMP * 2.0:
 		var how: Array = cut[2].get(f.state_frame, [0.0, 0.0])  # back over his head: embers alone
-		_swing(_steel_was[0], _steel_was[1] - _steel_was[0], now[0], now[1] - now[0], how[0], how[1])
+		var since: int = f.state_frame - _struck(cut)
+		var thrust: bool = f._now().hold_at >= 0
+		if _steel_was[1].distance_to(now[1]) > SWUNG and (since <= 0 or not thrust):
+			_swing(_steel_was[0], _steel_was[1] - _steel_was[0], now[0], now[1] - now[0], how[0], how[1])
+		if since == 0:
+			_drawn_back.clear()
+			_low = _steel[1]
+		if thrust and since > 0:  # its swing upward goes with him, a streak of its own stays where he flew
+			for m in _tips:
+				if m.with_him:
+					var kept: Vector2 = _way * (1.0 - 0.5 * m.age / TIP_LIFE)  # the older, the more it hangs back
+					m.tip += kept
+					m.inner += kept
+			if redrawn and since < FLIES:
+				_crest(now)
+			if since >= 5 and since < FLIES and _way.length() > 4.0:
+				_streak(now)
+		elif since == 0 and not thrust:
+			_trace(_between.bind(_steel_was[0], _steel_was[1] - _steel_was[0], now[0], now[1] - now[0], how[0]), 0.25, 8.0)
+		elif since > 0 and since <= 3 and not thrust:
+			_trace(_between.bind(_steel_was[0], _steel_was[1] - _steel_was[0], now[0], now[1] - now[0], 0.0), 0.0, 0.0, 3.0)  # it swings out
+		elif since < -1 and redrawn and _tips.is_empty():
+			_draw_back(_between.bind(_steel_was[0], _steel_was[1] - _steel_was[0], now[0], now[1] - now[0], 0.0))
 	_burn(now)
 	_steel_was = now
 	var out: int = f.state_frame - _struck(cut)
+	if out >= 0 and out < 6 and f._now().hold_at < 0:
+		for k in 4:
+			var beat: int = _frame / 3 + k * 5
+			_licks.append([now[0].lerp(now[1], 0.76 + 0.08 * k) - _swept * 3.0, (_swept * (0.5 + 0.5 * _rough(beat)) + (now[1] - now[0]).normalized() * 0.3 * k).angle(),
+				(8.0 + 10.0 * _rough(beat * 3)) * CUT_HIGH[_cut - 1] * (1.0 - out / 7.0), beat, 0.1 + 0.4 * _rough(beat * 7)])
 	if out >= 0 and out < 5 and f.hitlag == 0:
-		for k in 1 + _cut:
+		for k in 2 + _cut + int(_cut == 4) * 2:
 			_spark(now[0].lerp(now[1], _dice.randf_range(0.7, 1.0)), cut[1] * _dice.randf_range(0.8, 2.8) + Vector2(0, _dice.randf_range(-1.1, 0.4)))
 
 
 ## The tongues on the blade as it is now: against its way, the longer the faster it goes, and up.
 func _burn(now: Array[Vector2]) -> void:
 	_speeds.resize(SLOTS)
-	var big: float = CUT_HIGH[_cut - 1] * lerpf(0.4, 1.0, _burns)
+	var big: float = CUT_HIGH[_cut - 1] * lerpf(0.4, 1.0, _burns) * lerpf(0.55, 1.0, _grow)
 	for j in SLOTS:
 		var u: float = float(j) / (SLOTS - 1)
 		var v: Vector2 = (now[0].lerp(now[1], u) - _steel_was[0].lerp(_steel_was[1], u)).limit_length(FASTEST) if not _steel_was.is_empty() else Vector2.ZERO
@@ -299,7 +394,7 @@ func _burn(now: Array[Vector2]) -> void:
 		var way := Vector2(_rough(j * 7 + beat) - 0.5, -2.6) - _speeds[j] * 0.55
 		var long: float = (12.0 + 1.7 * fast) * (0.45 + 0.85 * _rough(j * 31 + beat * 3)) * big * (1.0 - 0.35 * absf(u - 0.6))
 		_held.append([now[0].lerp(now[1], 0.14 + 0.86 * u), way.angle(), long, beat + j, 0.05 + 0.45 * _rough(j + beat * 17) * (1.0 - minf(1.0, fast / 8.0))])
-	if _dice.randf() < 0.35 * _burns:  # an ember
+	if _dice.randf() < 0.35 * _burns + (0.14 * _cut * _grow if _tips.is_empty() else 0.0):  # an ember; more of them as it heats
 		_loose("", now[0].lerp(now[1], _dice.randf_range(0.2, 1.0)), Vector2(_dice.randf_range(-0.3, 0.3), _dice.randf_range(-1.0, -0.4)) - _speeds[8] * 0.1, 0, _dice.randf() < 0.5)
 	if _dice.randf() < 0.3 * big:  # a tongue that tears off
 		var j := _dice.randi_range(4, SLOTS - 1)
@@ -312,22 +407,97 @@ static func _rough(n: int) -> float:
 	return fposmod(sin(n * 12.9898) * 43758.5453, 1.0)
 
 
-## The blade went over from one drawing to the next (`hilt` and what the point is off it): the fire it leaves on its way, the oldest where it
-## began. Bent before him by `bend`, or round the short way.
-func _swing(hilt: Vector2, off: Vector2, hilt_to: Vector2, off_to: Vector2, bend: float, strong: float) -> void:
-	var big: float = CUT_HIGH[_cut - 1]
+## The blade [hilt, the point off it] at `u` of its way from one drawing to the next.
+static func _between(u: float, hilt: Vector2, off: Vector2, hilt_to: Vector2, off_to: Vector2, bend: float) -> Array:
+	if bend != 0.0:
+		return [hilt.lerp(hilt_to, u), off.lerp(off_to, (1.0 - cos(PI * u)) / 2.0) + Vector2(0, bend * sin(PI * u))]
 	var turn: float = wrapf(off_to.angle() - off.angle(), -PI, PI)
-	var blade := func(u: float) -> Array:
-		if bend != 0.0:
-			return [hilt.lerp(hilt_to, u), off.lerp(off_to, (1.0 - cos(PI * u)) / 2.0) + Vector2(0, bend * sin(PI * u))]
-		return [hilt.lerp(hilt_to, u), Vector2.from_angle(off.angle() + turn * u) * lerpf(off.length(), off_to.length(), u)]
+	return [hilt.lerp(hilt_to, u), Vector2.from_angle(off.angle() + turn * u) * lerpf(off.length(), off_to.length(), u)]
+
+
+## How long the way of its point is.
+static func _far(blade: Callable) -> float:
 	var far := 0.0
 	var was: Array = blade.call(0.0)
 	for k in 12:
 		var b: Array = blade.call((k + 1) / 12.0)
 		far += Vector2(b[0] + b[1]).distance_to(was[0] + was[1])
 		was = b
-	var n: int = maxi(3, int(far / 8.0))
+	return far
+
+
+## Before his helmet or his body: what burns there passes behind him.
+func _over_him(at: Vector2) -> bool:
+	return absf(at.x - _at.x) < 36.0 and at.y > _at.y - 125.0
+
+
+## The thin dark trail of its point on the way back.
+func _draw_back(blade: Callable) -> void:
+	var n: int = maxi(1, ceili(_far(blade) / 1.5))
+	for k in n:
+		var b: Array = blade.call((k + 1.0) / n)
+		_drawn_back.append({tip = b[0] + b[1], age = 3.0 * (1.0 - (k + 1.0) / n)})
+
+
+## The line its point draws on that way, from `from` on, and the sparks it sheds: laid `old` ticks old at the blade, `spread` more at its tail.
+## The blow's own (from > 0) bends in and thins where it ends, so it runs into the blade and makes no corner with it.
+func _trace(blade: Callable, from: float, spread: float, old := 0.0) -> void:
+	if from > 0.0:
+		var last: Array = blade.call(1.0)
+		var before: Array = blade.call(0.95)
+		_swept = (last[0] + last[1] - before[0] - before[1]).normalized()
+	var n: int = maxi(1, ceili(_far(blade) / 1.5))
+	var sparks: float = (9.0 + 4.5 * _cut + 6.0 * int(_cut == 4) if from > 0.0 else 3.0 + _cut) * (1.0 if Lighting.level() == Lighting.FULL else 0.5)
+	for k in n:
+		var u: float = lerpf(from, 1.0, (k + 1.0) / n)
+		var b: Array = blade.call(u)
+		var tip: Vector2 = b[0] + b[1]
+		var behind: bool = _over_him(tip) and (tip.x - _at.x) * _face > 6.0
+		if _over_him(tip) and not behind:  # it shows from where it has left him, on the side he swings to; before his chest it passes behind him
+			if from > 0.0:
+				_tips.clear()
+			continue
+		var ends: float = clampf((u - 0.7) / 0.3, 0.0, 1.0) if from > 0.0 else 0.0
+		_tips.append({behind = behind, with_him = false, thin = 1.0 - 0.65 * ends, tip = tip - b[1] * 0.24 * ends * ends, inner = b[0] + b[1] * 0.5, age = old + (1.0 - u) / (1.0 - from) * spread})
+		if _dice.randf() < sparks / n:
+			var b_was: Array = blade.call(maxf(0.0, u - 0.04))
+			var way: Vector2 = (tip - b_was[0] - b_was[1]).normalized()
+			_motes.append({at = tip, v = way.rotated(_dice.randf_range(-0.35, 0.35)) * _dice.randf_range(1.2, 4.2), part = "", age = 0, ticks = 0, front = true, fall = 0.09,
+				life = _dice.randi_range(9, 18), size = 2.0})
+
+
+## The swing of the thrust, from where it began up to the point: one curve that bends before him and runs into the blade. Laid anew
+## with each drawing, so it has no knee.
+func _crest(now: Array[Vector2]) -> void:
+	_tips.clear()
+	var low: Vector2 = _at + _low * Vector2(_face, 1)
+	var off: Vector2 = now[1] - now[0]
+	var out: Vector2 = Vector2(_face, 0) * low.distance_to(now[1]) * 0.27
+	var n: int = maxi(1, ceili(low.distance_to(now[1]) * 1.2 / 1.5))
+	for k in n:
+		var u: float = (k + 1.0) / n
+		var tip: Vector2 = low.bezier_interpolate(low.lerp(now[1], 0.35) + out, low.lerp(now[1], 0.8) + out, now[1] - off * 0.2, u)
+		_tips.append({behind = false, with_him = true, thin = 1.0 - 0.6 * clampf((u - 0.7) / 0.3, 0.0, 1.0), tip = tip, inner = tip.lerp(now[0], 0.45), age = (1.0 - u) * 9.0})
+		if _dice.randf() < 6.0 / n:
+			_spark(tip, Vector2(_dice.randf_range(0.4, 2.0), _dice.randf_range(-1.6, 0.2)))
+
+
+## Behind the flying blade, under its edge: short and thin, along the way he flies.
+func _streak(now: Array[Vector2]) -> void:
+	var along: Vector2 = (now[1] - now[0]).normalized()
+	var at: Vector2 = now[0].lerp(now[1], 0.7) - along.orthogonal() * 6.0 * _face
+	var n: int = ceili(_way.length() / 1.5)
+	for k in n:
+		var p: Vector2 = at - _way * (1.0 - (k + 1.0) / n)
+		_tips.append({behind = true, with_him = false, thin = 0.85, tip = p, inner = p, age = 5.0 - (k + 1.0) / n})
+
+
+## The blade went over from one drawing to the next (`hilt` and what the point is off it): the fire it leaves on its way, the oldest where it
+## began. Bent before him by `bend`, or round the short way.
+func _swing(hilt: Vector2, off: Vector2, hilt_to: Vector2, off_to: Vector2, bend: float, strong: float) -> void:
+	var big: float = CUT_HIGH[_cut - 1]
+	var blade := _between.bind(hilt, off, hilt_to, off_to, bend)
+	var n: int = maxi(3, int(_far(blade) / 8.0))
 	var from: float = 0.4 if bend >= 30.0 else 0.3  # how far on it begins to burn
 	for k in n:
 		var u: float = (k + 0.4 + _dice.randf() * 0.6) / n
@@ -342,11 +512,12 @@ func _swing(hilt: Vector2, off: Vector2, hilt_to: Vector2, off_to: Vector2, bend
 			if along < 0.9 and u < (1.15 - along) * 0.9 + 0.05:  # broad at the blade, thin at the tail
 				continue
 			# no two begin, drift or die alike, or they go out together as one block
-			_flames.append({at = b[0] + b[1] * (along + _dice.randf_range(-0.2, 0.06)) + Vector2(_dice.randf_range(-7, 7), _dice.randf_range(-7, 7)) * big,
+			var at: Vector2 = b[0] + b[1] * (along + _dice.randf_range(-0.2, 0.06)) + Vector2(_dice.randf_range(-7, 7), _dice.randf_range(-7, 7)) * big
+			_flames.append({at = at,
 				v = way * _dice.randf_range(0.2, 1.9) * strong + Vector2(_dice.randf_range(-0.5, 0.5), _dice.randf_range(-0.7, 0.3)),
 				way = (out * 0.22 - way - Vector2(0, 0.15)).angle() + _dice.randf_range(-0.5, 0.5),
 				long = (10.0 + 27.0 * u * u) * big * _dice.randf_range(0.5, 1.3) * strong, shape = _dice.randi() % 3,
-				age = (1.0 - u) * 6.0, life = (3.6 + 1.1 * _cut) * strong * _dice.randf_range(0.55, 1.75), front = bend >= 0.0 and (bend < 30.0 or u > 0.64)})  # the widest ones pass behind him: no stripe across his belt
+				age = (1.0 - u) * 6.0, life = (3.6 + 1.1 * _cut) * strong * _dice.randf_range(0.55, 1.75), front = bend >= 0.0 and (bend < 30.0 or u > 0.64) and not _over_him(at)})  # the widest ones pass behind him: no stripe across his belt
 		if _dice.randf() < 0.5 * big:  # embers thrown outward
 			_motes.append({at = b[0] + b[1], v = way * _dice.randf_range(0.6, 3.0) + out * _dice.randf_range(0.2, 1.4) + Vector2(0, _dice.randf_range(-1.2, 0.3)), part = "",
 				age = 0, ticks = 0, front = true, fall = 0.06, life = _dice.randi_range(12, 26)})
@@ -368,6 +539,13 @@ func _age(f: Fighter, on: bool) -> void:
 		if m.age >= m.life and _dice.randf() < 0.3:  # the last of it is an ember
 			_loose("", m.at, m.v * 0.5 + Vector2(_dice.randf_range(-0.4, 0.4), -0.4), 0, m.front)
 	_flames = _flames.filter(func(m: Dictionary) -> bool: return m.age < m.life)
+	if f.hitlag == 0:
+		for m in _tips:
+			m.age += 1.0
+		_tips = _tips.filter(func(m: Dictionary) -> bool: return m.age < TIP_LIFE)
+		for m in _drawn_back:
+			m.age += 1.0
+		_drawn_back = _drawn_back.filter(func(m: Dictionary) -> bool: return m.age < BACK_LIFE)
 	for m in _motes:
 		m.age += 1
 		m.at += m.v
@@ -452,19 +630,59 @@ func _draw_on(canvas: Node2D, behind: bool) -> void:
 		if m.part != "":
 			_put(canvas, m.part, m.age / m.ticks, m.at, 1, 0.3 if m.part.begins_with("puff") else 0.95)
 		elif m.life - m.age > 8 or m.age % 4 < 2:  # the last of it flickers
-			canvas.draw_rect(Rect2(m.at.round(), Vector2.ONE), EMBERS[m.age * EMBERS.size() / m.life])
+			var size: float = m.get("size", 1.0)
+			canvas.draw_rect(Rect2(m.at.round(), Vector2(size, size)), EMBERS[maxi(int(size), m.age * EMBERS.size() / m.life) if size > 1.0 else m.age * EMBERS.size() / m.life])
+	if behind:
+		_line_back(canvas)
 	_lay(canvas, behind)
-	if not _steel.is_empty() and not behind and _power > 0.25:  # the steel glows
-		var hilt := _at + _steel[0] * Vector2(_face, 1)
-		var tip := _at + _steel[1] * Vector2(_face, 1)
-		canvas.draw_line(hilt.lerp(tip, 0.25), tip, Color(1.0, 0.62, 0.25, 0.12 + 0.05 * _cut), 4.0)
-		canvas.draw_line(hilt.lerp(tip, 0.4), tip, Color(1.0, 0.9, 0.65, 0.2 + 0.08 * _cut), 1.0)
+	if Lighting.level() == Lighting.FULL:
+		_sheet(canvas, behind)
+	_line(canvas, behind)
+	if not behind:
+		_put_tongues(canvas, _licks)
 	if _step >= 2 and _trail < 0 and _was < HIT and not _blade.is_empty():
 		_on_blade(canvas, behind)
 	if _trail >= 0 and not behind:
 		if _step == 3 and _trail > 0:
 			_put(canvas, "trail", _trail - 1, _at, _face, 0.5)
 		_put(canvas, "trail", _trail, _at, _face, 1.0)
+
+
+## The red the outer blade leaves behind the line, over the flames: dark and clear at its inner edge, bright at the point, thinner with age.
+func _sheet(canvas: Node2D, behind: bool) -> void:
+	for k in range(4, _tips.size(), 4):
+		var a: Dictionary = _tips[k - 4]
+		var b: Dictionary = _tips[k]
+		if b.behind != behind or b.inner == b.tip or a.inner == a.tip or (a.tip as Vector2).distance_to(b.tip) > 20.0:
+			continue
+		var old: float = sqrt(1.0 - a.age / TIP_LIFE)
+		var new: float = sqrt(1.0 - b.age / TIP_LIFE)
+		var a_mid: Vector2 = (a.inner as Vector2).lerp(a.tip, 0.55)
+		var b_mid: Vector2 = (b.inner as Vector2).lerp(b.tip, 0.55)
+		canvas.draw_primitive([a.inner, b.inner, b_mid, a_mid], [Color(SHEET[0], 0), Color(SHEET[0], 0), Color(SHEET[0], new * 0.75), Color(SHEET[0], old * 0.75)], [])
+		canvas.draw_primitive([a_mid, b_mid, b.tip, a.tip], [Color(SHEET[0], old * 0.75), Color(SHEET[0], new * 0.75), Color(SHEET[1], new * 0.9), Color(SHEET[1], old * 0.9)], [])
+
+
+## The line of the point: gold at the blade, orange, deep red and thin at its old end. The rims first.
+func _line(canvas: Node2D, behind: bool) -> void:
+	for layer in 3:
+		for m in _tips:
+			var fresh: float = 1.0 - m.age / TIP_LIFE
+			var wide: int = ceili(fresh * (6.4 if _cut < 4 else 8.0) * m.thin * LINE[layer])
+			if m.behind != behind or layer > 0 and wide < 2:
+				continue
+			canvas.draw_rect(Rect2(((m.tip as Vector2) - Vector2(wide, wide) / 2.0).round(), Vector2(wide, wide)), EMBERS[clampi(3 - layer + int((1.0 - fresh) * 3.0), 0, 4)])
+
+
+## The trail of the blade drawn back, thin and dark; gone as the swing starts.
+func _line_back(canvas: Node2D) -> void:
+	if _cut == 0 or _drawn_back.is_empty():
+		return
+	var strong: float = (0.16 + 0.08 * _cut) * minf(1.0, (1.0 - _grow) * 5.0 + 0.2)
+	for m in _drawn_back:
+		var fresh: float = 1.0 - m.age / BACK_LIFE
+		var wide: int = ceili(fresh * (2.0 if _cut < 4 else 3.4))
+		canvas.draw_rect(Rect2(((m.tip as Vector2) - Vector2(wide, wide) / 2.0).round(), Vector2(wide, wide)), Color(EMBERS[3 if fresh > 0.6 else 4], strong))
 
 
 ## The swing and the tongues on the blade as one fire: first the rims of all, then all of the next layer.
@@ -481,6 +699,10 @@ func _lay(canvas: Node2D, behind: bool) -> void:
 			all.append(h)
 		elif j % 3 == 2:  # a few lick round the edge
 			all.append([h[0], h[1], h[2] * 0.45, h[3] + 1, h[4] + 0.15])
+	_put_tongues(canvas, all)
+
+
+func _put_tongues(canvas: Node2D, all: Array) -> void:
 	for layer in 4:
 		for h: Array in all:
 			var c: Color = HEAT[clampi(int(h[4] * 5.0), 0, 4)][layer]

@@ -223,6 +223,19 @@ func test_every_map_has_its_light_and_effects() -> void:
 				assert_eq(String(all[files.find("glow.png")].get("blend", "")), "add", "%s: its glow" % id)
 
 
+## The owner, 2026-12-30: "Some of the mist effects move around with the screen when they shouldn't." A bank of mist goes with the map
+## (its painting moves at 1.0 whatever far.png's own number says), drifts one way, and no gust drives it off.
+func test_the_mist_stays_on_the_map() -> void:
+	for id: String in StageView.IDS:
+		for l: Dictionary in StageView.layers(id):
+			var bank: bool = ["mist", "wisps", "gust_wisps", "haze", "foot"].any(func(s: String) -> bool: return String(l.file).begins_with(s))
+			if not bank or not l.has("scroll"):
+				continue
+			var push: float = l.get("wind", {}).get("push", 0.0)
+			assert_eq(float(l.parallax), 1.0, "%s %s: it goes with the map" % [id, l.file])
+			assert_true(absf(push) <= 0.4 and push * float(l.scroll) >= 0.0, "%s %s: a gust only hurries it a little" % [id, l.file])
+
+
 ## The owner: "the mont saint Michael one has grass that makes the bottom of the stage better I want more stuff like that".
 ## Grass, foam, cloud or mist lies over the deck's foot (waiting while its drawings are not there yet): under the walking edge, and still against the deck when the camera moves.
 func test_something_lives_at_every_new_decks_foot() -> void:
