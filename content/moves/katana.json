@@ -182,12 +182,12 @@
       "_note": "The straight dash (owner): held to charge, then one line ahead, farther and harder the longer he held; the first foe in the way is cut there and then, else he cuts at its end. In the air a miss leaves him helpless.", "kind": "special", "len": 62, "iasa": 58, "iasa_hit": 50, "hold": {"at": 10, "max": 60, "glide": 20}, "drift": 30, "slow_fall": 200, "air_once": true, "helpless": true, "hit_frees": true, "landing_lag": 22, "helpless_drift": 60, "ledge_front_from": 14, "meet": {"from": 14, "to": 27, "reach": 38, "go": 28},
       "movement": [{"from": 14, "to": 27, "vx": 1000, "vy": 0, "full_vx": 2000}, {"from": 28, "to": 30, "vx": 500, "vy": 0}, {"from": 31, "to": 36, "vx": 260}],
       "hitboxes": [
-        {"id": 0, "from": 28, "to": 28, "x": 12, "y": -30, "x2": 30, "y2": -31, "r": 8, "damage": 100, "angle": 361, "bkb": 48, "kbg": 58, "hitlag": 130, "flip": "F", "tags": ["sweetspot"], "held": {"from": 0, "to": 19}},
-        {"id": 0, "from": 28, "to": 28, "x": 12, "y": -30, "x2": 30, "y2": -31, "r": 8, "damage": 140, "angle": 42, "bkb": 50, "kbg": 62, "hitlag": 130, "flip": "F", "tags": ["sweetspot"], "held": {"from": 20, "to": 59}},
-        {"id": 0, "from": 28, "to": 28, "x": 12, "y": -30, "x2": 30, "y2": -31, "r": 8, "damage": 180, "angle": 42, "bkb": 52, "kbg": 68, "hitlag": 130, "flip": "F", "tags": ["sweetspot"], "held": {"from": 60}},
         {"id": 0, "from": 28, "to": 30, "x": 14, "y": -16, "x2": 34, "y2": -6, "r": 7, "damage": 100, "angle": 361, "bkb": 48, "kbg": 58, "hitlag": 130, "flip": "F", "tags": ["sweetspot"], "held": {"from": 0, "to": 19}},
         {"id": 0, "from": 28, "to": 30, "x": 14, "y": -16, "x2": 34, "y2": -6, "r": 7, "damage": 140, "angle": 42, "bkb": 50, "kbg": 62, "hitlag": 130, "flip": "F", "tags": ["sweetspot"], "held": {"from": 20, "to": 59}},
-        {"id": 0, "from": 28, "to": 30, "x": 14, "y": -16, "x2": 34, "y2": -6, "r": 7, "damage": 180, "angle": 42, "bkb": 52, "kbg": 68, "hitlag": 130, "flip": "F", "tags": ["sweetspot"], "held": {"from": 60}}
+        {"id": 0, "from": 28, "to": 30, "x": 14, "y": -16, "x2": 34, "y2": -6, "r": 7, "damage": 180, "angle": 42, "bkb": 52, "kbg": 68, "hitlag": 130, "flip": "F", "tags": ["sweetspot"], "held": {"from": 60}},
+        {"id": 1, "from": 28, "to": 28, "x": 12, "y": -30, "x2": 30, "y2": -31, "r": 8, "damage": 100, "angle": 361, "bkb": 48, "kbg": 58, "hitlag": 130, "flip": "F", "tags": ["sweetspot"], "held": {"from": 0, "to": 19}},
+        {"id": 1, "from": 28, "to": 28, "x": 12, "y": -30, "x2": 30, "y2": -31, "r": 8, "damage": 140, "angle": 42, "bkb": 50, "kbg": 62, "hitlag": 130, "flip": "F", "tags": ["sweetspot"], "held": {"from": 20, "to": 59}},
+        {"id": 1, "from": 28, "to": 28, "x": 12, "y": -30, "x2": 30, "y2": -31, "r": 8, "damage": 180, "angle": 42, "bkb": 52, "kbg": 68, "hitlag": 130, "flip": "F", "tags": ["sweetspot"], "held": {"from": 60}}
       ]
     },
     "uspecial": {
@@ -211,10 +211,10 @@
       "_note": "The leaping rising cut (owner): from a low crouch forward and up, the blade from the floor to past his head. When it hits he is free near the top, when it misses only after a pause.", "kind": "special", "len": 52, "iasa": 48, "iasa_hit": 27, "air": "dspecial_air", "landing_lag": 20, "drift": 40,
       "movement": [{"from": 8, "to": 13, "vx": 760, "vy": -1300}, {"from": 14, "to": 17, "vx": 520, "vy": -800}, {"from": 18, "to": 21, "vx": 300, "vy": -300}],
       "hitboxes": [
-        {"id": 0, "from": 8, "to": 8, "x": 10, "y": -14, "x2": 36, "y2": -9, "r": 7, "damage": 110, "angle": 50, "bkb": 72, "kbg": 58, "hitlag": 110, "flip": "F", "tags": []},
         {"id": 0, "from": 8, "to": 11, "x": 10, "y": -25, "x2": 37, "y2": -35, "r": 7, "damage": 110, "angle": 50, "bkb": 72, "kbg": 58, "hitlag": 110, "flip": "F", "tags": []},
         {"id": 0, "from": 12, "to": 14, "x": 10, "y": -27, "x2": 34, "y2": -38, "r": 7, "damage": 110, "angle": 50, "bkb": 72, "kbg": 58, "hitlag": 110, "flip": "F", "tags": []},
-        {"id": 0, "from": 15, "to": 16, "x": 8, "y": -44, "x2": -14, "y2": -44, "r": 7, "damage": 80, "angle": 82, "bkb": 60, "kbg": 52, "hitlag": 90, "flip": "F", "tags": ["late"]}
+        {"id": 0, "from": 15, "to": 16, "x": 8, "y": -44, "x2": -14, "y2": -44, "r": 7, "damage": 80, "angle": 82, "bkb": 60, "kbg": 52, "hitlag": 90, "flip": "F", "tags": ["late"]},
+        {"id": 1, "from": 8, "to": 8, "x": 10, "y": -14, "x2": 36, "y2": -9, "r": 7, "damage": 110, "angle": 50, "bkb": 72, "kbg": 58, "hitlag": 110, "flip": "F", "tags": []}
       ]
     },
     "dspecial_air": {
