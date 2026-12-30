@@ -228,12 +228,12 @@ static func _rim(h: Moves.Hitbox) -> Array[Vector2]:
 	return out
 
 
-## Within `gap` art px of the axe the Warchief's up air throws over his head (view/fighter_props.gd draws it; 16 art px to its rim).
+## Within `gap` art px of the axe the Warchief's up air throws over his head (view/fighter_props.gd draws it; 17 art px to its rim at his size).
 static func _on_tossed_axe(anim: String, f: int, p: Vector2, gap: float) -> bool:
 	if anim != "uair" or f <= FighterProps.TOSS[0] or f >= FighterProps.TOSS[1]:
 		return false
 	var u := float(f - FighterProps.TOSS[0]) / (FighterProps.TOSS[1] - FighterProps.TOSS[0])
-	return p.distance_to(FighterProps.TOSS_PATH[0].bezier_interpolate(FighterProps.TOSS_PATH[1], FighterProps.TOSS_PATH[2], FighterProps.TOSS_PATH[3], u)) <= gap + 16.0
+	return p.distance_to(FighterProps.TOSS_PATH[0].bezier_interpolate(FighterProps.TOSS_PATH[1], FighterProps.TOSS_PATH[2], FighterProps.TOSS_PATH[3], u)) <= gap + 17.0
 
 
 ## Within `gap` texels of the chain the game lays that frame, or of the ball or its trail (view/chain_view.gd).
