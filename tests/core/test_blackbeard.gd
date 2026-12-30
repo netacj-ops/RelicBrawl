@@ -313,12 +313,16 @@ func test_the_ball_on_a_head_presses_one_down_who_stands() -> void:
 			gut.p("PUSH floor %s %d: free after %d, monkey back after %d" % [foe, percent, free, back])
 
 
-## Caught 10 to 30 px under the ledge, over the pit: home again at low percent, lost at high.
+## Caught 10 to 30 px under the ledge, over the pit: home again at low percent, lost at high. The Medjay gets back from farther than most:
+## at 100 with the KO line where it was when the hit was set (360 px), at 140 since it lies 50 px lower.
 func test_the_ball_on_a_head_spikes_one_in_the_air() -> void:
-	for foe: String in ["shinobi", "medjay", "knight"]:
+	for foe: String in ["shinobi", "medjay", "knight", "medjay_360"]:
 		var line := ""
-		for percent: int in [0, 40, 60, 80, 100, 120, 140]:
-			var sim := _down_on(foe, percent, 0, 20, 60)
+		for percent: int in [0, 40, 60, 80, 100, 120, 125, 130, 135, 140]:
+			var sim := _down_on(foe.trim_suffix("_360"), percent, 0, 20, 60)
+			if foe.ends_with("_360"):
+				sim.tuning.set_value(&"blast_bottom", 360)
+				sim.apply_tuning()
 			var g: Fighter = sim.fighters[1]
 			var hits := 0
 			var end := ""
@@ -329,7 +333,7 @@ func test_the_ball_on_a_head_spikes_one_in_the_air() -> void:
 					end = "lost" if g.lives < 9 else "home"
 					break
 			assert_eq(hits, 2, "%s %d: caught and spiked" % [foe, percent])
-			if percent <= 40 or percent == 100:
+			if percent <= 40 or percent == (140 if foe == "medjay" else 100):
 				assert_eq(end, "home" if percent <= 40 else "lost", "%s %d" % [foe, percent])
 			line += " %d %s" % [percent, end]
 		gut.p("PUSH pit %s:%s" % [foe, line])
