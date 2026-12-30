@@ -69,6 +69,9 @@ const KEPT := 3.0  # the picture holds a third of each light (art/shaders/stage_
 const BUF := Vector2i(240, 135)
 
 
+static var only := -1  # this visit's own, from the page's address (main.gd _for_this_visit): never saved, and the player's next choice ends it
+
+
 static func load_file() -> void:
 	if _loaded:
 		return
@@ -80,6 +83,7 @@ static func load_file() -> void:
 
 static func set_mode(value: int) -> void:
 	_loaded = true
+	only = -1
 	mode = value
 	if path == "":
 		return
@@ -91,7 +95,8 @@ static func set_mode(value: int) -> void:
 ## What is shown: the player's setting, and no more than Simple on a PC that turned out slow (view/draw_size.gd).
 static func level() -> int:
 	load_file()
-	return mini(mode, SIMPLE) if DrawSize.low else mode  # shortcut: the slow PC's step for the picture's size is reused; its own step before that one, once the cost is measured on a real graphics card
+	var now: int = mode if only < 0 else only
+	return mini(now, SIMPLE) if DrawSize.low else now  # shortcut: the slow PC's step for the picture's size is reused; its own step before that one, once the cost is measured on a real graphics card
 
 
 ## Stage `id`'s block, whole; {} for a map that has none yet.

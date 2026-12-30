@@ -11,11 +11,12 @@ const LINES := 1080
 const SLOW := 0.0185  # seconds a picture: under 54 a second; on a slower screen 1.1 of its own pictures
 const PATIENCE := 3  # slow seconds in a row before the step down
 const GAIN := 0.92  # stepped down for PATIENCE seconds, a picture must take under this share of its time before
-const SETTLE := 8.0  # a new fight's first seconds say nothing of this computer's speed: it still loads
+const SETTLE := 3.0  # a new fight's first seconds say nothing of this computer's speed: it still loads
 const GOOD := 10  # seconds in a row at full pace before a stepped-down picture goes back up
 const LONGER := 3  # after each step down that followed, this many times as many: a slow PC does not flicker
 const WORSE := 1.25  # where it did not: this much slower again before the next step down
 
+static var held := false  # the picture stays large however slow: for measuring (main.gd _for_this_visit)
 static var low := false  # static, as the settings below: kept across main.gd's new scene after an online session
 static var _wait := GOOD  # the seconds at full pace before the next way up
 static var _slow := SLOW
@@ -63,6 +64,8 @@ func _process(_delta: float) -> void:
 
 ## One picture's time.
 func judge(delta: float) -> void:
+	if held:
+		return
 	if _settle > 0.0:
 		_settle -= delta
 		return
