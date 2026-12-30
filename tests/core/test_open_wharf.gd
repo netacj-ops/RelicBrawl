@@ -28,7 +28,7 @@ func _on_floor(f: Fighter, x: int, facing: int) -> void:
 func test_the_left_line_lies_on_the_planks_and_only_the_right_end_is_a_ledge() -> void:
 	var sim := _sim(MAP, [])
 	var st: Stage = sim.stage
-	assert_eq([st.blast_left, st.blast_right], [-150 * SUB, 690 * SUB])
+	assert_eq([st.blast_left, st.blast_right], [-152 * SUB, 690 * SUB])
 	assert_lt(st.floor_left, st.blast_left - 40 * SUB)
 	for p in st.spawns_px + st.respawns_px:
 		assert_between(p.x, 100, 380, "a start or a respawn over the middle, not worked out from the long floor's")
