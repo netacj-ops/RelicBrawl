@@ -2450,7 +2450,9 @@ Their mist, rain, snow, leaves, motes and sparks, and the moving flames (`blaze*
 
 ## The Ronin, drawn anew (2026-12-30)
 
-`art/frames/ronin/sheet_*.png`: **AI art**, one drawing at a time with Google's Nano Banana 2.1; keyed, reduced and packed by script, his sash and cords marked by colour (`tools/art/atlas/cloth.py`). `sheet_*_light.png` is made by script from them. None of his older pictures is used.
+`art/frames/ronin/sheet_*.png`: **AI art**, one drawing at a time with Google's Nano Banana 2.1; keyed, reduced and packed by script, his sash, cords and hakama marked by colour (`tools/art/atlas/cloth.py`). `sheet_*_light.png` is made by script from them. None of his older pictures is used.
+
+`art/ui/select/sit_ronin_*.png` (his seats by the fire) and `art/ui/portraits/hud/ronin_sign.png` (his katana): **AI art**, Google's Nano Banana 2.1, reduced by `tools/art/ui/select_ring.py` and `tools/art/ui/hud_busts.py`. `art/ui/portraits/hud/ronin_head.png`: cut from the first picture of him, which is AI art too; `art/ui/raw/portraits/ronin.png` is a part of the same picture.
 
 ## A new sphinx for the Temple, and moving grounds (2026-12-30)
 

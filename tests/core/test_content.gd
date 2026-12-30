@@ -321,7 +321,7 @@ func test_short_hop_aerials_hit_a_standing_fighter() -> void:
 ## Sim.hitboxes() (without the sweep) and Sim._first_touch() (file order) see it. A shot flies on past him meanwhile.
 func test_every_sweetspot_can_land() -> void:
 	var bad := PackedStringArray()
-	for fighter in Sim.fighter_list() + PackedStringArray(["ronin"]):  # he is still a draft
+	for fighter in Sim.fighter_list():
 		var mvs := Moves.from_file(Sim.MOVES_DIR + str(Sim.fighter_def(fighter).moves) + ".json")
 		for mv in mvs.list:
 			var sweet := {}  # "id [back] [late]" -> its entries
