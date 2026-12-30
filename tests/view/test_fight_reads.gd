@@ -80,6 +80,7 @@ const KNOWN: Array[String] = [
 	"rumble.gd:load_file",
 	"rumble.gd:set_on",
 	"select_scene.gd:place",
+	"seated.gd:mouth",
 	"sfx.gd:_load_takes",
 	"sfx.gd:ui_stream",
 	"sound_test.gd:pieces",
