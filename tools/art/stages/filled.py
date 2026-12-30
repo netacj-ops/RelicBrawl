@@ -12,21 +12,32 @@ import numpy as np
 from PIL import Image
 
 STAGES = Path(__file__).resolve().parents[3] / "art/stages"
-CELL = 16
-WORTH = 0.25 * 960 * 540  # px of empty air: a layer with less is drawn whole
+CELLS = (16, 8, 4)  # px: small ones leave out more air and make more rects; the cheapest is taken
+RECT = 64  # what one rect costs, in px drawn
+WORTH = 60000  # px saved: a layer with less is drawn whole
+THIN = 0.1  # painted share: a fuller picture (a deck, a glow) stays in one piece, without seams
 
 
 def filled(png: Path) -> list[int] | None:
     a = np.asarray(Image.open(png).convert("RGBA"))[..., 3] > 0
-    h, w = a.shape
+    if a.mean() > THIN:
+        return None
     e = a.copy()
     for dy in (-1, 0, 1):  # a drawn pixel blends into the next one, round the edge too: the layer wraps
         for dx in (-1, 0, 1):
             e |= np.roll(a, (dy, dx), (0, 1))
-    p = np.pad(e, ((0, -h % CELL), (0, -w % CELL)))
-    grid = p.reshape(p.shape[0] // CELL, CELL, -1, CELL).any((1, 3))
-    if (1.0 - grid.mean()) * h * w < WORTH:
-        return None
+    best = min((cut(e, cell) for cell in CELLS), key=cost)
+    return best if e.size - cost(best) >= WORTH else None
+
+
+def cost(rects: list[int]) -> int:
+    return sum(w * h + RECT for w, h in zip(rects[2::4], rects[3::4]))
+
+
+def cut(e: np.ndarray, cell: int) -> list[int]:
+    h, w = e.shape
+    p = np.pad(e, ((0, -h % cell), (0, -w % cell)))
+    grid = p.reshape(p.shape[0] // cell, cell, -1, cell).any((1, 3))
     out = []
     for y in range(grid.shape[0]):
         for x in range(grid.shape[1]):
@@ -37,7 +48,7 @@ def filled(png: Path) -> list[int] | None:
                 while y + m < grid.shape[0] and grid[y + m, x:x + n].all():
                     m += 1
                 grid[y:y + m, x:x + n] = False
-                out += [x * CELL, y * CELL, min(n * CELL, w - x * CELL), min(m * CELL, h - y * CELL)]
+                out += [x * cell, y * cell, min(n * cell, w - x * cell), min(m * cell, h - y * cell)]
     return out
 
 
