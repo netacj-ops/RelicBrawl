@@ -100,8 +100,8 @@
     "dsmash": {
       "_note": "The sword into the floor, and both legs out to the two sides at once.", "kind": "smash", "len": 58, "iasa": 54, "iasa_hit": 46, "charge": 5,
       "hitboxes": [
-        {"id": 0, "from": 13, "to": 15, "x": 10, "y": -20, "x2": 31, "y2": -20, "r": 8, "damage": 130, "angle": 32, "bkb": 38, "kbg": 72, "hitlag": 120, "flip": "POS", "tags": []},
-        {"id": 1, "from": 13, "to": 15, "x": -10, "y": -20, "x2": -31, "y2": -20, "r": 8, "damage": 130, "angle": 32, "bkb": 38, "kbg": 72, "hitlag": 120, "flip": "POS", "tags": ["back"]}
+        {"id": 0, "from": 13, "to": 15, "x": 8, "y": -20, "x2": 28, "y2": -24, "r": 8, "damage": 130, "angle": 32, "bkb": 38, "kbg": 72, "hitlag": 120, "flip": "POS", "tags": []},
+        {"id": 1, "from": 13, "to": 15, "x": -4, "y": -18, "x2": -18, "y2": -12, "r": 9, "damage": 130, "angle": 32, "bkb": 38, "kbg": 72, "hitlag": 120, "flip": "POS", "tags": ["back"]}
       ]
     },
     "nair": {

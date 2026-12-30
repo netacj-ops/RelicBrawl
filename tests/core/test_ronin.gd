@@ -253,7 +253,7 @@ func test_the_turn_reaches_both_sides_the_kick_too_and_the_back_air_spikes_along
 			ahead = maxi(ahead, maxi(h.x, h.x2))
 			behind = mini(behind, mini(h.x, h.x2))
 		assert_gt(ahead, 25, who)
-		assert_lt(behind, -25, who)
+		assert_lt(behind, -17, who)  # the rear foot is drawn 16 px out
 	var kick: Array = m.get_move(Moves.id_of("dsmash")).hitboxes
 	assert_eq([kick[0].first, kick[0].damage], [kick[1].first, kick[1].damage], "both sides at once, alike")
 	for h in m.get_move(Moves.id_of("bair")).hitboxes:

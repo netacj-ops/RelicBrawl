@@ -7,6 +7,7 @@
  "chief/ghost": {"colour": "#bfe8d8", "at": [22, -46], "reach": 100, "strength": 0.45},
  "ronin/uspecial": {"colour": "#b4cbdc", "at": [[4, 22, -27], [9, 0, -36], [11, 30, -30], [16, 26, -14]], "reach": 90, "strength": 0.22, "from": 4, "to": 18},
  "ronin/uspecial_chain": {"colour": "#b4cbdc", "at": [[1, 0, -36], [3, 30, -26], [8, 28, -32], [14, 28, -24], [18, -14, -30], [21, 32, -20], [25, 34, -12]], "reach": 90, "strength": 0.24, "from": 1, "to": 26},
+ "ronin/dsmash": {"colour": "#b4cbdc", "at": [[8, 7, -4], [12, 7, -10], [13, 8, -20], [18, 8, -18]], "reach": 85, "strength": 0.2, "from": 8, "to": 20},
  "ronin/dtilt": {"colour": "#b4cbdc", "at": [[2, -14, -12], [10, -29, -5], [13, -29, -5], [16, 30, -9], [17, 44, -9], [19, 62, -9], [21, 84, -8]], "reach": 90, "strength": 0.26, "from": 3, "to": 27},
  "celtic_champion/nspecial": {"colour": "#a8d4ff", "at": [-13, -44], "reach": 100, "held": [[0, 0.2], [18, 0.35], [45, 0.55], [90, 0.8]], "from": 9, "to": 36},
  "celtic_champion/sspecial": {"colour": "#a8d4ff", "at": [30, -40], "reach": 100, "strength": 0.45, "from": 8, "to": 56},
