@@ -74,11 +74,14 @@ static func _seen(p: Vector2, foes: Array) -> float:
 static func _body(out: Array, s: Dictionary, how: Dictionary, b: Dictionary, foes: Array, age: float, strength: float, earlier: float, light: bool) -> void:
 	if age < how.come[0] or age >= how.go[1]:
 		return
-	var box: Array = s.rects[_pose(how, age)]
+	var pic := _pose(how, age)
+	if how.has("march"):  # px of a step: it treads as he moves and stands when he stands
+		pic += posmod(int(b.at.x) / int(how.march), 2)
+	var box: Array = s.rects[pic]
 	var at := place(how, age)
 	var wave: Array = how.get("wave", [0, 1, 0])  # how far its body sways, art px, over what length, how fast: the head keeps still
 	var all: Vector2 = s.tex.get_size()
-	var more := MoveFx._grid(s)
+	var more := _grid(s)
 	for j in SLICES + 1:
 		var u := float(j) / SLICES
 		var x: float = (box[4] + box[2] * u) * s.px
@@ -93,6 +96,11 @@ static func _body(out: Array, s: Dictionary, how: Dictionary, b: Dictionary, foe
 		out[2].append_array([c, c])
 		var tx: float = (box[0] + box[2] * u) / all.x + more
 		out[3].append_array([Vector2(tx, box[1] / all.y), Vector2(tx, (box[1] + box[3]) / all.y)])
+
+
+## MoveFx._grid, and a fourth for sheets cut at the Legionary's pixel.
+static func _grid(s: Dictionary) -> float:
+	return 6.0 if s.px > 0.47 and s.px < 0.5 else MoveFx._grid(s)
 
 
 ## World px of a place in art px from the burst's point, facing right.
@@ -156,7 +164,7 @@ static func _spot(how: Dictionary, pic: int, dice: RandomNumberGenerator, kind: 
 
 static func _loose(out: Array, s: Dictionary, how: Dictionary, b: Dictionary, foes: Array, strength: float, kind: int, step: int) -> void:
 	var all: Vector2 = s.tex.get_size()
-	var more := MoveFx._grid(s)
+	var more := _grid(s)
 	for k in range(0, b.bits.size(), step):
 		var bit: Array = b.bits[k]
 		var age: float = b.age - bit[1]

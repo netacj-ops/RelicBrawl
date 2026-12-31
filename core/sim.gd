@@ -21,6 +21,13 @@ const PET_HEAD := 34 * Fighter.SUB  # the monkey over the feet of the one it rid
 const PET_HAND := 24 * Fighter.SUB  # and of the one it comes home to,
 const PET_NEAR := 10 * Fighter.SUB  # there once it is this near
 const PET_FALL := 1100
+const POINT_LIFT := 3 * Fighter.SUB  # one on a javelin's point (_on_the_point): so far off the floor,
+const POINT_PAST := 6 * Fighter.SUB  # and the point so far past him
+const SPIKES := 5  # the down tilt, whose caltrops they are (Moves.NAMES)
+const SPIKE_FALL := 5 * Fighter.SUB
+const SPIKE_REACH := 18 * Fighter.SUB  # four of them over 24 px, and half a foot
+const TREADS: Array[int] = [Fighter.State.IDLE, Fighter.State.WALK, Fighter.State.DASH, Fighter.State.RUN, Fighter.State.CROUCH, Fighter.State.TURN,
+	Fighter.State.TURN_DASH, Fighter.State.RUN_TURN, Fighter.State.SKID, Fighter.State.TEETER, Fighter.State.LANDING]  # feet down on the floor
 const BURN_EVERY := 12  # one who burns takes BURN_HIT, thousandths of a %, this often
 const BURN_HIT := 1000
 const LIT_MORE := 25  # % more damage of the blow that lights him
@@ -42,7 +49,7 @@ const SUDDEN_TOP := 40 * Fighter.SUB     # the top line is at this y,
 const SUDDEN_BOTTOM := 30 * Fighter.SUB  # and the bottom line this far under the main platform's underside
 # What a step leaves on a fighter beside FIELDS: the kill check puts these back too, so it changes nothing at all.
 const SCRATCH: Array[StringName] = [&"_set_vy", &"_x0", &"_y0", &"_f0", &"_move0", &"_facing0", &"_ground0", &"_stunned", &"_landed_now",
-	&"_bounce", &"_stool", &"_stooled", &"_teched", &"_wall", &"_off_stage", &"_wall_jumped", &"_input", &"_sx", &"_sy"]
+	&"_froze", &"_bounce", &"_stool", &"_stooled", &"_teched", &"_wall", &"_off_stage", &"_wall_jumped", &"_input", &"_sx", &"_sy"]
 
 var frame: int = 0
 # Saved with the frame (STATE). The view reads these every frame; nothing rides on an event (a rollback re-makes those).
@@ -310,6 +317,7 @@ func step(inputs: PackedInt32Array) -> void:
 	_push_in_air()
 	_push_on_ground(had)
 	_step_shots()
+	_step_spikes()
 	_step_wet()
 	for f in fighters:
 		if f.state == Fighter.State.TEETER and f.ground >= 0 and f.x != stage.surface_end(f.ground, f.facing):
@@ -411,12 +419,13 @@ func _drag_along() -> void:
 		var f: Fighter = fighters[a]
 		var out_left: bool = f.x < stage.deck_left() - DRAG_OUT * Fighter.SUB and (f.x <= f._x0 or not Stage.OPEN_LEFT.has(stage.id))  # on a floor that runs on, back inward he takes them
 		var out_right: bool = f.x > stage.floor_right + DRAG_OUT * Fighter.SUB
-		if not f.whirling():  # a dash on its "drag" frames keeps whom he has back to the stage and straight up; carried farther out, a foe of 40 % was lost
+		var loose: bool = f.whirling() and not f._now().whirl_stick
+		if not loose:  # a dash on its "drag" frames keeps whom he has back to the stage and straight up; carried farther out, a foe of 40 % was lost
 			out_left = f.x < stage.deck_left() - DRAG_OUT * Fighter.SUB and f.x < f._x0
 			out_right = out_right and f.x > f._x0
 		if f.hitlag > 0 or not (f.whirling() or f.state == Fighter.State.SPECIAL and f._within(f._now().drag)):
 			continue
-		var pull: int = 0 if f.whirling() else f._now().drag_pull
+		var pull: int = 0 if loose else f._now().drag_pull
 		if out_left or out_right or (pull > 0 and f.y > stage.floor_y):
 			for g in fighters:
 				if pull > 0 and g.state == Fighter.State.HITSTUN and g.kb_from == a + 1 and (g.y > stage.floor_y or g.x < stage.floor_left or g.x > stage.floor_right):
@@ -429,7 +438,7 @@ func _drag_along() -> void:
 				continue
 			var px: int = g.x
 			var py: int = g.y
-			var ahead: int = 0 if f.whirling() else f._now().drag_ahead
+			var ahead: int = 0 if loose else f._now().drag_ahead
 			var side: int = signi(g.x - f.x) if ahead == 0 and g.x != f.x else f.facing
 			g.kb_speed = 0
 			g.vx = 0
@@ -449,6 +458,7 @@ func _drag_along() -> void:
 
 const PUSH_CLOSE := 4 * Fighter.SUB  # on a move's `close_in` frames
 const PUSH_PASSES := 8  # four fighters in a chain against an edge
+const WALL_WEIGHT := 4  # his comrades push with him
 const PUSH_AIR_BY_GROUND := 321  # 0.6 u a frame: an airborne fighter over a grounded one ...
 const PUSH_GROUND_BY_AIR := 80   # ... 0.15 u: and the grounded one
 const PUSH_AIR_BY_AIR := 214     # 0.4 u: each of two airborne ones
@@ -506,8 +516,8 @@ func _push_on_ground(had: Array[bool]) -> void:
 				var need: int = _push_room(a, b, sd) - keep[k] - (b.x - a.x) * sd
 				if need <= 0 or (held[i] == -sd and held[j] == sd):
 					continue
-				var wa: int = a._t.push_weight
-				var wb: int = b._t.push_weight
+				var wa: int = a._t.push_weight * (WALL_WEIGHT if a.walled() else 1)
+				var wb: int = b._t.push_weight * (WALL_WEIGHT if b.walled() else 1)
 				var ma: int = need * wb / (wa + wb)  # both rounded down: a left-over sub-pixel favours nobody
 				var mb: int = need * wa / (wa + wb)
 				if held[i] == -sd:  # an edge holds him: the other takes it all, and is held in turn
@@ -830,6 +840,8 @@ func _step_shots() -> void:
 		f.shot_age += 1
 		if flies.pet and _step_pet(i, flies):
 			continue
+		if flies.bears and _on_the_point(i, flies):
+			continue
 		if not flies.balls.is_empty():
 			_throw_balls(i, flies)
 		if flies.burst >= 0:
@@ -847,6 +859,68 @@ func _step_shots() -> void:
 		if f.shot_x < stage.blast_left or f.shot_x > stage.blast_right or f.shot_y > stage.blast_bottom or f.shot_left == 0 or (f.shot_x > stage.floor_left and f.shot_x < stage.floor_right
 				and f.shot_y > stage.floor_y and f.shot_y < stage.floor_bottom) or not flies.keeps_floor and _shot_lands(f, by.y):
 			_spend_shot(i, "shot_end")
+
+
+## The foe the javelin has run through goes on with it, whatever he does, and is flung off where its hitbox begins: sooner at the
+## stage's end, and never farther out than he was. shot_mask names everybody else. True: it still bears him.
+func _on_the_point(i: int, mv: Moves.Move) -> bool:
+	var f: Fighter = fighters[i]
+	var g: Fighter = fighters[range(fighters.size()).find_custom(func(t: int) -> bool: return (f.shot_mask >> t) & 1 == 0)]
+	if g.hitlag > 0:
+		f.shot_age -= 1
+		return true
+	if g.kb_from != i + 1 or not g.state in [Fighter.State.HITSTUN, Fighter.State.TUMBLE]:
+		_spend_shot(i, "shot_end")
+		return true
+	if f.shot_age >= mv.hitboxes[0].first:
+		return false
+	var way: int = _shot_step(f).x
+	g.vx = 0
+	g.vy = 0
+	g.kb_speed = 0
+	g.kb_angle = 0  # Fighter.drawn(): bent over the point
+	g.x = g._x0
+	g.y = g._y0 - (POINT_LIFT if g.ground >= 0 else 0)
+	g.ground = -1
+	var end: int = stage.floor_right if way > 0 else stage.deck_left()
+	if (end - g.x - way) * signi(way) <= 0:
+		f.shot_age = mv.hitboxes[0].first - 1
+		way = end - g.x if (end - g.x) * signi(way) > 0 else 0
+	g.x += way
+	g._push_out_of_main_platform(stage, g._x0, g._y0, false)
+	f.shot_x = g.x + f.shot_dir * POINT_PAST
+	return true
+
+
+## The caltrops a foe has not trodden on yet lie at hook_x, hook_y as long as `resting` runs. They fall where there is no floor under
+## them, and are gone with the first foot in them.
+func _step_spikes() -> void:
+	for i in fighters.size():
+		var f: Fighter = fighters[i]
+		if f.move >= 0 and f.state == Fighter.State.ATTACK and not f._froze and not f._now().spikes.is_empty() and f.state_frame == f._now().spikes[0]:
+			f.hook_x = f.x + f.facing * f._now().spikes[1] * Fighter.SUB
+			f.hook_y = f.y
+			f.resting = f._now().spikes[2]
+			events.append({"type": "caltrops", "player": i, "x": f.hook_x, "y": f.hook_y})
+		if f.resting == 0 or f._moves.get_move(SPIKES).spikes.is_empty():
+			continue
+		var on: int = stage.landing(f.hook_x, f.hook_y, f.hook_y + SPIKE_FALL)
+		f.hook_y = stage.surface_y(on) if on >= 0 else f.hook_y + SPIKE_FALL
+		if f.hook_y > stage.blast_bottom:
+			f.resting = 0
+		for t in fighters.size():
+			var g: Fighter = fighters[t]
+			if (t == i or on < 0 or f.resting == 0 or _mates(i, t) or g.ground != on or g.hitlag > 0 or absi(g.x - f.hook_x) > SPIKE_REACH
+					or g.intangible() or g.invincible() or not (g.state in TREADS or g.state == Fighter.State.ATTACK)):
+				continue
+			var by: PackedInt32Array = f._moves.get_move(SPIKES).spikes
+			f.resting = 0
+			_extra(t, _shown(by[3] * 100))
+			_credit(t, i)
+			g._enter(Fighter.State.STOOLED)
+			g.stun = by[4]
+			g.vx = 0
+			events.append({"type": "caltrops_hit", "player": i, "target": t, "x": g.x, "y": g.y})
 
 
 ## What he threw meets a floor or a thin platform, by a fall of `down`: it stops there.
@@ -1092,7 +1166,7 @@ func shot_boxes(i: int) -> Array[PackedInt32Array]:
 	var by: Vector2i = _shot_step(f)
 	for n in mv.hitboxes.size():
 		var h: Moves.Hitbox = mv.hitboxes[n]
-		if f.shot_age >= h.first and f.shot_age <= h.last and (not mv.pet or (f.pet_charge() >= h.held.x and f.pet_charge() <= h.held.y)):
+		if f.shot_age >= h.first and f.shot_age <= h.last and (not (mv.pet or mv.skewer >= 0) or (f.pet_charge() >= h.held.x and f.pet_charge() <= h.held.y)):
 			var ax: int = f.shot_x + f.shot_dir * h.x * Fighter.SUB
 			var ay: int = f.shot_y + h.y * Fighter.SUB
 			out.append(PackedInt32Array([ax, ay, ax - by.x + f.shot_dir * (h.x2 - h.x) * Fighter.SUB, ay - by.y + (h.y2 - h.y) * Fighter.SUB, h.r * Fighter.SUB, n]))
@@ -1370,6 +1444,8 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 		var target: Fighter = fighters[t]
 		var grounded: bool = target.ground >= 0
 		var crouch: bool = target.state == Fighter.State.CROUCH
+		if target.walled():
+			_wall_blow(found, t, victim_lag, attacker_lag)
 		if target.countering():
 			_catch_blow(found, t, victim_lag, attacker_lag)
 		elif target.guarding() and not target.invincible():
@@ -1448,6 +1524,8 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 			elif r.h.burn > 0 and left > 0:
 				fighters[r.a].set_wet(r.t, -r.h.burn)
 				events.append({"type": "ignite", "player": r.a, "target": r.t, "x": r.x, "y": r.y})
+		if not r.shield and not r.thrown and not fighters[r.t].invincible() and fighters[r.a]._moves.get_move(r.move).rung and fighters[r.a].hit_mask & (Fighter.WOKE | Fighter.LANDED) == Fighter.LANDED:
+			fighters[r.a].wake()
 		if r.get("coup", false) and fighters[r.a].state != Fighter.State.TUMBLE:  # after every launch: no port order
 			fighters[r.a].coup = Fighter.COUP_FRAMES
 			events.append({"type": "coup", "player": r.a, "target": r.t, "x": r.x, "y": r.y})
@@ -1501,6 +1579,10 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 				events.append({"type": "shot_hit", "player": a, "x": fighters[a].shot_x, "y": fighters[a].shot_y})
 				_pet_goes(a, cling)
 				fighters[a].hook_x = found[on].t
+			elif on >= 0 and fighters[a]._moves.get_move(fighters[a].shot).skewer >= 0 and fighters[a].pet_charge() >= Fighter.PET_FULL and fighters[found[on].t].kb_from == a + 1 and fighters[found[on].t].state in [Fighter.State.HITSTUN, Fighter.State.TUMBLE]:
+				events.append({"type": "shot_hit", "player": a, "x": fighters[a].shot_x, "y": fighters[a].shot_y})
+				_pet_goes(a, fighters[a]._moves.get_move(fighters[a].shot).skewer)
+				fighters[a].shot_mask = Fighter.HIT_PLAYERS & ~(1 << found[on].t)
 			else:
 				_spend_shot(a, "shot_hit")
 
@@ -1511,6 +1593,25 @@ func _mark(r: Dictionary, also := 0) -> void:
 		fighters[r.a].shot_mask |= 1 << r.t
 	else:
 		fighters[r.a].hit_mask = (fighters[r.a].hit_mask & ~(1 << (r.t + Fighter.BLOCKED))) | (1 << r.t) | also
+
+
+## Every blow on fighter t stops on his comrades' shields, from any side, and what they have taken grows; at its most they break.
+func _wall_blow(found: Array[Dictionary], t: int, victim_lag: Array[int], attacker_lag: Array[int]) -> void:
+	var g: Fighter = fighters[t]
+	var mv: Moves.Move = g._now()
+	for r in found:
+		if r.t != t or r.voided:
+			continue
+		r.voided = true
+		_mark(r)
+		var lag: int = Combat.hitlag(r.d, r.h.hitlag, true, fighters.size(), false, false, tuning)
+		victim_lag[t] = maxi(victim_lag[t], lag)
+		if not r.thrown:
+			attacker_lag[r.a] = maxi(attacker_lag[r.a], lag)
+		g.caught = mini(g.caught + r.d / 100 * mv.wall_share / 100, mv.wall_most)
+		events.append({"type": "wall", "player": t, "target": r.a, "x": r.x, "y": r.y})
+	if g.caught >= mv.wall_most:
+		g._start_special(mv.wall_break)
 
 
 ## Target t stands in his counter: blows from the front only stop there, and he goes on to the answer with the
@@ -1703,6 +1804,9 @@ func _find_grabs() -> Array[int]:
 				tries.append(PackedInt32Array([f.x + f.facing * b[3] * Fighter.SUB, f.y + b[5] * Fighter.SUB,
 					f.x + f.facing * b[4] * Fighter.SUB, f.y + b[5] * Fighter.SUB, r]) if by == null else _seize_box(f))
 			var hurts: Array[PackedInt32Array] = g.hurtboxes()
+			if by != null and by.seize_blows and by.seize_shield and g.shielding():  # else the blow is spent on the bubble before it reaches him
+				var c: Vector3i = g.shield_circle()
+				hurts.append(PackedInt32Array([c.x, c.y, c.x, c.y, c.z, -1, 0]))
 			if tries.any(func(box: PackedInt32Array) -> bool: return hurts.any(func(hurt: PackedInt32Array) -> bool: return Combat.touches(box, hurt))):
 				var d: int = absi(g.x - f.x)
 				if best_d < 0 or d < best_d:  # a tie keeps the lower player number
@@ -1827,6 +1931,7 @@ func _catch(a: int, t: int) -> void:
 	var f: Fighter = fighters[a]
 	var g: Fighter = fighters[t]
 	var by: Moves.Move = f._now()  # the special that caught him, or null
+	var woke: bool = f.hit_mask & Fighter.WOKE != 0
 	if by != null and by.seize_under:
 		f.x = g.x
 		f.y = g.y - Fighter.HEIGHT
@@ -1847,6 +1952,8 @@ func _catch(a: int, t: int) -> void:
 				f.charge = clampi((absi(g.x - f.x) / Fighter.SUB - CHAIN_IN) / 5, 0, 12)
 		if by.seize_damage > 0:
 			_extra(t, _shown(by.seize_damage * 100))
+	if by != null and by.rung and not woke:
+		f.wake()  # a catch strikes too
 	f.partner = t + 1
 	f.vx = 0
 	g._enter(Fighter.State.HELD)
@@ -1935,6 +2042,8 @@ func _carry(a: int, t: int) -> void:
 				break
 	if py <= stage.floor_y and px >= stage.floor_left and px <= stage.floor_right and f.y > stage.floor_y:
 		g.x = clampi(g.x, stage.floor_left, stage.floor_right)  # a man over the stage is not pulled off it to one under it,
+	elif mv.carry_inside and px >= stage.floor_left and px <= stage.floor_right:
+		g.x = clampi(g.x, stage.floor_left, stage.floor_right)
 	if py <= stage.floor_y and g.x >= stage.floor_left and g.x <= stage.floor_right:
 		g.y = mini(g.y, stage.floor_y)  # nor down through it
 	g._push_out_of_main_platform(stage, px, py, false)

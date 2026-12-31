@@ -144,9 +144,9 @@ func _off_art(fighter: String, moves: Moves) -> PackedStringArray:
 	return bad
 
 
-## WHIRLS: a staff that turns a full circle has the ring it sweeps for its area, though one drawing shows it edge on: each
+## WHIRLS: a staff, or the Legionary with his blade out, that turns a full circle has the ring it sweeps for its area, though one drawing shows it edge on: each
 ## centre is on it at one time of the move at least.
-const WHIRLS: PackedStringArray = ["monk/nair", "monk/dsmash", "monk/uspecial", "monk/nspecial"]
+const WHIRLS: PackedStringArray = ["monk/nair", "monk/dsmash", "monk/uspecial", "monk/nspecial", "legionary/uspecial", "legionary/uspecial_air"]
 
 
 ## The same for a fighter packed on sheets (tools/art/atlas/pack.py): each drawing has its own place and size there, in
@@ -162,7 +162,7 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary, rim := false) -
 		chain = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/chain.json" % fighter))
 	var bad := PackedStringArray()
 	for mv in moves.list:
-		if mv == null or mv.pet or mv.name in ["axe", "answer", "pot", "blast", "fist", "rain", "bottle", "beam", "saluki", "saker"]:  # not his body: test_fighter_props.gd, test_shinobi.gd
+		if mv == null or mv.pet or mv.name in ["axe", "answer", "pot", "blast", "fist", "rain", "bottle", "beam", "saluki", "saker", "pilum", "pilum_on"]:  # not his body: test_fighter_props.gd, test_shinobi.gd
 			continue
 		var s: Dictionary = fx.get(mv.name, fx.get(mv.name + "_back", {}))
 		var met := {}  # the centres that are on the drawing at some time,

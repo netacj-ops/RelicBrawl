@@ -4,7 +4,7 @@ extends Menu.ListScreen
 ## ladder's best run with each fighter; the hordes and the trials. Feats: every feat, the done ones lit; nothing is locked.
 
 const ROWS := 6  # shortcut: only the players with the most matches are shown, give them more pages if more are wanted
-const FEATS_A_PAGE := 9
+const FEATS_A_PAGE := 10
 const PLAYER_COLUMNS := {"Matches": 340.0, "Wins": 410.0, "KOs": 480.0, "Falls": 556.0, "SD": 612.0}  # where each ends
 const KNOWN_Y := 400.0
 const LADDER_COLUMNS := {"Stocks lost": 420.0, "Time": 570.0}
@@ -18,20 +18,22 @@ func _init(feats: bool) -> void:
 	super("FEATS" if feats else "RECORDS", "huscarl")
 	confirms = false
 	if feats:
-		pitch = 42.0
+		pitch = 37.0
 		for f in Records.feats():
 			row(f["words"])
 		pages = PackedInt32Array(range(0, lines.size(), FEATS_A_PAGE))
 		return
 	top = 108.0
-	pitch = 32.0  # twelve fighters clear of the page mark
+	pitch = 29.0  # thirteen fighters clear of the page mark
 	pages.clear()
 	besides = PackedStringArray(["", "ladder", "solo"])
 	for page: Array in entries(Records.read()):
 		pages.append(_entries.size())
 		for e: Dictionary in page:
 			_entries.append(e)
-			row("%s  %s" % [e.name, "  ".join(PackedStringArray(e.cells))])
+			var b := row("%s  %s" % [e.name, "  ".join(PackedStringArray(e.cells))])
+			for look: String in ["normal", "hover", "pressed", "focus", "disabled"]:
+				b.add_theme_stylebox_override(look, StyleBoxEmpty.new())  # nobody sees it, and its margins are taller than the line
 
 
 ## The three pages' lines: {name, cells (a column each), who (the fighter shown with it, "" = any), time}.

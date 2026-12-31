@@ -60,6 +60,7 @@ class Move:
 	var iasa: int
 	var iasa_hit := -1    # on a hit the move may end this soon (the whiff keeps iasa); -1 = iasa
 	var charge := -1             # the frame a smash waits on while charging; -1 if none
+	var lift := Vector3i.ZERO   # a blow on the ground: (first frame, last, px) of the arc that carries his body up with it
 	var next := -1               # move id, -1 if none
 	var next_from := -1          # after this jab hit a fighter or a shield
 	var next_from_whiff := -1    # after a miss; equals next_from when the file has none
@@ -69,7 +70,6 @@ class Move:
 	var hop := Vector2i(-1, 0)   # an aerial: (frame, speed) of a spring up in it, once until he lands
 	var shove := 0               # and how hard it pushes him along: v carries him v * v / 13800 px, over v / 27 frames
 	var shove_bit := 0           # each such push has its own mark past Fighter.HOPPED
-	var lift := Vector3i.ZERO   # a blow on the ground: (first frame, last, px) of the arc that carries his body up with it
 	var autocancel_before := 0
 	var autocancel_from := 0
 	var hitboxes: Array[Hitbox] = []  # file order: by id, then by first
@@ -90,11 +90,14 @@ class Move:
 	var hold_at := -1            # specials: the frame it waits on while Special is held, `hold_max` frames at most
 	var hold_max := 0
 	var hold_go := -1            # held for all of hold_max, it goes on to this one instead of its own next frame
+	var hold_keep := false       # held for all of hold_max he goes on holding it, no stronger, until he lets go
+	var hold_shield := false     # the shield, the roll or the air dodge ends it, as they do before a whirl
 	var hold_glide := 9999       # and so many frames of the hold `slow_fall` and `drift` count; held longer he falls and drifts as ever
 	var whirl_to := -1           # specials: let go of, he whirls from the frame after hold_at to this one at most (Fighter._whirl); it costs a
 	var whirl_len := PackedInt32Array()    # charge (Fighter.charges). For how many frames, at how much speed and with
 	var whirl_speed := PackedInt32Array()  # which charge it is full: [let go of at once, full]
 	var whirl_full := 0
+	var whirl_stick := false     # he goes only as fast as the stick is held and looks the same way; never over an edge. Whom he strikes is his "drag"'s
 	var whirl_air := 100         # % of that speed in the air
 	var whirl_fall := 0          # the fastest he falls in it
 	var whirl_lift := PackedInt32Array()   # a press in it: [the speed it lifts him at, frames it adds, how many count]
@@ -194,13 +197,27 @@ class Move:
 	var carry := NONE            # specials, holding a fighter: the frames that bring him in; he is let go on the last,
 	var carry_damage := 0        # with this damage, tenths of a %
 	var carry_at: Array[Vector3i] = []  # where to: [frame, px ahead of the way he faced at its start, px], the last on carry.y,
+	var carry_inside := false   # and never over an edge of the main floor
 	var carry_hang := 0                 # or: until this frame the two draw together, one right under the other: the foe comes up, never down, or he goes up himself
 	var carry_hits := PackedInt32Array()       # on these frames he strikes the one he holds,
 	var carry_hit := 0                  # so hard, tenths of a %
 	var slam := PackedInt32Array()      # and how he is launched there, as a throw's row: [0, 0, damage, angle, bkb, kbg]
 	var slam_lag := 0                   # both freeze this long, if he is on a floor
 	var stone_to := -1           # the carry is the Stepping Stone (Sim._stone): the boot lifts him until this frame
+	var rungs := PackedInt32Array()  # specials: the press starts one of these, the next stronger one each time one has struck (Fighter.wake)
+	var rung := false            # it is one of them
+	var wall := NONE             # specials: on these frames every blow and shot, from any side, stops on his comrades' shields (Sim._wall_blow).
+	var wall_least := 0          # Fighter.caught begins at this, tenths of a %, and takes wall_share % of each blow; at wall_most he goes on to
+	var wall_most := 0           # wall_break. What an "answer" after it deals is what is in it
+	var wall_share := 0
+	var wall_break := -1
+	var wall_walk := 0           # held, he walks at a full stick's speed, sub-px a frame
+	var spikes := PackedInt32Array()  # an attack that throws caltrops: [frame, px ahead where they come down, frames they stay (Fighter.resting), damage, stun]
+	var skewer := -1             # a shot: gathered in full, it goes on as this one with the foe it has run through on its point,
+	var bears := false           # which bears him on until its first hitbox, that flings him off (Sim._on_the_point)
 	var sun := -1                # specials: held, it fills his bar (Fighter.sun_bar); with the bar full the press starts this one instead
+	var brakes := 100           # specials: % of its movement's speed that is left once it has struck somebody
+	var jump_off := NONE         # specials: on these frames a jump gets him off: from the ground, or his air jump
 	var cooldown := 0            # specials: frames after its end before he has it again, or another one with a cooldown (Fighter.cooling)
 	var rest := 0                # the same with a counter of its own (Fighter.resting): it and a cooldown do not lock each other
 	var rest_home := false       # off the stage it is his in spite of its rest: his way back
@@ -362,8 +379,12 @@ static func from_dict(data: Dictionary) -> Moves:
 				m.sun = mv.sun
 			m.cools = m.cools or (mv != null and mv.cooldown > 0)
 			m.lifts = m.lifts or (mv != null and mv.lift != Vector3i.ZERO)
+			for to: int in (mv.rungs if mv != null else PackedInt32Array()):
+				found[to].rung = true
 		if found.any(func(mv: Move) -> bool: return mv != null and mv.guard != NONE) and found.any(func(mv: Move) -> bool: return mv != null and mv.rest > 0):
 			m.errors.append("A fighter with a \"guard\" cannot have a \"rest\": both count in Fighter.resting.")
+		if found.any(func(mv: Move) -> bool: return mv != null and not mv.spikes.is_empty()) and found.any(func(mv: Move) -> bool: return mv != null and (mv.guard != NONE or mv.rest > 0)):
+			m.errors.append("A fighter with \"caltrops\" cannot have a \"guard\" or a \"rest\": all count in Fighter.resting.")
 		m.has_windows = found.any(func(mv: Move) -> bool: return mv != null and (mv.low != NONE or mv.safe != NONE or mv.no_body != NONE))
 		for mv in found:
 			if mv != null:
@@ -528,6 +549,10 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 		var up: Dictionary = d["lift"] if typeof(d["lift"]) == TYPE_DICTIONARY else {}
 		var first := _num(up, "from", maxi(mv.charge + 1, 0), mv.len - 2, at + ", lift", errors)
 		mv.lift = Vector3i(first, _num(up, "to", first + 2, mv.len, at + ", lift", errors), _num(up, "px", 1, 30, at + ", lift", errors))
+	if d.has("caltrops"):
+		var c: Dictionary = d["caltrops"] if typeof(d["caltrops"]) == TYPE_DICTIONARY else {}
+		for field: Array in [["at", 1, mv.len - 1], ["x", 0, 100], ["life", 1, 600], ["damage", 1, 100], ["stun", 1, 40]]:
+			mv.spikes.append(_num(c, field[0], field[1], field[2], at + ", caltrops", errors))
 	if mv.kind == Kind.DASH and d.has("on_hit"):
 		mv.on_hit = _special_id(d, "on_hit", at, errors, all)
 	if d.has("movement"):
@@ -648,6 +673,7 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 			mv.bounce_open = _num(d["bounce"], "open", mv.bounce_turn, mv.len - 1, at + ", bounce", errors)
 	_read_parts(mv, d, at, errors, all)
 	_read_pet(mv, d, at, errors, all)
+	_read_ranks(mv, d, at, errors, all)
 	_read_catch(mv, d, at, errors, all)
 	if d.has("hold"):
 		if typeof(d["hold"]) != TYPE_DICTIONARY:
@@ -656,6 +682,8 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 			mv.hold_at = _num(d["hold"], "at", 0, mv.len - 2, at + ", hold", errors)
 			mv.hold_max = _num(d["hold"], "max", 1, 1600, at + ", hold", errors)
 			mv.hold_place = _read_place(d["hold"], at + ", hold", errors)
+			mv.hold_keep = d["hold"].get("keep", false) == true
+			mv.hold_shield = d["hold"].get("shield", false) == true
 			if d["hold"].has("go"):
 				mv.hold_go = _special_id(d["hold"], "go", at + ", hold", errors, all)
 			if d["hold"].has("glide"):
@@ -687,16 +715,18 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 			mv.whirl_full = _num(w, "full", 1, mv.hold_max, where, errors)
 			mv.whirl_len = PackedInt32Array([_num(w, "short", 1, 200, where, errors), _num(w, "long", 1, 200, where, errors)])
 			mv.whirl_speed = PackedInt32Array([_num(w, "slow", 1, 1600, where, errors), _num(w, "fast", 1, 1600, where, errors)])
+			mv.whirl_stick = w.get("stick", false) == true
 			mv.whirl_air = _num(w, "air", 1, 100, where, errors)
 			mv.whirl_fall = _num(w, "fall", 1, 900, where, errors)
 			mv.whirl_lift = PackedInt32Array([_num(w, "lift", 1, 1600, where, errors), _num(w, "more", 0, 30, where, errors), _num(w, "lifts", 0, 9, where, errors)])
-			mv.spent = _special_id(w, "spent", where, errors, all)
+			if w.has("spent"):
+				mv.spent = _special_id(w, "spent", where, errors, all)
 			if maxi(mv.whirl_len[0], mv.whirl_len[1]) + mv.whirl_lift[1] * mv.whirl_lift[2] > mv.whirl_to - mv.hold_at:
 				errors.append("%s: with every lift it lasts longer than to frame %d." % [where, mv.whirl_to])
-	if mv.hold_at < 0 and not mv.pet and mv.fuller.any(func(more: Vector2i) -> bool: return more != Vector2i.ZERO):
+	if mv.hold_at < 0 and not mv.pet and mv.skewer < 0 and mv.fuller.any(func(more: Vector2i) -> bool: return more != Vector2i.ZERO):
 		errors.append("%s: a movement entry has a \"full_\" speed, but the move has no \"hold\"." % at)
 	for h in mv.hitboxes:
-		if mv.pet:  # what he had gathered as he threw it (Sim.shot_boxes)
+		if mv.pet or mv.skewer >= 0:  # what he had gathered as he threw it (Sim.shot_boxes)
 			continue
 		if h.held != Vector2i(0, 999) and mv.hold_at < 0:
 			errors.append("%s: a hitbox has \"held\", but the move has no \"hold\"." % at)
@@ -841,12 +871,41 @@ static func _read_pet(mv: Move, d: Dictionary, at: String, errors: PackedStringA
 	mv.pet = mv.home >= 0 or mv.runs.x >= 0
 
 
+## The Legionary's: his standards, his comrades' shields, his javelin.
+static func _read_ranks(mv: Move, d: Dictionary, at: String, errors: PackedStringArray, all: PackedStringArray) -> void:
+	for part: String in ["rungs", "wall"]:
+		if d.has(part) and typeof(d[part]) != TYPE_DICTIONARY:
+			errors.append("%s: \"%s\" is not written as { ... }." % [at, part])
+			return
+	if d.has("rungs"):
+		for field: String in d["rungs"]:
+			mv.rungs.append(_special_id(d["rungs"], field, at + ", rungs", errors, all))
+		if mv.rungs.is_empty() or mv.rungs.size() > Fighter.CHARGES:
+			errors.append("%s: \"rungs\" are 1 to %d moves." % [at, Fighter.CHARGES])
+	mv.wall = _window(d, "wall", mv.len, at, errors)
+	if mv.wall != NONE:
+		var w: Dictionary = d["wall"]
+		mv.wall_least = _num(w, "least", 0, 999, at + ", wall", errors)
+		mv.wall_most = _num(w, "most", mv.wall_least + 1, 999, at + ", wall", errors)
+		mv.wall_share = _num(w, "share", 1, 300, at + ", wall", errors)
+		mv.wall_walk = _num(w, "walk", 0, 1600, at + ", wall", errors)
+		mv.wall_break = _special_id(w, "break", at + ", wall", errors, all)
+	if d.has("skewer"):
+		mv.skewer = _special_id(d, "skewer", at, errors, all)
+	mv.bears = d.get("bears", false) == true
+	if mv.bears and mv.hitboxes.is_empty():
+		errors.append("%s: it \"bears\" a foe to its first hitbox, and has none." % at)
+
+
 ## A catch that is not the grab, and what he does with the fighter he caught; the reach of a special that hooks a ledge.
 static func _read_catch(mv: Move, d: Dictionary, at: String, errors: PackedStringArray, all: PackedStringArray) -> void:
 	for pair: Array in [["slow_fall", 900], ["ledge_up", 60], ["turn", mv.len - 1]]:
 		if d.has(pair[0]):
 			mv.set(pair[0], _num(d, pair[0], 1, pair[1], at, errors))
 	mv.turns = _window(d, "turns", mv.len, at, errors)
+	mv.jump_off = _window(d, "jump_off", mv.len, at, errors)
+	if d.has("brakes"):
+		mv.brakes = _num(d, "brakes", 0, 100, at, errors)
 	if mv.turns != NONE and (d.has("whirl") or mv.hitboxes.any(func(h: Hitbox) -> bool: return h.first <= mv.turns.y)):
 		errors.append("%s: \"turns\" ends before it strikes, and a \"whirl\" turns by itself." % at)
 	if d.has("edge"):
@@ -886,6 +945,7 @@ static func _read_catch(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 			mv.stone_to = _num(c, "lift_to", mv.carry.y + 1, mv.iasa - 1, at + ", carry", errors)
 		if int(c.has("lift_to")) + int(c.has("at")) + int(c.has("hang")) != 1:
 			errors.append("%s, carry: it needs one of \"at\", \"lift_to\" and \"hang\"." % at)
+		mv.carry_inside = c.get("inside", false) == true
 		if c.has("hang"):
 			mv.carry_hang = _num(c, "hang", mv.carry.x + 1, mv.carry.y, at + ", carry", errors)
 		if c.has("hits"):

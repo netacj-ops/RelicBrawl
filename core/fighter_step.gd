@@ -22,7 +22,8 @@ func step(input: int, stage: Stage) -> void:
 	if state == State.OUT:
 		prev_input = input
 		return
-	if hitlag > 0:  # frozen (MVP §4.6 B): only the input, the freeze itself, SDI and the launch start move
+	_froze = hitlag > 0
+	if _froze:  # frozen (MVP §4.6 B): only the input, the freeze itself, SDI and the launch start move
 		if not _probe:
 			_read(input)
 		hitlag -= 1
@@ -111,7 +112,8 @@ func _control(stage: Stage) -> void:
 		State.AIR_DODGE:
 			_air_dodge()
 		State.SPECIAL:
-			_special(stage)
+			if not _jump_off():
+				_special(stage)
 		State.HELPLESS:
 			_helpless()
 		State.HITSTUN, State.TUMBLE:

@@ -191,6 +191,7 @@ var _camp := false  # the room is open and the fire is its lobby (_invite), unti
 var _told_code := false
 var _reads := 0  # pictures read so far by _warm_some: with Packs.came, how far this game is (NetGame.progress)
 const OWN_FX := {"knight": ["res://art/fx/knight/fire.png", "res://art/fx/knight/tongues.png", "res://art/fx/knight/heat.png"], "medjay": ["res://art/fx/medjay/light.png", "res://art/fx/move/mdj_0.png"], "jaguar": ["res://art/fx/move/jag.png"], "celtic_champion": ["res://art/fx/move/hl.png"], "pirate": ["res://art/fx/move/bb.png"],
+	"legionary": ["res://art/fx/move/lg.png", "res://art/fx/move/lg_beasts.png", "res://art/fx/move/lg_dust.png", "res://art/fx/move/lg_dust2.png", "res://art/fx/move/lg_wheel.png", "res://art/fx/move/lg_fine.png", "res://art/fx/move/lg_fine2.png"],
 	"ronin": ["res://art/fx/move/rn.png", "res://art/fx/move/rn_dsmash.png", "res://art/fx/move/rn_plain.png", "res://art/fx/move/rn_serpent.png", "res://art/fx/move/rn_snake.png", "res://art/fx/move/rn_upb.png"],
 	"han_vanguard": ["res://art/fx/move/vg.png", "res://art/fx/move/vg_beasts.png", "res://art/fx/move/vg_fall.png", "res://art/fx/move/vg_low.png", "res://art/fx/move/vg_side.png", "res://art/fx/move/vg_upb.png"],
 	"immortal": ["res://art/fx/move/im_beasts.png", "res://art/fx/move/im_dust.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
@@ -2370,6 +2371,8 @@ func _anim(i: int, f: Fighter) -> Array:
 				return [strip + "_charge", float(f.charge), face, false]
 			if f.state == S.ATTACK and f.charge > 0 and f.state_frame == mv.charge + 1 and _has(i, strip + "_release"):  # let go: his cloak half fallen
 				return [strip + "_release", 0.0, face, false]
+			if f.walled() and absi(f.vx) >= Fighter.SUB / 2 and _has(i, strip + "_march"):
+				return [strip + "_march", float(f.charge), face, false]
 			if f.state == S.SPECIAL and f.charge > 0 and f.state_frame == f._moves.get_move(f.move).hold_at and _has(i, strip + "_hold"):
 				return [strip + ("_air_hold" if f.ground < 0 and _has(i, strip + "_air_hold") else "_hold"), float(f.charge), face, false]
 			if f.state == S.SPECIAL and mv.steer.any(func(v: int) -> bool: return v > 0) and f.state_frame >= mv.movement[-1].x and absi(f.vx) >= Fighter.SUB / 2 and _has(i, strip + "_fwd"):
@@ -2450,7 +2453,7 @@ func _anim(i: int, f: Fighter) -> Array:
 				var lies: Array = _run_through(i, _shanked(f))
 				if _has(i, lies[0]):
 					return lies + [face, false]
-			if holder != null and holder.state == S.THROW and holder.grab_kind == 3 and holder.state_frame >= 14 and _who(f.partner - 1) == "ronin" and _has(i, "knockdown"):  # slammed on his back
+			if holder != null and holder.state == S.THROW and holder.grab_kind == 3 and holder.state_frame >= {"ronin": 14, "legionary": 6}.get(_who(f.partner - 1), 99) and _has(i, "knockdown"):  # slammed on his back
 				var down: Array = _run_through(i, -1)
 				if _has(i, down[0]):
 					return down + [face, false]
@@ -2515,13 +2518,18 @@ func _in_hand(i: int, by: Fighter) -> Vector2:
 	var gone: int = sim.frame - int(_held_at[i].z)
 	if gone <= 0:  # a rollback: he was never held then
 		_held_at[i].z = -99
-	var over: float = maxf(4.0, absf(_held_at[i].x) / 4.0)
+	var over: float = maxf(4.0, maxf(absf(_held_at[i].x), absf(_held_at[i].y)) / 4.0)
 	return Vector2(_held_at[i].x, _held_at[i].y) * (1.0 - gone / over) if gone > 0 and gone < over else Vector2.ZERO
 
 
 ## Where a long arm has the one it holds, for each throw (ahead, back, up, down): [his tick, world px ahead, world px up]. The first is the hold,
 ## the last near the sim's own place, from where he flies; the Vanguard's back throw lets go behind him ("lets_go" in ring_dao.json).
 const IN_HAND := {
+	"legionary": [
+		[[0, 35, 0], [5, 21, 0], [6, 38, 0], [12, 38, 0], [13, 36, 0]],
+		[[0, 35, 0], [6, 24, 4], [9, 8, 30], [14, 2, 30], [16, -14, 16], [17, -22, 0]],
+		[[0, 35, 0], [4, 16, 26], [8, 14, 28], [10, 8, 48], [17, 8, 48]],
+		[[0, 35, 0], [6, 33, 0], [14, 33, 0], [15, 14, 0], [22, 14, 0]]],
 	"ronin": [
 		[[0, 28, 0], [7, 25, 0], [11, 24, 3], [13, 19, 4]],
 		[[0, 28, 0], [4, 22, 0], [10, 16, 6], [15, 12, 10]],
@@ -2817,6 +2825,7 @@ const ALTS := {
 	"celtic_champion": {"base": ["303c33"], "dyes": ["red", "blue", "gold", "white", "steel", "ember", "ice"]},  # his cloak, dark green
 	"pirate": {"base": ["602d2b"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his waistcoat and scarf, dark red
 	"han_vanguard": {"base": ["582429"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his trousers, sleeves, scarf and plume, dark red
+	"legionary": {"base": ["642420"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his cloak, tunic and crest, dark red; his shield keeps its red
 	"immortal": {"base": ["303c30"], "dyes": ["red", "blue", "gold", "white", "black", "ember", "ice"]},  # his coat and the band in his turban, dark green
 	"ronin": {"base": ["522b2d", "4a4d51"], "dyes": ["white red", "gold blue", "gold green", "red gold", "red white", "black ember", "white ice"]},  # his sash and the cords of his armour, dark red; his hakama, grey
 }

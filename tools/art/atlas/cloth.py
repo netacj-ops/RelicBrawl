@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
+from scipy.spatial import ConvexHull
 
 ROOT = Path(__file__).resolve().parents[3]
 MARK = 254
@@ -41,6 +42,7 @@ WORN = {
     "ronin": dict(seed=(-30, 8, .36, 1.01, .13, .62), body=(-34, 10, .32, 1.01, .09, .66), thick=1, grow=3, least=6,  # his sash and the cords of his armour
                   gold=dict(hakama=True)),  # his hakama
     "han_vanguard": dict(seed=(-32, 8, .42, 1.01, .13, .8), body=(-40, 10, .36, 1.01, .08, .85), thick=1, grow=4, least=6),  # his trousers, sleeves, scarf, plume and tassel, and the red cords of his armour
+    "legionary": dict(seed=(-14, 9, .55, 1.01, .16, .6), body=(-22, 12, .45, 1.01, .1, .66), thick=1, grow=4, least=12, board=True),  # his cloak, tunic and crest; his shield is as red (board())
     "immortal": dict(seed=(74, 170, .2, 1.01, .11, .6), body=(56, 204, .12, 1.01, .05, .65), thick=1, grow=8, least=12, hem=17),  # his coat and the green in his turban; his cloak is olive and stays
     "monk": dict(seed=(9, 42, .555, .80, .20, .75), body=(-20, 44, .46, .95, .09, .80), skin=(5, 25, .35, .57, .56, .9), skin_body=(-5, 21.5, .35, .61, .3, .9),
                  skin_least=25, skin_grow=25, thick=3, grow=16, least=25, close=1, piece=.14, piece_hue=14, stick_hue=19, full=.518),  # his robe
@@ -152,7 +154,32 @@ def cloth(drawing, w):
     if "apart" in w:
         m = at_least(m, w["least"])
         m &= ~specks(m, solid, h, s, v, w["apart"])
+    if w.get("board"):
+        m &= ~board(solid, h, s, v)
     return at_least(m, w["least"])
+
+
+def board(solid, h, s, v):
+    """The Legionary's shield: one flat board, so all the red inside the outline of its gold drawing. A shield half behind him is mended by hand."""
+    red = solid & within(h, s, v, (-22, 14, .42, 1.01, .17, .66))
+    bright = solid & within(h, s, v, (29, 50, .42, .85, .46, 1.01))
+    gold = solid & (within(h, s, v, (30, 50, .42, .9, .4, 1.01)) | within(h, s, v, (25.5, 50, .45, .75, .52, 1.01)))
+    gold = at_least(gold & (nd.uniform_filter(red * 1., 15) > .12), 6)
+    lab, n = nd.label(red)
+    count = lambda where, what: np.bincount(where.ravel(), what.ravel(), n + 1)
+    ring, size = nd.grey_dilation(lab, size=(9, 9)) * (lab == 0) * solid, count(lab, red)
+    share = count(ring, bright) / np.maximum(count(ring, solid), 1)
+    warm = count(lab, (h > 5) & (h < 9)) / np.maximum(size, 1)
+    sure = ((share > .2) | ((share > .09) & (warm > .45))) & (size > 40)
+    sure[0] = False
+    gold |= sure[lab]
+    lab, n = nd.label(nd.binary_dilation(gold, disc(13)))
+    size = np.bincount(lab.ravel(), gold.ravel(), n + 1)
+    out = Image.new("1", solid.shape[::-1])
+    for i in np.flatnonzero(size >= max(90, size.max() * .25)):
+        at = np.argwhere(gold & (lab == i))[:, ::-1]
+        ImageDraw.Draw(out).polygon([tuple(map(int, at[k])) for k in ConvexHull(at).vertices], fill=1)
+    return nd.binary_dilation(np.array(out), BLOCK, 2) & red
 
 
 def specks(m, solid, h, s, v, px):
@@ -370,7 +397,7 @@ def drawings(fighter):
 
 
 def by_hand(fighter):
-    """Corner points of the second cloth where the finder fails (cloth_hand.json), by sheet and place: "only" replaces what it found, "add" and "off" mend it."""
+    """Corner points of the second cloth (the Legionary's: of his only one) where the finder fails (cloth_hand.json), by sheet and place: "only" replaces what it found, "add" and "off" mend it."""
     man = json.loads((ROOT / "art/frames" / fighter / (fighter + ".json")).read_text(encoding="utf-8"))
     out = {}
     for name, hand in json.loads(Path(__file__).with_name("cloth_hand.json").read_text(encoding="utf-8")).get(fighter, {}).items():
@@ -383,14 +410,14 @@ def by_hand(fighter):
     return out
 
 
-def mend(cell, gold, on, hand):
+def mend(cell, gold, on, hand, red=True):
     def inside(mode):
         im = Image.new("1", (cell.shape[1], cell.shape[0]))
         for points in hand.get(mode, []):
             ImageDraw.Draw(im).polygon([tuple(p) for p in points], fill=1, outline=1)
         return np.array(im)
     v = cell[..., :3].max(-1)
-    cloth = (inside("only") | inside("add")) & (cell[..., 3] > 0) & (v > 25) & (v < 143) & ~on  # not its black lines, nor the blade before it
+    cloth = (inside("only") | inside("add")) & (cell[..., 3] > 0) & (v > 25) & (v < 143) & ~on & red  # not its black lines, nor the blade before it
     return cloth if "only" in hand else (gold | cloth) & ~inside("off")
 
 
@@ -417,7 +444,9 @@ def mark(fighter, check=False):
             gold = enlarged(cell, worn["gold"], k) if "gold" in worn else None
             if "blue" in worn:
                 gold = gold | enlarged(cell, worn["blue"], k)
-            if (file.name, x, y, w, h) in hands:
+            if "board" in worn and (file.name, x, y, w, h) in hands:
+                on = mend(cell, on, on & False, hands[file.name, x, y, w, h], cloth(cell, dict(worn, board=False)))
+            elif (file.name, x, y, w, h) in hands:
                 gold = mend(cell, gold, on, hands[file.name, x, y, w, h])
             cell[..., 3][on] = MARK
             if gold is not None:

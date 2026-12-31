@@ -15,7 +15,8 @@ const FLUTTER := 3  # ticks a drawing of the wake stays
 const FADE := 9.0  # art px a tick the wake falls behind once its move is over
 const OPENS := 40.0  # art px over which its ends narrow
 const LOW := 3072  # a bomb goes off "on the ground" up to so far over a floor, 12 px
-const HIDE := {"knight": "armour", "huscarl": "armour", "ronin": "armour", "han_vanguard": "armour", "immortal": "armour", "gladiator": "bare", "chief": "bare", "monk": "bare", "jaguar": "bare"}  # what a scratch tears at ("skin"); any other wears cloth
+const HIDE := {"knight": "armour", "huscarl": "armour", "ronin": "armour", "han_vanguard": "armour", "legionary": "armour", "immortal": "armour", "gladiator": "bare", "chief": "bare", "monk": "bare", "jaguar": "bare"}  # what a scratch tears at ("skin"); any other wears cloth
+const SAME := {"burst": "tortoise", "break": "tortoise", "fall": "tortoise"}  # other pictures of one beast
 const CROWD := 0.65  # with three or more alive: this much of a wake's length
 
 var sheets: Dictionary = {}
@@ -107,6 +108,8 @@ func follow(fighters: Array) -> void:
 			b.age += 1
 	_men.assign(fighters.map(func(f: Fighter) -> Vector2: return Vector2(f.x, f.y) / Fighter.SUB))
 	for b in _bursts:
+		if b.has("target"):
+			b.at = _men[b.target] + _spot(b.rule.stays, 0, b.side)
 		if b.rule.has("spirit"):
 			var how: Dictionary = spirits[b.rule.spirit]
 			if b.has("shot"):  # it is what he let go: stopped short, it goes with it
@@ -119,6 +122,8 @@ func follow(fighters: Array) -> void:
 				b.left = float(b.get("left", 1.0)) - 0.12
 			elif b.age < int(how.get("with", 0)):
 				b.at = _men[b.who] + _spot(b.rule.at, 0, b.side)
+				if b.rule.get("grips", false) and fighters[b.who].partner > 0:  # it has hold of the one he caught
+					b.at.x = _men[fighters[b.who].partner - 1].x
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.age < int(b.rule.ticks[-1]))
 	for w: Dictionary in _wakes.values():
 		w.live = false
@@ -190,6 +195,7 @@ func follow(fighters: Array) -> void:
 	for o: Dictionary in _wakes.values() + _bursts:
 		_wane(o, fighters)
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.get("left", 1.0) > 0.01)
+	_voices()
 	for id: String in _wakes.keys():
 		var w: Dictionary = _wakes[id]
 		w.erase("strip")  # it moved on: _ribbon() builds it anew, once
@@ -206,6 +212,39 @@ func follow(fighters: Array) -> void:
 		back.queue_redraw()
 		ghosts.queue_redraw()
 	_drawn = any
+
+
+## The one rule for every spirit animal's sounds: fighter's "<beast>_come" as it gathers, "<beast>_go" as it goes. One that takes over from
+## another picture of the same beast (there by tick 0) does not come again, nor has that one gone. Without the files: silent.
+func _voices() -> void:
+	var beasts := _bursts.filter(func(b: Dictionary) -> bool: return b.rule.has("spirit"))
+	for b: Dictionary in beasts:
+		var how: Dictionary = spirits[b.rule.spirit]
+		if not b.has("came") and b.age >= int(how.come[0]):
+			b.came = true
+			if int(how.come[1]) > 0 and not b.has("left"):
+				_fx.beast(_beast(b) + "_come", b.who, b.at)
+		b.gone = b.get("gone", 0) + int(b.has("left") or b.age >= int(how.go[0]))
+	for b: Dictionary in beasts:
+		if b.gone == 1 and not beasts.any(func(o: Dictionary) -> bool: return o.gone == 0 and o.who == b.who and _beast(o) == _beast(b)):
+			_fx.beast(_beast(b) + "_go", b.who, b.at)
+
+
+## "lg_wolf_drag" is the wolf.
+static func _beast(b: Dictionary) -> String:
+	var name: String = b.rule.spirit.get_slice("_", 1)
+	return SAME.get(name, name)
+
+
+## The beast of fighter i that strikes now: the one whose blow is nearest; "" without one.
+func striker(i: int) -> String:
+	var out := ""
+	var near := 9999
+	for b: Dictionary in _bursts:
+		if b.rule.has("spirit") and b.who == i and absi(b.age - int(spirits[b.rule.spirit].hit)) < near:
+			near = absi(b.age - int(spirits[b.rule.spirit].hit))
+			out = _beast(b)
+	return out
 
 
 ## `over`: it fades within so many ticks once its last frame is past; `with`: gone at once when the move breaks off.
@@ -233,13 +272,17 @@ func hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 	tags.append("heavy" if Effects.size(int(e.get("kb", 0)), int(e.get("damage", 0)), int(e.get("hitlag", 0)), tags) >= 4 else "light")
 	tags.append("blow")
 	tags.append("size%d" % clampi((Effects.size(int(e.get("kb", 0)), int(e.get("damage", 0)), int(e.get("hitlag", 0)), tags) + 1) / 2 - int(not _rich()), 1, 3))  # his own drawn burst, in three sizes; a size less in Simple light
-	for r: Dictionary in rules.get("%s/%s" % [_fx._kind(i), names[id] if id >= 0 and id < names.size() else ""], []) + rules.get(_fx._kind(i) + "/hit", []):
+	var move := "%s/%s" % [_fx._kind(i), names[id] if id >= 0 and id < names.size() else ""]
+	for r: Dictionary in rules.get(move, []) + ([] if replaces(move) else rules.get(_fx._kind(i) + "/hit", [])):  # a move with a drawn hit of its own: not his general one too
 		if r.has("rich") and not _rich():
 			continue
 		if r.has("foe") and sheets.has(r.sheet) and tags.has(r.on):
 			_chases.append({rule = r, target = int(e.target), left = int(r.foe), id = "foe/%d" % int(e.target), key = _fx._key})
 		elif r.has("on") and sheets.has(r.sheet) and tags.has(r.on):
 			_bursts.append({rule = r, at = at, side = fighters[i].facing, age = 0, who = i, id = "hit/%d" % i, colour = Color.WHITE, key = _fx._key})
+			if r.has("stays"):  # on the one he struck, at this place of him, wherever he goes; the next one there takes its place
+				_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.get("target", -1) != int(e.target) or b.who != i)
+				_bursts[-1].merge({target = int(e.target), at = Vector2(fighters[e.target].x, fighters[e.target].y) / Fighter.SUB + _spot(r.stays, 0, fighters[i].facing)}, true)
 			if r.get("along", false):  # turned the way he sends him
 				var way: float = int(e.get("angle", 0)) / 100.0
 				_bursts[-1].side = 1 if cos(deg_to_rad(way)) >= -0.01 else -1

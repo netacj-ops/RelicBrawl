@@ -84,7 +84,12 @@ func test_without_his_files_every_fighter_sounds_as_today() -> void:
 ## The take's loudest point lies SWING_LEAD frames in: start + lead - skipped is the first frame that can hit.
 func test_every_swing_peaks_on_the_frame_its_blow_can_hit() -> void:
 	for who in Sfx.FIGHTERS:
-		var fx := _effects(who, Effects.SWING_LEAD.keys().filter(func(slot: String) -> bool: return slot != "swing_big"))
+		var swings: Array = ["swing_light", "swing_heavy", "toss"]
+		for key: String in Effects.SWINGS:
+			if key.begins_with(who + "/"):
+				swings.append_array([Effects.SWINGS[key][0]] + (Effects.SWINGS[key][2].values() if Effects.SWINGS[key].size() > 2 else []))
+		swings = swings.filter(func(slot: String) -> bool: return Effects.SWING_LEAD.has(slot))
+		var fx := _effects(who, swings)
 		var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray([who, "ronin"]))
 		var moves: Moves = sim.fighters[0]._moves
 		for move in Moves.NAMES:
@@ -95,7 +100,7 @@ func test_every_swing_peaks_on_the_frame_its_blow_can_hit() -> void:
 			for k: int in got:
 				for h: Array in got[k]:
 					assert_false(String(h[0]).begins_with("whiff"), "%s %s: the shared swish is gone" % [who, move])
-					if Effects.SWING_LEAD.has(String(h[0]).trim_prefix(who + "_")):
+					if swings.has(String(h[0]).trim_prefix(who + "_")):
 						assert_true(k > mv.charge or mv.charge < 0, "%s %s: not before a held smash is let go" % [who, move])
 						peaks.append(k + int(Effects.SWING_LEAD[String(h[0]).trim_prefix(who + "_")]) - roundi(h[2] * 60.0) - 1)
 			assert_false(peaks.is_empty(), "%s %s swings" % [who, move])
@@ -130,6 +135,21 @@ func test_an_own_hit_grows_with_the_blow_and_leaves_the_shared_metal_out() -> vo
 	assert_eq(_hit(fx, 130, 90, "ftilt")[0][0], "huscarl_hit", "no heavy file: the plain one")
 	fx = _effects("monk", ["hit"])
 	assert_true(_hit(fx, 80, 80, "usmash").any(func(h: Array) -> bool: return h[0] == "hit_light"), "his bare foot stays a foot")
+
+
+## His rim, then his point: the hit's sound goes by the frame the blow struck on, the swing's by the blow it leads to.
+func test_the_legionarys_two_blows_sound_apart() -> void:
+	var fx := _effects("legionary", ["hit", "rim_hook", "stab_deep", "shield_swing", "thrust_big", "pilum_throw", "pilum_throw_full"])
+	var e := {"attacker": 0, "target": 1, "damage": 150, "kb": 90}
+	for row: Array in [[14, "rim_hook"], [31, "stab_deep"], [33, "stab_deep"]]:
+		fx.heard.clear()
+		assert_true(fx._own_hit(e, "legionary/fsmash", true, 0.0, Vector2.ZERO, row[0]))
+		assert_eq(fx.heard[0][0], "legionary_" + row[1], str(row[0]))
+	var got: Array = _through(fx, "legionary", "fsmash").values().reduce(func(all: Array, r: Array) -> Array: return all + r.map(func(h: Array) -> String: return h[0]), [])
+	assert_eq([got.count("legionary_shield_swing"), got.count("legionary_thrust_big")], [1, 1])
+	for held: int in [0, 50]:
+		got = _through(fx, "legionary", "nspecial", held).values().reduce(func(all: Array, r: Array) -> Array: return all + r.map(func(h: Array) -> String: return h[0]), [])
+		assert_eq([got.count("legionary_pilum_throw"), got.count("legionary_pilum_throw_full")], [int(held == 0), int(held == 50)], "held %d" % held)
 
 
 func test_armour_steps_the_drawn_sword_and_the_ground() -> void:
@@ -370,6 +390,9 @@ func test_no_take_twice_in_a_row_and_the_shared_ranks_and_caps_hold() -> void:
 		last = int(s._last["knight_hit/0"])
 	assert_eq(["knight_swing_heavy", "monk_step", "ko_hit", "knight_hit", "finish_poosh"].map(Sfx.like), ["whiff_heavy", "jump", "ko_hit", "", "ko_hit"])
 	s = _effects("knight", ["step"]).sound
+	for w: AudioStreamWAV in s.takes.knight_step:  # they last: on a slow machine the half second was over before the count
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_end = 22050
 	for frame in 9:
 		s.play("knight_step", 0, frame, 0.0)
 	assert_eq(s._voices.filter(func(p: AudioStreamPlayer) -> bool: return p.playing).size(), int(Sfx.CAP.jump), "steps never pile up")
@@ -475,3 +498,27 @@ func test_the_burst_keeps_its_thump() -> void:
 	assert_eq(s._voices.filter(func(p: AudioStreamPlayer) -> bool: return p.playing).size(), Sfx.VOICES)
 	assert_true(s._slot.has("finish_boom"), "it still sounds")
 	assert_lt(order.filter(func(one: Array) -> bool: return Sfx.RANK.get(Sfx.like(one[1]), 1) == 2).size(), Sfx.VOICES, "room for all that outrank a hit")
+
+
+## A spirit animal comes and goes with its own sounds, once each; broken off early it goes at once; without the files it is silent.
+func test_a_spirit_animal_is_heard_coming_and_going() -> void:
+	for with: bool in [true, false]:
+		var fx := _effects("knight", ["tiger_come", "tiger_go"] if with else [])
+		fx.moving.take({"knight/ftilt": [{"sheet": "vg_beasts", "spirit": "vg_tiger", "from": 0, "ticks": [0, 80], "at": [0, 0]}]})
+		var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray(["knight", "ronin"]))
+		var f: Fighter = sim.fighters[0]
+		var none: Array[Dictionary] = []
+		for stop: int in [40, 6]:
+			var got := {}
+			for k in 50:
+				if k < stop:
+					f._start_attack(Moves.id_of("ftilt"), 1)
+					f.state_frame = k
+				else:
+					f.state = Fighter.State.IDLE
+				fx.heard.clear()
+				fx.step(none, sim.fighters, stop * 100 + k)
+				for h: Array in fx.heard:
+					if String(h[0]).begins_with("knight_tiger"):
+						got[h[0]] = got.get(h[0], []) + [k]
+			assert_eq(got, {"knight_tiger_come": [0], "knight_tiger_go": [mini(int(fx.moving.spirits.vg_tiger.go[0]), stop)]} if with else {})

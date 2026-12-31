@@ -157,7 +157,7 @@ func _off_edge(stage: Stage, dx: int) -> void:
 				_stop_at_edge(stage, dx)
 				if toward_facing:
 					_enter(State.TEETER)
-		State.SPECIAL when whirling() and _left_x() * dx > 0:  # the whirl goes over the edge only if he steers it there
+		State.SPECIAL when whirling() and not _now().whirl_stick and _left_x() * dx > 0:  # the whirl goes over the edge only if he steers it there
 			ground = -1
 		_:
 			_stop_at_edge(stage, dx)
