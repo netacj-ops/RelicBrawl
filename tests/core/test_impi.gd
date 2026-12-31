@@ -223,7 +223,7 @@ func test_struck_from_both_sides() -> void:
 		if _of(seen, "horns_shut") == 0:
 			continue
 		shut += 1
-		assert_between(sim.fighters[1].percent, 17000, 23000, "10 + 4 + 4 %, x1.2")
+		assert_between(sim.fighters[1].percent, 17000, 23100, "10.5 + 4 + 4 %, the two blows fresh x1.05, all x1.2 = 23.07 %")
 		assert_eq(_of(seen, "ko"), 0)
 		_put(sim, 1, 234, 0)
 		_put(sim, 0, 200, 0)
