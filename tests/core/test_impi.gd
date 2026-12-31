@@ -1,0 +1,308 @@
+extends GutTest
+## The Impi (content/moves/iklwa.json, core/horns.gd): his ghost warriors, the spear they throw with him, the herd, the toss.
+
+const N := InputFrame.NEUTRAL
+const S := Fighter.State
+const SUB := Fighter.SUB
+const SP := InputFrame.SPECIAL
+const AT := InputFrame.ATTACK
+const WHO := "impi"
+
+
+func _in(b: int, x := 0, y := 0) -> int:
+	return InputFrame.pack(b, x, y)
+
+
+## He at 200 px, the other one `gap` px ahead of him; they face each other on the floor.
+func _sim(gap := 30, foe := "knight") -> Sim:
+	var sim := Sim.new(2, 1, 9, Tuning.from_file(), null, PackedStringArray([WHO, foe]))
+	sim.start_left = 0
+	for i in 2:
+		_put(sim, i, 200 + i * gap, 0)
+		sim.fighters[i].facing = 1 - 2 * i
+	return sim
+
+
+func _put(sim: Sim, i: int, x: int, up: int) -> void:
+	var f: Fighter = sim.fighters[i]
+	f.spawn(0, 0)
+	f.x = x * SUB
+	f.y = sim.stage.floor_y - up * SUB
+	f.ground = 0 if up == 0 else -1
+	f.state = S.IDLE if up == 0 else S.AIR
+
+
+func _step(sim: Sim, mine: int, frames: int, his := N) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for k in frames:
+		sim.step(PackedInt32Array([mine, his]))
+		out.append_array(sim.events)
+	return out
+
+
+func _of(seen: Array[Dictionary], type: String) -> int:
+	return seen.filter(func(e: Dictionary) -> bool: return e.type == type).size()
+
+
+func _hits(seen: Array[Dictionary]) -> int:
+	return seen.filter(func(e: Dictionary) -> bool: return e.type == "hit" and e.attacker == 0).size()
+
+
+func _doing(f: Fighter) -> String:
+	return f._moves.names[f.move] if f.move >= 0 else ""
+
+
+## He stands in `move` from its first frame.
+func _begin(sim: Sim, move: String) -> Fighter:
+	var f: Fighter = sim.fighters[0]
+	f._start_attack(Moves.id_of(move), 1)
+	return f
+
+
+## What he deals, tenths of a %, before the 1v1 x1.2; a fresh move has 5 % more.
+func _dealt(sim: Sim) -> int:
+	return roundi(sim.fighters[1].percent / 120.0)
+
+
+
+func test_his_file_is_good() -> void:
+	assert_eq(Moves.from_file("res://content/moves/iklwa.json").errors, PackedStringArray())
+	assert_eq(_sim().fighters[0]._t.weight, 87)
+	assert_false(WHO in Sim.fighter_list(), "a draft: not to be picked yet")
+
+
+func test_his_three_jabs_all_land_on_everybody() -> void:
+	for foe in Sim.fighter_list():
+		for gap: int in [22, 34]:
+			var sim := _sim(gap, foe)
+			var seen: Array[Dictionary] = []
+			for n in 60:
+				seen.append_array(_step(sim, _in(AT) if n % 2 == 0 and n < 44 else N, 1))
+			assert_eq(_hits(seen), 3, "%s at %d" % [foe, gap])
+
+
+## A ghost of his at x px on the floor, standing or on its way.
+func _ghost(sim: Sim, k: int, x: int, runs := 0) -> void:
+	Horns._keep(sim.fighters[0], k, PackedInt32Array([x * SUB, sim.stage.floor_y, 90 if runs == 1 else 400, runs, 0, 1, 0, 0]))
+
+
+func _special(sim: Sim, move: String) -> Fighter:
+	var f: Fighter = sim.fighters[0]
+	f._start_special(f._moves.names.find(move))
+	return f
+
+
+func test_a_ghost_keeps_its_place() -> void:
+	var sim := _sim(200)
+	var f: Fighter = sim.fighters[0]
+	for h: PackedInt32Array in [PackedInt32Array([-512 * SUB, -1000 * SUB, 420, 1, 255, -1, 31, 35]), PackedInt32Array([1000 * SUB, 900 * SUB, 1, 0, 0, 1, 0, 0])]:
+		for k in 2:
+			Horns._keep(f, k, h)
+			assert_eq(Horns.read(f, k), h)
+
+
+func test_he_leaves_two_and_waits_when_they_are_gone() -> void:
+	var sim := _sim(200)
+	var f: Fighter = sim.fighters[0]
+	for n in 2:
+		assert_eq(_of(_step(sim, _in(SP, 0, 127), 1) + _step(sim, N, 40), "horn_stands"), 1)
+		assert_eq(Horns.out(f), n + 1)
+		f.x += 40 * SUB
+	_step(sim, N, 380)
+	assert_eq(Horns.out(f), 0, "7 s, no more")
+	assert_gt(f.resting, 0)
+	assert_eq(_of(_step(sim, _in(SP, 0, 127), 1) + _step(sim, N, 40), "horn_stands"), 0, "too soon")
+	_step(sim, N, 240)
+	assert_eq(_of(_step(sim, _in(SP, 0, 127), 1) + _step(sim, N, 40), "horn_stands"), 1)
+	_put(sim, 0, 200, 60)
+	assert_eq(_of(_step(sim, _in(SP, 0, 127), 2), "horn_stands"), 0, "none in the air")
+
+
+## Both run to him, each strikes once, in at the button held too.
+func test_the_call() -> void:
+	for both: bool in [true, false]:
+		var sim := _sim(60)
+		_ghost(sim, 0, 330)
+		if both:
+			_ghost(sim, 1, 370)
+		var seen := _step(sim, _in(SP, 0, 127), 1 if both else 30)
+		seen.append_array(_step(sim, N, 90))
+		assert_eq(_hits(seen), 2 if both else 1)
+		assert_eq(_of(seen, "horns_shut"), 0, "both from the same side")
+		assert_eq(Horns.out(sim.fighters[0]), 0)
+		assert_gt(sim.fighters[0].resting, 0)
+
+
+func test_a_blow_scatters_a_ghost_and_one_in_the_call_all() -> void:
+	var sim := _sim(100)
+	_ghost(sim, 0, 270)
+	_ghost(sim, 1, 120)
+	sim.fighters[1]._start_attack(Moves.id_of("ftilt"), -1)
+	_step(sim, N, 40)
+	assert_eq(Horns.out(sim.fighters[0]), 1)
+	sim = _sim(30)
+	_ghost(sim, 0, 330)
+	_ghost(sim, 1, 120)
+	sim.fighters[1]._start_attack(Moves.id_of("jab1"), -1)
+	var f := _special(sim, "horns_call")
+	_step(sim, N, 14)
+	assert_eq(f.state, S.HITSTUN)
+	assert_eq(Horns.out(f), 0)
+
+
+## A ghost from behind them and his own blow from before, however he times it: once in it, then not again for 5 s.
+func test_struck_from_both_sides() -> void:
+	var shut := 0
+	for wait in range(0, 24, 2):
+		var sim := _sim(34)
+		_ghost(sim, 0, 340, 1)
+		var seen := _step(sim, N, wait)
+		sim.fighters[0]._start_attack(Moves.id_of("ftilt"), 1)
+		seen.append_array(_step(sim, N, 40))
+		assert_lte(_of(seen, "horns_shut"), 1)
+		if _of(seen, "horns_shut") == 0:
+			continue
+		shut += 1
+		assert_between(sim.fighters[1].percent, 170000, 230000, "10 + 4 + 4 %, x1.2")
+		assert_eq(_of(seen, "ko"), 0)
+		_put(sim, 1, 234, 0)
+		_put(sim, 0, 200, 0)
+		sim.fighters[0].sleeve_blow = (Horns.SHUT_IN + 40) << Horns.FOE_BITS
+		_ghost(sim, 0, 250, 1)
+		sim.fighters[0]._start_attack(Moves.id_of("ftilt"), 1)
+		assert_eq(_of(_step(sim, N, 30), "horns_shut"), 0, "left alone for a while")
+	gut.p("shut in at %d of 12 moments" % shut)
+	assert_gt(shut, 0)
+
+
+func test_two_ghosts_shut_him_in_too() -> void:
+	var sim := _sim(8)
+	_ghost(sim, 0, 208 - 70, 1)
+	_ghost(sim, 1, 208 + 70, 1)
+	var seen := _step(sim, N, 40)
+	assert_eq(_hits(seen), 2)
+	assert_eq(_of(seen, "horns_shut"), 1)
+	assert_between(sim.fighters[1].percent, 140000, 155000, "12 %, x1.2")
+
+
+func test_the_ghosts_throw_with_him() -> void:
+	var sim := _sim(100)
+	_ghost(sim, 0, 230)
+	_ghost(sim, 1, 380)
+	var seen := _step(sim, _in(SP), 1) + _step(sim, N, 90)
+	assert_eq(_hits(seen), 3)
+	assert_eq(_dealt(sim), 84 + 40)
+	assert_eq(_of(seen, "horns_shut"), 0, "a spear shuts nobody in")
+	assert_eq(Horns.out(sim.fighters[0]), 2)
+
+
+func test_the_full_spear_nails_them_down() -> void:
+	var sim := _sim(90)
+	sim.fighters[0].x = 60 * SUB
+	sim.fighters[1].x = 160 * SUB
+	var seen := _step(sim, _in(SP), 90) + _step(sim, N, 60)
+	assert_eq(_hits(seen), 2)
+	assert_between(_dealt(sim), 215, 235)
+	assert_eq(sim.fighters[1].ground, 0, "he stays on the floor")
+
+
+## The longer the run, the harder the ram; with both ghosts the hardest.
+func test_the_herd() -> void:
+	var dealt := []
+	for row: Array in [[13, 0], [19, 0], [28, 0], [38, 0], [38, 1], [38, 2]]:
+		var sim := _sim(200)
+		_put(sim, 0, 100, 0)
+		for k in row[1]:
+			_ghost(sim, k, 140 + 20 * k)
+		var f := _special(sim, "sspecial")
+		_step(sim, N, row[0])
+		sim.fighters[1].x = f.x + 60 * SUB
+		var seen := _step(sim, _in(AT), 1) + _step(sim, N, 30)
+		assert_eq(_hits(seen), 1, str(row))
+		assert_eq(Horns.out(f), 0)
+		dealt.append(roundi(_dealt(sim) / 10.5))
+	assert_eq(dealt, [10, 13, 15, 18, 18, 28])
+
+
+func test_he_stops_and_the_herd_runs_on() -> void:
+	for how: Array in [[N, 0], [_in(InputFrame.SHIELD), 0], [_in(InputFrame.SHIELD), 1]]:
+		var sim := _sim(200)
+		_put(sim, 0, 80, 0)
+		var f := _special(sim, "sspecial")
+		_step(sim, N, 24)
+		sim.fighters[1].x = f.x + 200 * SUB
+		if how[1] == 1:
+			_put(sim, 1, f.x / SUB + 200, 50)
+			sim.fighters[1].hitlag = 60
+		var seen := _step(sim, how[0], 1) + _step(sim, N, 70)
+		assert_eq(_hits(seen), 1 - how[1], str(how))
+		assert_lt(f.x, sim.fighters[1].x)
+
+
+func test_the_leap_comes_down_behind_them() -> void:
+	var sim := _sim(200)
+	_put(sim, 0, 80, 0)
+	var f := _special(sim, "sspecial")
+	_step(sim, N, 20)
+	sim.fighters[1].x = f.x + 50 * SUB
+	_step(sim, _in(InputFrame.JUMP), 1)
+	assert_eq(_doing(f), "stampede_leap")
+	_step(sim, N, 60)
+	assert_gt(f.x, sim.fighters[1].x)
+	assert_eq(f.ground, 0)
+
+
+func test_the_toss_and_the_dive() -> void:
+	for dive: bool in [false, true]:
+		var sim := _sim(200)
+		var f := _special(sim, "uspecial")
+		_step(sim, N, 24)
+		assert_gt(sim.stage.floor_y - f.y, 110 * SUB)
+		_step(sim, _in(SP) if dive else N, 1)
+		var doing := _doing(f)
+		assert_eq(doing, "toss_dive" if dive else "uspecial")
+		var at: int = f.x
+		_step(sim, N, 30)
+		assert_eq(f.x > at + 20 * SUB, dive)
+		_step(sim, N, 120)
+		assert_eq(f.ground, 0)
+
+
+func test_all_of_it_goes_with_him() -> void:
+	var sim := _sim(200)
+	_ghost(sim, 0, 230)
+	_ghost(sim, 1, 260)
+	sim.fighters[0].x = -4000 * SUB
+	_step(sim, N, 3)
+	assert_eq(sim.fighters[0].lives, 8)
+	assert_eq(Horns.out(sim.fighters[0]), 0)
+
+
+func test_all_of_it_is_saved() -> void:
+	var sim := _sim(60)
+	var pads: Array[int] = [_in(SP, 0, 127), N, _in(SP), N, _in(SP, 0, 127), N, _in(SP, 127, 0), _in(AT), _in(SP), _in(SP, 0, 127), _in(SP, 60, 0), N, _in(SP, 0, -127), N]
+	for k in 200:
+		_step(sim, pads[(k / 12) % pads.size()], 1, _in(AT if k % 40 < 2 else 0, -127 if k % 80 < 40 else 127))
+	var kept := sim.save_state()
+	var sums: Array[int] = []
+	for round_n in 2:
+		sim.load_state(kept)
+		for k in range(200, 420):
+			_step(sim, pads[(k / 12) % pads.size()], 1, _in(AT if k % 40 < 2 else 0, -127 if k % 80 < 40 else 127))
+		sums.append(sim.checksum())
+	assert_eq(sums[0], sums[1])
+
+
+func test_his_throws_all_let_go() -> void:
+	for way: Vector2i in [Vector2i(127, 0), Vector2i(-127, 0), Vector2i(0, -127), Vector2i(0, 127)]:
+		var sim := _sim(30)
+		var f: Fighter = sim.fighters[0]
+		for i in 2:
+			sim.fighters[i].x += sim.stage.floor_right - 232 * SUB  # the foe two px from the edge
+		_step(sim, _in(InputFrame.GRAB), 1)
+		_step(sim, N, 16)
+		assert_eq(sim.fighters[1].state, S.HELD, "a grab reaches 34 px")
+		_step(sim, _in(0, way.x, way.y), 1)
+		var seen := _step(sim, N, 50)
+		assert_eq(_of(seen, "throw"), 1, str(way))
+		assert_eq(f.ground, 0, str(way))

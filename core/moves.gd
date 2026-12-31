@@ -43,6 +43,7 @@ var has_close_in := false
 var pets := false  # some thrown thing of his is alive: it runs back to him (Move.pet)
 var soaks := false  # some blow of his soaks whom it hits (Hitbox.soak)
 var taunt := 0  # the taunt's frames; 0 = none
+var horns := -1  # the special that leaves a ghost warrior (Move.horns); -1 = none
 var cools := false  # some special of his has a cooldown
 var sun := -1  # the special that sets off the full bar of a fighter who gathers the sun's power (Move.sun); -1 = he gathers none
 var ledge_attack := -1  # LEDGE_ATTACK's id; -1 = none
@@ -210,6 +211,11 @@ class Move:
 	var skewer := -1             # a shot: gathered in full, it goes on as this one with the foe it has run through on its point,
 	var bears := false           # which bears him on until its first hitbox, that flings him off (Sim._on_the_point)
 	var sun := -1                # specials: held, it fills his bar (Fighter.sun_bar); with the bar full the press starts this one instead
+	var horns := PackedInt32Array()  # specials: he leaves a ghost warrior where he stands (core/horns.gd), the row in Horns.Row order
+	var calls := 0               # specials: on this frame his ghost warriors run to him
+	var herd := PackedInt32Array()  # specials, a run: on each of these frames one more buffalo runs beside him. They, and the ghosts he runs through,
+	var leap := -1               # come along into the end of it (Fighter.charge, Horns.led). A jump on its branch frames starts this one
+	var led := false             # it is such an end: its hitboxes' "held" is the herd that came along
 	var cooldown := 0            # specials: frames after its end before he has it again, or another one with a cooldown (Fighter.cooling)
 	var rest := 0                # the same with a counter of its own (Fighter.resting): it and a cooldown do not lock each other
 	var rest_home := false       # off the stage it is his in spite of its rest: his way back
@@ -284,6 +290,7 @@ class Hitbox:
 	var burn := 0                # frames one whom it finds soaked burns
 	var floor_at := 0            # it is out only where his floor reaches this many px before him: a fire that runs along it; 0 = anywhere
 	var grow := 0                # % bigger at a full charge, away from him: a blast stays at the muzzle
+	var graze := false           # it hurts and no more: no push, no flinch
 	var over := 0                # % more damage on one who already has more than 100 %; never on a shield
 
 
@@ -363,6 +370,8 @@ static func from_dict(data: Dictionary) -> Moves:
 		for mv in found:
 			if mv != null and mv.sun >= 0:
 				m.sun = mv.sun
+			if mv != null and not mv.horns.is_empty():
+				m.horns = mv.id
 			m.cools = m.cools or (mv != null and mv.cooldown > 0)
 			for to: int in (mv.rungs if mv != null else PackedInt32Array()):
 				found[to].rung = true
@@ -648,6 +657,7 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 	_read_pet(mv, d, at, errors, all)
 	_read_ranks(mv, d, at, errors, all)
 	_read_catch(mv, d, at, errors, all)
+	_read_horns(mv, d, at, errors, all)
 	if d.has("hold"):
 		if typeof(d["hold"]) != TYPE_DICTIONARY:
 			errors.append("%s: \"hold\" is not written as { ... }." % at)
@@ -698,7 +708,7 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 	if mv.hold_at < 0 and not mv.pet and mv.skewer < 0 and mv.fuller.any(func(more: Vector2i) -> bool: return more != Vector2i.ZERO):
 		errors.append("%s: a movement entry has a \"full_\" speed, but the move has no \"hold\"." % at)
 	for h in mv.hitboxes:
-		if mv.pet or mv.skewer >= 0:  # what he had gathered as he threw it (Sim.shot_boxes)
+		if mv.pet or mv.skewer >= 0 or mv.led:  # what he had gathered as he threw it (Sim.shot_boxes)
 			continue
 		if h.held != Vector2i(0, 999) and mv.hold_at < 0:
 			errors.append("%s: a hitbox has \"held\", but the move has no \"hold\"." % at)
@@ -864,6 +874,30 @@ static func _read_ranks(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 	mv.bears = d.get("bears", false) == true
 	if mv.bears and mv.hitboxes.is_empty():
 		errors.append("%s: it \"bears\" a foe to its first hitbox, and has none." % at)
+
+
+## The Impi's: his ghost warriors, and the herd that runs with him.
+static func _read_horns(mv: Move, d: Dictionary, at: String, errors: PackedStringArray, all: PackedStringArray) -> void:
+	if d.has("horns"):
+		if typeof(d["horns"]) != TYPE_DICTIONARY or not d.has("hold") or not d["hold"].has("go"):
+			errors.append("%s: \"horns\" is written as { ... } and needs a \"hold\" that goes on to the call." % at)
+			return
+		var h: Dictionary = d["horns"]
+		for field: Array in [["at", 1, mv.len - 1], ["life", 1, 500], ["rest", 0, 600], ["speed", 1, 4000], ["run", 1, 500], ["again", 4, 380]]:
+			mv.horns.append(_num(h, field[0], field[1], field[2], at + ", horns", errors))
+		for go: String in ["strike", "spear", "shut", "with"]:
+			mv.horns.append(_special_id(h, go, at + ", horns", errors, all))
+	if d.has("calls"):
+		mv.calls = _num(d, "calls", 1, mv.len - 1, at, errors)
+	mv.led = d.get("led", false) == true
+	if d.has("leap"):
+		mv.leap = _special_id(d, "leap", at, errors, all)
+	if d.has("herd"):
+		if typeof(d["herd"]) != TYPE_ARRAY or d["herd"].size() > 3:
+			errors.append("%s: \"herd\" is a list of at most 3 frames." % at)
+			return
+		for v: Variant in d["herd"]:
+			mv.herd.append(_num({"herd": v}, "herd", 1, mv.len - 1, at, errors))
 
 
 ## A catch that is not the grab, and what he does with the fighter he caught; the reach of a special that hooks a ledge.
@@ -1075,6 +1109,7 @@ static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedSt
 		if h.on < 0:
 			errors.append("%s: \"on\" must be \"ground\" or \"air\"." % at)
 	h.sticks = d.get("sticks", false) == true
+	h.graze = d.get("graze", false) == true
 	if h.sticks and h.on != 0:
 		errors.append("%s: \"sticks\" needs \"on\": \"ground\"." % at)
 	h.plain = h.aim < 0 and h.pet < 0 and h.place < 0 and not h.ghost and h.held == Vector2i(0, 999)
