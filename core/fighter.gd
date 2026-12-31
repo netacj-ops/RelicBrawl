@@ -448,6 +448,7 @@ var _landed_now := false
 var _bounce := -1
 var _teched := -1     # this step's tech: 0 on the floor, 1 on a wall, 2 under the stage (the Sim's "tech" event)
 var _wall := 0        # written before his logic each step: the side of the main platform he touches in the air, -1 its left face, 1 its right, 0 none
+var _off_stage := false  # written beside it: not over the main floor, or under it
 var _wall_jumped := 0 # this step's wall jump: the face he left (the Sim's "walljump" event)
 var _set_vy := false  # his special set vy itself this step: no gravity
 var _probe := false  # the Sim's kill check steps him alone: his input was read once, so step() does not read it again
@@ -847,6 +848,8 @@ func drawn() -> Array:
 		State.AIR_DODGE:
 			return _paced("air_dodge", _dodge_frames())
 		State.HITSTUN:
+			if kb_angle % 18000 == 0 and _body.has("hurt_low") and ground < 0:  # carried on a blade: one steady picture
+				return ["hurt_low", mini(t, 5), facing]
 			if ground < 0 and _body.has("hurt_spike") and absi(kb_angle - 27000) <= 4500:
 				return ["hurt_spike", t, facing]
 			if ground < 0 and _body.has("hurt_air"):

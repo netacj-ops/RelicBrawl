@@ -102,6 +102,7 @@ class Move:
 	var meet_reach := 0
 	var meet_go := 0
 	var drag_ahead := 0          # px before him where a "drag" keeps the struck one: on the blade. 0 = close beside him, as a whirl does
+	var drag_pull := 0           # it pulls hard: this part of the way each frame, up and down with him, whom it struck on the ground too, never under the floor's edge. 0 = loosely, as a whirl
 	var drag := NONE             # specials: on these frames he carries along whom he has struck, as a whirl does (Sim._drag_along)
 	var again := false           # specials: begun a second time before he lands, its aim is DOWN: the weaker hitboxes
 	var air_once := false        # specials: once until he lands, takes a ledge or is hit
@@ -196,6 +197,7 @@ class Move:
 	var sun := -1                # specials: held, it fills his bar (Fighter.sun_bar); with the bar full the press starts this one instead
 	var cooldown := 0            # specials: frames after its end before he has it again, or another one with a cooldown (Fighter.cooling)
 	var rest := 0                # the same with a counter of its own (Fighter.resting): it and a cooldown do not lock each other
+	var rest_home := false       # off the stage it is his in spite of its rest: his way back
 	var stands := false          # a shot that stays where it rose: its first frame is 0, and when it is over he has nothing to catch
 	var balls: Array[PackedInt32Array] = []  # a shot of balls in one straight throw each: [the frame it leaves, x, y px, vx, vy sub-px a
 								 # frame]. Its first hitbox is a ball in flight, its second the burst (Sim._throw_balls)
@@ -223,10 +225,10 @@ class Grab:
 	var boxes: Array[PackedInt32Array] = [PackedInt32Array([5, 6, 34, 8, 16, -17, 7]),
 		PackedInt32Array([8, 9, 42, 8, 20, -15, 6]), PackedInt32Array([9, 10, 37, -8, -28, -15, 7])]
 	var pummel := PackedInt32Array([13, 6, 210])  # [damage, len after its hitlag, hitlag %]: Marth's 1.3 %
-	# forward, back, up, down: [release, len, damage, angle, bkb, kbg]. Marth's.
-	var throws: Array[PackedInt32Array] = [PackedInt32Array([17, 34, 40, 50, 100, 50, -1, 0, 0]),
-		PackedInt32Array([18, 44, 40, 140, 80, 60, -1, 0, 0]), PackedInt32Array([12, 44, 50, 93, 70, 102, -1, 0, 0]),
-		PackedInt32Array([19, 46, 40, 100, 95, 57, -1, 0, 0])]
+	# forward, back, up, down: [release, len, damage, angle, bkb, kbg, his step's frame and px, he turns, px ahead of him where he lets go (0: as held)]. Marth's.
+	var throws: Array[PackedInt32Array] = [PackedInt32Array([17, 34, 40, 50, 100, 50, -1, 0, 0, 0]),
+		PackedInt32Array([18, 44, 40, 140, 80, 60, -1, 0, 0, 0]), PackedInt32Array([12, 44, 50, 93, 70, 102, -1, 0, 0, 0]),
+		PackedInt32Array([19, 46, 40, 100, 95, 57, -1, 0, 0, 0])]
 
 
 class Hitbox:
@@ -410,7 +412,7 @@ static func _read_grab(g: Grab, v: Variant, errors: PackedStringArray) -> void:
 		var length: int = _num(w, "len", 2, 120, at, errors)
 		g.throws[k] = PackedInt32Array([_num(w, "release", 0, length - 1, at, errors), length,
 			_num(w, "damage", 0, 400, at, errors), _num(w, "angle", 0, 361, at, errors), _num(w, "bkb", 0, 300, at, errors),
-			_num(w, "kbg", 0, 300, at, errors), -1, 0, int(w.get("turn", false) == true)])
+			_num(w, "kbg", 0, 300, at, errors), -1, 0, int(w.get("turn", false) == true), _num(w, "lets_go", -40, 40, at, errors) if w.has("lets_go") else 0])
 		if typeof(w.get("step")) == TYPE_DICTIONARY:
 			g.throws[k][6] = _num(w["step"], "at", 1, length - 1, at + ", step", errors)
 			g.throws[k][7] = _num(w["step"], "x", -40, 40, at + ", step", errors)
@@ -572,6 +574,8 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 	mv.drag = _window(d, "drag", mv.len, at, errors)
 	if mv.drag != NONE and d["drag"].has("ahead"):
 		mv.drag_ahead = _num(d["drag"], "ahead", 1, 40, at + ", drag", errors)
+	if mv.drag != NONE and d["drag"].has("pull"):
+		mv.drag_pull = _num(d["drag"], "pull", 1, 4, at + ", drag", errors)
 	mv.meet = _window(d, "meet", mv.len, at, errors)
 	if mv.meet != NONE:
 		mv.meet_reach = _num(d["meet"], "reach", 1, 100, at + ", meet", errors)
@@ -641,6 +645,7 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 		mv.cooldown = _num(d, "cooldown", 1, 600, at, errors)
 	if d.has("rest"):
 		mv.rest = _num(d, "rest", 1, 600, at, errors)
+		mv.rest_home = d.get("rest_home", false) == true
 	mv.stands = d.get("stands", false) == true
 	if d.has("balls"):
 		_read_balls(mv, d["balls"], at, errors)

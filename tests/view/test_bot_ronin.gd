@@ -28,6 +28,13 @@ func _doing(f: Fighter) -> String:
 	return f._moves.names[f.move] if f.state == S.SPECIAL else ""
 
 
+## The Shinobi's up special goes any way too.
+func test_the_rules_are_his_alone() -> void:
+	for who in Sim.fighter_list():
+		var sim := Sim.new(2, 1, 3, Tuning.from_file(), null, PackedStringArray([who, who]))
+		assert_eq(Bot._aims(sim.fighters[0]), who == "ronin", who)
+
+
 func test_his_dashes_bring_him_home() -> void:
 	for level: int in [1, 5, 9]:
 		var tries := 0

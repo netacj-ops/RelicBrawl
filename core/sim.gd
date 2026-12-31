@@ -42,7 +42,7 @@ const SUDDEN_TOP := 40 * Fighter.SUB     # the top line is at this y,
 const SUDDEN_BOTTOM := 30 * Fighter.SUB  # and the bottom line this far under the main platform's underside
 # What a step leaves on a fighter beside FIELDS: the kill check puts these back too, so it changes nothing at all.
 const SCRATCH: Array[StringName] = [&"_set_vy", &"_x0", &"_y0", &"_f0", &"_move0", &"_facing0", &"_ground0", &"_stunned", &"_landed_now",
-	&"_bounce", &"_stool", &"_stooled", &"_teched", &"_wall", &"_wall_jumped", &"_input", &"_sx", &"_sy"]
+	&"_bounce", &"_stool", &"_stooled", &"_teched", &"_wall", &"_off_stage", &"_wall_jumped", &"_input", &"_sx", &"_sy"]
 
 var frame: int = 0
 # Saved with the frame (STATE). The view reads these every frame; nothing rides on an event (a rollback re-makes those).
@@ -398,6 +398,7 @@ func _meet() -> void:
 
 
 const DRAG_REACH := Vector2i(40, 48)  # px: he loses whom he is farther from
+const PULL_REACH := Vector2i(60, 84)  # px: a hard pull's (Moves.Move.drag_pull); across, only on one who does not steer
 const DRAG_AT := Vector2i(8, 6)  # px beside him and above his feet: where the struck one is drawn to
 const DRAG_WAY := 170  # sub-pixels a frame: a full stick takes him out of it, after three blows or so
 const DRAG_OUT := 16  # px past the floor's end: from here he takes nobody farther out
@@ -415,9 +416,13 @@ func _drag_along() -> void:
 			out_right = out_right and f.x > f._x0
 		if f.hitlag > 0 or not (f.whirling() or f.state == Fighter.State.SPECIAL and f._within(f._now().drag)) or out_left or out_right:
 			continue
+		var pull: int = 0 if f.whirling() else f._now().drag_pull
+		if pull > 0 and f.y > stage.floor_y:
+			continue
 		for g in fighters:
-			if (g.state != Fighter.State.HITSTUN or g.kb_from != a + 1 or g.hitlag > 0 or g.ground >= 0
-					or absi(g.x - f.x) > DRAG_REACH.x * Fighter.SUB or absi(g.y - f.y) > DRAG_REACH.y * Fighter.SUB):
+			var far: Vector2i = DRAG_REACH if pull == 0 else Vector2i(PULL_REACH.x if g._left_x() == 0 else DRAG_REACH.x, PULL_REACH.y)
+			if (g.state != Fighter.State.HITSTUN or g.kb_from != a + 1 or g.hitlag > 0 or (g.ground >= 0 and pull == 0)
+					or absi(g.x - f.x) > far.x * Fighter.SUB or absi(g.y - f.y) > far.y * Fighter.SUB):
 				continue
 			var px: int = g.x
 			var py: int = g.y
@@ -426,10 +431,16 @@ func _drag_along() -> void:
 			g.kb_speed = 0
 			g.vx = 0
 			g.vy = 0
-			g.x += f.x - f._x0 + (g._left_x() * DRAG_WAY / 127 if g._left_x() != 0 else (f.x + side * (ahead if ahead > 0 else DRAG_AT.x) * Fighter.SUB - g.x) / 4)
-			g.y += (f.y - DRAG_AT.y * Fighter.SUB - g.y) / 4
+			g.x += f.x - f._x0 + (g._left_x() * DRAG_WAY / 127 if g._left_x() != 0 else (f.x + side * (ahead if ahead > 0 else DRAG_AT.x) * Fighter.SUB - g.x) / (4 if pull == 0 else pull))
+			if pull > 0:
+				g.ground = -1
+				g.kb_angle = 0  # Fighter.drawn(): bent over the blade
+				g.y += f.y - f._y0
+			g.y += (f.y - DRAG_AT.y * Fighter.SUB - g.y) / (4 if pull == 0 else pull)
 			if stage.platforms.any(func(p: Vector3i) -> bool: return py <= p.z and g.y > p.z and g.x >= p.x and g.x <= p.y):
 				g.y = py  # not down through a thin platform
+			if pull > 0 and py <= stage.floor_y and g.x >= stage.floor_left and g.x <= stage.floor_right:
+				g.y = mini(g.y, stage.floor_y)  # a hair under it he would be pushed out at the stage's side
 			g._push_out_of_main_platform(stage, px, py, false)
 
 
@@ -1946,6 +1957,10 @@ func _throw_release(a: int, t: int) -> void:
 	var id: int = f._moves.grab_id + 1 + f.grab_kind
 	var s: int = Combat.stale_factor(f.stale, id, false)
 	f.stale = Combat.push_stale(f.stale, id, false)
+	if w[9] != 0:
+		var g: Fighter = fighters[t]
+		g.x = f.x + f.facing * w[9] * Fighter.SUB
+		g.ground = f.ground if f.ground >= 0 and stage.on_surface(f.ground, g.x) else -1
 	_launch(a, t, w, w[2] * 100, 0, f.grab_kind, s)
 
 

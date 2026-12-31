@@ -422,8 +422,10 @@ func test_the_one_he_holds_hangs_at_his_fist_and_is_pulled_in_for_the_throw() ->
 		by.grab_kind = k
 		by.state_frame = 0
 		assert_eq(Main.at_fist(by, "ronin"), Vector2(-12, 0), "from the hold")
-		by.state_frame = Main.IN_HAND[k][-1][0]
+		by.state_frame = Main.IN_HAND.ronin[k][-1][0]
 		assert_almost_eq(Main.at_fist(by, "ronin").x, 0.0, 5.0, "near the place he flies from")
+		var mv: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/moves/ring_dao.json")).grab.throws
+		assert_eq(int(mv["fbud"[k]].release), int(Main.IN_HAND.han_vanguard[k][-1][0]), "the Vanguard's hand has him until the throw lets go")
 
 
 ## Let go, he does not jump to the sim's own place: what is left of the hand's runs out over four frames, up and down as well.
@@ -436,7 +438,7 @@ func test_the_one_let_go_leaves_the_fist_without_a_jump() -> void:
 		held.partner = 1
 		by.state = Fighter.State.THROW if k < 4 else Fighter.State.GRAB_HOLD
 		by.grab_kind = k % 4
-		by.state_frame = Main.IN_HAND[k % 4][-1][0] - 1
+		by.state_frame = Main.IN_HAND.ronin[k % 4][-1][0] - 1
 		var home := Vector2(held.x, held.y) / Fighter.SUB
 		var at: Vector2 = game._shown_pos(1) - home
 		assert_almost_eq(at, Main.at_fist(by, "ronin"), Vector2(0.01, 0.01))

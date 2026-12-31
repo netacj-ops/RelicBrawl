@@ -15,19 +15,22 @@ const FLUTTER := 3  # ticks a drawing of the wake stays
 const FADE := 9.0  # art px a tick the wake falls behind once its move is over
 const OPENS := 40.0  # art px over which its ends narrow
 const LOW := 3072  # a bomb goes off "on the ground" up to so far over a floor, 12 px
-const HIDE := {"knight": "armour", "huscarl": "armour", "ronin": "armour", "gladiator": "bare", "chief": "bare", "monk": "bare", "jaguar": "bare"}  # what a scratch tears at ("skin"); any other wears cloth
+const HIDE := {"knight": "armour", "huscarl": "armour", "ronin": "armour", "han_vanguard": "armour", "gladiator": "bare", "chief": "bare", "monk": "bare", "jaguar": "bare"}  # what a scratch tears at ("skin"); any other wears cloth
 const CROWD := 0.65  # with three or more alive: this much of a wake's length
 
 var sheets: Dictionary = {}
 var rules: Dictionary = {}  # "fighter/move" -> its entries
 var grains: Dictionary = {}  # name -> how loose bits fly (_grains): content/move_fx.json, "grains"
 var back := Node2D.new()  # under every fighter
+var ghosts := Node2D.new()  # the spirit animals: over `back`, under every fighter too
+var spirits: Dictionary = {}  # name -> its settings (view/spirit.gd): content/spirits.json
 var rain := Callable()  # Sim.rain_balls, set by the fight: the Medjay's six fire balls are one shot
 var trail := Callable()  # Finisher.trail, set by the fight: how strong a blade's own trail shows in the finishing hold
 var _fx: Effects
 var _wakes: Dictionary = {}  # "fighter number/move/entry" -> {rule, points: Array[Vector3] (world px, z 1: before him), off, live, side, spin}
 var _bursts: Array[Dictionary] = []  # {rule, at, side, age, who, id, colour}
 var _chases: Array[Dictionary] = []  # {rule, target, left, id, key}: a wake behind one he has struck
+var _men: Array[Vector2] = []  # where each fighter stands, world px
 var _was: Array = []  # each fighter's [move, its frame] a step ago
 var _strewn: Dictionary = {}  # "fighter number/move/entry" -> {last, frame, n}: pieces laid on his way
 var _shots: Array = []  # each fighter's [shot, its age, its height] a step ago
@@ -52,6 +55,8 @@ func _init(fx: Effects) -> void:  # null: the title's, which is told what to dra
 		g.cols = g.cols.map(func(c: String) -> Color: return Color(c))
 		if g.has("odd"):
 			g.odd[1] = Color(String(g.odd[1]))
+	var own: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://content/spirits.json"))
+	spirits = own.spirits if own is Dictionary else {}
 	var grid := ShaderMaterial.new()
 	grid.shader = GRID
 	for n: Node2D in [self, back]:
@@ -60,6 +65,11 @@ func _init(fx: Effects) -> void:  # null: the title's, which is told what to dra
 	back.z_as_relative = false  # over the stage, under every fighter (they start at z 1)
 	back.draw.connect(_draw_on.bind(back, true))
 	add_child(back)
+	ghosts.material = ShaderMaterial.new()
+	ghosts.material.shader = preload("res://art/shaders/spirit.gdshader")
+	ghosts.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ghosts.draw.connect(_draw_spirits)
+	back.add_child(ghosts)
 
 
 ## The entries of `moves` that are not switched off. `all`: those too, for the clips and the tests.
@@ -89,10 +99,20 @@ func follow(fighters: Array) -> void:
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return not (b.rule.get("ride", false) or b.rule.get("loop", false) or b.rule.has("roll")))  # made anew below
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return not b.rule.has("charge") or (fighters[b.who].state == Fighter.State.SPECIAL and fighters[b.who].state_frame <= fighters[b.who]._now().hold_at + 1))  # let go or struck: gone
 	for b in _bursts:
+		if b.rule.has("spirit") and fighters[b.who].charging():  # the animal strikes with the blow, however long he holds it
+			continue
 		if b.rule.has("charge"):  # drawn to his hand, wherever he drifts
 			b.at = Vector2(fighters[b.who].x, fighters[b.who].y) / Fighter.SUB + _spot(b.rule.at, 0, fighters[b.who].facing)
 		if b.rule.has("on") or b.rule.get("runs", false) or not _fx._frozen(b.who, fighters):  # a blow's own glint, a shot's fire and smoke play out in the blow's stillness
 			b.age += 1
+	_men.assign(fighters.map(func(f: Fighter) -> Vector2: return Vector2(f.x, f.y) / Fighter.SUB))
+	for b in _bursts:
+		if b.rule.has("spirit"):
+			var how: Dictionary = spirits[b.rule.spirit]
+			if _state(fighters[b.who]) != b.move and (b.has("left") or b.age < int(how.hit)):  # he was stopped before the blow: it goes with it
+				b.left = float(b.get("left", 1.0)) - 0.12
+			elif b.age < int(how.get("with", 0)):
+				b.at = _men[b.who] + _spot(b.rule.at, 0, b.side)
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.age < int(b.rule.ticks[-1]))
 	for w: Dictionary in _wakes.values():
 		w.live = false
@@ -106,7 +126,9 @@ func follow(fighters: Array) -> void:
 			doing = own if rules.has("%s/%s" % [_fx._kind(i), own]) else doing
 		if before.size() > 2 and f.state == Fighter.State.AIR and f.jumps_left < before[2] and f.vy < 0:
 			_mark(i, f, "double_jump")
-		_was[i] = [doing, f.state_frame, f.jumps_left]
+		if before.size() > 3 and before[3] == 1 and f.resting == 0:  # his special with a rest is his again
+			_mark(i, f, "special_back")
+		_was[i] = [doing, f.state_frame, f.jumps_left, f.resting]
 		var entries: Array = rules.get("%s/%s" % [_fx._kind(i), doing], []) if doing != "" else []
 		for k in entries.size():
 			var r: Dictionary = entries[k]
@@ -118,7 +140,7 @@ func follow(fighters: Array) -> void:
 			if r.get("ride", false):
 				if f.state_frame >= int(r.from) and f.state_frame < int(r.from) + int(r.ticks[-1]):
 					var b := {rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), side = f.facing,
-						age = f.state_frame - int(r.from), who = i, id = id, colour = Color.WHITE, turn = 0.0 if r.get("flat", false) else rad_to_deg(atan2(f.vy, f.vx * f.facing))}
+						age = f.state_frame - int(r.from), who = i, id = id, colour = Color.WHITE, turn = float(r.get("turn", 0.0)) if r.get("flat", false) else rad_to_deg(atan2(f.vy, f.vx * f.facing))}
 					if r.get("flat", false) and trail.is_valid():
 						b.left = trail.call(i)
 					if r.has("hand"):  # the Jaguar's chain: from where it holds, a ledge or the one he caught, to his fist, cut to that length
@@ -174,6 +196,7 @@ func follow(fighters: Array) -> void:
 	if any or _drawn:
 		queue_redraw()
 		back.queue_redraw()
+		ghosts.queue_redraw()
 	_drawn = any
 
 
@@ -368,7 +391,7 @@ func _burst(i: int, f: Fighter, r: Dictionary, id: String, past: bool) -> void:
 	if r.get("floor", false) and not _over_floor(f, r):
 		return
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.id != id or b.age > 8)  # a rollback starts it again: the first goes
-	_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, 0, f.facing), side = f.facing, age = f.state_frame - int(r.from), who = i, id = id,
+	_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, 0, f.facing), side = f.facing, age = f.state_frame - int(r.from), who = i, id = id, move = _was[i][0],
 		big = 1.0 + float(r.get("grow", 0)) / 100.0 * minf(float(f.charge) / f._t.charge_max, 1.0), colour = _floor_colour(r),
 		turn = rad_to_deg(atan2(f.vy, f.vx * f.facing)) if r.get("way", false) else float(r.get("turn", 0.0))})  # `way`: turned along his flight. `grow`: % bigger at a full charge, as its hit area (Moves.Hitbox.grow)
 
@@ -454,9 +477,21 @@ func _draw_on(canvas: Node2D, behind: bool) -> void:
 		if behind or w.rule.has("coil"):
 			_ribbon(canvas, w, behind)
 	for b in _bursts:
-		if bool(b.rule.get("behind", true)) == behind:
+		if bool(b.rule.get("behind", true)) == behind and not b.rule.has("spirit"):
 			_picture(canvas, b)
 	_flush(canvas)
+
+
+func _draw_spirits() -> void:
+	var rich: bool = Lighting.level() == Lighting.FULL and not Transition.reduced
+	for b in _bursts:
+		if not b.rule.has("spirit") or sheets[b.rule.sheet].tex == null:
+			continue
+		var foes := range(_men.size()).filter(func(i: int) -> bool: return i != b.who).map(func(i: int) -> Vector2: return _men[i])
+		var m := Spirit.mesh(sheets[b.rule.sheet], spirits[b.rule.spirit], b, foes, rich)
+		if not m[0].is_empty():
+			calls += 1
+			RenderingServer.canvas_item_add_triangle_array(ghosts.get_canvas_item(), m[0], m[1], m[2], m[3], PackedInt32Array(), PackedFloat32Array(), sheets[b.rule.sheet].tex.get_rid())
 
 
 ## The wake's drawing laid along his path, its right end at him. One mesh, one draw call. A coil is drawn twice a frame,
@@ -752,3 +787,4 @@ func clear() -> void:
 	_shots.clear()
 	queue_redraw()
 	back.queue_redraw()
+	ghosts.queue_redraw()

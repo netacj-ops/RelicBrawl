@@ -2467,6 +2467,14 @@ His other effect sheets are **not** AI art, each is drawn by our own scripts, no
 
 `art/ui/select/sit_ronin_*.png` (his seats by the fire) and `art/ui/portraits/hud/ronin_sign.png` (his katana): **AI art**, drawn in Google Flow with Google's Nano Banana 2.1, reduced by `tools/art/ui/select_ring.py` and `tools/art/ui/hud_busts.py`, the sign's gold guard enlarged by script. `art/ui/portraits/hud/ronin_head.png` and `art/ui/raw/portraits/ronin.png` are cut by script from `warrior_nodachi_samurai.png` itself (AI art, see above).
 
+## The Vanguard, drawn anew (2026-12-30)
+
+`art/frames/han_vanguard/sheet_*.png`: **AI art**, 30 December 2026. Drawn in Google Flow with Google's Nano Banana 2.1 after his own main drawing, one drawing or short row at a time; there is no record for each single picture. Cut out, sized and packed by script.
+
+`art/ui/select/sit_han_vanguard_*.png` (his seats by the fire): **AI art**, the same way, reduced by `tools/art/ui/select_ring.py`. `art/ui/portraits/hud/han_vanguard_head.png` and `han_vanguard_sign.png` are cut from his portrait by `tools/art/ui/hud_busts.py`.
+
+`art/fx/move/vg_beasts.png`, the tiger, dragon, bird and tortoise of spirit light: **AI drawings** (Google's Nano Banana 2.1), turned into light, grains and their motion by script. The other `art/fx/move/vg*.png`, his trails, are **not** AI art: drawn by our own scripts along his drawn blade.
+
 ## A new sphinx for the Temple, and moving grounds (2026-12-30)
 
 `art/stages/temple/`: only the sphinx in `far.png`, `sky.png`, `thumb.png` and `art/ui/close/temple.png` is new. **AI art**: the whole painting was given to Google's Nano Banana 2.1 once more with the order to change the sphinx alone; only its part was taken over, in the map's own colours. `ground_*.png` of all maps that have them (sand, dust, leaves, petals, snow, mist on the ground) are **not** AI art: particles worked out by script (`tools/art/stages/grounds.py`). `malbork/leaves.png`, `linden.png`, a new `oak.png` and the leaves in `weather.png` and `weather_far.png`, in place of the older ones, are drawn by script too, and a quarter of the petals in `castle/petals.png` was taken out by script (`tools/art/stages/leaf_strips.py`), **not** AI art.
@@ -2478,5 +2486,7 @@ His other effect sheets are **not** AI art, each is drawn by our own scripts, no
 ## The finishing blow's flesh, blood and shockwave (2026-12-30)
 
 `art/fx/finish/guts.png`: **drawn by code**, no image model (`tools/art/fx/guts.py`). The cut sheets `art/fx/finish/<fighter>.png` are cut by script (`tools/art/fx/waist.py`, `arms.py`) from the fighters' own drawings named above. The flying blood and the wave of dust are made in the game by `art/shaders/liquid.gdshader`, `puddles.gdshader` and `shock_wave.gdshader`.
+
+`art/fx/finish/han_vanguard.png`, the Vanguard's finishing blow: cut by script from his own drawings (AI art, see above), his broken arm and his ring sword, the torn ends by `tools/art/fx/arms.py`.
 
 `art/fx/finish/ronin.png`, the Ronin's finishing blow: cut by script from his own drawings (AI art, see above), his broken arm and his katana, the torn ends by `tools/art/fx/arms.py`. `art/fx/ko_glass/ronin.png`, his picture against the glass: **AI art**, drawn like his other drawings, cut and sized by script.

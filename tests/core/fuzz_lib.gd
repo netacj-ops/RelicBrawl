@@ -730,7 +730,7 @@ class Checker:
 					and _py[i] > st.floor_y and _py[i] - Fighter.HEIGHT < st.floor_bottom)
 				# a launch that stops dead in the air in one step: only a wall or ceiling he flew INTO, or a new hit, may do that
 				if (_pkb[i] >= 150 and f.kb_speed == 0 and _phl[i] == 0 and f.ground < 0 and (s == S.HITSTUN or s == S.TUMBLE)
-						and not was_inside and not _hit_now(i)):
+						and not was_inside and not _hit_now(i) and not _carried(f)):
 					var lx_: int = Fixed.icos(_pang[i])
 					var ly_: int = Fixed.isin(_pang[i])
 					var into_side: bool = (f.x <= st.floor_left - Fighter.HALF_W and lx_ > 0) or (f.x >= st.floor_right + Fighter.HALF_W and lx_ < 0)
@@ -1045,6 +1045,11 @@ class Checker:
 		if w != -1 and _ended_at < 0:
 			_ended_at = sim.frame
 			_end_state = sim.save_state().slice(Sim.HEADER)
+
+	## By the one who launched him, who whirls or is on his "drag" frames (Sim._drag_along): that takes the launch's place.
+	func _carried(f: Fighter) -> bool:
+		var by: Fighter = sim.fighters[f.kb_from - 1] if f.kb_from > 0 else null
+		return by != null and (by.whirling() or (by.state == S.SPECIAL and by._within(by._now().drag)))
 
 	func _hit_now(i: int) -> bool:
 		for e: Dictionary in sim.events:

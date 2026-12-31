@@ -191,7 +191,8 @@ var _camp := false  # the room is open and the fire is its lobby (_invite), unti
 var _told_code := false
 var _reads := 0  # pictures read so far by _warm_some: with Packs.came, how far this game is (NetGame.progress)
 const OWN_FX := {"knight": ["res://art/fx/knight/fire.png", "res://art/fx/knight/tongues.png", "res://art/fx/knight/heat.png"], "medjay": ["res://art/fx/medjay/light.png", "res://art/fx/move/mdj_0.png"], "jaguar": ["res://art/fx/move/jag.png"], "celtic_champion": ["res://art/fx/move/hl.png"], "pirate": ["res://art/fx/move/bb.png"],
-	"ronin": ["res://art/fx/move/rn.png", "res://art/fx/move/rn_dsmash.png", "res://art/fx/move/rn_plain.png", "res://art/fx/move/rn_serpent.png", "res://art/fx/move/rn_snake.png", "res://art/fx/move/rn_upb.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
+	"ronin": ["res://art/fx/move/rn.png", "res://art/fx/move/rn_dsmash.png", "res://art/fx/move/rn_plain.png", "res://art/fx/move/rn_serpent.png", "res://art/fx/move/rn_snake.png", "res://art/fx/move/rn_upb.png"],
+	"han_vanguard": ["res://art/fx/move/vg.png", "res://art/fx/move/vg_beasts.png", "res://art/fx/move/vg_fall.png", "res://art/fx/move/vg_low.png", "res://art/fx/move/vg_side.png", "res://art/fx/move/vg_upb.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
 var _ahead := {}  # path -> picture: a fighter's small pictures, read with his strips and held (_extras): few and small, kept
 var _stage_ahead := {}  # the same for the one stage the host has told (NetGame.room_stage): let go when he tells another
 var _stage_told := ""
@@ -1573,7 +1574,7 @@ func _late() -> bool:
 func _packs_in(ids: PackedStringArray) -> void:
 	for id in ids:
 		effects.sound.read_own(id)
-	if "ronin" in ids:  # his sheets of art/fx/move come with him: unknown until now (tools/net/cut_pck.py)
+	if Array(ids).any(func(id: String) -> bool: return OWN_FX.has(id)):  # his sheets of art/fx/move come with him: unknown until now (tools/net/cut_pck.py)
 		effects.moving.sheets = Effects.load_sheets(MoveFx.DIR)
 	if not ids.is_empty() and sim != null:
 		_show_fighters()
@@ -2400,6 +2401,8 @@ func _anim(i: int, f: Fighter) -> Array:
 			return _run_through(i, 0) + [face, true]
 		S.HITSTUN:  # steep launches snap his head back, the rest fold him; the sim has already turned him to the attacker
 			# and a weak level hit keeps the light one: frames shown + frames left = the whole hitstun, so no pick changes midway
+			if f.kb_angle % 18000 == 0 and _has(i, "hurt_low") and f.ground < 0:
+				return ["hurt_low", mini(t, 5), face, true]
 			if f.ground < 0 and _has(i, "hurt_spike") and absi(f.kb_angle - 27000) <= 4500:
 				return ["hurt_spike", t, face, true]
 			if f.ground < 0 and _has(i, "hurt_air"):
@@ -2450,6 +2453,8 @@ func _anim(i: int, f: Fighter) -> Array:
 				var down: Array = _run_through(i, -1)
 				if _has(i, down[0]):
 					return down + [face, false]
+			if holder != null and RunThrough.stab(holder) >= 0 and _has(i, "held"):  # bent over the Vanguard's blade; upright his cloak would hide its point
+				return ["held", float(_len(i, "held") - 1), face, false]
 			if holder != null and holder.state == S.THROW and _has(i, "thrown"):
 				return ["thrown", t, face, false]
 			if holder != null and holder.state == S.GRAB_PUMMEL and holder.hit_mask != 0 and _has(i, "held_hit"):
@@ -2494,36 +2499,47 @@ func _shown_pos(i: int) -> Vector2:
 	return (Vector2(f.x, f.y) + (Vector2(net.session.ease_offset(i)) if net != null and net.session != null else Vector2.ZERO)) / float(Fighter.SUB) + _in_hand(i, by)
 
 
-## How far fighter i is drawn from the sim's place by the hand that holds him; let go it runs out over four frames, so he does not jump.
+## How far fighter i is drawn from the sim's place by the hand that holds him; let go it runs out over four frames, or 4 px a frame from farther out, so he does not jump.
 func _in_hand(i: int, by: Fighter) -> Vector2:
 	if _held_at.size() != sim.fighters.size():
 		_held_at.resize(sim.fighters.size())
 		_held_at.fill(Vector3(0, 0, -99))
 	if by != null:
 		var at := at_fist(by, _who(sim.fighters[i].partner - 1))
-		_held_at[i] = Vector3(at.x, at.y, sim.frame)
+		if at != Vector2.ZERO and _who(i) == "han_vanguard":  # he is slim and leans away from the fist
+			at.x -= 6.0 * by.facing
+		var there: bool = by.state == S.THROW and by._moves.grab.throws[by.grab_kind][9] != 0  # the rules let him go where the hand has him
+		_held_at[i] = Vector3(0, 0, sim.frame) if there else Vector3(at.x, at.y, sim.frame)
 		return at
 	var gone: int = sim.frame - int(_held_at[i].z)
 	if gone <= 0:  # a rollback: he was never held then
 		_held_at[i].z = -99
-	return Vector2(_held_at[i].x, _held_at[i].y) * (1.0 - gone / 4.0) if gone > 0 and gone < 4 else Vector2.ZERO
+	var over: float = maxf(4.0, absf(_held_at[i].x) / 4.0)
+	return Vector2(_held_at[i].x, _held_at[i].y) * (1.0 - gone / over) if gone > 0 and gone < over else Vector2.ZERO
 
 
-## Where the Ronin's hand has the one he holds while he throws: [his tick, world px ahead, world px up], at the last near the sim's own place, from where he flies.
-const IN_HAND: Array[Array] = [
-	[[0, 28, 0], [7, 25, 0], [11, 24, 3], [13, 19, 4]],
-	[[0, 28, 0], [4, 22, 0], [10, 16, 6], [15, 12, 10]],
-	[[0, 28, 0], [7, 25, 0], [9, 19, 10], [11, 16, 16]],
-	[[0, 28, 0], [6, 24, 7], [12, 23, 8], [14, 24, 0], [17, 20, 0]]]
+## Where a long arm has the one it holds, for each throw (ahead, back, up, down): [his tick, world px ahead, world px up]. The first is the hold,
+## the last near the sim's own place, from where he flies; the Vanguard's back throw lets go behind him ("lets_go" in ring_dao.json).
+const IN_HAND := {
+	"ronin": [
+		[[0, 28, 0], [7, 25, 0], [11, 24, 3], [13, 19, 4]],
+		[[0, 28, 0], [4, 22, 0], [10, 16, 6], [15, 12, 10]],
+		[[0, 28, 0], [7, 25, 0], [9, 19, 10], [11, 16, 16]],
+		[[0, 28, 0], [6, 24, 7], [12, 23, 8], [14, 24, 0], [17, 20, 0]]],
+	"han_vanguard": [
+		[[0, 23, 0], [4, 18, 0], [12, 18, 0], [13, 33, 0]],
+		[[0, 23, 0], [5, 21, 0], [14, 7, 2], [16, -18, 2], [17, -22, 0]],
+		[[0, 23, 0], [5, 20, 0], [11, 17, 0], [13, 19, 0], [14, 10, 22]],
+		[[0, 23, 0], [6, 19, 0], [18, 19, 0], [19, 17, 0]]]}
 
 
-## World px one held by the Ronin is drawn from where the sim has him: his arm is long, and nearer their heads would be in one place.
+## World px one held in IN_HAND is drawn from where the sim has him: the arm is long, and nearer their heads would be in one place.
 static func at_fist(by: Fighter, who: String) -> Vector2:
-	if who != "ronin":
+	if not IN_HAND.has(who) or RunThrough.stab(by) >= 0:  # on his blade, not in his hand
 		return Vector2.ZERO
-	var at := Vector2(28.0, 0.0)
+	var at := Vector2(IN_HAND[who][0][0][1], 0.0)
 	if by.state == S.THROW:
-		var way: Array = IN_HAND[by.grab_kind]
+		var way: Array = IN_HAND[who][by.grab_kind]
 		for k in range(1, way.size()):
 			if by.state_frame <= way[k][0] or k == way.size() - 1:
 				var part := clampf((by.state_frame - way[k - 1][0]) / float(way[k][0] - way[k - 1][0]), 0.0, 1.0)
@@ -2726,7 +2742,7 @@ func _place(i: int) -> void:
 			drawn.z_index = Doll.layer((f.partner if f.partner > 0 else f.kb_from) - 1) + (-2 if carried.behind else 2)
 		elif f.state == S.HELD and f.partner > 0 and _who(f.partner - 1) == "ronin":  # his fist is on the foe's chest, not behind it
 			drawn.z_index = Doll.layer(f.partner - 1) - 2
-		if f.state == S.HELD and f.partner > 0 and RunThrough.at(sim.fighters[f.partner - 1]) >= 8 or _torn(f):  # before the Highlander, so the point is in him and not on him
+		if f.state == S.HELD and f.partner > 0 and (RunThrough.at(sim.fighters[f.partner - 1]) >= 8 or RunThrough.stab(sim.fighters[f.partner - 1]) >= 0) or _torn(f):  # before the Highlander or the Vanguard, so the point is in him and not on him
 			drawn.z_index = Doll.layer((f.kb_from if f.partner == 0 else f.partner) - 1) + 2
 		drawn.position = pos  # before play(): it adds the charge tremble
 		if drawn.stripes != null:
@@ -2794,6 +2810,7 @@ const ALTS := {
 	"jaguar": {"base": ["9d7a5e", "3f664c"], "dyes": ["red black", "blue white", "green gold", "white blue", "black gold", "ember black", "ice dark"]},  # his quilted cotton; his belt, its cloth and his feathers
 	"celtic_champion": {"base": ["303c33"], "dyes": ["red", "blue", "gold", "white", "steel", "ember", "ice"]},  # his cloak, dark green
 	"pirate": {"base": ["602d2b"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his waistcoat and scarf, dark red
+	"han_vanguard": {"base": ["582429"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his trousers, sleeves, scarf and plume, dark red
 	"ronin": {"base": ["522b2d", "4a4d51"], "dyes": ["white red", "gold blue", "gold green", "red gold", "red white", "black ember", "white ice"]},  # his sash and the cords of his armour, dark red; his hakama, grey
 }
 ## The colour of ALTS nearest each seat's own (P3's gold has none: he takes the first one left).
