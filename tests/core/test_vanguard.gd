@@ -34,8 +34,11 @@ func _put(sim: Sim, i: int, x: int, up: int) -> void:
 
 func _step(sim: Sim, mine: int, frames: int, his := N) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	var pads := PackedInt32Array([mine])
+	while pads.size() < sim.fighters.size():
+		pads.append(his)
 	for k in frames:
-		sim.step(PackedInt32Array([mine, his]))
+		sim.step(pads)
 		out.append_array(sim.events)
 	return out
 
