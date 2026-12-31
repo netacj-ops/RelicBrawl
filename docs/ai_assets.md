@@ -2325,6 +2325,12 @@ His side special on the floor, the chain of slashes (29 December 2026): the 60 d
 
 Not AI art in that folder: `chips.png`, `chips_small.png`, `glints.png`, `ghost_reach.png`, `ghost_lift.png`, `ghost_heave.png`, `shed_*.png` and `hit_*.png` are frames rendered with pixelfx's core (MIT, art/fx/CREDITS_pixelfx.txt) by `tools/art/fx/dyn/fx/chips.js` and `motes.js`, laid over the drawn pieces.
 
+`art/fx/move/shield_shards.png`, the pieces of a broken shield (2026-12-30): cut by script (`tools/art/fx/move/shield_shards.py`) from two **AI art** drawings made for this game, which are not in the repo themselves:
+- The bronze rim: `G2_shield_break.png`, drawn in Adobe Firefly with Google's Gemini 3.1 (Nano Banana 2), 1K, 16:9, in the night to 23 December 2026 (file saved 23 December). Job id: not known.
+- The glass: `fx_glass.png`, a breaking bottle drawn for Blackbeard, in Google Flow with Google's Nano Banana, 16:9, 30 December 2026. Version: not recorded for this drawing; the one just before it in the same run was made with Nano Banana 2.1. Job id: only its first eight characters are known, `14440461`.
+
+Changed after, all by script, no pixels drawn by hand: five pieces of the rim cut out, turned in 8 steps, set on the game's grid and coloured from peach to old bronze; five pointed splinters cut out of the bottle's glass, turned the same way, made grey, darker and see-through, with one lit edge drawn by the script. The game gives them the player's colour.
+
 ## Birds over the maps (2026-12-23)
 
 `art/birds/*_fly.png` and `*_hit.png`, 12 birds: **AI art**, drawn in Google Gemini and, for the last ones, Adobe Firefly with Nano Banana 2, 23 December 2026 (log: `redesigns/birds/LOG_DRAW.md`, raws `C:/RelicBrawl-work2/birds_raw/`); cut and set on the game's grid by `tools/art/birds/build_birds.py` and `tails.py`. The Colosseum's painted `gull.png` is no longer used.

@@ -2079,6 +2079,7 @@ func _after_step() -> void:
 	camera.confirmed = FightCamera.OFFLINE if net == null or net.session == null else net.session.confirmed()
 	effects.finishing = FightCamera.finishing(sim, camera.confirmed)  # its spark at half under the close-up
 	effects.moving.rain = sim.rain_balls
+	effects.moving.trail = finisher.trail.bind(sim)
 	var shake: Vector2 = effects.step(events, sim.fighters, sim.frame) * VIEW_SCALE
 	run_through.step(sim)
 	gore.bleed(events, sim, frames, finisher.has)
@@ -2741,7 +2742,7 @@ func _place(i: int) -> void:
 		if drawn.stripes != null:
 			drawn.stripes.count(f.charges, sim.frame)
 		var trail := trail_frame(f)
-		drawn.slash_fade = whirl_light(f)
+		drawn.slash_fade = whirl_light(f) * finisher.trail(i, sim)
 		drawn.held = f.charge if f.state == S.ATTACK else 0
 		if drawn.chain != null:
 			var g: Fighter = sim.fighters[f.partner - 1] if f.partner > 0 else null

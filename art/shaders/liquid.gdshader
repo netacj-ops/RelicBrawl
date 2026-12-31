@@ -23,6 +23,9 @@ float soft(vec2 at) {
 void fragment() {
 	vec2 px = TEXTURE_PIXEL_SIZE;
 	float here = texture(TEXTURE, UV).r;
+	if (here < ENOUGH - 0.05) {  // most of the picture: never enough, whatever the noise says
+		discard;
+	}
 	float need = ENOUGH + 0.1 * (soft((UV / px + from) / 7.0) - 0.5);
 	if (here < need) {
 		discard;

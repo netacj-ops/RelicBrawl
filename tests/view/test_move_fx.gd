@@ -36,7 +36,7 @@ func test_every_entry_names_a_sheet_and_a_move_he_has() -> void:
 	var fx := Effects.new()
 	add_child_autofree(fx)
 	for m: String in _all():
-		var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray([m.get_slice("/", 0), "knight"]))
+		var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray([m.get_slice("/", 0).replace("any", "knight"), "knight"]))
 		var what := m.get_slice("/", 1).replace("air_land", "air").replace("helpless_land", "helpless")
 		var state: bool = what in ["hit", "bottle_break", "soaked", "alight", "double_jump", "throw_f", "throw_b", "throw_u", "throw_d"] or Fighter.State.has(what.to_upper())
 		if sim.fighters[0]._moves.names.has("nspecial"):  # one whose specials are not in yet may have his entry before them
@@ -490,6 +490,19 @@ func test_the_ronins_tails_are_few_pieces_and_a_blow_does_not_wipe_them() -> voi
 			f.hitlag -= 1
 			s[1].step(NONE, s[0].fighters, 50 + k)
 		assert_gt(move._bursts.size(), before / 2, "%s: a blow does not wipe his trail (%d before)" % [c[0], before])
+
+
+func test_a_blades_own_trail_goes_out_in_the_finishing_hold() -> void:
+	var s := _setup("ronin", {"ronin/fsmash": _all()["ronin/fsmash"].filter(func(r: Dictionary) -> bool: return r.get("flat", false))})
+	var f: Fighter = s[0].fighters[0]
+	var move: MoveFx = s[1].moving
+	for k: Array in [[1.0, 1], [0.5, 1], [0.0, 0], [1.0, 1]]:  # how strong the fight says, how many are left
+		move.trail = func(_i: int) -> float: return k[0]
+		_do(f, "fsmash", 19)
+		s[1].step(NONE, s[0].fighters, 1)
+		assert_eq(move._bursts.size(), k[1])
+		if k[1] > 0:
+			assert_eq(float(move._bursts[0].left), k[0])
 
 
 func _squares(move: MoveFx) -> int:
