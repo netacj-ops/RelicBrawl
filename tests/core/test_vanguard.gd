@@ -234,7 +234,7 @@ func test_the_late_down_air_spikes() -> void:
 
 ## The first blow lifts whoever stands there into the second: the up tilt before him, the up smash on either side.
 func test_the_up_tilt_and_the_up_smash_strike_twice() -> void:
-	for c: Array in [["utilt", 14], ["utilt", 18], ["usmash", 14], ["usmash", 20], ["usmash", -14]]:
+	for c: Array in [["utilt", 14], ["utilt", 18], ["usmash", 14], ["usmash", 17], ["usmash", -14]]:
 		for foe: String in ["knight", WHO, "huscarl"]:
 			var sim := _sim(c[1], foe)
 			_step(sim, N, 2)

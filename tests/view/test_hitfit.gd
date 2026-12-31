@@ -13,9 +13,9 @@ const GAP := 5  # hitfit.py's GAP
 ## runs along the floor past the point (view/sword_fire.gd draws it). The Shinobi's force field is one disc over the ring his burning ball draws: its middle is in the ring's hollow.
 ## The Medjay's and the Jaguar's ledge attacks are drawn from the stage's corner, not from their feet. The Jaguar's slam sends its
 ## wave along the floor to both sides of him. The Vanguard's thrown sword whirls ahead of him as a picture of its own (view/main.gd),
-## and its cut and its landing strike first along the way the blade has just come, his up tilt along the way of the fist, his up smash along the rising blade.
+## and its cut and its landing strike first along the way the blade has just come.
 const ALLOWED: PackedStringArray = ["knight crash 0", "knight nspecial 1", "knight slash_4_up 1", "knight slash_3 0", "knight slash_4 0", "knight slash_4_back 0", "shinobi nspecial 0", "shinobi nspecial_air 0", "medjay ledge_attack 0",
-	"jaguar ledge_attack 0", "jaguar slam_land 1", "celtic_champion ledge_attack 0", "han_vanguard utilt 0", "han_vanguard usmash 0", "han_vanguard uspecial 0", "han_vanguard sword_down 0"]
+	"jaguar ledge_attack 0", "jaguar slam_land 1", "celtic_champion ledge_attack 0", "han_vanguard uspecial 0", "han_vanguard sword_down 0"]
 
 ## The second gate: nor may an area's rim reach farther than RIM art px (9 px of the game) past everything drawn. Not yet for the
 ## Ronin and the Gladiator, nor for the Shinobi, whose moves are being changed.
