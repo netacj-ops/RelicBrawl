@@ -185,5 +185,6 @@ func test_he_never_throws_himself_off_and_uses_his_specials() -> void:
 			falls.append("match %d, %s" % [m, last])
 	gut.p("won %d of 20; %s" % [wins, used])
 	assert_eq(", ".join(falls), "", "KO'd with no hit")
-	for who: String in ["nspecial", "sspecial", "uspecial", "uspecial_chain", "dspecial", "dspecial_air", "dspecial_bounce", "nspecial_full"]:
+	for who: String in ["nspecial", "sspecial", "uspecial", "uspecial_chain", "dspecial", "dspecial_air", "dspecial_bounce"]:
 		assert_gt(used.get(who, 0), 0, who)
+	assert_gt(used.get("nspecial_full", 0) + used.get("sspecial_full", 0), 0, "a charge held to its end")

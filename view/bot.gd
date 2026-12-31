@@ -113,8 +113,8 @@ const LINE_HOME := Vector2i(20, 60)  # px past the edge it brings him in from,
 const LINE_HIGH := Vector2i(24, 70)  # so far over the floor: it does not rise
 const WHOLE_AT := 78  # frames from the press until a charge held to its end strikes,
 const WHOLE_ROOM := 185  # px of floor its dash goes over,
-const WHOLE_FAR := 230  # and with the ledge no farther than this it is for one on his way back;
-const WHOLE_BEAM := 150  # the great crescent from nearer the ledge
+const WHOLE_FAR := 260  # and with the ledge no farther than this it is for one on his way back;
+const WHOLE_FROM := 41  # frames: from here on one charge in three goes on to its end, though it would find him already
 const PLUNGE := Vector2i(24, 120)  # px under him: one his plunge falls on,
 const PLUNGE_AT := 13  # frames after the press, and then 8 px a frame
 const CUTS := Vector2i(25, 110)  # px: his dash of many cuts takes one out of the air here,
@@ -454,7 +454,7 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		if cat != -1:
 			return cat
 	if _aims(f) and not safe:
-		if ground and f.state in ACT_STATES and not threat and sure and dice < (50 if t.state in BROKEN else 20):
+		if ground and f.state in ACT_STATES and not threat and sure and dice < 50:
 			var whole: int = _whole(sim, me, t, 0)
 			if whole >= 0:
 				return _tap(press, InputFrame.SPECIAL, 127 * toward if whole == 1 else (40 * toward if f.facing != toward else 0), 0)
@@ -1645,7 +1645,7 @@ static func _blade_fight(f: Fighter, t: Fighter, st: Stage, room: int, lag: int,
 
 
 ## The special worth holding to its very end now, `done` frames of it gone: 1 the straight dash, 0 the draw cut, -1 neither. For one whose
-## shield is broken, one on his way back to the stage, two in one line, or a charge that is nearly whole; never for one close by.
+## shield is broken, one on his way back to the stage, two in one line, and one charge in three that has got far already; never for one close by.
 static func _whole(sim: Sim, me: int, t: Fighter, done: int) -> int:
 	var f: Fighter = sim.fighters[me]
 	var st: Stage = sim.stage
@@ -1657,14 +1657,14 @@ static func _whole(sim: Sim, me: int, t: Fighter, done: int) -> int:
 		return -1
 	var out: int = maxi(st.floor_left - t.x, t.x - st.floor_right) / SUB
 	if out > 0:
-		if st.walk_off or (done == 0 and out < 40) or room > WHOLE_FAR or (kind == 0 and (room < LINE.x or room > WHOLE_BEAM)):
+		if st.walk_off or (done == 0 and out < 25) or room > WHOLE_FAR or room < LINE.x:
 			return -1
 		return kind
 	if gap > LINE.y:
 		return -1
 	if t.state in BROKEN:  # the fastest mashing takes 3.7 frames off a frame
 		return kind if t.state != S.DIZZY or t.stun >= (WHOLE_AT - done) * 37 else -1
-	if done >= 50 and absi(t.y - f.y) <= 16 * SUB:
+	if done >= WHOLE_FROM and absi(t.y - f.y) <= 16 * SUB and _dice(sim.frame - done, me + 12, _salt(sim)) >= 66:
 		return kind
 	var lined := 0
 	for i in sim.fighters.size():
