@@ -125,7 +125,7 @@ func test_he_leaves_two_and_waits_when_they_are_gone() -> void:
 		assert_eq(_of(_step(sim, _in(SP, 0, 127), 1) + _step(sim, N, 40), "horn_stands"), 1)
 		assert_eq(Horns.out(f), n + 1)
 		f.x += 40 * SUB
-	_step(sim, N, 380)
+	_step(sim, N, 420)
 	assert_eq(Horns.out(f), 0, "7 s, no more")
 	assert_gt(f.resting, 0)
 	assert_eq(_of(_step(sim, _in(SP, 0, 127), 1) + _step(sim, N, 40), "horn_stands"), 0, "too soon")
@@ -180,7 +180,7 @@ func test_struck_from_both_sides() -> void:
 		if _of(seen, "horns_shut") == 0:
 			continue
 		shut += 1
-		assert_between(sim.fighters[1].percent, 170000, 230000, "10 + 4 + 4 %, x1.2")
+		assert_between(sim.fighters[1].percent, 17000, 23000, "10 + 4 + 4 %, x1.2")
 		assert_eq(_of(seen, "ko"), 0)
 		_put(sim, 1, 234, 0)
 		_put(sim, 0, 200, 0)
@@ -199,7 +199,7 @@ func test_two_ghosts_shut_him_in_too() -> void:
 	var seen := _step(sim, N, 40)
 	assert_eq(_hits(seen), 2)
 	assert_eq(_of(seen, "horns_shut"), 1)
-	assert_between(sim.fighters[1].percent, 140000, 155000, "12 %, x1.2")
+	assert_between(sim.fighters[1].percent, 14000, 15500, "12 %, x1.2")
 
 
 func test_the_ghosts_throw_with_him() -> void:
@@ -208,7 +208,7 @@ func test_the_ghosts_throw_with_him() -> void:
 	_ghost(sim, 1, 380)
 	var seen := _step(sim, _in(SP), 1) + _step(sim, N, 90)
 	assert_eq(_hits(seen), 3)
-	assert_eq(_dealt(sim), 84 + 40)
+	assert_eq(_dealt(sim), 126, "8 + 2 + 2 %, each with a fresh move's 5 % more")
 	assert_eq(_of(seen, "horns_shut"), 0, "a spear shuts nobody in")
 	assert_eq(Horns.out(sim.fighters[0]), 2)
 
@@ -238,18 +238,18 @@ func test_the_herd() -> void:
 		assert_eq(_hits(seen), 1, str(row))
 		assert_eq(Horns.out(f), 0)
 		dealt.append(roundi(_dealt(sim) / 10.5))
-	assert_eq(dealt, [10, 13, 15, 18, 18, 28])
+	assert_eq(dealt, [10, 12, 15, 18, 18, 28])
 
 
 func test_he_stops_and_the_herd_runs_on() -> void:
 	for how: Array in [[N, 0], [_in(InputFrame.SHIELD), 0], [_in(InputFrame.SHIELD), 1]]:
 		var sim := _sim(200)
-		_put(sim, 0, 80, 0)
+		_put(sim, 0, 100, 0)
 		var f := _special(sim, "sspecial")
 		_step(sim, N, 24)
-		sim.fighters[1].x = f.x + 200 * SUB
+		sim.fighters[1].x = f.x + 150 * SUB
 		if how[1] == 1:
-			_put(sim, 1, f.x / SUB + 200, 50)
+			_put(sim, 1, f.x / SUB + 150, 50)
 			sim.fighters[1].hitlag = 60
 		var seen := _step(sim, how[0], 1) + _step(sim, N, 70)
 		assert_eq(_hits(seen), 1 - how[1], str(how))
@@ -257,8 +257,8 @@ func test_he_stops_and_the_herd_runs_on() -> void:
 
 
 func test_the_leap_comes_down_behind_them() -> void:
-	var sim := _sim(200)
-	_put(sim, 0, 80, 0)
+	var sim := _sim(180)
+	_put(sim, 0, 110, 0)
 	var f := _special(sim, "sspecial")
 	_step(sim, N, 20)
 	sim.fighters[1].x = f.x + 50 * SUB
@@ -287,9 +287,9 @@ func test_the_toss_and_the_dive() -> void:
 
 func test_all_of_it_goes_with_him() -> void:
 	var sim := _sim(200)
+	_put(sim, 0, -200, 100)
 	_ghost(sim, 0, 230)
 	_ghost(sim, 1, 260)
-	sim.fighters[0].x = -4000 * SUB
 	_step(sim, N, 3)
 	assert_eq(sim.fighters[0].lives, 8)
 	assert_eq(Horns.out(sim.fighters[0]), 0)

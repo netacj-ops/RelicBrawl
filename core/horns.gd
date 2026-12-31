@@ -55,6 +55,11 @@ static func _row(f: Fighter) -> PackedInt32Array:
 	return f._moves.get_move(f._moves.horns).horns
 
 
+## Sub-px a frame, as they run.
+static func speed(f: Fighter) -> int:
+	return _row(f)[Row.SPEED]
+
+
 ## Which special a press gives him instead of `id`: with two out the call, with none in the air, or too soon after the last, nothing.
 static func press(f: Fighter, id: int) -> int:
 	if f._moves.get_move(id).calls > 0:
@@ -116,7 +121,7 @@ static func _go(sim: Sim, i: int, h: PackedInt32Array, row: PackedInt32Array, sh
 	if h[RUNS] == 1:
 		var to := Vector2i(f.x - h[X], f.y - h[Y])
 		var far: int = Fixed.isqrt(to.x * to.x + to.y * to.y)
-		if far <= HOME + row[Row.SPEED]:
+		if far <= row[Row.SPEED]:  # up to him, or one who stands close to him is out of its reach
 			h[LEFT] = 0
 		else:
 			h[X] += to.x * row[Row.SPEED] / far

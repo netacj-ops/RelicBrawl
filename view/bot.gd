@@ -130,12 +130,13 @@ const PILUM_LINE := 26  # and flies in its way, px up or down
 const CALTROPS := Vector2i(38, 76)  # px: in the way of one who comes
 const WHEEL := 42  # px
 const TESTUDO := 62  # px: the swords out of it find him here
-const GHOST_FAR := 70  # px: the Impi leaves a ghost warrior when the foe is farther off
+const GHOST_FAR := 60  # px: the Impi leaves a ghost warrior when the foe is farther off
 const GHOST_LINE := 26  # px up or down: the foe stands in the way of one
 const ISIJULA := Vector2i(100, 230)  # px: his spear
-const STAMPEDE := Vector2i(70, 180)  # px: his run
+const STAMPEDE := Vector2i(50, 180)  # px: his run
 const RAM := 54  # px: and it ends in the ram
 const HORN_LEAP := 130  # px of floor before him for the leap
+const HORN_HIT := Vector2i(3, 14)  # frames till his ghost strikes the foe: his long stab then falls from the other side
 const JUMP_EVERY := 60  # frames: the JUMP dummy's full hops
 const WALK_STICK := 80  # the stick of a walk, never a dash
 
@@ -1645,23 +1646,30 @@ static func _between(f: Fighter, t: Fighter) -> bool:
 
 
 ## What he does before the rules all share, inside the floor: he calls his ghosts at one who stands in their way, leaves one while the foe is
-## far, throws, or runs. -1: none.
+## far, throws, or runs, with a ghost behind him to leap over the foe. -1: none.
 static func _horn_fight(f: Fighter, t: Fighter, st: Stage, threat: bool, dice: int, press: bool) -> int:
 	var dx: int = (t.x - f.x) / SUB
 	var toward: int = signi(dx) if dx != 0 else f.facing
 	var out: int = Horns.out(f)
 	if threat or t.intangible() or not (f.state == S.AIR or (f.ground >= 0 and f.state in ACT_STATES)):
 		return -1
-	if out > 0 and dice < 60 and absi(dx) >= 30 and _between(f, t):
+	if f.ground >= 0 and absi(dx) <= 70 and absi(t.y - f.y) <= 30 * SUB:
+		for k in 2:
+			var h: PackedInt32Array = Horns.read(f, k)
+			if not h.is_empty() and h[Horns.RUNS] == 1 and (h[Horns.X] - t.x) * toward > 0:
+				var till: int = (absi(h[Horns.X] - t.x) / SUB - 24) * SUB / Horns.speed(f)
+				if till >= HORN_HIT.x and till <= HORN_HIT.y:
+					return _tap(press, InputFrame.ATTACK, 60 * toward, 0)
+	if out > 0 and dice < 80 and _between(f, t):
 		return _tap(press, InputFrame.SPECIAL, 0, 127)
 	if f.ground < 0 or absi(t.y - f.y) > 16 * SUB or t.ground < 0 or t.state == S.KNOCKDOWN or t.state == S.DOWN_DAMAGE:
 		return -1
-	if dice < 25 and absi(dx) >= GHOST_FAR and (out == 1 or (out == 0 and f.resting == 0)) and not _between(f, t):
+	if dice < 40 and absi(dx) >= GHOST_FAR and (out == 1 or (out == 0 and f.resting == 0)) and not _between(f, t):
 		return _tap(press, InputFrame.SPECIAL, 0, 127)
-	if dice >= 25 and dice < 42 and f.shot == 0 and f.sleeve == 0 and absi(dx) >= ISIJULA.x and absi(dx) <= ISIJULA.y:
+	if dice >= 40 and dice < 60 and f.shot == 0 and f.sleeve == 0 and absi(dx) >= ISIJULA.x and absi(dx) <= ISIJULA.y:
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 0)
 	var brink: int = (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) / SUB
-	return _tap(press, InputFrame.SPECIAL, 127 * toward, 0) if dice >= 42 and dice < 60 and absi(dx) >= STAMPEDE.x and absi(dx) <= STAMPEDE.y and brink >= absi(dx) + 40 else -1
+	return _tap(press, InputFrame.SPECIAL, 127 * toward, 0) if dice >= 60 and dice < (90 if out > 0 else 78) and absi(dx) >= STAMPEDE.x and absi(dx) <= STAMPEDE.y and brink >= absi(dx) + 40 else -1
 
 
 ## In his specials: the call held for when one ghost is enough, the spear as the Legionary's javelin, the run's end by who stands before him, the
@@ -1680,7 +1688,7 @@ static func _in_horns(f: Fighter, t: Fighter, mv: Moves.Move, st: Stage, home: i
 			return InputFrame.pack(InputFrame.SHIELD, 0, 0)
 		if ahead > RAM:
 			return N
-		return InputFrame.pack(InputFrame.JUMP if t.shielding() and brink > HORN_LEAP else InputFrame.ATTACK, 0, 0)
+		return InputFrame.pack(InputFrame.JUMP if (t.shielding() or Horns.out(f) > 0) and brink > HORN_LEAP else InputFrame.ATTACK, 0, 0)
 	if mv.next >= 0 and f.ground < 0:
 		var down: int = (t.y - f.y) / SUB
 		var lands: int = f.x + f.facing * maxi(st.floor_y - f.y, 0) * 95 / 175  # the dive's slant
