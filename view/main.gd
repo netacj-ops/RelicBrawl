@@ -191,10 +191,11 @@ var _camp := false  # the room is open and the fire is its lobby (_invite), unti
 var _told_code := false
 var _reads := 0  # pictures read so far by _warm_some: with Packs.came, how far this game is (NetGame.progress)
 const OWN_FX := {"knight": ["res://art/fx/knight/fire.png", "res://art/fx/knight/tongues.png", "res://art/fx/knight/heat.png"], "medjay": ["res://art/fx/medjay/light.png", "res://art/fx/move/mdj_0.png"], "jaguar": ["res://art/fx/move/jag.png"], "celtic_champion": ["res://art/fx/move/hl.png"], "pirate": ["res://art/fx/move/bb.png"],
+	"legionary": ["res://art/fx/move/lg.png", "res://art/fx/move/lg_beasts.png", "res://art/fx/move/lg_dust.png", "res://art/fx/move/lg_dust2.png", "res://art/fx/move/lg_wheel.png", "res://art/fx/move/lg_fine.png", "res://art/fx/move/lg_fine2.png"],
 	"ronin": ["res://art/fx/move/rn.png", "res://art/fx/move/rn_dsmash.png", "res://art/fx/move/rn_plain.png", "res://art/fx/move/rn_serpent.png", "res://art/fx/move/rn_snake.png", "res://art/fx/move/rn_upb.png"],
-	"legionary": ["res://art/fx/move/lg_beasts.png"],
 	"han_vanguard": ["res://art/fx/move/vg.png", "res://art/fx/move/vg_beasts.png", "res://art/fx/move/vg_fall.png", "res://art/fx/move/vg_low.png", "res://art/fx/move/vg_side.png", "res://art/fx/move/vg_upb.png"],
-	"immortal": ["res://art/fx/move/im_beasts.png", "res://art/fx/move/im_dust.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
+	"immortal": ["res://art/fx/move/im_beasts.png", "res://art/fx/move/im_dust.png"],
+	"impi": ["res://art/fx/move/ip_beasts.png", "res://art/fx/move/ip_dust.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
 var _ahead := {}  # path -> picture: a fighter's small pictures, read with his strips and held (_extras): few and small, kept
 var _stage_ahead := {}  # the same for the one stage the host has told (NetGame.room_stage): let go when he tells another
 var _stage_told := ""
@@ -2525,6 +2526,11 @@ func _in_hand(i: int, by: Fighter) -> Vector2:
 ## Where a long arm has the one it holds, for each throw (ahead, back, up, down): [his tick, world px ahead, world px up]. The first is the hold,
 ## the last near the sim's own place, from where he flies; the Vanguard's back throw lets go behind him ("lets_go" in ring_dao.json).
 const IN_HAND := {
+	"impi": [
+		[[0, 32, 0], [6, 28, 0], [12, 34, 0], [13, 40, 0]],
+		[[0, 32, 0], [8, 24, 2], [11, 6, 24], [16, -8, 18], [19, -20, 0]],
+		[[0, 32, 0], [14, 28, 0], [25, 34, 6], [26, 34, 0]],
+		[[0, 32, 0], [21, 34, 0]]],
 	"legionary": [
 		[[0, 35, 0], [5, 21, 0], [6, 38, 0], [12, 38, 0], [13, 36, 0]],
 		[[0, 35, 0], [6, 24, 4], [9, 8, 30], [14, 2, 30], [16, -14, 16], [17, -22, 0]],
@@ -2827,6 +2833,7 @@ const ALTS := {
 	"han_vanguard": {"base": ["582429"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his trousers, sleeves, scarf and plume, dark red
 	"legionary": {"base": ["642420"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his cloak, tunic and crest, dark red; his shield keeps its red
 	"immortal": {"base": ["303c30"], "dyes": ["red", "blue", "gold", "white", "black", "ember", "ice"]},  # his coat and the band in his turban, dark green
+	"impi": {"base": ["35221a", "c4ac84"], "dyes": ["red red", "blue blue", "green green", "gold gold", "black black", "ember ember", "ice ice"]},  # the brown of his shield's hide; his headband, loincloth and tufts
 	"ronin": {"base": ["522b2d", "4a4d51"], "dyes": ["white red", "gold blue", "gold green", "red gold", "red white", "black ember", "white ice"]},  # his sash and the cords of his armour, dark red; his hakama, grey
 }
 ## The colour of ALTS nearest each seat's own (P3's gold has none: he takes the first one left).

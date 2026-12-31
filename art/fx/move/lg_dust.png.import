@@ -2,16 +2,15 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b6rhwhq0cjk3n"
-path="res://.godot/imported/face_iklwa.png-02dd9bba9102ac1c144fffad6f79d2c3.ctex"
+path="res://.godot/imported/lg_dust.png-fb369063a39a223ef068f5fc0007ecaf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/select/face_iklwa.png"
-dest_files=["res://.godot/imported/face_iklwa.png-02dd9bba9102ac1c144fffad6f79d2c3.ctex"]
+source_file="res://art/fx/move/lg_dust.png"
+dest_files=["res://.godot/imported/lg_dust.png-fb369063a39a223ef068f5fc0007ecaf.ctex"]
 
 [params]
 

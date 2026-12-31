@@ -18,6 +18,7 @@ uniform vec3 pale = vec3(1.0);  // its fighter's own light
 uniform vec3 deep = vec3(0.5);  // and the dark threads of its veil, for a pale map
 uniform vec3 mid = vec3(0.6);  // the middle tone a solid animal comes apart in: its black lines and white lights alone look like picture noise
 uniform float solid = 0.0;  // 1: painted through, not a drawing of light
+uniform float clear = 0.0;  // 1: a small one while it can hit: a calm, close body with a darker rim, to be read at a glance
 uniform float broad = 1.0;  // how broad its veil is: a broad one has more threads, no thicker ones
 uniform vec2 rest = vec2(0.0);  // the tick its blow stood still at, and how long: what was loose by then flies on
 uniform float gone = 999.0;  // the tick its next drawing took over: nothing leaves it after that
@@ -108,7 +109,7 @@ void fragment() {
 			float thread = soft(vec2(uv.x * 5.0 + age * 0.12, uv.y * 26.0 * broad)) * 0.65 + soft(vec2(uv.x * 11.0, uv.y * 61.0 * broad)) * 0.35;
 			float v = pow(clamp(1.0 - uv.x, 0.0, 1.0), 0.9) * sin(3.1416 * clamp(uv.y, 0.0, 1.0)) * smoothstep(0.28, 0.72, thread) * smoothstep(0.0, 0.2, uv.x);
 			v = floor(v * 5.0 + hash(ivec2(floor(art))) * 0.9) / 5.0;
-			COLOR = vec4(mix(pale, deep, 0.6 * step(0.62, soft(vec2(uv.x * 4.0 + 9.0, uv.y * 41.0 * broad)))), v * (0.6 + 0.3 * solid) * says.a);
+			COLOR = vec4(mix(pale, deep, 0.6 * step(0.62 - 0.12 * solid, soft(vec2(uv.x * 4.0 + 9.0, uv.y * 41.0 * broad)))), v * (0.6 + 0.4 * solid - 0.25 * clear) * says.a);
 		} else {
 			ivec2 size = textureSize(TEXTURE, 0);
 			ivec2 p = clamp(ivec2(floor(uv * vec2(size))), ivec2(0), size - 1);
@@ -121,6 +122,14 @@ void fragment() {
 			c.rgb = mix(c.rgb, mid * (0.75 + 0.55 * dot(c.rgb, vec3(0.3, 0.6, 0.1))), 0.8 * loosens);
 			c.rgb = mix(c.rgb, pale, (0.6 - 0.35 * solid) * step(says.r, 0.98) * step(left, 0.06));  // glinting where it comes apart
 			if (says.b < 0.5) {
+				float calm = clear * smoothstep(0.6, 1.0, says.r);
+				if (calm > 0.0 && c.a > 0.4) {
+					float in_all = min(min(texelFetch(TEXTURE, clamp(p + ivec2(1, 0), ivec2(0), size - 1), 0).a, texelFetch(TEXTURE, clamp(p - ivec2(1, 0), ivec2(0), size - 1), 0).a),
+							min(texelFetch(TEXTURE, clamp(p + ivec2(0, 1), ivec2(0), size - 1), 0).a, texelFetch(TEXTURE, clamp(p - ivec2(0, 1), ivec2(0), size - 1), 0).a));
+					c.rgb = mix(c.rgb, deep * (0.65 + 0.75 * dot(c.rgb, vec3(0.3, 0.6, 0.1))), 0.5 * calm);
+					c.rgb = mix(c.rgb, deep * 0.5, step(in_all, 0.4) * calm);
+					c.a = mix(c.a, 1.0, 0.75 * calm);
+				}
 				vec2 ahead = lead.xy * 2.0;
 				float edge = 1.0 - texelFetch(TEXTURE, clamp(p + ivec2(round(ahead)), ivec2(0), size - 1), 0).a;
 				c.rgb = mix(c.rgb, pale, step(0.5, edge) * lead.z * 0.7);

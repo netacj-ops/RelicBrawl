@@ -2,6 +2,7 @@
   "class": "pilum_scutum",
   "version": 1,
   "_note": "The Legionary's pilum, scutum and gladius. Read as dane_axe.json. The areas lie on the blade, the shield or the javelin as drawn.",
+  "taunt": 90,
   "grab": {"stand": {"from": 7, "to": 8, "len": 36, "x": 10, "x2": 32, "y": -30, "r": 6}, "dash": {"from": 10, "to": 11, "len": 43, "x": 10, "x2": 32, "y": -30, "r": 6}, "pivot": {"from": 11, "to": 12, "len": 39, "x": -10, "x2": -32, "y": -30, "r": 6}, "pummel": {"damage": 13, "len": 6, "hitlag": 210}, "throws": {"f": {"release": 13, "len": 33, "damage": 80, "angle": 40, "bkb": 62, "kbg": 50, "lets_go": 36}, "b": {"release": 17, "len": 41, "damage": 85, "angle": 138, "bkb": 56, "kbg": 54, "lets_go": -22}, "u": {"release": 17, "len": 40, "damage": 70, "angle": 90, "bkb": 68, "kbg": 62}, "d": {"release": 22, "len": 44, "damage": 60, "angle": 75, "bkb": 56, "kbg": 40, "step": {"at": 14, "x": 19}}}},
   "moves": {
     "jab1": {"kind": "jab", "len": 22, "iasa": 22, "next": "jab2", "next_from": 7, "next_from_whiff": 11, "hitboxes": [{"id": 0, "from": 5, "to": 6, "x": 17, "y": -28, "x2": 49, "y2": -28, "r": 5, "damage": 30, "angle": 361, "bkb": 14, "kbg": 15, "hitlag": 100, "flip": "F", "tags": [], "steady": true, "stun": 14}]},

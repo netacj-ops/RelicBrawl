@@ -49,7 +49,7 @@ const SUDDEN_TOP := 40 * Fighter.SUB     # the top line is at this y,
 const SUDDEN_BOTTOM := 30 * Fighter.SUB  # and the bottom line this far under the main platform's underside
 # What a step leaves on a fighter beside FIELDS: the kill check puts these back too, so it changes nothing at all.
 const SCRATCH: Array[StringName] = [&"_set_vy", &"_x0", &"_y0", &"_f0", &"_move0", &"_facing0", &"_ground0", &"_stunned", &"_landed_now",
-	&"_bounce", &"_stool", &"_stooled", &"_teched", &"_wall", &"_off_stage", &"_wall_jumped", &"_input", &"_sx", &"_sy"]
+	&"_froze", &"_bounce", &"_stool", &"_stooled", &"_teched", &"_wall", &"_off_stage", &"_wall_jumped", &"_input", &"_sx", &"_sy"]
 
 var frame: int = 0
 # Saved with the frame (STATE). The view reads these every frame; nothing rides on an event (a rollback re-makes those).
@@ -312,12 +312,14 @@ func step(inputs: PackedInt32Array) -> void:
 		if locked:
 			_count_in(fighters[i], inputs[i])
 		held_to_break.append(not was and fighters[i].state == Fighter.State.SHIELD_BREAK)
+	_stop_short()
 	_meet()
 	_drag_along()
 	_push_in_air()
 	_push_on_ground(had)
 	_step_shots()
 	_step_spikes()
+	Horns.step(self)
 	_step_wet()
 	for f in fighters:
 		if f.state == Fighter.State.TEETER and f.ground >= 0 and f.x != stage.surface_end(f.ground, f.facing):
@@ -454,6 +456,23 @@ func _drag_along() -> void:
 			if pull > 0 and py <= stage.floor_y and g.x >= stage.floor_left and g.x <= stage.floor_right:
 				g.y = mini(g.y, stage.floor_y)  # a hair under it he would be pushed out at the stage's side
 			g._push_out_of_main_platform(stage, px, py, false)
+
+
+## A move with a `stop`: this step takes him no nearer than that to a fighter before him, struck or not (one just struck has no push
+## body, and he would step into him). One who was nearer already stays where he is. Back, off a shield, he goes freely.
+func _stop_short() -> void:
+	if not fighters.any(func(f: Fighter) -> bool: return f._moves.has_stop):
+		return
+	var to := PackedInt32Array()  # read from all before anyone is set back: player numbers decide nothing
+	for f in fighters:
+		var x: int = f.x
+		if f.state == Fighter.State.ATTACK and f._moves.get_move(f.move).stop > 0 and (f.x - f._x0) * f.facing > 0:
+			for g in fighters:
+				if g != f and g.state != Fighter.State.OUT and g.state != Fighter.State.RESPAWN and absi(g.y - f.y) < Fighter.HEIGHT and (g.x - f._x0) * f.facing > 0:
+					x = f.facing * maxi(f._x0 * f.facing, mini(x * f.facing, g.x * f.facing - f._moves.get_move(f.move).stop * Fighter.SUB))
+		to.append(x)
+	for i in fighters.size():
+		fighters[i].x = to[i]
 
 
 const PUSH_CLOSE := 4 * Fighter.SUB  # on a move's `close_in` frames
@@ -600,6 +619,7 @@ func _count_in(f: Fighter, input: int) -> void:
 ## at the step's end.
 func _struck(t: int, a: int = -1) -> void:
 	_credit(t, a)
+	Horns.startled(self, t)
 	fighters[t].doomed = 0
 	if not _hit_now.has(t):
 		_hit_now.append(t)
@@ -897,7 +917,7 @@ func _on_the_point(i: int, mv: Moves.Move) -> bool:
 func _step_spikes() -> void:
 	for i in fighters.size():
 		var f: Fighter = fighters[i]
-		if f.move >= 0 and f.state == Fighter.State.ATTACK and f.hitlag == 0 and not f._now().spikes.is_empty() and f.state_frame == f._now().spikes[0]:
+		if f.move >= 0 and f.state == Fighter.State.ATTACK and not f._froze and not f._now().spikes.is_empty() and f.state_frame == f._now().spikes[0]:
 			f.hook_x = f.x + f.facing * f._now().spikes[1] * Fighter.SUB
 			f.hook_y = f.y
 			f.resting = f._now().spikes[2]
@@ -1321,6 +1341,9 @@ func _find_hits() -> Array[Dictionary]:
 				_find_hits_of(a, own, false, out)
 		if fighters[a].shot != 0:
 			_find_hits_of(a, shot_boxes(a), true, out)
+		if fighters[a]._moves.horns >= 0:
+			for ghost in Horns.blows(self, a):
+				_find_hits_of(a, ghost.boxes, true, out, ghost)
 	return out
 
 
@@ -1353,17 +1376,17 @@ func _hit_birds() -> void:
 						break
 
 
-## The hits of fighter a's own boxes, or of his thrown weapon's.
-func _find_hits_of(a: int, boxes: Array[PackedInt32Array], thrown: bool, out: Array[Dictionary]) -> void:
+## The hits of fighter a's own boxes, or of his thrown weapon's, or of a ghost of his (Horns.blows).
+func _find_hits_of(a: int, boxes: Array[PackedInt32Array], thrown: bool, out: Array[Dictionary], ghost := {}) -> void:
 	if not boxes.is_empty():
 		var f: Fighter = fighters[a]
-		var mv: Moves.Move = f._moves.get_move(f.shot if thrown else f.move)
-		var mask: int = f.shot_mask if thrown else f.hit_mask
+		var mv: Moves.Move = f._moves.get_move(ghost.get("move", f.shot) if thrown else f.move)
+		var mask: int = ghost.get("mask", f.shot_mask) if thrown else f.hit_mask
 		if not thrown and mv.hitboxes[boxes[0][5]].ghost:
 			mask &= ~(mask >> Fighter.BLOCKED & Fighter.HIT_PLAYERS)  # who blocked the smash can still be hit by the ancestor
 		if thrown and not mv.balls.is_empty():
 			mask &= ~Fighter.HIT_PLAYERS  # each ball strikes for itself, and is gone then
-		var o: int = f.shot_owner(a) if thrown else a
+		var o: int = f.shot_owner(a) if thrown and ghost.is_empty() else a  # a ghost stays his, whoever turned his spear
 		for t in fighters.size():
 			var g: Fighter = fighters[t]
 			if t == o or _mates(o, t) or (not thrown and f.partner == t + 1) or (not thrown and a < _catches.size() and _catches[a] == t) or (mask >> t) & 1 != 0 or (not thrown and (_clanked[a] >> t) & 1 != 0) or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN:
@@ -1392,9 +1415,9 @@ func _find_hits_of(a: int, boxes: Array[PackedInt32Array], thrown: bool, out: Ar
 				tx = clampi(box[0], mini(hurt[0], hurt[2]) - hurt[4], maxi(hurt[0], hurt[2]) + hurt[4])
 				ty = clampi(box[1], mini(hurt[1], hurt[3]) - hurt[4], maxi(hurt[1], hurt[3]) + hurt[4])
 			out.append({"a": a, "by": o, "ball": box[6] if box.size() > 6 else -1, "t": t, "h": h, "n": box[5], "b": blow[0], "s": blow[1], "d": blow[2],
-				"a_percent": f.percent, "a_facing": f.shot_dir if thrown else f.facing,
-				"a_x": f.shot_x - f.shot_dir * Fighter.HALF_W * 2 if thrown else f.x, "move": mv.id, "kind": mv.kind, "thrown": thrown,
-				"echo": Fighter.ECHO_LAG if h.echo > 0 and f.ghost == 1 and not thrown else 0, "first": mask & Fighter.QUEUED == 0, "shield": shield, "part": hurt[5], "x": tx, "y": ty, "voided": false,
+				"a_percent": f.percent, "a_facing": ghost.get("dir", f.shot_dir) if thrown else f.facing, "horn": ghost.get("horn", -1),
+				"a_x": ghost.get("x", f.shot_x) - ghost.get("dir", f.shot_dir) * Fighter.HALF_W * 2 if thrown else f.x, "move": mv.id, "kind": mv.kind, "thrown": thrown,
+				"echo": Fighter.ECHO_LAG if h.echo > 0 and f.ghost == 1 and not thrown else 0, "first": mask & Fighter.QUEUED == 0 and ghost.is_empty(), "shield": shield, "part": hurt[5], "x": tx, "y": ty, "voided": false,
 				"parry": false, "broke": false})
 
 
@@ -1483,7 +1506,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 			r.lag = mini(Combat.hitlag(r.d, h.hitlag, false, n, crouch, true, tuning) + r.echo, Combat.HITLAG_CAP)
 			r.coup = h.gain
 			victim_lag[t] = maxi(victim_lag[t], r.lag)
-			if target.powered() or target.clanks() and Combat.armoured(r.kb, target._moves.get_move(target.move), target.state_frame):
+			if target.powered() or h.graze or target.clanks() and Combat.armoured(r.kb, target._moves.get_move(target.move), target.state_frame):
 				_credit(t, r.by)  # the damage counts toward a KO
 				r.kb = 0  # the hit event shows no launch
 				continue  # heavy armour, or the sun's power: damage and hitlag, no launch (decision 81)
@@ -1560,7 +1583,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 		var first: Dictionary = {}
 		var on_shield := true  # a shield entry if every connection this frame was on a shield
 		for r in found:
-			if r.a == a and r.thrown == thrown and not r.voided:
+			if r.a == a and r.thrown == thrown and r.horn < 0 and not r.voided:
 				on_shield = on_shield and r.shield
 				if r.first and first.is_empty():
 					first = r
@@ -1574,7 +1597,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 				fighters[a].shot_mask |= Fighter.QUEUED  # six balls, one use of the move
 		if thrown and found.any(func(r: Dictionary) -> bool: return r.thrown and r.a == a and not r.h.apart):  # a blast burns on
 			var cling: int = fighters[a]._moves.get_move(fighters[a].shot).cling
-			var on: int = found.find_custom(func(r: Dictionary) -> bool: return r.thrown and r.a == a and not r.voided and not r.shield and not fighters[r.t].invincible())
+			var on: int = found.find_custom(func(r: Dictionary) -> bool: return r.thrown and r.horn < 0 and r.a == a and not r.voided and not r.shield and not fighters[r.t].invincible())
 			if cling >= 0 and on >= 0:
 				events.append({"type": "shot_hit", "player": a, "x": fighters[a].shot_x, "y": fighters[a].shot_y})
 				_pet_goes(a, cling)
@@ -1585,11 +1608,14 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 				fighters[a].shot_mask = Fighter.HIT_PLAYERS & ~(1 << found[on].t)
 			else:
 				_spend_shot(a, "shot_hit")
+	Horns.met(self, found)
 
 
 ## The bit that says the blow of record r has met its target.
 func _mark(r: Dictionary, also := 0) -> void:
-	if r.thrown:
+	if r.horn >= 0:
+		Horns.mark(fighters[r.a], r.horn, r.t)
+	elif r.thrown:
 		fighters[r.a].shot_mask |= 1 << r.t
 	else:
 		fighters[r.a].hit_mask = (fighters[r.a].hit_mask & ~(1 << (r.t + Fighter.BLOCKED))) | (1 << r.t) | also
@@ -1931,6 +1957,7 @@ func _catch(a: int, t: int) -> void:
 	var f: Fighter = fighters[a]
 	var g: Fighter = fighters[t]
 	var by: Moves.Move = f._now()  # the special that caught him, or null
+	var woke: bool = f.hit_mask & Fighter.WOKE != 0
 	if by != null and by.seize_under:
 		f.x = g.x
 		f.y = g.y - Fighter.HEIGHT
@@ -1951,7 +1978,7 @@ func _catch(a: int, t: int) -> void:
 				f.charge = clampi((absi(g.x - f.x) / Fighter.SUB - CHAIN_IN) / 5, 0, 12)
 		if by.seize_damage > 0:
 			_extra(t, _shown(by.seize_damage * 100))
-	if by != null and by.rung:
+	if by != null and by.rung and not woke:
 		f.wake()  # a catch strikes too
 	f.partner = t + 1
 	f.vx = 0

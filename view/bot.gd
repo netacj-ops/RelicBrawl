@@ -139,6 +139,13 @@ const RIM := Vector2i(34, 62)  # px: over his planted shield both boots find one
 const RIM_ROOM := 75  # with so much floor ahead
 const MOON := Vector2i(25, 75)  # px over him: the sabre at the top of his climb
 const WHIP_BACK := 62  # px: so near a thrown weapon he lets the bent blade go
+const GHOST_FAR := 60  # px: the Impi leaves a ghost warrior when the foe is farther off
+const GHOST_LINE := 34  # px up or down: the foe stands in the way of one
+const ISIJULA := Vector2i(100, 230)  # px: his spear
+const STAMPEDE := Vector2i(50, 180)  # px: his run
+const STAMPEDE_RAM := 54  # px: and it ends in the ram
+const HORN_LEAP := 130  # px of floor before him for the leap
+const HORN_HIT := Vector2i(-4, 14)  # frames till his ghost strikes the foe: his own blow then falls from the other side, near the end the quick one
 const JUMP_EVERY := 60  # frames: the JUMP dummy's full hops
 const WALK_STICK := 80  # the stick of a walk, never a dash
 
@@ -420,6 +427,9 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 	if (f.state == S.ATTACK and f._now().next >= Moves.NAMES.size() and f.hit_mask & Fighter.LANDED != 0 and f.state_frame >= f._now().next_from
 			and _dice(sim.frame - f.state_frame, me + 8, _salt(sim)) < 40 + level * 5):
 		return _tap(press, InputFrame.ATTACK, 0, 0)  # the other end of the tilt that landed
+	if (_horned(f) and (f.state == S.AIR or f.state in ACT_STATES) and f.x > st.floor_left and f.x < st.floor_right and not t.intangible()
+			and _between(f, t)):  # before he shields or dodges: his ghosts strike from behind the foe
+		return _tap(press, InputFrame.SPECIAL, 0, 127)
 	var lands: int = _leap_lands(sim, me, level)
 	if lands >= 0 and (f.state == S.SHIELD or f.state in ACT_STATES):  # a shield keeps him out of the floor
 		if lands <= 12:
@@ -484,6 +494,10 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		var hunt: int = _hunt_fight(f, t, st, room, threat, dice, press, sure)
 		if hunt != -1:
 			return hunt
+	if _horned(f) and not safe:
+		var horn: int = _horn_fight(f, t, st, threat, dice, press)
+		if horn != -1:
+			return horn
 	if (ground and (f.state == S.DASH or f.state == S.RUN) and lag > 0 and not safe and sure and dx * f.facing > 0
 			and absi(dx) <= reach + DASH_IN.y and absi(dy) <= 30):  # decision 163: the run in is held, and ends in the dash attack
 		var strike: bool = press and absi(dx) <= reach + DASH_IN.x and (f.state == S.RUN or f.state_frame >= Fighter.DASH_ATTACK_FROM)
@@ -981,7 +995,7 @@ static func _counter_fits(f: Fighter, a: Fighter) -> bool:
 ## cloak (0 to 11, on a shield to 39).
 ## -1: none fits.
 static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, dice: int, press: bool, frame: int) -> int:
-	if absi(dy) > 16 or _suns(f) or _chains(f) or _crewed(f) or _aims(f) or _walled(f):  # _sun_fight, _cat_fight, _crew_fight, _blade_fight and _legion_fight have had their say
+	if absi(dy) > 16 or _suns(f) or _chains(f) or _crewed(f) or _aims(f) or _walled(f) or _horned(f):  # _sun_fight, _cat_fight, _crew_fight, _blade_fight, _legion_fight and _horn_fight have had their say
 		return -1
 	var toward: int = signi(dx)
 	var d: int = absi(dx)
@@ -1065,6 +1079,8 @@ static func _drop_on(f: Fighter, t: Fighter, st: Stage, dx: int, dy: int, dice: 
 static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int) -> int:
 	var mv: Moves.Move = f._moves.get_move(f.move)
 	var ahead: int = (t.x - f.x) * f.facing / SUB
+	if _horned(f):
+		return _in_horns(f, t, mv, st, home, dice)
 	if _walled(f):
 		var his: int = _in_legion(f, t, mv, st, dice)
 		if his != -1:
@@ -1602,7 +1618,7 @@ const STANDARDS: Array[Vector2i] = [Vector2i(24, 84), Vector2i(20, 74), Vector2i
 
 ## What he does before the rules all share, inside the floor: the javelin at one off the stage (dice 0 to 29) or far away (12 to 29),
 ## the caltrops (0 to 11), the wheel (30 to 36), from the air the wedge on one under him (0 to 24). -1: none. The beast that is awake
-## (45 to 64) at the distance it reaches (STANDARDS); a raised shield stops all but the minotaur.
+## (45 to 99) at the distance it reaches (STANDARDS); a raised shield stops all but the minotaur.
 static func _legion_fight(f: Fighter, t: Fighter, st: Stage, room: int, threat: bool, dice: int, press: bool, sure: bool) -> int:
 	var dx: int = (t.x - f.x) / SUB
 	var dy: int = (t.y - f.y) / SUB
@@ -1623,11 +1639,12 @@ static func _legion_fight(f: Fighter, t: Fighter, st: Stage, room: int, threat: 
 		return _tap(press, InputFrame.ATTACK, 0, 80)
 	if dice >= 12 and dice < 30 and f.shot == 0 and absi(dx) >= PILUM.x and absi(dx) <= PILUM.y:
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 0)
-	if dice >= 45 and dice < 65:
+	if dice >= 45:
 		var beast: int = Fighter.CHARGES - f.charges
 		var at: Vector2i = STANDARDS[beast]
-		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0) if absi(dx) >= at.x and absi(dx) <= at.y and (beast == 3 or not t.shielding()) and (beast != 2 or room >= 130) else -1
-	return _tap(press, InputFrame.SPECIAL, 40 * toward, -127) if dice >= 30 and dice < 45 and absi(dx) <= WHEEL and not t.shielding() else -1
+		if absi(dx) >= at.x and absi(dx) <= at.y and (beast == 3 or not t.shielding()) and (beast != 2 or room >= 130):
+			return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
+	return _tap(press, InputFrame.SPECIAL, 40 * toward, -127) if dice >= 30 and dice < 65 and absi(dx) <= WHEEL and not t.shielding() else -1
 
 
 ## In his specials: the javelin held till it is full or the foe is near, and in its way; the shields held while a blow or a shot is on its
@@ -1697,6 +1714,91 @@ static func _in_hunt(f: Fighter, t: Fighter, mv: Moves.Move, home: int, st: Stag
 	if mv == _special(f, 2) and f.state_frame >= 13 and absi(ahead) <= 34 and f.y >= t.y and f.y - t.y < 55 * SUB and not t.intangible():
 		return InputFrame.pack(InputFrame.ATTACK if f.state_frame % 2 == 0 else 0, 127 * home if f.x < st.floor_left or f.x > st.floor_right else 0, 0)
 	return -1
+
+
+## The Impi, the only one with ghost warriors.
+static func _horned(f: Fighter) -> bool:
+	return f._moves.horns >= 0
+
+
+## One of his ghosts would run through t on its way to him.
+static func _between(f: Fighter, t: Fighter) -> bool:
+	for k in 2:
+		var h: PackedInt32Array = Horns.read(f, k)
+		if not h.is_empty() and h[Horns.RUNS] == 0 and (h[Horns.X] - t.x) * signi(t.x - f.x) > 0 and absi(h[Horns.Y] - t.y) <= GHOST_LINE * SUB and absi(f.y - t.y) <= GHOST_LINE * SUB:
+			return true
+	return false
+
+
+## A roll past t, `toward` it, leaves t between him and a ghost of his.
+static func _past(f: Fighter, t: Fighter, toward: int) -> bool:
+	for k in 2:
+		var h: PackedInt32Array = Horns.read(f, k)
+		if not h.is_empty() and h[Horns.RUNS] == 0 and (t.x - h[Horns.X]) * toward > 20 * SUB and absi(h[Horns.Y] - f.y) <= GHOST_LINE * SUB:
+			return true
+	return false
+
+
+## What he does before the rules all share, inside the floor: he calls his ghosts at one who stands in their way, or rolls past the foe so that
+## they do, leaves one while the foe is far, throws, or runs, with a ghost behind him to leap over the foe. -1: none.
+static func _horn_fight(f: Fighter, t: Fighter, st: Stage, threat: bool, dice: int, press: bool) -> int:
+	var dx: int = (t.x - f.x) / SUB
+	var toward: int = signi(dx) if dx != 0 else f.facing
+	var out: int = Horns.out(f)
+	if t.intangible() or not (f.state == S.AIR or (f.ground >= 0 and (f.state in ACT_STATES or f.state == S.DASH or f.state == S.SKID))):
+		return -1
+	if f.ground >= 0 and absi(dx) <= 70 and absi(t.y - f.y) <= 30 * SUB:
+		for k in 2:
+			var h: PackedInt32Array = Horns.read(f, k)
+			if not h.is_empty() and h[Horns.RUNS] == 1 and (h[Horns.X] - t.x) * toward > 0:
+				var till: int = (absi(h[Horns.X] - t.x) / SUB - 24) * SUB / Horns.speed(f)
+				if till >= HORN_HIT.x and till <= HORN_HIT.y:
+					return _tap(press, InputFrame.ATTACK, 60 * toward if till > 6 else 0, 0)
+	if out > 0 and _between(f, t):
+		return _tap(press, InputFrame.SPECIAL, 0, 127)
+	var beyond: bool = out > 0 and f.ground >= 0 and _past(f, t, toward) and (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) >= (45 + GETUP_ROOM) * SUB
+	if beyond and dice < 65 and t.ground >= 0 and absi(dx) <= 55 and f.state != S.DASH:
+		return InputFrame.pack(InputFrame.SHIELD, 127 * toward, 0)
+	if beyond and t.ground < 0 and f.y - t.y > 40 * SUB and absi(dx) <= 80:  # under one in the air: he comes down between them
+		return InputFrame.pack(0, 127 * toward, 0)
+	if threat:
+		return -1
+	var down: bool = t.state in [S.TUMBLE, S.KNOCKDOWN, S.DOWN_DAMAGE]  # time enough to leave one
+	if f.ground >= 0 and dice < (70 if down else 40) and absi(dx) >= (GHOST_FAR / 2 if down else GHOST_FAR) and (out == 1 or (out == 0 and f.resting == 0)) and not _between(f, t):
+		return _tap(press, InputFrame.SPECIAL, 0, 127)
+	if f.ground < 0 or absi(t.y - f.y) > 16 * SUB or t.ground < 0 or t.state == S.KNOCKDOWN or t.state == S.DOWN_DAMAGE:
+		return -1
+	if dice >= 40 and dice < (50 if out > 0 else 60) and f.shot == 0 and f.sleeve == 0 and absi(dx) >= ISIJULA.x and absi(dx) <= ISIJULA.y:
+		return _tap(press, InputFrame.SPECIAL, 40 * toward, 0)
+	var brink: int = (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) / SUB
+	return _tap(press, InputFrame.SPECIAL, 127 * toward, 0) if dice >= (50 if out > 0 else 60) and dice < (100 if out > 0 else 78) and absi(dx) >= STAMPEDE.x and absi(dx) <= STAMPEDE.y and brink >= absi(dx) + 40 else -1
+
+
+## In his specials: the call held for when one ghost is enough, the spear as the Legionary's javelin, the run's end by who stands before him, the
+## dive only over the floor. Else the stick toward the stage.
+static func _in_horns(f: Fighter, t: Fighter, mv: Moves.Move, st: Stage, home: int, dice: int) -> int:
+	var ahead: int = (t.x - f.x) * f.facing / SUB
+	var brink: int = (st.floor_right - f.x if f.facing > 0 else f.x - st.floor_left) / SUB
+	if not mv.horns.is_empty():
+		return InputFrame.pack(InputFrame.SPECIAL if Horns.out(f) > 0 and _between(f, t) else 0, 0, 127)
+	if mv.shot >= 0 and f._moves.get_move(mv.shot).skewer >= 0:
+		return _in_legion(f, t, mv, st, dice)
+	if not mv.herd.is_empty():
+		if f.state_frame < mv.branch_from or f.state_frame % 2 == 1:
+			return N
+		if brink < STAMPEDE_RAM + 20 or ahead < -10 or absi(t.y - f.y) > 40 * SUB:
+			return InputFrame.pack(InputFrame.SHIELD, 0, 0)
+		if ahead > STAMPEDE_RAM:
+			return N
+		return InputFrame.pack(InputFrame.JUMP if (t.shielding() or Horns.out(f) > 0) and brink > HORN_LEAP else InputFrame.ATTACK, 0, 0)
+	if mv.next >= 0 and f.ground < 0:
+		var down: int = (t.y - f.y) / SUB
+		var lands: int = f.x + f.facing * maxi(st.floor_y - f.y, 0) * 95 / 175  # the dive's slant
+		var over: bool = f.y < st.floor_y and mini(f.x, lands) > st.floor_left + 20 * SUB and maxi(f.x, lands) < st.floor_right - 20 * SUB
+		if f.state_frame >= mv.next_from_whiff and over and down > 20 and absi(ahead - down * 95 / 175) < 24 and dice < 70:
+			return InputFrame.pack(InputFrame.SPECIAL if f.state_frame % 2 == 0 else 0, 0, 0)
+		return InputFrame.pack(0, 127 * home, 0)
+	return InputFrame.pack(0, 127 * home if f.ground < 0 else 0, 0)
 
 
 ## The stick held all the way toward (x, y).

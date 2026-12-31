@@ -37,6 +37,7 @@ static func draw(item: RID, mat: ShaderMaterial, s: Dictionary, how: Dictionary,
 	mat.set_shader_parameter("pale", Color(String(stuffs[how.stuff][0])))
 	mat.set_shader_parameter("deep", Color(String(stuffs[how.stuff][4])))
 	mat.set_shader_parameter("mid", Color(String(stuffs[how.stuff][2])))
+	mat.set_shader_parameter("clear", clear(how, b.age))
 	mat.set_shader_parameter("solid", 1.0 if how.get("solid", false) else 0.0)
 	var box: Array = s.rects[Spirit._pose(how, b.age)]
 	mat.set_shader_parameter("broad", maxf(maxf(box[2], box[3]) * s.px / 75.0, 1.0))
@@ -52,6 +53,11 @@ static func _full(how: Dictionary, b: Dictionary) -> float:
 	return float(how.get("strength", 1.0)) * float(b.get("left", 1.0))
 
 
+## A small animal drawn in light (`clear`) shows its whole shape from just before it can hit until it goes.
+static func clear(how: Dictionary, age: float) -> float:
+	return smoothstep(how.strikes[0] - 4.0, how.strikes[0] - 1.0, age) if how.get("clear", false) else 0.0
+
+
 static func ends(how: Dictionary) -> float:
 	return float(how.go[1]) + AFTER
 
@@ -61,12 +67,12 @@ static func mesh(s: Dictionary, how: Dictionary, b: Dictionary, foes: Array, ric
 	var out := [PackedInt32Array(), PackedVector2Array(), PackedColorArray(), PackedVector2Array()]
 	_walk(how, b)
 	var full := _full(how, b)
-	if rich:
+	if rich and how.gait != "ranks":  # behind men and shields it looks like cloth
 		_veil(out, s, how, b, full)
 	for e: Array in Spirit.EARLIER.slice(0 if rich else 1):
 		Spirit._body(out, s, how, b, foes, b.age - e[0], full * e[1], 1.0, false)
 	var n: int = out[2].size()
-	Spirit._body(out, s, how, b, foes, b.age, full * Spirit._whole(how, b.age), 0.0, false)
+	Spirit._body(out, s, how, b, foes, b.age, full * maxf(Spirit._whole(how, b.age), 0.85 * clear(how, b.age)), 0.0, false)
 	for k in range(n, out[2].size()):
 		out[2][k].g = float((k - n) / 2) / Spirit.SLICES
 	return out

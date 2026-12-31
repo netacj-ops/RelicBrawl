@@ -152,6 +152,24 @@ func test_the_legionarys_two_blows_sound_apart() -> void:
 		assert_eq([got.count("legionary_pilum_throw"), got.count("legionary_pilum_throw_full")], [int(held == 0), int(held == 50)], "held %d" % held)
 
 
+## The Impi's ram by the herd that came with him, his animals apart from his blade, and no herd that never came.
+func test_the_impis_herd_and_animals() -> void:
+	var fx := _effects("impi", ["hit", "hide_bash", "herd_ram", "herd_ram_full", "kick_big", "buffalo_ram", "herd_on", "stop_stamp", "spear_throw", "spear_throw_full"])
+	var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray(["impi", "ronin"]))
+	var f: Fighter = sim.fighters[0]
+	for row: Array in [["stampede_ram", 0, 3, [], "hide_bash"], ["stampede_ram", 2, 3, ["spirit"], "herd_ram"], ["stampede_ram", 4, 3, ["spirit"], "herd_ram_full"],
+			["fsmash", 0, 28, [], "kick_big"], ["fsmash", 0, 28, ["spirit"], "buffalo_ram"]]:
+		f.move = f._moves.names.find(row[0])
+		f.charge = row[1]
+		f.state_frame = row[2]
+		fx.heard.clear()
+		fx.step([{"type": "hit", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 100, "kb": 80, "move": f.move, "tags": PackedStringArray(row[3])}] as Array[Dictionary], sim.fighters)
+		assert_eq(fx.heard[0][0], "impi_" + row[4], str(row))
+	var said := func(move: String, charge: int) -> Array: return _through(fx, "impi", move, charge).values().reduce(func(all: Array, r: Array) -> Array: return all + r.map(func(h: Array) -> String: return h[0]), [])
+	assert_eq([0, 2].map(func(herd: int) -> bool: return said.call("stampede_halt", herd).has("impi_herd_on")), [false, true])
+	assert_eq([0, 50].map(func(held: int) -> bool: return said.call("nspecial", held).has("impi_spear_throw_full")), [false, true])
+
+
 func test_armour_steps_the_drawn_sword_and_the_ground() -> void:
 	var fx := _effects("knight", ["gear", "step", "slam"])
 	var got := _through(fx, "knight", "dash_attack")
@@ -498,3 +516,27 @@ func test_the_burst_keeps_its_thump() -> void:
 	assert_eq(s._voices.filter(func(p: AudioStreamPlayer) -> bool: return p.playing).size(), Sfx.VOICES)
 	assert_true(s._slot.has("finish_boom"), "it still sounds")
 	assert_lt(order.filter(func(one: Array) -> bool: return Sfx.RANK.get(Sfx.like(one[1]), 1) == 2).size(), Sfx.VOICES, "room for all that outrank a hit")
+
+
+## A spirit animal comes and goes with its own sounds, once each; broken off early it goes at once; without the files it is silent.
+func test_a_spirit_animal_is_heard_coming_and_going() -> void:
+	for with: bool in [true, false]:
+		var fx := _effects("knight", ["tiger_come", "tiger_go"] if with else [])
+		fx.moving.take({"knight/ftilt": [{"sheet": "vg_beasts", "spirit": "vg_tiger", "from": 0, "ticks": [0, 80], "at": [0, 0]}]})
+		var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray(["knight", "ronin"]))
+		var f: Fighter = sim.fighters[0]
+		var none: Array[Dictionary] = []
+		for stop: int in [40, 6]:
+			var got := {}
+			for k in 50:
+				if k < stop:
+					f._start_attack(Moves.id_of("ftilt"), 1)
+					f.state_frame = k
+				else:
+					f.state = Fighter.State.IDLE
+				fx.heard.clear()
+				fx.step(none, sim.fighters, stop * 100 + k)
+				for h: Array in fx.heard:
+					if String(h[0]).begins_with("knight_tiger"):
+						got[h[0]] = got.get(h[0], []) + [k]
+			assert_eq(got, {"knight_tiger_come": [0], "knight_tiger_go": [mini(int(fx.moving.spirits.vg_tiger.go[0]), stop)]} if with else {})

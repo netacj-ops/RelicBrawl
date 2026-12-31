@@ -18,6 +18,8 @@
 	{"id": "win_ronin", "words": "Win with the Ronin", "record": "fighter:ronin", "number": 1},
 	{"id": "win_han_vanguard", "words": "Win with the Vanguard", "record": "fighter:han_vanguard", "number": 1},
 	{"id": "win_immortal", "words": "Win with the Immortal", "record": "fighter:immortal", "number": 1},
+	{"id": "win_legionary", "words": "Win with the Legionary", "record": "fighter:legionary", "number": 1},
+	{"id": "win_impi", "words": "Win with the Impi", "record": "fighter:impi", "number": 1},
 	{"id": "flawless", "words": "Win without losing a stock", "record": "flawless", "number": 1},
 	{"id": "ladder", "words": "Clear the ladder", "record": "ladder", "number": 1},
 	{"id": "ladder_clean", "words": "Clear the ladder without losing a stock", "record": "ladder_clean", "number": 1},

@@ -1,6 +1,5 @@
 {
   "name": "legionary",
-  "draft": true,
   "_note": "See gladiator.json. The Legionary: medium, weight 105, run 3.8, air 2.0 px a frame.",
   "moves": "pilum_scutum",
   "frames": "art/frames/legionary/legionary.json",

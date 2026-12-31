@@ -38,7 +38,7 @@ func test_every_entry_names_a_sheet_and_a_move_he_has() -> void:
 	for m: String in _all():
 		var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray([m.get_slice("/", 0).replace("any", "knight"), "knight"]))
 		var what := m.get_slice("/", 1).replace("air_land", "air").replace("helpless_land", "helpless")
-		var state: bool = what in ["hit", "bottle_break", "soaked", "alight", "double_jump", "special_back", "unbroken", "shot_turned", "throw_f", "throw_b", "throw_u", "throw_d"] or Fighter.State.has(what.to_upper())
+		var state: bool = what in ["hit", "bottle_break", "soaked", "alight", "double_jump", "special_back", "unbroken", "shot_turned", "horn_stands", "horn_gone", "horn_joins", "horns_shut", "throw_f", "throw_b", "throw_u", "throw_d"] or Fighter.State.has(what.to_upper())
 		if sim.fighters[0]._moves.names.has("nspecial"):  # one whose specials are not in yet may have his entry before them
 			assert_true(state or sim.fighters[0]._moves.names.has(what), m)
 		for r: Dictionary in _all()[m]:
@@ -68,6 +68,20 @@ func test_the_wake_lies_on_his_path_and_goes_with_the_move() -> void:
 	for k in 60:
 		s[1].step(NONE, s[0].fighters, 20 + k)
 	assert_true(s[1].moving._wakes.is_empty(), "it fell behind and is gone")
+
+
+## The skull that closes round a foe the Impi's ghosts have shut in: called by an event, it stays there and plays out, whatever he does.
+func test_a_spirit_an_event_calls_stays_where_it_came() -> void:
+	var s := _setup("impi", _all())
+	var move: MoveFx = s[1].moving
+	move.event("horns_shut", 0, Vector2(200, 200), 1)
+	for k in 20:
+		s[0].fighters[0].x += 4 * SUB
+		s[1].step(NONE, s[0].fighters, k)
+	var skull: Array = move._bursts.filter(func(b: Dictionary) -> bool: return b.rule.get("spirit", "") == "ip_skull")
+	assert_eq(skull.size(), 1)
+	assert_eq(skull[0].at, Vector2(200, 200))
+	assert_false(skull[0].has("left"), "not cut short")
 
 
 ## The Shaolin's up B: two coils, each drawn behind him and before him. Each is built once a tick, not once a drawing.

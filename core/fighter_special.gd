@@ -35,6 +35,9 @@ func _special_press(only_up: bool = false, side_too: bool = false) -> bool:
 	if ground < 0 and mv != null and mv.air >= 0:
 		id = mv.air
 		mv = _moves.get_move(id)
+	if mv != null and (not mv.horns.is_empty() or mv.calls > 0):
+		id = Horns.press(self, id)
+		mv = _moves.get_move(id)
 	if mv != null and not mv.rungs.is_empty():
 		id = mv.rungs[CHARGES - charges]
 		mv = _moves.get_move(id)
@@ -74,11 +77,12 @@ func _shot_out() -> bool:
 func _start_special(id: int) -> void:
 	if ground < 0 and _moves.get_move(id).air >= 0:
 		id = _moves.get_move(id).air
+	var herd: int = Horns.led(self)
 	var slowed: bool = state == State.SPECIAL and delay == 1 and _now().slow_fall > 0
 	_enter(State.SPECIAL)
 	move = id
 	hit_mask = 0
-	charge = 0
+	charge = herd if _moves.get_move(id).led else 0
 	aim = 0
 	if _moves.get_move(id).again and ground < 0:
 		aim = Moves.Aim.DOWN if (air_used >> (id - Moves.NAMES.size())) & 1 != 0 else Moves.Aim.STRAIGHT
@@ -147,7 +151,7 @@ func _special(stage: Stage) -> void:
 			sleeve_blow += 1
 	elif whirling():
 		_whirl(mv)
-	elif mv.hold_go >= 0 and state_frame == mv.hold_at + 1 and charge >= mv.hold_max:
+	elif mv.hold_go >= 0 and state_frame == mv.hold_at + 1 and charge >= mv.hold_max and (mv.horns.is_empty() or Horns.out(self) > 0):
 		_start_special(mv.hold_go)
 		return
 	if mv.next >= 0 and state_frame >= (mv.next_from if hit_mask != 0 else mv.next_from_whiff) and (_use(InputFrame.SPECIAL)
@@ -159,6 +163,9 @@ func _special(stage: Stage) -> void:
 			if mv.branch[k] >= 0 and _use(BRANCH_BUTTONS[k]):
 				_start_special(mv.branch[k])
 				return
+		if mv.leap >= 0 and (_use(InputFrame.JUMP) or _stick_jump()):
+			_start_special(mv.leap)
+			return
 	if hit_mask & HIT_PLAYERS != 0 and (mv.drop == Moves.NONE or aim != Moves.Aim.DOWN or hit_mask & LANDED == 0):  # the ball that strikes as it comes down bounces on
 		var go: int = mv.on_hit if hit_mask & LANDED != 0 else mv.on_block
 		if go >= 0:
@@ -168,7 +175,7 @@ func _special(stage: Stage) -> void:
 		return
 	if mv.drop != Moves.NONE:
 		_roll_on(stage, mv)
-	if state_frame == mv.shot_at and charge >= mv.shot_held:
+	if state_frame == mv.shot_at and charge >= mv.shot_held and not (mv.led and shot != 0 and shot_left > 0):  # no herd while his spear is still out
 		shot = mv.shot_long if mv.shot_long >= 0 and charge >= mv.shot_long_at else (mv.shot_air if ground < 0 and mv.shot_air >= 0 else mv.shot)
 		shot_x = x + facing * mv.shot_x * SUB
 		shot_y = y + mv.shot_y * SUB
