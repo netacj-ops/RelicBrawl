@@ -236,7 +236,7 @@ func _on_trail(move: String, f: int, p: Vector2, gap: float, step: int) -> bool:
 	for r: Dictionary in _rides.get(move, []):
 		var n: int = f - int(r.get("from", 0))
 		var q: Dictionary = _ride_sheets.get(r.sheet, {})
-		if not r.get("ride", false) or not q.has("rects") or n < 0 or n >= int(r.ticks[-1]):
+		if not (r.get("ride", false) or r.get("runs", false)) or not q.has("rects") or n < 0 or n >= int(r.ticks[-1]):
 			continue
 		var c: Array = q.rects[r.ticks.rfind_custom(func(t: float) -> bool: return t <= n)]
 		if _any_near(_image("res://art/fx/move/%s" % q.file), Rect2i(int(c[0]), int(c[1]), int(c[2]), int(c[3])), p / float(q.px) - Vector2(c[4], c[5]), gap / float(q.px), step):
