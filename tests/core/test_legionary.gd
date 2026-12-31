@@ -430,14 +430,16 @@ func test_the_minotaur_keeps_him_ahead_past_the_edge() -> void:
 	for side: int in [-1, 1]:
 		var sim := _sim()
 		var end: int = (sim.stage.floor_right if side > 0 else sim.stage.floor_left) / SUB
-		_put(sim, 0, end + side * 60, 120)
-		_put(sim, 1, end + side * 100, 120)
+		_put(sim, 0, end + side * 60, 200)
+		_put(sim, 1, end + side * 200, 200)
 		var f: Fighter = sim.fighters[0]
 		var foe: Fighter = sim.fighters[1]
 		f.facing = side
 		foe.facing = -side
 		f.charges = Fighter.CHARGES - 3
 		_step(sim, _in(SP, 127 * side), 1)
+		_step(sim, N, 24)
+		_put(sim, 1, f.x / SUB + side * 40, (sim.stage.floor_y - f.y) / SUB + 1)  # level with him as the grasp opens: a lower one is not caught
 		var at := {}
 		for k in 110:
 			_step(sim, N, 1)
