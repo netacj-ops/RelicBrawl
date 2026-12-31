@@ -74,11 +74,11 @@ void vertex() {
 		off -= to / max(length(to), 0.01) * link * size * px * min(1.0, length(to) * 2.0);
 		vec2 on = w.xy + (turned(VERTEX, w.z) + off) * vec2(side, 1.0) / ART;
 		float there = step(0.0, a) * step(a, life);
-		float seen = full * COLOR.a * pow(0.82, link);
+		float seen = full * COLOR.a * pow(0.9, link);
 		if (kind < 0.5) seen *= 0.15 + 0.85 * u;
 		else if (kind < 1.5) seen *= smoothstep(-0.05, 0.1, u) * (1.0 - u * u) * (0.75 + 0.25 * cos(a * 0.7 + odd));
 		else if (kind < 2.5) seen *= sin(3.1416 * u) * (0.55 + 0.45 * cos(a * 0.38 + odd));
-		else seen *= smoothstep(-0.05, 0.12, u) * (1.0 - u);
+		else seen *= smoothstep(-0.05, 0.12, u) * (1.0 - u * u);
 		for (int k = 0; k < 7; k++) {
 			float near = step(foes[k].y - 60.0, on.y) * step(on.y, foes[k].y + 8.0);
 			seen *= mix(1.0, mix(0.65, 1.0, smoothstep(9.0, 20.0, abs(on.x - foes[k].x))), near);
@@ -102,7 +102,7 @@ void fragment() {
 		vec2 uv = at + dFdx(at) * (to.x / dFdx(art.x)) + dFdy(at) * (to.y / dFdy(art.y));
 		if (says.b > 0.25 && says.b < 0.75) {  // the veil: long soft threads, finest at its end
 			float thread = soft(vec2(uv.x * 5.0 + age * 0.12, uv.y * 26.0)) * 0.65 + soft(vec2(uv.x * 11.0, uv.y * 61.0)) * 0.35;
-			float v = pow(clamp(1.0 - uv.x, 0.0, 1.0), 1.4) * sin(3.1416 * clamp(uv.y, 0.0, 1.0)) * smoothstep(0.3, 0.8, thread);
+			float v = pow(clamp(1.0 - uv.x, 0.0, 1.0), 0.9) * sin(3.1416 * clamp(uv.y, 0.0, 1.0)) * smoothstep(0.28, 0.72, thread);
 			v = floor(v * 5.0 + hash(ivec2(floor(art))) * 0.9) / 5.0;
 			COLOR = vec4(mix(pale, deep, 0.6 * step(0.62, soft(vec2(uv.x * 4.0 + 9.0, uv.y * 41.0)))), v * 0.6 * says.a);
 		} else {

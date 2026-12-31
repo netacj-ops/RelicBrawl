@@ -103,7 +103,7 @@ static func _veil(out: Array, s: Dictionary, how: Dictionary, b: Dictionary, ful
 	var half: Vector2 = Vector2(box[2], box[3]) * s.px * Spirit.ART * 0.42
 	var pts: Array[Vector3] = []  # world px, and how far back
 	for k in JOINTS:
-		var age: float = b.age - k * 1.6
+		var age: float = b.age - k * 2.2
 		if age < 0.0 or age > how.go[1] + 14.0:
 			continue
 		var w: Vector4 = b.way[mini(int(age), TICKS - 1)].lerp(b.way[mini(int(age) + 1, TICKS - 1)], fmod(age, 1.0))
@@ -154,8 +154,8 @@ static func _build(how: Dictionary, rich: bool) -> ArrayMesh:
 			parts[int(p[1])] = _parts(how.points[str(int(p[1]))])
 	var rows: Array = gaits[how.gait]
 	var whole: int = how.grains
-	var comes: int = int(whole * 0.24) if how.come[1] > 1 else 0
-	var goes := int(whole * 0.3)
+	var comes: int = int(whole * 0.15) if how.come[1] > 1 else 0
+	var goes := int(whole * 0.2)
 	var ticks := _busy(how)
 	var idx := PackedInt32Array()
 	var at := PackedVector2Array()
@@ -193,14 +193,17 @@ static func _build(how: Dictionary, rich: bool) -> ArrayMesh:
 					break
 			born = ticks[dice.randi() % ticks.size()] + dice.randf()
 			spot = _any(parts[Spirit._pose(how, born)][row[0]], dice)
+			if dice.randf() < 0.5:  # more from its hind half, where nothing hides them
+				var other := _any(parts[Spirit._pose(how, born)][row[0]], dice)
+				spot = other if other[2] < spot[2] else spot
 			life = dice.randf_range(row[6], row[7])
 			kind = row[8]
 			streak = 1 + dice.randi() % int(row[2])
 			v = Vector2(row[3], row[4]) * dice.randf_range(0.4, 1.4) + Vector2.from_angle(dice.randf() * TAU) * dice.randf_range(0.0, row[5])
 		life = minf(life, last - born)
-		var size := 1 + int(dice.randf() < 0.5) + int(dice.randf() < 0.2 and streak < 3)
+		var size := 1 + int(dice.randf() < 0.65) + int(dice.randf() < 0.25 and streak < 3)
 		var c: Color = cols[dice.randi() % cols.size()]
-		c.a = dice.randf_range(0.65, 1.0)
+		c.a = dice.randf_range(0.8, 1.0)
 		var on := Vector2(spot[0], spot[1])
 		for j in streak:
 			var n := at.size()
