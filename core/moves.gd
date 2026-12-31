@@ -29,7 +29,7 @@ const PLACE_NAMES: PackedStringArray = ["ground", "air"]  # "in": where an entry
 const AIM_NAMES: PackedStringArray = ["straight", "up", "down"]  # in Aim order
 const BRANCH_NAMES: PackedStringArray = ["attack", "shield", "grab", "end"]  # in Branch order
 const NONE := Vector2i(1, 0)  # a frame window nothing is in
-const TAGS: PackedStringArray = ["sweetspot", "sourspot", "late", "meteor", "back"]  # MVP §3.1
+const TAGS: PackedStringArray = ["sweetspot", "sourspot", "late", "meteor", "back", "spirit"]  # MVP §3.1; spirit: a drawn animal strikes, not the weapon
 const MAX_IDS := 63  # the stale queue keeps id + 1 in 6 bits (Combat.push_stale), so ids 0 to 62
 ## Not moves, but they go stale as moves do: the pummel and the four throws have the five ids after his last move's
 ## (`grab_id` on, in this order). They are in no list: `names` and `list` stay the moves alone.
