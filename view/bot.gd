@@ -1580,7 +1580,7 @@ static func _bends(f: Fighter) -> bool:
 
 
 ## What he does before the rules all share, on his feet and inside the floor: the climb under one in the air (dice 0 to 9),
-## the hunt (10 to 19), out of a run the ram behind his shield (20 to 79), the vault over it (62 to 84). -1: none. The bent blade is _use_special's lean.
+## the hunt (10 to 19), out of a run the ram behind his shield (20 to 79), the vault over it (62 to 77). -1: none. The bent blade is _use_special's lean.
 static func _hunt_fight(f: Fighter, t: Fighter, st: Stage, room: int, threat: bool, dice: int, press: bool, sure: bool) -> int:
 	var dx: int = (t.x - f.x) / SUB
 	var dy: int = (t.y - f.y) / SUB
@@ -1595,9 +1595,11 @@ static func _hunt_fight(f: Fighter, t: Fighter, st: Stage, room: int, threat: bo
 		return -1
 	if dice >= 10 and dice < 20 and f.shot == 0 and absi(dx) >= HUNT.x and absi(dx) <= HUNT.y:
 		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
+	if _stabs_back(t) and dice >= 20:  # he answers a blow that comes from so far
+		return -1
 	if f.state == S.RUN and f.facing == toward and dice >= 20 and dice < 80 and absi(dx) >= RAM.x and absi(dx) <= RAM.y and room >= RAM.y + 20:
 		return _tap(press, InputFrame.ATTACK, 60 * toward, 0)
-	if dice >= 62 and dice < 85 and absi(dx) >= RIM.x and absi(dx) <= RIM.y and room >= RIM_ROOM:
+	if dice >= 62 and dice < 78 and absi(dx) >= RIM.x and absi(dx) <= RIM.y and room >= RIM_ROOM:
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 127)
 	return -1
 
