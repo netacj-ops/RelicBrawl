@@ -425,6 +425,31 @@ func test_the_minotaur_goes_on_from_where_it_caught_him() -> void:
 				assert_almost_eq(int(at[28]), 58 + mini(0, room - 106), 1, "overhead")
 
 
+## Off the stage there is no floor to keep to: caught in the air out there, nobody is drawn back through him.
+func test_the_minotaur_keeps_him_ahead_past_the_edge() -> void:
+	for side: int in [-1, 1]:
+		var sim := _sim()
+		var end: int = (sim.stage.floor_right if side > 0 else sim.stage.floor_left) / SUB
+		_put(sim, 0, end + side * 60, 120)
+		_put(sim, 1, end + side * 100, 120)
+		var f: Fighter = sim.fighters[0]
+		var foe: Fighter = sim.fighters[1]
+		f.facing = side
+		foe.facing = -side
+		f.charges = Fighter.CHARGES - 3
+		_step(sim, _in(SP, 127 * side), 1)
+		var at := {}
+		for k in 110:
+			_step(sim, N, 1)
+			if foe.state == S.HELD:
+				at[f.state_frame] = (foe.x - f.x) * side / SUB
+				assert_gt((foe.x - f.x) * side, 0, "side %d, frame %d: ahead of him" % [side, f.state_frame])
+		assert_true(at.has(28), "caught")
+		if at.has(28):
+			assert_almost_eq(int(at[20]), 106, 1)
+			assert_almost_eq(int(at[28]), 58, 1, "overhead")
+
+
 ## He at 110 px, `up` px over the floor, and it is the horse's turn.
 func _horse(gap: int, up := 0) -> Sim:
 	var sim := _sim()

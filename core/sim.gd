@@ -2070,8 +2070,8 @@ func _carry(a: int, t: int) -> void:
 		g.y += f.y - f._y0
 		var late: int = f.charge if mv.wait >= 0 else 0  # frames he will stand still yet
 		var ahead: int = -f.facing if mv.turn >= 0 and f.state_frame >= mv.turn else f.facing  # the way he faced at its start
-		var short := 0  # what the floor lacks for the farthest point
-		if mv.carry_inside:
+		var short := 0  # what the floor lacks for the farthest point; off its ends there is none to keep to
+		if mv.carry_inside and f.x >= stage.floor_left and f.x <= stage.floor_right:
 			var room: int = stage.floor_right - f.x if ahead > 0 else f.x - stage.floor_left
 			for p in mv.carry_at:
 				short = mini(short, room - p.y * Fighter.SUB)
