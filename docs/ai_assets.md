@@ -2467,6 +2467,14 @@ His other effect sheets are **not** AI art, each is drawn by our own scripts, no
 
 `art/ui/select/sit_ronin_*.png` (his seats by the fire) and `art/ui/portraits/hud/ronin_sign.png` (his katana): **AI art**, drawn in Google Flow with Google's Nano Banana 2.1, reduced by `tools/art/ui/select_ring.py` and `tools/art/ui/hud_busts.py`, the sign's gold guard enlarged by script. `art/ui/portraits/hud/ronin_head.png` and `art/ui/raw/portraits/ronin.png` are cut by script from `warrior_nodachi_samurai.png` itself (AI art, see above).
 
+## The Vanguard, drawn anew (2026-12-30)
+
+`art/frames/han_vanguard/sheet_*.png`: **AI art**, 30 December 2026. Drawn in Google Flow with Google's Nano Banana 2.1 after his own main drawing, one drawing or short row at a time; there is no record for each single picture. Cut out, sized and packed by script.
+
+`art/ui/select/sit_han_vanguard_*.png` (his seats by the fire): **AI art**, the same way, reduced by `tools/art/ui/select_ring.py`. `art/ui/portraits/hud/han_vanguard_head.png` and `han_vanguard_sign.png` are cut from his portrait by `tools/art/ui/hud_busts.py`.
+
+`art/fx/move/vg_beasts.png`, the tiger, dragon, bird and tortoise of spirit light: **AI drawings** (Google's Nano Banana 2.1), turned into light, grains and their motion by script. The other `art/fx/move/vg*.png`, his trails, are **not** AI art: drawn by our own scripts along his drawn blade.
+
 ## A new sphinx for the Temple, and moving grounds (2026-12-30)
 
 `art/stages/temple/`: only the sphinx in `far.png`, `sky.png`, `thumb.png` and `art/ui/close/temple.png` is new. **AI art**: the whole painting was given to Google's Nano Banana 2.1 once more with the order to change the sphinx alone; only its part was taken over, in the map's own colours. `ground_*.png` of all maps that have them (sand, dust, leaves, petals, snow, mist on the ground) are **not** AI art: particles worked out by script (`tools/art/stages/grounds.py`). `malbork/leaves.png`, `linden.png`, a new `oak.png` and the leaves in `weather.png` and `weather_far.png`, in place of the older ones, are drawn by script too, and a quarter of the petals in `castle/petals.png` was taken out by script (`tools/art/stages/leaf_strips.py`), **not** AI art.
