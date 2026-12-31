@@ -142,6 +142,8 @@ func follow(fighters: Array) -> void:
 				continue
 			if r.has("pet") and not f.pet_home():
 				continue
+			if r.has("steps") and (f.charge < int(r.steps[0]) or f.charge > int(r.steps[1])):  # by how long he held it
+				continue
 			var id := "%d/%s" % [i, r["as"]] if r.has("as") else "%d/%s/%d" % [i, doing, k]
 			if r.get("ride", false):
 				if f.state_frame >= int(r.from) and f.state_frame < int(r.from) + int(r.ticks[-1]):
