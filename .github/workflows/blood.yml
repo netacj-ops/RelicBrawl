@@ -1,0 +1,29 @@
+name: blood
+on: {push: {branches: ['ci/probe']}}
+permissions: {contents: read}
+defaults: {run: {shell: bash}}
+jobs:
+  part:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy: {fail-fast: false, matrix: {n: [0, 1, 2, 3, 4, 5, 6, 7]}}
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: 'db30aa9c4149a3d688c2e90bb67b7c81fea41c75', path: game, filter: 'blob:none', sparse-checkout-cone-mode: false, sparse-checkout: "/tools/art/atlas/\n/art/frames/impi/\n/art/fx/fx.json\n/art/fx/gore_*.png", persist-credentials: false}
+      - run: pip install -q --break-system-packages numpy==2.5.5 scipy==1.18.1 pillow==13.0.0 || pip install -q --break-system-packages numpy scipy pillow
+      - run: python3 game/tools/art/atlas/blood_map.py impi --part ${{ matrix.n }}/8 --out out
+      - uses: actions/upload-artifact@v7
+        with: {name: 'part${{ matrix.n }}', path: out, retention-days: 1}
+  join:
+    needs: part
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: 'db30aa9c4149a3d688c2e90bb67b7c81fea41c75', path: game, filter: 'blob:none', sparse-checkout-cone-mode: false, sparse-checkout: "/tools/art/atlas/\n/art/frames/impi/\n/art/fx/fx.json\n/art/fx/gore_*.png", persist-credentials: false}
+      - run: pip install -q --break-system-packages numpy==2.5.5 scipy==1.18.1 pillow==13.0.0 || pip install -q --break-system-packages numpy scipy pillow
+      - uses: actions/download-artifact@v7
+        with: {path: parts}
+      - run: python3 game/tools/art/atlas/blood_map.py impi --join parts; mkdir out; cp game/art/frames/impi/*blood.png out
+      - uses: actions/upload-artifact@v7
+        with: {name: blood, path: out, retention-days: 1}
