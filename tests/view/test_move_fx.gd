@@ -652,6 +652,29 @@ func test_an_animal_with_grains_breaks_up_where_it_is_when_its_move_is_cut_short
 	assert_almost_eq(Spirit._put(fx._bursts[0], Vector2(Spirit.place(fx.spirits.lg_wolf, fx._bursts[0].age).x, 0)).x, was.x, 6.0, "from where it is")
 
 
+## The Impi's herd turns from running to ramming: one herd, no second one; and his running ghosts shed grains where they are.
+func test_the_impis_herd_goes_on_and_his_ghosts_shed_grains() -> void:
+	var s := _setup("impi", _all())
+	var f: Fighter = s[0].fighters[0]
+	var fx: MoveFx = s[1].moving
+	for k in 40:
+		_do(f, "sspecial", k)
+		s[1].step(NONE, s[0].fighters, k)
+	for k in 2:
+		_do(f, "stampede_ram", k)
+		f.charge = 3
+		s[1].step(NONE, s[0].fighters, 40 + k)
+	for n: String in ["1", "2", "3"]:
+		var old: Array = fx._bursts.filter(func(b: Dictionary) -> bool: return b.rule.get("spirit", "") == "ip_buffalo_run" + n)
+		assert_true(old.size() == 1 and old[0].has("handed"), "buffalo " + n)
+	Horns._keep(f, 0, PackedInt32Array([300 * SUB, f.y, 90, 1, 0, 1, 0, 0]))
+	for k in 2:  # a blow holds all still: no more of them
+		s[1].step(NONE, s[0].fighters, 42 + k)
+	var shed: Array = fx._bursts.filter(func(b: Dictionary) -> bool: return String(b.id).begins_with("horn/"))
+	assert_eq(shed.size(), 1)
+	assert_almost_eq(shed[0].at.x, 300.0, 12.0, "where the ghost is")
+
+
 func test_a_spirit_goes_with_a_move_broken_off_before_its_blow() -> void:
 	var s := _setup("knight", {"knight/ftilt": [{"sheet": "vg_beasts", "spirit": "vg_tiger", "from": 0, "ticks": [0, 80], "at": [0, 0]}]})
 	var f: Fighter = s[0].fighters[0]
