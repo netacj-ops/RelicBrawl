@@ -197,6 +197,7 @@ class Move:
 	var sun := -1                # specials: held, it fills his bar (Fighter.sun_bar); with the bar full the press starts this one instead
 	var cooldown := 0            # specials: frames after its end before he has it again, or another one with a cooldown (Fighter.cooling)
 	var rest := 0                # the same with a counter of its own (Fighter.resting): it and a cooldown do not lock each other
+	var rest_home := false       # off the stage it is his in spite of its rest: his way back
 	var stands := false          # a shot that stays where it rose: its first frame is 0, and when it is over he has nothing to catch
 	var balls: Array[PackedInt32Array] = []  # a shot of balls in one straight throw each: [the frame it leaves, x, y px, vx, vy sub-px a
 								 # frame]. Its first hitbox is a ball in flight, its second the burst (Sim._throw_balls)
@@ -644,6 +645,7 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 		mv.cooldown = _num(d, "cooldown", 1, 600, at, errors)
 	if d.has("rest"):
 		mv.rest = _num(d, "rest", 1, 600, at, errors)
+		mv.rest_home = d.get("rest_home", false) == true
 	mv.stands = d.get("stands", false) == true
 	if d.has("balls"):
 		_read_balls(mv, d["balls"], at, errors)

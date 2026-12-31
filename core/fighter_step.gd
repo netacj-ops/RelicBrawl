@@ -62,6 +62,7 @@ func step(input: int, stage: Stage) -> void:
 	if not _probe:
 		_read(input)
 	_wall = _wall_side(stage)
+	_off_stage = y > stage.floor_y or x < stage.floor_left or x > stage.floor_right
 	_control(stage)
 	var r := 1000  # the speed-up's rate this step, thousandths of a frame (MVP §6.5)
 	if state == State.TUMBLE and fly_f > 0:

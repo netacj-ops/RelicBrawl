@@ -1534,7 +1534,7 @@ static func _guard_fight(f: Fighter, t: Fighter, st: Stage, room: int, threat: b
 	if f.ground < 0 or not f.state in ACT_STATES or threat:
 		return -1
 	if t.ground < 0:
-		var up: bool = sure and dice < (30 if t.stun > 14 else 8) and absi(t.x + _flight(t).x * 14 - f.x) <= 18 * SUB and -dy >= SWORD_UP.x and -dy <= SWORD_UP.y
+		var up: bool = sure and f.resting == 0 and dice < (30 if t.stun > 14 else 8) and absi(t.x + _flight(t).x * 14 - f.x) <= 18 * SUB and -dy >= SWORD_UP.x and -dy <= SWORD_UP.y
 		return _tap(press, InputFrame.SPECIAL, 0, -127) if up else -1
 	var behind: bool = dx * f.facing < 0
 	if (sure and absi(dy) <= 12 and absi(dx) <= (28 if behind else 36) and _lag(t) > (18 if behind else 12)

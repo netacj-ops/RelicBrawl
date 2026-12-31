@@ -48,7 +48,7 @@ func _special_press(only_up: bool = false, side_too: bool = false) -> bool:
 			id = mv.sun
 			mv = _moves.get_move(id)
 	_use(InputFrame.SPECIAL)  # used up even when he has none to give: it must not come out as another once the stick moves
-	if mv == null or (mv.shot >= 0 and _shot_out()) or (mv.cooldown > 0 and sleeve > 0) or (mv.rest > 0 and resting > 0) or (ground < 0 and mv.air_once and (air_used >> (id - Moves.NAMES.size())) & 1 != 0):
+	if mv == null or (mv.shot >= 0 and _shot_out()) or (mv.cooldown > 0 and sleeve > 0) or (mv.rest > 0 and resting > 0 and not (mv.rest_home and _off_stage)) or (ground < 0 and mv.air_once and (air_used >> (id - Moves.NAMES.size())) & 1 != 0):
 		return false
 	if _sx * facing <= -TURN_STICK:
 		facing = -facing  # the turnaround special; a side special goes the stick's way

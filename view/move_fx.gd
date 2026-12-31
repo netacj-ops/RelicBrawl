@@ -126,7 +126,9 @@ func follow(fighters: Array) -> void:
 			doing = own if rules.has("%s/%s" % [_fx._kind(i), own]) else doing
 		if before.size() > 2 and f.state == Fighter.State.AIR and f.jumps_left < before[2] and f.vy < 0:
 			_mark(i, f, "double_jump")
-		_was[i] = [doing, f.state_frame, f.jumps_left]
+		if before.size() > 3 and before[3] == 1 and f.resting == 0:  # his special with a rest is his again
+			_mark(i, f, "special_back")
+		_was[i] = [doing, f.state_frame, f.jumps_left, f.resting]
 		var entries: Array = rules.get("%s/%s" % [_fx._kind(i), doing], []) if doing != "" else []
 		for k in entries.size():
 			var r: Dictionary = entries[k]

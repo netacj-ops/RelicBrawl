@@ -340,3 +340,25 @@ func test_the_up_tilt_and_the_up_smash_strike_twice() -> void:
 			_step(sim, N, 2)
 			sim.fighters[0]._start_attack(Moves.id_of(c[0]), 1)
 			assert_eq(_hits(_step(sim, N, 50)).size(), 2, "%s, %s at %d" % [c[0], foe, c[1]])
+
+
+## 180 ticks from its start, his own freezes not counted: locked over the stage, on the floor and in the air; off it, his way back, never.
+func test_the_thrown_sword_rests_over_the_stage_only() -> void:
+	var sim := _sim(150)
+	var f: Fighter = sim.fighters[0]
+	_step(sim, _in(SP, 0, -127), 1)
+	assert_eq(f.resting, 180)
+	_step(sim, N, 100)
+	for left: int in [80, 2, 0]:
+		for up: int in [0, 60]:
+			_put(sim, 0, 200, up)  # a new life ends the rest
+			assert_eq(f.resting, 0)
+			f.resting = left
+			_step(sim, _in(SP, 0, -127), 1)
+			assert_eq(_doing(f) == "uspecial", left == 0, "%d left, %d px up" % [left, up])
+			_step(sim, N, 1)
+	for at: Array in [[sim.stage.floor_right / SUB + 30, 40], [sim.stage.floor_left / SUB - 30, 40], [200, -90]]:
+		_put(sim, 0, at[0], at[1])
+		f.resting = 80
+		_step(sim, _in(SP, 0, -127), 1)
+		assert_eq([_doing(f), f.resting], ["uspecial", 180], "%s: his way back is free" % [at])
