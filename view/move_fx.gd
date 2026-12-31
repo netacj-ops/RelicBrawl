@@ -138,7 +138,7 @@ func follow(fighters: Array) -> void:
 		var entries: Array = rules.get("%s/%s" % [_fx._kind(i), doing], []) if doing != "" else []
 		for k in entries.size():
 			var r: Dictionary = entries[k]
-			if r.has("on") or not sheets.has(r.sheet) or (r.has("in") and (f.ground >= 0) != (r["in"] == "ground")) or (r.has("rich") and (Lighting.level() != Lighting.FULL or Transition.reduced)):
+			if r.has("on") or not sheets.has(r.sheet) or (r.has("in") and (f.ground >= 0) != (r["in"] == "ground")) or (r.has("rich") and not _rich()):
 				continue
 			if r.has("pet") and not f.pet_home():
 				continue
@@ -232,8 +232,10 @@ func hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 	var tags := (e.get("tags", PackedStringArray()) as PackedStringArray).duplicate()
 	tags.append("heavy" if Effects.size(int(e.get("kb", 0)), int(e.get("damage", 0)), int(e.get("hitlag", 0)), tags) >= 4 else "light")
 	tags.append("blow")
-	tags.append("size%d" % clampi((Effects.size(int(e.get("kb", 0)), int(e.get("damage", 0)), int(e.get("hitlag", 0)), tags) + 1) / 2, 1, 3))  # his own drawn burst, in three sizes
+	tags.append("size%d" % clampi((Effects.size(int(e.get("kb", 0)), int(e.get("damage", 0)), int(e.get("hitlag", 0)), tags) + 1) / 2 - int(not _rich()), 1, 3))  # his own drawn burst, in three sizes; a size less in Simple light
 	for r: Dictionary in rules.get("%s/%s" % [_fx._kind(i), names[id] if id >= 0 and id < names.size() else ""], []) + rules.get(_fx._kind(i) + "/hit", []):
+		if r.has("rich") and not _rich():
+			continue
 		if r.has("foe") and sheets.has(r.sheet) and tags.has(r.on):
 			_chases.append({rule = r, target = int(e.target), left = int(r.foe), id = "foe/%d" % int(e.target), key = _fx._key})
 		elif r.has("on") and sheets.has(r.sheet) and tags.has(r.on):
@@ -481,9 +483,15 @@ func _length(r: Dictionary) -> float:
 
 
 ## Added to u: tells the shader (GRID) whose pixels the picture lies on, two of his to a texel: 0.886 art px. The shared dust and chips are cut at 1.1.
+## 8 more: a sheet with a colour table. Only for sheets with boxes that this file draws, not for a wake or a spirit animal.
 static func _grid(s: Dictionary, scale := 1.0) -> float:
 	var texel: float = s.px * scale
-	return 0.0 if s.px == 1.0 else 2.0 if texel > 1.0 else 4.0
+	return (0.0 if s.px == 1.0 else 2.0 if texel > 1.0 else 4.0) + (8.0 if s.table else 0.0)
+
+
+## Every layer is drawn; else only the main shapes ("rich" in an entry, "simple" in a recipe).
+static func _rich() -> bool:
+	return Lighting.level() == Lighting.FULL and not Transition.reduced
 
 
 func _draw() -> void:
@@ -501,7 +509,7 @@ func _draw_on(canvas: Node2D, behind: bool) -> void:
 
 
 func _draw_spirits() -> void:
-	var rich: bool = Lighting.level() == Lighting.FULL and not Transition.reduced
+	var rich := _rich()
 	for b in _bursts:
 		if not b.rule.has("spirit") or sheets[b.rule.sheet].tex == null:
 			continue
@@ -604,7 +612,7 @@ static func _smooth(points: Array) -> Array[Vector3]:
 ## square one; "in": they come in from there to the middle, faster and faster; uneven: some up to so many texels smaller; rest: so far down is the floor, there they hop once and lie. stay: ticks each hangs still before it flies; tail: so many
 ## squares after it along its way, `run` of it there from birth; odd [n, colour]: one in n. With `arc` in the entry [half its width, half its
 ## height, degrees up from ahead it begins and ends at, ticks the blade takes] they begin along that arc and fly on along it, or by `aim`;
-## n is for 100 art px of it, lanes: how far inside it they run at its middle.
+## n is for 100 art px of it, lanes: how far inside it they run at its middle. simple: this share of n in Simple light.
 func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
 	var g: Dictionary = grains[b.rule.grains]
 	if not b.has("bits"):  # once a burst
@@ -613,7 +621,7 @@ func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
 		b.bits = []
 		var arc: Array = b.rule.get("arc", [])
 		var many := float(g.n) * (1.0 if arc.is_empty() else absf(deg_to_rad(float(arc[3]) - float(arc[2]))) * (float(arc[0]) + float(arc[1])) / 200.0)
-		many = ceilf(many * (CROWD if _fx != null and _fx._alive >= 3 else 1.0))
+		many = ceilf(many * (CROWD if _fx != null and _fx._alive >= 3 else 1.0) * (1.0 if _rich() else float(g.get("simple", 1.0))))
 		for k in int(many):
 			var way := deg_to_rad(float(g.get("aim", 0)) + dice.randf_range(-1, 1) * float(g.get("spread", 0)))
 			var from := Vector2(dice.randf_range(-1, 1) * g.box[0], dice.randf_range(-1, 1) * g.box[1]) / 2.0 if g.has("box") else Vector2.ZERO
