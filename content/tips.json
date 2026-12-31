@@ -83,6 +83,12 @@
 			"The Vanguard's side cuts go up or down with the stick.",
 			"The Vanguard's thrown sword comes back to him, and so do you.",
 			"A shield stops the Vanguard's falling leg. Then he is open."
+		],
+		"immortal": [
+			"The Immortal's shield stops one weak blow. Grab him instead.",
+			"The Immortal's bent blade sends what you throw back at you.",
+			"Held longer, the Immortal's hunt sends a falcon, then a lion.",
+			"Each blow the Immortal's shield stops makes his next cut harder."
 		]
 	},
 	"stages": {
