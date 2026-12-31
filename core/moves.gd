@@ -201,7 +201,8 @@ class Move:
 	var carry := NONE            # specials, holding a fighter: the frames that bring him in; he is let go on the last,
 	var carry_damage := 0        # with this damage, tenths of a %
 	var carry_at: Array[Vector3i] = []  # where to: [frame, px ahead of the way he faced at its start, px], the last on carry.y,
-	var carry_inside := false   # and never over an edge of the main floor
+	var carry_inside := false   # and never over an edge of the main floor: where that is too near, all after the first point is so much nearer
+	var carry_step := 0         # and until the first point at least so many px a frame ahead, never back
 	var carry_hang := 0                 # or: until this frame the two draw together, one right under the other: the foe comes up, never down, or he goes up himself
 	var carry_hits := PackedInt32Array()       # on these frames he strikes the one he holds,
 	var carry_hit := 0                  # so hard, tenths of a %
@@ -1007,6 +1008,8 @@ static func _read_catch(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 		if int(c.has("lift_to")) + int(c.has("at")) + int(c.has("hang")) != 1:
 			errors.append("%s, carry: it needs one of \"at\", \"lift_to\" and \"hang\"." % at)
 		mv.carry_inside = c.get("inside", false) == true
+		if c.has("step"):
+			mv.carry_step = _num(c, "step", 1, 20, at + ", carry", errors)
 		if c.has("hang"):
 			mv.carry_hang = _num(c, "hang", mv.carry.x + 1, mv.carry.y, at + ", carry", errors)
 		if c.has("hits"):
