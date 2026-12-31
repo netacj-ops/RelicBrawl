@@ -390,6 +390,9 @@ func test_no_take_twice_in_a_row_and_the_shared_ranks_and_caps_hold() -> void:
 		last = int(s._last["knight_hit/0"])
 	assert_eq(["knight_swing_heavy", "monk_step", "ko_hit", "knight_hit", "finish_poosh"].map(Sfx.like), ["whiff_heavy", "jump", "ko_hit", "", "ko_hit"])
 	s = _effects("knight", ["step"]).sound
+	for w: AudioStreamWAV in s.takes.knight_step:  # they last: on a slow machine the half second was over before the count
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_end = 22050
 	for frame in 9:
 		s.play("knight_step", 0, frame, 0.0)
 	assert_eq(s._voices.filter(func(p: AudioStreamPlayer) -> bool: return p.playing).size(), int(Sfx.CAP.jump), "steps never pile up")
