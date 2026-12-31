@@ -43,7 +43,7 @@ func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictio
 		var p := Vector2(f.shot_x, f.shot_y) / Fighter.SUB * 2.0
 		var gone: int = Fighter.SHOT_REST + f.shot_left if f.shot_left < 0 else 0
 		if gone < DROPS:
-			_put(_pilum, "pilum", 0, p + Vector2(0, gone * gone * 0.25), f.shot_dir, 1.0 - 0.33 * (gone / 4))
+			_put(_pilum, "pilum_fly", 0, p + Vector2(0, gone * gone * 0.25), f.shot_dir, 1.0 - 0.33 * (gone / 4))
 			var by: Vector2i = Sim._shot_step(f)
 			_pilum.rotation = atan2(by.y, absi(by.x)) * f.shot_dir if by.x != 0 else 0.0
 	var thrown: PackedInt32Array = f._moves.get_move(Sim.SPIKES).spikes

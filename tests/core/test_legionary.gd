@@ -60,7 +60,7 @@ func _begin(sim: Sim, move: String) -> Fighter:
 	return f
 
 
-## What he deals, tenths of a %, before the 1v1 x1.2.
+## What he deals, tenths of a %, before the 1v1 x1.2; a fresh move has 5 % more.
 func _dealt(sim: Sim) -> int:
 	return roundi(sim.fighters[1].percent / 120.0)
 
@@ -179,14 +179,14 @@ func _throw(sim: Sim, held: int, his := N) -> Array[Dictionary]:
 func test_the_javelin_taps_and_skewers() -> void:
 	var sim := _sim(90)
 	assert_eq(_hits(_throw(sim, 1)), 1)
-	assert_eq(_dealt(sim), 80)
+	assert_eq(_dealt(sim), 84)
 	sim = _sim(90)
 	sim.fighters[0].x = 60 * SUB
 	sim.fighters[1].x = 160 * SUB
 	var g: Fighter = sim.fighters[1]
 	var seen := _throw(sim, 90)
 	assert_eq(_hits(seen), 2, "through him, and flung off")
-	assert_eq(_dealt(sim), 240)
+	assert_eq(_dealt(sim), 252)
 	assert_eq(_of(seen, "ko"), 0)
 
 
@@ -240,7 +240,10 @@ func test_the_wheel_on_the_ground_and_in_the_air() -> void:
 		top = mini(top, air.fighters[0].y)
 	assert_gt(y - top, 90 * SUB, "his way home")
 	assert_between(_dealt(air), 130, 160)
-	_step(air, N, 10)
+	for n in 30:
+		if air.fighters[0].state != S.SPECIAL:
+			break
+		_step(air, N, 1)
 	assert_eq(air.fighters[0].state, S.HELPLESS)
 
 
@@ -290,7 +293,7 @@ func test_the_testudo_marches_and_bursts() -> void:
 	f.caught = 200
 	sim.fighters[1].x = f.x + 30 * SUB
 	_step(sim, N, 30)
-	assert_eq(_dealt(sim), 200)
+	assert_eq(_dealt(sim), 210)
 
 
 func test_a_grab_goes_through_the_testudo() -> void:
@@ -361,3 +364,18 @@ func test_all_of_it_is_saved() -> void:
 			_step(sim, pads[(k / 12) % pads.size()], 1, _in(AT if k % 40 < 2 else 0, -127 if k % 80 < 40 else 127))
 		sums.append(sim.checksum())
 	assert_eq(sums[0], sums[1])
+
+
+func test_his_throws_all_let_go_and_the_step_stays_on_the_floor() -> void:
+	for way: Vector2i in [Vector2i(127, 0), Vector2i(-127, 0), Vector2i(0, -127), Vector2i(0, 127)]:
+		var sim := _sim(30)
+		var f: Fighter = sim.fighters[0]
+		for i in 2:
+			sim.fighters[i].x += sim.stage.floor_right - 232 * SUB  # the foe two px from the edge
+		_step(sim, _in(InputFrame.GRAB), 1)
+		_step(sim, N, 16)
+		assert_eq(sim.fighters[1].state, S.HELD, "a grab reaches 38 px")
+		_step(sim, _in(0, way.x, way.y), 1)
+		var seen := _step(sim, N, 50)
+		assert_eq(_of(seen, "throw"), 1, str(way))
+		assert_eq(f.ground, 0, str(way))

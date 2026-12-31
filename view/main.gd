@@ -2451,7 +2451,7 @@ func _anim(i: int, f: Fighter) -> Array:
 				var lies: Array = _run_through(i, _shanked(f))
 				if _has(i, lies[0]):
 					return lies + [face, false]
-			if holder != null and holder.state == S.THROW and holder.grab_kind == 3 and holder.state_frame >= 14 and _who(f.partner - 1) == "ronin" and _has(i, "knockdown"):  # slammed on his back
+			if holder != null and holder.state == S.THROW and holder.grab_kind == 3 and holder.state_frame >= {"ronin": 14, "legionary": 6}.get(_who(f.partner - 1), 99) and _has(i, "knockdown"):  # slammed on his back
 				var down: Array = _run_through(i, -1)
 				if _has(i, down[0]):
 					return down + [face, false]
@@ -2516,13 +2516,18 @@ func _in_hand(i: int, by: Fighter) -> Vector2:
 	var gone: int = sim.frame - int(_held_at[i].z)
 	if gone <= 0:  # a rollback: he was never held then
 		_held_at[i].z = -99
-	var over: float = maxf(4.0, absf(_held_at[i].x) / 4.0)
+	var over: float = maxf(4.0, maxf(absf(_held_at[i].x), absf(_held_at[i].y)) / 4.0)
 	return Vector2(_held_at[i].x, _held_at[i].y) * (1.0 - gone / over) if gone > 0 and gone < over else Vector2.ZERO
 
 
 ## Where a long arm has the one it holds, for each throw (ahead, back, up, down): [his tick, world px ahead, world px up]. The first is the hold,
 ## the last near the sim's own place, from where he flies; the Vanguard's back throw lets go behind him ("lets_go" in ring_dao.json).
 const IN_HAND := {
+	"legionary": [
+		[[0, 35, 0], [5, 21, 0], [6, 38, 0], [12, 38, 0], [13, 36, 0]],
+		[[0, 35, 0], [6, 24, 4], [9, 8, 30], [14, 2, 30], [16, -14, 16], [17, -22, 0]],
+		[[0, 35, 0], [4, 16, 26], [8, 14, 28], [10, 8, 48], [17, 8, 48]],
+		[[0, 35, 0], [6, 33, 0], [14, 33, 0], [15, 14, 0], [22, 14, 0]]],
 	"ronin": [
 		[[0, 28, 0], [7, 25, 0], [11, 24, 3], [13, 19, 4]],
 		[[0, 28, 0], [4, 22, 0], [10, 16, 6], [15, 12, 10]],
