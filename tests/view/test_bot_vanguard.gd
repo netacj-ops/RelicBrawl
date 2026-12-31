@@ -15,7 +15,7 @@ func _sim(foe := "knight", seed_value := 1, lives := 3, stage := "") -> Sim:
 
 
 func test_the_rules_are_his_alone() -> void:
-	for who in Sim.fighter_list().filter(func(id: String) -> bool: return id != "han_vanguard"):
+	for who in Array(Sim.fighter_list()).filter(func(id: String) -> bool: return id != "han_vanguard"):
 		assert_false(Bot._stabs_back(Sim.new(2, 1, 3, Tuning.from_file(), null, PackedStringArray([who, who])).fighters[0]), who)
 	var f: Fighter = _sim().fighters[0]
 	assert_true(Bot._stabs_back(f))

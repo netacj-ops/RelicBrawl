@@ -150,7 +150,7 @@ const OWN_ONLY := {"shinobi/nspecial": SPIN, "shinobi/nspecial_air": SPIN, "shin
 	"ronin/throw_d": [[2, "gear", 6.0], [9, "swing_heavy", 0.0], [17, "stab", -3.0]],
 	"ronin/taunt": [[1, "draw", -10.0]],
 	# the Vanguard: his ring dao, and the tiger, the dragon, the bird and the tortoise with the snake
-	"han_vanguard/ftilt": [[0, "tiger_growl", 0.0], [8, "tiger_roar", 0.0]], "han_vanguard/utilt": [[1, "gear", 2.0], [3, "stroke_up", 0.0], [12, "jingle", 2.0]],
+	"han_vanguard/ftilt": [[0, "tiger_growl", 0.0], [8, "tiger_roar", 0.0]], "han_vanguard/utilt": [[1, "gear", 2.0], [3, "stroke_up", 0.0], [10, "toss", 2.0], [12, "jingle", 2.0]],
 	"han_vanguard/dtilt": [[1, "gear", 2.0], [4, "blade_skim", 2.0]], "han_vanguard/dash_attack": [[4, "lunge", 2.0], [28, "skid", -4.0]], "han_vanguard/fsmash": [[21, "drum", 0.0]],
 	"han_vanguard/usmash": [[7, "bird_wings", 2.0], [13, "ring_blow", 0.0], [17, "bird_wings", 0.0], [18, "bird_cry", 0.0]],
 	"han_vanguard/dsmash": [[11, "tortoise", 0.0], [11, "snake_slide", 2.0], [19, "snake_hiss", 0.0]], "han_vanguard/nair": [[1, "gear", 2.0], [1, "ring_wheel", 2.0], [10, "ring_wheel", 3.0]],
@@ -164,7 +164,7 @@ const OWN_ONLY := {"shinobi/nspecial": SPIN, "shinobi/nspecial_air": SPIN, "shin
 	"han_vanguard/uspecial": [[1, "gear", 3.0], [7, "sword_throw", 2.0], [13, "sword_spin", 0.0], [12, "leap", 2.0], [21, "sword_spin", 0.0], [29, "sword_spin", -2.0], [37, "sword_catch", 2.0], [39, "voice", 0.0], [38, "plunge", 3.0]],
 	"han_vanguard/sword_down": [[0, "fall_land", 2.0], [12, "gear", 4.0]], "han_vanguard/dspecial": [[1, "gear", 3.0], [0, "leap", 2.0], [11, "leg_fall", 3.0], [17, "voice", 0.0]],
 	"han_vanguard/leg_down": [[0, "leg_land", 2.0], [10, "gear", 3.0]], "han_vanguard/ledge_attack": [[1, "gear", 5.0], [8, "swing_heavy", 2.0]], "han_vanguard/throw_f": [[2, "gear", 5.0], [13, "kick", -2.0]],
-	"han_vanguard/throw_b": [[2, "gear", 5.0], [12, "throw", 4.0]], "han_vanguard/throw_u": [[2, "gear", 5.0], [9, "lunge", 2.0]],
+	"han_vanguard/throw_b": [[2, "gear", 5.0], [16, "throw", 4.0]], "han_vanguard/throw_u": [[2, "gear", 5.0], [9, "lunge", 2.0]],
 	"han_vanguard/throw_d": [[2, "gear", 5.0], [17, "swing_light", 2.0], [19, "leg_land", 2.0]], "han_vanguard/taunt": [[1, "gear", 2.0], [16, "jingle", 3.0]],
 	"jaguar/sspecial": [[1, "rattle", 2.0], [12, "voice", 0.0], [16, "snake_punch", 3.0], [22, "snake_slam", 0.0], [24, "snake_hiss", 2.0]],
 	"jaguar/sspecial_air": [[1, "rattle", 2.0], [9, "snake_punch", 3.0], [15, "snake_hiss", 2.0]],
