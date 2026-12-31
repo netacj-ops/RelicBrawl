@@ -140,6 +140,12 @@ func _special(stage: Stage) -> void:
 			_enter(State.AIR)
 			_air()
 		return
+	if _within(mv.jump_off):
+		if ground >= 0 and _ground_jump():
+			return
+		if ground < 0 and _air_jump():
+			_enter(State.AIR)
+			return
 	if mv.hold_at >= 0 and state_frame == mv.hold_at + 1 and mv.hold_place != int(ground >= 0) and InputFrame.held(_input, InputFrame.SPECIAL) and (charge < mv.hold_max or mv.hold_keep) and (mv.sun < 0 or sleeve_blow < SUN_FULL):
 		state_frame = mv.hold_at
 		charge = mini(charge + 1, mv.hold_max)

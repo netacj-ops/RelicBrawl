@@ -210,6 +210,7 @@ class Move:
 	var skewer := -1             # a shot: gathered in full, it goes on as this one with the foe it has run through on its point,
 	var bears := false           # which bears him on until its first hitbox, that flings him off (Sim._on_the_point)
 	var sun := -1                # specials: held, it fills his bar (Fighter.sun_bar); with the bar full the press starts this one instead
+	var jump_off := NONE         # specials: on these frames a jump gets him off: from the ground, or his air jump
 	var cooldown := 0            # specials: frames after its end before he has it again, or another one with a cooldown (Fighter.cooling)
 	var rest := 0                # the same with a counter of its own (Fighter.resting): it and a cooldown do not lock each other
 	var rest_home := false       # off the stage it is his in spite of its rest: his way back
@@ -872,6 +873,7 @@ static func _read_catch(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 		if d.has(pair[0]):
 			mv.set(pair[0], _num(d, pair[0], 1, pair[1], at, errors))
 	mv.turns = _window(d, "turns", mv.len, at, errors)
+	mv.jump_off = _window(d, "jump_off", mv.len, at, errors)
 	if mv.turns != NONE and (d.has("whirl") or mv.hitboxes.any(func(h: Hitbox) -> bool: return h.first <= mv.turns.y)):
 		errors.append("%s: \"turns\" ends before it strikes, and a \"whirl\" turns by itself." % at)
 	if d.has("edge"):

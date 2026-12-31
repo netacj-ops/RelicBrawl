@@ -317,7 +317,7 @@ func test_the_testudo_drops_from_the_air() -> void:
 func test_a_beast_that_strikes_wakes_the_next() -> void:
 	var sim := _sim(30)
 	var f: Fighter = sim.fighters[0]
-	var blow := Moves.Hitbox.new()  # shortcut: the beasts have no areas until they are drawn; this one stands for theirs
+	var blow := Moves.Hitbox.new()  # shortcut: only the horse has areas of its own; this one stands for the others till they are drawn
 	blow.id = 0
 	blow.first = 10
 	blow.last = 12
@@ -333,22 +333,73 @@ func test_a_beast_that_strikes_wakes_the_next() -> void:
 	blow.plain = true
 	for beast: String in ["wolf", "boar", "horse", "minotaur", "wolf"]:
 		var mv: Moves.Move = f._moves.get_move(f._moves.names.find(beast))
+		var own := not mv.hitboxes.is_empty()
 		_put(sim, 1, 500, 0)
 		_step(sim, N, 70)
+		f.x = 110 * SUB  # the horse needs the floor before him
+		f.facing = 1
 		_step(sim, _in(SP, 127), 1)
 		assert_eq(_doing(f), beast, "a miss keeps it")
-		_step(sim, N, 70)
-		f.x = 200 * SUB
+		_step(sim, N, 72)
+		f.x = 110 * SUB
 		f.facing = 1
-		mv.hitboxes.assign([blow])
-		_put(sim, 1, 230, 0)
+		if not own:
+			mv.hitboxes.assign([blow])
+		_put(sim, 1, 140, 0)
 		_step(sim, _in(SP, 127), 1)
 		assert_eq(_doing(f), beast)
 		_step(sim, N, 40)
-		mv.hitboxes.clear()
+		if not own:
+			mv.hitboxes.clear()
 	assert_eq(f.charges, Fighter.CHARGES - 1)
 	f.ko(Vector2i(200, 100))
 	assert_eq(f.charges, Fighter.CHARGES, "a lost life: the wolf again")
+
+
+## He at 110 px, `up` px over the floor, and it is the horse's turn.
+func _horse(gap: int, up := 0) -> Sim:
+	var sim := _sim()
+	_put(sim, 0, 110, up)
+	_put(sim, 1, 110 + gap, 0)
+	sim.fighters[0].charges = Fighter.CHARGES - 2
+	return sim
+
+
+func test_he_rides_a_foe_down_once() -> void:
+	var sim := _horse(100)
+	var f: Fighter = sim.fighters[0]
+	var seen := _step(sim, _in(SP, 127), 1)
+	seen.append_array(_step(sim, N, 60))
+	assert_eq(_hits(seen), 1)
+	assert_almost_eq(_dealt(sim), 157, 1)
+	assert_gt(f.x, 260 * SUB)
+	assert_eq(f.ground, 0)
+
+
+func test_in_the_air_he_rides_level_and_once() -> void:
+	var sim := _horse(390, 90)
+	var f: Fighter = sim.fighters[0]
+	_step(sim, _in(SP, 127), 18)
+	assert_eq(_doing(f), "horse")
+	var y: int = f.y
+	_step(sim, N, 28)
+	assert_eq(f.y, y)
+	_step(sim, N, 13)
+	assert_eq(f.state, S.AIR)
+	_step(sim, _in(SP, 127), 2)
+	assert_ne(_doing(f), "horse")
+
+
+func test_a_jump_gets_him_off_the_horse() -> void:
+	for up: int in [0, 90]:
+		var sim := _horse(390, up)
+		var f: Fighter = sim.fighters[0]
+		_step(sim, _in(SP, 127), 1)
+		_step(sim, N, 24)
+		assert_eq(_doing(f), "horse")
+		_step(sim, _in(InputFrame.JUMP), 6)
+		assert_eq(f.state, S.AIR)
+		assert_lt(f.vy, 0)
 
 
 func test_all_of_it_is_saved() -> void:
