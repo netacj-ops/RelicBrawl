@@ -89,7 +89,7 @@ static func step(sim: Sim) -> void:
 		var row: PackedInt32Array = _row(f)
 		var had: int = out(f)
 		var now: Moves.Move = f._now() if f.state == Fighter.State.SPECIAL and f.hitlag == 0 and f.state_frame != f._f0 else null
-		var shot: bool = f.shot == row[Row.WITH] and f.shot_age == 1 and f.shot_left > 0 and f.shot_owner(i) == i  # not once more when it is turned round
+		var shot: bool = f.shot == row[Row.WITH] and f.shot_age == 1 and f.shot_left > 0
 		for k in 2:
 			var h: PackedInt32Array = read(f, k)
 			if h.is_empty():
