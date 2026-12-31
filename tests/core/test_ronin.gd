@@ -123,6 +123,83 @@ func test_a_full_dash_into_the_testudo_opens_nothing() -> void:
 	assert_eq([clicked, walls, sim.fighters[1].percent], [true, 1, 0], "the shields took the cut: no wound opens on the click")
 
 
+## He in the full dash, about to be on `frame` of it, at `x` px.
+func _full(sim: Sim, x: int, frame: int) -> Fighter:
+	var f: Fighter = sim.fighters[0]
+	_put(sim, 0, x, 0)
+	f.facing = 1
+	f._start_special(f._moves.names.find("sspecial_full"))
+	f.state_frame = frame - 1
+	return f
+
+
+func test_the_opening_leaves_the_blow_of_one_it_never_cut_alone() -> void:
+	var sim := _sim()
+	var f := _full(sim, 300, 34)
+	var g: Fighter = sim.fighters[1]
+	_put(sim, 1, 220, 0)
+	g.facing = 1
+	g._start_attack(Moves.id_of("jab1"), 1)
+	g.state_frame = g._now().hitboxes[0].first - 1
+	var seen := _step(sim, N, 1)
+	assert_eq([f.state_frame, g.state, g.state_frame, g.hitlag], [34, S.ATTACK, g._now().hitboxes[0].first, 0], "his jab goes on")
+	seen.append_array(_step(sim, N, 25))
+	assert_eq(seen.filter(func(e: Dictionary) -> bool: return e.type in ["clank", "hit"]), [])
+	assert_eq(g.percent, 0)
+
+
+func test_the_opening_leaves_a_thrown_weapon_alone() -> void:
+	var sim := _sim(200, "chief")
+	var g: Fighter = sim.fighters[1]
+	_put(sim, 1, 120, 0)
+	g.facing = 1
+	var seen := _step(sim, N, 1, _in(SP))
+	for k in 60:
+		if g.shot != 0 and g.shot_left > 0 and g.shot_x > 170 * SUB:
+			break
+		seen.append_array(_step(sim, N, 1))
+	assert_gt(g.shot_left, 0, "the axe flies")
+	_full(sim, 300, 34)
+	seen = _step(sim, N, 1)
+	assert_false(seen.any(func(e: Dictionary) -> bool: return e.type == "shot_clank"))
+	assert_gt(g.shot_left, 0)
+
+
+func test_the_opening_finds_nobody_the_dash_could_not_cut() -> void:
+	for safe: int in [0, 20]:
+		var sim := _sim()
+		var f := _full(sim, 140, 3)
+		var g: Fighter = sim.fighters[1]
+		_put(sim, 1, 190, 0)
+		g.invincibility = safe
+		_step(sim, N, 16)
+		assert_eq(f.hit_mask >> 1 & 1, 1, "the dash went through him")
+		_step(sim, N, 40)
+		assert_eq(g.percent > 0, safe == 0, "invincible for %d" % safe)
+
+
+## The Knight breaks the shield on the step on which the thin cut is past it.
+func test_the_opening_finds_nobody_whose_shield_broke_under_the_cut() -> void:
+	var sim := Sim.new(3, 1, 9, Tuning.from_file(), null, PackedStringArray([WHO, "gladiator", "knight"]))
+	sim.start_left = 0
+	_put(sim, 1, 190, 0)
+	_put(sim, 2, 230, 0)
+	var f := _full(sim, 170, 10)
+	var g: Fighter = sim.fighters[1]
+	g.state = S.SHIELD
+	g.shield_hp = 1
+	var found: Array[Dictionary] = []
+	for a: int in [2, 0]:
+		var mv: Moves.Move = f._now() if a == 0 else sim.fighters[2]._moves.get_move(Moves.id_of("ftilt"))
+		found.append({"a": a, "by": a, "ball": -1, "t": 1, "h": mv.hitboxes[0], "n": 0, "b": 5000, "s": 100, "d": 5000, "a_percent": 0, "a_facing": 1,
+			"a_x": 170 * SUB, "move": mv.id, "kind": mv.kind, "thrown": false, "echo": 0, "first": true, "shield": a == 2, "part": 0, "x": g.x, "y": g.y,
+			"voided": false, "parry": false, "broke": false})
+	sim._resolve_hits(found)
+	assert_true(found[0].broke, "the shield broke")
+	assert_eq(f.hit_mask >> 1 & 1, 1)
+	assert_eq(sim._open_to(f._now(), [PackedInt32Array([0, 0, 0, 0, 0, 2])], g, f.hit_mask >> 1), [], "nothing opens on him")
+
+
 func test_a_dash_in_the_air_leaves_him_helpless_only_after_a_miss() -> void:
 	for gap: int in [60, 400]:
 		var sim := _sim(gap)
