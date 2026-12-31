@@ -269,7 +269,7 @@ func test_his_animals_strike_once_and_after_the_blade() -> void:
 	for row: Array in [["fsmash", smash.call(InputFrame.C_RIGHT), 0, 26, 45, 0], ["usmash", smash.call(InputFrame.C_UP), 0, 0, 12, 76], ["dsmash", smash.call(InputFrame.C_DOWN), 0, 0, 58, 0],
 			["dsmash", smash.call(InputFrame.C_DOWN), 0, 0, -58, 0], ["uair", _in(AT, 0, -127), 90, 13, 14, 68], ["lion", _in(SP, 127), 0, 0, 66, 0]]:
 		var seen: Array[Dictionary] = []
-		for lower in [0, 3, 6, 9] if row[5] > 0 else [0]:  # over the blade is only a narrow band
+		for lower in range(0, 40 if row[5] > 0 else 1, 2):  # let down on him from above: the animal must reach him first
 			var sim := _sim(300)
 			var f: Fighter = sim.fighters[0]
 			if row[2] > 0:
