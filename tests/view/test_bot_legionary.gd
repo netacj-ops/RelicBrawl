@@ -32,7 +32,7 @@ func test_he_gathers_his_javelin_and_stops_an_axe() -> void:
 			var f: Fighter = sim.fighters[0]
 			f.x = 160 * SUB
 			f.facing = 1
-			sim.fighters[1].x = 330 * SUB
+			sim.fighters[1].x = (330 if far else 310) * SUB
 			sim.fighters[1].facing = -1
 			if far:
 				f._start_special(Moves.NAMES.size())

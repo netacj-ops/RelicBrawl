@@ -420,7 +420,7 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 	if _shot_comes(sim, me, (9 - level) * 2) and dice < 30 + level * 6:
 		if _slides(f) and f.state in ACT_STATES and dice % 3 > 0:  # under it, at whoever threw it
 			return _tap(press, InputFrame.SPECIAL, 40 * toward, 127)
-		if _walled(f) and ground and f.state in ACT_STATES and dice % 3 > 0:
+		if _walled(f) and ground and (f.state in ACT_STATES or f.state == S.SKID) and dice % 3 > 0:
 			return _tap(press, InputFrame.SPECIAL, 0, 127)
 		if f.state == S.SHIELD or (f.state in ACT_STATES and dice % 2 == 0):
 			return InputFrame.pack(InputFrame.SHIELD, 0, 0)
