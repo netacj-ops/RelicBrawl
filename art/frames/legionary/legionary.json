@@ -1,5 +1,5 @@
 {"zoom": 0.4809, "sheets": ["sheet_0.png", "sheet_1.png", "sheet_2.png", "sheet_3.png", "sheet_4.png"], "art_source": "drawn with an image model (docs/ai_assets.md), packed by tools/art/atlas/pack.py", "anims": {
-  "idle": {"frames": 1, "at": [0.0], "len": 60, "loop": true, "rects": [[0, 6, 6, 170, 216, -86, -206]]},
+  "idle": {"frames": 4, "at": [0.0, 26.0, 34.0, 60.0], "len": 68, "loop": true, "rects": [[0, 6, 6, 170, 216, -86, -206], [0, 182, 6, 170, 215, -86, -205], [0, 358, 6, 170, 214, -86, -204], [0, 182, 6, 170, 215, -86, -205]]},
   "idle2": {"frames": 1, "at": [0.0], "len": 90, "loop": false, "rects": [[2, 6, 1591, 135, 226, -55, -216]]},
   "taunt": {"frames": 3, "at": [0.0, 18.0, 72.0], "len": 90, "loop": false, "rects": [[3, 188, 236, 135, 222, -56, -212], [2, 1660, 1357, 144, 227, -60, -217], [3, 188, 236, 135, 222, -56, -212]]},
   "victory": {"frames": 1, "at": [0.0], "len": 120, "loop": false, "rects": [[3, 644, 236, 140, 221, -62, -211]]},

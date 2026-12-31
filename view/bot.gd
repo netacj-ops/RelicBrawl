@@ -128,7 +128,7 @@ const PILUM := Vector2i(105, 240)  # px: the Legionary throws his javelin at one
 const PILUM_NEAR := 55  # so near
 const PILUM_LINE := 26  # and flies in its way, px up or down
 const CALTROPS := Vector2i(38, 76)  # px: in the way of one who comes
-const WHEEL := 34  # px
+const WHEEL := 42  # px
 const TESTUDO := 62  # px: the swords out of it find him here
 const JUMP_EVERY := 60  # frames: the JUMP dummy's full hops
 const WALK_STICK := 80  # the stick of a walk, never a dash
@@ -731,7 +731,7 @@ static func _out_of_shield(st: Stage, f: Fighter, t: Fighter, dx: int, dice: int
 	if dice < 65 and room >= AERIAL_ROOM:
 		return _tap(press, InputFrame.JUMP | InputFrame.ATTACK, 0 if _chains(f) else 127 * toward, 0)
 	if dice < 85:
-		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_UP)
+		return _tap(press, InputFrame.SPECIAL, 40 * toward, -127) if _walled(f) else _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_UP)
 	return _dodge(st, f, t, 99)
 
 
@@ -1592,7 +1592,7 @@ static func _legion_fight(f: Fighter, t: Fighter, st: Stage, room: int, threat: 
 		return _tap(press, InputFrame.ATTACK, 0, 80)
 	if dice >= 12 and dice < 30 and f.shot == 0 and absi(dx) >= PILUM.x and absi(dx) <= PILUM.y:
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 0)
-	return _tap(press, InputFrame.SPECIAL, 40 * toward, -127) if dice >= 30 and dice < 37 and absi(dx) <= WHEEL and not t.shielding() else -1
+	return _tap(press, InputFrame.SPECIAL, 40 * toward, -127) if dice >= 30 and dice < 45 and absi(dx) <= WHEEL and not t.shielding() else -1
 
 
 ## In his specials: the javelin held till it is full or the foe is near, and in its way; the shields held while a blow or a shot is on its

@@ -36,12 +36,21 @@ func test_he_gathers_his_javelin_and_stops_an_axe() -> void:
 			sim.fighters[1].facing = -1
 			if far:
 				f._start_special(Moves.NAMES.size())
+			var seen := PackedStringArray()
 			for n in 110:
 				sim.step(PackedInt32Array([Bot.think(sim, 0, FIGHT, 9), InputFrame.pack(InputFrame.SPECIAL, 0, 0) if n == 2 and not far else N]))
 				if far and f.shot != 0 and f._moves.names[f.shot] == "pilum_on":
 					full += 1
 					break
+				var now: String = "%s %s" % [S.keys()[f.state], f._moves.names[f.move] if f.state == S.SPECIAL else ""]
+				if seen.is_empty() or not seen[-1].ends_with(now):
+					seen.append("%d %s" % [n, now])
+				for e: Dictionary in sim.events:
+					if e.type in ["hit", "wall", "shot"]:
+						seen.append("[%d %s by %s]" % [n, e.type, e.get("attacker", e.get("player", ""))])
 				stopped += int(not far and sim.events.any(func(e: Dictionary) -> bool: return e.type == "wall"))
+			if not far:
+				gut.p(", ".join(seen))
 	gut.p("full javelins that struck: %d of 12, axes stopped: %d of 12" % [full, stopped])
 	assert_gt(full, 6)
 	assert_gt(stopped, 0)
