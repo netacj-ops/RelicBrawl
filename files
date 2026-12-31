@@ -1,0 +1,1 @@
+tests/core/test_ronin.gd tests/core/test_boxes.gd tests/core/test_content.gd tests/core/test_fighters.gd tests/view/test_drawings.gd tests/view/test_drawn_body.gd tests/view/test_frame_player.gd tests/view/test_features.gd tests/view/test_bot_ronin.gd tests/view/test_hitfit.gd tests/net/test_ronin_online.gd
