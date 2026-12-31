@@ -259,8 +259,8 @@ func test_the_ghosts_throw_with_him() -> void:
 
 func test_the_full_spear_nails_them_down() -> void:
 	var sim := _sim(90)
-	sim.fighters[0].x = 60 * SUB
-	sim.fighters[1].x = 160 * SUB
+	sim.fighters[0].x = 120 * SUB
+	sim.fighters[1].x = 220 * SUB
 	var seen := _step(sim, _in(SP), 90) + _step(sim, N, 60)
 	assert_eq(_hits(seen), 2)
 	assert_between(_dealt(sim), 215, 235)
@@ -393,7 +393,7 @@ func test_a_turned_spear_does_not_take_his_ghosts_along() -> void:
 	var sim := _sim(30, "immortal")
 	_spear_out(sim, 2)
 	_ghost(sim, 0, 290, 1)
-	_ghost(sim, 1, 500)
+	_ghost(sim, 1, 340)
 	_step(sim, N, 1)
 	assert_eq(Horns.read(sim.fighters[0], 1)[Horns.AGE], 0, "nor does the one that stands throw again")
 	var seen := _step(sim, N, 40)
