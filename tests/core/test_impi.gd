@@ -96,10 +96,25 @@ func test_his_steps_end_before_a_foe() -> void:
 	for side: int in [1, -1]:
 		var miss := _sim(300)
 		var g: Fighter = miss.fighters[0]
-		g._start_attack(Moves.id_of("jab2"), side)
+		g._start_attack(Moves.id_of("jab1"), side)
 		var from: int = g.x
-		_step(miss, N, 6)
-		assert_eq(absi(g.x - from), 20 * SUB)
+		var n := 0
+		while n < 40 and not (g.move == Moves.id_of("jab2") and g.state_frame == 5):
+			_step(miss, _in(AT) if n % 2 == 0 else N, 1)
+			n += 1
+		assert_eq((g.x - from) * side, 20 * SUB)
+
+
+## The Wrench: the drawn point reaches 11 px past the drawn sole, so it draws in whom only the point has met, and the kick lands too.
+func test_the_wrench_draws_in_for_the_kick() -> void:
+	for foe in Sim.fighter_list():
+		for gap: int in [24, 40, 55, 68]:
+			var sim := _sim(gap, foe)
+			_begin(sim, "fsmash")
+			var kicked := false
+			for e in _step(sim, N, 60):
+				kicked = kicked or e.type == "hit" and e.attacker == 0 and e.get("damage", 0) >= 130
+			assert_true(kicked, "%s at %d" % [foe, gap])
 
 
 ## One the drawn point of the first stab reaches is still caught by the shield and the last stab. At its very last px a heavy one may
