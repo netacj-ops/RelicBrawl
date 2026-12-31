@@ -658,13 +658,6 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				else:
 					_play("clank", -8.0, int(e.player), at)
 					_sheet("rebound", at)
-			"unbroken":  # a shield in his attack took the blow, and he goes on
-				_play("shield_block", 4.5, int(e.player), at)
-				_play("shield_clank", -2.0, int(e.player), at)
-				moving.event("unbroken", int(e.player), at, fighters[int(e.player)].facing)
-			"shot_turned":  # his blade sends the thrown thing back
-				_play("clank", 0.0, int(e.player), at)
-				moving.event("shot_turned", int(e.player), at, fighters[int(e.player)].facing)
 			"shot_clank":
 				_play("clank", 0.0, int(e.player), at)
 				_sheet("clank", at)
@@ -686,7 +679,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 			"unbroken", "shot_turned":  # the Immortal's shield takes the one blow; his blade sends a shot back
 				var his := _own(int(e.player), "unbroken" if e.type == "unbroken" else "shot_back")
 				_play(his if his != "" else "clank", 0.0, int(e.player), at)
-				_twinkle(int(e.player), at, PALE)
+				moving.event(str(e.type), int(e.player), at, fighters[int(e.player)].facing)
 			"let_go":  # dropped from the hook, or stepped on
 				_play("footstool" if e.stone else "land", -4.0, int(e.attacker), at)
 				_sheet("footstool_puff" if e.stone else "dash_dust", at + Vector2(0, Fighter.HEIGHT / 2.0 / Fighter.SUB))
