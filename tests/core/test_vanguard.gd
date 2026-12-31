@@ -386,3 +386,39 @@ func test_the_thrown_sword_rests_over_the_stage_only() -> void:
 		f.resting = 80
 		_step(sim, _in(SP, 0, -127), 1)
 		assert_eq([_doing(f), f.resting], ["uspecial", 180], "%s: his way back is free" % [at])
+
+
+## The foe stands `at` px from him, `up` px over the floor, held there: what the move does to him.
+func _struck(move: String, at: int, up: int, stop := 99) -> Array[Dictionary]:
+	var sim := _sim()
+	var out: Array[Dictionary] = []
+	_put(sim, 0, 200, 60 if move == "uair" else 0)
+	sim.fighters[0].facing = 1
+	sim.fighters[0]._start_attack(Moves.id_of(move), 1)
+	for n in 50:
+		if sim.fighters[1].hitlag == 0 and out.is_empty():
+			_put(sim, 1, 200 + at, up)
+		if move == "uair":
+			sim.fighters[0].y = sim.stage.floor_y - 60 * SUB
+		if n == stop:
+			sim.fighters[0].take_hit(20000, 45, 2, 1, 4)
+		out.append_array(_hits(_step(sim, N, 1)))
+	return out
+
+
+## The owner: "The spirit animals should all have hitboxes". Past the blade the animal strikes alone, weaker, and once; near him the blade does.
+func test_his_animals_strike_where_the_blade_does_not() -> void:
+	var f: Fighter = _sim().fighters[0]
+	for c: Array in [["ftilt", 74, 0, 24], ["uair", 30, 135, 8], ["usmash", 20, 92, 0], ["dsmash", 60, 0, 28], ["dsmash", -48, 0, -24]]:
+		var boxes: Array[Moves.Hitbox] = f._moves.get_move(Moves.id_of(c[0])).hitboxes
+		var far := _struck(c[0], c[1], c[2])
+		assert_eq(far.size(), 1, "%s, %d px off: once" % [c[0], c[1]])
+		if far.size() == 1:
+			assert_true(boxes[far[0].n].tags.has("spirit"), "%s: by the animal" % c[0])
+		if c[3] != 0:
+			var near := _struck(c[0], c[3], 90 if c[0] == "uair" else 0)
+			assert_eq(near.size(), 1, "%s: he is struck once" % c[0])
+			if near.size() == 1 and far.size() == 1:
+				assert_false(boxes[near[0].n].tags.has("spirit"), "%s: the blade wins" % c[0])
+				assert_almost_eq(float(far[0].damage) / near[0].damage, 0.6, 0.02, c[0])
+	assert_eq(_struck("ftilt", 74, 0, 11).size(), 0, "struck out of the blow, his tiger bites nobody")
