@@ -38,7 +38,7 @@ func test_every_entry_names_a_sheet_and_a_move_he_has() -> void:
 	for m: String in _all():
 		var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray([m.get_slice("/", 0).replace("any", "knight"), "knight"]))
 		var what := m.get_slice("/", 1).replace("air_land", "air").replace("helpless_land", "helpless")
-		var state: bool = what in ["hit", "bottle_break", "soaked", "alight", "double_jump", "special_back", "unbroken", "shot_turned", "horn_stands", "horn_gone", "horn_joins", "horns_shut", "throw_f", "throw_b", "throw_u", "throw_d"] or Fighter.State.has(what.to_upper())
+		var state: bool = what in ["hit", "bottle_break", "soaked", "alight", "double_jump", "special_back", "unbroken", "shot_turned", "horn_stands", "horn_gone", "horn_joins", "horn_runs", "horns_shut", "throw_f", "throw_b", "throw_u", "throw_d"] or Fighter.State.has(what.to_upper())
 		if sim.fighters[0]._moves.names.has("nspecial"):  # one whose specials are not in yet may have his entry before them
 			assert_true(state or sim.fighters[0]._moves.names.has(what), m)
 		for r: Dictionary in _all()[m]:
@@ -556,7 +556,10 @@ func test_a_spirit_animal_comes_and_goes() -> void:
 		b.erase("way")
 		assert_eq(mesh.call(s, how, b, [], true)[1], rich[1], id + ": the same again after a rollback")
 		var sum := func(m: Array) -> float: return Array(m[2]).reduce(func(a: float, c: Color) -> float: return a + c.a, 0.0)
-		assert_lt(sum.call(mesh.call(s, how, b, [Vector2(20, 0)], true)), sum.call(rich), id)
+		var foe := Vector2(20, 0)
+		if how.has("gait"):  # its body is the last of its mesh: he stands in the middle of it
+			foe = Array(rich[1].slice(-22)).reduce(func(a: Vector2, p: Vector2) -> Vector2: return a + p / 22.0, Vector2(0, 10))
+		assert_lt(sum.call(mesh.call(s, how, b, [foe], true)), sum.call(rich), id)
 		for e: Array in fx.moving.rules.values():
 			for r: Dictionary in e:
 				if r.get("spirit") == id:
