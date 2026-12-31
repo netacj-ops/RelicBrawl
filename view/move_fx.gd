@@ -109,7 +109,7 @@ func follow(fighters: Array) -> void:
 	for b in _bursts:
 		if b.rule.has("spirit"):
 			var how: Dictionary = spirits[b.rule.spirit]
-			if _state(fighters[b.who]) != b.move and (b.has("left") or b.age < int(how.hit)):  # he was stopped before the blow: it goes with it
+			if _state(fighters[b.who]) != b.move and (b.has("left") or b.age < int(how.go[0])):  # he was stopped, or landed: it strikes no more and goes
 				b.left = float(b.get("left", 1.0)) - 0.12
 			elif b.age < int(how.get("with", 0)):
 				b.at = _men[b.who] + _spot(b.rule.at, 0, b.side)
