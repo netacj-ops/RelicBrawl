@@ -40,6 +40,7 @@ var names := PackedStringArray(NAMES)  # by id: NAMES, then SPECIALS and his fol
 var has_specials := false  # a value, not a call: every fighter asks it several times a step
 var has_windows := false   # some move of his has a "low", "safe" or "no_body" window
 var has_close_in := false
+var has_stop := false
 var pets := false  # some thrown thing of his is alive: it runs back to him (Move.pet)
 var soaks := false  # some blow of his soaks whom it hits (Hitbox.soak)
 var taunt := 0  # the taunt's frames; 0 = none
@@ -232,6 +233,7 @@ class Move:
 	var runs_up := false         # straight through the air, else along the floor
 	var delay_at := -1           # a smash waits here while Attack is held, `delay_max` frames at most
 	var delay_max := 0
+	var stop := 0  # px from his middle to that of a foe before him where his step ends; 0 = it does not look (Sim._stop_short)
 	var close_in := NONE  # (from, to): he and a fighter in front stop at Sim.PUSH_CLOSE, not chest to chest; none
 	var armour_from := -1        # heavy armour on frames armour_from to armour_to (Combat.armoured); -1 if none
 	var armour_to := -1
@@ -385,6 +387,7 @@ static func from_dict(data: Dictionary) -> Moves:
 						m.errors.append("%s goes on to \"%s\", which is no jab." % [mv.name, found[to].name])
 		if not m.errors.is_empty():
 			m.list = []
+		m.has_stop = found.any(func(mv: Move) -> bool: return mv != null and mv.stop > 0)
 		m.has_close_in = found.any(func(mv: Move) -> bool: return mv != null and mv.close_in != NONE)
 	return m
 
@@ -569,6 +572,8 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 	if kind == Kind.SPECIAL:
 		_read_special(mv, d, at, errors, all)
 	mv.close_in = _window(d, "close_in", mv.len, at, errors)
+	if d.has("stop"):
+		mv.stop = _num(d, "stop", 1, 200, at, errors)
 	if d.has("delay"):
 		if mv.kind != Kind.SMASH or typeof(d["delay"]) != TYPE_DICTIONARY:
 			errors.append("%s: \"delay\" is a smash's, written as { ... }." % at)

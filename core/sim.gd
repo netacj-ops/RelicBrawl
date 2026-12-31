@@ -312,6 +312,7 @@ func step(inputs: PackedInt32Array) -> void:
 		if locked:
 			_count_in(fighters[i], inputs[i])
 		held_to_break.append(not was and fighters[i].state == Fighter.State.SHIELD_BREAK)
+	_stop_short()
 	_meet()
 	_drag_along()
 	_push_in_air()
@@ -455,6 +456,23 @@ func _drag_along() -> void:
 			if pull > 0 and py <= stage.floor_y and g.x >= stage.floor_left and g.x <= stage.floor_right:
 				g.y = mini(g.y, stage.floor_y)  # a hair under it he would be pushed out at the stage's side
 			g._push_out_of_main_platform(stage, px, py, false)
+
+
+## A move with a `stop`: this step takes him no nearer than that to a fighter before him, struck or not (one just struck has no push
+## body, and he would step into him). One who was nearer already stays where he is.
+func _stop_short() -> void:
+	if not fighters.any(func(f: Fighter) -> bool: return f._moves.has_stop):
+		return
+	var to := PackedInt32Array()  # read from all before anyone is set back: player numbers decide nothing
+	for f in fighters:
+		var x: int = f.x
+		if f.state == Fighter.State.ATTACK and f._moves.get_move(f.move).stop > 0:
+			for g in fighters:
+				if g != f and g.state != Fighter.State.OUT and g.state != Fighter.State.RESPAWN and absi(g.y - f.y) < Fighter.HEIGHT and (g.x - f._x0) * f.facing > 0:
+					x = f.facing * maxi(f._x0 * f.facing, mini(x * f.facing, g.x * f.facing - f._moves.get_move(f.move).stop * Fighter.SUB))
+		to.append(x)
+	for i in fighters.size():
+		fighters[i].x = to[i]
 
 
 const PUSH_CLOSE := 4 * Fighter.SUB  # on a move's `close_in` frames
