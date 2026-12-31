@@ -298,6 +298,29 @@ func test_beside_the_stage_the_thrown_sword_lets_go_and_he_takes_the_ledge() -> 
 	assert_true(hung)
 
 
+## Let go beside the stage, a foe at 5 % can act at once and has his jump and his up special: no pull to the death.
+func test_whom_the_thrown_sword_lets_go_beside_the_stage_he_can_act() -> void:
+	for foe: String in ["huscarl", "jaguar", "monk"]:  # heavy to light
+		var made := _up_b([Vector2i(16, 0)], [foe], 5000)
+		var sim: Sim = made[0]
+		var f: Fighter = sim.fighters[0]
+		var g: Fighter = sim.fighters[1]
+		for i in 2:
+			_put(sim, i, sim.stage.floor_right / SUB + 30 + 16 * i, 20)
+		g.percent = 5000
+		_step(sim, N, 1)
+		assert_gt(_hits(_step(sim, _in(SP, 0, -127), 1) + _step(sim, N, 45)).size(), 3, foe + " is caught")
+		for n in 90:
+			if f.y > sim.stage.floor_y:
+				break
+			_step(sim, N, 1)
+		_step(sim, N, 2)
+		assert_eq(g.state, S.AIR, foe)
+		assert_gt(g.jumps_left, 0, foe)
+		assert_true(g.has_up_special(), foe)
+		assert_lt((g.y - sim.stage.floor_y) / SUB, 30, foe + ": not deep")
+
+
 ## The owner's table: px from his middle to the end of what strikes.
 func test_his_normals_reach_as_far_as_his_table_says() -> void:
 	var goal := {"jab1": 32, "jab2": 47, "jab3": 48, "ftilt": 50, "dtilt": 49, "dash_attack": 50, "fsmash": 61, "dsmash": 44, "nair": 43, "fair": 42}

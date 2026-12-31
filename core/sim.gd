@@ -414,10 +414,13 @@ func _drag_along() -> void:
 		if not f.whirling():  # a dash on its "drag" frames keeps whom he has back to the stage and straight up; carried farther out, a foe of 40 % was lost
 			out_left = f.x < stage.deck_left() - DRAG_OUT * Fighter.SUB and f.x < f._x0
 			out_right = out_right and f.x > f._x0
-		if f.hitlag > 0 or not (f.whirling() or f.state == Fighter.State.SPECIAL and f._within(f._now().drag)) or out_left or out_right:
+		if f.hitlag > 0 or not (f.whirling() or f.state == Fighter.State.SPECIAL and f._within(f._now().drag)):
 			continue
 		var pull: int = 0 if f.whirling() else f._now().drag_pull
-		if pull > 0 and f.y > stage.floor_y:
+		if out_left or out_right or (pull > 0 and f.y > stage.floor_y):
+			for g in fighters:
+				if pull > 0 and g.state == Fighter.State.HITSTUN and g.kb_from == a + 1 and (g.y > stage.floor_y or g.x < stage.floor_left or g.x > stage.floor_right):
+					g.stun = 0  # let go beside the stage he can act at once: stunned on he fell too deep to come back
 			continue
 		for g in fighters:
 			var far: Vector2i = DRAG_REACH if pull == 0 else Vector2i(PULL_REACH.x if g._left_x() == 0 else DRAG_REACH.x, PULL_REACH.y)
