@@ -793,7 +793,7 @@
  "_grains": "Loose bits, each on its own path (MoveFx._grains says what each number is). arc: they lie along the sweep of a blade. way: turned along his flight. fits: a shot's own, run through in as long as it flies. An entry of `moves` with `grains` lets one of these go; `every`: again so often (only for his rum on a foe: soaked, alight).",
  "grains": {
   "vg_shed": {"n": 5, "ball": [0, 40], "aim": 70, "spread": 110, "v": [0.6, 3.2], "drag": 0.9, "fall": 0.02, "life": [8, 18], "size": [4, 1], "uneven": 2, "cols": ["f0f8f4", "cfe8e6", "9fcfc0", "5f9a92"], "odd": [7, "a8382c"], "strength": 0.9},
-  "vg_draw": {"n": 16, "ball": [0, 52], "v": [0, 0], "life": [6, 11], "wait": 3, "in": true, "size": [4, 2], "uneven": 2, "cols": ["5f9a92", "9fcfc0", "cfe8e6", "f0f8f4"], "odd": [8, "a8382c"], "strength": 0.95},
+  "vg_draw": {"n": 16, "ball": [0, 52], "v": [0, 0], "life": [6, 11], "wait": [0, 3], "in": true, "size": [4, 2], "uneven": 2, "cols": ["5f9a92", "9fcfc0", "cfe8e6", "f0f8f4"], "odd": [8, "a8382c"], "strength": 0.95},
   "vg_updraft": {"n": 26, "box": [56, 4], "aim": 90, "spread": 26, "v": [1.5, 11], "drag": 0.88, "fall": 0.03, "life": [12, 26], "size": [5, 1], "uneven": 2, "cols": ["fff0c8", "e8d6a8", "c8b88c"], "strength": 0.8},
   "vg_breaks": {"n": 5, "box": [84, 16], "aim": 90, "spread": 60, "v": [0.3, 2.2], "drag": 0.92, "fall": -0.01, "life": [9, 20], "size": [5, 1], "uneven": 3, "cols": ["cfe8e6", "9fcfc0", "5f9a92"], "odd": [9, "a8382c"], "strength": 0.85},
   "vg_glint": {"n": 7, "box": [44, 34], "aim": 90, "spread": 40, "v": [0.4, 1.8], "drag": 0.95, "fall": -0.015, "life": [10, 20], "size": [2, 1], "cols": ["f4e6c0", "d9b262", "a87e3a"], "strength": 0.95},
