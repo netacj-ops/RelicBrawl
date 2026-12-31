@@ -919,8 +919,9 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 		var slot := _slash_slot(int(e.move))
 		var heavy := slot == "whiff_heavy"
 		var did: String = by._moves.names[int(e.move)] if by != null else ""
+		var mv: Moves.Move = by._moves.get_move(int(e.move)) if by != null else null
 		bare = BARE.has("%s/%s" % [_kind(who), did])
-		var own := not bare and _own_hit(e, "%s/%s" % [_kind(who), did], heavy, drop, at, (by.charge if by._moves.get_move(int(e.move)).led else by.state_frame) if by != null else 0)
+		var own := not bare and _own_hit(e, "%s/%s" % [_kind(who), did], heavy, drop, at, (by.charge if mv != null and mv.led else by.state_frame) if by != null else 0)
 		if not own:
 			_play(slot, (-8.0 if heavy else -1.0) - drop, who, at)
 			_play("hit_light" if bare else MATTER.get(_kind(who), "mat_steel"), (-4.0 if heavy else -4.5) - drop, who, at)

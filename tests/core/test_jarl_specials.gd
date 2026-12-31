@@ -484,7 +484,7 @@ func test_a_blow_on_the_cloak() -> void:
 		var blow := Moves.Hitbox.new()
 		blow.hitlag = 100
 		var none: Array[int] = [-1, -1]
-		var found: Array[Dictionary] = [{"a": 1, "t": 0, "a_x": 226 * SUB, "d": c[0] * 105, "h": blow, "thrown": false, "x": 0, "y": 0, "voided": false}]
+		var found: Array[Dictionary] = [{"a": 1, "t": 0, "a_x": 226 * SUB, "d": c[0] * 105, "h": blow, "thrown": false, "horn": -1, "x": 0, "y": 0, "voided": false}]
 		sim._catch_blow(found, 0, none, none.duplicate())
 		assert_eq(sim.fighters[0].caught, c[1])
 	var back := _sim([200, 180])
