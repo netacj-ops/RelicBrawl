@@ -266,7 +266,7 @@ func test_struck_or_caught_at_the_top_of_his_lift() -> void:
 func test_his_animals_strike_once_and_after_the_blade() -> void:
 	var smash := func(c: int) -> int: return InputFrame.pack(InputFrame.SMASH, 0, 0, c)
 	# his move, the press, how high he is, the tick from which the foe hangs at (ahead, up)
-	for row: Array in [["fsmash", smash.call(InputFrame.C_RIGHT), 0, 26, 45, 0], ["usmash", smash.call(InputFrame.C_UP), 0, 0, 12, 76], ["dsmash", smash.call(InputFrame.C_DOWN), 0, 0, 58, 0],
+	for row: Array in [["fsmash", smash.call(InputFrame.C_RIGHT), 0, 26, 45, 0], ["usmash", smash.call(InputFrame.C_UP), 0, 0, 22, 76], ["dsmash", smash.call(InputFrame.C_DOWN), 0, 0, 58, 0],
 			["dsmash", smash.call(InputFrame.C_DOWN), 0, 0, -58, 0], ["uair", _in(AT, 0, -127), 90, 13, 14, 68], ["lion", _in(SP, 127), 0, 0, 66, 0]]:
 		var seen: Array[Dictionary] = []
 		for lower in range(0, 40 if row[5] > 0 else 1, 2):  # let down on him from above: the animal must reach him first
