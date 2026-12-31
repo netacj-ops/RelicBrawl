@@ -283,4 +283,4 @@ static func _shut(sim: Sim, a: int, t: int) -> void:
 		g.take_hit(kb, h.angle * 100, a + 1, signi(f.x - g.x) if f.x != g.x else -g.facing, h.hitlag)
 	g.hitlag = maxi(g.hitlag, h.hitlag)
 	sim._struck(t, a)
-	sim.events.append({"type": "horns_shut", "player": a, "target": t, "x": g.x, "y": g.y, "damage": shown, "kb": kb / 1000})
+	sim.events.append({"type": "horns_shut", "player": a, "by": a, "target": t, "x": g.x, "y": g.y, "damage": shown, "kb": kb / 1000})

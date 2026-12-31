@@ -754,10 +754,12 @@ func _flies_out(f: Fighter, input: int) -> bool:
 	return out
 
 
-## Damage outside a hit, pummel or throw (the grab's 1 % and 3 %), with a "damage" event so the % always adds up.
-func _extra(t: int, d: int) -> void:
+## Damage outside a hit, pummel or throw (the grab's 1 % and 3 %), with a "damage" event so the % always adds up; `by`: whose doing it is, if anybody's.
+func _extra(t: int, d: int, by := -1) -> void:
 	var dealt: int = _hurt(t, d)
 	events.append({"type": "damage", "target": t, "damage": dealt, "x": fighters[t].x, "y": fighters[t].y})
+	if by >= 0:
+		events[-1].by = by
 
 
 ## Damage `d`, as shown, lands on fighter t: what he takes of it. Twice as much with the sun's power on; one who still
@@ -935,7 +937,7 @@ func _step_spikes() -> void:
 				continue
 			var by: PackedInt32Array = f._moves.get_move(SPIKES).spikes
 			f.resting = 0
-			_extra(t, _shown(by[3] * 100))
+			_extra(t, _shown(by[3] * 100), i)
 			_credit(t, i)
 			g._enter(Fighter.State.STOOLED)
 			g.stun = by[4]
@@ -967,7 +969,7 @@ func _step_pet(i: int, mv: Moves.Move) -> bool:
 			f.hook_y += Fighter.PET_BITS + 1
 		f.shot_dir = signi(g.x - f.x) if g.x != f.x else f.shot_dir  # on the side of him who threw it: its push is away from him
 		if f.shot_age in mv.scratches:
-			_extra(f.hook_x, _shown(mv.scratch * 100))
+			_extra(f.hook_x, _shown(mv.scratch * 100), i)
 			_credit(f.hook_x, i)
 		return true
 	if mv.runs.x < 0:
@@ -1032,7 +1034,7 @@ func _step_wet() -> void:
 			elif frame % Fighter.WET_STEP == 0:
 				f.set_wet(t, left - Fighter.WET_STEP)
 			if left < 0 and -left % BURN_EVERY == 0:
-				_extra(t, _shown(BURN_HIT))
+				_extra(t, _shown(BURN_HIT), i)
 				_credit(t, i)
 
 
@@ -1716,7 +1718,7 @@ func _guard_blow(found: Array[Dictionary], t: int, victim_lag: Array[int], attac
 	g.hit_mask |= Fighter.GUARDED
 	g.resting = mv.guard_owed
 	_credit(t, best.by)
-	_extra(t, _shown(best.d) / 2)
+	_extra(t, _shown(best.d) / 2, best.by)
 	events.append({"type": "unbroken", "player": t, "target": best.by, "x": best.x, "y": best.y})
 
 
@@ -1984,7 +1986,7 @@ func _catch(a: int, t: int) -> void:
 			if by.chain_go >= 0:
 				f.charge = clampi((absi(g.x - f.x) / Fighter.SUB - CHAIN_IN) / 5, 0, 12)
 		if by.seize_damage > 0:
-			_extra(t, _shown(by.seize_damage * 100))
+			_extra(t, _shown(by.seize_damage * 100), a)
 	if by != null and by.rung and not woke:
 		f.wake()  # a catch strikes too
 	f.partner = t + 1
@@ -2097,7 +2099,7 @@ func _carry(a: int, t: int) -> void:
 			f._start_special(mv.on_hit)
 		return
 	if mv.carry_damage > 0:
-		_extra(t, _shown(mv.carry_damage * 100))
+		_extra(t, _shown(mv.carry_damage * 100), a)
 	f.partner = 0
 	f.hit_mask |= 1 << t  # he has had his damage: the move that let him go does not strike him as well
 	g.release(1, 0, false)

@@ -140,6 +140,7 @@ func test_the_caltrops_wait_for_one_foot() -> void:
 	seen = _step(sim, N, 60, _in(0, -127))
 	assert_eq(_of(seen, "caltrops_hit"), 1)
 	assert_eq(_dealt(sim) - had, 20)
+	assert_true(_of(seen, "damage") == 1 and seen.all(func(e: Dictionary) -> bool: return e.type != "damage" or Sim.striker(e) == 0), "and it is his doing")
 	assert_eq(f.resting, 0, "gone with it")
 	_put(sim, 1, 254, 40)  # one who comes down on them after their time
 	_begin(sim, "dtilt")
@@ -359,15 +360,16 @@ func test_a_use_that_struck_and_caught_wakes_one_beast() -> void:
 
 func test_the_wolf_drags_him_back_to_the_blade() -> void:
 	var sim := _sim(80)
-	_step(sim, _in(SP, 127), 1)
+	var seen := _step(sim, _in(SP, 127), 1)
 	var far := 0
 	for k in 60:
-		_step(sim, N, 1)
+		seen.append_array(_step(sim, N, 1))
 		if sim.fighters[1].state == S.HELD:
 			far = maxi(far, sim.fighters[1].x)
 		elif far > 0:
 			break
 	assert_gt(far - sim.fighters[1].x, 25 * SUB)
+	assert_true(_of(seen, "damage") == 1 and seen.all(func(e: Dictionary) -> bool: return e.type != "damage" or Sim.striker(e) == 0), "the bite is his doing")
 
 
 func test_a_shield_stops_the_wolf_and_not_the_minotaur() -> void:

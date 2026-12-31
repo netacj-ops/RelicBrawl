@@ -6,7 +6,7 @@ extends RefCounted
 ## comes once it is confirmed (net/rollback.gd).
 
 const SEATS := MatchRules.SEATS
-const DAMAGE: PackedStringArray = ["hit", "pummel", "throw", "damage"]  # the events that put % on a target
+const DAMAGE: PackedStringArray = ["hit", "pummel", "throw", "damage", "horns_shut"]  # the events that put % on a target
 
 var dealt := PackedInt32Array()  # thousandths of a %, as the sim counts
 var taken := PackedInt32Array()
