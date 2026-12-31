@@ -193,7 +193,7 @@ func test_a_turned_axe_is_his() -> void:
 						_put(sim, 2, 262, 0)
 					else:
 						sim.fighters[1]._enter(S.SHIELD)
-						sim.fighters[1].shield_hp = 1
+						sim.fighters[1].shield_hp = 7000  # less than the axe takes, more than holding it does
 						his = _in(InputFrame.SHIELD)
 			if not _had(seen, "shot_turned"):
 				continue

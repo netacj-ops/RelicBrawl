@@ -1453,9 +1453,11 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 			events.append({"type": "shield_hit", "attacker": r.a, "target": r.t, "x": r.x, "y": r.y, "damage": r.d,
 				"hitlag": r.lag})
 		else:
-			events.append({"type": "hit", "attacker": r.a, "by": r.by, "target": r.t, "x": r.x, "y": r.y, "part": r.part,
+			events.append({"type": "hit", "attacker": r.a, "target": r.t, "x": r.x, "y": r.y, "part": r.part,
 				"damage": r.shown, "kb": r.kb / 1000, "angle": r.angle, "hitlag": r.lag,
 				"tumble": r.get("tumble", false), "move": r.move, "n": r.n, "tags": r.h.tags})
+			if r.by != r.a:
+				events[-1].by = r.by
 	for i in n:
 		var clank: int = _clank_lag[i] if i < _clank_lag.size() else 0
 		if victim_lag[i] >= 0:
