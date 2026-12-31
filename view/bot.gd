@@ -135,7 +135,7 @@ const GHOST_LINE := 26  # px up or down: the foe stands in the way of one
 const ISIJULA := Vector2i(100, 230)  # px: his spear
 const STAMPEDE := Vector2i(70, 180)  # px: his run
 const RAM := 54  # px: and it ends in the ram
-const LEAP_ROOM := 130  # px of floor before him for the leap
+const HORN_LEAP := 130  # px of floor before him for the leap
 const JUMP_EVERY := 60  # frames: the JUMP dummy's full hops
 const WALK_STICK := 80  # the stick of a walk, never a dash
 
@@ -1680,7 +1680,7 @@ static func _in_horns(f: Fighter, t: Fighter, mv: Moves.Move, st: Stage, home: i
 			return InputFrame.pack(InputFrame.SHIELD, 0, 0)
 		if ahead > RAM:
 			return N
-		return InputFrame.pack(InputFrame.JUMP if t.shielding() and brink > LEAP_ROOM else InputFrame.ATTACK, 0, 0)
+		return InputFrame.pack(InputFrame.JUMP if t.shielding() and brink > HORN_LEAP else InputFrame.ATTACK, 0, 0)
 	if mv.next >= 0 and f.ground < 0:
 		var down: int = (t.y - f.y) / SUB
 		var lands: int = f.x + f.facing * maxi(st.floor_y - f.y, 0) * 95 / 175  # the dive's slant
