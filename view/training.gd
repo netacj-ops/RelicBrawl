@@ -176,7 +176,7 @@ static func heard(sim: Sim, cpu: Array[bool], mine: int) -> void:
 		seen.resize(mini(seen.size(), LOG))
 	seen[0][1] += 1
 	var hits: Array[Dictionary] = sim.events.filter(func(e: Dictionary) -> bool:
-		return e.type in HITS and e.target < cpu.size() and cpu[e.target] and e.attacker >= 0 and e.attacker < cpu.size() and not cpu[e.attacker])
+		return e.type in HITS and e.target < cpu.size() and cpu[e.target] and Sim.striker(e) in range(cpu.size()) and not cpu[Sim.striker(e)])
 	if not hits.is_empty() and not hits.any(func(e: Dictionary) -> bool: return e.target == _who):
 		_who = hits[0].target
 		combo = 0

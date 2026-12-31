@@ -51,7 +51,7 @@ func withdraw(keys: PackedStringArray) -> void:
 
 func _count(e: Dictionary, times: int) -> void:
 	var t: int = int(e.get("target", -1))
-	var a: int = int(e.get("attacker", -1))
+	var a: int = Sim.striker(e)
 	if e.type in DAMAGE and t >= 0 and t < SEATS:
 		var d: int = int(e.get("damage", 0)) * times
 		taken[t] += d

@@ -192,6 +192,7 @@ func _wash(i: int) -> void:
 func _struck(e: Dictionary, sim: Sim, held: Callable) -> void:
 	var who: int = int(e.attacker)
 	var t: int = int(e.target)
+	var whose: int = Sim.striker(e)
 	if who < 0 or who >= sim.fighters.size() or t < 0 or t >= sim.fighters.size():
 		return
 	var by: Fighter = sim.fighters[who]
@@ -201,10 +202,10 @@ func _struck(e: Dictionary, sim: Sim, held: Callable) -> void:
 	if size == 0:
 		return
 	if size >= 2 and e.has("move") and "%s/%s" % [_fx._kind(who), move] != SWORD and not (kind == "blunt" and _fx._kind(who) == "pirate"):  # his cutlass is red by its own blows alone
-		var much: float = minf(REDDEN[kind] * (size - 1), 1.0 - _red[who])
-		_red[who] += much
+		var much: float = minf(REDDEN[kind] * (size - 1), 1.0 - _red[whose])
+		_red[whose] += much
 		if e.get("key") != null:
-			_reds.append({key = e.key, who = who, much = much, at = _steps})
+			_reds.append({key = e.key, who = whose, much = much, at = _steps})
 	if held.call(t) or RunThrough.at(by) >= 0:
 		return  # they bleed by themselves
 	var wound := Vector2(float(e.x), float(e.y)) / Fighter.SUB

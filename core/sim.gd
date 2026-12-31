@@ -610,6 +610,11 @@ func _side(i: int) -> int:
 	return i if rules.teams.is_empty() else rules.teams[i]
 
 
+## Whose blow an event tells of: "attacker" has the move, and a thrown weapon turned round is another one's by now.
+static func striker(e: Dictionary) -> int:
+	return int(e.get("by", e.get("attacker", -1)))
+
+
 ## Player a scores fighter t's KO for KO_CREDIT frames from now (decision 34); grabs count, as in Ultimate.
 ## Never a team mate, whose blows land with team attack on: the foe who hit him last keeps it.
 func _credit(t: int, a: int) -> void:
@@ -1135,7 +1140,7 @@ func _clank_shots() -> void:
 					f.shot_age = 0
 					events.append({"type": "shot_turned", "player": t, "target": a, "x": box[0], "y": box[1]})
 					break
-				if shot_boxes(t).any(func(o: PackedInt32Array) -> bool: return Combat.touches(box, o)):
+				if t != a and shot_boxes(t).any(func(o: PackedInt32Array) -> bool: return Combat.touches(box, o)):
 					gone.append(a)
 				elif g.hitlag == 0 and not (g.countering() and g._moves.get_move(g.move).pockets) and hitboxes(t).any(func(o: PackedInt32Array) -> bool:
 						return Combat.touches(box, o) and _clank_damage(g, o[5]) + Fighter.CLANK_RANGE >= d):
@@ -1448,7 +1453,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 			events.append({"type": "shield_hit", "attacker": r.a, "target": r.t, "x": r.x, "y": r.y, "damage": r.d,
 				"hitlag": r.lag})
 		else:
-			events.append({"type": "hit", "attacker": r.a, "target": r.t, "x": r.x, "y": r.y, "part": r.part,
+			events.append({"type": "hit", "attacker": r.a, "by": r.by, "target": r.t, "x": r.x, "y": r.y, "part": r.part,
 				"damage": r.shown, "kb": r.kb / 1000, "angle": r.angle, "hitlag": r.lag,
 				"tumble": r.get("tumble", false), "move": r.move, "n": r.n, "tags": r.h.tags})
 	for i in n:
@@ -1616,7 +1621,7 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 		if r.broke:
 			var bside: int = signi(target.x - r.a_x) if target.x != r.a_x else r.a_facing
 			target.break_shield(Combat.shield_push(r.d, r.kind, tuning, r.thrown) * bside)  # the breaking hit's push carries him (decision 90)
-			_credit(t, r.a)  # a KO from that push is the breaker's
+			_credit(t, r.by)  # a KO from that push is the breaker's
 			broken = true
 			continue
 		target.guard_hits = mini(target.guard_hits + 1, Fighter.GUARD_CANCEL)

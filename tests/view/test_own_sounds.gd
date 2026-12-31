@@ -84,7 +84,7 @@ func test_without_his_files_every_fighter_sounds_as_today() -> void:
 ## The take's loudest point lies SWING_LEAD frames in: start + lead - skipped is the first frame that can hit.
 func test_every_swing_peaks_on_the_frame_its_blow_can_hit() -> void:
 	for who in Sfx.FIGHTERS:
-		var fx := _effects(who, ["swing_light", "swing_heavy", "toss"])
+		var fx := _effects(who, Effects.SWING_LEAD.keys().filter(func(slot: String) -> bool: return slot != "swing_big"))
 		var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray([who, "ronin"]))
 		var moves: Moves = sim.fighters[0]._moves
 		for move in Moves.NAMES:
@@ -95,7 +95,7 @@ func test_every_swing_peaks_on_the_frame_its_blow_can_hit() -> void:
 			for k: int in got:
 				for h: Array in got[k]:
 					assert_false(String(h[0]).begins_with("whiff"), "%s %s: the shared swish is gone" % [who, move])
-					if "swing" in h[0] or "toss" in h[0]:  # a toss: a bare fist or boot
+					if Effects.SWING_LEAD.has(String(h[0]).trim_prefix(who + "_")):
 						assert_true(k > mv.charge or mv.charge < 0, "%s %s: not before a held smash is let go" % [who, move])
 						peaks.append(k + int(Effects.SWING_LEAD[String(h[0]).trim_prefix(who + "_")]) - roundi(h[2] * 60.0) - 1)
 			assert_false(peaks.is_empty(), "%s %s swings" % [who, move])

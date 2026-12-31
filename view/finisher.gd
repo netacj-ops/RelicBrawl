@@ -522,7 +522,7 @@ func _struck_down(e: Dictionary, sim: Sim) -> void:
 	var move := "%s/%s" % [fx._kind(int(e.attacker)), mv.name if mv != null else ""]
 	var f: int = int(e.get("f", sim.frame - 1))
 	var slope: float = absf(rad_to_deg(asin(sin(deg_to_rad(int(e.angle) / 100.0)))))
-	_blow = {who = int(e.target), by = int(e.attacker), f = f, across = slope < STEEP, above = _from_above(e, sim), lag = int(e.get("hitlag", 0)), next = f + 1, kb = minf(int(e.kb), 2.0 * KB), power = power(e, _from_above(e, sim)), seed = _seed(e, sim),
+	_blow = {who = int(e.target), by = Sim.striker(e), f = f, across = slope < STEEP, above = _from_above(e, sim), lag = int(e.get("hitlag", 0)), next = f + 1, kb = minf(int(e.kb), 2.0 * KB), power = power(e, _from_above(e, sim)), seed = _seed(e, sim),
 		axe = fx._kind(int(e.attacker)) in ["huscarl", "chief"], torn = TORN.has(move) or fx.layers.rules.get("blunt", []).has(move) or (e.type == "throw" and (mv == null or mv.slam.is_empty())),  # no edge
 		way = Vector2.from_angle(-deg_to_rad(int(e.angle) / 100.0))}
 
