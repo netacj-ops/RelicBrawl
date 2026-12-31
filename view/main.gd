@@ -2818,6 +2818,7 @@ const ALTS := {
 	"celtic_champion": {"base": ["303c33"], "dyes": ["red", "blue", "gold", "white", "steel", "ember", "ice"]},  # his cloak, dark green
 	"pirate": {"base": ["602d2b"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his waistcoat and scarf, dark red
 	"han_vanguard": {"base": ["582429"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his trousers, sleeves, scarf and plume, dark red
+	"legionary": {"base": ["642420"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his cloak, tunic and crest, dark red; his shield keeps its red
 	"ronin": {"base": ["522b2d", "4a4d51"], "dyes": ["white red", "gold blue", "gold green", "red gold", "red white", "black ember", "white ice"]},  # his sash and the cords of his armour, dark red; his hakama, grey
 }
 ## The colour of ALTS nearest each seat's own (P3's gold has none: he takes the first one left).

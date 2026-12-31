@@ -16,7 +16,8 @@ const SWISH := {"monk": 22}  # the frame of his second idle his weapon is heard 
 const SWISH_DB := -10.0  # quietly
 ## Sounds only he has on a pose outside his moves: [frame, slot, dB]. The Ronin looks along his blade; he flicks it clean and puts it away.
 const HEARD := {"ronin/idle2": [[51, "edge_hum", -12.0]], "ronin/victory": [[13, "swing_light", -4.0], [41, "sheathe", 0.0]],
-	"han_vanguard/victory": [[4, "gear", 0.0], [9, "jingle", -4.0]], "han_vanguard/idle2": [[16, "jingle", -12.0]]}
+	"han_vanguard/victory": [[4, "gear", 0.0], [9, "jingle", -4.0]], "han_vanguard/idle2": [[16, "jingle", -12.0]],
+	"legionary/victory": [[4, "sheathe", 5.0], [34, "shield_set", 4.0], [46, "gear", 3.0]], "legionary/idle2": [[6, "gear", 2.0]]}
 const DEFEAT := true  # the beaten ones' pose on the results
 const GROUNDED_VICTORY := true  # a winner in the air keeps his own drawing; false: he stands in his victory pose wherever he is
 
