@@ -274,6 +274,14 @@ func test_the_full_spear_nails_them_down() -> void:
 	assert_eq(sim.fighters[1].ground, 0, "he stays on the floor")
 
 
+## His hand is drawn farther out than one who stands against him: the spear must not begin behind that one.
+func test_the_spear_hits_one_who_stands_against_him() -> void:
+	for foe in Sim.fighter_list():
+		for held: int in [1, 90]:
+			var sim := _sim(10, foe)
+			assert_eq(_hits(_step(sim, _in(SP), held) + _step(sim, N, 60)), 1 if held == 1 else 2, "%s, held %d" % [foe, held])
+
+
 ## The longer the run, the harder the ram; with both ghosts the hardest.
 func test_the_herd() -> void:
 	var dealt := []
