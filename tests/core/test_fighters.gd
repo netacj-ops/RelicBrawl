@@ -37,7 +37,7 @@ func test_each_fighter_has_his_own_moves_and_tuning() -> void:
 	var r: Fighter = sim.fighters[1]
 	assert_eq(g._t.walk_speed, 264, "only his walk is his own")
 	assert_eq([g._t.weight, g._t.run_speed], [sim.tuning.weight, sim.tuning.run_speed], "the rest is the sim's")
-	assert_eq([r._t.weight, r._t.walk_speed, r._t.dash_speed, r._t.run_speed, r._t.air_speed], [90, 288, 1205, 1125, 589])
+	assert_eq([r._t.weight, r._t.walk_speed, r._t.dash_speed, r._t.run_speed, r._t.air_speed], [90, 352, 1205, 1125, 650])
 	assert_eq(r._t.gravity, sim.tuning.gravity, "the rest is the sim's")
 	var jab := Moves.id_of("jab1")
 	assert_ne(g._moves, r._moves)
@@ -58,7 +58,7 @@ func test_a_tuning_change_reaches_the_overridden_fighter_but_keeps_his_values() 
 	sim.apply_tuning()  # what the F4 panel and F5 do
 	var r: Fighter = sim.fighters[1]
 	assert_eq(r._t.gravity, sim.tuning.gravity)
-	assert_eq(r._t.walk_speed, 288, "his own walk stays on top")
+	assert_eq(r._t.walk_speed, 352, "his own walk stays on top")
 	assert_eq([sim.fighters[0]._t.walk_speed, sim.fighters[0]._t.run_speed], [264, 900], "the Gladiator: his walk his own, the run the sim's")
 
 
