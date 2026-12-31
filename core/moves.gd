@@ -223,10 +223,10 @@ class Grab:
 	var boxes: Array[PackedInt32Array] = [PackedInt32Array([5, 6, 34, 8, 16, -17, 7]),
 		PackedInt32Array([8, 9, 42, 8, 20, -15, 6]), PackedInt32Array([9, 10, 37, -8, -28, -15, 7])]
 	var pummel := PackedInt32Array([13, 6, 210])  # [damage, len after its hitlag, hitlag %]: Marth's 1.3 %
-	# forward, back, up, down: [release, len, damage, angle, bkb, kbg]. Marth's.
-	var throws: Array[PackedInt32Array] = [PackedInt32Array([17, 34, 40, 50, 100, 50, -1, 0, 0]),
-		PackedInt32Array([18, 44, 40, 140, 80, 60, -1, 0, 0]), PackedInt32Array([12, 44, 50, 93, 70, 102, -1, 0, 0]),
-		PackedInt32Array([19, 46, 40, 100, 95, 57, -1, 0, 0])]
+	# forward, back, up, down: [release, len, damage, angle, bkb, kbg, his step's frame and px, he turns, px ahead of him where he lets go (0: as held)]. Marth's.
+	var throws: Array[PackedInt32Array] = [PackedInt32Array([17, 34, 40, 50, 100, 50, -1, 0, 0, 0]),
+		PackedInt32Array([18, 44, 40, 140, 80, 60, -1, 0, 0, 0]), PackedInt32Array([12, 44, 50, 93, 70, 102, -1, 0, 0, 0]),
+		PackedInt32Array([19, 46, 40, 100, 95, 57, -1, 0, 0, 0])]
 
 
 class Hitbox:
@@ -410,7 +410,7 @@ static func _read_grab(g: Grab, v: Variant, errors: PackedStringArray) -> void:
 		var length: int = _num(w, "len", 2, 120, at, errors)
 		g.throws[k] = PackedInt32Array([_num(w, "release", 0, length - 1, at, errors), length,
 			_num(w, "damage", 0, 400, at, errors), _num(w, "angle", 0, 361, at, errors), _num(w, "bkb", 0, 300, at, errors),
-			_num(w, "kbg", 0, 300, at, errors), -1, 0, int(w.get("turn", false) == true)])
+			_num(w, "kbg", 0, 300, at, errors), -1, 0, int(w.get("turn", false) == true), _num(w, "lets_go", -40, 40, at, errors) if w.has("lets_go") else 0])
 		if typeof(w.get("step")) == TYPE_DICTIONARY:
 			g.throws[k][6] = _num(w["step"], "at", 1, length - 1, at + ", step", errors)
 			g.throws[k][7] = _num(w["step"], "x", -40, 40, at + ", step", errors)

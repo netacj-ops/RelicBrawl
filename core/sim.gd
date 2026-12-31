@@ -1946,6 +1946,10 @@ func _throw_release(a: int, t: int) -> void:
 	var id: int = f._moves.grab_id + 1 + f.grab_kind
 	var s: int = Combat.stale_factor(f.stale, id, false)
 	f.stale = Combat.push_stale(f.stale, id, false)
+	if w[9] != 0:
+		var g: Fighter = fighters[t]
+		g.x = f.x + f.facing * w[9] * Fighter.SUB
+		g.ground = f.ground if f.ground >= 0 and stage.on_surface(f.ground, g.x) else -1
 	_launch(a, t, w, w[2] * 100, 0, f.grab_kind, s)
 
 

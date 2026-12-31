@@ -2504,7 +2504,8 @@ func _in_hand(i: int, by: Fighter) -> Vector2:
 		_held_at.fill(Vector3(0, 0, -99))
 	if by != null:
 		var at := at_fist(by, _who(sim.fighters[i].partner - 1))
-		_held_at[i] = Vector3(at.x, at.y, sim.frame)
+		var there: bool = by.state == S.THROW and by._moves.grab.throws[by.grab_kind][9] != 0  # the rules let him go where the hand has him
+		_held_at[i] = Vector3(0, 0, sim.frame) if there else Vector3(at.x, at.y, sim.frame)
 		return at
 	var gone: int = sim.frame - int(_held_at[i].z)
 	if gone <= 0:  # a rollback: he was never held then
@@ -2514,7 +2515,7 @@ func _in_hand(i: int, by: Fighter) -> Vector2:
 
 
 ## Where a long arm has the one it holds, for each throw (ahead, back, up, down): [his tick, world px ahead, world px up]. The first is the hold,
-## the last near the sim's own place, from where he flies; only the Vanguard's back throw lets go behind him.
+## the last near the sim's own place, from where he flies; the Vanguard's back throw lets go behind him ("lets_go" in ring_dao.json).
 const IN_HAND := {
 	"ronin": [
 		[[0, 28, 0], [7, 25, 0], [11, 24, 3], [13, 19, 4]],

@@ -68,10 +68,28 @@ func _chain(sim: Sim, ways: Array[Vector2i]) -> PackedStringArray:
 	return seen
 
 
+## As drawn: the one he throws back leaves his hand behind him and never comes through him.
+func test_the_back_throw_lets_go_behind_him() -> void:
+	var sim := _sim(20)
+	_step(sim, _in(InputFrame.GRAB), 1)
+	_step(sim, N, 20)
+	assert_eq(sim.fighters[1].state, S.HELD)
+	_step(sim, _in(0, -127), 1)
+	var f: Fighter = sim.fighters[0]
+	for n in 60:
+		_step(sim, N, 1)
+		if sim.fighters[1].state != S.HELD:
+			break
+	assert_lt((sim.fighters[1].x - f.x) * f.facing, -20 * SUB)
+	var was: int = sim.fighters[1].x
+	_step(sim, N, 5)
+	assert_lt((sim.fighters[1].x - was) * f.facing, 0, "and flies on that way")
+
+
 func test_his_file_is_good() -> void:
 	assert_eq(Moves.from_file("res://content/moves/ring_dao.json").errors, PackedStringArray())
 	assert_eq(_sim().fighters[0]._t.weight, 102)
-	assert_false(WHO in Sim.fighter_list(), "not to be picked before his drawings are in")
+	assert_true(WHO in Sim.fighter_list(), "to be picked")
 
 
 func test_the_counter_runs_him_through_and_kicks_him_off() -> void:
@@ -156,7 +174,12 @@ func test_the_thrown_sword_lifts_him_and_brings_both_down() -> void:
 func test_every_whirl_of_the_thrown_sword_strikes_the_one_he_carries() -> void:
 	for foe: String in [WHO, "huscarl"]:  # a narrow one and a big one
 		var sim := _sim(16, foe)
-		var seen := _step(sim, _in(SP, 0, -127), 1) + _step(sim, N, 150)
+		var seen := _step(sim, _in(SP, 0, -127), 1)
+		for n in 150:
+			var was: int = sim.fighters[0].move
+			seen.append_array(_step(sim, N, 1))
+			if sim.fighters[0].move != was:
+				gut.p("%s, tick %d: ahead %d, over %d, %s, invuln %d" % [foe, n, (sim.fighters[1].x - sim.fighters[0].x) / SUB, (sim.fighters[0].y - sim.fighters[1].y) / SUB, S.keys()[sim.fighters[1].state], sim.fighters[1].invuln])
 		assert_eq(_hits(seen).size(), 8, "%s: six on the way up, the cut, the landing" % foe)
 		gut.p("%s: %d, hits by %s" % [foe, sim.fighters[1].percent, _hits(seen).map(func(e: Dictionary) -> String: return sim.fighters[0]._moves.names[e.move])])
 

@@ -15,11 +15,41 @@ func _sim(foe := "knight", seed_value := 1, lives := 3, stage := "") -> Sim:
 
 
 func test_the_rules_are_his_alone() -> void:
-	for who in Sim.fighter_list():
+	for who in Sim.fighter_list().filter(func(id: String) -> bool: return id != "han_vanguard"):
 		assert_false(Bot._stabs_back(Sim.new(2, 1, 3, Tuning.from_file(), null, PackedStringArray([who, who])).fighters[0]), who)
 	var f: Fighter = _sim().fighters[0]
 	assert_true(Bot._stabs_back(f))
 	assert_false(Bot._aims(f) or Bot._chains(f) or Bot._suns(f) or Bot._crewed(f), "and nobody else's are his")
+
+
+## The low sweep, ahead and behind, at one who has missed beside him; not at one who lies: he rolls away first.
+func test_he_sweeps_one_who_missed_close_by() -> void:
+	for side: int in [1, -1]:
+		for lies: bool in [false, true]:
+			var sim := _sim()
+			for n in 5:
+				sim.step(PackedInt32Array([N, N]))
+			var f: Fighter = sim.fighters[0]
+			var foe: Fighter = sim.fighters[1]
+			f.x = 0
+			f.facing = 1
+			foe.x = side * 24 * SUB
+			foe.y = f.y
+			foe.percent = 85000
+			if lies:
+				foe._enter(S.KNOCKDOWN)
+			else:
+				foe._start_attack(Moves.id_of("fsmash"), 1)
+				var last := 0
+				for h: Moves.Hitbox in foe._now().hitboxes:
+					last = maxi(last, h.last)
+				foe.state_frame = last + 1
+				assert_gt(Bot._lag(foe), 18)
+			var swept := false
+			for n in 30:
+				sim.frame += 1
+				swept = swept or Bot.think(sim, 0, FIGHT, 9) == InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_DOWN)
+			assert_eq(swept, not lies, "side %d, lying %s" % [side, lies])
 
 
 func test_he_gets_home() -> void:

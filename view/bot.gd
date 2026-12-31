@@ -513,7 +513,7 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		if dice >= 35 and dice < 55 and not lying:
 			return _tap(press, InputFrame.ATTACK, 60 * toward, 0)
 		if lying:  # jabs, the side tilt and the side smash pass over him (MVP §12.1)
-			if dice >= 65 and t.percent >= 80000:
+			if dice >= 65 and t.percent >= 80000 and not _stabs_back(f):  # the Vanguard's strikes too late: he has rolled away
 				return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_DOWN)
 			return _tap(press, InputFrame.ATTACK, 0, 80)
 		if dice >= 55 and dice < 65:
@@ -1519,7 +1519,7 @@ static func _stabs_back(f: Fighter) -> bool:
 
 
 ## What the Vanguard does before the rules all share, always well inside the floor: the falling leg, off his feet (dice 62 to 73) or out
-## of the air on one ahead and under him (0 to 24), and the thrown sword at one in the air over him. -1: none.
+## of the air on one ahead and under him (0 to 24), the thrown sword at one in the air over him, and the down smash at one close by who has missed. -1: none.
 static func _guard_fight(f: Fighter, t: Fighter, st: Stage, room: int, threat: bool, dice: int, press: bool, sure: bool) -> int:
 	var dx: int = (t.x - f.x) / SUB
 	var dy: int = (t.y - f.y) / SUB
@@ -1536,6 +1536,10 @@ static func _guard_fight(f: Fighter, t: Fighter, st: Stage, room: int, threat: b
 	if t.ground < 0:
 		var up: bool = sure and dice < (30 if t.stun > 14 else 8) and absi(t.x + _flight(t).x * 14 - f.x) <= 18 * SUB and -dy >= SWORD_UP.x and -dy <= SWORD_UP.y
 		return _tap(press, InputFrame.SPECIAL, 0, -127) if up else -1
+	var behind: bool = dx * f.facing < 0
+	if (sure and absi(dy) <= 12 and absi(dx) <= (28 if behind else 36) and _lag(t) > (18 if behind else 12)
+			and (behind or t.percent < KILL_FROM or _lag(t) <= _startup(f, "fsmash"))):  # the low sweep, ahead on 12 and behind him on 19
+		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_DOWN)
 	if absi(dy) <= 16 and dice >= 62 and dice < 74 and absi(dx) >= FLIP.x and absi(dx) <= FLIP.y and room >= FLIP_ROOM and t.state != S.KNOCKDOWN and t.state != S.DOWN_DAMAGE:
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 127)
 	return -1
