@@ -201,7 +201,7 @@ static func _build(how: Dictionary, rich: bool) -> ArrayMesh:
 			streak = 1 + dice.randi() % int(row[2])
 			v = Vector2(row[3], row[4]) * dice.randf_range(0.4, 1.4) + Vector2.from_angle(dice.randf() * TAU) * dice.randf_range(0.0, row[5])
 		life = minf(life, last - born)
-		var size := 1 + int(dice.randf() < 0.65) + int(dice.randf() < 0.25 and streak < 3)
+		var size := 1 + int(dice.randf() < (0.65 if streak < 3 else 0.35)) + int(dice.randf() < 0.25 and streak < 3)
 		var c: Color = cols[dice.randi() % cols.size()]
 		c.a = dice.randf_range(0.8, 1.0)
 		var on := Vector2(spot[0], spot[1])

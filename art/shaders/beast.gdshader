@@ -102,7 +102,7 @@ void fragment() {
 		vec2 uv = at + dFdx(at) * (to.x / dFdx(art.x)) + dFdy(at) * (to.y / dFdy(art.y));
 		if (says.b > 0.25 && says.b < 0.75) {  // the veil: long soft threads, finest at its end
 			float thread = soft(vec2(uv.x * 5.0 + age * 0.12, uv.y * 26.0)) * 0.65 + soft(vec2(uv.x * 11.0, uv.y * 61.0)) * 0.35;
-			float v = pow(clamp(1.0 - uv.x, 0.0, 1.0), 0.9) * sin(3.1416 * clamp(uv.y, 0.0, 1.0)) * smoothstep(0.28, 0.72, thread);
+			float v = pow(clamp(1.0 - uv.x, 0.0, 1.0), 0.9) * sin(3.1416 * clamp(uv.y, 0.0, 1.0)) * smoothstep(0.28, 0.72, thread) * smoothstep(0.0, 0.2, uv.x);
 			v = floor(v * 5.0 + hash(ivec2(floor(art))) * 0.9) / 5.0;
 			COLOR = vec4(mix(pale, deep, 0.6 * step(0.62, soft(vec2(uv.x * 4.0 + 9.0, uv.y * 41.0)))), v * 0.6 * says.a);
 		} else {
