@@ -125,6 +125,38 @@ func test_he_lets_the_draw_cut_go_before_he_is_reached() -> void:
 	assert_gt(hurt, 0, "and it struck")
 
 
+## Which full charges the CPU comes to by its own presses, over 24 rolls of its dice.
+func _charge(gap: int, set_up: Callable) -> Dictionary:
+	var done := {}
+	for from in 24:
+		var sim := _sim()
+		sim.frame = from * 16
+		_stand(sim, 150, gap)
+		set_up.call(sim)
+		for n in 110:
+			sim.step(PackedInt32Array([Bot.think(sim, 0, FIGHT, 9), N]))
+			if _doing(sim.fighters[0]).ends_with("_full"):
+				done[_doing(sim.fighters[0])] = true
+				break
+	return done
+
+
+func test_he_holds_a_charge_to_its_end_when_there_is_time() -> void:
+	var broken := func(sim: Sim) -> void:
+		sim.fighters[1].state = S.DIZZY
+		sim.fighters[1].stun = 4000
+	assert_true(_charge(100, broken).has("sspecial_full"), "a broken shield, floor enough ahead")
+	assert_eq(_charge(30, broken), {}, "never close by")
+	var coming := func(sim: Sim) -> void:
+		var t: Fighter = sim.fighters[1]
+		sim.fighters[0].x = sim.stage.floor_right - 110 * SUB
+		t.x = sim.stage.floor_right + 70 * SUB
+		t.y = sim.stage.floor_y - 200 * SUB
+		t.ground = -1
+		t.state = S.AIR
+	assert_true(_charge(100, coming).has("nspecial_full"), "one on his way back")
+
+
 func test_he_never_throws_himself_off_and_uses_his_specials() -> void:
 	var used := {}
 	var falls := PackedStringArray()
@@ -153,5 +185,5 @@ func test_he_never_throws_himself_off_and_uses_his_specials() -> void:
 			falls.append("match %d, %s" % [m, last])
 	gut.p("won %d of 20; %s" % [wins, used])
 	assert_eq(", ".join(falls), "", "KO'd with no hit")
-	for who: String in ["nspecial", "sspecial", "uspecial", "uspecial_chain", "dspecial", "dspecial_air", "dspecial_bounce"]:
+	for who: String in ["nspecial", "sspecial", "uspecial", "uspecial_chain", "dspecial", "dspecial_air", "dspecial_bounce", "nspecial_full"]:
 		assert_gt(used.get(who, 0), 0, who)
