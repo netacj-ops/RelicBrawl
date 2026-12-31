@@ -649,7 +649,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 			"bomb_burst":
 				_play("thump", 0.0, int(e.player), at)
 				_play("wood_crack", -6.0, int(e.player), at)
-			"shot_end" when _kind(int(e.player)) in ["shinobi", "medjay", "pirate", "ronin"]:  # the cut air has thinned out, his bomb's smoke is gone, or it fell off the world; the Medjay's sand has run out
+			"shot_end" when _kind(int(e.player)) in ["shinobi", "medjay", "pirate", "ronin", "immortal"]:  # the cut air has thinned out, his bomb's smoke is gone, or it fell off the world; the Medjay's sand has run out
 				pass
 			"shot_end":  # stuck in a floor, or spent in the air: nothing to ring on there
 				if stage != null and at.y * Fighter.SUB <= stage.floor_y:
@@ -660,7 +660,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 			"shot_clank":
 				_play("clank", 0.0, int(e.player), at)
 				_sheet("clank", at)
-			"shot_back" when _kind(int(e.player)) == "monk":  # what he gave back stays away
+			"shot_back" when _kind(int(e.player)) in ["monk", "immortal"]:  # what he gave back stays away; a beast is gone
 				pass
 			"shot_back":  # his ancestor gives it back
 				_play("grab", -8.0, int(e.player), at)
