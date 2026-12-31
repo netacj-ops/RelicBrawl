@@ -2,7 +2,7 @@
   "class": "iklwa",
   "version": 1,
   "taunt": 92,
-  "_note": "The Impi's stabbing spear, shield and club. Read as dane_axe.json. PROVISIONAL: the areas follow the planned reaches, his drawings are not cut yet.",
+  "_note": "The Impi's stabbing spear, shield and club. Read as dane_axe.json. The areas lie on his drawings.",
   "grab": {"stand": {"from": 6, "to": 7, "len": 34, "x": 8, "x2": 28, "y": -26, "r": 6}, "dash": {"from": 9, "to": 10, "len": 41, "x": 8, "x2": 28, "y": -26, "r": 6}, "pivot": {"from": 10, "to": 11, "len": 37, "x": -8, "x2": -28, "y": -26, "r": 6}, "pummel": {"damage": 12, "len": 6, "hitlag": 210}, "throws": {"f": {"release": 13, "len": 31, "lets_go": 40, "damage": 80, "angle": 36, "bkb": 64, "kbg": 50}, "b": {"release": 19, "len": 41, "lets_go": -20, "damage": 90, "angle": 135, "bkb": 64, "kbg": 53}, "u": {"release": 26, "len": 47, "lets_go": 34, "damage": 90, "angle": 90, "bkb": 72, "kbg": 54}, "d": {"release": 21, "len": 41, "lets_go": 34, "damage": 60, "angle": 68, "bkb": 58, "kbg": 34}}},
   "moves": {
     "jab1": {"kind": "jab", "len": 23, "iasa": 23, "next": "jab2", "next_from": 7, "next_from_whiff": 11, "hitboxes": [{"id": 0, "from": 4, "to": 5, "x": 14, "y": -34, "x2": 55, "y2": -34, "r": 4, "damage": 20, "angle": 361, "bkb": 14, "kbg": 15, "hitlag": 100, "flip": "F", "tags": [], "steady": true, "stun": 16}]},
