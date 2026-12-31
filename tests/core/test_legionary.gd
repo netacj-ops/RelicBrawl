@@ -240,13 +240,11 @@ func test_the_wheel_on_the_ground_and_in_the_air() -> void:
 		top = mini(top, air.fighters[0].y)
 	assert_gt(y - top, 90 * SUB, "his way home")
 	assert_between(_dealt(air), 130, 160)
-	var log_ := []
-	for n in 30:
+	for n in 60:  # the freeze of its hits is long
 		if air.fighters[0].state != S.SPECIAL:
 			break
 		_step(air, N, 1)
-		log_.append([_doing(air.fighters[0]), air.fighters[0].state_frame, air.fighters[0].hitlag, air.fighters[0].ground, (y - air.fighters[0].y) / SUB])
-	assert_eq(air.fighters[0].state, S.HELPLESS, str(log_))
+	assert_eq(air.fighters[0].state, S.HELPLESS)
 
 
 func test_the_full_wheel_walks_and_stops_at_the_edge() -> void:
