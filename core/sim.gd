@@ -439,7 +439,7 @@ func _drag_along() -> void:
 			g.y += (f.y - DRAG_AT.y * Fighter.SUB - g.y) / (4 if pull == 0 else pull)
 			if stage.platforms.any(func(p: Vector3i) -> bool: return py <= p.z and g.y > p.z and g.x >= p.x and g.x <= p.y):
 				g.y = py  # not down through a thin platform
-			if py <= stage.floor_y and g.x >= stage.floor_left and g.x <= stage.floor_right:
+			if pull > 0 and py <= stage.floor_y and g.x >= stage.floor_left and g.x <= stage.floor_right:
 				g.y = mini(g.y, stage.floor_y)  # a hair under it he would be pushed out at the stage's side
 			g._push_out_of_main_platform(stage, px, py, false)
 

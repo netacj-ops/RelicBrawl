@@ -358,6 +358,7 @@ func test_the_thrown_sword_rests_over_the_stage_only() -> void:
 			assert_eq(_doing(f) == "uspecial", left == 0, "%d left, %d px up" % [left, up])
 			_step(sim, N, 1)
 	for at: Array in [[sim.stage.floor_right / SUB + 30, 40], [sim.stage.floor_left / SUB - 30, 40], [200, -90]]:
+		_step(sim, N, 1)
 		_put(sim, 0, at[0], at[1])
 		f.resting = 80
 		_step(sim, _in(SP, 0, -127), 1)
