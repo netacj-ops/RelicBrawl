@@ -277,6 +277,8 @@ func test_the_trail_follows_the_flight_by_speed_and_ends_with_it() -> void:
 	var g: Fighter = sim.fighters[1]
 	_fly(g)
 	g.hitlag = 4
+	fx.step(_blow(sim, "uspecial_chain", 200, {"tumble": true}), sim.fighters)
+	assert_true(fx.layers._trails.is_empty() and fx._trails.is_empty(), "the Ronin's held flight leaves none")
 	fx.step(_blow(sim, "fair", 200, {"tumble": true}), sim.fighters)
 	assert_eq(_flight(fx, sim, Vector2i(9 * SUB, 0), 6)[1], 0, "none in the freeze")
 	assert_true(fx._trails.is_empty(), "and none of the old puffs")

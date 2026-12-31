@@ -912,7 +912,7 @@
   "rn_grit": {"uneven": 1, "n": 14, "box": [60, 3], "aim": 125, "spread": 38, "v": [1.4, 5], "drag": 0.93, "fall": 0.17, "life": [9, 20], "size": [3, 1], "cols": ["d8d8d8", "989898", "686868"], "odd": [2, "484848"], "strength": 0.95},
   "rn_ripple": {"uneven": 1, "n": 34, "both": true, "box": [20, 2], "aim": 5, "spread": 6, "v": [1.5, 7], "drag": 0.86, "fall": -0.006, "life": [8, 19], "size": [3, 1], "tail": 3, "cols": ["e6e6e6", "b0b0b0", "808080"], "odd": [3, "585858"], "strength": 0.85},
   "rn_loose": {"uneven": 1, "n": 9, "ball": [0, 30], "aim": 90, "spread": 180, "v": [0.2, 1.8], "drag": 0.93, "fall": 0.035, "life": [10, 24], "size": [3, 1], "tail": 2, "run": 1, "cols": ["d3dce0", "aab7bf", "84929c", "928c87"], "odd": [11, "c4552a"], "strength": 0.9},
-  "rn_dust": {"uneven": 3, "n": 13, "box": [20, 5], "aim": 152, "spread": 22, "v": [0.8, 3.6], "drag": 0.87, "fall": -0.01, "life": [9, 20], "size": [10, 5], "cols": ["ffffff", "e6e6e6", "cccccc"], "odd": [2, "707070"], "strength": 0.85},
+  "rn_dust": {"uneven": 1, "n": 36, "box": [20, 5], "aim": 152, "spread": 22, "v": [0.8, 3.6], "drag": 0.87, "fall": -0.01, "life": [9, 20], "size": [3, 1], "cols": ["ffffff", "e6e6e6", "cccccc"], "odd": [2, "707070"], "strength": 0.85},
   "rn_ring": {"uneven": 6, "n": 52, "box": [18, 6], "aim": 24, "spread": 22, "both": true, "v": [2.5, 11], "drag": 0.86, "fall": 0.01, "life": [9, 22], "size": [13, 7], "cols": ["ffffff", "e6e6e6", "cccccc"], "odd": [2, "686868"], "strength": 0.85},
   "rn_feathers": {"n": 8, "lanes": [0, 8, 16, 24], "aim": 60, "spread": 70, "v": [0.3, 1.5], "drag": 0.94, "fall": 0.05, "life": [9, 21], "pic": [1, 5, "turn"], "cols": ["d8d2c4", "8f979b", "565f66", "343b41"], "odd": [9, "c9703a"], "strength": 0.9}
  }
