@@ -382,7 +382,7 @@ func test_the_counter_turns_with_him() -> void:
 func test_the_answer_reaches_who_struck_him() -> void:
 	for foe: String in ["ronin", "knight", "gladiator", "huscarl", "monk"]:
 		var caught := 0
-		for gap in range(16, 90, 4):
+		for gap in range(16, 80 if foe == "ronin" else 90, 4):  # his fox bites from farther off than the club reaches, as other animals do
 			for up in [0, 30]:
 				var sim := _sim(200, 200 + gap, "", foe)
 				if up > 0:

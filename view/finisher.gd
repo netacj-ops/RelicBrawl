@@ -315,6 +315,8 @@ static func _flight(sim: Sim, t: int, most: int) -> int:
 		var g: Fighter = sim.fighters[i]
 		if i == t or g.lives <= 0:
 			continue
+		if _opens(g, t):
+			return -1
 		var from: int = _free_in(g, t)
 		var far: Vector2 = _limits(g, _name(sim, i))
 		for k in range(from + SOONEST, way.size()):
@@ -337,6 +339,8 @@ static func _limits(g: Fighter, who: String) -> Vector2:
 			if mv == null:
 				continue
 			for h in mv.hitboxes:
+				if h.marked:  # it finds only whom he has cut already: _opens()
+					continue
 				for at: Vector2 in [Vector2(h.x, h.y), Vector2(h.x2, h.y2)]:
 					reach = maxf(reach, (Vector2(at.x, at.y + Fighter.HEIGHT_PX / 2.0).length() + h.r + 12.0) * Fighter.SUB)
 			var gone := 0.0
@@ -354,6 +358,11 @@ static func _limits(g: Fighter, who: String) -> Vector2:
 		_far[who] = Vector2(reach, pace)
 	var most: float = maxf(_far[who].y, TRAVEL)
 	return Vector2(_far[who].x, most if g.state == Fighter.State.SPECIAL else clampf(Vector2(g.vx, g.vy).length() + (g.kb_speed if g.stun > 0 else 0), _far[who].y, most))
+
+
+## g has cut t in the move he is in, and the cut opens yet (Moves.Hitbox.marked), however far t is by then.
+static func _opens(g: Fighter, t: int) -> bool:
+	return g.state == Fighter.State.SPECIAL and g._now().marks and (g.hit_mask >> t) & 1 == 1 and (g.hit_mask >> (t + Fighter.BLOCKED)) & 1 == 0
 
 
 ## The first frame fighter g can start anything new on; 0 too if g's move may strike t again or lead into another.
