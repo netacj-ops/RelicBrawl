@@ -193,7 +193,8 @@ var _reads := 0  # pictures read so far by _warm_some: with Packs.came, how far 
 const OWN_FX := {"knight": ["res://art/fx/knight/fire.png", "res://art/fx/knight/tongues.png", "res://art/fx/knight/heat.png"], "medjay": ["res://art/fx/medjay/light.png", "res://art/fx/move/mdj_0.png"], "jaguar": ["res://art/fx/move/jag.png"], "celtic_champion": ["res://art/fx/move/hl.png"], "pirate": ["res://art/fx/move/bb.png"],
 	"ronin": ["res://art/fx/move/rn.png", "res://art/fx/move/rn_dsmash.png", "res://art/fx/move/rn_plain.png", "res://art/fx/move/rn_serpent.png", "res://art/fx/move/rn_snake.png", "res://art/fx/move/rn_upb.png"],
 	"legionary": ["res://art/fx/move/lg_beasts.png"],
-	"han_vanguard": ["res://art/fx/move/vg.png", "res://art/fx/move/vg_beasts.png", "res://art/fx/move/vg_fall.png", "res://art/fx/move/vg_low.png", "res://art/fx/move/vg_side.png", "res://art/fx/move/vg_upb.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
+	"han_vanguard": ["res://art/fx/move/vg.png", "res://art/fx/move/vg_beasts.png", "res://art/fx/move/vg_fall.png", "res://art/fx/move/vg_low.png", "res://art/fx/move/vg_side.png", "res://art/fx/move/vg_upb.png"],
+	"immortal": ["res://art/fx/move/im_beasts.png", "res://art/fx/move/im_dust.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
 var _ahead := {}  # path -> picture: a fighter's small pictures, read with his strips and held (_extras): few and small, kept
 var _stage_ahead := {}  # the same for the one stage the host has told (NetGame.room_stage): let go when he tells another
 var _stage_told := ""
@@ -2538,7 +2539,12 @@ const IN_HAND := {
 		[[0, 23, 0], [4, 18, 0], [12, 18, 0], [13, 33, 0]],
 		[[0, 23, 0], [5, 21, 0], [14, 7, 2], [16, -18, 2], [17, -22, 0]],
 		[[0, 23, 0], [5, 20, 0], [11, 17, 0], [13, 19, 0], [14, 10, 22]],
-		[[0, 23, 0], [6, 19, 0], [18, 19, 0], [19, 17, 0]]]}
+		[[0, 23, 0], [6, 19, 0], [18, 19, 0], [19, 17, 0]]],
+	"immortal": [
+		[[0, 24, 0], [6, 24, 0], [9, 27, 0], [13, 32, 0]],
+		[[0, 24, 0], [5, 23, 0], [10, 20, 0], [15, 2, 4], [18, -18, 2], [19, -20, 0]],
+		[[0, 24, 0], [3, 20, 2], [8, 13, 18], [17, 11, 24]],
+		[[0, 24, 0], [6, 26, 0], [12, 23, 0], [22, 18, 0]]]}
 
 
 ## World px one held in IN_HAND is drawn from where the sim has him: the arm is long, and nearer their heads would be in one place.
@@ -2820,6 +2826,7 @@ const ALTS := {
 	"pirate": {"base": ["602d2b"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his waistcoat and scarf, dark red
 	"han_vanguard": {"base": ["582429"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his trousers, sleeves, scarf and plume, dark red
 	"legionary": {"base": ["642420"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his cloak, tunic and crest, dark red; his shield keeps its red
+	"immortal": {"base": ["303c30"], "dyes": ["red", "blue", "gold", "white", "black", "ember", "ice"]},  # his coat and the band in his turban, dark green
 	"ronin": {"base": ["522b2d", "4a4d51"], "dyes": ["white red", "gold blue", "gold green", "red gold", "red white", "black ember", "white ice"]},  # his sash and the cords of his armour, dark red; his hakama, grey
 }
 ## The colour of ALTS nearest each seat's own (P3's gold has none: he takes the first one left).

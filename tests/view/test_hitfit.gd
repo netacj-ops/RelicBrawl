@@ -144,9 +144,9 @@ func _off_art(fighter: String, moves: Moves) -> PackedStringArray:
 	return bad
 
 
-## WHIRLS: a staff that turns a full circle has the ring it sweeps for its area, though one drawing shows it edge on: each
+## WHIRLS: a staff, or the Legionary with his blade out, that turns a full circle has the ring it sweeps for its area, though one drawing shows it edge on: each
 ## centre is on it at one time of the move at least.
-const WHIRLS: PackedStringArray = ["monk/nair", "monk/dsmash", "monk/uspecial", "monk/nspecial"]
+const WHIRLS: PackedStringArray = ["monk/nair", "monk/dsmash", "monk/uspecial", "monk/nspecial", "legionary/uspecial", "legionary/uspecial_air"]
 
 
 ## The same for a fighter packed on sheets (tools/art/atlas/pack.py): each drawing has its own place and size there, in
@@ -236,7 +236,7 @@ func _on_trail(move: String, f: int, p: Vector2, gap: float, step: int) -> bool:
 	for r: Dictionary in _rides.get(move, []):
 		var n: int = f - int(r.get("from", 0))
 		var q: Dictionary = _ride_sheets.get(r.sheet, {})
-		if not r.get("ride", false) or not q.has("rects") or n < 0 or n >= int(r.ticks[-1]):
+		if not (r.get("ride", false) or r.get("runs", false)) or not q.has("rects") or n < 0 or n >= int(r.ticks[-1]):
 			continue
 		var c: Array = q.rects[r.ticks.rfind_custom(func(t: float) -> bool: return t <= n)]
 		if _any_near(_image("res://art/fx/move/%s" % q.file), Rect2i(int(c[0]), int(c[1]), int(c[2]), int(c[3])), p / float(q.px) - Vector2(c[4], c[5]), gap / float(q.px), step):
@@ -357,11 +357,12 @@ func test_every_fighter_hangs_on_the_corner() -> void:
 						from + Vector2(man.anchor[0], man.anchor[1]), 6.0), "%s, drawing %d" % [fighter, k + 1])
 
 
-## A pixel with any alpha within `gap` of c (from the corner of `area`), inside `area` of the image; every `step`th pixel is looked at.
+## A pixel with any alpha (a sheet with a colour table: any number but 0) within `gap` of c (from the corner of `area`), inside `area` of the image; every `step`th pixel is looked at.
 static func _any_near(image: Image, area: Rect2i, c: Vector2, gap: float, step := 1) -> bool:
+	var table: bool = image.get_format() == Image.FORMAT_L8
 	for y in range(maxi(0, floori(c.y - gap)), mini(area.size.y, ceili(c.y + gap) + 1), step):
 		for x in range(maxi(0, floori(c.x - gap)), mini(area.size.x, ceili(c.x + gap) + 1), step):
-			if Vector2(x, y).distance_to(c) <= gap and image.get_pixel(area.position.x + x, area.position.y + y).a8 > 0:
+			if Vector2(x, y).distance_to(c) <= gap and image.get_pixel(area.position.x + x, area.position.y + y)[0 if table else 3] > 0.0:
 				return true
 	return false
 

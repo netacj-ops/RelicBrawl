@@ -23,7 +23,7 @@ static func mesh(s: Dictionary, how: Dictionary, b: Dictionary, foes: Array, ric
 		_loose(out, s, how, b, foes, full, MIST, 1)
 	for e: Array in EARLIER.slice(0 if rich else 1):
 		_body(out, s, how, b, foes, b.age - e[0], full * e[1], 1.0, false)
-	_body(out, s, how, b, foes, b.age, full, 0.0, rich)
+	_body(out, s, how, b, foes, b.age, full * _whole(how, b.age), 0.0, rich)
 	_loose(out, s, how, b, foes, full, PIECE, 1 if rich else 2)
 	_loose(out, s, how, b, foes, full, MOTE, 1 if rich else 2)
 	return out
@@ -37,6 +37,13 @@ static func place(how: Dictionary, age: float) -> Vector3:
 			var u := clampf(inverse_lerp(way[k - 1][0], way[k][0], age), 0.0, 1.0)
 			return Vector3(way[k - 1][1], way[k - 1][2], way[k - 1][3]).lerp(Vector3(way[k][1], way[k][2], way[k][3]), u)
 	return Vector3(way[-1][1], way[-1][2], way[-1][3])
+
+
+## `strikes`: [first tick, last] in which it can hit: dense then, see-through before and after, so the foe sees what strikes him.
+static func _whole(how: Dictionary, age: float) -> float:
+	if not how.has("strikes"):
+		return 1.0
+	return lerpf(1.0, 0.45, clampf(maxf(how.strikes[0] - age, age - how.strikes[1]) / 3.0, 0.0, 1.0))
 
 
 ## How much of it is there, `u` of its length from the tail: it comes head first and goes tail first.

@@ -43,6 +43,7 @@ WORN = {
                   gold=dict(hakama=True)),  # his hakama
     "han_vanguard": dict(seed=(-32, 8, .42, 1.01, .13, .8), body=(-40, 10, .36, 1.01, .08, .85), thick=1, grow=4, least=6),  # his trousers, sleeves, scarf, plume and tassel, and the red cords of his armour
     "legionary": dict(seed=(-14, 9, .55, 1.01, .16, .6), body=(-22, 12, .45, 1.01, .1, .66), thick=1, grow=4, least=12, board=True),  # his cloak, tunic and crest; his shield is as red (board())
+    "immortal": dict(seed=(74, 170, .2, 1.01, .11, .6), body=(56, 204, .12, 1.01, .05, .65), thick=1, grow=8, least=12, hem=17),  # his coat and the green in his turban; his cloak is olive and stays
     "monk": dict(seed=(9, 42, .555, .80, .20, .75), body=(-20, 44, .46, .95, .09, .80), skin=(5, 25, .35, .57, .56, .9), skin_body=(-5, 21.5, .35, .61, .3, .9),
                  skin_least=25, skin_grow=25, thick=3, grow=16, least=25, close=1, piece=.14, piece_hue=14, stick_hue=19, full=.518),  # his robe
 }
@@ -103,6 +104,22 @@ def cloth(drawing, w):
         seed = nd.binary_closing(seed, BLOCK, iterations=w["close"]) & solid & (v > .14)
     seed = nd.binary_opening(seed, disc(w["thick"]))
     m = nd.binary_dilation(seed, iterations=w["grow"], mask=body)
+    if "hem" in w:  # his run came out greyer: beside the red hem, so many px, what is green on the whole is coat; specks of green in his olive cloak are none
+        full = np.maximum(nd.uniform_filter(solid * 1., 5), 1e-6)
+        r, g, b = [nd.uniform_filter(np.where(solid, rgb[..., i], 0), 5) / full for i in range(3)]
+        steel = (rgb[..., 2] >= rgb[..., 1]) & (s < .12) & (v > .24)
+        hem = at_least(nd.binary_opening(within(h, s, v, (-14, 16, .3, .7, .14, .42)) & solid, BLOCK), 60)
+        near = nd.binary_dilation(hem, disc(w["hem"] * 2 + 1)) if hem.any() else hem
+        more = solid & near & ~steel & (g > r * .985) & (g > b * 1.01) & (rgb[..., 1] >= rgb[..., 0] * .94) & (v > .09) & (v < .36)
+        m = (m | at_least(nd.binary_opening(more, BLOCK), 14)) & ~steel
+        m |= nd.binary_closing(np.pad(m, 5), disc(7))[5:-5, 5:-5] & near & solid & ~steel & (v < .36) & (rgb[..., 1] >= rgb[..., 0] * .92)
+        lab, n = nd.label(m, BLOCK)
+        olive = solid & (r > g * .97) & (g > b * 1.08) & (s < .4) & (v < .3) & ~m
+        ring = nd.grey_dilation(lab, size=(7, 7)) * (lab == 0)
+        count = np.maximum(np.bincount(ring.ravel(), minlength=n + 1), 1)
+        lone = np.bincount(ring.ravel(), (olive | ~solid).ravel(), n + 1) / count
+        m &= ~((np.bincount(lab.ravel(), minlength=n + 1) < 150) & (np.bincount(lab.ravel(), near.ravel(), n + 1) == 0) & (lone > .45))[lab]
+        return at_least(m, w["least"])
     may = body
     if "piece" in w:
         may = body | (solid & (v > .1) & (nd.uniform_filter(m.astype(float), 5) > .6))  # a speck of its own shading
