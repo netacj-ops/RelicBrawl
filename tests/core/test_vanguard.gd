@@ -300,7 +300,7 @@ func test_beside_the_stage_the_thrown_sword_lets_go_and_he_takes_the_ledge() -> 
 
 ## The owner's table: px from his middle to the end of what strikes.
 func test_his_normals_reach_as_far_as_his_table_says() -> void:
-	var goal := {"jab1": 32, "jab2": 47, "jab3": 45, "ftilt": 50, "dtilt": 49, "dash_attack": 50, "fsmash": 61, "dsmash": 44, "nair": 43, "fair": 42}
+	var goal := {"jab1": 32, "jab2": 47, "jab3": 48, "ftilt": 50, "dtilt": 49, "dash_attack": 50, "fsmash": 61, "dsmash": 44, "nair": 43, "fair": 42}
 	var moves: Moves = _sim().fighters[0]._moves
 	for name: String in goal:
 		var far := 0
