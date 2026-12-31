@@ -600,6 +600,26 @@ func test_a_spirit_stands_where_it_strikes_while_the_blow_stands_still() -> void
 	assert_eq(s[1].moving._bursts[0].age, 10, "its blow is on tick 10, and so is its drawing")
 
 
+func test_an_animal_that_catches_its_foe_goes_on_from_where_it_was() -> void:
+	var s := _setup("legionary", {
+		"legionary/wolf": [{"sheet": "lg_beasts", "spirit": "lg_wolf", "from": 0, "ticks": [0, 74], "at": [0, 0]}],
+		"legionary/wolf_drag": [{"sheet": "lg_beasts", "spirit": "lg_wolf_drag", "from": 0, "ticks": [0, 62], "at": [0, 0], "grips": true}]})
+	var f: Fighter = s[0].fighters[0]
+	var fx: MoveFx = s[1].moving
+	for k in 20:
+		_do(f, "wolf", k)
+		s[1].step(NONE, s[0].fighters, k)
+	var was: Vector2 = Spirit._put(fx._bursts[0], Vector2(Spirit.place(fx.spirits.lg_wolf, 20).x, 0))
+	f.partner = 2
+	for k in 9:
+		_do(f, "wolf_drag", k)
+		s[1].step(NONE, s[0].fighters, 20 + k)
+		if k == 0:
+			assert_almost_eq(Spirit._put(fx._bursts[1], Vector2(Spirit.place(fx.spirits.lg_wolf_drag, 0).x, 0)).x, was.x, 0.1, "no second animal")
+	assert_true(fx._bursts[0].has("gone"), "of the first only its loose grains stay")
+	assert_almost_eq(fx._bursts[1].at.x, float(s[0].fighters[1].x) / SUB, 0.01, "and then it is by the one it caught")
+
+
 func test_a_spirit_goes_with_a_move_broken_off_before_its_blow() -> void:
 	var s := _setup("knight", {"knight/ftilt": [{"sheet": "vg_beasts", "spirit": "vg_tiger", "from": 0, "ticks": [0, 80], "at": [0, 0]}]})
 	var f: Fighter = s[0].fighters[0]

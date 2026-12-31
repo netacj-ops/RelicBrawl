@@ -16,7 +16,10 @@ uniform vec2 band = vec2(-9.0, 0.0);  // the light that runs through it: where, 
 uniform vec3 lead = vec3(1.0, 0.0, 0.0);  // the way it goes, on its drawing, and how fast (0 to 1)
 uniform vec3 pale = vec3(1.0);  // its fighter's own light
 uniform vec3 deep = vec3(0.5);  // and the dark threads of its veil, for a pale map
+uniform vec3 mid = vec3(0.6);  // the middle tone a solid animal comes apart in: its black lines and white lights alone look like picture noise
+uniform float solid = 0.0;  // 1: painted through, not a drawing of light
 uniform vec2 rest = vec2(0.0);  // the tick its blow stood still at, and how long: what was loose by then flies on
+uniform float gone = 999.0;  // the tick its next drawing took over: nothing leaves it after that
 
 varying vec2 art;
 varying vec4 says;
@@ -73,7 +76,7 @@ void vertex() {
 		}
 		off -= to / max(length(to), 0.01) * link * size * px * min(1.0, length(to) * 2.0);
 		vec2 on = w.xy + (turned(VERTEX, w.z) + off) * vec2(side, 1.0) / ART;
-		float there = step(0.0, a) * step(a, life);
+		float there = step(0.0, a) * step(a, life) * step(CUSTOM0.x, gone);
 		float seen = full * COLOR.a * pow(0.9, link);
 		if (kind < 0.5) seen *= 0.15 + 0.85 * u;
 		else if (kind < 1.5) seen *= smoothstep(-0.05, 0.1, u) * (1.0 - u * u) * (0.75 + 0.25 * cos(a * 0.7 + odd));
@@ -104,20 +107,24 @@ void fragment() {
 			float thread = soft(vec2(uv.x * 5.0 + age * 0.12, uv.y * 26.0)) * 0.65 + soft(vec2(uv.x * 11.0, uv.y * 61.0)) * 0.35;
 			float v = pow(clamp(1.0 - uv.x, 0.0, 1.0), 0.9) * sin(3.1416 * clamp(uv.y, 0.0, 1.0)) * smoothstep(0.28, 0.72, thread) * smoothstep(0.0, 0.2, uv.x);
 			v = floor(v * 5.0 + hash(ivec2(floor(art))) * 0.9) / 5.0;
-			COLOR = vec4(mix(pale, deep, 0.6 * step(0.62, soft(vec2(uv.x * 4.0 + 9.0, uv.y * 41.0)))), v * 0.6 * says.a);
+			COLOR = vec4(mix(pale, deep, 0.6 * step(0.62, soft(vec2(uv.x * 4.0 + 9.0, uv.y * 41.0)))), v * (0.6 + 0.3 * solid) * says.a);
 		} else {
 			ivec2 size = textureSize(TEXTURE, 0);
 			ivec2 p = clamp(ivec2(floor(uv * vec2(size))), ivec2(0), size - 1);
 			vec4 c = texelFetch(TEXTURE, p, 0);
 			float bright = max(c.r, c.g);
 			float wisp = soft(vec2(p) / vec2(22.0, 11.0));
-			float left = says.r + 0.002 - (hash(p) * 0.5 + wisp * 0.35 + 0.15 * (1.0 - bright));  // it comes and goes grain by grain, its lines first and last
-			c.a *= step(0.0, left);
-			c.rgb = mix(c.rgb, pale, 0.6 * step(says.r, 0.98) * step(left, 0.06));  // glinting where it comes apart
+			float left = says.r + 0.002 - (mix(hash(p), hash(p / 2 + 7), 0.6 * solid) * 0.5 + wisp * 0.35 + 0.15 * (1.0 - bright));  // it comes and goes grain by grain, its lines first and last
+			c.a *= mix(step(0.0, left), smoothstep(0.0, 0.22, left + 0.22 * smoothstep(0.9, 1.0, says.r)), solid);
+			float loosens = solid * smoothstep(1.0, 0.7, says.r);
+			c.rgb = mix(c.rgb, mid * (0.75 + 0.55 * dot(c.rgb, vec3(0.3, 0.6, 0.1))), 0.8 * loosens);
+			c.rgb = mix(c.rgb, pale, (0.6 - 0.35 * solid) * step(says.r, 0.98) * step(left, 0.06));  // glinting where it comes apart
 			if (says.b < 0.5) {
 				vec2 ahead = lead.xy * 2.0;
 				float edge = 1.0 - texelFetch(TEXTURE, clamp(p + ivec2(round(ahead)), ivec2(0), size - 1), 0).a;
 				c.rgb = mix(c.rgb, pale, step(0.5, edge) * lead.z * 0.7);
+				float back = 1.0 - texelFetch(TEXTURE, clamp(p - ivec2(0, 2), ivec2(0), size - 1), 0).a;
+				c.rgb = mix(c.rgb, pale, solid * step(0.5, back) * (0.3 + 0.4 * lead.z));
 				float d = abs(says.g - band.x + (wisp - 0.5) * 0.10);
 				float light = smoothstep(0.2, 0.0, d) * 0.6 + smoothstep(0.06, 0.0, d) * 0.35;
 				light = floor(light * 6.0 + hash(p) * 0.8) / 6.0;

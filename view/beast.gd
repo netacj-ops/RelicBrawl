@@ -36,8 +36,11 @@ static func draw(item: RID, mat: ShaderMaterial, s: Dictionary, how: Dictionary,
 	mat.set_shader_parameter("lead", Vector3(going.normalized().x, going.normalized().y, fast))
 	mat.set_shader_parameter("pale", Color(String(stuffs[how.stuff][0])))
 	mat.set_shader_parameter("deep", Color(String(stuffs[how.stuff][4])))
+	mat.set_shader_parameter("mid", Color(String(stuffs[how.stuff][2])))
+	mat.set_shader_parameter("solid", 1.0 if how.get("solid", false) else 0.0)
 	mat.set_shader_parameter("rest", b.get("rest", Vector2.ZERO))
-	if not m[0].is_empty():
+	mat.set_shader_parameter("gone", float(b.get("gone", 999.0)))
+	if not b.has("gone") and not m[0].is_empty():
 		RenderingServer.canvas_item_add_triangle_array(item, m[0], m[1], m[2], m[3], PackedInt32Array(), PackedFloat32Array(), s.tex.get_rid())
 	if b.age < ends(how):
 		RenderingServer.canvas_item_add_mesh(item, grains(how, rich).get_rid())
@@ -228,7 +231,7 @@ static func _build(how: Dictionary, rich: bool) -> ArrayMesh:
 ## The ticks at which grains leave it, the ones it runs in more often.
 static func _busy(how: Dictionary) -> PackedInt32Array:
 	var out := PackedInt32Array()
-	for t in range(maxi(int(how.come[1]) - 2, 0), int(lerpf(how.go[0], how.go[1], 0.5))):
+	for t in range(maxi(int(how.come[0]), 0), int(lerpf(how.go[0], how.go[1], 0.5))):
 		var a := Spirit.place(how, t)
 		var z := Spirit.place(how, t + 1)
 		for k in 2 + int(minf(Vector2(z.x - a.x, z.y - a.y).length(), 14.0)):
