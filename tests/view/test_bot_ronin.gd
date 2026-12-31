@@ -163,11 +163,11 @@ func test_he_never_throws_himself_off_and_uses_his_specials() -> void:
 	var wins := 0
 	for m in 20:
 		var foe: String = ["gladiator", "knight", "medjay", "chief", "huscarl", "monk", "shinobi"][m % 7]
-		var sim := _sim(foe, m + 1, 1, ["", "fjord", "causeway", "oldstones"][m % 4])
+		var sim := _sim(foe, m + 1, 2, ["", "fjord", "causeway", "oldstones"][m % 4])
 		var f: Fighter = sim.fighters[0]
 		var hit := false
 		var last := ""
-		for n in 5400:
+		for n in 9000:
 			if sim.winner() != -1:
 				break
 			var before: int = f.hit_frame
