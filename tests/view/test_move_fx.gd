@@ -630,7 +630,7 @@ func test_an_animal_that_catches_its_foe_goes_on_from_where_it_was() -> void:
 		s[1].step(NONE, s[0].fighters, 20 + k)
 		if k == 0:
 			assert_almost_eq(Spirit._put(fx._bursts[1], Vector2(Spirit.place(fx.spirits.lg_wolf_drag, 0).x, 0)).x, was.x, 0.1, "no second animal")
-	assert_true(fx._bursts[0].has("gone"), "of the first only its loose grains stay")
+	assert_true(fx._bursts[0].has("handed"), "of the first only its loose grains stay")
 	assert_almost_eq(fx._bursts[1].at.x, float(s[0].fighters[1].x) / SUB, 0.01, "and then it is by the one it caught")
 	f.partner = 0
 	_do(f, "wolf_drag", 9)

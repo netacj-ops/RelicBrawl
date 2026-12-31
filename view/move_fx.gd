@@ -117,7 +117,7 @@ func follow(fighters: Array) -> void:
 			continue
 		if b.rule.has("charge"):  # drawn to his hand, wherever he drifts
 			b.at = Vector2(fighters[b.who].x, fighters[b.who].y) / Fighter.SUB + _spot(b.rule.at, 0, fighters[b.who].facing)
-		var lands: bool = b.rule.has("spirit") and _was[b.who] != null and fighters[b.who].state_frame == _was[b.who][1] + 1  # the tick of his blow: the animal is where it strikes, not a tick short of it, all through the stillness
+		var lands: bool = b.rule.has("spirit") and b.has("move") and _was[b.who] != null and fighters[b.who].state_frame == _was[b.who][1] + 1  # the tick of his blow: the animal is where it strikes, not a tick short of it, all through the stillness
 		if lands or b.rule.has("on") or b.rule.get("runs", false) or not _fx._frozen(b.who, fighters):  # a blow's own glint, a shot's fire and smoke play out in the blow's stillness
 			b.age += 1
 		elif b.rule.has("spirit") and b.get("rest", Vector2(b.age, 0)).x == b.age:
@@ -134,7 +134,7 @@ func follow(fighters: Array) -> void:
 					b.left = float(b.get("left", 1.0)) - 0.12
 				elif b.rule.get("falls", false) and of.shot == b.shot and of.shot_left > 0:
 					b.at.y = float(of.shot_y) / Fighter.SUB
-			elif b.has("move") and not b.has("gone") and _state(fighters[b.who]) != b.move and (b.has("left") or b.age < int(how.go[0])):  # he was stopped, or landed: it strikes no more and goes
+			elif b.has("move") and not b.has("handed") and _state(fighters[b.who]) != b.move and (b.has("left") or b.age < int(how.go[0])):  # he was stopped, or landed: it strikes no more and goes
 				if how.has("gait") and not b.has("left") and b.age >= int(how.come[1]) and not rules.get("%s/%s" % [_fx._kind(b.who), _state(fighters[b.who])], []).any(func(r: Dictionary) -> bool: return r.get("grips", false) or r.has("after")):
 					Beast.breaks_up(how, b)
 				else:
@@ -205,6 +205,8 @@ func follow(fighters: Array) -> void:
 			elif f.state_frame >= int(r.from) and f.state_frame <= int(r.to):
 				_wake(i, f, r, id, _fx._frozen(i, fighters))
 		_shot(i, f)
+		if f._moves != null and f._moves.horns >= 0:
+			_horns(i, f)
 		if f._moves != null and f._moves.soaks:
 			_wet(i, f, fighters)
 	for c in _chases:
@@ -436,6 +438,19 @@ func shatter(at: Vector2, colour: Color, key: Variant) -> void:
 			_bursts.append({rule = r, at = at, side = 1, age = 0, who = -1, id = "shatter", colour = colour if r.get("own", false) else Color.WHITE, key = key})
 
 
+## What his running ghost warriors shed (core/horns.gd): "horn_runs", every so many ticks, where each is.
+func _horns(i: int, f: Fighter) -> void:
+	for k in 2:
+		var h: PackedInt32Array = Horns.read(f, k)
+		if h.is_empty() or h[Horns.RUNS] == 0:
+			continue
+		for r: Dictionary in rules.get("%s/horn_runs" % _fx._kind(i), []):
+			if h[Horns.LEFT] % int(r.every) == 0 and sheets.has(r.sheet):
+				var id := "horn/%d/%d/%d" % [i, k, h[Horns.LEFT]]
+				_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.id != id)  # a rollback, or a still blow, lets them go again
+				_bursts.append({rule = r, at = Vector2(h[Horns.X], h[Horns.Y]) / Fighter.SUB + _spot(r.at, 0, h[Horns.DIR]), side = h[Horns.DIR], age = 0, who = -1, id = id, colour = Color.WHITE})
+
+
 ## His rum on each foe (Fighter.wet): "soaked" or "alight", at the foe's feet. `every`: bits so often; `ride`: the `last` frames of it;
 ## any other goes round until then.
 func _wet(i: int, f: Fighter, fighters: Array) -> void:
@@ -579,8 +594,8 @@ func _take_over(b: Dictionary, f: Fighter) -> void:
 	if b.rule.get("grips", false) and f.partner > 0:
 		b.at.x = _men[f.partner - 1].x
 	for old in _bursts:
-		if old != b and old.who == b.who and old.rule.has("spirit") and old.rule.spirit == b.rule.get("after", old.rule.spirit) and not old.has("gone") and old.age < int(spirits[old.rule.spirit].go[0]):
-			old.gone = old.age
+		if old != b and old.who == b.who and old.rule.has("spirit") and old.rule.spirit == b.rule.get("after", old.rule.spirit) and not old.has("handed") and old.age < int(spirits[old.rule.spirit].go[0]):
+			old.handed = old.age
 			old.erase("left")
 			var was := Spirit.place(spirits[old.rule.spirit], old.age)
 			var own := Spirit.place(spirits[b.rule.spirit], 0.0)

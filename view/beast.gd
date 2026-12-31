@@ -42,8 +42,8 @@ static func draw(item: RID, mat: ShaderMaterial, s: Dictionary, how: Dictionary,
 	var box: Array = s.rects[Spirit._pose(how, b.age)]
 	mat.set_shader_parameter("broad", maxf(maxf(box[2], box[3]) * s.px / 75.0, 1.0))
 	mat.set_shader_parameter("rest", b.get("rest", Vector2.ZERO))
-	mat.set_shader_parameter("gone", float(b.get("gone", 999.0)))
-	if not b.has("gone") and not m[0].is_empty():
+	mat.set_shader_parameter("gone", float(b.get("handed", 999.0)))
+	if not b.has("handed") and not m[0].is_empty():
 		RenderingServer.canvas_item_add_triangle_array(item, m[0], m[1], m[2], m[3], PackedInt32Array(), PackedFloat32Array(), s.tex.get_rid())
 	if b.age < ends(how):
 		RenderingServer.canvas_item_add_mesh(item, grains(how, rich).get_rid())
