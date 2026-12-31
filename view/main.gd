@@ -1273,10 +1273,11 @@ func _read_picks() -> void:
 ## One online tick: this player's input comes from keyboard 1 and every seated gamepad, whichever fighter he is.
 func _net_tick() -> void:
 	_read_picks()
-	net.choose(chooser != null)
+	var mapping: bool = picker != null and net.session != null  # not the picker of the room's first match
+	net.choose(chooser != null or mapping, mapping)
 	var memory: Dictionary = InputReader._attack.duplicate()
 	var played: bool = net.session != null
-	var away: bool = controls != null or chooser != null  # F8's screen: its keys are not the fighter's
+	var away: bool = controls != null or chooser != null or mapping  # F8's screen: its keys are not the fighter's
 	var mine := PackedInt32Array()
 	for k in 1 + net.more.size():
 		var he: Fighter = net.session.sim.fighters[net.session.local + k] if net.session != null else null
@@ -1289,7 +1290,7 @@ func _net_tick() -> void:
 	if _camp:
 		_tick_camp()
 		return
-	if chooser != null and (net.over != "" or net.session == null):
+	if (chooser != null or mapping) and (net.over != "" or net.session == null):
 		_close_menu()  # the room ended or is a lobby again: that is what he must read now
 	if played and net.session == null and net.over == "":  # the last friend left: the host is back in his lobby (NetGame._to_lobby)
 		_close_versus()
@@ -1298,7 +1299,9 @@ func _net_tick() -> void:
 	if net.session != null and net.session.sim != sim:  # the match, or a rematch, began
 		if chooser != null:
 			hud.show_message("The match began: you keep your fighter", 240)
-		if controls != null or chooser != null:
+		if mapping:
+			hud.show_message("The match began: the map stays", 240)
+		if controls != null or chooser != null or mapping:
 			_close_menu()  # opened in the lobby, or a fighter not chosen in time: he would stand still behind it
 		var first: Dictionary = InputReader._attack.duplicate() if stepped else {}  # it took this read as its first input
 		sim = net.session.sim
@@ -1326,10 +1329,11 @@ func _net_tick() -> void:
 		stats.withdraw(gone)
 		gore.withdraw(gone)
 	if results != null and results.line != null:
+		results.pick_map(net.in_charge())
 		results.line.text = net.choice_line() if net.session != null and net.over == "" else "\n".join(PixelLetters.wrap(net.over, 570.0))  # why it ended: clear of the winner
 		results.wait.say("Rematch" if net.session != null and net.over == "" and net.hurry() != 0 else "")
 		results.line.position.x = CloseView.X + (Ticker.ROOM if results.wait.visible else 0.0)
-	if chooser != null:
+	if chooser != null or (picker != null and net.session != null):
 		_hurry.text = "" if net.hurry() <= 0 else "Rematch was pressed: the match starts in %d s" % net.hurry()
 	var s: Rollback = net.session
 	# the owner: "the multiplay join code is gone and i need it in the game". Not a code that lets nobody in any more.
@@ -1667,15 +1671,17 @@ static func _read_one(paths: PackedStringArray, held: Dictionary) -> bool:
 ## never two: with the one on screen that is no more than the start itself held for a moment.
 func _read_stage_ahead() -> bool:
 	var told: String = net.room_stage if net != null else ""
-	var all: String = told + (" still" if told != "" and Packs.coming("map/" + told) else "")
+	var still: bool = told != "" and Packs.coming("map/" + told)
+	var thin: bool = net == null or net.next_platforms()
+	var all: String = told + (" still" if still else "") + ("" if thin else " bare")
 	if all != _stage_told:
 		_stage_told = all
-		if all != told:
+		if still:
 			Packs.hurry("map/" + told)
 		_stage_ahead.clear()
-		_stage_files = stage_files(told, net.rules.platforms) if told != "" else PackedStringArray()
+		_stage_files = stage_files(told, thin) if told != "" else PackedStringArray()
 		if told != "":
-			_stage_files.append_array(StageView.living_files(told, net.rules.platforms))
+			_stage_files.append_array(StageView.living_files(told, thin))
 	var more: bool = net != null and (net.session == null or (net.session.decided() and (results != null or _screen_open()))) and _read_one(_stage_files, _stage_ahead)
 	if net != null and net.session == null and _warming.is_empty():
 		net.loading = more  # who comes in is not ready before the map told is read; who was ready once stays so, and a host's pick at the fire starts at once: the rest is read in the count (_come_alive)
@@ -1857,7 +1863,7 @@ func _show_results() -> void:
 	var won: bool = sim.winner() != -1 and _won_at >= 0 and (net == null or net.session == null or net.session.decided())
 	hud.results = results != null
 	hud.game_age = (0 if decisive.plays() else maxi(sim.frame - _won_at - finisher.wait(_won_at), 0)) if won else -1
-	var aside: bool = chooser != null and (net != null or solo != "")  # the fighter select over the results, which wait behind it
+	var aside: bool = (chooser != null and (net != null or solo != "")) or (picker != null and net != null)  # the fighter or stage select over the results, which wait behind it
 	var decider: bool = won and _ties()
 	if decider:
 		hud.banner = "SUDDEN DEATH"  # in the GAME beat's place: the HUD shows no beat under a banner
@@ -1986,6 +1992,7 @@ func _open_results() -> void:
 	results.again.connect(_confirm)
 	if net != null:
 		results.fighters.connect(_change_online)
+		results.maps.connect(_map_online)
 	elif solo != "":  # his seat only: the mode picks the foes
 		results.fighters.connect(_pick_fighters.bind(func() -> void:
 			SoloScreen.change(picks[0])
@@ -2005,10 +2012,37 @@ func _open_results() -> void:
 ## it counts down once somebody has asked for the rematch (NetGame.CHOOSE_MS).
 func _change_online() -> void:
 	_pick_fighters(_take_pick, true, _close_menu)
+	_count_on(chooser)
+
+
+## Online, the results' Change map, for whoever is in charge: the stage select, then the rematch is asked for with that
+## map, everything else as it was. Back: the results again.
+func _map_online() -> void:
+	if not net.in_charge():
+		return
+	_close_menu()
+	var many: int = net.people(Array(net.net.peers()))
+	var maps := PackedStringArray(Array(StageView.IDS).filter(func(id: String) -> bool: return Stage.holds(id, many)))
+	StageSelect.random_pick = ""  # the map just played is marked, though Random drew it
+	picker = StageSelect.new(net.stage_id, 3, 0, false, maps)
+	picker.online = true  # the room's stocks and time stay
+	picker.platforms = net.next_platforms()
+	picker.chosen.connect(func(id: String) -> void:
+		net.set_next_map(id, picker.platforms)
+		_close_menu()
+		net.choose(false)
+		net.confirm())
+	picker.back.connect(_close_menu)
+	add_child(picker)
+	_count_on(picker)
+
+
+## The line on a select over the online results: how long the others wait (_net_tick writes it).
+func _count_on(select: CanvasLayer) -> void:
 	_hurry = ResultsScreen._quiet("", Tempest.GOLD)
 	_hurry.position = Vector2(480, 250)
 	_hurry.size = Vector2(440, 24)
-	chooser.add_child(_hurry)
+	select.add_child(_hurry)
 
 
 ## True once someone has the wins the rules' "First to" asks for.

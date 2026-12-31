@@ -157,7 +157,7 @@ in charge, `{again: 1}` (a rematch after a win; answered with a new start), in t
 `{links: n}` (how many players he is connected to: the host can start once everyone reaches everyone; a guest whose
 link opened only after the start gets `{started: 1}` back and reads "The match started without you"; once a match is
 decided every player sends the same message to every other, with his fighter for the next match, `choosing` while he
-has the fighter select open, and from the player in charge `hurry`, the seconds an asked-for rematch still waits), and the
+has the fighter select open or (with `map`) the stage select, and from the player in charge `hurry`, the seconds an asked-for rematch still waits), and the
 drop messages of §3.1: `lost`, `drop`, `have`, `bot`.
 
 ## 5. Transport (`net/transport.gd`)
