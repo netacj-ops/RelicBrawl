@@ -15,7 +15,7 @@ const FLUTTER := 3  # ticks a drawing of the wake stays
 const FADE := 9.0  # art px a tick the wake falls behind once its move is over
 const OPENS := 40.0  # art px over which its ends narrow
 const LOW := 3072  # a bomb goes off "on the ground" up to so far over a floor, 12 px
-const HIDE := {"knight": "armour", "huscarl": "armour", "ronin": "armour", "gladiator": "bare", "chief": "bare", "monk": "bare", "jaguar": "bare"}  # what a scratch tears at ("skin"); any other wears cloth
+const HIDE := {"knight": "armour", "huscarl": "armour", "ronin": "armour", "han_vanguard": "armour", "gladiator": "bare", "chief": "bare", "monk": "bare", "jaguar": "bare"}  # what a scratch tears at ("skin"); any other wears cloth
 const CROWD := 0.65  # with three or more alive: this much of a wake's length
 
 var sheets: Dictionary = {}

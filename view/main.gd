@@ -191,7 +191,8 @@ var _camp := false  # the room is open and the fire is its lobby (_invite), unti
 var _told_code := false
 var _reads := 0  # pictures read so far by _warm_some: with Packs.came, how far this game is (NetGame.progress)
 const OWN_FX := {"knight": ["res://art/fx/knight/fire.png", "res://art/fx/knight/tongues.png", "res://art/fx/knight/heat.png"], "medjay": ["res://art/fx/medjay/light.png", "res://art/fx/move/mdj_0.png"], "jaguar": ["res://art/fx/move/jag.png"], "celtic_champion": ["res://art/fx/move/hl.png"], "pirate": ["res://art/fx/move/bb.png"],
-	"ronin": ["res://art/fx/move/rn.png", "res://art/fx/move/rn_dsmash.png", "res://art/fx/move/rn_plain.png", "res://art/fx/move/rn_serpent.png", "res://art/fx/move/rn_snake.png", "res://art/fx/move/rn_upb.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
+	"ronin": ["res://art/fx/move/rn.png", "res://art/fx/move/rn_dsmash.png", "res://art/fx/move/rn_plain.png", "res://art/fx/move/rn_serpent.png", "res://art/fx/move/rn_snake.png", "res://art/fx/move/rn_upb.png"],
+	"han_vanguard": ["res://art/fx/move/vg.png", "res://art/fx/move/vg_beasts.png", "res://art/fx/move/vg_fall.png", "res://art/fx/move/vg_low.png", "res://art/fx/move/vg_side.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
 var _ahead := {}  # path -> picture: a fighter's small pictures, read with his strips and held (_extras): few and small, kept
 var _stage_ahead := {}  # the same for the one stage the host has told (NetGame.room_stage): let go when he tells another
 var _stage_told := ""
@@ -2804,6 +2805,7 @@ const ALTS := {
 	"jaguar": {"base": ["9d7a5e", "3f664c"], "dyes": ["red black", "blue white", "green gold", "white blue", "black gold", "ember black", "ice dark"]},  # his quilted cotton; his belt, its cloth and his feathers
 	"celtic_champion": {"base": ["303c33"], "dyes": ["red", "blue", "gold", "white", "steel", "ember", "ice"]},  # his cloak, dark green
 	"pirate": {"base": ["602d2b"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his waistcoat and scarf, dark red
+	"han_vanguard": {"base": ["582429"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his trousers, sleeves, scarf and plume, dark red
 	"ronin": {"base": ["522b2d", "4a4d51"], "dyes": ["white red", "gold blue", "gold green", "red gold", "red white", "black ember", "white ice"]},  # his sash and the cords of his armour, dark red; his hakama, grey
 }
 ## The colour of ALTS nearest each seat's own (P3's gold has none: he takes the first one left).

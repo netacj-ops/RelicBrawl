@@ -77,6 +77,12 @@
 			"The Ronin's dive bounces off your head. He can dive again.",
 			"The Ronin's upward dash goes where you point. Hold it for more cuts.",
 			"The Ronin's back air spikes you. Stay out from behind him near the edge."
+		],
+		"han_vanguard": [
+			"Strike the Vanguard as he waits and he runs you through.",
+			"The Vanguard's side cuts go up or down with the stick.",
+			"The Vanguard's thrown sword comes back to him, and so do you.",
+			"A shield stops the Vanguard's falling leg. Then he is open."
 		]
 	},
 	"stages": {
