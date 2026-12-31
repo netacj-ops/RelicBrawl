@@ -173,6 +173,7 @@ func test_a_ko_inside_the_window_ends_the_look() -> void:
 	for k in Sim.FINISH_FREEZE + 2:
 		sim.step(NONE)
 	assert_gt(sim.finish_left, 0)
+	sim.fighters[0].ground = -1  # who stands is put back on his floor
 	sim.fighters[0].y = sim.stage.blast_bottom + SUB  # his own fall
 	sim.step(NONE)
 	assert_eq(sim.winner(), 1)
@@ -348,6 +349,7 @@ func test_ko_credit_lasts_three_minutes_and_names_each_line() -> void:
 func test_two_kos_on_one_frame_have_their_own_event_keys() -> void:
 	var sim := _sim(EDGE, 3)
 	for f in sim.fighters:
+		f.ground = -1
 		f.y = sim.stage.blast_bottom + SUB
 	sim.step(NONE)
 	var kos := _events(sim, "ko")

@@ -288,7 +288,7 @@ func test_a_bomb_that_rolls_slowly_off_the_edge_falls_beside_the_stage() -> void
 			var sim := _sim("shinobi", -200, 0, 400)
 			var me: Fighter = sim.fighters[0]
 			var st: Stage = sim.stage
-			sim.fighters[1].y -= 200 * SUB
+			sim.fighters[1].x = (st.floor_left if side > 0 else st.floor_right) + side * 10 * SUB  # behind him, out of the bomb's way
 			me.facing = side
 			me.x = (st.floor_right if side > 0 else st.floor_left) - side * back * SUB
 			_step(sim, _in(SP, 0, 100), 2)
