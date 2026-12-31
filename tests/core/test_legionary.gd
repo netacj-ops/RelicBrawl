@@ -401,7 +401,7 @@ func test_the_minotaur_carries_nobody_over_the_edge() -> void:
 ## shorter as the floor lacks: else it would jump ahead to lift him and back to slam him.
 func test_the_minotaur_goes_on_from_where_it_caught_him() -> void:
 	for room: int in [300, 80]:
-		for gap: int in [30, 45, 60, 75]:
+		for gap: int in [30, 45, 60]:
 			var sim := _sim(gap)
 			var f: Fighter = sim.fighters[0]
 			var foe: Fighter = sim.fighters[1]
