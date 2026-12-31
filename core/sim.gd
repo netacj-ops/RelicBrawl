@@ -49,7 +49,7 @@ const SUDDEN_TOP := 40 * Fighter.SUB     # the top line is at this y,
 const SUDDEN_BOTTOM := 30 * Fighter.SUB  # and the bottom line this far under the main platform's underside
 # What a step leaves on a fighter beside FIELDS: the kill check puts these back too, so it changes nothing at all.
 const SCRATCH: Array[StringName] = [&"_set_vy", &"_x0", &"_y0", &"_f0", &"_move0", &"_facing0", &"_ground0", &"_stunned", &"_landed_now",
-	&"_bounce", &"_stool", &"_stooled", &"_teched", &"_wall", &"_off_stage", &"_wall_jumped", &"_input", &"_sx", &"_sy"]
+	&"_froze", &"_bounce", &"_stool", &"_stooled", &"_teched", &"_wall", &"_off_stage", &"_wall_jumped", &"_input", &"_sx", &"_sy"]
 
 var frame: int = 0
 # Saved with the frame (STATE). The view reads these every frame; nothing rides on an event (a rollback re-makes those).
@@ -897,7 +897,7 @@ func _on_the_point(i: int, mv: Moves.Move) -> bool:
 func _step_spikes() -> void:
 	for i in fighters.size():
 		var f: Fighter = fighters[i]
-		if f.move >= 0 and f.state == Fighter.State.ATTACK and f.hitlag == 0 and not f._now().spikes.is_empty() and f.state_frame == f._now().spikes[0]:
+		if f.move >= 0 and f.state == Fighter.State.ATTACK and not f._froze and not f._now().spikes.is_empty() and f.state_frame == f._now().spikes[0]:
 			f.hook_x = f.x + f.facing * f._now().spikes[1] * Fighter.SUB
 			f.hook_y = f.y
 			f.resting = f._now().spikes[2]
@@ -1931,6 +1931,7 @@ func _catch(a: int, t: int) -> void:
 	var f: Fighter = fighters[a]
 	var g: Fighter = fighters[t]
 	var by: Moves.Move = f._now()  # the special that caught him, or null
+	var woke: bool = f.hit_mask & Fighter.WOKE != 0
 	if by != null and by.seize_under:
 		f.x = g.x
 		f.y = g.y - Fighter.HEIGHT
@@ -1951,7 +1952,7 @@ func _catch(a: int, t: int) -> void:
 				f.charge = clampi((absi(g.x - f.x) / Fighter.SUB - CHAIN_IN) / 5, 0, 12)
 		if by.seize_damage > 0:
 			_extra(t, _shown(by.seize_damage * 100))
-	if by != null and by.rung:
+	if by != null and by.rung and not woke:
 		f.wake()  # a catch strikes too
 	f.partner = t + 1
 	f.vx = 0

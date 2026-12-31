@@ -448,6 +448,7 @@ var _facing0 := 1
 var _ground0 := -1
 var _stunned := false
 var _landed_now := false
+var _froze := false     # this step was one of his frozen ones
 var _bounce := -1
 var _teched := -1     # this step's tech: 0 on the floor, 1 on a wall, 2 under the stage (the Sim's "tech" event)
 var _wall := 0        # written before his logic each step: the side of the main platform he touches in the air, -1 its left face, 1 its right, 0 none
