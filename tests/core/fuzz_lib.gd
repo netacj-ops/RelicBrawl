@@ -717,6 +717,8 @@ class Checker:
 						_seen("ledge_attack_climb_dy_px", ddy / SUB)  # a ledge attack is drawn from the corner; the Medjay is up in one step
 					elif s == S.SPECIAL and f._within(f._now().pull) and ddx <= 40 * SUB and ddy <= 20 * SUB:
 						_seen("chain_pull_dx_px", ddx / SUB)  # the Jaguar's chain on a ledge draws him out in five steps, then up (Fighter._climb)
+					elif s == S.SPECIAL and ddx == absi(f.vx) and ddx <= 15 * SUB and ddy == 0:
+						_seen("special_step_dx_px", ddx / SUB)  # his move's own written speed: the Knight's second cut, the Immortal's vault
 					else:
 						_seen("free_step_dx_px", ddx / SUB)
 						_seen("free_step_dy_px", ddy / SUB)
@@ -822,7 +824,7 @@ class Checker:
 			_range("buffer_bits", i, f.buffer, 0, Fighter.BUFFER_EMPTY | Fighter.HOP_BOTH)
 			_range("flicks_bits", i, f.flicks, 0, Fighter.FLICKS_EMPTY)
 			_range("stale_bits", i, f.stale, 0, Combat.STALE_BITS)
-			_range("hit_mask_bits", i, f.hit_mask & ~(Fighter.QUEUED | Fighter.LANDED | ((1 << n) - 1) << Fighter.BLOCKED), 0, (1 << n) - 1)
+			_range("hit_mask_bits", i, f.hit_mask & ~(Fighter.QUEUED | Fighter.LANDED | Fighter.GUARDED | ((1 << n) - 1) << Fighter.BLOCKED), 0, (1 << n) - 1)
 			_range("fly_f", i, f.fly_f, 0, 1000000)
 			_range("tilt_x", i, f.tilt_x, -t.shield_tilt * SUB, t.shield_tilt * SUB)
 			_range("tilt_y", i, f.tilt_y, -t.shield_tilt * SUB, t.shield_tilt * SUB)
@@ -982,7 +984,7 @@ class Checker:
 					hits += 1
 					_event_player(e, "attacker")
 					_event_player(e, "target")
-					if e.attacker == e.target or e.damage < 0 or e.kb < 0 or e.hitlag < 0 or e.part < 0 or e.part > 4:  # 3 and 4: the Ronin's arm and back leg
+					if (e.attacker == e.target and not e.has("by")) or e.damage < 0 or e.kb < 0 or e.hitlag < 0 or e.part < 0 or e.part > 4:  # 3 and 4: the Ronin's arm and back leg
 						bad("hit_event", int(e.target), "a hit event with wrong numbers: %s" % [e])
 				"shield_hit", "parry":
 					shield_hits += 1
@@ -999,11 +1001,11 @@ class Checker:
 					_event_player(e, "target")
 					if e.attacker == e.target:
 						bad("grab_event", int(e.target), "a fighter grabbed himself: %s" % [e])
-				"shot_hit", "shot_end", "bomb_bounce", "bomb_burst", "shot_clank", "coup", "counter", "shot_back", "rain_ball", "rain_burst", "sun_full", "sun_lost", "sun_end", "chain":  # the specials
+				"shot_hit", "shot_end", "bomb_bounce", "bomb_burst", "shot_clank", "shot_turned", "caltrops", "coup", "counter", "shot_back", "rain_ball", "rain_burst", "sun_full", "sun_lost", "sun_end", "chain":  # the specials
 					_event_player(e, "player")
 				"horn_stands", "horn_gone", "horn_joins":  # his ghost warriors
 					_event_player(e, "player")
-				"horns_shut", "soaked", "ignite":  # his rum
+				"horns_shut", "soaked", "ignite", "unbroken", "caltrops_hit", "wall":  # his rum; a guard that took a blow
 					_event_player(e, "player")
 					_event_player(e, "target")
 				"bounce":

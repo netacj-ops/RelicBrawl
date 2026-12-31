@@ -119,6 +119,8 @@ func follow(fighters: Array) -> void:
 				b.left = float(b.get("left", 1.0)) - 0.12
 			elif b.age < int(how.get("with", 0)):
 				b.at = _men[b.who] + _spot(b.rule.at, 0, b.side)
+				if b.rule.get("grips", false) and fighters[b.who].partner > 0:  # it has hold of the one he caught
+					b.at.x = _men[fighters[b.who].partner - 1].x
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.age < int(b.rule.ticks[-1]))
 	for w: Dictionary in _wakes.values():
 		w.live = false

@@ -46,6 +46,7 @@ var soaks := false  # some blow of his soaks whom it hits (Hitbox.soak)
 var taunt := 0  # the taunt's frames; 0 = none
 var horns := -1  # the special that leaves a ghost warrior (Move.horns); -1 = none
 var cools := false  # some special of his has a cooldown
+var lifts := false  # some move of his has a "lift"
 var sun := -1  # the special that sets off the full bar of a fighter who gathers the sun's power (Move.sun); -1 = he gathers none
 var ledge_attack := -1  # LEDGE_ATTACK's id; -1 = none
 var grab_id := NAMES.size()  # the pummel's stale id; throw k's (Fighter.grab_kind in THROW) is grab_id + 1 + k
@@ -69,6 +70,8 @@ class Move:
 	var next_ways := PackedInt32Array()  # a special's `next` by the way the stick is held at the press, in Way order; empty = always `next`
 	var landing_lag := 0
 	var hop := Vector2i(-1, 0)   # an aerial: (frame, speed) of a spring up in it, once until he lands
+	var shove := 0               # and how hard it pushes him along: v carries him v * v / 13800 px, over v / 27 frames
+	var shove_bit := 0           # each such push has its own mark past Fighter.HOPPED
 	var autocancel_before := 0
 	var autocancel_from := 0
 	var hitboxes: Array[Hitbox] = []  # file order: by id, then by first
@@ -135,6 +138,8 @@ class Move:
 	var shot := -1               # own, whose hitboxes and movement (vx, vy) count the frames of its flight
 	var shot_air := -1           # and this instead when he is off the floor (-1: the same)
 	var shot_held := 0           # it leaves only if the move was held this many frames,
+	var shot_long := -1          # held for shot_long_at frames or more it is this one that leaves instead: another beast of the hunt
+	var shot_long_at := 0
 	var shot_more := -1          # and flies so many more frames at the longest hold, its share at a shorter one (-1: one for each frame held)
 	var shot_spares := false     # whom the move itself has struck, it passes by
 	var shot_x := 0
@@ -194,6 +199,7 @@ class Move:
 	var carry := NONE            # specials, holding a fighter: the frames that bring him in; he is let go on the last,
 	var carry_damage := 0        # with this damage, tenths of a %
 	var carry_at: Array[Vector3i] = []  # where to: [frame, px ahead of the way he faced at its start, px], the last on carry.y,
+	var carry_inside := false   # and never over an edge of the main floor
 	var carry_hang := 0                 # or: until this frame the two draw together, one right under the other: the foe comes up, never down, or he goes up himself
 	var carry_hits := PackedInt32Array()       # on these frames he strikes the one he holds,
 	var carry_hit := 0                  # so hard, tenths of a %
@@ -212,6 +218,8 @@ class Move:
 	var skewer := -1             # a shot: gathered in full, it goes on as this one with the foe it has run through on its point,
 	var bears := false           # which bears him on until its first hitbox, that flings him off (Sim._on_the_point)
 	var sun := -1                # specials: held, it fills his bar (Fighter.sun_bar); with the bar full the press starts this one instead
+	var brakes := 100           # specials: % of its movement's speed that is left once it has struck somebody
+	var jump_off := NONE         # specials: on these frames a jump gets him off: from the ground, or his air jump
 	var horns := PackedInt32Array()  # specials: he leaves a ghost warrior where he stands (core/horns.gd), the row in Horns.Row order
 	var calls := 0               # specials: on this frame his ghost warriors run to him
 	var herd := PackedInt32Array()  # specials, a run: on each of these frames one more buffalo runs beside him. They, and the ghosts he runs through,
@@ -220,6 +228,7 @@ class Move:
 	var cooldown := 0            # specials: frames after its end before he has it again, or another one with a cooldown (Fighter.cooling)
 	var rest := 0                # the same with a counter of its own (Fighter.resting): it and a cooldown do not lock each other
 	var rest_home := false       # off the stage it is his in spite of its rest: his way back
+	var keeps_floor := false     # a shot that runs along the floor, and falls where there is none (Sim._step_shots)
 	var stands := false          # a shot that stays where it rose: its first frame is 0, and when it is over he has nothing to catch
 	var balls: Array[PackedInt32Array] = []  # a shot of balls in one straight throw each: [the frame it leaves, x, y px, vx, vy sub-px a
 								 # frame]. Its first hitbox is a ball in flight, its second the burst (Sim._throw_balls)
@@ -235,6 +244,10 @@ class Move:
 	var delay_max := 0
 	var stop := 0  # px from his middle to that of a foe before him where his step ends; 0 = it does not look (Sim._stop_short)
 	var close_in := NONE  # (from, to): he and a fighter in front stop at Sim.PUSH_CLOSE, not chest to chest; none
+	var guard := NONE            # on these frames his shield takes one blow of guard_most at most from the front, for half its damage, and the move goes on;
+	var guard_most := 0          # his next blow with an `owed` hitbox within guard_owed frames is then OWED_MORE % harder (Fighter.resting counts them,
+	var guard_owed := 0          # so nobody has both a guard and a `rest`)
+	var mirror := NONE           # on these frames its hitboxes turn round a thrown weapon they meet: it is his now (Sim._clank_shots)
 	var armour_from := -1        # heavy armour on frames armour_from to armour_to (Combat.armoured); -1 if none
 	var armour_to := -1
 	var armour_kb := 0           # the knockback it takes unmoved; Combat.KB_CAP's 2500 is super armour
@@ -292,6 +305,7 @@ class Hitbox:
 	var burn := 0                # frames one whom it finds soaked burns
 	var floor_at := 0            # it is out only where his floor reaches this many px before him: a fire that runs along it; 0 = anywhere
 	var grow := 0                # % bigger at a full charge, away from him: a blast stays at the muzzle
+	var owed := false            # harder after his shield has taken a blow (Move.guard)
 	var graze := false           # it hurts and no more: no push, no flinch
 	var over := 0                # % more damage on one who already has more than 100 %; never on a shield
 
@@ -360,7 +374,7 @@ static func from_dict(data: Dictionary) -> Moves:
 		else:
 			found.append(_read_move(id, specials[m.names[id]], m.errors, m.names))
 	for mv in found:
-		for to: int in ([mv.next, mv.finish, mv.home, mv.cling, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.shot_air, mv.burst, mv.sun, mv.chain_go, mv.hold_go] + mv.branch + Array(mv.next_ways) if mv != null else []):
+		for to: int in ([mv.next, mv.finish, mv.home, mv.cling, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.shot_air, mv.shot_long, mv.burst, mv.sun, mv.chain_go, mv.hold_go] + mv.branch + Array(mv.next_ways) if mv != null else []):
 			if to >= 0 and to < found.size() and found[to] == null:
 				m.errors.append("%s goes on to \"%s\", which he does not have." % [mv.name, m.names[to]])
 	if data.has("grab"):
@@ -375,8 +389,11 @@ static func from_dict(data: Dictionary) -> Moves:
 			if mv != null and not mv.horns.is_empty():
 				m.horns = mv.id
 			m.cools = m.cools or (mv != null and mv.cooldown > 0)
+			m.lifts = m.lifts or (mv != null and mv.lift != Vector3i.ZERO)
 			for to: int in (mv.rungs if mv != null else PackedInt32Array()):
 				found[to].rung = true
+		if found.any(func(mv: Move) -> bool: return mv != null and mv.guard != NONE) and found.any(func(mv: Move) -> bool: return mv != null and mv.rest > 0):
+			m.errors.append("A fighter with a \"guard\" cannot have a \"rest\": both count in Fighter.resting.")
 		m.has_windows = found.any(func(mv: Move) -> bool: return mv != null and (mv.low != NONE or mv.safe != NONE or mv.no_body != NONE))
 		for mv in found:
 			if mv != null:
@@ -534,15 +551,14 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 		mv.autocancel_from = _num(d, "autocancel_from", 0, mv.len, at, errors)
 		if d.has("hop"):
 			var hop: Dictionary = d["hop"] if typeof(d["hop"]) == TYPE_DICTIONARY else {}
-			mv.hop = Vector2i(_num(hop, "at", 1, mv.len - 1, at + ", hop", errors), _num(hop, "vy", 1, 1500, at + ", hop", errors))
+			mv.hop = Vector2i(_num(hop, "at", 1, mv.len - 1, at + ", hop", errors), _num(hop, "vy", 0 if hop.has("vx") else 1, 1500, at + ", hop", errors) if hop.has("vy") or not hop.has("vx") else 0)
+			if hop.has("vx"):
+				mv.shove = _num(hop, "vx", -600, 600, at + ", hop", errors)
+				mv.shove_bit = 1 + NAMES.find(mv.name) - NAMES.find("nair")
 	elif d.has("lift"):
 		var up: Dictionary = d["lift"] if typeof(d["lift"]) == TYPE_DICTIONARY else {}
 		var first := _num(up, "from", maxi(mv.charge + 1, 0), mv.len - 2, at + ", lift", errors)
 		mv.lift = Vector3i(first, _num(up, "to", first + 2, mv.len, at + ", lift", errors), _num(up, "px", 1, 30, at + ", lift", errors))
-	if d.has("caltrops"):
-		var c: Dictionary = d["caltrops"] if typeof(d["caltrops"]) == TYPE_DICTIONARY else {}
-		for field: Array in [["at", 1, mv.len - 1], ["x", 0, 100], ["life", 1, 600], ["damage", 1, 100], ["stun", 1, 40]]:
-			mv.spikes.append(_num(c, field[0], field[1], field[2], at + ", caltrops", errors))
 	if mv.kind == Kind.DASH and d.has("on_hit"):
 		mv.on_hit = _special_id(d, "on_hit", at, errors, all)
 	if d.has("movement"):
@@ -569,6 +585,11 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 	mv.low = _window(d, "low", mv.len, at, errors)
 	mv.flat = mv.low != NONE and d["low"].get("flat", false) == true
 	mv.safe = _window(d, "safe", mv.len, at, errors)
+	mv.mirror = _window(d, "mirror", mv.len, at, errors)
+	mv.guard = _window(d, "guard", mv.len, at, errors)
+	if mv.guard != NONE:
+		mv.guard_most = _num(d["guard"], "most", 1, 300, at + ", guard", errors)
+		mv.guard_owed = _num(d["guard"], "owed", 1, 300, at + ", guard", errors)
 	if kind == Kind.SPECIAL:
 		_read_special(mv, d, at, errors, all)
 	mv.close_in = _window(d, "close_in", mv.len, at, errors)
@@ -690,6 +711,7 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 		mv.rest = _num(d, "rest", 1, 600, at, errors)
 		mv.rest_home = d.get("rest_home", false) == true
 	mv.stands = d.get("stands", false) == true
+	mv.keeps_floor = d.get("keeps_floor", false) == true
 	if d.has("balls"):
 		_read_balls(mv, d["balls"], at, errors)
 	if d.has("whirl"):
@@ -781,6 +803,9 @@ static func _read_parts(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 		mv.shot_life = _num(s, "life", 1, 200, at + ", shot", errors)
 		if s.has("held"):
 			mv.shot_held = _num(s, "held", 0, mv.hold_max if mv.hold_at >= 0 else 600, at + ", shot", errors)
+		if s.has("long"):
+			mv.shot_long = _special_id(s, "long", at + ", shot", errors, all)
+			mv.shot_long_at = _num(s, "long_at", 1, 120, at + ", shot", errors)
 		if s.has("more"):
 			mv.shot_more = _num(s, "more", 0, 200, at + ", shot", errors)
 		mv.shot_spares = s.get("spares", false) == true
@@ -911,6 +936,9 @@ static func _read_catch(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 		if d.has(pair[0]):
 			mv.set(pair[0], _num(d, pair[0], 1, pair[1], at, errors))
 	mv.turns = _window(d, "turns", mv.len, at, errors)
+	mv.jump_off = _window(d, "jump_off", mv.len, at, errors)
+	if d.has("brakes"):
+		mv.brakes = _num(d, "brakes", 0, 100, at, errors)
 	if mv.turns != NONE and (d.has("whirl") or mv.hitboxes.any(func(h: Hitbox) -> bool: return h.first <= mv.turns.y)):
 		errors.append("%s: \"turns\" ends before it strikes, and a \"whirl\" turns by itself." % at)
 	if d.has("edge"):
@@ -950,6 +978,7 @@ static func _read_catch(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 			mv.stone_to = _num(c, "lift_to", mv.carry.y + 1, mv.iasa - 1, at + ", carry", errors)
 		if int(c.has("lift_to")) + int(c.has("at")) + int(c.has("hang")) != 1:
 			errors.append("%s, carry: it needs one of \"at\", \"lift_to\" and \"hang\"." % at)
+		mv.carry_inside = c.get("inside", false) == true
 		if c.has("hang"):
 			mv.carry_hang = _num(c, "hang", mv.carry.x + 1, mv.carry.y, at + ", carry", errors)
 		if c.has("hits"):
@@ -1106,6 +1135,7 @@ static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedSt
 	if d.has("floor"):
 		h.floor_at = _num(d, "floor", 1, 200, at, errors)
 	h.gain = d.get("gain", false) == true
+	h.owed = d.get("owed", false) == true
 	h.ghost = d.get("ghost", false) == true
 	h.answer = d.get("answer", false) == true
 	h.apart = h.answer or h.ghost or d.get("apart", false) == true

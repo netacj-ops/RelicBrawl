@@ -31,8 +31,8 @@
 			"The Warchief's down special answers a blow he takes."
 		],
 		"huscarl": [
-			"The Jarl walks slower than anyone.",
-			"Only the Knight and the Jaguar are heavier than the Jarl.",
+			"Only the Immortal walks slower than the Jarl.",
+			"Only the Knight, the Jaguar and the Immortal are heavier than the Jarl.",
 			"The Jarl falls faster than the Shinobi.",
 			"Only the Highlander and the Knight run slower than the Jarl."
 		],
@@ -83,6 +83,12 @@
 			"The Vanguard's side cuts go up or down with the stick.",
 			"The Vanguard's thrown sword comes back to him, and so do you.",
 			"A shield stops the Vanguard's falling leg. Then he is open."
+		],
+		"immortal": [
+			"The Immortal's shield stops one weak blow. Grab him instead.",
+			"The Immortal's bent blade sends what you throw back at you.",
+			"Held longer, the Immortal's hunt sends a falcon, then a lion.",
+			"Each blow the Immortal's shield stops makes his next cut harder."
 		]
 	},
 	"stages": {

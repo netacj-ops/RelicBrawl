@@ -317,38 +317,133 @@ func test_the_testudo_drops_from_the_air() -> void:
 func test_a_beast_that_strikes_wakes_the_next() -> void:
 	var sim := _sim(30)
 	var f: Fighter = sim.fighters[0]
-	var blow := Moves.Hitbox.new()  # shortcut: the beasts have no areas until they are drawn; this one stands for theirs
-	blow.id = 0
-	blow.first = 10
-	blow.last = 12
-	blow.x = 30
-	blow.x2 = 30
-	blow.y = -20
-	blow.y2 = -20
-	blow.r = 14
-	blow.damage = 30
-	blow.angle = 361
-	blow.bkb = 10
-	blow.hitlag = 100
-	blow.plain = true
-	for beast: String in ["wolf", "boar", "horse", "minotaur", "wolf"]:
-		var mv: Moves.Move = f._moves.get_move(f._moves.names.find(beast))
-		_put(sim, 1, 500, 0)
-		_step(sim, N, 70)
-		_step(sim, _in(SP, 127), 1)
-		assert_eq(_doing(f), beast, "a miss keeps it")
-		_step(sim, N, 70)
-		f.x = 200 * SUB
-		f.facing = 1
-		mv.hitboxes.assign([blow])
-		_put(sim, 1, 230, 0)
-		_step(sim, _in(SP, 127), 1)
-		assert_eq(_doing(f), beast)
-		_step(sim, N, 40)
-		mv.hitboxes.clear()
+	for turn: Array in [["wolf", 50, 80], ["boar", 40, 120], ["horse", 60, 150], ["minotaur", 60, 280], ["wolf", 50, 80]]:
+		for gap: int in [390, turn[1]]:
+			_step(sim, N, 60)
+			_put(sim, 1, 110 + gap, 0)
+			f.x = 110 * SUB  # the horse needs the floor before him
+			f.facing = 1
+			sim.fighters[1].percent = 0
+			_step(sim, _in(SP, 127), 1)
+			assert_eq(_doing(f), turn[0], "a miss keeps it")
+			_step(sim, N, 45 if gap != turn[1] else 85)
+		assert_between(_dealt(sim), int(turn[2]) * 9 / 10, int(turn[2]) * 11 / 10, turn[0])
 	assert_eq(f.charges, Fighter.CHARGES - 1)
 	f.ko(Vector2i(200, 100))
 	assert_eq(f.charges, Fighter.CHARGES, "a lost life: the wolf again")
+
+
+func test_the_wolf_drags_him_back_to_the_blade() -> void:
+	var sim := _sim(80)
+	_step(sim, _in(SP, 127), 1)
+	var far := 0
+	for k in 60:
+		_step(sim, N, 1)
+		if sim.fighters[1].state == S.HELD:
+			far = maxi(far, sim.fighters[1].x)
+		elif far > 0:
+			break
+	assert_gt(far - sim.fighters[1].x, 25 * SUB)
+
+
+func test_a_shield_stops_the_wolf_and_not_the_minotaur() -> void:
+	for beast in [0, 3]:
+		var sim := _sim(56)
+		sim.fighters[0].charges = Fighter.CHARGES - beast
+		_step(sim, _in(SP, 127), 1, _in(InputFrame.SHIELD))
+		var seen := _step(sim, N, 75, _in(InputFrame.SHIELD))
+		assert_eq(_of(seen, "grab"), 1 if beast == 3 else 0)
+
+
+func test_the_minotaur_carries_nobody_over_the_edge() -> void:
+	var sim := _sim(56)
+	var f: Fighter = sim.fighters[0]
+	f.x = sim.stage.floor_right - 80 * SUB
+	sim.fighters[1].x = f.x + 56 * SUB
+	f.charges = Fighter.CHARGES - 3
+	_step(sim, _in(SP, 127), 1)
+	var held := 0
+	for k in 80:
+		_step(sim, N, 1)
+		if sim.fighters[1].state == S.HELD:
+			held += 1
+			assert_between(sim.fighters[1].x, sim.stage.floor_left, sim.stage.floor_right)
+	assert_gt(held, 30)
+
+
+## He at 110 px, `up` px over the floor, and it is the horse's turn.
+func _horse(gap: int, up := 0) -> Sim:
+	var sim := _sim()
+	_put(sim, 0, 110, up)
+	_put(sim, 1, 110 + gap, 0)
+	sim.fighters[0].charges = Fighter.CHARGES - 2
+	return sim
+
+
+func test_he_rides_a_foe_down_once() -> void:
+	var sim := _horse(100)
+	var f: Fighter = sim.fighters[0]
+	var seen := _step(sim, _in(SP, 127), 1)
+	seen.append_array(_step(sim, N, 60))
+	assert_eq(_hits(seen), 1)
+	assert_almost_eq(_dealt(sim), 157, 1)
+	assert_gt(f.x, 185 * SUB)  # it brakes as it rams him
+	assert_eq(f.ground, 0)
+
+
+func test_horse_and_boar_throw_clear_whom_they_hit() -> void:
+	for turn: Array in [[2, 24], [1, 0]]:  # nobody hangs in front of the rider, nor behind the boar's caller
+		for foe: String in ["knight", "shinobi"]:
+			var sim := _sim(50, foe)
+			_put(sim, 0, 110, 0)
+			_put(sim, 1, 160, 0)
+			var f: Fighter = sim.fighters[0]
+			var g: Fighter = sim.fighters[1]
+			f.charges = Fighter.CHARGES - turn[0]
+			_step(sim, _in(SP, 127), 1)
+			var near := 99999
+			var up := 0
+			for k in 75:
+				_step(sim, N, 1)
+				up = maxi(up, sim.stage.floor_y - g.y)
+				if g.percent > 0 and _doing(f) != "":
+					near = mini(near, (g.x - f.x) * f.facing)
+			assert_gt(near, turn[1] * SUB, foe)
+			assert_between(near, 0, 200 * SUB, foe)
+			assert_gt(up, (25 if turn[0] == 2 else 40) * SUB, foe)
+
+
+func test_the_up_smash_meets_who_stands_against_him() -> void:
+	for foe: String in ["knight", "huscarl"]:
+		var sim := _sim(26, foe)
+		_step(sim, InputFrame.pack(InputFrame.SMASH, 0, 0, 1), 1)
+		assert_gt(_hits(_step(sim, N, 40)), 0, foe)
+
+
+func test_in_the_air_he_rides_level_and_once() -> void:
+	var sim := _horse(390, 90)
+	var f: Fighter = sim.fighters[0]
+	_step(sim, _in(SP, 127), 18)
+	assert_eq(_doing(f), "horse")
+	var y: int = f.y
+	_step(sim, N, 28)
+	assert_eq(f.y, y)
+	_step(sim, N, 13)
+	assert_eq(f.state, S.AIR)
+	_step(sim, _in(SP, 127), 2)
+	assert_ne(_doing(f), "horse")
+
+
+func test_a_jump_gets_him_off_the_horse() -> void:
+	for up: int in [0, 90]:
+		var sim := _horse(390, up)
+		var f: Fighter = sim.fighters[0]
+		_step(sim, _in(SP, 127), 1)
+		_step(sim, N, 24)
+		assert_eq(_doing(f), "horse")
+		_step(sim, _in(InputFrame.JUMP), 6)
+		assert_eq(f.state, S.AIR)
+		assert_lt(f.vy, 0)
 
 
 func test_all_of_it_is_saved() -> void:

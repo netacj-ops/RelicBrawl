@@ -35,7 +35,7 @@ static func heard(events: Array[Dictionary], pads: Callable) -> void:
 		return
 	for e in events:
 		for taken: bool in [true, false]:
-			var who: int = int(e.get("target", e.get("player", -1))) if taken else int(e.get("attacker", -1))
+			var who: int = int(e.get("target", e.get("player", -1))) if taken else Sim.striker(e)
 			var s: PackedFloat32Array = strength(e, taken)
 			if who < 0 or s.is_empty():
 				continue
