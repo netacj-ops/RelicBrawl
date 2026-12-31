@@ -1642,8 +1642,9 @@ static func _legion_fight(f: Fighter, t: Fighter, st: Stage, room: int, threat: 
 	if dice >= 45:
 		var beast: int = Fighter.CHARGES - f.charges
 		var at: Vector2i = STANDARDS[beast]
-		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0) if absi(dx) >= at.x and absi(dx) <= at.y and (beast == 3 or not t.shielding()) and (beast != 2 or room >= 130) else -1
-	return _tap(press, InputFrame.SPECIAL, 40 * toward, -127) if dice >= 30 and dice < 45 and absi(dx) <= WHEEL and not t.shielding() else -1
+		if absi(dx) >= at.x and absi(dx) <= at.y and (beast == 3 or not t.shielding()) and (beast != 2 or room >= 130):
+			return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
+	return _tap(press, InputFrame.SPECIAL, 40 * toward, -127) if dice >= 30 and dice < 65 and absi(dx) <= WHEEL and not t.shielding() else -1
 
 
 ## In his specials: the javelin held till it is full or the foe is near, and in its way; the shields held while a blow or a shot is on its

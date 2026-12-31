@@ -31,7 +31,9 @@ func _init(feats: bool) -> void:
 		pages.append(_entries.size())
 		for e: Dictionary in page:
 			_entries.append(e)
-			row("%s  %s" % [e.name, "  ".join(PackedStringArray(e.cells))])
+			var b := row("%s  %s" % [e.name, "  ".join(PackedStringArray(e.cells))])
+			for look: String in ["normal", "hover", "pressed", "focus", "disabled"]:
+				b.add_theme_stylebox_override(look, StyleBoxEmpty.new())  # nobody sees it, and its margins are taller than the line
 
 
 ## The three pages' lines: {name, cells (a column each), who (the fighter shown with it, "" = any), time}.

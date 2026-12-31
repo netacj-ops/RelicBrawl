@@ -2509,4 +2509,6 @@ His other effect sheets are **not** AI art, each is drawn by our own scripts, no
 
 `art/fx/move/lg_beasts.png`, the wolf, boar, minotaur and eagle's wings of his standards: **AI drawings** (Google's Nano Banana 2.1), turned into light, grains and their motion by script. The horse is in his own sheets, from the same source.
 
+`art/fx/move/lg.png`, `lg_dust.png`, `lg_dust2.png`, `lg_wheel.png`, `lg_fine.png` and `lg_fine2.png` (his sword trails, shield dust and grains): **drawn by code**, no image model and no picture as a source.
+
 `art/ui/select/sit_legionary_*.png` (his seats by the fire): **AI art**, the same way, reduced by script. `art/ui/raw/portraits/legionary.png` is his main drawing's head; `art/ui/portraits/hud/legionary_head.png` and `legionary_sign.png` are cut from it by `tools/art/ui/hud_busts.py`.
