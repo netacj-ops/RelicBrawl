@@ -1662,14 +1662,15 @@ static func _horn_fight(f: Fighter, t: Fighter, st: Stage, threat: bool, dice: i
 					return _tap(press, InputFrame.ATTACK, 60 * toward, 0)
 	if out > 0 and dice < 80 and _between(f, t):
 		return _tap(press, InputFrame.SPECIAL, 0, 127)
+	var down: bool = t.state in [S.TUMBLE, S.KNOCKDOWN, S.DOWN_DAMAGE]  # time enough to leave one
+	if f.ground >= 0 and dice < (70 if down else 40) and absi(dx) >= (GHOST_FAR / 2 if down else GHOST_FAR) and (out == 1 or (out == 0 and f.resting == 0)) and not _between(f, t):
+		return _tap(press, InputFrame.SPECIAL, 0, 127)
 	if f.ground < 0 or absi(t.y - f.y) > 16 * SUB or t.ground < 0 or t.state == S.KNOCKDOWN or t.state == S.DOWN_DAMAGE:
 		return -1
-	if dice < 40 and absi(dx) >= GHOST_FAR and (out == 1 or (out == 0 and f.resting == 0)) and not _between(f, t):
-		return _tap(press, InputFrame.SPECIAL, 0, 127)
-	if dice >= 40 and dice < 60 and f.shot == 0 and f.sleeve == 0 and absi(dx) >= ISIJULA.x and absi(dx) <= ISIJULA.y:
+	if dice >= 40 and dice < (50 if out > 0 else 60) and f.shot == 0 and f.sleeve == 0 and absi(dx) >= ISIJULA.x and absi(dx) <= ISIJULA.y:
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 0)
 	var brink: int = (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) / SUB
-	return _tap(press, InputFrame.SPECIAL, 127 * toward, 0) if dice >= 60 and dice < (90 if out > 0 else 78) and absi(dx) >= STAMPEDE.x and absi(dx) <= STAMPEDE.y and brink >= absi(dx) + 40 else -1
+	return _tap(press, InputFrame.SPECIAL, 127 * toward, 0) if dice >= (50 if out > 0 else 60) and dice < (100 if out > 0 else 78) and absi(dx) >= STAMPEDE.x and absi(dx) <= STAMPEDE.y and brink >= absi(dx) + 40 else -1
 
 
 ## In his specials: the call held for when one ghost is enough, the spear as the Legionary's javelin, the run's end by who stands before him, the

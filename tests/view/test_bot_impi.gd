@@ -53,6 +53,7 @@ func test_he_never_throws_himself_off_and_uses_his_specials() -> void:
 	var used := {}
 	var falls := PackedStringArray()
 	var ghosts := {}
+	var lasted := []
 	for m in 20:
 		var foe: String = ["ronin", "knight", "medjay", "chief", "huscarl", "monk", "shinobi"][m % 7]
 		var sim := _sim(foe, m + 1, 1, ["", "fjord", "causeway", "oldstones"][m % 4])
@@ -63,6 +64,8 @@ func test_he_never_throws_himself_off_and_uses_his_specials() -> void:
 		for n in 5400:
 			if sim.winner() != -1:
 				break
+			if n % 60 == 0 and Horns.out(f) > 0:
+				ghosts["seconds out"] = ghosts.get("seconds out", 0) + 1
 			var before: int = f.hit_frame
 			var hung: bool = f.ground >= 0 or f.state == S.LEDGE_HANG
 			var press: int = Bot.think(sim, 0, FIGHT, 9)
@@ -71,18 +74,21 @@ func test_he_never_throws_himself_off_and_uses_his_specials() -> void:
 			sim.step(PackedInt32Array([press, Bot.think(sim, 1, FIGHT, 9)]))
 			for e in sim.events:
 				if e.type.begins_with("horn"):
-					ghosts[e.type] = ghosts.get(e.type, 0) + 1
+					var kind: String = e.type + (" by a blow" if e.get("hit", false) else "")
+					ghosts[kind] = ghosts.get(kind, 0) + 1
 			hit = f.hit_frame != before or (hit and not hung)
 			var now: String = f._moves.names[f.move] if f.state == S.SPECIAL else ""
 			if now != was and now != "":
 				last = now
 				used[now] = used.get(now, 0) + 1
 			was = now
+		lasted.append(sim.frame)
 		if f.lives == 0 and not hit:
 			falls.append("match %d, %s" % [m, last])
 	gut.p(str(used))
 	assert_eq(", ".join(falls), "", "KO'd with no hit")
 	gut.p(str(ghosts))
+	gut.p("frames: %s" % [lasted])
 	assert_gt(ghosts.get("horns_shut", 0), 0)
 	for name: String in ["nspecial", "sspecial", "stampede_ram", "uspecial", "dspecial", "horns_call"]:
 		assert_gt(used.get(name, 0), 0, name)

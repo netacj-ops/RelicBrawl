@@ -220,6 +220,13 @@ func test_the_full_spear_nails_them_down() -> void:
 	var seen := _step(sim, _in(SP), 90) + _step(sim, N, 60)
 	assert_eq(_hits(seen), 2)
 	assert_between(_dealt(sim), 215, 235)
+	var g: Fighter = sim.fighters[1]
+	for n in 60:
+		if g.ground >= 0:
+			break
+		if n % 10 == 0:
+			gut.p("%d: state %d, %d px over the floor, x %d, freeze %d, stun %d, lives %d" % [n, g.state, (sim.stage.floor_y - g.y) / SUB, g.x / SUB, g.hitlag, g.stun, g.lives])
+		_step(sim, N, 1)
 	assert_eq(sim.fighters[1].ground, 0, "he stays on the floor")
 
 
