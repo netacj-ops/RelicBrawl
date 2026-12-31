@@ -547,6 +547,21 @@ func test_a_spirit_animal_comes_and_goes() -> void:
 					assert_eq(Spirit.mesh(s, how, b, [], true)[0].size(), 0, id + ": nothing is cut off")
 
 
+func test_a_spirit_goes_with_him_while_it_strikes_and_fades_when_he_is_struck_out() -> void:
+	var s := _setup("knight", {"knight/ftilt": [{"sheet": "vg_beasts", "spirit": "vg_tiger", "from": 0, "ticks": [0, 80], "at": [0, 0]}]})
+	var f: Fighter = s[0].fighters[0]
+	for k in 16:
+		f._start_attack(Moves.id_of("ftilt"), 1)
+		f.state_frame = k
+		f.x += SUB
+		s[1].step(NONE, s[0].fighters, k)
+	assert_almost_eq(s[1].moving._bursts[0].at.x, float(f.x) / SUB, 0.01, "its areas go with him, and so does it")
+	f.state = Fighter.State.IDLE
+	for k in 10:
+		s[1].step(NONE, s[0].fighters, 16 + k)
+	assert_eq(s[1].moving._bursts.size(), 0, "after its blow too")
+
+
 func test_a_spirit_goes_with_a_move_broken_off_before_its_blow() -> void:
 	var s := _setup("knight", {"knight/ftilt": [{"sheet": "vg_beasts", "spirit": "vg_tiger", "from": 0, "ticks": [0, 80], "at": [0, 0]}]})
 	var f: Fighter = s[0].fighters[0]
