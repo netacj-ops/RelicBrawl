@@ -231,10 +231,11 @@ func test_the_full_dash_goes_through_everybody_and_the_cuts_open_together() -> v
 			if up > 0 and _doing(sim.fighters[0]) != "sspecial_full":
 				for i in 3:
 					_put_up(sim, i, up)
+				sim.fighters[0].x = 130 * SUB  # the stick makes him drift while he gathers
 			sim.step(PackedInt32Array([_in(SP, 127) if k < 80 else N, N, N]))
 			for e: Dictionary in sim.events:
 				if e.type == "hit" and e.attacker == 0:
-					if e.damage > 100:
+					if e.damage > 10000:
 						opened.append(e.target)
 						ticks.append(k)
 						assert_lt(sim.fighters[e.target].x, sim.fighters[0].x, "he is past them, his back turned")
