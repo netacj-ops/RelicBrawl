@@ -70,7 +70,6 @@ class Move:
 	var hop := Vector2i(-1, 0)   # an aerial: (frame, speed) of a spring up in it, once until he lands
 	var shove := 0               # and how hard it pushes him along: v carries him v * v / 13800 px, over v / 27 frames
 	var shove_bit := 0           # each such push has its own mark past Fighter.HOPPED
-	var lift := Vector3i.ZERO   # a blow on the ground: (first frame, last, px) of the arc that carries his body up with it
 	var autocancel_before := 0
 	var autocancel_from := 0
 	var hitboxes: Array[Hitbox] = []  # file order: by id, then by first
