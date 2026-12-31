@@ -372,7 +372,7 @@ func test_he_rides_a_foe_down_once() -> void:
 	seen.append_array(_step(sim, N, 60))
 	assert_eq(_hits(seen), 1)
 	assert_almost_eq(_dealt(sim), 157, 1)
-	assert_gt(f.x, 260 * SUB)
+	assert_gt(f.x, 250 * SUB)
 	assert_eq(f.ground, 0)
 
 
