@@ -18,6 +18,7 @@ uniform vec3 pale = vec3(1.0);  // its fighter's own light
 uniform vec3 deep = vec3(0.5);  // and the dark threads of its veil, for a pale map
 uniform vec3 mid = vec3(0.6);  // the middle tone a solid animal comes apart in: its black lines and white lights alone look like picture noise
 uniform float solid = 0.0;  // 1: painted through, not a drawing of light
+uniform float broad = 1.0;  // how broad its veil is: a broad one has more threads, no thicker ones
 uniform vec2 rest = vec2(0.0);  // the tick its blow stood still at, and how long: what was loose by then flies on
 uniform float gone = 999.0;  // the tick its next drawing took over: nothing leaves it after that
 
@@ -104,10 +105,10 @@ void fragment() {
 		vec2 to = floor(art) + 0.5 - art;
 		vec2 uv = at + dFdx(at) * (to.x / dFdx(art.x)) + dFdy(at) * (to.y / dFdy(art.y));
 		if (says.b > 0.25 && says.b < 0.75) {  // the veil: long soft threads, finest at its end
-			float thread = soft(vec2(uv.x * 5.0 + age * 0.12, uv.y * 26.0)) * 0.65 + soft(vec2(uv.x * 11.0, uv.y * 61.0)) * 0.35;
+			float thread = soft(vec2(uv.x * 5.0 + age * 0.12, uv.y * 26.0 * broad)) * 0.65 + soft(vec2(uv.x * 11.0, uv.y * 61.0 * broad)) * 0.35;
 			float v = pow(clamp(1.0 - uv.x, 0.0, 1.0), 0.9) * sin(3.1416 * clamp(uv.y, 0.0, 1.0)) * smoothstep(0.28, 0.72, thread) * smoothstep(0.0, 0.2, uv.x);
 			v = floor(v * 5.0 + hash(ivec2(floor(art))) * 0.9) / 5.0;
-			COLOR = vec4(mix(pale, deep, 0.6 * step(0.62, soft(vec2(uv.x * 4.0 + 9.0, uv.y * 41.0)))), v * (0.6 + 0.3 * solid) * says.a);
+			COLOR = vec4(mix(pale, deep, 0.6 * step(0.62, soft(vec2(uv.x * 4.0 + 9.0, uv.y * 41.0 * broad)))), v * (0.6 + 0.3 * solid) * says.a);
 		} else {
 			ivec2 size = textureSize(TEXTURE, 0);
 			ivec2 p = clamp(ivec2(floor(uv * vec2(size))), ivec2(0), size - 1);

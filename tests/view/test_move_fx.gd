@@ -535,7 +535,7 @@ func test_a_spirit_animal_comes_and_goes() -> void:
 		var b := {at = Vector2.ZERO, side = 1, age = int(how.hit), who = 0, id = "0/x", left = 1.0}
 		var mesh := Beast.mesh if how.has("gait") else Spirit.mesh
 		var rich: Array = mesh.call(s, how, b, [], true)
-		if how.hit > 5:  # before that it has no earlier pose yet
+		if how.hit >= 10:  # before that it has no earlier pose yet, and one that stands still has no veil
 			assert_lt(mesh.call(s, how, b, [], false)[0].size(), rich[0].size(), id + ": less of it in Simple light")
 		assert_lt(rich[1].size(), 700, id + ": cheap")
 		b.erase("bits")
@@ -618,6 +618,24 @@ func test_an_animal_that_catches_its_foe_goes_on_from_where_it_was() -> void:
 			assert_almost_eq(Spirit._put(fx._bursts[1], Vector2(Spirit.place(fx.spirits.lg_wolf_drag, 0).x, 0)).x, was.x, 0.1, "no second animal")
 	assert_true(fx._bursts[0].has("gone"), "of the first only its loose grains stay")
 	assert_almost_eq(fx._bursts[1].at.x, float(s[0].fighters[1].x) / SUB, 0.01, "and then it is by the one it caught")
+	f.partner = 0
+	_do(f, "wolf_drag", 9)
+	s[1].step(NONE, s[0].fighters, 29)
+	assert_almost_eq(fx._bursts[1].at.x, float(s[0].fighters[1].x) / SUB, 0.01, "let go, it does not jump back to him")
+
+
+func test_an_animal_with_grains_breaks_up_where_it_is_when_its_move_is_cut_short() -> void:
+	var s := _setup("legionary", {"legionary/wolf": [{"sheet": "lg_beasts", "spirit": "lg_wolf", "from": 0, "ticks": [0, 74], "at": [0, 0]}]})
+	var f: Fighter = s[0].fighters[0]
+	var fx: MoveFx = s[1].moving
+	for k in 16:
+		_do(f, "wolf", k)
+		s[1].step(NONE, s[0].fighters, k)
+	var was: Vector2 = Spirit._put(fx._bursts[0], Vector2(Spirit.place(fx.spirits.lg_wolf, 15).x, 0))
+	f.state = Fighter.State.IDLE
+	s[1].step(NONE, s[0].fighters, 16)
+	assert_eq(fx._bursts[0].age, int(fx.spirits.lg_wolf.go[0]), "it goes at once")
+	assert_almost_eq(Spirit._put(fx._bursts[0], Vector2(Spirit.place(fx.spirits.lg_wolf, fx._bursts[0].age).x, 0)).x, was.x, 6.0, "from where it is")
 
 
 func test_a_spirit_goes_with_a_move_broken_off_before_its_blow() -> void:

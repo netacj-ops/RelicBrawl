@@ -38,6 +38,8 @@ static func draw(item: RID, mat: ShaderMaterial, s: Dictionary, how: Dictionary,
 	mat.set_shader_parameter("deep", Color(String(stuffs[how.stuff][4])))
 	mat.set_shader_parameter("mid", Color(String(stuffs[how.stuff][2])))
 	mat.set_shader_parameter("solid", 1.0 if how.get("solid", false) else 0.0)
+	var box: Array = s.rects[Spirit._pose(how, b.age)]
+	mat.set_shader_parameter("broad", maxf(maxf(box[2], box[3]) * s.px / 130.0, 1.0))
 	mat.set_shader_parameter("rest", b.get("rest", Vector2.ZERO))
 	mat.set_shader_parameter("gone", float(b.get("gone", 999.0)))
 	if not b.has("gone") and not m[0].is_empty():
@@ -68,6 +70,15 @@ static func mesh(s: Dictionary, how: Dictionary, b: Dictionary, foes: Array, ric
 	for k in range(n, out[2].size()):
 		out[2][k].g = float((k - n) / 2) / Spirit.SLICES
 	return out
+
+
+## Its move is over before its time: it goes at once, from where it is.
+static func breaks_up(how: Dictionary, b: Dictionary) -> void:
+	var here := Spirit.place(how, b.age)
+	b.age = int(how.go[0])
+	var then := Spirit.place(how, b.age)
+	b.at += Spirit._put(b, Vector2(here.x, here.y)) - Spirit._put(b, Vector2(then.x, then.y))
+	b.erase("way")
 
 
 ## Its way so far stays as it was; what is still to come goes with him while it does.

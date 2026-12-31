@@ -132,8 +132,11 @@ func follow(fighters: Array) -> void:
 				elif b.rule.get("falls", false) and of.shot == b.shot and of.shot_left > 0:
 					b.at.y = float(of.shot_y) / Fighter.SUB
 			elif not b.has("gone") and _state(fighters[b.who]) != b.move and (b.has("left") or b.age < int(how.go[0])):  # he was stopped, or landed: it strikes no more and goes
-				b.left = float(b.get("left", 1.0)) - 0.12
-			elif b.age < int(how.get("with", 0)):
+				if how.has("gait") and not b.has("left") and b.age >= int(how.come[1]) and not rules.get("%s/%s" % [_fx._kind(b.who), _state(fighters[b.who])], []).any(func(r: Dictionary) -> bool: return r.get("grips", false)):
+					Beast.breaks_up(how, b)
+				else:
+					b.left = float(b.get("left", 1.0)) - 0.12
+			elif b.age < int(how.get("with", 0)) and (not b.rule.get("grips", false) or fighters[b.who].partner > 0):  # let go, it stays where it held him
 				b.at = _men[b.who] + _spot(b.rule.at, 0, b.side)
 				if b.rule.get("grips", false) and fighters[b.who].partner > 0:  # it has hold of the one he caught
 					b.at.x = _men[fighters[b.who].partner - 1].x
