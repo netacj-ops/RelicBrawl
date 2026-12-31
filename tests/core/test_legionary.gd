@@ -68,7 +68,7 @@ func _dealt(sim: Sim) -> int:
 func test_his_file_is_good() -> void:
 	assert_eq(Moves.from_file("res://content/moves/pilum_scutum.json").errors, PackedStringArray())
 	assert_eq(_sim().fighters[0]._t.weight, 105)
-	assert_false(WHO in Sim.fighter_list(), "a draft: not to be picked yet")
+	assert_true(WHO in Sim.fighter_list(), "he can be picked")
 
 
 func test_his_three_jabs_all_land_on_everybody() -> void:

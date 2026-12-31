@@ -31,7 +31,7 @@
 			"The Warchief's down special answers a blow he takes."
 		],
 		"huscarl": [
-			"Only the Immortal walks slower than the Jarl.",
+			"Only the Immortal and the Legionary walk slower than the Jarl.",
 			"Only the Knight, the Jaguar and the Immortal are heavier than the Jarl.",
 			"The Jarl falls faster than the Shinobi.",
 			"Only the Highlander and the Knight run slower than the Jarl."
@@ -89,6 +89,12 @@
 			"The Immortal's bent blade sends what you throw back at you.",
 			"Held longer, the Immortal's hunt sends a falcon, then a lion.",
 			"Each blow the Immortal's shield stops makes his next cut harder."
+		],
+		"legionary": [
+			"The Legionary's beasts come in order: wolf, boar, horse, minotaur.",
+			"No shield stops the Legionary's minotaur. It is slow: get away.",
+			"The Legionary's locked shields stop every blow. Grab him instead.",
+			"The Legionary's next beast wakes only if the last one hit you."
 		]
 	},
 	"stages": {
