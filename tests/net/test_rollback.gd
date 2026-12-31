@@ -324,6 +324,13 @@ func test_a_hit_moved_by_a_pixel_or_a_knockback_point_keeps_its_key() -> void:
 	assert_ne(Rollback.event_key(9, {"type": "ko", "player": 1, "attacker": 0}), Rollback.event_key(9, {"type": "ko", "player": 2, "attacker": 0}))
 
 
+func test_two_damages_on_one_frame_have_their_own_keys() -> void:
+	var sim := Sim.new(2, 5, 3, Tuning.new(), Fixture.moves())
+	sim._extra(1, 1000, 0)
+	sim._extra(1, 1800, 0)
+	assert_ne(Rollback.event_key(40, sim.events[0]), Rollback.event_key(40, sim.events[1]), "his burning rum and his monkey")
+
+
 ## A guessed KO: he is guessed to fall out, but his real input jumped. The KO is never handed out; the real one later
 ## is handed out once, as soon as its frame is confirmed.
 func test_a_wrongly_guessed_ko_is_never_handed_out_and_the_real_one_once() -> void:
