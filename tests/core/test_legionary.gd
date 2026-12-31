@@ -401,7 +401,7 @@ func test_horse_and_boar_throw_clear_whom_they_hit() -> void:
 			var g: Fighter = sim.fighters[1]
 			f.charges = Fighter.CHARGES - turn[0]
 			_step(sim, _in(SP, 127), 1)
-			var near := 999
+			var near := 99999
 			var up := 0
 			for k in 75:
 				_step(sim, N, 1)

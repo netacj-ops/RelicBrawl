@@ -1737,6 +1737,9 @@ func _find_grabs() -> Array[int]:
 				tries.append(PackedInt32Array([f.x + f.facing * b[3] * Fighter.SUB, f.y + b[5] * Fighter.SUB,
 					f.x + f.facing * b[4] * Fighter.SUB, f.y + b[5] * Fighter.SUB, r]) if by == null else _seize_box(f))
 			var hurts: Array[PackedInt32Array] = g.hurtboxes()
+			if by != null and by.seize_blows and by.seize_shield and g.shielding():  # else the blow is spent on the bubble before it reaches him
+				var c: Vector3i = g.shield_circle()
+				hurts.append(PackedInt32Array([c.x, c.y, c.x, c.y, c.z, -1, 0]))
 			if tries.any(func(box: PackedInt32Array) -> bool: return hurts.any(func(hurt: PackedInt32Array) -> bool: return Combat.touches(box, hurt))):
 				var d: int = absi(g.x - f.x)
 				if best_d < 0 or d < best_d:  # a tie keeps the lower player number
