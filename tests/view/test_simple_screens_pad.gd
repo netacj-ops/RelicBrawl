@@ -85,7 +85,7 @@ func test_the_archive_its_pages_and_the_credits() -> void:
 	s.free()
 	var c: CreditsScreen = _open(CreditsScreen.new())
 	await wait_process_frames(2)
-	_press(DOWN, 80)
+	_press(DOWN, 90)
 	var bar: VScrollBar = c._scroll.get_v_scroll_bar()
 	assert_eq(bar.value + bar.page, bar.max_value, "down reads on, to the end")
 	var words: Label = c._scroll.find_children("*", "Label", true, false)[0]

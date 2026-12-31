@@ -32,7 +32,7 @@ FIRST_ALSO = {"art/fx/monk/aura.png", "art/fx/monk/aura.json", "art/frames/husca
 # The title opens on the first of its recorded fights (PAIRS in view/title_screen.gd); these come behind it, each a pack of its own:
 TITLE_LATER = {"knight_chief", "shinobi_monk"}
 # Large sheets of one fighter lie among everybody's in art/fx/move/: by how their names begin (main.gd's _packs_in lists them anew)
-OWN_SHEETS = {"rn": "ronin", "vg": "han_vanguard", "mdj": "medjay", "bb": "pirate", "jag": "jaguar", "hl": "celtic_champion"}
+OWN_SHEETS = {"rn": "ronin", "vg": "han_vanguard", "im": "immortal", "mdj": "medjay", "bb": "pirate", "jag": "jaguar", "hl": "celtic_champion"}
 # In two packs: the fight above needs them, and so does the fighter, whichever arrives first. The same bytes are the same piece.
 TWICE = {"art/frames/shinobi/chain.png": "title/shinobi_monk", "art/frames/shinobi/chain.json": "title/shinobi_monk"}
 
