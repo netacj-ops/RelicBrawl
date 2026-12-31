@@ -1,6 +1,6 @@
 """Bakes the body that can be hit from a fighter's drawings: content/boxes/<fighter>.json, version 2 (update 14).
 
-  python tools/art/boxes/bodies.py knight [chief huscarl monk shinobi medjay jaguar celtic_champion pirate ronin han_vanguard]     bake and write
+  python tools/art/boxes/bodies.py knight [chief huscarl monk shinobi medjay jaguar celtic_champion pirate ronin han_vanguard immortal]     bake and write
   python tools/art/boxes/bodies.py knight --only idle run                  bake these again, keep the others
   python tools/art/boxes/bodies.py knight --fix                            only lay the hand corrections over the baked file
   python tools/art/boxes/bodies.py knight --sheet out.png [anim ...]       the capsules over the drawings, to be looked at
@@ -22,7 +22,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[3]
-MOVES = {"knight": "longsword", "chief": "tomahawks", "huscarl": "dane_axe", "monk": "staff", "shinobi": "kusarigama", "medjay": "khopesh", "jaguar": "macuahuitl", "celtic_champion": "claymore", "pirate": "cutlass", "ronin": "katana", "han_vanguard": "ring_dao"}
+MOVES = {"knight": "longsword", "chief": "tomahawks", "huscarl": "dane_axe", "monk": "staff", "shinobi": "kusarigama", "medjay": "khopesh", "jaguar": "macuahuitl", "celtic_champion": "claymore", "pirate": "cutlass", "ronin": "katana", "han_vanguard": "ring_dao", "immortal": "sabre_shield"}
 STEADY = {"idle": 0.5, "walk": 0.5, "run": 0.5, "jump": 0.6, "fall": 0.5, "fastfall": 0.5, "double_jump": 0.5}  # the share of the time a px is body
 STATES = """dash turn turn_run turn_dash skid crouch jumpsquat land landing_lag special_land footstool_jump ledge_catch ledge_hang ledge_climb
  ledge_roll ledge_jump shield shield_stun shield_break dizzy_out knockdown down_wait getup getup_roll_f getup_roll_b roll_f roll_b spot_dodge
@@ -85,6 +85,13 @@ def not_body(who, a):
         top = np.nonzero(on.any(1))[0].min()
         tail = on & (x < back[:, None] - 14) & (back[:, None] < on.shape[1]) & (y > top + 26)
         return ndimage.binary_opening(tail, disk(3.5))
+    if who == "immortal":  # his cloak, as dark as his trousers: cloth well behind his mail, plates, tunic and skin
+        light = np.maximum(np.maximum(r, g), b)
+        own = some(ndimage.binary_opening(on & (((b >= r) & (light > 58)) | ((r - g > 11) & (light > 48)) | ((g - r > 7) & (light > 40))), np.ones((2, 2))), 20)
+        first = np.where(own.any(1), own.argmax(1), on.shape[1])
+        back = ndimage.minimum_filter1d(first, 15)
+        x = np.mgrid[:on.shape[0], :on.shape[1]][1]
+        return ndimage.binary_opening(on & (x < back[:, None] - 5) & (back[:, None] < on.shape[1]), disk(3))
     return np.zeros(on.shape, bool)
 
 

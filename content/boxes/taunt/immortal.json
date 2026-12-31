@@ -1,0 +1,7 @@
+{"version": 2, "fighter": "immortal", "scale": 2,
+ "anims": {
+  "taunt": {"at": [0], "len": 108, "static": false, "loop": false, "cells": [
+   [[-13,-41,-7,-78,15],[20,-55,15,-61,10],[-17,-51,-4,-29,15],[-17,-51,-20,-16,4]]
+  ]}
+ }
+}

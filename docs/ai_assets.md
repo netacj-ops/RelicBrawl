@@ -2248,7 +2248,7 @@ The earlier Higgsfield veil (`art/ui/transition/cover.png`, `maps.png`, "Menu tr
 
 ## Roster icons of the redesigned fighters (2026-12-21)
 
-No credits spent and nothing generated or redrawn here: cropped and reduced from the owner's own 18 pictures, `D:/RelicBrawl-work/redesigns/png/warrior_<name>.png` (1024 px, outside the repo; how they were made is not recorded here), by `tools/art/ui/redesign_icons.py`. They replace the nine roster busts of 2026-12-18 and add chief, hussar, monk, bestiarii, han_vanguard, pirate, napoleonic and hero_of_rome (`warrior_maximus.png`). The Ronin's new icons are in `D:/RelicBrawl-work/redesigns/icons/ronin_new/`, not in the game, until his new fighting art is.
+No credits spent and nothing generated or redrawn here: cropped and reduced from the owner's own 18 pictures, `D:/RelicBrawl-work/redesigns/png/warrior_<name>.png` (1024 px, outside the repo; each a design picture: AI art, made for the project with Google's Nano Banana 2 (as told by the project's owner; no job record), December 2026), by `tools/art/ui/redesign_icons.py`. They replace the nine roster busts of 2026-12-18 and add chief, hussar, monk, bestiarii, han_vanguard, pirate, napoleonic and hero_of_rome (`warrior_maximus.png`). The Ronin's new icons are in `D:/RelicBrawl-work/redesigns/icons/ronin_new/`, not in the game, until his new fighting art is.
 
 ## The Warchief's fighting art (2026-12-21)
 
@@ -2389,7 +2389,7 @@ Changed after, all by script, no pixels drawn by hand: five pieces of the rim cu
 
 ## The Jaguar's fighting art and effects (2026-12-24)
 
-`art/frames/jaguar/` (`sheet_0.png` to `sheet_11.png`, `jaguar.json`): his about 840 drawings, every move with drawings of its own. **AI art**: drawn on 24 December 2026 in Adobe Firefly and Google Flow with Google's Nano Banana (the version of each picture is not recorded), 0 credits. His main picture was drawn from the design picture `warrior_jaguar_aztec.png` (how that one was made is not recorded here) and, for stance and pixel size, the game's own Warchief drawing. The moves were drawn from the main picture, from his own finished drawings and from guides put together of them, one to three men a picture on a flat ground. Orders, prompts, the list of picked drawings and the raw pictures are outside the repo (`redesigns/jaguar/`, `FINAL_LIST.md`). Keyed, cut, brought to one size by head and belt and packed by script, also outside the repo. By script and by hand on the finished drawings: colours evened out, stray pieces, hands and marks taken off, and single pieces of clothing, shield or club completed from his other drawings. The breathing in the idle, crouch and guard lifts his upper body by script, and the turn shows one drawing mirrored. No in-between was blended or morphed.
+`art/frames/jaguar/` (`sheet_0.png` to `sheet_11.png`, `jaguar.json`): his about 840 drawings, every move with drawings of its own. **AI art**: drawn on 24 December 2026 in Adobe Firefly and Google Flow with Google's Nano Banana (the version of each picture is not recorded), 0 credits. His main picture was drawn from the design picture `warrior_jaguar_aztec.png` (design picture: AI art, made for the project with Google's Nano Banana 2 (as told by the project's owner; no job record), December 2026) and, for stance and pixel size, the game's own Warchief drawing. The moves were drawn from the main picture, from his own finished drawings and from guides put together of them, one to three men a picture on a flat ground. Orders, prompts, the list of picked drawings and the raw pictures are outside the repo (`redesigns/jaguar/`, `FINAL_LIST.md`). Keyed, cut, brought to one size by head and belt and packed by script, also outside the repo. By script and by hand on the finished drawings: colours evened out, stray pieces, hands and marks taken off, and single pieces of clothing, shield or club completed from his other drawings. The breathing in the idle, crouch and guard lifts his upper body by script, and the turn shows one drawing mirrored. No in-between was blended or morphed.
 
 His effects, `art/fx/jaguar/` (`on_0.png` to `on_4.png`, `slash.json`) and `art/fx/move/jag.png` (the `jag_*` entries of `fx.json`), are laid together from two sources:
 - **AI art**, drawn the same way and on the same day: the ghost viper of the whip and the snake punch (heads, skin, tail), the monkeys of the chain, the harpy eagle's head, the jaguar's paw, the spirit jaguar of the taunt, the swing of the club, the bursts of glass and earth and the waves of earth and air. The effect pictures were drawn from the game's own effect pictures of the Medjay. Script cut them, coloured them, made the spirits see-through, bent the viper along its moving curve and set the monkeys one behind the other as the chain.
@@ -2461,9 +2461,9 @@ Their mist, rain, snow, leaves, motes and sparks, and the moving flames (`blaze*
 
 His other effect sheets are **not** AI art, each is drawn by our own scripts, no image model:
 - `art/fx/move/rn.png`: the crescent of cut air, feathers, ash and scales (`tools/art/fx/ronin_bits.py`).
-- `art/fx/move/rn_plain.png`: the trails of his plain cuts, smashes, air moves, neutral B, side B and leaping cut, laid along his drawn blade.
-- `art/fx/move/rn_upb.png`: the trails and rush of his up B, the same way.
-- `art/fx/move/rn_dsmash.png`: the trail of his down smash, the same way.
+- `art/fx/move/rn_ash.png`: all his trails in grains of steel, ash and embers, laid along his drawn blade.
+
+`art/fx/move/rn_beasts.png`, his raven, fox and crane: **AI drawings** (Google's Nano Banana 2.1), turned into pieces, grains and their motion by script.
 
 `art/ui/select/sit_ronin_*.png` (his seats by the fire) and `art/ui/portraits/hud/ronin_sign.png` (his katana): **AI art**, drawn in Google Flow with Google's Nano Banana 2.1, reduced by `tools/art/ui/select_ring.py` and `tools/art/ui/hud_busts.py`, the sign's gold guard enlarged by script. `art/ui/portraits/hud/ronin_head.png` and `art/ui/raw/portraits/ronin.png` are cut by script from `warrior_nodachi_samurai.png` itself (AI art, see above).
 
@@ -2474,6 +2474,14 @@ His other effect sheets are **not** AI art, each is drawn by our own scripts, no
 `art/ui/select/sit_han_vanguard_*.png` (his seats by the fire): **AI art**, the same way, reduced by `tools/art/ui/select_ring.py`. `art/ui/portraits/hud/han_vanguard_head.png` and `han_vanguard_sign.png` are cut from his portrait by `tools/art/ui/hud_busts.py`.
 
 `art/fx/move/vg_beasts.png`, the tiger, dragon, bird and tortoise of spirit light: **AI drawings** (Google's Nano Banana 2.1), turned into light, grains and their motion by script. The other `art/fx/move/vg*.png`, his trails, are **not** AI art: drawn by our own scripts along his drawn blade.
+
+## The Immortal, drawn anew (2026-12-30)
+
+`art/frames/immortal/sheet_*.png`: **AI art**, 30 December 2026. Drawn with Google's Nano Banana 2 after his own main drawing, one drawing or short row at a time; his walk and his run are stills out of short clips made in Google Flow from the same drawing. There is no record for each single picture. Cut out, sized and packed by script.
+
+`art/ui/select/sit_immortal_*.png` (his seats by the fire): **AI art**, Google's Nano Banana 2; toned to the camp's light by script, cut and reduced by `tools/art/ui/select_ring.py`. `art/ui/portraits/hud/immortal_head.png` and `immortal_sign.png` are cut from his portrait by `tools/art/ui/hud_busts.py`.
+
+`art/fx/move/im*.png`, his effects: the beasts of spirit light are **AI drawings** (Google's Nano Banana 2.1), turned into light, grains and their motion by script. His trails are **not** AI art: drawn by our own scripts along his drawn blade.
 
 ## A new sphinx for the Temple, and moving grounds (2026-12-30)
 
@@ -2488,5 +2496,7 @@ His other effect sheets are **not** AI art, each is drawn by our own scripts, no
 `art/fx/finish/guts.png`: **drawn by code**, no image model (`tools/art/fx/guts.py`). The cut sheets `art/fx/finish/<fighter>.png` are cut by script (`tools/art/fx/waist.py`, `arms.py`) from the fighters' own drawings named above. The flying blood and the wave of dust are made in the game by `art/shaders/liquid.gdshader`, `puddles.gdshader` and `shock_wave.gdshader`.
 
 `art/fx/finish/han_vanguard.png`, the Vanguard's finishing blow: cut by script from his own drawings (AI art, see above), his broken arm and his ring sword, the torn ends by `tools/art/fx/arms.py`.
+
+`art/fx/finish/immortal.png`, the Immortal's finishing blow: cut by script from his own drawings (AI art, see above), his broken arm and his sabre, the torn ends by `tools/art/fx/arms.py`.
 
 `art/fx/finish/ronin.png`, the Ronin's finishing blow: cut by script from his own drawings (AI art, see above), his broken arm and his katana, the torn ends by `tools/art/fx/arms.py`. `art/fx/ko_glass/ronin.png`, his picture against the glass: **AI art**, drawn like his other drawings, cut and sized by script.

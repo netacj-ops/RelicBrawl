@@ -164,7 +164,7 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary, rim := false) -
 		chain = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/chain.json" % fighter))
 	var bad := PackedStringArray()
 	for mv in moves.list:
-		if mv == null or mv.pet or mv.name in ["axe", "answer", "pot", "blast", "fist", "rain", "bottle", "beam", "beam_full"]:  # not his body: test_fighter_props.gd, test_shinobi.gd
+		if mv == null or mv.pet or mv.name in ["axe", "answer", "pot", "blast", "fist", "rain", "bottle", "beam", "beam_full", "saluki", "saker"]:  # not his body: test_fighter_props.gd, test_shinobi.gd
 			continue
 		var s: Dictionary = fx.get(mv.name, fx.get(mv.name + "_back", {}))
 		var met := {}  # the centres that are on the drawing at some time,
@@ -238,7 +238,7 @@ func _on_trail(move: String, f: int, p: Vector2, gap: float, step: int) -> bool:
 	for r: Dictionary in _rides.get(move, []):
 		var n: int = f - int(r.get("from", 0))
 		var q: Dictionary = _ride_sheets.get(r.sheet, {})
-		if not r.get("ride", false) or not q.has("rects") or n < 0 or n >= int(r.ticks[-1]):
+		if not (r.get("ride", false) or r.get("runs", false)) or not q.has("rects") or n < 0 or n >= int(r.ticks[-1]):
 			continue
 		var c: Array = q.rects[r.ticks.rfind_custom(func(t: float) -> bool: return t <= n)]
 		if _any_near(_image("res://art/fx/move/%s" % q.file), Rect2i(int(c[0]), int(c[1]), int(c[2]), int(c[3])), p / float(q.px) - Vector2(c[4], c[5]), gap / float(q.px), step):
@@ -254,10 +254,11 @@ func _on_spirit(move: String, f: int, p: Vector2, gap: float, step: int) -> bool
 		var how: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/spirits.json")).spirits[r.spirit]
 		var q: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/move/fx.json")).fx[r.sheet]
 		if f < int(how.come[1]) or f >= int(how.go[0]) or f >= int(how.get("with", 0)):
-			return false
+			continue  # another of the move's may be there
 		var c: Array = q.rects[Spirit._pose(how, f)]
 		var at := Spirit.place(how, f)
-		var on := (p - Vector2(at.x, at.y)).rotated(-deg_to_rad(at.z)) / float(q.px) - Vector2(c[4], c[5])
+		var side := Vector2(-p.x if r.get("back", false) else p.x, p.y)  # one that runs behind him is drawn turned round
+		var on := (side - Vector2(at.x, at.y)).rotated(-deg_to_rad(at.z)) / float(q.px) - Vector2(c[4], c[5])
 		if _any_near(_image("res://art/fx/move/%s" % q.file), Rect2i(int(c[0]), int(c[1]), int(c[2]), int(c[3])), on, gap / float(q.px), step):
 			return true
 	return false

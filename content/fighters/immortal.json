@@ -1,0 +1,7 @@
+{
+  "name": "immortal",
+  "_note": "See gladiator.json. The Immortal: tank, weight 112, slow and patient, run 3.2, air 2.1 px a frame.",
+  "moves": "sabre_shield",
+  "frames": "art/frames/immortal/immortal.json",
+  "tuning": {"weight": 112, "push_weight": 66, "walk_speed": 256, "dash_speed": 901, "run_speed": 819, "air_speed": 538, "fall_max": 990, "fast_fall": 1584, "short_hop": 895, "full_hop_boost": 2272, "full_hop_rise": 865, "air_jump": 1279, "turn_frames": 6, "traction": 64}
+}

@@ -49,7 +49,8 @@
         {"id": 1, "from": 8, "to": 9, "x": 38, "y": -25, "r": 8, "damage": 115, "angle": 361, "bkb": 40, "kbg": 54, "hitlag": 125, "flip": "F", "tags": ["sweetspot"]},
         {"id": 2, "from": 9, "to": 9, "x": 52, "y": -24, "x2": 60, "y2": -24, "r": 7, "damage": 69, "angle": 361, "bkb": 24, "kbg": 32, "hitlag": 100, "flip": "F", "tags": ["spirit"], "apart": true},
         {"id": 2, "from": 10, "to": 10, "x": 57, "y": -25, "x2": 65, "y2": -24, "r": 7, "damage": 69, "angle": 361, "bkb": 24, "kbg": 32, "hitlag": 100, "flip": "F", "tags": ["spirit"], "apart": true},
-        {"id": 2, "from": 11, "to": 13, "x": 60, "y": -25, "x2": 69, "y2": -24, "r": 7, "damage": 69, "angle": 361, "bkb": 24, "kbg": 32, "hitlag": 100, "flip": "F", "tags": ["spirit"], "apart": true},
+        {"id": 2, "from": 11, "to": 11, "x": 59, "y": -25, "x2": 66, "y2": -24, "r": 7, "damage": 69, "angle": 361, "bkb": 24, "kbg": 32, "hitlag": 100, "flip": "F", "tags": ["spirit"], "apart": true},
+        {"id": 2, "from": 12, "to": 13, "x": 60, "y": -25, "x2": 68, "y2": -24, "r": 7, "damage": 69, "angle": 361, "bkb": 24, "kbg": 32, "hitlag": 100, "flip": "F", "tags": ["spirit"], "apart": true},
         {"id": 3, "from": 9, "to": 9, "x": 28, "y": -23, "x2": 46, "y2": -23, "r": 8, "damage": 48, "angle": 361, "bkb": 27, "kbg": 24, "hitlag": 90, "flip": "F", "tags": ["spirit"], "apart": true},
         {"id": 3, "from": 10, "to": 10, "x": 32, "y": -23, "x2": 50, "y2": -23, "r": 8, "damage": 48, "angle": 361, "bkb": 27, "kbg": 24, "hitlag": 90, "flip": "F", "tags": ["spirit"], "apart": true},
         {"id": 3, "from": 11, "to": 13, "x": 36, "y": -23, "x2": 54, "y2": -23, "r": 8, "damage": 48, "angle": 361, "bkb": 27, "kbg": 24, "hitlag": 90, "flip": "F", "tags": ["spirit"], "apart": true}

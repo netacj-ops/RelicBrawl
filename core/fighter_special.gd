@@ -166,7 +166,7 @@ func _special(stage: Stage) -> void:
 	if mv.drop != Moves.NONE:
 		_roll_on(stage, mv)
 	if state_frame == mv.shot_at and charge >= mv.shot_held:
-		shot = mv.shot_air if ground < 0 and mv.shot_air >= 0 else mv.shot
+		shot = mv.shot_long if mv.shot_long >= 0 and charge >= mv.shot_long_at else (mv.shot_air if ground < 0 and mv.shot_air >= 0 else mv.shot)
 		shot_x = x + facing * mv.shot_x * SUB
 		shot_y = y + mv.shot_y * SUB
 		shot_dir = facing
@@ -174,6 +174,8 @@ func _special(stage: Stage) -> void:
 		shot_left = mv.shot_life + (charge if mv.shot_more < 0 else mv.shot_more * charge / maxi(mv.hold_max, 1))
 		shot_mask = hit_mask & HIT_PLAYERS if mv.shot_spares else 0
 		var thrown: Moves.Move = _moves.get_move(shot)
+		if shot == mv.shot_long:
+			shot_left = thrown.len
 		if thrown.pet:  # as long in the air as uncharged, only faster
 			shot_left = mv.shot_life
 			hook_y = mini(charge, PET_FULL)
