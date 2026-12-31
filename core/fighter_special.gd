@@ -436,6 +436,8 @@ func _special_path(mv: Moves.Move) -> void:
 			_set_vy = true
 			return
 		vx = facing * (m.z + mv.fuller[k].x * charge / maxi(mv.hold_max, 1)) + _left_x() * mv.steer[k] / 127
+		if mv.brakes < 100 and hit_mask & HIT_PLAYERS != 0:  # whom he rams flies ahead of him
+			vx = vx * mv.brakes / 100
 		if mv.rise[k].y == 0:
 			return
 		if ground >= 0 and mv.rise[k].x < 0:

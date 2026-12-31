@@ -1569,9 +1569,12 @@ static func _walled(f: Fighter) -> bool:
 	return wall != null and wall.wall != Moves.NONE
 
 
+const STANDARDS: Array[Vector2i] = [Vector2i(24, 84), Vector2i(20, 74), Vector2i(40, 170), Vector2i(26, 72)]  # wolf, boar, horse, minotaur
+
+
 ## What he does before the rules all share, inside the floor: the javelin at one off the stage (dice 0 to 29) or far away (12 to 29),
-## the caltrops (0 to 11), the wheel (30 to 36), from the air the wedge on one under him (0 to 24). -1: none. His standards wait for
-## their beasts: till they strike he calls none.
+## the caltrops (0 to 11), the wheel (30 to 36), from the air the wedge on one under him (0 to 24). -1: none. The beast that is awake
+## (45 to 64) at the distance it reaches (STANDARDS); a raised shield stops all but the minotaur.
 static func _legion_fight(f: Fighter, t: Fighter, st: Stage, room: int, threat: bool, dice: int, press: bool, sure: bool) -> int:
 	var dx: int = (t.x - f.x) / SUB
 	var dy: int = (t.y - f.y) / SUB
@@ -1592,6 +1595,10 @@ static func _legion_fight(f: Fighter, t: Fighter, st: Stage, room: int, threat: 
 		return _tap(press, InputFrame.ATTACK, 0, 80)
 	if dice >= 12 and dice < 30 and f.shot == 0 and absi(dx) >= PILUM.x and absi(dx) <= PILUM.y:
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 0)
+	if dice >= 45 and dice < 65:
+		var beast: int = Fighter.CHARGES - f.charges
+		var at: Vector2i = STANDARDS[beast]
+		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0) if absi(dx) >= at.x and absi(dx) <= at.y and (beast == 3 or not t.shielding()) and (beast != 2 or room >= 130) else -1
 	return _tap(press, InputFrame.SPECIAL, 40 * toward, -127) if dice >= 30 and dice < 45 and absi(dx) <= WHEEL and not t.shielding() else -1
 
 

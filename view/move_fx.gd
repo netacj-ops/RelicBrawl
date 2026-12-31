@@ -113,6 +113,8 @@ func follow(fighters: Array) -> void:
 				b.left = float(b.get("left", 1.0)) - 0.12
 			elif b.age < int(how.get("with", 0)):
 				b.at = _men[b.who] + _spot(b.rule.at, 0, b.side)
+				if b.rule.get("grips", false) and fighters[b.who].partner > 0:  # it has hold of the one he caught
+					b.at.x = _men[fighters[b.who].partner - 1].x
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.age < int(b.rule.ticks[-1]))
 	for w: Dictionary in _wakes.values():
 		w.live = false
@@ -391,7 +393,7 @@ func _burst(i: int, f: Fighter, r: Dictionary, id: String, past: bool) -> void:
 	if r.get("floor", false) and not _over_floor(f, r):
 		return
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.id != id or b.age > 8)  # a rollback starts it again: the first goes
-	_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, 0, f.facing), side = f.facing, age = f.state_frame - int(r.from), who = i, id = id, move = _was[i][0],
+	_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, 0, f.facing), side = -f.facing if r.get("back", false) else f.facing, age = f.state_frame - int(r.from), who = i, id = id, move = _was[i][0],
 		big = 1.0 + float(r.get("grow", 0)) / 100.0 * minf(float(f.charge) / f._t.charge_max, 1.0), colour = _floor_colour(r),
 		turn = rad_to_deg(atan2(f.vy, f.vx * f.facing)) if r.get("way", false) else float(r.get("turn", 0.0))})  # `way`: turned along his flight. `grow`: % bigger at a full charge, as its hit area (Moves.Hitbox.grow)
 

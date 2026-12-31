@@ -192,6 +192,7 @@ class Move:
 	var carry := NONE            # specials, holding a fighter: the frames that bring him in; he is let go on the last,
 	var carry_damage := 0        # with this damage, tenths of a %
 	var carry_at: Array[Vector3i] = []  # where to: [frame, px ahead of the way he faced at its start, px], the last on carry.y,
+	var carry_inside := false   # and never over an edge of the main floor
 	var carry_hang := 0                 # or: until this frame the two draw together, one right under the other: the foe comes up, never down, or he goes up himself
 	var carry_hits := PackedInt32Array()       # on these frames he strikes the one he holds,
 	var carry_hit := 0                  # so hard, tenths of a %
@@ -210,6 +211,7 @@ class Move:
 	var skewer := -1             # a shot: gathered in full, it goes on as this one with the foe it has run through on its point,
 	var bears := false           # which bears him on until its first hitbox, that flings him off (Sim._on_the_point)
 	var sun := -1                # specials: held, it fills his bar (Fighter.sun_bar); with the bar full the press starts this one instead
+	var brakes := 100           # specials: % of its movement's speed that is left once it has struck somebody
 	var jump_off := NONE         # specials: on these frames a jump gets him off: from the ground, or his air jump
 	var cooldown := 0            # specials: frames after its end before he has it again, or another one with a cooldown (Fighter.cooling)
 	var rest := 0                # the same with a counter of its own (Fighter.resting): it and a cooldown do not lock each other
@@ -874,6 +876,8 @@ static func _read_catch(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 			mv.set(pair[0], _num(d, pair[0], 1, pair[1], at, errors))
 	mv.turns = _window(d, "turns", mv.len, at, errors)
 	mv.jump_off = _window(d, "jump_off", mv.len, at, errors)
+	if d.has("brakes"):
+		mv.brakes = _num(d, "brakes", 0, 100, at, errors)
 	if mv.turns != NONE and (d.has("whirl") or mv.hitboxes.any(func(h: Hitbox) -> bool: return h.first <= mv.turns.y)):
 		errors.append("%s: \"turns\" ends before it strikes, and a \"whirl\" turns by itself." % at)
 	if d.has("edge"):
@@ -913,6 +917,7 @@ static func _read_catch(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 			mv.stone_to = _num(c, "lift_to", mv.carry.y + 1, mv.iasa - 1, at + ", carry", errors)
 		if int(c.has("lift_to")) + int(c.has("at")) + int(c.has("hang")) != 1:
 			errors.append("%s, carry: it needs one of \"at\", \"lift_to\" and \"hang\"." % at)
+		mv.carry_inside = c.get("inside", false) == true
 		if c.has("hang"):
 			mv.carry_hang = _num(c, "hang", mv.carry.x + 1, mv.carry.y, at + ", carry", errors)
 		if c.has("hits"):

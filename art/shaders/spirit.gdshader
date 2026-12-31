@@ -2,7 +2,7 @@ shader_type canvas_item;
 // A spirit animal (view/spirit.gd). The pixels as in art_grid.gdshader; what the corner's colour says is told there.
 
 const float ART = 2.0;
-const float GRIDS[3] = {1.0, 0.55, 0.4432};
+const float GRIDS[4] = {1.0, 0.55, 0.4432, 0.4809};  // the last: the Legionary's own pixel (Spirit._grid)
 
 varying vec2 art;
 varying vec4 says;
