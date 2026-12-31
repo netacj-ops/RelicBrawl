@@ -140,7 +140,7 @@ const RIM_ROOM := 75  # with so much floor ahead
 const MOON := Vector2i(25, 75)  # px over him: the sabre at the top of his climb
 const WHIP_BACK := 62  # px: so near a thrown weapon he lets the bent blade go
 const GHOST_FAR := 60  # px: the Impi leaves a ghost warrior when the foe is farther off
-const GHOST_LINE := 26  # px up or down: the foe stands in the way of one
+const GHOST_LINE := 34  # px up or down: the foe stands in the way of one
 const ISIJULA := Vector2i(100, 230)  # px: his spear
 const STAMPEDE := Vector2i(50, 180)  # px: his run
 const STAMPEDE_RAM := 54  # px: and it ends in the ram
@@ -1730,7 +1730,7 @@ static func _between(f: Fighter, t: Fighter) -> bool:
 static func _past(f: Fighter, t: Fighter, toward: int) -> bool:
 	for k in 2:
 		var h: PackedInt32Array = Horns.read(f, k)
-		if not h.is_empty() and h[Horns.RUNS] == 0 and (t.x - h[Horns.X]) * toward > 20 * SUB and absi(h[Horns.Y] - t.y) <= GHOST_LINE * SUB:
+		if not h.is_empty() and h[Horns.RUNS] == 0 and (t.x - h[Horns.X]) * toward > 20 * SUB and absi(h[Horns.Y] - f.y) <= GHOST_LINE * SUB:
 			return true
 	return false
 
@@ -1741,7 +1741,7 @@ static func _horn_fight(f: Fighter, t: Fighter, st: Stage, threat: bool, dice: i
 	var dx: int = (t.x - f.x) / SUB
 	var toward: int = signi(dx) if dx != 0 else f.facing
 	var out: int = Horns.out(f)
-	if t.intangible() or not (f.state == S.AIR or (f.ground >= 0 and f.state in ACT_STATES)):
+	if t.intangible() or not (f.state == S.AIR or (f.ground >= 0 and (f.state in ACT_STATES or f.state == S.DASH or f.state == S.SKID))):
 		return -1
 	if f.ground >= 0 and absi(dx) <= 70 and absi(t.y - f.y) <= 30 * SUB:
 		for k in 2:
@@ -1752,8 +1752,11 @@ static func _horn_fight(f: Fighter, t: Fighter, st: Stage, threat: bool, dice: i
 					return _tap(press, InputFrame.ATTACK, 60 * toward if till > 6 else 0, 0)
 	if out > 0 and _between(f, t):
 		return _tap(press, InputFrame.SPECIAL, 0, 127)
-	if out > 0 and dice < 35 and f.ground >= 0 and t.ground >= 0 and absi(dx) <= 45 and _past(f, t, toward) and (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) >= (45 + GETUP_ROOM) * SUB:
+	var beyond: bool = out > 0 and f.ground >= 0 and _past(f, t, toward) and (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) >= (45 + GETUP_ROOM) * SUB
+	if beyond and dice < 65 and t.ground >= 0 and absi(dx) <= 55 and f.state != S.DASH:
 		return InputFrame.pack(InputFrame.SHIELD, 127 * toward, 0)
+	if beyond and t.ground < 0 and f.y - t.y > 40 * SUB and absi(dx) <= 80:  # under one in the air: he comes down between them
+		return InputFrame.pack(0, 127 * toward, 0)
 	if threat:
 		return -1
 	var down: bool = t.state in [S.TUMBLE, S.KNOCKDOWN, S.DOWN_DAMAGE]  # time enough to leave one
