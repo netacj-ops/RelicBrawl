@@ -5,7 +5,7 @@
  "_every": "every: a small piece let go at `at` each so many frames from `from` to `to`, a row of the sheet by turns; it stays where it fell.",
  "_over": "over: ticks after `to` (or after the move breaks off) in which all of it fades and is gone. with: gone at once when the move breaks off.",
  "_loop": "loop: a burst that stays with him, its drawings round and round as long as the move or state lasts. as: a name; the wakes of several states that share it are one, so it runs on from the dash into the run. foe: with \"on\", a wake for so many frames behind the one he struck; every blow has the tag \"blow\".",
- "_on": "on: shown where a blow of this move lands that has this tag (sweetspot); every blow has \"light\" or \"heavy\". Besides his moves a fighter's entry may be a state (dash, jumpsquat, landing, roll_f ...), double_jump, or hit: all his blows.",
+ "_on": "on: shown where a blow of this move lands that has this tag (sweetspot); every blow has \"light\" or \"heavy\", and \"size1\" to \"size3\". Besides his moves a fighter's entry may be a state (dash, jumpsquat, landing, roll_f ...), double_jump, or hit: all his blows.",
  "_rich": "rich: a layer more, only in Full light and without less movement (view/lighting.gd, Transition.reduced).",
  "_off": "off: not shown; take it out once the owner has seen that one in motion.",
  "_thrown": "Of a thing he throws: from: one tick or a list of them, a burst at each, by turns the sheet's rows, and with swap every second one mirrored. lands: as it comes down on a floor. skin: only on one whose hide (HIDE in view/move_fx.gd) is armour, cloth or bare; bare is blood and goes with the switch Finishing blows. colour: laid over the sheet's own. pet: only with the monkey on his hand.",

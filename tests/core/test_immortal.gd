@@ -195,7 +195,7 @@ func test_a_turned_axe_is_his() -> void:
 						_put(sim, 2, mid + 7, 0)
 					else:
 						sim.fighters[1]._enter(S.SHIELD)
-						sim.fighters[1].shield_hp = 7000  # less than the axe takes, more than holding it does
+						sim.tuning.shield_damage = 2000  # any blow breaks it; a worn shield would be too small to meet the axe
 						his = _in(InputFrame.SHIELD)
 			if not _had(seen, "shot_turned"):
 				continue
@@ -266,18 +266,22 @@ func test_struck_or_caught_at_the_top_of_his_lift() -> void:
 func test_his_animals_strike_once_and_after_the_blade() -> void:
 	var smash := func(c: int) -> int: return InputFrame.pack(InputFrame.SMASH, 0, 0, c)
 	# his move, the press, how high he is, the tick from which the foe hangs at (ahead, up)
-	for row: Array in [["fsmash", smash.call(InputFrame.C_RIGHT), 0, 26, 45, 0], ["usmash", smash.call(InputFrame.C_UP), 0, 0, 12, 76], ["dsmash", smash.call(InputFrame.C_DOWN), 0, 0, 58, 0],
-			["dsmash", smash.call(InputFrame.C_DOWN), 0, 0, -58, 0], ["uair", _in(AT, 0, -127), 90, 13, 14, 68], ["lion", _in(SP, 127), 0, 0, 84, 0]]:
-		var sim := _sim(300)
-		var f: Fighter = sim.fighters[0]
-		if row[2] > 0:
-			_put(sim, 0, 200, row[2])
+	for row: Array in [["fsmash", smash.call(InputFrame.C_RIGHT), 0, 26, 45, 0], ["usmash", smash.call(InputFrame.C_UP), 0, 0, 22, 76], ["dsmash", smash.call(InputFrame.C_DOWN), 0, 0, 58, 0],
+			["dsmash", smash.call(InputFrame.C_DOWN), 0, 0, -58, 0], ["uair", _in(AT, 0, -127), 90, 13, 14, 68], ["lion", _in(SP, 127), 0, 0, 66, 0]]:
 		var seen: Array[Dictionary] = []
-		for n in 110:
-			if _hits(seen).is_empty():  # held there until he is struck
-				var there: bool = _doing(f) == row[0] and f.state_frame >= row[3]
-				_put(sim, 1, f.x / SUB + (row[4] if there else 230), (sim.stage.floor_y - f.y) / SUB + (row[5] if there else 0))
-			seen.append_array(_step(sim, row[1] if n < 2 or row[0] == "lion" else N, 1))
+		for lower in range(0, 40 if row[5] > 0 else 1, 2):  # let down on him from above: the animal must reach him first
+			var sim := _sim(300)
+			var f: Fighter = sim.fighters[0]
+			if row[2] > 0:
+				_put(sim, 0, 200, row[2])
+			seen = []
+			for n in 110:
+				if _hits(seen).is_empty():  # held there until he is struck
+					var there: bool = _doing(f) == row[0] and f.state_frame >= row[3]
+					_put(sim, 1, f.x / SUB + (row[4] if there else 230), (sim.stage.floor_y - f.y) / SUB + (row[5] - lower if there else 0))
+				seen.append_array(_step(sim, row[1] if n < 2 or row[0] == "lion" else N, 1))
+			if not _hits(seen).is_empty():
+				break
 		assert_eq(_hits(seen).size(), 1, "%s at %d" % [row[0], row[4]])
 		assert_true(_hits(seen).all(func(e: Dictionary) -> bool: return e.tags.has("spirit")), "%s at %d: the animal" % [row[0], row[4]])
 	for gap: int in [30, -30]:

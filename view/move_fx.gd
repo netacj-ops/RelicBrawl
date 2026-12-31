@@ -115,7 +115,7 @@ func follow(fighters: Array) -> void:
 					b.left = float(b.get("left", 1.0)) - 0.12
 				elif b.rule.get("falls", false) and of.shot == b.shot and of.shot_left > 0:
 					b.at.y = float(of.shot_y) / Fighter.SUB
-			elif _state(fighters[b.who]) != b.move and (b.has("left") or b.age < int(how.hit)):  # he was stopped before the blow: it goes with it
+			elif _state(fighters[b.who]) != b.move and (b.has("left") or b.age < int(how.go[0])):  # he was stopped, or landed: it strikes no more and goes
 				b.left = float(b.get("left", 1.0)) - 0.12
 			elif b.age < int(how.get("with", 0)):
 				b.at = _men[b.who] + _spot(b.rule.at, 0, b.side)
@@ -232,6 +232,7 @@ func hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 	var tags := (e.get("tags", PackedStringArray()) as PackedStringArray).duplicate()
 	tags.append("heavy" if Effects.size(int(e.get("kb", 0)), int(e.get("damage", 0)), int(e.get("hitlag", 0)), tags) >= 4 else "light")
 	tags.append("blow")
+	tags.append("size%d" % clampi((Effects.size(int(e.get("kb", 0)), int(e.get("damage", 0)), int(e.get("hitlag", 0)), tags) + 1) / 2, 1, 3))  # his own drawn burst, in three sizes
 	for r: Dictionary in rules.get("%s/%s" % [_fx._kind(i), names[id] if id >= 0 and id < names.size() else ""], []) + rules.get(_fx._kind(i) + "/hit", []):
 		if r.has("foe") and sheets.has(r.sheet) and tags.has(r.on):
 			_chases.append({rule = r, target = int(e.target), left = int(r.foe), id = "foe/%d" % int(e.target), key = _fx._key})
