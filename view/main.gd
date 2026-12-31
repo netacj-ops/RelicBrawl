@@ -141,7 +141,7 @@ var _air_from := PackedInt32Array()
 var _jumps := PackedInt32Array()  # each fighter's jumps_left at the last _anim(): a drop is a double jump starting
 ## The drawing his run or walk begins on, by the state before: the one whose feet stand as the last drawing of that state (0: the others).
 const CYCLE_FROM := {
-	"knight": {"run": {S.DASH: 23, S.RUN_TURN: 10}}, "chief": {"run": {S.DASH: 4}, "walk": {S.IDLE: 16}}, "monk": {"run": {S.DASH: 5, S.RUN_TURN: 8}},
+	"knight": {"run": {S.DASH: 23, S.RUN_TURN: 10}}, "chief": {"run": {S.DASH: 4}, "walk": {S.IDLE: 16}}, "monk": {"run": {S.DASH: 5, S.RUN_TURN: 8}}, "ronin": {"run": {S.DASH: 3, S.RUN_TURN: 3}},
 	"shinobi": {"run": {S.DASH: 13}}, "medjay": {"run": {S.DASH: 6}}, "jaguar": {"run": {S.DASH: 3}, "walk": {S.IDLE: 6}},
 	"celtic_champion": {"run": {S.DASH: 3, S.RUN_TURN: 11}, "walk": {S.IDLE: 1}},
 }
