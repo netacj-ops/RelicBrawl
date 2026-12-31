@@ -397,6 +397,34 @@ func test_the_minotaur_carries_nobody_over_the_edge() -> void:
 	assert_gt(held, 30)
 
 
+## The beast's drawing hangs on the one it holds. So he goes on from where he was caught, and near an edge the whole way is as much
+## shorter as the floor lacks: else it would jump ahead to lift him and back to slam him.
+func test_the_minotaur_goes_on_from_where_it_caught_him() -> void:
+	for room: int in [300, 80]:
+		for gap: int in [30, 45, 60, 75]:
+			var sim := _sim(gap)
+			var f: Fighter = sim.fighters[0]
+			var foe: Fighter = sim.fighters[1]
+			f.x = sim.stage.floor_right - room * SUB
+			foe.x = f.x + gap * SUB
+			f.charges = Fighter.CHARGES - 3
+			_step(sim, _in(SP, 127), 1)
+			var at := {}
+			var was: int = foe.x
+			for k in 110:
+				_step(sim, N, 1)
+				if foe.state == S.HELD:
+					at[f.state_frame] = (foe.x - f.x) / SUB
+					if f.state_frame <= 20:
+						assert_gte(foe.x, was, "%d px off, %d before the edge, frame %d: never back" % [gap, room, f.state_frame])
+				was = foe.x
+			assert_true(at.has(28), "%d px off: caught" % gap)
+			if at.has(28):
+				assert_gte(int(at[4]), mini(maxi(58, gap + 11), room - 1), "%d px off: a step on" % gap)
+				assert_almost_eq(int(at[20]), mini(106, room), 1)
+				assert_almost_eq(int(at[28]), 58 + mini(0, room - 106), 1, "overhead")
+
+
 ## He at 110 px, `up` px over the floor, and it is the horse's turn.
 func _horse(gap: int, up := 0) -> Sim:
 	var sim := _sim()

@@ -1041,8 +1041,8 @@ static func _read_points(mv: Move, v: Variant, at: String, errors: PackedStringA
 		if typeof(p) != TYPE_ARRAY or p.size() != 3 or p.any(func(k: Variant) -> bool: return (typeof(k) != TYPE_INT and typeof(k) != TYPE_FLOAT) or k != int(k)):
 			errors.append("%s: \"at\" must be a list of [frame, x, y], whole numbers." % at)
 			return
-		if int(p[0]) <= before or absi(int(p[1])) > 100 or absi(int(p[2])) > 100:
-			errors.append("%s: \"at\" goes back in time, or farther than 100 px." % at)
+		if int(p[0]) <= before or absi(int(p[1])) > 120 or absi(int(p[2])) > 100:
+			errors.append("%s: \"at\" goes back in time, or farther than 120 px ahead or 100 up." % at)
 		before = int(p[0])
 		mv.carry_at.append(Vector3i(int(p[0]), int(p[1]), int(p[2])))
 	if before != mv.carry.y:
