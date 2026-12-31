@@ -39,7 +39,7 @@ static func draw(item: RID, mat: ShaderMaterial, s: Dictionary, how: Dictionary,
 	mat.set_shader_parameter("mid", Color(String(stuffs[how.stuff][2])))
 	mat.set_shader_parameter("solid", 1.0 if how.get("solid", false) else 0.0)
 	var box: Array = s.rects[Spirit._pose(how, b.age)]
-	mat.set_shader_parameter("broad", maxf(maxf(box[2], box[3]) * s.px / 130.0, 1.0))
+	mat.set_shader_parameter("broad", maxf(maxf(box[2], box[3]) * s.px / 75.0, 1.0))
 	mat.set_shader_parameter("rest", b.get("rest", Vector2.ZERO))
 	mat.set_shader_parameter("gone", float(b.get("gone", 999.0)))
 	if not b.has("gone") and not m[0].is_empty():
@@ -100,11 +100,11 @@ static func _walk(how: Dictionary, b: Dictionary) -> void:
 static func band(how: Dictionary, age: float) -> Vector2:
 	var leaves: float = how.go[0] - 3.0
 	var first: float = lerpf(how.come[0], how.come[1], 0.55)
-	var lasts := clampf(how.hit - first, 4.0, 10.0)  # gone before the blow
+	var lasts := minf(how.hit - first, 10.0)  # gone before the blow
 	if age >= leaves:
 		first = leaves
 		lasts = 9.0
-	elif how.come[1] <= 1:  # it was there before
+	elif lasts < 4.0:  # it was there before, or strikes too soon
 		return Vector2(-9, 0)
 	var u := (age - first) / lasts
 	return Vector2(1.2 - 1.4 * u, 1.0) if u >= 0.0 and u < 1.0 else Vector2(-9, 0)
