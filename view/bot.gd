@@ -420,8 +420,9 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		if f.state != S.SHIELD and dice % 3 == 0:
 			return InputFrame.pack(0, -127 * toward, 0)
 	if _shot_comes(sim, me, (9 - level) * 2) and dice < 30 + level * 6:
-		if _bends(f) and f.state in ACT_STATES and dice % 3 > 0:  # the bent blade sends it back
-			return _tap(press, InputFrame.SPECIAL, 40 * toward if f.facing != toward else 0, 0)
+		var thrown: Fighter = sim.fighters[_coming(sim, me, (9 - level) * 2)]
+		if _bends(f) and f.state in ACT_STATES and dice % 3 > 0 and Sim._turns_round(thrown._moves.get_move(thrown.shot)):  # the bent blade sends it back
+			return _tap(press, InputFrame.SPECIAL, -40 * thrown.shot_dir if f.facing == thrown.shot_dir else 0, 0)
 		if _slides(f) and f.state in ACT_STATES and dice % 3 > 0:  # under it, at whoever threw it
 			return _tap(press, InputFrame.SPECIAL, 40 * toward, 127)
 		if f.state == S.SHIELD or (f.state in ACT_STATES and dice % 2 == 0):
@@ -896,14 +897,19 @@ static func _countering(t: Fighter, react: int) -> bool:
 ## A shot of another fighter's, out `react` frames or more, that comes at him where he stands. The monkey on its way home strikes nobody; a bomb
 ## has no areas either, but its blast does.
 static func _shot_comes(sim: Sim, me: int, react: int) -> bool:
+	return _coming(sim, me, react) >= 0
+
+
+## Whose hand threw it, -1: none comes. One turned round is its turner's: he sees his own come back.
+static func _coming(sim: Sim, me: int, react: int) -> int:
 	var f: Fighter = sim.fighters[me]
 	for i in sim.fighters.size():
 		var o: Fighter = sim.fighters[i]
 		var gap: int = (f.x - o.shot_x) * o.shot_dir / SUB
-		if (i != me and o.shot != 0 and not (o._moves.get_move(o.shot).pet and o._moves.get_move(o.shot).hitboxes.is_empty()) and o.shot_left > 0 and o.shot_age >= react and gap >= 0 and gap <= SHOT_SEEN
-				and absi(f.y - Fighter.HEIGHT / 2 - o.shot_y) < Fighter.HEIGHT and not _mate(sim, me, i, true)):
-			return true
-	return false
+		if (o.shot != 0 and o.shot_owner(i) != me and not (o._moves.get_move(o.shot).pet and o._moves.get_move(o.shot).hitboxes.is_empty()) and o.shot_left > 0 and o.shot_age >= react and gap >= 0 and gap <= SHOT_SEEN
+				and absi(f.y - Fighter.HEIGHT / 2 - o.shot_y) < Fighter.HEIGHT and not _mate(sim, me, o.shot_owner(i), true)):
+			return i
+	return -1
 
 
 ## His down special is a low slide along the floor, a second press its kick.

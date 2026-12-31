@@ -41,7 +41,7 @@ WORN = {
     "ronin": dict(seed=(-30, 8, .36, 1.01, .13, .62), body=(-34, 10, .32, 1.01, .09, .66), thick=1, grow=3, least=6,  # his sash and the cords of his armour
                   gold=dict(hakama=True)),  # his hakama
     "han_vanguard": dict(seed=(-32, 8, .42, 1.01, .13, .8), body=(-40, 10, .36, 1.01, .08, .85), thick=1, grow=4, least=6),  # his trousers, sleeves, scarf, plume and tassel, and the red cords of his armour
-    "immortal": dict(seed=(74, 170, .2, 1.01, .11, .6), body=(62, 176, .14, 1.01, .06, .65), thick=1, grow=3, least=8),  # his coat and the green in his turban; his cloak is olive and stays
+    "immortal": dict(seed=(74, 170, .2, 1.01, .11, .6), body=(56, 204, .12, 1.01, .05, .65), thick=1, grow=8, least=12),  # his coat and the green in his turban; his cloak is olive and stays
     "monk": dict(seed=(9, 42, .555, .80, .20, .75), body=(-20, 44, .46, .95, .09, .80), skin=(5, 25, .35, .57, .56, .9), skin_body=(-5, 21.5, .35, .61, .3, .9),
                  skin_least=25, skin_grow=25, thick=3, grow=16, least=25, close=1, piece=.14, piece_hue=14, stick_hue=19, full=.518),  # his robe
 }

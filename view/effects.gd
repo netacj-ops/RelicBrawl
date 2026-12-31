@@ -338,7 +338,9 @@ const GLEAMS := {"immortal/fsmash": [Vector2(-20, -66), Vector2(-32, -72)], "imm
 	"pirate/fsmash": [Vector2(-9, -80), Vector2(-2, -67)], "pirate/usmash": [Vector2(36, -10), Vector2(22, -14)],
 	"pirate/dsmash": [Vector2(-56, -19), Vector2(-37, -26)],
 	"han_vanguard/fsmash": [Vector2(-58, -71), Vector2(-40, -76)], "han_vanguard/usmash": [Vector2(5, -7), Vector2(-13, -15)],
-	"han_vanguard/dsmash": [Vector2(25, -83), Vector2(28, -68)]}
+	"han_vanguard/dsmash": [Vector2(25, -83), Vector2(28, -68)],
+	"immortal/fsmash": [Vector2(-34, -74), Vector2(-17, -70)], "immortal/usmash": [Vector2(-61, -19), Vector2(-54, -36)],
+	"immortal/dsmash": [Vector2(-7, -86), Vector2(-4, -67)]}
 ## The dynamic effects: sheets in art/fx/dyn/, built by tools/art/fx/dyn/build_dyn.py; their rules are the constants here.
 const DYN_DIR := "res://art/fx/dyn/"
 ## A blow's size step, 0 to 5, by knockback: under SIZE_KB[0] the tick, then one step a threshold. Its mark, its spray
@@ -650,7 +652,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 			"bomb_burst":
 				_play("thump", 0.0, int(e.player), at)
 				_play("wood_crack", -6.0, int(e.player), at)
-			"shot_end" when _kind(int(e.player)) in ["shinobi", "medjay", "pirate", "ronin"]:  # the cut air has thinned out, his bomb's smoke is gone, or it fell off the world; the Medjay's sand has run out
+			"shot_end" when _kind(int(e.player)) in ["shinobi", "medjay", "pirate", "ronin", "immortal"]:  # the cut air has thinned out, his bomb's smoke is gone, or it fell off the world; the Medjay's sand has run out
 				pass
 			"shot_end":  # stuck in a floor, or spent in the air: nothing to ring on there
 				if stage != null and at.y * Fighter.SUB <= stage.floor_y:
@@ -661,7 +663,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 			"shot_clank":
 				_play("clank", 0.0, int(e.player), at)
 				_sheet("clank", at)
-			"shot_back" when _kind(int(e.player)) == "monk":  # what he gave back stays away
+			"shot_back" when _kind(int(e.player)) in ["monk", "immortal"]:  # what he gave back stays away; a beast is gone
 				pass
 			"shot_back":  # his ancestor gives it back
 				_play("grab", -8.0, int(e.player), at)

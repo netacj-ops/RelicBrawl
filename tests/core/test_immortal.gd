@@ -173,11 +173,13 @@ func test_a_turned_axe_is_his() -> void:
 				r.teams = PackedInt32Array([0, 1, 0])
 				sim = Sim.new(3, 1, 9, Tuning.from_file(), null, PackedStringArray([WHO, "chief", "knight"]), "", 0, r)
 				sim.start_left = 0
-				_put(sim, 2, 60, 0)
 			else:
 				sim = _sim(110, "chief")
-			_put(sim, 0, 200, 0)
-			_put(sim, 1, 310, 0)
+			var mid: int = (sim.stage.floor_left + sim.stage.floor_right) / 2 / SUB  # with three the stage is a wider one
+			_put(sim, 0, mid - 55, 0)
+			_put(sim, 1, mid + 55, 0)
+			if mates:
+				_put(sim, 2, mid - 90, 0)
 			sim.fighters[0].facing = 1
 			sim.fighters[1].facing = -1
 			var his := N
@@ -190,10 +192,10 @@ func test_a_turned_axe_is_his() -> void:
 				seen.append_array(sim.events)
 				if _had(sim.events, "shot_turned"):
 					if mates:
-						_put(sim, 2, 262, 0)
+						_put(sim, 2, mid + 7, 0)
 					else:
 						sim.fighters[1]._enter(S.SHIELD)
-						sim.fighters[1].shield_hp = 1
+						sim.fighters[1].shield_hp = 7000  # less than the axe takes, more than holding it does
 						his = _in(InputFrame.SHIELD)
 			if not _had(seen, "shot_turned"):
 				continue
@@ -207,6 +209,33 @@ func test_a_turned_axe_is_his() -> void:
 				assert_eq(sim.fighters[1].hit_by, 1, "the shield's breaker, %d" % wait)
 	assert_gt(broken, 0)
 	assert_gt(passed, 0)
+
+
+## Nothing touches one fresh from a respawn: his guard costs him nothing and owes him nothing.
+func test_unbroken_while_invincible() -> void:
+	var sim := _sim(34)
+	var f: Fighter = sim.fighters[0]
+	f.invincibility = 60
+	_step(sim, N, 1, _in(AT))
+	f._start_special(f._moves.names.find("dspecial"))
+	f.state_frame = 3
+	assert_false(_had(_step(sim, N, 12), "unbroken"))
+	assert_eq([f.percent, f.resting, f.hit_by], [0, 0, 0])
+
+
+## Up tilt after up tilt from 0 %: three at most, then the foe is out of it.
+func test_up_tilts_do_not_go_on() -> void:
+	for foe: String in Sim.fighter_list():
+		var sim := _sim(20, foe)
+		var run := 0
+		var most := 0
+		for n in 150:
+			for e in _hits(_step(sim, _in(AT, 0, -60) if n % 2 == 0 else N, 1)):
+				most = maxi(most, run + 1)
+				run += 1
+			if not sim.fighters[1].state in [S.HITSTUN, S.TUMBLE] and sim.fighters[1].hitlag == 0:
+				run = 0
+		assert_between(most, 1, 3, foe)
 
 
 ## His own blow has him up to 10 px over the floor: a blow or a grab from behind finds him there, and he comes down to it.
@@ -231,6 +260,31 @@ func test_struck_or_caught_at_the_top_of_his_lift() -> void:
 					assert_eq([f.ground, f.y, f.lives], [0, sim.stage.floor_y, 9], "%s, grab %s, lead %d" % [what[1], grab, lead])
 					break
 			assert_gt(high, 0, "%s, grab %s" % [what[1], grab])
+
+
+## His animals strike where they are drawn: a foe the blade misses takes one blow of theirs, one it finds only the blade's.
+func test_his_animals_strike_once_and_after_the_blade() -> void:
+	var smash := func(c: int) -> int: return InputFrame.pack(InputFrame.SMASH, 0, 0, c)
+	# his move, the press, how high he is, the tick from which the foe hangs at (ahead, up)
+	for row: Array in [["fsmash", smash.call(InputFrame.C_RIGHT), 0, 26, 45, 0], ["usmash", smash.call(InputFrame.C_UP), 0, 0, 12, 76], ["dsmash", smash.call(InputFrame.C_DOWN), 0, 0, 58, 0],
+			["dsmash", smash.call(InputFrame.C_DOWN), 0, 0, -58, 0], ["uair", _in(AT, 0, -127), 90, 13, 14, 68], ["lion", _in(SP, 127), 0, 0, 84, 0]]:
+		var sim := _sim(300)
+		var f: Fighter = sim.fighters[0]
+		if row[2] > 0:
+			_put(sim, 0, 200, row[2])
+		var seen: Array[Dictionary] = []
+		for n in 110:
+			if _hits(seen).is_empty():  # held there until he is struck
+				var there: bool = _doing(f) == row[0] and f.state_frame >= row[3]
+				_put(sim, 1, f.x / SUB + (row[4] if there else 230), (sim.stage.floor_y - f.y) / SUB + (row[5] if there else 0))
+			seen.append_array(_step(sim, row[1] if n < 2 or row[0] == "lion" else N, 1))
+		assert_eq(_hits(seen).size(), 1, "%s at %d" % [row[0], row[4]])
+		assert_true(_hits(seen).all(func(e: Dictionary) -> bool: return e.tags.has("spirit")), "%s at %d: the animal" % [row[0], row[4]])
+	for gap: int in [30, -30]:
+		var sim := _sim(gap)
+		var seen := _step(sim, smash.call(InputFrame.C_DOWN), 2) + _step(sim, N, 60)
+		assert_eq(_hits(seen).size(), 1)
+		assert_true(_hits(seen).all(func(e: Dictionary) -> bool: return not e.tags.has("spirit")), "the blade wins")
 
 
 ## Let go at once the hound, a little later the falcon, held to the end the lion: each strikes one who stands where it goes.

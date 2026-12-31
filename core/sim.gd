@@ -1119,6 +1119,7 @@ static func _ball_boxes(f: Fighter, mv: Moves.Move) -> Array[PackedInt32Array]:
 ## judged before any is spent: no port order.
 func _clank_shots() -> void:
 	var gone: Array[int] = []
+	var turned: Array[PackedInt32Array] = []  # [whose, by whom, where]: a turn beats a clank
 	for a in fighters.size():
 		if fighters[a].shot == 0:
 			continue
@@ -1128,25 +1129,30 @@ func _clank_shots() -> void:
 			if mv.hitboxes[box[5]].apart:  # a blast: no blow puts it out
 				continue
 			var d: int = _blow(f, mv, mv.hitboxes[box[5]], 0, f.shot_mask)[2]
+			var o: int = f.shot_owner(a)
 			for t in fighters.size():
-				var o: int = f.shot_owner(a)
-				if t == o or a in gone or _mates(o, t):
-					continue
 				var g: Fighter = fighters[t]
-				if g.hitlag == 0 and g._now() != null and g._within(g._now().mirror) and _turns_round(mv) and hitboxes(t).any(func(m: PackedInt32Array) -> bool: return Combat.touches(box, m)):
-					f.shot_dir = -f.shot_dir
-					f.shot_mask = (t + 1) << Fighter.TURNED
-					f.shot_left += f.shot_age  # and it has its whole way before it again
-					f.shot_age = 0
-					events.append({"type": "shot_turned", "player": t, "target": a, "x": box[0], "y": box[1]})
-					break
-				if t != a and shot_boxes(t).any(func(o: PackedInt32Array) -> bool: return Combat.touches(box, o)):
+				var his: int = g.shot_owner(t)
+				if t != a and his != o and not _mates(o, his) and shot_boxes(t).any(func(m: PackedInt32Array) -> bool: return Combat.touches(box, m)):
 					gone.append(a)
+				if t == o or _mates(o, t):
+					continue
+				if g.hitlag == 0 and g._now() != null and g._within(g._now().mirror) and _turns_round(mv) and hitboxes(t).any(func(m: PackedInt32Array) -> bool: return Combat.touches(box, m)):
+					if turned.is_empty() or turned[-1][0] != a:
+						turned.append(PackedInt32Array([a, t, box[0], box[1]]))
 				elif g.hitlag == 0 and not (g.countering() and g._moves.get_move(g.move).pockets) and hitboxes(t).any(func(o: PackedInt32Array) -> bool:
 						return Combat.touches(box, o) and _clank_damage(g, o[5]) + Fighter.CLANK_RANGE >= d):
 					gone.append(a)
-	for a in gone:
-		_spend_shot(a, "shot_clank")
+	for k in turned:
+		var f: Fighter = fighters[k[0]]
+		f.shot_dir = -f.shot_dir
+		f.shot_mask = (k[1] + 1) << Fighter.TURNED
+		f.shot_left += f.shot_age  # and it has its whole way before it again
+		f.shot_age = 0
+		events.append({"type": "shot_turned", "player": k[1], "target": k[0], "x": k[2], "y": k[3]})
+	for a in fighters.size():
+		if a in gone and not turned.any(func(k: PackedInt32Array) -> bool: return k[0] == a):
+			_spend_shot(a, "shot_clank")
 
 
 ## A blade can turn it round: one plain thing that flies, not a beast, a bomb, a rain or a blast.
@@ -1366,7 +1372,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 		var crouch: bool = target.state == Fighter.State.CROUCH
 		if target.countering():
 			_catch_blow(found, t, victim_lag, attacker_lag)
-		elif target.guarding():
+		elif target.guarding() and not target.invincible():
 			_guard_blow(found, t, victim_lag, attacker_lag)
 		var unhurt: bool = target.invincible()  # his hurtboxes' status 1: hits connect and do nothing to him
 		var broken: bool = _resolve_shield_hits(found, t, victim_lag, attacker_lag, rebound_from)
@@ -1453,9 +1459,11 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 			events.append({"type": "shield_hit", "attacker": r.a, "target": r.t, "x": r.x, "y": r.y, "damage": r.d,
 				"hitlag": r.lag})
 		else:
-			events.append({"type": "hit", "attacker": r.a, "by": r.by, "target": r.t, "x": r.x, "y": r.y, "part": r.part,
+			events.append({"type": "hit", "attacker": r.a, "target": r.t, "x": r.x, "y": r.y, "part": r.part,
 				"damage": r.shown, "kb": r.kb / 1000, "angle": r.angle, "hitlag": r.lag,
 				"tumble": r.get("tumble", false), "move": r.move, "n": r.n, "tags": r.h.tags})
+			if r.by != r.a:
+				events[-1].by = r.by
 	for i in n:
 		var clank: int = _clank_lag[i] if i < _clank_lag.size() else 0
 		if victim_lag[i] >= 0:
