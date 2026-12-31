@@ -70,6 +70,20 @@ func test_the_wake_lies_on_his_path_and_goes_with_the_move() -> void:
 	assert_true(s[1].moving._wakes.is_empty(), "it fell behind and is gone")
 
 
+## The skull that closes round a foe the Impi's ghosts have shut in: called by an event, it stays there and plays out, whatever he does.
+func test_a_spirit_an_event_calls_stays_where_it_came() -> void:
+	var s := _setup("impi", _all())
+	var move: MoveFx = s[1].moving
+	move.event("horns_shut", 0, Vector2(200, 200), 1)
+	for k in 20:
+		s[0].fighters[0].x += 4 * SUB
+		s[1].step(NONE, s[0].fighters, k)
+	var skull: Array = move._bursts.filter(func(b: Dictionary) -> bool: return b.rule.get("spirit", "") == "ip_skull")
+	assert_eq(skull.size(), 1)
+	assert_eq(skull[0].at, Vector2(200, 200))
+	assert_false(skull[0].has("left"), "not cut short")
+
+
 ## The Shaolin's up B: two coils, each drawn behind him and before him. Each is built once a tick, not once a drawing.
 func test_a_coil_is_built_once_a_tick_for_both_its_halves() -> void:
 	var s := _setup("monk", _all())

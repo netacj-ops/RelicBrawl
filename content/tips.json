@@ -95,6 +95,12 @@
 			"No shield stops the Legionary's minotaur. It is slow: get away.",
 			"The Legionary's locked shields stop every blow. Grab him instead.",
 			"The Legionary's next beast wakes only if the last one hit you."
+		],
+		"impi": [
+			"The Impi's down special leaves a ghost warrior. Any blow scatters it.",
+			"Hold the Impi's down special: his ghosts run to him, spears first.",
+			"Struck by the Impi and a ghost from both sides, you are shut in.",
+			"When the Impi throws his spear, each of his ghosts throws one too."
 		]
 	},
 	"stages": {

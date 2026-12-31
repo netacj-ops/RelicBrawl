@@ -52,7 +52,7 @@ func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictio
 			continue
 		var p := Vector2(h[Horns.X], h[Horns.Y]) / Fighter.SUB * 2.0
 		if h[Horns.RUNS] == 1:
-			_put(_ghosts[k], "ghost_run", frame, p, h[Horns.DIR])
+			_put(_ghosts[k], "ghost_stab" if _struck(f, h) else "ghost_run", frame, p, h[Horns.DIR])
 			continue
 		var there: float = minf(minf((life - h[Horns.LEFT] + 1) / COMES, h[Horns.LEFT] / GOES), 1.0)
 		if h[Horns.AGE] == 0 or h[Horns.AGE] >= THROWS:
@@ -71,3 +71,12 @@ func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictio
 		_put(_spear, "spear_fly", 0, s + Vector2(0, gone * gone * 0.25), f.shot_dir, 1.0 - 0.33 * (gone / 4))
 		var by: Vector2i = Sim._shot_step(f)
 		_spear.rotation = atan2(by.y, absi(by.x)) * f.shot_dir if by.x != 0 else 0.0
+
+
+## Whether a running ghost has just met a foe: what he keeps of each says so (Horns._foe) for as long as a blow counts.
+static func _struck(f: Fighter, h: PackedInt32Array) -> bool:
+	for t in 8:
+		var v: int = Horns._foe(f, t)
+		if h[Horns.MASK] >> t & 1 and ((v > 0 and v <= 2 * Horns.SIDES) or v > Horns.SHUT_IN + Horns._row(f)[Horns.Row.AGAIN] / Horns.REST_STEP - 2):
+			return true
+	return false
