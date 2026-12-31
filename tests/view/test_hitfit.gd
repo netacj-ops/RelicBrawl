@@ -215,6 +215,9 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary, rim := false) -
 					if fx.is_empty() and _on_trail("%s/%s" % [fighter, mv.name], f, p, gap, step):
 						met[p] = true
 						continue
+					if h.tags.has("spirit") and _on_spirit("%s/%s" % [fighter, mv.name], f, p, gap, step):
+						met[p] = true
+						continue
 					if _on_chain(chain, anim, f, p / float(man.zoom), gap / float(man.zoom)) or (fighter == "chief" and _on_tossed_axe(anim, f, p, gap)):
 						met[p] = true
 						continue
@@ -237,6 +240,23 @@ func _on_trail(move: String, f: int, p: Vector2, gap: float, step: int) -> bool:
 			continue
 		var c: Array = q.rects[r.ticks.rfind_custom(func(t: float) -> bool: return t <= n)]
 		if _any_near(_image("res://art/fx/move/%s" % q.file), Rect2i(int(c[0]), int(c[1]), int(c[2]), int(c[3])), p / float(q.px) - Vector2(c[4], c[5]), gap / float(q.px), step):
+			return true
+	return false
+
+
+## His animal of content/spirits.json, as view/spirit.gd lays it: whole while it strikes, and with him so long.
+func _on_spirit(move: String, f: int, p: Vector2, gap: float, step: int) -> bool:
+	for r: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(MoveFx.RULES)).moves.get(move, []):
+		if not r.has("spirit"):
+			continue
+		var how: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/spirits.json")).spirits[r.spirit]
+		var q: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/move/fx.json")).fx[r.sheet]
+		if f < int(how.come[1]) or f >= int(how.go[0]) or f >= int(how.get("with", 0)):
+			return false
+		var c: Array = q.rects[Spirit._pose(how, f)]
+		var at := Spirit.place(how, f)
+		var on := (p - Vector2(at.x, at.y)).rotated(-deg_to_rad(at.z)) / float(q.px) - Vector2(c[4], c[5])
+		if _any_near(_image("res://art/fx/move/%s" % q.file), Rect2i(int(c[0]), int(c[1]), int(c[2]), int(c[3])), on, gap / float(q.px), step):
 			return true
 	return false
 
