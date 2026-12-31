@@ -31,9 +31,9 @@ func test_he_sweeps_one_who_missed_close_by() -> void:
 				sim.step(PackedInt32Array([N, N]))
 			var f: Fighter = sim.fighters[0]
 			var foe: Fighter = sim.fighters[1]
-			f.x = 0
+			f.x = (sim.stage.floor_left + sim.stage.floor_right) / 2
 			f.facing = 1
-			foe.x = side * 24 * SUB
+			foe.x = f.x + side * 24 * SUB
 			foe.y = f.y
 			foe.percent = 85000
 			if lies:

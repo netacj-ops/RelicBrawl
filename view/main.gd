@@ -2504,6 +2504,8 @@ func _in_hand(i: int, by: Fighter) -> Vector2:
 		_held_at.fill(Vector3(0, 0, -99))
 	if by != null:
 		var at := at_fist(by, _who(sim.fighters[i].partner - 1))
+		if at != Vector2.ZERO and _who(i) == "han_vanguard":  # he is slim and leans away from the fist
+			at.x -= 6.0 * by.facing
 		var there: bool = by.state == S.THROW and by._moves.grab.throws[by.grab_kind][9] != 0  # the rules let him go where the hand has him
 		_held_at[i] = Vector3(0, 0, sim.frame) if there else Vector3(at.x, at.y, sim.frame)
 		return at
