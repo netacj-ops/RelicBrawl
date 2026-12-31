@@ -116,10 +116,14 @@ func test_the_slashes_burn_and_go_out() -> void:
 		var line := 0
 		var line_ticks := 0
 		var hot := false
+		var seeded := false
 		for t in 80:  # his foe's freeze with it
 			_go(game, N, 1)
 			var fire: SwordFire = _fire(game)
 			if fire != null:
+				if not seeded:  # else the number of flames changes from run to run
+					seeded = true
+					fire._dice.seed = 1
 				flames = maxi(flames, fire._flames.size())
 				sparks = maxi(sparks, fire._motes.size())
 				lit = lit or game.frames[0]._lit

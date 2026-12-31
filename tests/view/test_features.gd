@@ -426,6 +426,8 @@ func test_the_one_he_holds_hangs_at_his_fist_and_is_pulled_in_for_the_throw() ->
 		assert_almost_eq(Main.at_fist(by, "ronin").x, 0.0, 5.0, "near the place he flies from")
 		var mv: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/moves/ring_dao.json")).grab.throws
 		assert_eq(int(mv["fbud"[k]].release), int(Main.IN_HAND.han_vanguard[k][-1][0]), "the Vanguard's hand has him until the throw lets go")
+		mv = JSON.parse_string(FileAccess.get_file_as_string("res://content/moves/sabre_shield.json")).grab.throws
+		assert_eq(int(mv["fbud"[k]].release), int(Main.IN_HAND.immortal[k][-1][0]), "and the Immortal's")
 
 
 ## Let go, he does not jump to the sim's own place: what is left of the hand's runs out over four frames, up and down as well.
