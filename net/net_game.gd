@@ -69,7 +69,10 @@ var delay_choice := -1  ## the host's input delay, 0 to 4 (the lobby's setting);
 var room_delay := ""  # a guest's lobby: the room's input delay as the host last told it, "2 frames (set by host)"
 var loading := false  ## the view is still reading art (view/main.gd): this player is not ready, so no match starts and stalls on it
 var progress := 0  ## the view's: grows with every byte and picture read while `loading`; the host is told, so he can tell slow from stuck
-var choosing := false  ## this player has the fighter select open after a match; set with choose()
+var choosing := false  ## this player has the fighter select open after a match, or the stage select (_mapping); set with choose()
+var _mapping := false  # it is the stage select: only whoever is in charge
+var next_map := ""  ## in charge only: the stage picked on the results for the next match, "" = none (set_next_map; _start() takes it)
+var _next_thin := true  # and its platforms on or off: the rules get them only with it
 var slow := ""  # in a match: "<name>'s computer is running slow", or that this one is; else empty. Each game works it out itself
 var waiting := ""  # in a match: "Waiting for <name>, CPU takes over in 3", while a player is silent; else empty
 var _tuning: Tuning
@@ -94,7 +97,7 @@ var _names: Dictionary = {}  # the host's lobby: guest seat -> his name, cleaned
 var _alts: Dictionary = {}  # and guest seat -> the colour he picked
 var _more: Dictionary = {}  # and guest seat -> the other players on his computer, as `more`, checked
 var _people := 0  # a guest's lobby: the players in the room, as the host last told
-var _choosing: Dictionary = {}  # seat -> true: he has the fighter select open after the match
+var _choosing: Dictionary = {}  # seat -> he has the fighter select open after the match, or (true) the stage select
 var _open_until := 0  # in charge only: the rematch was asked for, and until when (ms) somebody may still open the select; 0: not asked
 var _until := 0  # and until when it waits for people, later if somebody opened it in time
 var _done: Dictionary = {}  # seat -> true: he pressed Again, or was choosing after it was pressed
@@ -264,20 +267,42 @@ func _tell_picks(others: PackedInt32Array) -> void:
 	room_picks = PackedStringArray(_picked())
 	room_stage = _next_stage(people(Array(others)))
 	if _ticks % 30 == 2:
+		var told: Dictionary = rules.to_dict()
+		told.platforms = next_platforms()  # with the map picked for the next match, whose pictures they read
 		for seat in others:
-			_tell(seat, {"picks": Array(room_picks), "rules": rules.to_dict(), "delay": _delay(Array(others) + [net.me]),
+			_tell(seat, {"picks": Array(room_picks), "rules": told, "delay": _delay(Array(others) + [net.me]),
 				"set": delay_choice >= 0, "stage": room_stage, "people": people(Array(others))})
 
 
-## The stage of the next match, known before it starts so the host can tell it: his pick, or under the rules' Random
+## The stage of the next match, known before it starts so the host can tell it: one picked on the results, his pick, or under the rules' Random
 ## the one drawn for the rematch (once: _start() takes it).
 func _next_stage(many: int) -> String:
+	if _map_counts(many):
+		return next_map
 	var maps: Array = Array(StageView.IDS).filter(func(id: String) -> bool: return Stage.holds(id, many))
 	if _seats.is_empty() or rules.stage_pick != MatchRules.StagePick.RANDOM or rules.sudden:
 		return stage_id if stage_id in maps else maps[0]  # a friend came after the pick: the first map with room for all
 	if _drawn == "" or _drawn == stage_id or not _drawn in maps:
 		_drawn = StageSelect.draw(stage_id, PackedStringArray(maps))
 	return _drawn
+
+
+## On the results, whoever is in charge picked the next match's map; `thin`: with its platforms.
+func set_next_map(id: String, thin: bool) -> void:
+	if in_charge() and id in StageView.IDS:
+		next_map = id
+		_next_thin = thin
+		room_stage = id  # to read it ahead: once the host is gone nobody tells it (_tell_picks)
+
+
+## The map picked on the results is the next match's: a decider stays where it is, and it must hold everybody.
+func _map_counts(many: int) -> bool:
+	return next_map != "" and not rules.sudden and Stage.holds(next_map, many)
+
+
+## Has the next match's stage its platforms?
+func next_platforms(many := people(Array(net.peers()))) -> bool:
+	return _next_thin if _map_counts(many) else rules.platforms
 
 
 ## The lobby's seats for a screen to draw, lowest first: [{"seat": 0, "you": true, "ready": true}, ...].
@@ -574,17 +599,18 @@ func _all_read() -> bool:
 	return fresh.all(func(id: String) -> bool: return id in has and Array(_live()).all(func(seat: int) -> bool: return id in _has.get(seat, [])))
 
 
-## The view opened or closed the fighter select after a match: the others are told at once, with the fighter he has now.
-func choose(on: bool) -> void:
-	if on != choosing and _reopened:
+## The view opened or closed the fighter select after a match, or (`map`) the stage select: the others are told at once, with the fighter he has now.
+func choose(on: bool, map := false) -> void:
+	if (on != choosing or map != _mapping) and _reopened:
 		choosing = on
+		_mapping = map
 		_tell_myself()
 
 
 ## What this player says of himself: to the host in the lobby, and to everyone once a match is decided.
 func _myself() -> Dictionary:
 	return {"links": net.peers().size(), "fighter": fighter, "has": Array(has), "name": player_name, "alt": alt, "ping": ping_ms,
-		"choosing": choosing, "hurry": hurry(), "more": more}
+		"choosing": choosing, "map": _mapping, "hurry": hurry(), "more": more}
 
 
 ## To everyone, not to the host alone: whoever is in charge once he has left knows the picks too.
@@ -601,9 +627,10 @@ func hurry() -> int:
 	return 0 if _open_until == 0 else (-1 if _people_ready() else ceili((_until - Time.get_ticks_msec()) / 1000.0))
 
 
-## The results' two lines: who is choosing a fighter and who has taken which one for the next match; what Again waits for.
+## The results' two lines: who is choosing a fighter or the map and who has taken which one for the next match; what Again waits for.
 func choice_line() -> String:
 	var busy := PackedStringArray()
+	var mapper := ""
 	var out := PackedStringArray()
 	for i in _seats.size():
 		var seat: int = _seats[i]
@@ -612,20 +639,26 @@ func choice_line() -> String:
 		var k: int = i - _seats.find(seat)
 		var beside: Array = _more_of(seat)
 		var pick: String = (fighter if seat == net.me else _picks.get(seat, fighters[i])) if k == 0 else (beside[k - 1].get("fighter", fighters[i]) if k <= beside.size() else fighters[i])
-		if _choosing.has(seat):
+		if _choosing.get(seat, false):
+			mapper = name_of(_seats.find(seat))  # with friends on his computer: he himself
+		elif _choosing.has(seat):
 			busy.append(name_of(i))
 		elif pick != fighters[i]:
 			out.append("%s: %s next" % ["You" if seat == net.me and more.is_empty() else name_of(i), FighterSelect.shown(pick)])
 	if not busy.is_empty():
 		out.insert(0, "%s choosing a fighter" % (busy[0] + " is" if busy.size() == 1 else ", ".join(busy) + " are"))
+	if mapper != "":
+		out.insert(0, "%s is picking the map" % mapper)
 	var left: int = hurry()
 	var late: String = "Waiting for player %s to load" % ", ".join(_unready.keys().map(func(seat: int) -> String: return who_is(seat).trim_prefix("Players ").trim_prefix("Player ")))
 	return ",  ".join(out) + "\n" + ("" if left == 0 else (("Getting the match ready..." if _unready.is_empty() else late) if left < 0 else
-		("The match starts in %d s at most" % left if not busy.is_empty() else "Starts in %d s, or all press Rematch" % left)))
+		("The match starts in %d s at most" % left if not busy.is_empty() or mapper != "" else "Starts in %d s, or all press Rematch" % left)))
 
 
 func _forget_choice() -> void:
 	choosing = false
+	_mapping = false
+	next_map = ""
 	_choosing.clear()
 	_open_until = 0
 	_until = 0
@@ -707,6 +740,11 @@ func _live() -> PackedInt32Array:
 		if seat != net.me and not _gone.has(seat):
 			out.append(seat)
 	return out
+
+
+## After a match: does this player start the next one, and so pick its map? The host, or who took over from him.
+func in_charge() -> bool:
+	return _reopened and session != null and session.decided() and over == "" and _in_charge() == net.me
 
 
 ## The lowest seat still playing and not being dropped: it starts matches and settles drops.
@@ -824,6 +862,7 @@ func _start(others: PackedInt32Array) -> void:
 		var picked: Array = range(seats.size()).map(func(i: int) -> int: return _first(seats[i]) + i - seats.find(seats[i]))
 		rules.start = _moved(rules.start, picked, 0)  # picked by seat, played by place: a seat between may be left out
 		rules.teams = _moved(rules.teams, picked, 0)
+	rules.platforms = next_platforms(seats.size())
 	stage_id = _next_stage(seats.size())  # as told ahead
 	_drawn = ""
 	_reseat(seats)
@@ -972,7 +1011,7 @@ func _guest_said(seat: int, msg: Dictionary) -> void:
 		_names[seat] = PlayerNames.clean(msg.name)
 	_alts[seat] = MatchRules._int(msg.get("alt"), -1, -1, MOST - 1)
 	if msg.get("choosing") is bool and msg.choosing:
-		_choosing[seat] = true
+		_choosing[seat] = msg.get("map") is bool and msg.map and seat == _in_charge()
 	else:
 		_choosing.erase(seat)
 	if session != null and seat == _in_charge():
