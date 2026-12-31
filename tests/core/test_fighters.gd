@@ -416,7 +416,8 @@ func test_every_move_ends_by_itself() -> void:
 					f._start_attack(id, 1)
 				var left: int = Fighter.SUN_FULL + 300 if way == "held" and f._moves.sun >= 0 else 600  # the sun is gathered as long as he holds
 				while left > 0 and f.state in [Fighter.State.ATTACK, Fighter.State.AIR_ATTACK, Fighter.State.SPECIAL]:
-					sim.step(PackedInt32Array([InputFrame.pack(button, 0, 0) if way == "held" else N,
+					var on: bool = way == "held" and not (left <= 300 and f._moves.get_move(f.move).hold_keep)  # what waits for the button is let go in the end
+					sim.step(PackedInt32Array([InputFrame.pack(button, 0, 0) if on else N,
 							InputFrame.pack(InputFrame.SHIELD, 0, 0) if way == "shield" else N]))
 					left -= 1
 				if left == 0:
