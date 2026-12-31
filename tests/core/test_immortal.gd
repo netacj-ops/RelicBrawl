@@ -80,7 +80,7 @@ func test_the_ram_and_the_lid_both_strike() -> void:
 		var sim := _sim(75, foe)
 		_step(sim, _in(0, 127), 12)
 		var seen := _step(sim, _in(AT, 127), 1) + _step(sim, N, 40)
-		assert_eq(_hits(seen).size(), 2, foe)
+		assert_eq(_hits(seen).size(), 2, "%s: %s, he %d, the foe %d" % [foe, _hits(seen).map(func(e: Dictionary) -> Array: return [e.n, e.damage, e.kb, e.x / SUB, e.y / SUB]), sim.fighters[0].x / SUB, sim.fighters[1].x / SUB])
 
 
 ## The dash attack's shield takes one light blow from the front, for half, and goes on; his next sabre blow is harder.
@@ -161,6 +161,78 @@ func test_damascus_turns_a_thrown_axe_round() -> void:
 	assert_gt(turned, 1)
 
 
+## Turned round, the axe is his in every way: it breaks a shield, ends a life and passes his mate for him.
+func test_a_turned_axe_is_his() -> void:
+	var broken := 0
+	var passed := 0
+	for wait in range(8, 40):
+		for mates: bool in [false, true]:
+			var sim: Sim
+			if mates:
+				var r := MatchRules.new()
+				r.teams = PackedInt32Array([0, 1, 0])
+				sim = Sim.new(3, 1, 9, Tuning.from_file(), null, PackedStringArray([WHO, "chief", "knight"]), "", 0, r)
+				sim.start_left = 0
+				_put(sim, 2, 60, 0)
+			else:
+				sim = _sim(110, "chief")
+			_put(sim, 0, 200, 0)
+			_put(sim, 1, 310, 0)
+			sim.fighters[0].facing = 1
+			sim.fighters[1].facing = -1
+			var his := N
+			var seen: Array[Dictionary] = []
+			for n in 90:
+				var play := PackedInt32Array([_in(SP) if n == wait else N, _in(SP) if n == 0 else his])
+				if mates:
+					play.append(N)
+				sim.step(play)
+				seen.append_array(sim.events)
+				if _had(sim.events, "shot_turned"):
+					if mates:
+						_put(sim, 2, 262, 0)
+					else:
+						sim.fighters[1]._enter(S.SHIELD)
+						sim.fighters[1].shield_hp = 1
+						his = _in(InputFrame.SHIELD)
+			if not _had(seen, "shot_turned"):
+				continue
+			if mates:
+				passed += int(sim.fighters[1].percent > 0)
+				assert_eq(sim.fighters[2].percent, 0, "past his mate, %d" % wait)
+				for e: Dictionary in seen.filter(func(e: Dictionary) -> bool: return e.type == "hit"):
+					assert_eq([e.attacker, e.by, e.target], [1, 0, 1], "the axe's own move, his blow")
+			elif _had(seen, "shield_break"):
+				broken += 1
+				assert_eq(sim.fighters[1].hit_by, 1, "the shield's breaker, %d" % wait)
+	assert_gt(broken, 0)
+	assert_gt(passed, 0)
+
+
+## His own blow has him up to 10 px over the floor: a blow or a grab from behind finds him there, and he comes down to it.
+func test_struck_or_caught_at_the_top_of_his_lift() -> void:
+	for what: Array in [[_in(AT, 0, -60), "utilt"], [InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_UP), "usmash"]]:
+		for grab: bool in [false, true]:
+			var high := 0
+			for lead in range(-14, 24):
+				var sim := _sim(-20)
+				sim.fighters[1].facing = 1
+				var f: Fighter = sim.fighters[0]
+				for n in 120:
+					var up: int = sim.stage.floor_y - f.y
+					var met: int = _in(InputFrame.GRAB if grab else AT) if n == maxi(lead, 0) else N
+					sim.step(PackedInt32Array([what[0] if n == maxi(-lead, 0) else N, met]))
+					if up >= 4 * SUB and (f.state == S.HELD if grab else f.percent > 0):
+						high += 1
+						break
+				if high > 0:
+					for n in 200:
+						sim.step(PackedInt32Array([N, N]))
+					assert_eq([f.ground, f.y, f.lives], [0, sim.stage.floor_y, 9], "%s, grab %s, lead %d" % [what[1], grab, lead])
+					break
+			assert_gt(high, 0, "%s, grab %s" % [what[1], grab])
+
+
 ## Let go at once the hound, a little later the falcon, held to the end the lion: each strikes one who stands where it goes.
 func test_the_hunt_by_how_long_it_is_held() -> void:
 	var beasts := {1: ["saluki", 80], 30: ["saker", 62], 80: ["lion", 42]}
@@ -237,12 +309,15 @@ func test_new_moon() -> void:
 
 
 func test_new_moon_strikes_one_over_him() -> void:
-	var sim := _sim(30)
-	_put(sim, 1, 236, 70)
+	var sim := _sim(300)
+	var f: Fighter = sim.fighters[0]
 	var seen: Array[Dictionary] = _step(sim, _in(SP, 0, -127), 1)
 	for n in 60:
+		var was := _doing(f)
 		seen.append_array(_step(sim, N, 1))
-	assert_gt(_hits(seen).size(), 0)
+		if was != "moon_cut" and _doing(f) == "moon_cut":  # beside his head as the blade comes over
+			_put(sim, 1, f.x / SUB + 24, (sim.stage.floor_y - f.y) / SUB + 24)
+	assert_eq(_hits(seen).size(), 1)
 
 
 func test_the_vault_kicks_every_foe_with_both_boots() -> void:
