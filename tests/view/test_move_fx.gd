@@ -508,6 +508,9 @@ func test_a_blades_own_trail_goes_out_in_the_finishing_hold() -> void:
 func _squares(move: MoveFx) -> int:
 	var n := 0
 	for b: Dictionary in move._bursts:
+		if not b.rule.has("grains"):  # one drawn piece
+			n += 1
+			continue
 		move._grains(move, b, move.sheets[b.rule.sheet])
 		n += move._run_verts.size() / 4
 		move._run_verts.clear()
