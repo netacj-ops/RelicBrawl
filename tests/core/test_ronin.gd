@@ -201,6 +201,40 @@ func test_the_opening_finds_nobody_whose_shield_broke_under_the_cut() -> void:
 	assert_eq(sim._open_to(f._now(), [PackedInt32Array([0, 0, 0, 0, 0, 2])], g, f.hit_mask >> 1), [], "nothing opens on him")
 
 
+## The Impi's running ghost strikes the foe between the thin cut and the click: it neither spends the cut nor makes one.
+func test_a_ghosts_blow_neither_spends_nor_opens_a_cut() -> void:
+	for cut: int in [1, 0]:
+		var sim := Sim.new(3, 1, 9, Tuning.from_file(), null, PackedStringArray([WHO, "gladiator", "impi"]))
+		sim.start_left = 0
+		_put(sim, 1, 225, 0)
+		_put(sim, 2, 100, 0)
+		var f := _full(sim, 300, 24)
+		f.hit_mask = cut << 1
+		Horns._keep(sim.fighters[2], 0, PackedInt32Array([240 * SUB, sim.stage.floor_y, 90, 1, 0, -1, 0, 0]))
+		var by_ghost := 0
+		var opened := 0
+		for k in 14:
+			sim.step(PackedInt32Array([N, N, N]))
+			for e in sim.events:
+				if e.type == "hit" and e.target == 1:
+					by_ghost += int(e.attacker == 2)
+					opened += int(e.attacker == 0)
+			if f.state_frame < 34:
+				assert_eq(f.hit_mask, cut << 1, "his own cuts are his own affair")
+		assert_eq([by_ghost, opened], [1, cut], "cut before: %d" % cut)
+		assert_eq(sim.fighters[2].percent, 0, "the Impi was never cut")
+
+
+func test_the_opening_leaves_a_ghost_standing() -> void:
+	var sim := _sim(200, "impi")
+	var g: Fighter = sim.fighters[1]
+	_put(sim, 1, 385, 0)
+	_full(sim, 300, 34)
+	Horns._keep(g, 0, PackedInt32Array([220 * SUB, sim.stage.floor_y, 90, 0, 0, 1, 0, 0]))
+	_step(sim, N, 1)
+	assert_eq(Horns.out(g), 1)
+
+
 func test_a_dash_in_the_air_leaves_him_helpless_only_after_a_miss() -> void:
 	for gap: int in [60, 400]:
 		var sim := _sim(gap)

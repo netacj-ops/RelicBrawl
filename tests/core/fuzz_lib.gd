@@ -717,8 +717,8 @@ class Checker:
 						_seen("ledge_attack_climb_dy_px", ddy / SUB)  # a ledge attack is drawn from the corner; the Medjay is up in one step
 					elif s == S.SPECIAL and f._within(f._now().pull) and ddx <= 40 * SUB and ddy <= 20 * SUB:
 						_seen("chain_pull_dx_px", ddx / SUB)  # the Jaguar's chain on a ledge draws him out in five steps, then up (Fighter._climb)
-					elif s == S.SPECIAL and ddx == absi(f.vx) and ddx <= 15 * SUB and ddy == 0:
-						_seen("special_step_dx_px", ddx / SUB)  # his move's own written speed: the Knight's second cut, the Immortal's vault
+					elif s == S.SPECIAL and absi(ddx - absi(f.vx)) <= Sim.PUSH_GROUND_BY_AIR and ddx <= 15 * SUB and ddy == 0:
+						_seen("special_step_dx_px", ddx / SUB)  # his move's own written speed: the Knight's second cut, the Immortal's vault; and the soft push of one in the air over him
 					else:
 						_seen("free_step_dx_px", ddx / SUB)
 						_seen("free_step_dy_px", ddy / SUB)
@@ -1003,7 +1003,9 @@ class Checker:
 						bad("grab_event", int(e.target), "a fighter grabbed himself: %s" % [e])
 				"shot_hit", "shot_end", "bomb_bounce", "bomb_burst", "shot_clank", "shot_turned", "caltrops", "coup", "counter", "shot_back", "rain_ball", "rain_burst", "sun_full", "sun_lost", "sun_end", "chain":  # the specials
 					_event_player(e, "player")
-				"soaked", "ignite", "unbroken", "caltrops_hit", "wall":  # his rum; a guard that took a blow
+				"horn_stands", "horn_gone", "horn_joins":  # his ghost warriors
+					_event_player(e, "player")
+				"horns_shut", "soaked", "ignite", "unbroken", "caltrops_hit", "wall":  # his rum; a guard that took a blow
 					_event_player(e, "player")
 					_event_player(e, "target")
 				"bounce":

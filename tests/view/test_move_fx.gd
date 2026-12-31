@@ -38,7 +38,7 @@ func test_every_entry_names_a_sheet_and_a_move_he_has() -> void:
 	for m: String in _all():
 		var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray([m.get_slice("/", 0).replace("any", "knight"), "knight"]))
 		var what := m.get_slice("/", 1).replace("air_land", "air").replace("helpless_land", "helpless")
-		var state: bool = what in ["hit", "bottle_break", "soaked", "alight", "double_jump", "special_back", "unbroken", "shot_turned", "throw_f", "throw_b", "throw_u", "throw_d"] or Fighter.State.has(what.to_upper())
+		var state: bool = what in ["hit", "bottle_break", "soaked", "alight", "double_jump", "special_back", "unbroken", "shot_turned", "horn_stands", "horn_gone", "horn_joins", "horn_runs", "horns_shut", "throw_f", "throw_b", "throw_u", "throw_d"] or Fighter.State.has(what.to_upper())
 		if sim.fighters[0]._moves.names.has("nspecial"):  # one whose specials are not in yet may have his entry before them
 			assert_true(state or sim.fighters[0]._moves.names.has(what), m)
 		for r: Dictionary in _all()[m]:
@@ -68,6 +68,20 @@ func test_the_wake_lies_on_his_path_and_goes_with_the_move() -> void:
 	for k in 60:
 		s[1].step(NONE, s[0].fighters, 20 + k)
 	assert_true(s[1].moving._wakes.is_empty(), "it fell behind and is gone")
+
+
+## The skull that closes round a foe the Impi's ghosts have shut in: called by an event, it stays there and plays out, whatever he does.
+func test_a_spirit_an_event_calls_stays_where_it_came() -> void:
+	var s := _setup("impi", _all())
+	var move: MoveFx = s[1].moving
+	move.event("horns_shut", 0, Vector2(200, 200), 1)
+	for k in 20:
+		s[0].fighters[0].x += 4 * SUB
+		s[1].step(NONE, s[0].fighters, k)
+	var skull: Array = move._bursts.filter(func(b: Dictionary) -> bool: return b.rule.get("spirit", "") == "ip_skull")
+	assert_eq(skull.size(), 1)
+	assert_eq(skull[0].at, Vector2(200, 200))
+	assert_false(skull[0].has("left"), "not cut short")
 
 
 ## The Shaolin's up B: two coils, each drawn behind him and before him. Each is built once a tick, not once a drawing.
@@ -547,18 +561,59 @@ func test_a_spirit_animal_comes_and_goes() -> void:
 		for p: Array in how.poses:
 			assert_gt(how.points[str(int(p[1]))].size(), 5, id)
 		var b := {at = Vector2.ZERO, side = 1, age = int(how.hit), who = 0, id = "0/x", left = 1.0}
-		var rich := Spirit.mesh(s, how, b, [], true)
-		assert_lt(Spirit.mesh(s, how, b, [], false)[0].size(), rich[0].size(), id + ": less of it in Simple light")
+		var mesh := Beast.mesh if how.has("gait") else Spirit.mesh
+		var rich: Array = mesh.call(s, how, b, [], true)
+		if how.hit >= 10:  # before that it has no earlier pose yet, and one that stands still has no veil
+			assert_lt(mesh.call(s, how, b, [], false)[0].size(), rich[0].size(), id + ": less of it in Simple light")
 		assert_lt(rich[1].size(), 700, id + ": cheap")
 		b.erase("bits")
-		assert_eq(Spirit.mesh(s, how, b, [], true)[1], rich[1], id + ": the same again after a rollback")
+		b.erase("way")
+		assert_eq(mesh.call(s, how, b, [], true)[1], rich[1], id + ": the same again after a rollback")
 		var sum := func(m: Array) -> float: return Array(m[2]).reduce(func(a: float, c: Color) -> float: return a + c.a, 0.0)
-		assert_lt(sum.call(Spirit.mesh(s, how, b, [Vector2(20, 0)], true)), sum.call(rich), id)
+		var foe := Vector2(20, 0)
+		if how.has("gait"):  # its body is the last of its mesh: he stands in the middle of it
+			foe = Array(rich[1].slice(-22)).reduce(func(a: Vector2, p: Vector2) -> Vector2: return a + p / 22.0, Vector2(0, 10))
+		assert_lt(sum.call(mesh.call(s, how, b, [foe], true)), sum.call(rich), id)
 		for e: Array in fx.moving.rules.values():
 			for r: Dictionary in e:
 				if r.get("spirit") == id:
 					b.age = int(r.ticks[-1])
-					assert_eq(Spirit.mesh(s, how, b, [], true)[0].size(), 0, id + ": nothing is cut off")
+					assert_eq(mesh.call(s, how, b, [], true)[0].size(), 0, id + ": nothing is cut off")
+					if how.has("gait"):
+						assert_lte(Beast.ends(how), float(b.age), id + ": nor its last grains")
+
+
+## An animal with a gait: a third of its grains in Simple light, all born and gone within its time, and a light through it
+## from head to tail as it comes and as it goes.
+func test_a_fighters_beasts_are_made_ready_one_a_call() -> void:
+	var fx := Effects.new()
+	add_child_autofree(fx)
+	Beast._made.clear()
+	var calls := 0
+	while fx.moving.warm_next("legionary"):
+		calls += 1
+	assert_eq(calls, fx.moving.spirits.keys().filter(func(id: String) -> bool: return id.begins_with("lg_")).size())
+	assert_false(fx.moving.warm_next("knight"), "he has none")
+
+
+func test_a_beasts_grains_and_its_light() -> void:
+	var fx := Effects.new()
+	add_child_autofree(fx)
+	for id: String in fx.moving.spirits:
+		var how: Dictionary = fx.moving.spirits[id]
+		if not how.has("gait"):
+			continue
+		var all := Beast.grains(how, true).surface_get_arrays(0)
+		assert_lt(Beast.grains(how, false).surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() * 2, all[Mesh.ARRAY_VERTEX].size(), id)
+		var own: PackedFloat32Array = all[Mesh.ARRAY_CUSTOM0]
+		for k in range(0, own.size(), 16):
+			if own[k] + own[k + 1] > Beast.ends(how) + 0.01 or own[k + 1] <= 0.0:
+				fail_test("%s: a grain lives from %f for %f" % [id, own[k], own[k + 1]])
+				break
+		var goes := Beast.band(how, how.go[0])
+		assert_eq(goes.y, 1.0, id)
+		assert_lt(Beast.band(how, how.go[0] + 3.0).x, goes.x, id + ": from its head on")
+		assert_eq(Beast.band(how, how.hit).y, 0.0, id + ": none over the blow")
 
 
 func test_a_spirit_goes_with_him_while_it_strikes_and_fades_when_he_is_struck_out() -> void:
@@ -585,6 +640,67 @@ func test_a_spirit_stands_where_it_strikes_while_the_blow_stands_still() -> void
 		f.hitlag = maxi(0, 16 - k) if k >= 10 else 0
 		s[1].step(NONE, s[0].fighters, k)
 	assert_eq(s[1].moving._bursts[0].age, 10, "its blow is on tick 10, and so is its drawing")
+
+
+func test_an_animal_that_catches_its_foe_goes_on_from_where_it_was() -> void:
+	var s := _setup("legionary", {
+		"legionary/wolf": [{"sheet": "lg_beasts", "spirit": "lg_wolf", "from": 0, "ticks": [0, 74], "at": [0, 0]}],
+		"legionary/wolf_drag": [{"sheet": "lg_beasts", "spirit": "lg_wolf_drag", "from": 0, "ticks": [0, 62], "at": [0, 0], "grips": true}]})
+	var f: Fighter = s[0].fighters[0]
+	var fx: MoveFx = s[1].moving
+	for k in 20:
+		_do(f, "wolf", k)
+		s[1].step(NONE, s[0].fighters, k)
+	var was: Vector2 = Spirit._put(fx._bursts[0], Vector2(Spirit.place(fx.spirits.lg_wolf, 20).x, 0))
+	f.partner = 2
+	for k in 9:
+		_do(f, "wolf_drag", k)
+		s[1].step(NONE, s[0].fighters, 20 + k)
+		if k == 0:
+			assert_almost_eq(Spirit._put(fx._bursts[1], Vector2(Spirit.place(fx.spirits.lg_wolf_drag, 0).x, 0)).x, was.x, 0.1, "no second animal")
+	assert_true(fx._bursts[0].has("handed"), "of the first only its loose grains stay")
+	assert_almost_eq(fx._bursts[1].at.x, float(s[0].fighters[1].x) / SUB, 0.01, "and then it is by the one it caught")
+	f.partner = 0
+	_do(f, "wolf_drag", 9)
+	s[1].step(NONE, s[0].fighters, 29)
+	assert_almost_eq(fx._bursts[1].at.x, float(s[0].fighters[1].x) / SUB, 0.01, "let go, it does not jump back to him")
+
+
+func test_an_animal_with_grains_breaks_up_where_it_is_when_its_move_is_cut_short() -> void:
+	var s := _setup("legionary", {"legionary/wolf": [{"sheet": "lg_beasts", "spirit": "lg_wolf", "from": 0, "ticks": [0, 74], "at": [0, 0]}]})
+	var f: Fighter = s[0].fighters[0]
+	var fx: MoveFx = s[1].moving
+	for k in 16:
+		_do(f, "wolf", k)
+		s[1].step(NONE, s[0].fighters, k)
+	var was: Vector2 = Spirit._put(fx._bursts[0], Vector2(Spirit.place(fx.spirits.lg_wolf, 15).x, 0))
+	f.state = Fighter.State.IDLE
+	s[1].step(NONE, s[0].fighters, 16)
+	assert_eq(fx._bursts[0].age, int(fx.spirits.lg_wolf.go[0]), "it goes at once")
+	assert_almost_eq(Spirit._put(fx._bursts[0], Vector2(Spirit.place(fx.spirits.lg_wolf, fx._bursts[0].age).x, 0)).x, was.x, 6.0, "from where it is")
+
+
+## The Impi's herd turns from running to ramming: one herd, no second one; and his running ghosts shed grains where they are.
+func test_the_impis_herd_goes_on_and_his_ghosts_shed_grains() -> void:
+	var s := _setup("impi", _all())
+	var f: Fighter = s[0].fighters[0]
+	var fx: MoveFx = s[1].moving
+	for k in 40:
+		_do(f, "sspecial", k)
+		s[1].step(NONE, s[0].fighters, k)
+	for k in 2:
+		_do(f, "stampede_ram", k)
+		f.charge = 3
+		s[1].step(NONE, s[0].fighters, 40 + k)
+	for n: String in ["1", "2", "3"]:
+		var old: Array = fx._bursts.filter(func(b: Dictionary) -> bool: return b.rule.get("spirit", "") == "ip_buffalo_run" + n)
+		assert_true(old.size() == 1 and old[0].has("handed"), "buffalo " + n)
+	Horns._keep(f, 0, PackedInt32Array([300 * SUB, f.y, 90, 1, 0, 1, 0, 0]))
+	for k in 2:  # a blow holds all still: no more of them
+		s[1].step(NONE, s[0].fighters, 42 + k)
+	var shed: Array = fx._bursts.filter(func(b: Dictionary) -> bool: return String(b.id).begins_with("horn/"))
+	assert_eq(shed.size(), 1)
+	assert_almost_eq(shed[0].at.x, 300.0, 12.0, "where the ghost is")
 
 
 func test_a_spirit_goes_with_a_move_broken_off_before_its_blow() -> void:

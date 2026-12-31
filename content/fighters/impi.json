@@ -1,0 +1,7 @@
+{
+  "name": "impi",
+  "_note": "See gladiator.json. The Impi: light, weight 87, run 4.6, air 2.8 px a frame.",
+  "moves": "iklwa",
+  "frames": "art/frames/impi/impi.json",
+  "tuning": {"weight": 87, "push_weight": 48, "walk_speed": 341, "dash_speed": 1296, "run_speed": 1178, "air_speed": 717, "fall_max": 972, "fast_fall": 1555, "short_hop": 1001, "full_hop_boost": 2540, "full_hop_rise": 967, "air_jump": 1429}
+}

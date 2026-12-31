@@ -40,9 +40,11 @@ var names := PackedStringArray(NAMES)  # by id: NAMES, then SPECIALS and his fol
 var has_specials := false  # a value, not a call: every fighter asks it several times a step
 var has_windows := false   # some move of his has a "low", "safe" or "no_body" window
 var has_close_in := false
+var has_stop := false
 var pets := false  # some thrown thing of his is alive: it runs back to him (Move.pet)
 var soaks := false  # some blow of his soaks whom it hits (Hitbox.soak)
 var taunt := 0  # the taunt's frames; 0 = none
+var horns := -1  # the special that leaves a ghost warrior (Move.horns); -1 = none
 var cools := false  # some special of his has a cooldown
 var lifts := false  # some move of his has a "lift"
 var sun := -1  # the special that sets off the full bar of a fighter who gathers the sun's power (Move.sun); -1 = he gathers none
@@ -220,6 +222,11 @@ class Move:
 	var sun := -1                # specials: held, it fills his bar (Fighter.sun_bar); with the bar full the press starts this one instead
 	var brakes := 100           # specials: % of its movement's speed that is left once it has struck somebody
 	var jump_off := NONE         # specials: on these frames a jump gets him off: from the ground, or his air jump
+	var horns := PackedInt32Array()  # specials: he leaves a ghost warrior where he stands (core/horns.gd), the row in Horns.Row order
+	var calls := 0               # specials: on this frame his ghost warriors run to him
+	var herd := PackedInt32Array()  # specials, a run: on each of these frames one more buffalo runs beside him. They, and the ghosts he runs through,
+	var leap := -1               # come along into the end of it (Fighter.charge, Horns.led). A jump on its branch frames starts this one
+	var led := false             # it is such an end: its hitboxes' "held" is the herd that came along
 	var cooldown := 0            # specials: frames after its end before he has it again, or another one with a cooldown (Fighter.cooling)
 	var rest := 0                # the same with a counter of its own (Fighter.resting): it and a cooldown do not lock each other
 	var rest_home := false       # off the stage it is his in spite of its rest: his way back
@@ -237,6 +244,7 @@ class Move:
 	var runs_up := false         # straight through the air, else along the floor
 	var delay_at := -1           # a smash waits here while Attack is held, `delay_max` frames at most
 	var delay_max := 0
+	var stop := 0  # px from his middle to that of a foe before him where his step ends; 0 = it does not look (Sim._stop_short)
 	var close_in := NONE  # (from, to): he and a fighter in front stop at Sim.PUSH_CLOSE, not chest to chest; none
 	var guard := NONE            # on these frames his shield takes one blow of guard_most at most from the front, for half its damage, and the move goes on;
 	var guard_most := 0          # his next blow with an `owed` hitbox within guard_owed frames is then OWED_MORE % harder (Fighter.resting counts them,
@@ -301,6 +309,7 @@ class Hitbox:
 	var floor_at := 0            # it is out only where his floor reaches this many px before him: a fire that runs along it; 0 = anywhere
 	var grow := 0                # % bigger at a full charge, away from him: a blast stays at the muzzle
 	var owed := false            # harder after his shield has taken a blow (Move.guard)
+	var graze := false           # it hurts and no more: no push, no flinch
 	var over := 0                # % more damage on one who already has more than 100 %; never on a shield
 
 
@@ -368,7 +377,7 @@ static func from_dict(data: Dictionary) -> Moves:
 		else:
 			found.append(_read_move(id, specials[m.names[id]], m.errors, m.names))
 	for mv in found:
-		for to: int in ([mv.next, mv.finish, mv.home, mv.cling, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.shot_air, mv.shot_long, mv.burst, mv.sun, mv.chain_go, mv.hold_go] + mv.branch + Array(mv.next_ways) if mv != null else []):
+		for to: int in ([mv.next, mv.finish, mv.home, mv.cling, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.shot_air, mv.shot_long, mv.burst, mv.sun, mv.chain_go, mv.hold_go, mv.leap] + mv.branch + Array(mv.horns.slice(Horns.Row.STRIKE)) + Array(mv.next_ways) if mv != null else []):
 			if to >= 0 and to < found.size() and found[to] == null:
 				m.errors.append("%s goes on to \"%s\", which he does not have." % [mv.name, m.names[to]])
 	if data.has("grab"):
@@ -380,6 +389,8 @@ static func from_dict(data: Dictionary) -> Moves:
 		for mv in found:
 			if mv != null and mv.sun >= 0:
 				m.sun = mv.sun
+			if mv != null and not mv.horns.is_empty():
+				m.horns = mv.id
 			m.cools = m.cools or (mv != null and mv.cooldown > 0)
 			m.lifts = m.lifts or (mv != null and mv.lift != Vector3i.ZERO)
 			for to: int in (mv.rungs if mv != null else PackedInt32Array()):
@@ -388,6 +399,7 @@ static func from_dict(data: Dictionary) -> Moves:
 			m.errors.append("A fighter with a \"guard\" cannot have a \"rest\": both count in Fighter.resting.")
 		if found.any(func(mv: Move) -> bool: return mv != null and not mv.spikes.is_empty()) and found.any(func(mv: Move) -> bool: return mv != null and (mv.guard != NONE or mv.rest > 0)):
 			m.errors.append("A fighter with \"caltrops\" cannot have a \"guard\" or a \"rest\": all count in Fighter.resting.")
+		_check_horns(m, found)
 		m.has_windows = found.any(func(mv: Move) -> bool: return mv != null and (mv.low != NONE or mv.safe != NONE or mv.no_body != NONE))
 		for mv in found:
 			if mv != null:
@@ -398,8 +410,25 @@ static func from_dict(data: Dictionary) -> Moves:
 						m.errors.append("%s goes on to \"%s\", which is no jab." % [mv.name, found[to].name])
 		if not m.errors.is_empty():
 			m.list = []
+		m.has_stop = found.any(func(mv: Move) -> bool: return mv != null and mv.stop > 0)
 		m.has_close_in = found.any(func(mv: Move) -> bool: return mv != null and mv.close_in != NONE)
 	return m
+
+
+## The ghost warriors' own moves have what core/horns.gd reads, and nothing else of his uses the values they are kept in.
+static func _check_horns(m: Moves, found: Array[Move]) -> void:
+	if m.horns < 0:
+		return
+	var row: PackedInt32Array = found[m.horns].horns
+	for k: int in [Horns.Row.STRIKE, Horns.Row.SPEAR, Horns.Row.SHUT]:
+		var mv: Move = found[row[k]]
+		if mv.hitboxes.is_empty() or (k == Horns.Row.SPEAR and mv.movement.is_empty()):
+			m.errors.append("%s: the ghost warriors need a hitbox in it, and the spear a movement too." % mv.name)
+		if k != Horns.Row.SHUT and mv.hitboxes.any(func(h: Hitbox) -> bool: return not h.apart):
+			m.errors.append("%s: a ghost warrior's blow is \"apart\", or it takes his spear with it." % mv.name)
+	if found.any(func(mv: Move) -> bool: return mv != null and (mv.guard != NONE or mv.rest > 0 or not mv.spikes.is_empty() or not mv.balls.is_empty() or not mv.bomb.is_empty()
+			or mv.pet or mv.sun >= 0 or mv.chain != NONE or mv.hitboxes.any(func(h: Hitbox) -> bool: return h.soak > 0))):
+		m.errors.append("A fighter with \"horns\" has no guard, rest, caltrops, balls, bomb, pet, sun, chain or soak: they are kept in the same values.")
 
 
 ## A special's data names the move `who` somewhere: as its next, or in a part of it.
@@ -591,6 +620,8 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 	if kind == Kind.SPECIAL:
 		_read_special(mv, d, at, errors, all)
 	mv.close_in = _window(d, "close_in", mv.len, at, errors)
+	if d.has("stop"):
+		mv.stop = _num(d, "stop", 1, 200, at, errors)
 	if d.has("delay"):
 		if mv.kind != Kind.SMASH or typeof(d["delay"]) != TYPE_DICTIONARY:
 			errors.append("%s: \"delay\" is a smash's, written as { ... }." % at)
@@ -680,6 +711,7 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 	_read_pet(mv, d, at, errors, all)
 	_read_ranks(mv, d, at, errors, all)
 	_read_catch(mv, d, at, errors, all)
+	_read_horns(mv, d, at, errors, all)
 	if d.has("hold"):
 		if typeof(d["hold"]) != TYPE_DICTIONARY:
 			errors.append("%s: \"hold\" is not written as { ... }." % at)
@@ -731,7 +763,7 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 	if mv.hold_at < 0 and not mv.pet and mv.skewer < 0 and mv.fuller.any(func(more: Vector2i) -> bool: return more != Vector2i.ZERO):
 		errors.append("%s: a movement entry has a \"full_\" speed, but the move has no \"hold\"." % at)
 	for h in mv.hitboxes:
-		if mv.pet or mv.skewer >= 0:  # what he had gathered as he threw it (Sim.shot_boxes)
+		if mv.pet or mv.skewer >= 0 or mv.led:  # what he had gathered as he threw it (Sim.shot_boxes)
 			continue
 		if h.held != Vector2i(0, 999) and mv.hold_at < 0:
 			errors.append("%s: a hitbox has \"held\", but the move has no \"hold\"." % at)
@@ -900,6 +932,30 @@ static func _read_ranks(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 	mv.bears = d.get("bears", false) == true
 	if mv.bears and mv.hitboxes.is_empty():
 		errors.append("%s: it \"bears\" a foe to its first hitbox, and has none." % at)
+
+
+## The Impi's: his ghost warriors, and the herd that runs with him.
+static func _read_horns(mv: Move, d: Dictionary, at: String, errors: PackedStringArray, all: PackedStringArray) -> void:
+	if d.has("horns"):
+		if typeof(d["horns"]) != TYPE_DICTIONARY or typeof(d.get("hold")) != TYPE_DICTIONARY or not d["hold"].has("go"):
+			errors.append("%s: \"horns\" is written as { ... } and needs a \"hold\" that goes on to the call." % at)
+			return
+		var h: Dictionary = d["horns"]
+		for field: Array in [["at", 1, mv.len - 1], ["life", 1, 500], ["rest", 0, 600], ["speed", 1, 4000], ["run", 1, 500], ["again", 4, 380]]:
+			mv.horns.append(_num(h, field[0], field[1], field[2], at + ", horns", errors))
+		for go: String in ["strike", "spear", "shut", "with"]:
+			mv.horns.append(_special_id(h, go, at + ", horns", errors, all))
+	if d.has("calls"):
+		mv.calls = _num(d, "calls", 1, mv.len - 1, at, errors)
+	mv.led = d.get("led", false) == true
+	if d.has("leap"):
+		mv.leap = _special_id(d, "leap", at, errors, all)
+	if d.has("herd"):
+		if typeof(d["herd"]) != TYPE_ARRAY or d["herd"].size() > 3:
+			errors.append("%s: \"herd\" is a list of at most 3 frames." % at)
+			return
+		for v: Variant in d["herd"]:
+			mv.herd.append(_num({"herd": v}, "herd", 1, mv.len - 1, at, errors))
 
 
 ## A catch that is not the grab, and what he does with the fighter he caught; the reach of a special that hooks a ledge.
@@ -1117,6 +1173,7 @@ static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedSt
 			errors.append("%s: \"on\" must be \"ground\" or \"air\"." % at)
 	h.marked = d.get("marked", false) == true
 	h.sticks = d.get("sticks", false) == true
+	h.graze = d.get("graze", false) == true
 	if h.sticks and h.on != 0:
 		errors.append("%s: \"sticks\" needs \"on\": \"ground\"." % at)
 	h.plain = h.aim < 0 and h.pet < 0 and h.place < 0 and not h.ghost and h.held == Vector2i(0, 999)

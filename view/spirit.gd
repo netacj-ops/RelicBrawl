@@ -39,11 +39,11 @@ static func place(how: Dictionary, age: float) -> Vector3:
 	return Vector3(way[-1][1], way[-1][2], way[-1][3])
 
 
-## `strikes`: [first tick, last] in which it can hit: dense then, see-through before and after, so the foe sees what strikes him.
+## `strikes`: [first tick, last] in which it can hit: dense then, see-through before and after, so the foe sees what strikes him. One that was there already in his move before (`come` over by tick 1) does not fade again.
 static func _whole(how: Dictionary, age: float) -> float:
 	if not how.has("strikes"):
 		return 1.0
-	return lerpf(1.0, 0.45, clampf(maxf(how.strikes[0] - age, age - how.strikes[1]) / 3.0, 0.0, 1.0))
+	return lerpf(1.0, 0.45, clampf(maxf(how.strikes[0] - age if how.come[1] > 1 else 0.0, age - how.strikes[1]) / 3.0, 0.0, 1.0))
 
 
 ## How much of it is there, `u` of its length from the tail: it comes head first and goes tail first.

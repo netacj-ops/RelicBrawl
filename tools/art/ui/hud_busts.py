@@ -17,7 +17,8 @@ from scipy import ndimage
 
 SIZE, FRONT, EYES = (100, 66), 70, 43  # the picture; the column the face ends on; the row the eyes are on
 RAW, OUT = Path("art/ui/raw/portraits"), Path("art/ui/portraits/hud")
-FACE = {"pirate": "pirate_face"}  # his approved face; pirate.png is the old roster's
+FACE = {"pirate": "pirate_face", "impi": "iklwa"}  # his approved face; pirate.png is the old roster's
+SIGN = {"impi": "impi_sign"}  # his shield and blade out of his own drawings, on the roster's plum
 # source picture, its px for one drawn pixel, the face's front edge and the eyes' row in drawn pixels, what is cut away (a weapon beside him)
 WHO = {
     "knight": ("", 6.25, 51, 28, []),
@@ -34,6 +35,7 @@ WHO = {
     "han_vanguard": ("", 5.84, 46, 30, []),
     "legionary": ("", 3.65, 79, 49, [(87, 69), (115, 60), (115, 115), (91, 115)]),
     "immortal": ("", 5.84, 50, 31, [(54, 14), (62, 14), (62, 34), (54, 34)]),
+    "impi": ("", 5.9, 50, 41, []),
 }
 
 
@@ -64,7 +66,7 @@ def head(name, folder):
     pic, px, front, eyes, away = WHO[name]
     im = Image.open(folder / f"warrior_{pic}.png" if pic else RAW / f"{FACE.get(name, name)}.png").convert("RGB")
     a = drawn(im, px)
-    if name in ("knight", "pirate", "legionary"):  # the Pirate's head is drawn larger than the others'
+    if name in ("knight", "pirate", "legionary", "impi"):  # the Pirate's head is drawn larger than the others'
         a = np.asarray(im).copy()
         if name != "knight":
             a[backdrop(a, False)] = (18, 10, 12)  # no magenta in his edge
@@ -130,6 +132,7 @@ DRAWN = {
     "ronin": ((427, 102, 937, 652), [(427, 102), (550, 102), (937, 489), (937, 652), (427, 652)]),  # out of sign_ronin_1.png, _2.png
 }
 HELMS = {
+    "impi": ((0, 0, 462, 462), [(0, 0), (462, 0), (462, 462), (0, 462)]),
     "legionary": ((150, 25, 330, 245), [(0, 140), (0, 90), (20, 45), (50, 20), (90, 2), (135, 15), (178, 42), (155, 68), (138, 84), (146, 105), (155, 118), (148, 146), (86, 146), (84, 158), (92, 176), (102, 206), (88, 214), (62, 192), (52, 178), (8, 184), (6, 168), (38, 156), (38, 124), (8, 140)]),
     "immortal": ((100, 0, 330, 300), [(105, 0), (120, 0), (165, 45), (225, 110), (225, 185), (205, 185), (205, 292), (188, 292), (188, 196), (96, 196), (94, 292), (60, 270), (0, 252), (30, 180), (12, 165), (12, 110), (50, 50)]),
     "han_vanguard": ((85, 0, 295, 260), [(20, 95), (60, 0), (130, 0), (130, 55), (205, 95), (207, 175), (186, 175), (186, 150), (98, 150), (98, 220), (88, 260), (0, 252), (0, 220), (35, 165)]),
@@ -222,7 +225,7 @@ def sign(name, folder):
         box = (*np.min(frames, 0)[:2], *np.max(frames, 0)[2:])  # one scale and one place for all three
         return cells([small(im, box, name in ("chief", "shinobi")) for im in [whole] + parts])
     box, shape = HELMS[name]
-    im = Image.open(RAW / f"{FACE.get(name, name)}.png").convert("RGB").crop(box)
+    im = Image.open(RAW / f"{SIGN.get(name, FACE.get(name, name))}.png").convert("RGB").crop(box)
     im = solid(im, ~backdrop(np.asarray(im), False) & shaped(im.size, shape))
     a = np.asarray(small(im, im.getbbox(), False))
     seam = np.array([CELL // 2 + (3 - y) // 6 + (0, 1, 2, 1, 0, -1)[y % 6] + 1 for y in range(CELL)])

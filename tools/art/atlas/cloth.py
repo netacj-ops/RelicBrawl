@@ -44,6 +44,7 @@ WORN = {
     "han_vanguard": dict(seed=(-32, 8, .42, 1.01, .13, .8), body=(-40, 10, .36, 1.01, .08, .85), thick=1, grow=4, least=6),  # his trousers, sleeves, scarf, plume and tassel, and the red cords of his armour
     "legionary": dict(seed=(-14, 9, .55, 1.01, .16, .6), body=(-22, 12, .45, 1.01, .1, .66), thick=1, grow=4, least=12, board=True),  # his cloak, tunic and crest; his shield is as red (board())
     "immortal": dict(seed=(74, 170, .2, 1.01, .11, .6), body=(56, 204, .12, 1.01, .05, .65), thick=1, grow=8, least=12, hem=17),  # his coat and the green in his turban; his cloak is olive and stays
+    "impi": dict(zulu=0, gold=dict(zulu=1)),  # the brown of his shield's hide; his headband, loincloth and tufts
     "monk": dict(seed=(9, 42, .555, .80, .20, .75), body=(-20, 44, .46, .95, .09, .80), skin=(5, 25, .35, .57, .56, .9), skin_body=(-5, 21.5, .35, .61, .3, .9),
                  skin_least=25, skin_grow=25, thick=3, grow=16, least=25, close=1, piece=.14, piece_hue=14, stick_hue=19, full=.518),  # his robe
 }
@@ -87,6 +88,8 @@ def cloth(drawing, w):
         return learnt(solid, rgb, h, s, v, w)
     if "quilt" in w:
         return quilt(drawing, solid, h, s, v)
+    if "zulu" in w:
+        return zulu(drawing, solid, h, s, v)[w["zulu"]]
     if "hakama" in w:
         return hakama(drawing, solid, rgb, h, s, v)
     if "full" in w:  # some drawings came out fuller of colour than the others: measured on his skin
@@ -227,6 +230,69 @@ def quilt(drawing, solid, h, s, v):
     keep = ((size >= 290) & broad & (by_fur < .75)) | ((count(nd.binary_dilation(belt, iterations=9)) > 0) & (size >= 25))
     keep[0] = False
     return keep[lab]
+
+
+def zulu(drawing, solid, h, s, v):
+    """The Impi's: (the brown of his shield's hide, the leopard's skin on brow and hips with the tufts on arms and legs). His own skin
+    is redder than all of it; the hide's cream stays as drawn."""
+    plume = at_least(solid & within(h, s, v, (-150, -60, .05, .45, .08, .36)), 60)
+    dark = solid & within(h, s, v, (13, 27, .36, .62, .15, .265))
+    core = at_least(nd.binary_opening(dark & ~nd.binary_dilation(plume, BLOCK, 2), disc(3)), 60)
+    cream = solid & within(h, s, v, (24, 52, .1, .4, .5, 1.01))
+    lab, n = nd.label(nd.binary_dilation(core, disc(15)))
+    size = np.bincount(lab.ravel(), core.ravel(), n + 1)
+    size[0] = 0
+    core &= (size > 150)[lab]
+    out = Image.new("1", solid.shape[::-1])
+
+    def fill(m):
+        at = np.argwhere(m)[:, ::-1]
+        if len(at) > 40:
+            ImageDraw.Draw(out).polygon([tuple(map(int, at[k])) for k in ConvexHull(at).vertices], fill=1)
+
+    pale = core & False
+    for _ in range(4):  # the pale ends of the hide lie outside of its brown
+        for i in np.flatnonzero(size > 150):
+            fill((core & (lab == i)) | (pale & nd.binary_dilation(lab == i, BLOCK, 8)))
+        found, k = nd.label(cream)
+        share = np.bincount(found.ravel(), nd.binary_dilation(np.array(out), BLOCK, 2).ravel(), k + 1) / np.maximum(np.bincount(found.ravel(), minlength=k + 1), 1)
+        share[0] = 0
+        pale = (share > .15)[found]
+    front = np.array(out)
+    if (cream & front).sum() < .12 * front.sum():  # its inner side: what is pale before it is his arm, a small dark patch his heel
+        core = front = at_least(core, 100)
+    hide = nd.binary_dilation(core, BLOCK, iterations=2, mask=dark | core) | at_least(dark & front, 4)
+    free = solid & ~nd.binary_dilation(front, BLOCK, 2) & ~hide
+    may = free & (v > .13) & ~plume & within(h, s, v, (14, 55, .15, .72, .13, 1.01)) & ((h > 21.7) | (v < .3) | (s < .42))
+    leopard = at_least(nd.binary_opening(free & within(h, s, v, (21.9, 42, .33, .64, .4, .95)), np.ones((2, 2))), 8)
+    white = free & within(h, s, v, (24, 52, .1, .36, .5, 1.01))
+    tufts = at_least(nd.binary_opening(white, np.ones((2, 2))), 25)
+    spots = at_least((leopard | (may & (nd.uniform_filter(leopard * 1., 9) > .13))) & ~(nd.uniform_filter(tufts * 1., 7) > .45), 40)
+    far, band = nd.distance_transform_edt(~plume), spots & False
+    lab, n = nd.label(nd.binary_dilation(spots, disc(3)))
+    if plume.any() and n:  # the headband: at the plume's foot
+        off, size = nd.minimum(far, lab, range(1, n + 1)), np.bincount(lab.ravel(), spots.ravel(), n + 1)[1:]
+        off = np.where((off < 30) & (size >= 70), off, 999)
+        if off.min() < 999:
+            band = spots & (lab == 1 + off.argmin()) & (far < 60)
+    fur = free & within(h, s, v, (21.7, 52, .1, .66, .22, 1.01))
+    core = nd.binary_opening(nd.uniform_filter(fur * 1., 5) > .55, disc(5)) & fur & ~nd.binary_dilation(band, BLOCK, 3)
+    m = nd.binary_dilation(core, BLOCK, iterations=4, mask=may) | at_least(spots & ~band & (far > 45), 50)
+    m = nd.binary_closing(np.pad(m, 3), disc(3))[3:-3, 3:-3] & may
+    core = nd.binary_opening(m, disc(4))
+    m = at_least((core | (m & nd.binary_dilation(core, BLOCK, 2))) & ~nd.binary_dilation(band, BLOCK, 3), 70)
+    lab, n = nd.label(m, BLOCK)
+    size = np.maximum(np.bincount(lab.ravel(), minlength=n + 1), 1)
+    pale = np.bincount(lab.ravel(), white.ravel(), n + 1) / size
+    spotted = np.where(pale < .35, np.bincount(lab.ravel(), leopard.ravel(), n + 1) + size / 1000, 0)
+    spotted[0] = 0
+    by = nd.distance_transform_edt(lab != spotted.argmax()) if spotted.max() > 0 else m * 0.
+    for i in range(1, n + 1):
+        one = lab == i
+        thin, long = np.sqrt(np.maximum(np.linalg.eigvalsh(np.cov(*np.nonzero(one))), 0))
+        if (spotted[i] > 0 and size[i] < 270 and by[one].min() > (60 if size[i] > 95 and pale[i] > .08 else 9)) or (long > 13 and thin < long / 5):
+            m &= ~one  # neither tuft nor loincloth: rings on his wrists, the shield's knob, its edge seen from the side
+    return hide, m | band
 
 
 def hakama(drawing, solid, rgb, h, s, v):
