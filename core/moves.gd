@@ -29,7 +29,7 @@ const PLACE_NAMES: PackedStringArray = ["ground", "air"]  # "in": where an entry
 const AIM_NAMES: PackedStringArray = ["straight", "up", "down"]  # in Aim order
 const BRANCH_NAMES: PackedStringArray = ["attack", "shield", "grab", "end"]  # in Branch order
 const NONE := Vector2i(1, 0)  # a frame window nothing is in
-const TAGS: PackedStringArray = ["sweetspot", "sourspot", "late", "meteor", "back"]  # MVP §3.1
+const TAGS: PackedStringArray = ["sweetspot", "sourspot", "late", "meteor", "back", "spirit"]  # MVP §3.1
 const MAX_IDS := 63  # the stale queue keeps id + 1 in 6 bits (Combat.push_stale), so ids 0 to 62
 ## Not moves, but they go stale as moves do: the pummel and the four throws have the five ids after his last move's
 ## (`grab_id` on, in this order). They are in no list: `names` and `list` stay the moves alone.
@@ -78,6 +78,7 @@ class Move:
 	var steer_y: Array[int] = []  # and to vy
 	var aim_frame := -1          # the stick is read once on this frame, into Fighter.aim; -1 = never
 	var rehit := PackedInt32Array()  # on these frames it may hit everyone again
+	var marks := false           # one of its hitboxes is "marked"
 	var ticks := false           # it has an aim_frame or a rehit: Fighter._move_tick() has something to do
 	var no_body := NONE          # his push body is off, on the ground and in the air
 	var low := NONE              # his hurtboxes are the crouch's,
@@ -105,6 +106,7 @@ class Move:
 	var drag_pull := 0           # it pulls hard: this part of the way each frame, up and down with him, whom it struck on the ground too, never under the floor's edge. 0 = loosely, as a whirl
 	var drag := NONE             # specials: on these frames he carries along whom he has struck, as a whirl does (Sim._drag_along)
 	var again := false           # specials: begun a second time before he lands, its aim is DOWN: the weaker hitboxes
+	var fresh := false           # specials: it gives him back at full strength the "again" it comes from, once before he lands
 	var air_once := false        # specials: once until he lands, takes a ledge or is hit
 	var aim_turn := false        # a back stick on aim_frame turns him round
 	var next_attack := false     # an Attack press goes on to `next` too
@@ -249,6 +251,7 @@ class Hitbox:
 	var tags := PackedStringArray()
 	var place := -1              # as move_in
 	var on := -1                 # as place, but the target's
+	var marked := false          # it strikes only whom this move has cut before, body not shield, and once: the cuts that open
 	var sticks := false          # it drives a man on the main floor into it (Fighter.stick)
 	var held := Vector2i(0, 999)  # it is out only if the move was held this many frames
 	var aim := -1                # it is out only with this Fighter.aim; -1 = always
@@ -528,6 +531,7 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 			for i in d["rehit"].size():
 				mv.rehit.append(_num({"rehit": d["rehit"][i]}, "rehit", 1, mv.len - 1, at, errors))
 	mv.ticks = mv.aim_frame >= 0 or not mv.rehit.is_empty()
+	mv.marks = mv.hitboxes.any(func(h: Hitbox) -> bool: return h.marked)
 	mv.no_body = _window(d, "no_body", mv.len, at, errors)
 	mv.low = _window(d, "low", mv.len, at, errors)
 	mv.flat = mv.low != NONE and d["low"].get("flat", false) == true
@@ -569,6 +573,7 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 	mv.helpless = d.get("helpless", false) == true
 	mv.air_once = d.get("air_once", false) == true
 	mv.again = d.get("again", false) == true
+	mv.fresh = d.get("fresh", false) == true
 	mv.hit_frees = d.get("hit_frees", false) == true
 	mv.hold_lands = d.get("hold_lands", false) == true
 	mv.drag = _window(d, "drag", mv.len, at, errors)
@@ -1018,6 +1023,7 @@ static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedSt
 		h.on = PLACE_NAMES.find(str(d["on"]))
 		if h.on < 0:
 			errors.append("%s: \"on\" must be \"ground\" or \"air\"." % at)
+	h.marked = d.get("marked", false) == true
 	h.sticks = d.get("sticks", false) == true
 	if h.sticks and h.on != 0:
 		errors.append("%s: \"sticks\" needs \"on\": \"ground\"." % at)

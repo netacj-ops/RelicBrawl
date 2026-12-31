@@ -137,6 +137,8 @@ const OWN_ONLY := {"shinobi/nspecial": SPIN, "shinobi/nspecial_air": SPIN, "shin
 	"ronin/dsmash": [[8, "blade_floor", 0.0], [13, "throw", 4.0], [44, "gear", 3.0]],
 	"ronin/nspecial": [[1, "gear", 3.0], [1, "sheathe", 0.0], [11, "draw_cut", 2.0], [16, "voice", 0.0], [17, "beam", 0.0]],
 	"ronin/sspecial": [[1, "gear", 4.0], [11, "dash_rush", 2.0], [21, "swing_heavy", 2.0], [27, "voice", 0.0], [33, "skid", -4.0]],
+	"ronin/nspecial_full": [[0, "draw_cut", 2.0], [6, "voice", 0.0], [7, "swing_heavy", 3.0], [10, "beam", 2.0]],
+	"ronin/sspecial_full": [[0, "dash_rush", 3.0], [3, "swing_light", 1.0], [16, "skid", -4.0], [24, "gear", 3.0], [33, "sheathe", 3.0], [33, "swing_heavy", 3.0], [33, "voice", 0.0]],
 	"ronin/uspecial": [[1, "gear", 3.0], [7, "dash_up", 0.0], [8, "swing_light", 2.0]],
 	"ronin/uspecial_chain": [[0, "dash_up", 2.0], [0, "swing_light", 1.0], [5, "swing_light", 1.0], [11, "swing_light", 2.0], [13, "swing_heavy", 3.0], [20, "voice", 0.0]],
 	"ronin/dspecial": [[0, "leap", 2.0], [1, "gear", 4.0], [7, "voice", 0.0]],

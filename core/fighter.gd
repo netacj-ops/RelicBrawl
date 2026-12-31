@@ -186,7 +186,7 @@ const SDI_WAIT := 3               # frozen steps between SDI pushes
 const HIT_LEDGE_LOCKOUT := 30     # every hit: no ledge grab for this long (MVP §5)
 const HIT_PLAYERS := 0xFF        # hit_mask's player bits
 const QUEUED := 1 << 30           # hit_mask's flag: this use of the move is in the stale queue (MVP §5)
-const BLOCKED := 16              # hit_mask: 1 << (player + this) if he blocked a smash his ancestor repeats, whose blow may still hit him
+const BLOCKED := 16              # hit_mask: 1 << (player + this) if he blocked a smash his ancestor repeats, whose blow may still hit him; or a cut that opens later (Moves.Hitbox.marked), which then must not
 const LANDED := 1 << 29           # hit_mask's flag: it hit a body, not only a shield (ends at iasa_hit)
 
 # The shield and dodges (MVP §2.4, §6.6), Ultimate's values.

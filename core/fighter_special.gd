@@ -73,6 +73,8 @@ func _start_special(id: int) -> void:
 		id = _moves.get_move(id).air
 	var slowed: bool = state == State.SPECIAL and delay == 1 and _now().slow_fall > 0
 	_enter(State.SPECIAL)
+	if _moves.get_move(id).fresh and (air_used >> (id - Moves.NAMES.size())) & 1 == 0:
+		air_used = air_used & ~(1 << (move - Moves.NAMES.size())) | 1 << (id - Moves.NAMES.size())
 	move = id
 	hit_mask = 0
 	charge = 0

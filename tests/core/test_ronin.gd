@@ -76,7 +76,7 @@ func test_the_draw_cut_grows_with_the_hold_and_only_above_half_a_beam_leaves_it(
 		assert_lt(int(far[0].damage), last / 2, "and is far weaker than the sword")
 	var wide := _sim(200)
 	_put(wide, 0, 120, 0)
-	_put(wide, 1, 350, 0)
+	_put(wide, 1, 370, 0)
 	assert_eq(_hits(_held(wide, _in(SP), 62, 90)).size(), 0, "it fades")
 
 
@@ -104,8 +104,8 @@ func test_the_dash_is_straight_goes_farther_when_held_and_cuts_the_one_in_the_wa
 	var hard: Array[int] = []
 	for held: int in [0, 62]:
 		var hits := _hits(_held(_sim(70), way, held, 50))
-		assert_eq(hits.size(), 1, "one cut")
-		hard.append(int(hits[0].damage) if not hits.is_empty() else 0)
+		assert_eq(hits.size(), 1 if held == 0 else 2, "one cut; fully charged a thin one, and it opens later")
+		hard.append(int(hits[-1].damage) if not hits.is_empty() else 0)
 	assert_lt(hard[0], hard[1])
 
 
@@ -216,12 +216,75 @@ func _plunge(sim: Sim) -> Array[Dictionary]:
 	return seen
 
 
-func test_the_plunge_spikes_bounces_and_is_weaker_the_second_time() -> void:
+## Fully charged he goes through both, stops behind them, and both cuts open on the click, once each; who blocked is not cut.
+func test_the_full_dash_goes_through_everybody_and_the_cuts_open_together() -> void:
+	for up: int in [0, 60]:
+		var sim := Sim.new(3, 1, 9, Tuning.from_file(), null, PackedStringArray([WHO, "gladiator", "knight"]))
+		sim.start_left = 0
+		for i in 3:
+			_put(sim, i, [130, 190, 235][i], up)
+			sim.fighters[i].facing = 1
+		var opened: Array[int] = []
+		var ticks: Array[int] = []
+		var thin := 0
+		for k in 150:
+			if up > 0 and _doing(sim.fighters[0]) != "sspecial_full":
+				for i in 3:
+					_put_up(sim, i, up)
+			sim.step(PackedInt32Array([_in(SP, 127) if k < 80 else N, N, N]))
+			for e: Dictionary in sim.events:
+				if e.type == "hit" and e.attacker == 0:
+					if e.damage > 100:
+						opened.append(e.target)
+						ticks.append(k)
+						assert_lt(sim.fighters[e.target].x, sim.fighters[0].x, "he is past them, his back turned")
+					else:
+						thin += 1
+		opened.sort()
+		assert_eq([thin, opened], [2, [1, 2]], "%d px up" % up)
+		if ticks.size() == 2:
+			assert_eq(ticks[0], ticks[1], "together")
+	var sim := _sim(70)
+	var seen := _step(sim, _in(SP, 127), 73, N)
+	seen.append_array(_step(sim, N, 80, _in(InputFrame.SHIELD)))
+	assert_eq(_hits(seen).size(), 0, "his shield took the cut")
+	assert_eq(seen.filter(func(e: Dictionary) -> bool: return e.type == "shield_hit").size(), 1, "and it does not open on it")
+
+
+func _put_up(sim: Sim, i: int, up: int) -> void:
+	sim.fighters[i].y = sim.stage.floor_y - up * SUB
+	sim.fighters[i].vy = 0
+
+
+func test_the_animals_strike_past_the_blade_and_nobody_twice() -> void:
+	for c: Array in [["the fox", 76, 0, 80, 0], ["the crane", 26, 66, 0, -80], ["the crane behind him", -30, 66, 0, -80]]:
+		var sim := _sim(c[1])
+		sim.fighters[0].facing = 1
+		var seen: Array[Dictionary] = []
+		for k in 40:
+			if c[2] > 0:
+				_put(sim, 1, 300 + c[1], c[2])
+			seen.append_array(_step(sim, _in(InputFrame.ATTACK, c[3], c[4]) if k < 2 else N, 1))
+			if not _hits(seen).is_empty() and c[2] > 0:
+				break
+		var hits := _hits(seen)
+		assert_eq(hits.size(), 1, c[0])
+		if not hits.is_empty():
+			assert_true(hits[0].tags.has("spirit"), c[0])
+	var close := _sim(38)
+	var both := _step(close, _in(InputFrame.ATTACK, 80), 2)
+	both.append_array(_step(close, N, 40))
+	assert_eq(_hits(both).size(), 1, "blade and fox: one blow")
+	assert_false(_hits(both)[0].tags.has("spirit"), "and it is the blade's")
+
+
+func test_the_plunge_spikes_bounces_and_is_weaker_the_third_time() -> void:
 	var sim := _sim(0)
 	_put(sim, 0, 300, 150)
 	_put(sim, 1, 300, 60)
 	var worth: Array[int] = []
-	for dive in 2:
+	for dive in 3:
+		sim.fighters[0].y = sim.stage.floor_y - 150 * SUB
 		_put(sim, 1, 300, (sim.stage.floor_y - sim.fighters[0].y) / SUB - 60)
 		var hits := _hits(_plunge(sim))
 		assert_eq(hits.size(), 1, "dive %d" % dive)
@@ -233,7 +296,8 @@ func test_the_plunge_spikes_bounces_and_is_weaker_the_second_time() -> void:
 		_step(sim, N, 40)
 		assert_lt(sim.fighters[0].ground, 0, "up in the air again")
 		assert_ne(sim.fighters[0].state, S.SPECIAL, "and free")
-	assert_lt(worth[1], worth[0] * 3 / 4)
+	assert_gt(worth[1], worth[0] * 3 / 4, "off a head the dive is whole again, but for the staling")
+	assert_lt(worth[2], worth[0] * 3 / 4, "once")
 
 
 func test_a_plunge_that_misses_sticks_in_the_floor() -> void:
@@ -244,6 +308,11 @@ func test_a_plunge_that_misses_sticks_in_the_floor() -> void:
 	assert_eq(_doing(sim.fighters[0]), "dspecial_land")
 	_step(sim, N, 20)
 	assert_eq(sim.fighters[0].state, S.SPECIAL, "a clear pause")
+	for gap: int in [30, -30]:
+		var beside := _sim(gap)
+		_put(beside, 0, 300, 60)
+		var hits := _hits(_step(beside, _in(SP, 0, 127), 1) + _step(beside, N, 40))
+		assert_eq(hits.size(), 1, "what flies off the floor strikes at %d px" % gap)
 
 
 func test_the_turn_reaches_both_sides_the_kick_too_and_the_back_air_spikes_along_the_blade() -> void:
@@ -343,23 +412,23 @@ func test_the_ledge_attack_brings_him_up_and_strikes_once() -> void:
 
 func test_a_rollback_in_the_middle_of_each_special_changes_nothing() -> void:
 	for way: Vector2i in [Vector2i.ZERO, Vector2i(127, 0), Vector2i(0, -127), Vector2i(0, 127)]:
-		for up: int in [0, 80]:
+		for c: Vector2i in [Vector2i(0, 55), Vector2i(80, 55), Vector2i(0, 120)]:  # his height, and how long he holds it
 			var sim := _sim(45)
-			_put(sim, 0, 300, up)
+			_put(sim, 0, 300, c.x)
 			var inputs: Array[int] = []
-			for k in 90:
-				inputs.append(_in(SP if k < 55 else 0, way.x, way.y))
+			for k in 130:
+				inputs.append(_in(SP if k < c.y else 0, way.x, way.y))
 			var saves: Array[PackedInt64Array] = []
 			var want: Array[int] = []
-			for k in 90:
+			for k in 130:
 				saves.append(sim.save_state())
 				_step(sim, inputs[k], 1)
 				want.append(sim.checksum())
-			for back: int in [12, 40, 60, 75]:
+			for back: int in [12, 40, 60, 75, 85, 105]:
 				sim.load_state(saves[back])
-				for k in range(back, 90):
+				for k in range(back, 130):
 					_step(sim, inputs[k], 1)
-				assert_eq(sim.checksum(), want[89], "way %s, from frame %d" % [way, back])
+				assert_eq(sim.checksum(), want[129], "way %s, from frame %d" % [way, back])
 
 
 ## The first foe comes into reach only on the last tick of the sword: the sword cuts him, and the beam leaves him alone.

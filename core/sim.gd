@@ -1261,15 +1261,17 @@ func _find_hits_of(a: int, boxes: Array[PackedInt32Array], thrown: bool, out: Ar
 			mask &= ~Fighter.HIT_PLAYERS  # each ball strikes for itself, and is gone then
 		for t in fighters.size():
 			var g: Fighter = fighters[t]
-			if t == a or _mates(a, t) or (not thrown and f.partner == t + 1) or (not thrown and a < _catches.size() and _catches[a] == t) or (mask >> t) & 1 != 0 or (not thrown and (_clanked[a] >> t) & 1 != 0) or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN:
+			if t == a or _mates(a, t) or (not thrown and f.partner == t + 1) or (not thrown and a < _catches.size() and _catches[a] == t) or (not thrown and (_clanked[a] >> t) & 1 != 0) or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN:
 				continue
 			if thrown and f.state == Fighter.State.HELD and f.partner == t + 1 and g.state == Fighter.State.SPECIAL and g._now().carry != Moves.NONE:
 				continue  # what he threw before he was caught does not free him from a special's grip; others still can
+			if (mask >> t) & 1 != 0 and not mv.marks:
+				continue
 			var hurts: Array[PackedInt32Array] = g.hurtboxes()
 			if g.shielding() or g.parrying():  # the bubble is tried first, hitbox by hitbox (part -1)
 				var c: Vector3i = g.shield_circle()
 				hurts.push_front(PackedInt32Array([c.x, c.y, c.x, c.y, c.z, -1, 0]))
-			var touch: Array[PackedInt32Array] = _first_touch(_open_to(mv, boxes, g), hurts)
+			var touch: Array[PackedInt32Array] = _first_touch(_open_to(mv, boxes, g, mask >> t), hurts)
 			if touch.is_empty():
 				continue
 			var box: PackedInt32Array = touch[0]
@@ -1293,10 +1295,12 @@ func _find_hits_of(a: int, boxes: Array[PackedInt32Array], thrown: bool, out: Ar
 				"parry": false, "broke": false})
 
 
-## Those of a move's boxes that may strike g where he is: on a floor, or in the air (Moves.Hitbox.on).
-static func _open_to(mv: Moves.Move, boxes: Array[PackedInt32Array], g: Fighter) -> Array[PackedInt32Array]:
+## Those of a move's boxes that may strike g where he is: on a floor, or in the air (Moves.Hitbox.on). `had`: the move's
+## hit mask from his bit on. Whom it has struck only a "marked" one strikes, if no shield stopped the blow.
+static func _open_to(mv: Moves.Move, boxes: Array[PackedInt32Array], g: Fighter, had: int) -> Array[PackedInt32Array]:
 	return boxes.filter(func(b: PackedInt32Array) -> bool:
-		return mv.hitboxes[b[5]].on < 0 or mv.hitboxes[b[5]].on == int(g.ground < 0))
+		var h: Moves.Hitbox = mv.hitboxes[b[5]]
+		return (h.on < 0 or h.on == int(g.ground < 0)) and h.marked == (had & 1 != 0) and not (h.marked and (had >> Fighter.BLOCKED) & 1 != 0))
 
 
 ## The first of the attacker's hitboxes, in order, to touch one of the target's hurtboxes (the bubble, body, legs,
@@ -1473,7 +1477,7 @@ func _mark(r: Dictionary, also := 0) -> void:
 	if r.thrown:
 		fighters[r.a].shot_mask |= 1 << r.t
 	else:
-		fighters[r.a].hit_mask = (fighters[r.a].hit_mask & ~(1 << (r.t + Fighter.BLOCKED))) | (1 << r.t) | also
+		fighters[r.a].hit_mask = (fighters[r.a].hit_mask & ~(1 << (r.t + Fighter.BLOCKED))) | (1 << r.t) | also | int(r.h.marked) << (r.t + Fighter.BLOCKED)
 
 
 ## Target t stands in his counter: blows from the front only stop there, and he goes on to the answer with the
@@ -1530,7 +1534,7 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 	for r in found:
 		if r.t != t or not r.shield:
 			continue
-		_mark(r, 1 << (t + Fighter.BLOCKED) if r.h.echo > 0 and fighters[r.a].ghost == 1 and not r.thrown else 0)
+		_mark(r, 1 << (t + Fighter.BLOCKED) if (r.h.echo > 0 and fighters[r.a].ghost == 1 and not r.thrown) or fighters[r.a]._moves.get_move(r.move).marks else 0)
 		if broken:
 			r.voided = true
 			continue
@@ -1631,7 +1635,7 @@ func _find_grabs() -> Array[int]:
 			var tries: Array[PackedInt32Array] = []
 			var r: int = b[6] * Fighter.SUB / (1 if g.ground >= 0 else 2)
 			if by != null and by.seize_blows:
-				tries = _open_to(by, hitboxes(a), g)
+				tries = _open_to(by, hitboxes(a), g, 0)
 			else:
 				tries.append(PackedInt32Array([f.x + f.facing * b[3] * Fighter.SUB, f.y + b[5] * Fighter.SUB,
 					f.x + f.facing * b[4] * Fighter.SUB, f.y + b[5] * Fighter.SUB, r]) if by == null else _seize_box(f))
