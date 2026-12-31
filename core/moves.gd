@@ -394,6 +394,8 @@ static func from_dict(data: Dictionary) -> Moves:
 				found[to].rung = true
 		if found.any(func(mv: Move) -> bool: return mv != null and mv.guard != NONE) and found.any(func(mv: Move) -> bool: return mv != null and mv.rest > 0):
 			m.errors.append("A fighter with a \"guard\" cannot have a \"rest\": both count in Fighter.resting.")
+		if found.any(func(mv: Move) -> bool: return mv != null and not mv.spikes.is_empty()) and found.any(func(mv: Move) -> bool: return mv != null and (mv.guard != NONE or mv.rest > 0)):
+			m.errors.append("A fighter with \"caltrops\" cannot have a \"guard\" or a \"rest\": all count in Fighter.resting.")
 		m.has_windows = found.any(func(mv: Move) -> bool: return mv != null and (mv.low != NONE or mv.safe != NONE or mv.no_body != NONE))
 		for mv in found:
 			if mv != null:

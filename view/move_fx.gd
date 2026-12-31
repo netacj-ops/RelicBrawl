@@ -107,6 +107,8 @@ func follow(fighters: Array) -> void:
 			b.age += 1
 	_men.assign(fighters.map(func(f: Fighter) -> Vector2: return Vector2(f.x, f.y) / Fighter.SUB))
 	for b in _bursts:
+		if b.has("target"):
+			b.at = _men[b.target] + _spot(b.rule.stays, 0, b.side)
 		if b.rule.has("spirit"):
 			var how: Dictionary = spirits[b.rule.spirit]
 			if b.has("shot"):  # it is what he let go: stopped short, it goes with it
@@ -235,13 +237,17 @@ func hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 	tags.append("heavy" if Effects.size(int(e.get("kb", 0)), int(e.get("damage", 0)), int(e.get("hitlag", 0)), tags) >= 4 else "light")
 	tags.append("blow")
 	tags.append("size%d" % clampi((Effects.size(int(e.get("kb", 0)), int(e.get("damage", 0)), int(e.get("hitlag", 0)), tags) + 1) / 2 - int(not _rich()), 1, 3))  # his own drawn burst, in three sizes; a size less in Simple light
-	for r: Dictionary in rules.get("%s/%s" % [_fx._kind(i), names[id] if id >= 0 and id < names.size() else ""], []) + rules.get(_fx._kind(i) + "/hit", []):
+	var move := "%s/%s" % [_fx._kind(i), names[id] if id >= 0 and id < names.size() else ""]
+	for r: Dictionary in rules.get(move, []) + ([] if replaces(move) else rules.get(_fx._kind(i) + "/hit", [])):  # a move with a drawn hit of its own: not his general one too
 		if r.has("rich") and not _rich():
 			continue
 		if r.has("foe") and sheets.has(r.sheet) and tags.has(r.on):
 			_chases.append({rule = r, target = int(e.target), left = int(r.foe), id = "foe/%d" % int(e.target), key = _fx._key})
 		elif r.has("on") and sheets.has(r.sheet) and tags.has(r.on):
 			_bursts.append({rule = r, at = at, side = fighters[i].facing, age = 0, who = i, id = "hit/%d" % i, colour = Color.WHITE, key = _fx._key})
+			if r.has("stays"):  # on the one he struck, at this place of him, wherever he goes; the next one there takes its place
+				_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.get("target", -1) != int(e.target) or b.who != i)
+				_bursts[-1].merge({target = int(e.target), at = Vector2(fighters[e.target].x, fighters[e.target].y) / Fighter.SUB + _spot(r.stays, 0, fighters[i].facing)}, true)
 			if r.get("along", false):  # turned the way he sends him
 				var way: float = int(e.get("angle", 0)) / 100.0
 				_bursts[-1].side = 1 if cos(deg_to_rad(way)) >= -0.01 else -1

@@ -68,7 +68,7 @@ func _dealt(sim: Sim) -> int:
 func test_his_file_is_good() -> void:
 	assert_eq(Moves.from_file("res://content/moves/pilum_scutum.json").errors, PackedStringArray())
 	assert_eq(_sim().fighters[0]._t.weight, 105)
-	assert_false(WHO in Sim.fighter_list(), "a draft: not to be picked yet")
+	assert_true(WHO in Sim.fighter_list(), "he can be picked")
 
 
 func test_his_three_jabs_all_land_on_everybody() -> void:
@@ -150,6 +150,19 @@ func test_the_caltrops_wait_for_one_foot() -> void:
 	_step(sim, N, 160)
 	_put(sim, 1, 254, 0)
 	assert_eq(_of(_step(sim, N, 20), "caltrops_hit"), 0, "they do not stay")
+
+
+## His hand strikes on the very frame it lets go of them: the freeze holds him on that frame.
+func test_a_blow_on_the_frame_of_the_throw_throws_once() -> void:
+	var sim := _sim(300)
+	var f := _begin(sim, "dtilt")
+	while f.state_frame < 8:
+		_step(sim, N, 1)
+	_put(sim, 1, 235, 0)
+	var seen := _step(sim, N, 1)
+	assert_eq(_hits(seen), 1)
+	assert_eq(f.state_frame, 9)
+	assert_eq(_of(seen, "caltrops") + _of(_step(sim, N, 20), "caltrops"), 1)
 
 
 func test_a_roll_passes_the_caltrops_and_they_fall_off_an_edge() -> void:
@@ -331,6 +344,17 @@ func test_a_beast_that_strikes_wakes_the_next() -> void:
 	assert_eq(f.charges, Fighter.CHARGES - 1)
 	f.ko(Vector2i(200, 100))
 	assert_eq(f.charges, Fighter.CHARGES, "a lost life: the wolf again")
+
+
+## With three fighters one wolf can strike the first and catch the second.
+func test_a_use_that_struck_and_caught_wakes_one_beast() -> void:
+	var sim := _sim(80)
+	var f: Fighter = sim.fighters[0]
+	_step(sim, _in(SP, 127), 1)
+	assert_eq(_doing(f), "wolf")
+	f.wake()
+	sim._catch(0, 1)
+	assert_eq(f.charges, Fighter.CHARGES - 1)
 
 
 func test_the_wolf_drags_him_back_to_the_blade() -> void:
