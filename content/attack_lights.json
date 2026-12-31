@@ -1,5 +1,7 @@
 {
  "_note": "The light a fighter throws on the others, the floor and the map behind (view/lighting.gd), each in its own colour, softer than the Knight's fire. View only: the sim never reads this. fighter/move, fighter/ghost (a smash his ancestor strikes with him), fighter/aura (the Chi Aura), fighter/shot:move (what he threw, where it is). `at`: world px from his ground point, facing right, or [frame, x, y] along its way; `reach`: view px; `strength`: 0 to 1, left out 1; `from`, `to`: the move's frames it shows in; `held`: [frames the special has been held, how strong], the last step reached counts; `sword_fire`: place and power are the burning sword's own (view/sword_fire.gd). Each rises and dies away softly (view/lighting.gd _eased), also after its move. `flicker`: a fire's slow breathing.",
+ "immortal/fsmash": {"colour": "#e8c890", "at": [38, -8], "reach": 95, "strength": 0.28, "from": 23, "to": 34},
+ "immortal/lion": {"colour": "#e8c890", "at": [36, -20], "reach": 95, "strength": 0.28, "from": 17, "to": 34},
  "han_vanguard/uair": {"colour": "#cfe8ee", "at": [20, -60], "reach": 95, "strength": 0.3, "from": 8, "to": 30},
  "han_vanguard/ftilt": {"colour": "#cfeee2", "at": [42, -24], "reach": 95, "strength": 0.3, "from": 9, "to": 30},
  "han_vanguard/cut_4": {"colour": "#cfeee2", "at": [30, -28], "reach": 110, "strength": 0.4, "from": 10, "to": 32},
