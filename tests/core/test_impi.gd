@@ -81,6 +81,23 @@ func test_his_three_jabs_all_land_on_everybody() -> void:
 			assert_eq(_hits(seen), 3, "%s at %d" % [foe, gap])
 
 
+## One the drawn point of the first stab only just reaches is still caught by the shield and the last stab.
+func test_the_jabs_hold_one_at_the_very_tip() -> void:
+	for foe in Sim.fighter_list():
+		var far := 0
+		for gap in range(50, 90):
+			var one := _sim(gap, foe)
+			if _hits(_step(one, _in(AT), 1) + _step(one, N, 12)) == 1:
+				far = gap
+		assert_gt(far, 58, foe)
+		for gap: int in [far, far - 4, far - 10]:
+			var sim := _sim(gap, foe)
+			var seen: Array[Dictionary] = []
+			for n in 60:
+				seen.append_array(_step(sim, _in(AT) if n % 2 == 0 and n < 44 else N, 1))
+			assert_eq(_hits(seen), 3, "%s at %d" % [foe, gap])
+
+
 ## A ghost of his at x px on the floor, standing or on its way.
 func _ghost(sim: Sim, k: int, x: int, runs := 0) -> void:
 	Horns._keep(sim.fighters[0], k, PackedInt32Array([x * SUB, sim.stage.floor_y, 90 if runs == 1 else 400, runs, 0, 1, 0, 0]))

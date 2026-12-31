@@ -57,7 +57,7 @@ const BARE: PackedStringArray = ["monk/dash_attack", "monk/usmash", "monk/bair",
 const PAWS: PackedStringArray = ["pirate/monkey", "pirate/monkey_air", "pirate/monkey_on", "pirate/monkey_ball", "pirate/monkey_down", "pirate/ftilt", "pirate/bair", "pirate/dash_attack", "pirate/sspecial", "pirate/bottle", "pirate/utilt"]  # the monkey's hands and feet, his own boot, the pistol's blast, the bottle, the ghost ship: no blade's spark
 ## The fighters' own sounds (Sfx.OWN), each used once its files are there, else today's shared ones as before. A swing's
 ## loudest point lies SWING_LEAD frames into its take (the cutting program sees to it), so it starts that long before the blow.
-const SWING_LEAD := {"swing_light": 3, "toss": 6, "swing_heavy": 8, "swing_big": 8, "thrust": 6, "shield_swing": 6, "thrust_big": 8, "sweep": 8}
+const SWING_LEAD := {"swing_light": 3, "toss": 6, "swing_heavy": 8, "swing_big": 8, "thrust": 6, "shield_swing": 6, "thrust_big": 8, "sweep": 8, "thrust_long": 8, "hide_swing": 8, "stick_sweep": 6, "club_swing": 8, "kick_swing": 6, "plunge": 7}
 ## A move's full blows, by the frame each strikes, and the chain that rattles with it ("": the sickle alone). Only these swing: the ball
 ## may strike all along its way out, and that is one swing. A move not here swings on its own first frames (_blows()).
 const FULL_BLOWS := {"shinobi/jab3": {5: "chain"}, "shinobi/ftilt": {8: "chain"}, "shinobi/dash_attack": {8: "", 14: "chain"}, "shinobi/nair": {5: ""},
@@ -67,8 +67,10 @@ const FULL_BLOWS := {"shinobi/jab3": {5: "chain"}, "shinobi/ftilt": {8: "chain"}
 	"pirate/dsmash": {19: ""}, "ronin/dtilt": {16: ""}, "ronin/dsmash": {13: ""}}  # before him the pistol
 ## The moves whose swing rings (swing_big), from which charge: the smashes, and a special only when it is full.
 const RINGS := {"fsmash": 0, "usmash": 0, "dsmash": 0, "knight/nspecial": 90, "huscarl/nspecial": TRUCE_FULL, "celtic_champion/nspecial": 90}
-## A move with two different blows has a slot for each: {from which frame of it: slot}.
+## A move with two different blows has a slot for each: {from which frame of it: slot}; the end of a run (Moves.Move.led) by its herd. "/spirit": where
+## only the animal struck.
 const OWN_HITS := {
+	"impi/jab1": "stab", "impi/jab2": "hide_slap", "impi/jab3": "stab", "impi/ftilt": "stab", "impi/utilt": "stick_chin", "impi/dtilt": "stick_shin", "impi/dash_attack": {0: "hide_bash", 11: "stab"}, "impi/fsmash": {0: "stab_deep", 28: "kick_big"}, "impi/fsmash/spirit": "buffalo_ram", "impi/usmash": "club_hit", "impi/usmash/spirit": "leopard_rake", "impi/dsmash": "kick_big", "impi/dsmash/spirit": "elephant_foot", "impi/nair": {0: "slice", 13: "club_hit"}, "impi/fair": "stab_deep", "impi/bair": "club_hit", "impi/uair": {0: "kick", 13: "stab"}, "impi/dair": "spike", "impi/getup_attack": "stick_shin", "impi/ledge_attack": "stab", "impi/isijula": "spear_hit", "impi/isijula_on": "spear_nail", "impi/stampede_ram": {0: "hide_bash", 1: "herd_ram", 4: "herd_ram_full"}, "impi/stampede_leap": "stab_deep", "impi/herd": "buffalo_ram", "impi/sspecial_air": "hide_bash", "impi/uspecial": "toss_horns", "impi/toss_dive": "dive_hit", "impi/horn_run": "ghost_stab", "impi/horn_spear": "spear_hit",
 	"legionary/jab1": "stab", "legionary/jab2": "boss_punch", "legionary/jab3": "stab", "legionary/ftilt": "pilum_hit", "legionary/utilt": "slice", "legionary/dtilt": "stab", "legionary/dash_attack": "shield_bash", "legionary/fsmash": {0: "rim_hook", 31: "stab_deep"},
 	"legionary/usmash": "stab_deep", "legionary/dsmash": {0: "edge_slam", 24: "stab_deep"}, "legionary/nair": "shield_bash", "legionary/fair": "pilum_hit", "legionary/bair": "boss_punch", "legionary/uair": "stab", "legionary/dair": "spike", "legionary/pilum": "pilum_hit",
 	"legionary/pilum_on": "pilum_fling", "legionary/uspecial": {0: "slice", 58: "stab_deep"}, "legionary/uspecial_air": {0: "slice", 30: "stab_deep"}, "legionary/testudo_burst": "stab_deep", "legionary/dspecial_air": "shield_bash", "legionary/getup_attack": "slice", "legionary/ledge_attack": "stab", "legionary/wolf": "wolf_bite",
@@ -99,6 +101,36 @@ const OWN_CUES := {"monk/sspecial": {"metal_ring": ["chime", 6.0, 0.5, 0], "thum
 ## Sounds only he has, on a move's own frames: [frame, slot, dB]; none without his files. Each starts so that its loudest point falls on
 ## what is seen: a turn of the ball, the step out of sight and back, the uppercut.
 const OWN_ONLY := {
+	# the Impi: spear, hide shield, club, his ghost warriors and the animals
+	"impi/ftilt": [[1, "grass_rustle", 2.0], [2, "gear", 2.0]],
+	"impi/utilt": [[1, "gear", 2.0]],
+	"impi/dtilt": [[1, "gear", 2.0]],
+	"impi/dash_attack": [[0, "lunge", 3.0], [24, "skid", -3.0]],
+	"impi/fsmash": [[6, "buffalo_snort", 2.0], [24, "blade_out", 0.0], [27, "buffalo_ram", -4.0], [29, "buffalo_bellow", 0.0]],
+	"impi/usmash": [[4, "leopard_snarl", 2.0], [7, "leopard_leap", 2.0], [12, "grass_rustle", 2.0]],
+	"impi/dsmash": [[1, "leg_raise", 3.0], [3, "elephant_call", 0.0], [14, "elephant_foot", 0.0]],
+	"impi/nair": [[1, "gear", 3.0]],
+	"impi/fair": [[1, "gear", 3.0]],
+	"impi/bair": [[1, "gear", 2.0]],
+	"impi/dair": [[1, "hide_lid", 3.0]],
+	"impi/nspecial": [[1, "gear", 2.0], [3, "spear_take", 3.0], [13, "run_up", 3.0], [14, "spear_throw", 3.0], [14, "spear_throw_full", 3.0], [16, "voice", 0.0], [23, "foot_stamp", -3.0]],
+	"impi/sspecial": [[1, "gear", 2.0], [2, "hide_set", 3.0], [6, "lunge", 3.0], [16, "stampede", 0.0], [16, "buffalo_rise", 0.0], [16, "herd_1", 0.0], [26, "buffalo_rise", 0.0], [26, "herd_2", 0.0], [36, "buffalo_rise", 0.0], [36, "herd_3", 0.0]],
+	"impi/stampede_ram": [[0, "hide_swing", 2.0], [1, "voice", 0.0]],
+	"impi/stampede_leap": [[1, "herd_leap", 3.0], [14, "plunge", 3.0]],
+	"impi/stampede_land": [[0, "foot_stamp", 2.0]],
+	"impi/stampede_halt": [[0, "stop_stamp", 2.0], [2, "hide_set", 2.0], [2, "herd_on", 3.0], [4, "buffalo_bellow", 0.0]],
+	"impi/sspecial_air": [[1, "herd_leap", 2.0]],
+	"impi/uspecial": [[1, "gear", 2.0], [3, "toss_burst", 2.0], [7, "buffalo_bellow", -2.0]],
+	"impi/toss_dive": [[1, "dive", 3.0], [4, "voice", 0.0]],
+	"impi/dspecial": [[10, "hide_beat", 2.0]],
+	"impi/horns_call": [[4, "horns_call", 2.0], [20, "ghost_run", 3.0]],
+	"impi/ledge_attack": [[1, "gear", 5.0], [8, "swing_heavy", 2.0]],
+	"impi/grab": [[5, "hook", 0.0], [9, "wrench", 2.0]],
+	"impi/throw_f": [[2, "gear", 5.0], [5, "hide_swing", 3.0], [13, "hide_bash", -1.0]],
+	"impi/throw_b": [[4, "heave", 4.0], [19, "throw", 5.0]],
+	"impi/throw_u": [[4, "heave", 2.0], [18, "club_swing", 3.0], [26, "club_hit", -1.0]],
+	"impi/throw_d": [[3, "foot_sweep", 4.0], [21, "foot_stamp", 2.0]],
+	"impi/taunt": [[2, "leg_raise", 4.0], [40, "foot_stamp", 2.0], [62, "hide_beat", 2.0]],
 	# the Legionary: sword, shield, javelins, his comrades and the four standards' beasts (their frames wait for their blows)
 	"legionary/ftilt": [[2, "pilum_ready", 3.0]], "legionary/utilt": [[1, "gear", 2.0]], "legionary/dtilt": [[2, "caltrops_throw", 2.0], [9, "caltrops_land", 2.0]], "legionary/dash_attack": [[1, "wedge", 2.0], [7, "comrades", 2.0], [22, "skid", -3.0]],
 	"legionary/fsmash": [[3, "shield_scrape", 3.0], [18, "leap", 2.0], [32, "stamp", -2.0], [33, "comrades", 0.0]], "legionary/usmash": [[3, "standard_raise", 2.0], [12, "eagle_wings", 2.0], [15, "eagle_cry", 0.0]], "legionary/dsmash": [[2, "boar_snort", 2.0], [11, "edge_slam", -5.0], [16, "wolf_snarl", 2.0]], "legionary/nair": [[1, "gear", 3.0]],
@@ -235,11 +267,11 @@ const FIST := [[0, "sand_rise", 0.0], [1, "sand_form", 0.0], [5, "voice", -2.0],
 const FIST_FALLS := 18  # the age of the Medjay's fist from which it runs out as sand
 ## Sounds held as long as he holds: [from which frame, to which, a take every so many frames, slot, dB]. A take swells and fades over 47
 ## frames, so two run into one another; Sfx.CAP holds them to two.
-const HUMS := {"legionary/uspecial": [9, 56, 12, "wheel", 0.0], "legionary/uspecial_air": [5, 28, 12, "wheel", 0.0], "legionary/horse": [8, 44, 54, "horse_gallop", 0.0],
+const HUMS := {"impi/sspecial": [7, 45, 24, "feet_run", 0.0], "legionary/uspecial": [9, 56, 12, "wheel", 0.0], "legionary/uspecial_air": [5, 28, 12, "wheel", 0.0], "legionary/horse": [8, 44, 54, "horse_gallop", 0.0],
 	"medjay/nspecial": [16, 16, 24, "sun_hum", 0.0], "medjay/uspecial": [6, 90, 24, "scarab_buzz", 0.0], "jaguar/nspecial": [16, 16, 24, "prowl", 0.0],
 	"ronin/nspecial": [10, 10, 24, "edge_hum", 0.0]}
-const EVENT_SOUNDS := {"rain_ball": "fire_throw", "rain_burst": "fire_burst", "sun_full": "sun_full", "sun_lost": "sun_lost", "sun_end": "sun_end", "chain": "chain_snag", "ignite": "rum_catch", "caltrops_hit": "caltrops_step"}
-const LAND_SOUNDS := {"medjay/dair": "sand_land", "medjay/dspecial_air": "sand_land", "jaguar/dair": "stomp", "pirate/dair": "blade_floor", "legionary/dair": "edge_slam"}  # he comes down out of this move
+const EVENT_SOUNDS := {"rain_ball": "fire_throw", "rain_burst": "fire_burst", "sun_full": "sun_full", "sun_lost": "sun_lost", "sun_end": "sun_end", "chain": "chain_snag", "ignite": "rum_catch", "caltrops_hit": "caltrops_step", "horn_stands": "ghost_stand", "horn_gone": "ghost_gone", "horns_shut": "horns_close"}
+const LAND_SOUNDS := {"medjay/dair": "sand_land", "medjay/dspecial_air": "sand_land", "jaguar/dair": "stomp", "pirate/dair": "blade_floor", "legionary/dair": "edge_slam", "impi/toss_dive": "dive_land"}  # he comes down out of this move
 const MARCH_STEP := 16  # frames from step to step of the Testudo
 const PILUM_EVERY := 12  # frames between two takes of the flying javelin
 const SHADOW := [[13, "vanish", 0.0], [26, "appear", 0.0]]
@@ -313,7 +345,8 @@ const CUES := {
 }
 ## A lively fighter's own moves (not in HEAVY_SLASH's numbers) with the heavy swish, and the bare hand's quiet one.
 ## A third entry: another slot for a later blow of the move, by the frame it can first hit.
-const SWINGS := {"legionary/jab2": ["swing_light", 2.0], "legionary/jab3": ["thrust", 2.0], "legionary/ftilt": ["thrust_big", 2.0], "legionary/utilt": ["sweep", 2.0], "legionary/dtilt": ["shield_swing", 2.0], "legionary/fsmash": ["shield_swing", 4.0, {31: "thrust_big"}], "legionary/usmash": ["thrust_big", 4.0], "legionary/dsmash": ["swing_heavy", 4.0, {24: "thrust"}], "legionary/nair": ["shield_swing", 2.0], "legionary/fair": ["thrust_big", 2.0], "legionary/bair": ["shield_swing", 2.0], "legionary/uair": ["thrust", 2.0], "legionary/getup_attack": ["sweep", 2.0],
+const SWINGS := {"impi/jab1": ["thrust", 2.0], "impi/jab2": ["hide_swing", 2.0], "impi/jab3": ["thrust", 2.0], "impi/ftilt": ["thrust_long", 2.0], "impi/utilt": ["hide_swing", 2.0], "impi/dtilt": ["stick_sweep", 2.0], "impi/dash_attack": ["hide_swing", 2.0, {11: "thrust"}], "impi/fsmash": ["thrust_long", 4.0, {28: "kick_swing"}], "impi/usmash": ["club_swing", 4.0], "impi/dsmash": ["toss", 4.0], "impi/nair": ["thrust", 2.0, {13: "club_swing"}], "impi/fair": ["thrust_long", 2.0], "impi/bair": ["club_swing", 2.0], "impi/uair": ["kick_swing", 2.0, {13: "thrust"}], "impi/dair": ["plunge", 2.0], "impi/getup_attack": ["stick_sweep", 2.0],
+	"legionary/jab2": ["swing_light", 2.0], "legionary/jab3": ["thrust", 2.0], "legionary/ftilt": ["thrust_big", 2.0], "legionary/utilt": ["sweep", 2.0], "legionary/dtilt": ["shield_swing", 2.0], "legionary/fsmash": ["shield_swing", 4.0, {31: "thrust_big"}], "legionary/usmash": ["thrust_big", 4.0], "legionary/dsmash": ["swing_heavy", 4.0, {24: "thrust"}], "legionary/nair": ["shield_swing", 2.0], "legionary/fair": ["thrust_big", 2.0], "legionary/bair": ["shield_swing", 2.0], "legionary/uair": ["thrust", 2.0], "legionary/getup_attack": ["sweep", 2.0],
 	"han_vanguard/jab1": ["toss", 2.0], "han_vanguard/jab3": ["toss", 2.0],  # fist and boot
 	"knight/nspecial": ["whiff_heavy", 4.0], "knight/sspecial_air": ["whiff_heavy", 2.0], "knight/sspecial": ["whiff_light", 3.0], "knight/slash_2": ["whiff_light", 4.0], "knight/slash_3": ["whiff_heavy", 2.0],
 	"knight/slash_4": ["whiff_heavy", 4.0], "knight/slash_4_back": ["whiff_heavy", 4.0], "knight/slash_4_up": ["whiff_heavy", 4.0], "knight/slash_4_down": ["whiff_heavy", 4.0], "knight/uspecial": ["whiff_light", 1.0], "knight/cleave": ["whiff_heavy", 4.0],
@@ -361,7 +394,7 @@ const SPRAYS: PackedInt32Array = [-1, 0, 1, 1, 2, 3]  # the spray sheet of a siz
 const CROWD_SPRAY := 1  # with 3 or more alive no spray is bigger than this, and nothing outlives CROWD_DYN_TAIL
 const CROWD_DYN_TAIL := 8
 ## What each fighter's weapon is made of: the mark's sheet and the colour of what it knocks loose.
-const METALS := {"gladiator": "bronze", "ronin": "steel", "knight": "silver", "chief": "flint", "huscarl": "iron", "monk": "wood", "medjay": "bronze", "jaguar": "wood", "han_vanguard": "iron", "celtic_champion": "steel", "legionary": "iron"}
+const METALS := {"gladiator": "bronze", "ronin": "steel", "knight": "silver", "chief": "flint", "huscarl": "iron", "monk": "wood", "medjay": "bronze", "jaguar": "wood", "han_vanguard": "iron", "celtic_champion": "steel", "legionary": "iron", "impi": "iron"}
 const SPRAY_TINTS := {"bronze": Color("ffd88c"), "steel": Color("cfe2ff"), "silver": Color("f0f0f4"), "flint": Color("f2d6b8"),
 	"iron": Color("ffb868")}
 const TRAIL_FROM := 3  # the size step a launch leaves smoke from, and how many puffs it may leave by step
@@ -664,9 +697,9 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				_play("wood_crack", -6.0, int(e.player), at)
 			"shot_end" when _kind(int(e.player)) in ["shinobi", "medjay", "pirate", "ronin"]:  # the cut air has thinned out, his bomb's smoke is gone, or it fell off the world; the Medjay's sand has run out
 				pass
-			"shot_end" when _own(int(e.player), "pilum_stick") != "":  # upright in the ground; one spent in the air is silent
+			"shot_end" when _own(int(e.player), _sticks(int(e.player))) != "":  # upright in the ground; one spent in the air is silent
 				if stage != null and absi(int(e.y) - stage.floor_y) < 12 * Fighter.SUB and int(e.x) > stage.floor_left and int(e.x) < stage.floor_right:
-					_play(_own(int(e.player), "pilum_stick"), 0.0, int(e.player), at)
+					_play(_own(int(e.player), _sticks(int(e.player))), 0.0, int(e.player), at)
 			"shot_end":  # stuck in a floor, or spent in the air: nothing to ring on there
 				if stage != null and at.y * Fighter.SUB <= stage.floor_y:
 					_play("whiff_light", -10.0, int(e.player), at)
@@ -864,7 +897,7 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 		var heavy := slot == "whiff_heavy"
 		var did: String = by._moves.names[int(e.move)] if by != null else ""
 		bare = BARE.has("%s/%s" % [_kind(who), did])
-		var own := not bare and _own_hit(e, "%s/%s" % [_kind(who), did], heavy, drop, at, by.state_frame if by != null else 0)
+		var own := not bare and _own_hit(e, "%s/%s" % [_kind(who), did], heavy, drop, at, (by.charge if by._moves.get_move(int(e.move)).led else by.state_frame) if by != null else 0)
 		if not own:
 			_play(slot, (-8.0 if heavy else -1.0) - drop, who, at)
 			_play("hit_light" if bare else MATTER.get(_kind(who), "mat_steel"), (-4.0 if heavy else -4.5) - drop, who, at)
@@ -914,7 +947,7 @@ func _own_hit(e: Dictionary, key: String, heavy: bool, drop: float, at: Vector2,
 		return false
 	var tags: PackedStringArray = e.get("tags", PackedStringArray())
 	var step := hit_step(int(e.kb), tags)
-	var his: Variant = OWN_HITS.get(key, "hit_heavy" if step >= 2 or (heavy and int(e.damage) >= HEAVY_DAMAGE) else "hit")
+	var his: Variant = OWN_HITS.get(key + "/spirit" if tags.has("spirit") and OWN_HITS.has(key + "/spirit") else key, "hit_heavy" if step >= 2 or (heavy and int(e.damage) >= HEAVY_DAMAGE) else "hit")
 	if his is Dictionary:
 		his = his[his.keys().filter(func(from: int) -> bool: return from <= tick).max()]
 	var own := _own(who, "snake_bite" if key == "ronin/dtilt" and tags.has("sweetspot") else String(his))
@@ -1392,7 +1425,7 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 			if _passed(k[0], from, f) and not _again([key, i, k[0], k[1]], frame):
 				_puff(i, f, k[1], k[2], k[3])
 		for c: Array in OWN_ONLY.get(key, []):
-			if _passed(c[0], from, f) and (f.pet_home() or not String(c[1]).begins_with("monkey_")) and not (_kind(i) in ["ronin", "legionary"] and _unheard(c[1], f)):
+			if _passed(c[0], from, f) and (f.pet_home() or not String(c[1]).begins_with("monkey_")) and not (_kind(i) in ["ronin", "legionary", "impi"] and _unheard(c[1], f)):
 				_play_own(c[1], c[2], i, f, frame, c[0])
 		for c: Array in CUES.get(key, []):
 			if String(c[1]).begins_with("whiff") and _kind(i) == "knight" and _own(i, "swing_heavy") != "":
@@ -1448,6 +1481,8 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 		_hold_hum(i, f, key, 0.25 * f.charge / 60.0, frame)  # he growls higher as he coils, the held edge rings higher
 	elif _kind(i) == "legionary":
 		_legion(i, f, key, frame)
+	elif _kind(i) == "impi":
+		_impi(i, f, key, frame)
 	elif f.shot != 0 and f.shot_left > 0 and f.shot_age != _was_shot[i]:
 		var axe := Vector2(f.shot_x, f.shot_y) / Fighter.SUB
 		var was: int = _was_shot[i] if _was_shot[i] < f.shot_age else 0
@@ -1482,6 +1517,27 @@ func _legion(i: int, f: Fighter, key: String, frame: int) -> void:
 		_play(_own(i, "pilum_fly"), 0.0, i, Vector2(f.shot_x, f.shot_y) / Fighter.SUB)
 
 
+## The Impi's held sounds: his feet as he runs, his spear in the air, and the small ones his ghost warriors throw with it.
+func _impi(i: int, f: Fighter, key: String, frame: int) -> void:
+	_hold_hum(i, f, key, 0.0, frame)
+	if f.shot == 0 or f.shot_left <= 0 or f._moves.names[f.shot] != "isijula" or f.shot_age % PILUM_EVERY != 1 or _again(["fly", i], frame):
+		return
+	var at := Vector2(f.shot_x, f.shot_y) / Fighter.SUB
+	_play_own_at("spear_fly_burning" if f.pet_charge() >= Fighter.PET_FULL else "spear_fly", i, at)
+	if f.shot_age == 1 and Horns.out(f) > 0:
+		_play_own_at("ghost_spears", i, at)
+
+
+func _play_own_at(slot: String, i: int, at: Vector2) -> void:
+	if _own(i, slot) != "":
+		_play(_own(i, slot), 0.0, i, at)
+
+
+## His spear or javelin, upright in the ground.
+func _sticks(i: int) -> String:
+	return "spear_stick" if _kind(i) == "impi" else "pilum_stick"
+
+
 ## The monkey he threw: what it does where it is (PET_SOUNDS), and its feet on the way home.
 func _monkey(i: int, f: Fighter, frame: int) -> void:
 	if f.shot == 0 or f.shot_left <= 0 or f.shot_age == _was_shot[i]:
@@ -1506,10 +1562,12 @@ func _burning(i: int, f: Fighter, fighters: Array, frame: int) -> void:
 			_play(_own(i, "rum_burn"), 0.0, i, Vector2(fighters[t].x, fighters[t].y - Fighter.HEIGHT / 2) / Fighter.SUB)
 
 
-## The Ronin's sounds that wait on what happens: no beam from a short hold, no sliding feet in the air, no last cut of a dash that met someone at once.
+## The Ronin's, the Legionary's and the Impi's sounds that wait on what happens: no herd that never came, no beam from a short hold, no sliding feet in the air, no last cut of a dash that met someone at once.
 static func _unheard(slot: String, f: Fighter) -> bool:
-	if f.state == Fighter.State.SPECIAL and f._moves.names[f.move] == "nspecial" and f._now().shot >= 0 and f._moves.get_move(f._now().shot).skewer >= 0:  # the Legionary's javelin, thrown at once or gathered in full
-		return slot in ["pilum_throw_full", "voice"] and f.charge < f._now().hold_max or slot in ["pilum_throw", "throw"] and f.charge >= f._now().hold_max
+	if f.state == Fighter.State.SPECIAL and f._moves.names[f.move] == "nspecial" and f._now().shot >= 0 and f._moves.get_move(f._now().shot).skewer >= 0:  # the Legionary's javelin and the Impi's spear, thrown at once or gathered in full
+		return slot in ["pilum_throw_full", "voice", "spear_throw_full", "run_up", "foot_stamp"] and f.charge < f._now().hold_max or slot in ["pilum_throw", "throw", "spear_throw"] and f.charge >= f._now().hold_max
+	if slot in ["herd_on", "buffalo_bellow"] and f.state == Fighter.State.SPECIAL and f._now().led:
+		return f.charge == 0
 	return slot == "beam" and f.charge < f._now().shot_held or slot == "skid" and f.ground < 0 or slot == "swing_heavy" and f.state == Fighter.State.SPECIAL and f._now().meet_go > 0 and f.state_frame >= f._now().meet_go
 
 
