@@ -824,7 +824,7 @@ class Checker:
 			_range("buffer_bits", i, f.buffer, 0, Fighter.BUFFER_EMPTY | Fighter.HOP_BOTH)
 			_range("flicks_bits", i, f.flicks, 0, Fighter.FLICKS_EMPTY)
 			_range("stale_bits", i, f.stale, 0, Combat.STALE_BITS)
-			_range("hit_mask_bits", i, f.hit_mask & ~(Fighter.QUEUED | Fighter.LANDED | Fighter.GUARDED | ((1 << n) - 1) << Fighter.BLOCKED), 0, (1 << n) - 1)
+			_range("hit_mask_bits", i, f.hit_mask & ~(Fighter.QUEUED | Fighter.WOKE | Fighter.LANDED | Fighter.GUARDED | ((1 << n) - 1) << Fighter.BLOCKED), 0, (1 << n) - 1)
 			_range("fly_f", i, f.fly_f, 0, 1000000)
 			_range("tilt_x", i, f.tilt_x, -t.shield_tilt * SUB, t.shield_tilt * SUB)
 			_range("tilt_y", i, f.tilt_y, -t.shield_tilt * SUB, t.shield_tilt * SUB)

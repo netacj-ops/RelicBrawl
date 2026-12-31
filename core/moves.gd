@@ -559,6 +559,10 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 		var up: Dictionary = d["lift"] if typeof(d["lift"]) == TYPE_DICTIONARY else {}
 		var first := _num(up, "from", maxi(mv.charge + 1, 0), mv.len - 2, at + ", lift", errors)
 		mv.lift = Vector3i(first, _num(up, "to", first + 2, mv.len, at + ", lift", errors), _num(up, "px", 1, 30, at + ", lift", errors))
+	if d.has("caltrops"):
+		var c: Dictionary = d["caltrops"] if typeof(d["caltrops"]) == TYPE_DICTIONARY else {}
+		for field: Array in [["at", 1, mv.len - 1], ["x", 0, 100], ["life", 1, 600], ["damage", 1, 100], ["stun", 1, 40]]:
+			mv.spikes.append(_num(c, field[0], field[1], field[2], at + ", caltrops", errors))
 	if mv.kind == Kind.DASH and d.has("on_hit"):
 		mv.on_hit = _special_id(d, "on_hit", at, errors, all)
 	if d.has("movement"):
