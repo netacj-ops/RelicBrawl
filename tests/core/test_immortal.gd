@@ -276,3 +276,44 @@ func test_a_saved_match_goes_on_the_same() -> void:
 		b.load_state(b.save_state())
 		b.step(PackedInt32Array([mine, his]))
 	assert_eq(a.checksum(), b.checksum())
+
+
+## The small carries of his blows are his own body's: on in the down tilt, up in the up tilt, and down again after it.
+func test_his_blows_carry_him() -> void:
+	var sim := _sim(300)
+	var f: Fighter = sim.fighters[0]
+	_step(sim, _in(AT, 0, 80), 1)
+	_step(sim, N, 12)
+	assert_almost_eq(f.x - 200 * SUB, 10 * SUB, SUB)
+	sim = _sim(300)
+	f = sim.fighters[0]
+	_step(sim, _in(AT, 0, -60), 1)
+	var top := 0
+	for n in 40:
+		_step(sim, N, 1)
+		top = maxi(top, sim.stage.floor_y - f.y)
+	assert_eq(top, 8 * SUB)
+	assert_eq(f.y, sim.stage.floor_y)
+	assert_eq(f.ground, 0)
+
+
+## The forward air pushes him 8 px on, once until he lands.
+func test_the_forward_air_pushes_him_once() -> void:
+	var way: Array[int] = []
+	var sim := _sim(300)
+	var f: Fighter = sim.fighters[0]
+	_put(sim, 0, 200, 120)
+	for k in 2:
+		var from: int = f.x
+		_step(sim, _in(AT, 100), 1)
+		_step(sim, N, 30)
+		way.append((f.x - from) / SUB)
+		_put_up(f, sim)
+	assert_gt(way[0], way[1] + 5, str(way))
+
+
+func _put_up(f: Fighter, sim: Sim) -> void:
+	f.y = sim.stage.floor_y - 120 * SUB
+	f.vx = 0
+	f.vy = 0
+	f._enter(S.AIR)
