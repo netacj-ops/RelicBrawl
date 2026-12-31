@@ -79,6 +79,8 @@ var _ring_at := Vector2.ZERO
 static func make(who: FramePlayer) -> FighterProps:
 	if who.anims.has("pet_stand"):
 		return MonkeyProps.new(who)
+	if who.anims.has("caltrops_lie"):
+		return LegionProps.new(who)
 	return FighterProps.new(who.warrior) if who.anims.has("anc_answer") else null
 
 

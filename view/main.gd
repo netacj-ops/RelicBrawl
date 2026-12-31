@@ -2369,6 +2369,8 @@ func _anim(i: int, f: Fighter) -> Array:
 				return [strip + "_charge", float(f.charge), face, false]
 			if f.state == S.ATTACK and f.charge > 0 and f.state_frame == mv.charge + 1 and _has(i, strip + "_release"):  # let go: his cloak half fallen
 				return [strip + "_release", 0.0, face, false]
+			if f.walled() and absi(f.vx) >= Fighter.SUB / 2 and _has(i, strip + "_march"):
+				return [strip + "_march", float(f.charge), face, false]
 			if f.state == S.SPECIAL and f.charge > 0 and f.state_frame == f._moves.get_move(f.move).hold_at and _has(i, strip + "_hold"):
 				return [strip + ("_air_hold" if f.ground < 0 and _has(i, strip + "_air_hold") else "_hold"), float(f.charge), face, false]
 			if f.state == S.SPECIAL and mv.steer.any(func(v: int) -> bool: return v > 0) and f.state_frame >= mv.movement[-1].x and absi(f.vx) >= Fighter.SUB / 2 and _has(i, strip + "_fwd"):

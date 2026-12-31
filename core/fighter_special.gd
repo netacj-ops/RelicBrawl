@@ -35,6 +35,9 @@ func _special_press(only_up: bool = false, side_too: bool = false) -> bool:
 	if ground < 0 and mv != null and mv.air >= 0:
 		id = mv.air
 		mv = _moves.get_move(id)
+	if mv != null and not mv.rungs.is_empty():
+		id = mv.rungs[CHARGES - charges]
+		mv = _moves.get_move(id)
 	if mv != null and mv.full >= 0 and sleeve > 0:
 		id = mv.full
 		mv = _moves.get_move(id)
@@ -82,7 +85,7 @@ func _start_special(id: int) -> void:
 		air_used |= 1 << (id - Moves.NAMES.size())
 	ghost = 0
 	lifts = 0
-	if _moves.get_move(id).branch[Moves.Branch.SHIELD] >= 0 or _moves.get_move(id).whirl_to >= 0:
+	if _moves.get_move(id).branch[Moves.Branch.SHIELD] >= 0 or _moves.get_move(id).whirl_to >= 0 or _moves.get_move(id).hold_shield:
 		_use(InputFrame.SHIELD)  # one held from before is no press to stop his run
 	if _moves.get_move(id).cooldown > 0:
 		sleeve = _moves.get_move(id).iasa + _moves.get_move(id).cooldown
@@ -90,6 +93,8 @@ func _start_special(id: int) -> void:
 		resting = _moves.get_move(id).iasa + _moves.get_move(id).rest
 	if id == _moves.sun:
 		sleeve_blow = -SUN_POWER
+	if _moves.get_move(id).wall != Moves.NONE:
+		caught = _moves.get_move(id).wall_least
 	fast_fall = 0
 	delay = 0
 	vy = mini(vy, _t.fall_max)
@@ -125,7 +130,7 @@ func _special(stage: Stage) -> void:
 		_turn_held(mv)
 	if state_frame == mv.turn:
 		facing = -facing
-	if mv.whirl_to >= 0 and state_frame <= mv.hold_at + 1 and _waiting(InputFrame.SHIELD):  # the shield, the roll or the air dodge: what he gathered is lost
+	if (mv.whirl_to >= 0 or mv.hold_shield) and state_frame <= mv.hold_at + 1 and _waiting(InputFrame.SHIELD):  # the shield, the roll or the air dodge: what he gathered is lost
 		if ground >= 0:
 			_use(InputFrame.SHIELD)
 			_enter(State.IDLE)
@@ -135,9 +140,9 @@ func _special(stage: Stage) -> void:
 			_enter(State.AIR)
 			_air()
 		return
-	if mv.hold_at >= 0 and state_frame == mv.hold_at + 1 and mv.hold_place != int(ground >= 0) and InputFrame.held(_input, InputFrame.SPECIAL) and charge < mv.hold_max and (mv.sun < 0 or sleeve_blow < SUN_FULL):
+	if mv.hold_at >= 0 and state_frame == mv.hold_at + 1 and mv.hold_place != int(ground >= 0) and InputFrame.held(_input, InputFrame.SPECIAL) and (charge < mv.hold_max or mv.hold_keep) and (mv.sun < 0 or sleeve_blow < SUN_FULL):
 		state_frame = mv.hold_at
-		charge += 1
+		charge = mini(charge + 1, mv.hold_max)
 		if mv.sun >= 0:
 			sleeve_blow += 1
 	elif whirling():
@@ -175,6 +180,8 @@ func _special(stage: Stage) -> void:
 		if thrown.pet:  # as long in the air as uncharged, only faster
 			shot_left = mv.shot_life
 			hook_y = mini(charge, PET_FULL)
+		if thrown.skewer >= 0:
+			hook_angle = charge * PET_FULL / maxi(mv.hold_max, 1)
 		if thrown.stands:
 			shot_age = -1  # the Sim makes it 0 on this step
 			shot_left += 1
@@ -261,7 +268,7 @@ func _bounce_off(was: int, by: int) -> void:
 ## The whirl's clock: a charge goes as it starts, a press lifts him and makes it last longer, and once its frames are over
 ## (more the longer he held) it goes to the move's frames after it, the last blow first.
 func _whirl(mv: Moves.Move) -> void:
-	if state_frame == mv.hold_at + 1:
+	if state_frame == mv.hold_at + 1 and mv.spent >= 0:
 		charges = maxi(charges - 1, 0)
 	if lifts < mv.whirl_lift[2] and _use(InputFrame.SPECIAL):
 		lifts += 1
@@ -303,7 +310,10 @@ func _by_charge(mv: Moves.Move, ends: PackedInt32Array) -> int:
 
 ## The whirl's way: on and on ahead, turned by the stick; in the air slower and sinking. Off the ground it is spent until he lands.
 func _whirl_path(mv: Moves.Move) -> void:
-	if absi(_left_x()) >= TURN_STICK:
+	if mv.whirl_stick and ground >= 0:
+		vx = _approach(vx, _by_charge(mv, mv.whirl_speed) * _left_x() / 127, _t.traction)
+		return
+	if absi(_left_x()) >= TURN_STICK and not mv.whirl_stick:
 		facing = signi(_left_x())
 	var speed: int = _by_charge(mv, mv.whirl_speed) * (mv.whirl_air if ground < 0 else 100) / 100
 	vx = _approach(vx, facing * speed, maxi(speed / 6, 1))
@@ -440,7 +450,7 @@ func _special_path(mv: Moves.Move) -> void:
 			_set_vy = true
 		return
 	if ground >= 0:
-		vx = _approach(vx, 0, _t.traction)
+		vx = _approach(vx, _left_x() * mv.wall_walk / 127 if state_frame == mv.hold_at else 0, _t.traction)
 	elif mv.drift > 0:
 		var x: int = _left_x()
 		var drift: int = mv.drift if charge <= mv.hold_glide else 100

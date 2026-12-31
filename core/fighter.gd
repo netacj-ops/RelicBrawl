@@ -187,6 +187,7 @@ const HIT_LEDGE_LOCKOUT := 30     # every hit: no ledge grab for this long (MVP 
 const HIT_PLAYERS := 0xFF        # hit_mask's player bits
 const QUEUED := 1 << 30           # hit_mask's flag: this use of the move is in the stale queue (MVP §5)
 const BLOCKED := 16              # hit_mask: 1 << (player + this) if he blocked a smash his ancestor repeats, whose blow may still hit him
+const WOKE := 1 << 27            # hit_mask's flag: this use of the move has woken the next of the standards (Moves.Move.rungs)
 const LANDED := 1 << 29           # hit_mask's flag: it hit a body, not only a shield (ends at iasa_hit)
 
 # The shield and dodges (MVP §2.4, §6.6), Ultimate's values.
@@ -688,6 +689,8 @@ func box_on(h: Moves.Hitbox) -> bool:
 
 ## What he had gathered as he threw the monkey, 0 to PET_FULL: the low bits of hook_y, over them the scratches it has added (Sim._step_pet).
 func pet_charge() -> int:
+	if shot != 0 and _moves.get_move(shot).skewer >= 0:  # his javelin: in hook_angle, for hook_x and hook_y are his caltrops'
+		return hook_angle
 	return hook_y & PET_BITS if not pet_home() else 0
 
 
@@ -726,6 +729,19 @@ func climbing() -> bool:
 	if state != State.SPECIAL:
 		return false
 	return state_frame <= _moves.get_move(move).climb
+
+
+## His comrades' shields are round him.
+func walled() -> bool:
+	return state == State.SPECIAL and _within(_moves.get_move(move).wall)
+
+
+## A beast has struck: the next one wakes, after the last the first again. `charges` counts them, and is full again in a new life.
+func wake() -> void:
+	hit_mask |= WOKE
+	charges -= 1
+	if CHARGES - charges >= _moves.get_move(Moves.NAMES.size() + 1).rungs.size():
+		charges = CHARGES
 
 
 ## He whirls: whom it has struck comes along (Sim._drag_along).
@@ -909,6 +925,8 @@ func _drawn_move() -> Array:
 		return [strip + "_charge", charge, facing]
 	if state == State.ATTACK and charge > 0 and state_frame == mv.charge + 1 and _body.has(strip + "_release"):
 		return [strip + "_release", 0, facing]
+	if walled() and absi(vx) >= SUB / 2 and _body.has(strip + "_march"):
+		return [strip + "_march", charge, facing]
 	if state == State.SPECIAL and charge > 0 and state_frame == mv.hold_at and _body.has(strip + "_hold"):
 		return [strip + ("_air_hold" if ground < 0 and _body.has(strip + "_air_hold") else "_hold"), charge, facing]
 	if state == State.SPECIAL and _body.has(strip + "_fwd") and state_frame >= mv.movement[-1].x and absi(vx) >= SUB / 2:  # he hangs from the scarab
