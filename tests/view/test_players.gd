@@ -194,7 +194,7 @@ func test_nobody_at_the_fire_reaches_into_the_band() -> void:
 ## Every colour of every fighter who sits there: the man on the log and the man in the fight wear the same one.
 func test_the_man_at_the_fire_wears_what_the_fight_will_show() -> void:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
-	for id: String in ["knight", "chief", "huscarl", "monk", "shinobi", "medjay", "jaguar", "celtic_champion", "pirate", "ronin", "han_vanguard"]:
+	for id: String in ["knight", "chief", "huscarl", "monk", "shinobi", "medjay", "jaguar", "celtic_champion", "pirate", "ronin", "han_vanguard", "immortal"]:
 		FighterSelect.alts.fill(-1)
 		_select([id, id, "knight", "knight"])
 		_tap(0, ATTACK)
@@ -699,11 +699,12 @@ func test_the_tips_that_compare_are_still_true() -> void:
 	for id: String in body:
 		assert_true(id in ["shinobi", "monk"] or body[id].weight > body.monk.weight, id)
 	assert_eq([most.call("weight"), most.call("fall_max"), least.call("run_speed")], ["knight", "knight", "celtic_champion"])
-	assert_eq(least.call("walk_speed"), "huscarl")
+	assert_eq(least.call("walk_speed"), "immortal")
 	for id: String in body:
-		assert_true(id in ["knight", "huscarl"] or ((id == "jaguar" or body[id].weight < body.huscarl.weight) and (id == "celtic_champion" or body[id].run_speed > body.huscarl.run_speed)), id)
+		assert_true(id in ["immortal", "huscarl"] or body[id].walk_speed > body.huscarl.walk_speed, id)
+		assert_true(id in ["knight", "huscarl"] or ((id in ["jaguar", "immortal"] or body[id].weight < body.huscarl.weight) and (id == "celtic_champion" or body[id].run_speed > body.huscarl.run_speed)), id)
 	assert_lt(body.knight.run_speed, body.huscarl.run_speed)
-	assert_gt(body.jaguar.weight, body.huscarl.weight)
+	assert_gt(mini(body.jaguar.weight, body.immortal.weight), body.huscarl.weight)
 	assert_gt(body.huscarl.fall_max, body.shinobi.fall_max)
 	var wide := {}
 	for id in StageView.IDS:
