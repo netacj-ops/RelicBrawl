@@ -129,6 +129,12 @@ const FLIP_AIR := 65  # out of the air so far ahead of him at his own height, an
 const FLIP_SLANT := 42
 const FLIP_ROOM := 95  # px of floor ahead he wants for it
 const SWORD_UP := Vector2i(25, 85)  # px over him: his thrown sword takes one out of the air here
+const PILUM := Vector2i(105, 240)  # px: the Legionary throws his javelin at one so far off, gathered till he is
+const PILUM_NEAR := 55  # so near
+const PILUM_LINE := 26  # and flies in its way, px up or down
+const CALTROPS := Vector2i(38, 76)  # px: in the way of one who comes
+const WHEEL := 42  # px
+const TESTUDO := 62  # px: the swords out of it find him here
 const HUNT := Vector2i(45, 150)  # px: the Immortal calls a beast at one in here:
 const HOUND := Vector2i(40, 112)  # the hound runs him down here,
 const FALCON := Vector2i(42, 64)  # the falcon comes down here,
@@ -431,6 +437,8 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 			return _tap(press, InputFrame.SPECIAL, -40 * thrown.shot_dir if f.facing == thrown.shot_dir else 0, 0)
 		if _slides(f) and f.state in ACT_STATES and dice % 3 > 0:  # under it, at whoever threw it
 			return _tap(press, InputFrame.SPECIAL, 40 * toward, 127)
+		if _walled(f) and ground and (f.state in ACT_STATES or f.state == S.SKID) and dice % 3 > 0:
+			return _tap(press, InputFrame.SPECIAL, 0, 127)
 		if f.state == S.SHIELD or (f.state in ACT_STATES and dice % 2 == 0):
 			return InputFrame.pack(InputFrame.SHIELD, 0, 0)
 		if f.state in ACT_STATES or f.state == S.JUMPSQUAT:  # held through the squat: a full hop clears it
@@ -477,6 +485,10 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		var leg: int = _guard_fight(f, t, st, room, threat, dice, press, sure)
 		if leg != -1:
 			return leg
+	if _walled(f) and not safe:
+		var line: int = _legion_fight(f, t, st, room, threat, dice, press, sure)
+		if line != -1:
+			return line
 	if _bends(f) and not safe:
 		var hunt: int = _hunt_fight(f, t, st, room, threat, dice, press, sure)
 		if hunt != -1:
@@ -744,7 +756,7 @@ static func _out_of_shield(st: Stage, f: Fighter, t: Fighter, dx: int, dice: int
 	if dice < 65 and room >= AERIAL_ROOM:
 		return _tap(press, InputFrame.JUMP | InputFrame.ATTACK, 0 if _chains(f) else 127 * toward, 0)
 	if dice < 85:
-		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_UP)
+		return _tap(press, InputFrame.SPECIAL, 40 * toward, -127) if _walled(f) else _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_UP)
 	return _dodge(st, f, t, 99)
 
 
@@ -962,6 +974,8 @@ static func _leap_way(f: Fighter) -> Vector2i:
 static func _counter_fits(f: Fighter, a: Fighter) -> bool:
 	var mv: Moves.Move = _special(f, 0 if _stabs_back(f) else 3)
 	var hit: int = _hit_in(a)
+	if _walled(f):
+		return f.ground >= 0 and hit > mv.wall.x + 1 and not a.charging() and absi(a.x - f.x) <= 60 * SUB
 	if mv != null and mv.answer_stop > 0:
 		return hit > mv.counter.x and hit < mv.counter.y and not a.charging() and absi(a.x - f.x) <= 60 * SUB
 	if mv != null and mv.guard != Moves.NONE:  # the Immortal: his planted shield takes one blow, no strong one
@@ -976,7 +990,7 @@ static func _counter_fits(f: Fighter, a: Fighter) -> bool:
 ## cloak (0 to 11, on a shield to 39).
 ## -1: none fits.
 static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, dice: int, press: bool, frame: int) -> int:
-	if absi(dy) > 16 or _suns(f) or _chains(f) or _crewed(f) or _aims(f):  # _sun_fight, _cat_fight, _crew_fight and _blade_fight have had their say
+	if absi(dy) > 16 or _suns(f) or _chains(f) or _crewed(f) or _aims(f) or _walled(f):  # _sun_fight, _cat_fight, _crew_fight, _blade_fight and _legion_fight have had their say
 		return -1
 	var toward: int = signi(dx)
 	var d: int = absi(dx)
@@ -1060,6 +1074,10 @@ static func _drop_on(f: Fighter, t: Fighter, st: Stage, dx: int, dy: int, dice: 
 static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int) -> int:
 	var mv: Moves.Move = f._moves.get_move(f.move)
 	var ahead: int = (t.x - f.x) * f.facing / SUB
+	if _walled(f):
+		var his: int = _in_legion(f, t, mv, st, dice)
+		if his != -1:
+			return his
 	if _bends(f):
 		var his: int = _in_hunt(f, t, mv, home, st, dice)
 		if his != -1:
@@ -1579,6 +1597,69 @@ static func _guard_fight(f: Fighter, t: Fighter, st: Stage, room: int, threat: b
 		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_DOWN)
 	if absi(dy) <= 16 and dice >= 62 and dice < 74 and absi(dx) >= FLIP.x and absi(dx) <= FLIP.y and room >= FLIP_ROOM and t.state != S.KNOCKDOWN and t.state != S.DOWN_DAMAGE:
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 127)
+	return -1
+
+
+## The Legionary, the only one whose comrades lock their shields round him.
+static func _walled(f: Fighter) -> bool:
+	var wall: Moves.Move = _special(f, 3)
+	return wall != null and wall.wall != Moves.NONE
+
+
+const STANDARDS: Array[Vector2i] = [Vector2i(24, 84), Vector2i(20, 74), Vector2i(40, 170), Vector2i(26, 72)]  # wolf, boar, horse, minotaur
+
+
+## What he does before the rules all share, inside the floor: the javelin at one off the stage (dice 0 to 29) or far away (12 to 29),
+## the caltrops (0 to 11), the wheel (30 to 36), from the air the wedge on one under him (0 to 24). -1: none. The beast that is awake
+## (45 to 99) at the distance it reaches (STANDARDS); a raised shield stops all but the minotaur.
+static func _legion_fight(f: Fighter, t: Fighter, st: Stage, room: int, threat: bool, dice: int, press: bool, sure: bool) -> int:
+	var dx: int = (t.x - f.x) / SUB
+	var dy: int = (t.y - f.y) / SUB
+	var toward: int = signi(dx) if dx != 0 else f.facing
+	if threat or t.intangible():
+		return -1
+	if f.state == S.AIR:
+		var under: bool = dy >= DROP_ROOM and absi(dx) <= 12 and f.x > st.floor_left + DROP_ROOM * SUB and f.x < st.floor_right - DROP_ROOM * SUB
+		return _tap(press, InputFrame.SPECIAL, 0, 127) if under and dice < 25 and not t.shielding() else -1
+	if f.ground < 0 or not f.state in ACT_STATES:
+		return -1
+	if t.x < st.floor_left or t.x > st.floor_right:
+		var falls: bool = t.ground < 0 and t.state != S.LEDGE_HANG and f.shot == 0 and absi(dx) >= PILUM_NEAR and absi(dx) <= PILUM.y and dy >= -60 and dy <= 30
+		return _tap(press, InputFrame.SPECIAL, 40 * toward, 0) if falls and sure and dice < 30 else -1
+	if absi(dy) > 16 or t.ground < 0 or t.state == S.KNOCKDOWN or t.state == S.DOWN_DAMAGE:
+		return -1
+	if dice < 12 and f.resting == 0 and f.facing == toward and absi(dx) >= CALTROPS.x and absi(dx) <= CALTROPS.y and room >= CALTROPS.y:
+		return _tap(press, InputFrame.ATTACK, 0, 80)
+	if dice >= 12 and dice < 30 and f.shot == 0 and absi(dx) >= PILUM.x and absi(dx) <= PILUM.y:
+		return _tap(press, InputFrame.SPECIAL, 40 * toward, 0)
+	if dice >= 45:
+		var beast: int = Fighter.CHARGES - f.charges
+		var at: Vector2i = STANDARDS[beast]
+		if absi(dx) >= at.x and absi(dx) <= at.y and (beast == 3 or not t.shielding()) and (beast != 2 or room >= 130):
+			return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
+	return _tap(press, InputFrame.SPECIAL, 40 * toward, -127) if dice >= 30 and dice < 65 and absi(dx) <= WHEEL and not t.shielding() else -1
+
+
+## In his specials: the javelin held till it is full or the foe is near, and in its way; the shields held while a blow or a shot is on its
+## way, up to the foe, and let go when he stands at their swords. -1: the shared rules.
+static func _in_legion(f: Fighter, t: Fighter, mv: Moves.Move, st: Stage, dice: int) -> int:
+	var ahead: int = (t.x - f.x) * f.facing / SUB
+	if mv.shot >= 0 and f._moves.get_move(mv.shot).skewer >= 0:
+		if f.state_frame > mv.hold_at + 1:
+			return N
+		var ticks: int = 5 + maxi(ahead, 0) / 10
+		var over: int = (t.y - f.y) / SUB if t.ground >= 0 else (t.y - f.y + t.vy * ticks + f._t.gravity * ticks * ticks / 2) / SUB
+		var lost: bool = ahead < -8 or (absi(over) > PILUM_LINE and dice < 6)
+		if lost and f.ground >= 0:
+			return InputFrame.pack(InputFrame.SPECIAL | InputFrame.SHIELD, 0, 0)
+		var on: bool = t.intangible() or (ahead > PILUM_NEAR and (f.charge < mv.hold_max or absi(over) > PILUM_LINE))
+		return InputFrame.pack(InputFrame.SPECIAL if on else 0, 0, 0)
+	if mv.wall != Moves.NONE:
+		var toward: int = signi(t.x - f.x)
+		var brink: int = (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) / SUB
+		var comes: bool = (t.attacking() and absi(ahead) < 80) or (t.shot != 0 and t.shot_left > 0 and (f.x - t.shot_x) * t.shot_dir > 0)
+		var on: bool = f.state_frame <= mv.hold_at + 1 and (comes or (absi(ahead) > TESTUDO and f.charge < 40) or f.charge < 6)
+		return InputFrame.pack(InputFrame.SPECIAL if on else 0, 127 * toward if absi(ahead) > 40 and brink > DROP_ROOM else 0, 0)
 	return -1
 
 

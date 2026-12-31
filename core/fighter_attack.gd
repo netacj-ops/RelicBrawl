@@ -20,6 +20,18 @@ func _ground_jump(stick: bool = true) -> bool:
 	return true
 
 
+## A jump gets him off what he rides (Moves.Move.jump_off): from the ground, or his air jump.
+func _jump_off() -> bool:
+	if not _within(_now().jump_off):
+		return false
+	if ground >= 0:
+		return _ground_jump()
+	if not _air_jump():
+		return false
+	_enter(State.AIR)
+	return true
+
+
 ## JUMPSQUAT (MVP §2.3): the up smash out of it; at take-off the short-hop aerial, else the jump. Both jump buttons
 ## on any of its steps give a short hop (decision 96).
 func _jumpsquat() -> void:

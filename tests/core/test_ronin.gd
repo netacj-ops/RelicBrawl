@@ -109,6 +109,20 @@ func test_the_dash_is_straight_goes_farther_when_held_and_cuts_the_one_in_the_wa
 	assert_lt(hard[0], hard[1])
 
 
+func test_a_full_dash_into_the_testudo_opens_nothing() -> void:
+	var sim := _sim(90, "legionary")
+	var f: Fighter = sim.fighters[0]
+	var wall := _in(SP, 0, 127)
+	_step(sim, N, 1, wall)
+	var walls := 0
+	var clicked := false
+	for k in 112:
+		var seen := _step(sim, _in(SP, 127) if k < 75 else N, 1, wall)
+		walls += seen.filter(func(e: Dictionary) -> bool: return e.type == "wall").size()
+		clicked = clicked or (_doing(f) == "sspecial_full" and f.state_frame == 34)
+	assert_eq([clicked, walls, sim.fighters[1].percent], [true, 1, 0], "the shields took the cut: no wound opens on the click")
+
+
 func test_a_dash_in_the_air_leaves_him_helpless_only_after_a_miss() -> void:
 	for gap: int in [60, 400]:
 		var sim := _sim(gap)
