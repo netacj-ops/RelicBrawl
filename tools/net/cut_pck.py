@@ -363,7 +363,7 @@ def self_test() -> None:
     who = {"knight", "celtic_champion"}
     assert [group_of("art/sfx/own/%s_hit_1.wav" % n, who) for n in ("celtic_champion", "knight", "finish")] == ["fighter/celtic_champion", "fighter/knight", ""]
     assert [group_of("art/music/%s.ogg" % n, who) for n in ("quay/song", "main_theme/full")] == ["song/quay", ""]
-    assert [group_of("art/fx/move/%s.png.import" % n, who | {"ronin"}) for n in ("rn", "rn_upb", "hl", "jag", "tip")] == ["fighter/ronin", "fighter/ronin", "fighter/celtic_champion", "", ""]
+    assert [group_of("art/fx/move/%s.png.import" % n, who | {"ronin"}) for n in ("rn", "rn_ash", "hl", "jag", "tip")] == ["fighter/ronin", "fighter/ronin", "fighter/celtic_champion", "", ""]
     files = [content(k, 300 + 7 * k) for k in range(400)] + [content(1000, 300_000), content(1001, 9_000_000)]
     a = pack_of(files)
     b = pack_of(files[:200] + [content(5000, 500)] + files[200:])  # one small file more in the middle

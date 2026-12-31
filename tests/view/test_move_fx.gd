@@ -475,7 +475,7 @@ func test_the_ronins_sheets_are_held_only_for_his_matches() -> void:
 	used.sort()
 	assert_eq(Main.OWN_FX.ronin, used, "all are read ahead")
 	fx.moving.keep(PackedStringArray(["knight"]))
-	assert_null(fx.moving.sheets.rn_upb.tex, "let go")
+	assert_null(fx.moving.sheets.rn_fsmash.tex, "let go")
 
 
 ## His loose bits: a tail is a few pieces, not a square a step, so the fullest moves stay cheap; and a blow's stillness does not wipe his trail.
