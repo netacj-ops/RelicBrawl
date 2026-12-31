@@ -162,7 +162,7 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary, rim := false) -
 		chain = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/chain.json" % fighter))
 	var bad := PackedStringArray()
 	for mv in moves.list:
-		if mv == null or mv.pet or mv.name in ["axe", "answer", "pot", "blast", "fist", "rain", "bottle", "beam"]:  # not his body: test_fighter_props.gd, test_shinobi.gd
+		if mv == null or mv.pet or mv.name in ["axe", "answer", "pot", "blast", "fist", "rain", "bottle", "beam", "saluki", "saker", "pilum", "pilum_on"]:  # not his body: test_fighter_props.gd, test_shinobi.gd
 			continue
 		var s: Dictionary = fx.get(mv.name, fx.get(mv.name + "_back", {}))
 		var met := {}  # the centres that are on the drawing at some time,
@@ -252,10 +252,11 @@ func _on_spirit(move: String, f: int, p: Vector2, gap: float, step: int) -> bool
 		var how: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/spirits.json")).spirits[r.spirit]
 		var q: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/move/fx.json")).fx[r.sheet]
 		if f < int(how.come[1]) or f >= int(how.go[0]) or f >= int(how.get("with", 0)):
-			return false
+			continue  # another of the move's may be there
 		var c: Array = q.rects[Spirit._pose(how, f)]
 		var at := Spirit.place(how, f)
-		var on := (p - Vector2(at.x, at.y)).rotated(-deg_to_rad(at.z)) / float(q.px) - Vector2(c[4], c[5])
+		var side := Vector2(-p.x if r.get("back", false) else p.x, p.y)  # one that runs behind him is drawn turned round
+		var on := (side - Vector2(at.x, at.y)).rotated(-deg_to_rad(at.z)) / float(q.px) - Vector2(c[4], c[5])
 		if _any_near(_image("res://art/fx/move/%s" % q.file), Rect2i(int(c[0]), int(c[1]), int(c[2]), int(c[3])), on, gap / float(q.px), step):
 			return true
 	return false

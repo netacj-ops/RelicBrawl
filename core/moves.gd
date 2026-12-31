@@ -44,6 +44,7 @@ var pets := false  # some thrown thing of his is alive: it runs back to him (Mov
 var soaks := false  # some blow of his soaks whom it hits (Hitbox.soak)
 var taunt := 0  # the taunt's frames; 0 = none
 var cools := false  # some special of his has a cooldown
+var lifts := false  # some move of his has a "lift"
 var sun := -1  # the special that sets off the full bar of a fighter who gathers the sun's power (Move.sun); -1 = he gathers none
 var ledge_attack := -1  # LEDGE_ATTACK's id; -1 = none
 var grab_id := NAMES.size()  # the pummel's stale id; throw k's (Fighter.grab_kind in THROW) is grab_id + 1 + k
@@ -367,6 +368,7 @@ static func from_dict(data: Dictionary) -> Moves:
 			if mv != null and mv.sun >= 0:
 				m.sun = mv.sun
 			m.cools = m.cools or (mv != null and mv.cooldown > 0)
+			m.lifts = m.lifts or (mv != null and mv.lift != Vector3i.ZERO)
 			for to: int in (mv.rungs if mv != null else PackedInt32Array()):
 				found[to].rung = true
 		m.has_windows = found.any(func(mv: Move) -> bool: return mv != null and (mv.low != NONE or mv.safe != NONE or mv.no_body != NONE))
