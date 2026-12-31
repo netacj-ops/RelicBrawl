@@ -847,6 +847,8 @@ func drawn() -> Array:
 		State.AIR_DODGE:
 			return _paced("air_dodge", _dodge_frames())
 		State.HITSTUN:
+			if kb_angle % 18000 == 0 and _body.has("hurt_low") and ground < 0:  # carried on a blade: one steady picture
+				return ["hurt_low", mini(t, 5), facing]
 			if ground < 0 and _body.has("hurt_spike") and absi(kb_angle - 27000) <= 4500:
 				return ["hurt_spike", t, facing]
 			if ground < 0 and _body.has("hurt_air"):

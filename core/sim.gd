@@ -398,6 +398,7 @@ func _meet() -> void:
 
 
 const DRAG_REACH := Vector2i(40, 48)  # px: he loses whom he is farther from
+const PULL_REACH := Vector2i(60, 84)  # px: a hard pull's (Moves.Move.drag_pull); across, only on one who does not steer
 const DRAG_AT := Vector2i(8, 6)  # px beside him and above his feet: where the struck one is drawn to
 const DRAG_WAY := 170  # sub-pixels a frame: a full stick takes him out of it, after three blows or so
 const DRAG_OUT := 16  # px past the floor's end: from here he takes nobody farther out
@@ -415,9 +416,13 @@ func _drag_along() -> void:
 			out_right = out_right and f.x > f._x0
 		if f.hitlag > 0 or not (f.whirling() or f.state == Fighter.State.SPECIAL and f._within(f._now().drag)) or out_left or out_right:
 			continue
+		var pull: int = 0 if f.whirling() else f._now().drag_pull
+		if pull > 0 and f.y > stage.floor_y:
+			continue
 		for g in fighters:
-			if (g.state != Fighter.State.HITSTUN or g.kb_from != a + 1 or g.hitlag > 0 or g.ground >= 0
-					or absi(g.x - f.x) > DRAG_REACH.x * Fighter.SUB or absi(g.y - f.y) > DRAG_REACH.y * Fighter.SUB):
+			var far: Vector2i = DRAG_REACH if pull == 0 else Vector2i(PULL_REACH.x if g._left_x() == 0 else DRAG_REACH.x, PULL_REACH.y)
+			if (g.state != Fighter.State.HITSTUN or g.kb_from != a + 1 or g.hitlag > 0 or (g.ground >= 0 and pull == 0)
+					or absi(g.x - f.x) > far.x * Fighter.SUB or absi(g.y - f.y) > far.y * Fighter.SUB):
 				continue
 			var px: int = g.x
 			var py: int = g.y
@@ -426,8 +431,12 @@ func _drag_along() -> void:
 			g.kb_speed = 0
 			g.vx = 0
 			g.vy = 0
-			g.x += f.x - f._x0 + (g._left_x() * DRAG_WAY / 127 if g._left_x() != 0 else (f.x + side * (ahead if ahead > 0 else DRAG_AT.x) * Fighter.SUB - g.x) / 4)
-			g.y += (f.y - DRAG_AT.y * Fighter.SUB - g.y) / 4
+			g.x += f.x - f._x0 + (g._left_x() * DRAG_WAY / 127 if g._left_x() != 0 else (f.x + side * (ahead if ahead > 0 else DRAG_AT.x) * Fighter.SUB - g.x) / (4 if pull == 0 else pull))
+			if pull > 0:
+				g.ground = -1
+				g.kb_angle = 0  # Fighter.drawn(): bent over the blade
+				g.y += f.y - f._y0
+			g.y += (f.y - DRAG_AT.y * Fighter.SUB - g.y) / (4 if pull == 0 else pull)
 			if stage.platforms.any(func(p: Vector3i) -> bool: return py <= p.z and g.y > p.z and g.x >= p.x and g.x <= p.y):
 				g.y = py  # not down through a thin platform
 			g._push_out_of_main_platform(stage, px, py, false)

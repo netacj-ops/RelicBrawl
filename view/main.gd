@@ -2401,6 +2401,8 @@ func _anim(i: int, f: Fighter) -> Array:
 			return _run_through(i, 0) + [face, true]
 		S.HITSTUN:  # steep launches snap his head back, the rest fold him; the sim has already turned him to the attacker
 			# and a weak level hit keeps the light one: frames shown + frames left = the whole hitstun, so no pick changes midway
+			if f.kb_angle % 18000 == 0 and _has(i, "hurt_low") and f.ground < 0:
+				return ["hurt_low", mini(t, 5), face, true]
 			if f.ground < 0 and _has(i, "hurt_spike") and absi(f.kb_angle - 27000) <= 4500:
 				return ["hurt_spike", t, face, true]
 			if f.ground < 0 and _has(i, "hurt_air"):

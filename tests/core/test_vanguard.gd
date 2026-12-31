@@ -198,9 +198,106 @@ func test_the_leg_falls_ahead_of_him_and_a_shield_stops_it() -> void:
 	assert_true(seen.any(func(e: Dictionary) -> bool: return e.type == "shield_hit"))
 
 
+## Wherever the drawn fist touches one who stands, the thrust and the kick strike him too.
+func test_the_three_jabs_all_strike_one_the_fist_has_touched() -> void:
+	for foe: String in ["celtic_champion", "chief", "huscarl", "jaguar", "knight", "medjay", "monk", "pirate", "ronin", "shinobi"]:
+		var farthest := 0
+		for d: int in range(14, 48, 3):
+			for hurt: int in [0, 60000]:
+				for way: int in [1, -1]:
+					var sim := _sim(d, foe)
+					for i in 2:
+						sim.fighters[i].x = (sim.stage.floor_left + sim.stage.floor_right) / 2 + i * way * d * SUB
+						sim.fighters[i].facing = way * (1 - 2 * i)
+					sim.fighters[1].percent = hurt
+					_step(sim, N, 2)
+					var blows := PackedStringArray()
+					for k in 70:
+						for e in _hits(_step(sim, _in(InputFrame.ATTACK) if k % 2 == 0 and k < 40 else N, 1)):
+							blows.append(_doing(sim.fighters[0]))
+					if "jab1" in blows:
+						farthest = maxi(farthest, d)
+						assert_true("jab2" in blows and "jab3" in blows, "%s at %d, %d %%, to %d: %s" % [foe, d, hurt / 1000, way, blows])
+		gut.p("%s: the fist touches up to %d" % [foe, farthest])
+		assert_gt(farthest, 28, foe)
+
+
+## Px ahead of him and above his feet: where the others start when he presses.
+func _up_b(at: Array, foes: Array, percent := 0) -> Array:
+	var sim := Sim.new(at.size() + 1, 1, 9, Tuning.from_file(), null, PackedStringArray([WHO] + foes))
+	sim.start_left = 0
+	for i in at.size() + 1:
+		_put(sim, i, 200 + (0 if i == 0 else int(at[i - 1].x)), 0 if i == 0 else int(at[i - 1].y))
+		sim.fighters[i].facing = 1 if i == 0 else -1
+		sim.fighters[i].percent = percent if i > 0 else 0
+	return [sim, _step(sim, _in(SP, 0, -127), 1)]
+
+
+## From the ground, out of a jump, falling past him, two at once: pulled to one spot ahead of him, on the blade as he falls, and the landing strikes them.
+func test_whom_the_thrown_sword_catches_he_keeps_on_the_blade() -> void:
+	for c: Array in [[[Vector2i(16, 0)], ["knight"]], [[Vector2i(16, 0)], ["shinobi"]], [[Vector2i(-14, 0)], ["huscarl"]], [[Vector2i(28, 50)], ["huscarl"]],
+			[[Vector2i(4, 95)], ["monk"]], [[Vector2i(30, 80)], ["ronin"]], [[Vector2i(16, 0), Vector2i(28, 50)], ["huscarl", "knight"]]]:
+		var made := _up_b(c[0], c[1])
+		var sim: Sim = made[0]
+		var f: Fighter = sim.fighters[0]
+		var last := {}
+		var line := ""
+		for n in 130:
+			for e in _hits(_step(sim, N, 1)):
+				last[e.target] = _doing(f)
+			for i in range(1, sim.fighters.size()):
+				var g: Fighter = sim.fighters[i]
+				if _doing(f) == "uspecial" and f.state_frame in [16, 24, 36, 42, 44, 48] and f.hitlag == 0:
+					line += " %d:[%d %d]" % [f.state_frame, (g.x - f.x) / SUB, (f.y - g.y) / SUB]
+				if _doing(f) == "uspecial" and f.state_frame >= 44 and g.hitlag == 0:
+					assert_between((g.x - f.x) / SUB, 11, 25, "%s: ahead of him" % [c])
+					assert_between((f.y - g.y) / SUB, 0, 14, "%s: as high as he" % [c])
+					assert_eq(g.drawn()[0], "hurt_low", "%s" % [c])
+		gut.p("%s%s, %s, %d" % [c, line, last, sim.fighters[1].percent])
+		for i in range(1, sim.fighters.size()):
+			assert_eq(last.get(i, ""), "sword_down", "%s: the landing strikes %d" % [c, i])
+
+
+func test_the_landing_of_the_thrown_sword_kills_late_and_he_can_be_left() -> void:
+	var dies := 999
+	for percent: int in range(90, 260, 10):
+		var made := _up_b([Vector2i(16, 0)], ["huscarl"], percent * 1000)
+		made[0].fighters[0].x = (made[0].stage.floor_left + made[0].stage.floor_right) / 2
+		made[0].fighters[1].x = made[0].fighters[0].x + 16 * SUB
+		var seen := _step(made[0], N, 260)
+		if percent == 90:
+			gut.p("dealt %d" % seen.reduce(func(s: int, e: Dictionary) -> int: return s + (int(e.damage) if e.type == "hit" else 0), 0))
+		if seen.any(func(e: Dictionary) -> bool: return e.type == "ko"):
+			dies = percent
+			break
+	gut.p("the Jarl dies from %d %%" % dies)
+	assert_gt(dies, 109, "about 20 more by the landing")
+	var away := _up_b([Vector2i(16, 0)], ["knight"])
+	var struck := _step(away[0], N, 110, _in(0, 127)) as Array[Dictionary]
+	gut.p("steering out: %s" % [_hits(struck).map(func(e: Dictionary) -> String: return away[0].fighters[0]._moves.names[e.move])])
+	assert_false(_hits(struck).any(func(e: Dictionary) -> bool: return away[0].fighters[0]._moves.names[e.move] == "sword_down"), "who steers out all the way is free")
+
+
+## Beside the stage he still takes the ledge, and nobody goes down with him past the floor.
+func test_beside_the_stage_the_thrown_sword_lets_go_and_he_takes_the_ledge() -> void:
+	var made := _up_b([Vector2i(16, 0)], ["huscarl"])
+	var sim: Sim = made[0]
+	var f: Fighter = sim.fighters[0]
+	for i in 2:
+		_put(sim, i, sim.stage.floor_right / SUB + 22 + 12 * i, -40 if i == 0 else 0)
+		sim.fighters[i].y = sim.stage.floor_y + (40 - 30 * i) * SUB
+		sim.fighters[i].facing = -1
+	_step(sim, _in(SP, 0, -127), 1)
+	var hung := false
+	for n in 160:
+		_step(sim, _in(0, -127), 1)
+		hung = hung or f.state == S.LEDGE_HANG
+	assert_true(hung)
+
+
 ## The owner's table: px from his middle to the end of what strikes.
 func test_his_normals_reach_as_far_as_his_table_says() -> void:
-	var goal := {"jab1": 28, "jab2": 47, "jab3": 35, "ftilt": 50, "dtilt": 49, "dash_attack": 50, "fsmash": 61, "dsmash": 44, "nair": 43, "fair": 42}
+	var goal := {"jab1": 32, "jab2": 47, "jab3": 45, "ftilt": 50, "dtilt": 49, "dash_attack": 50, "fsmash": 61, "dsmash": 44, "nair": 43, "fair": 42}
 	var moves: Moves = _sim().fighters[0]._moves
 	for name: String in goal:
 		var far := 0

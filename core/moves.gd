@@ -102,6 +102,7 @@ class Move:
 	var meet_reach := 0
 	var meet_go := 0
 	var drag_ahead := 0          # px before him where a "drag" keeps the struck one: on the blade. 0 = close beside him, as a whirl does
+	var drag_pull := 0           # it pulls hard: this part of the way each frame, up and down with him, whom it struck on the ground too, never under the floor's edge. 0 = loosely, as a whirl
 	var drag := NONE             # specials: on these frames he carries along whom he has struck, as a whirl does (Sim._drag_along)
 	var again := false           # specials: begun a second time before he lands, its aim is DOWN: the weaker hitboxes
 	var air_once := false        # specials: once until he lands, takes a ledge or is hit
@@ -572,6 +573,8 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 	mv.drag = _window(d, "drag", mv.len, at, errors)
 	if mv.drag != NONE and d["drag"].has("ahead"):
 		mv.drag_ahead = _num(d["drag"], "ahead", 1, 40, at + ", drag", errors)
+	if mv.drag != NONE and d["drag"].has("pull"):
+		mv.drag_pull = _num(d["drag"], "pull", 1, 4, at + ", drag", errors)
 	mv.meet = _window(d, "meet", mv.len, at, errors)
 	if mv.meet != NONE:
 		mv.meet_reach = _num(d["meet"], "reach", 1, 100, at + ", meet", errors)
