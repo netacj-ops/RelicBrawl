@@ -413,6 +413,13 @@ func test_horse_and_boar_throw_clear_whom_they_hit() -> void:
 			assert_gt(up, (25 if turn[0] == 2 else 40) * SUB, foe)
 
 
+func test_the_up_smash_meets_who_stands_against_him() -> void:
+	for foe: String in ["knight", "huscarl"]:
+		var sim := _sim(26, foe)
+		_step(sim, InputFrame.pack(InputFrame.SMASH, 0, 0, 1), 1)
+		assert_gt(_hits(_step(sim, N, 40)), 0, foe)
+
+
 func test_in_the_air_he_rides_level_and_once() -> void:
 	var sim := _horse(390, 90)
 	var f: Fighter = sim.fighters[0]
