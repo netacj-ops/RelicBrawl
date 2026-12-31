@@ -226,7 +226,8 @@ func hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 	var tags := (e.get("tags", PackedStringArray()) as PackedStringArray).duplicate()
 	tags.append("heavy" if Effects.size(int(e.get("kb", 0)), int(e.get("damage", 0)), int(e.get("hitlag", 0)), tags) >= 4 else "light")
 	tags.append("blow")
-	for r: Dictionary in rules.get("%s/%s" % [_fx._kind(i), names[id] if id >= 0 and id < names.size() else ""], []) + rules.get(_fx._kind(i) + "/hit", []):
+	var move := "%s/%s" % [_fx._kind(i), names[id] if id >= 0 and id < names.size() else ""]
+	for r: Dictionary in rules.get(move, []) + ([] if replaces(move) else rules.get(_fx._kind(i) + "/hit", [])):  # a move with a drawn hit of its own: not his general one too
 		if r.has("foe") and sheets.has(r.sheet) and tags.has(r.on):
 			_chases.append({rule = r, target = int(e.target), left = int(r.foe), id = "foe/%d" % int(e.target), key = _fx._key})
 		elif r.has("on") and sheets.has(r.sheet) and tags.has(r.on):

@@ -6,7 +6,7 @@ extends GutTest
 const S := Fighter.State
 
 
-func _effects(names := PackedStringArray(["gladiator", "ronin"])) -> Effects:
+func _effects(names := PackedStringArray(["gladiator", "knight"])) -> Effects:
 	var fx := Effects.new()
 	var colours: Array[Color] = [Color.RED, Color.BLUE]
 	fx.colours = colours
@@ -99,8 +99,13 @@ func test_a_hit_shows_the_weapons_mark_at_its_size_and_a_spray_in_its_metal() ->
 		assert_eq([fx._fx[0].angle, fx._fx[1].angle], [0.0, 0.0], "no drawing is ever turned")
 	fx.clear()
 	fx.step(_one(_hit_e(90, {"attacker": 1, "target": 0})), pair)
-	assert_eq(_shown(fx), ["mark_steel_3", "spray_1"], "the Ronin's steel")
+	assert_eq(_shown(fx), ["mark_steel_3", "spray_1"], "the Knight's steel")
 	assert_eq(fx._fx[1].colour, Effects.SPRAY_TINTS.steel)
+	fx.clear()
+	fx.names[1] = "ronin"
+	fx.step(_one(_hit_e(90, {"attacker": 1, "target": 0})), pair)
+	assert_eq(_shown(fx), [], "the Ronin's hit is his own drawing (move_fx.json, ronin/hit)")
+	fx.names[1] = "knight"
 	fx.clear()
 	pair[0].ground = 0  # in the air a throw raises no dust
 	fx.step(_one({"type": "throw", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 150, "facing": 1, "tumble": true}), pair)
