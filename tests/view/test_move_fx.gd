@@ -533,18 +533,44 @@ func test_a_spirit_animal_comes_and_goes() -> void:
 		for p: Array in how.poses:
 			assert_gt(how.points[str(int(p[1]))].size(), 5, id)
 		var b := {at = Vector2.ZERO, side = 1, age = int(how.hit), who = 0, id = "0/x", left = 1.0}
-		var rich := Spirit.mesh(s, how, b, [], true)
-		assert_lt(Spirit.mesh(s, how, b, [], false)[0].size(), rich[0].size(), id + ": less of it in Simple light")
+		var mesh := Beast.mesh if how.has("gait") else Spirit.mesh
+		var rich: Array = mesh.call(s, how, b, [], true)
+		assert_lt(mesh.call(s, how, b, [], false)[0].size(), rich[0].size(), id + ": less of it in Simple light")
 		assert_lt(rich[1].size(), 700, id + ": cheap")
 		b.erase("bits")
-		assert_eq(Spirit.mesh(s, how, b, [], true)[1], rich[1], id + ": the same again after a rollback")
+		b.erase("way")
+		assert_eq(mesh.call(s, how, b, [], true)[1], rich[1], id + ": the same again after a rollback")
 		var sum := func(m: Array) -> float: return Array(m[2]).reduce(func(a: float, c: Color) -> float: return a + c.a, 0.0)
-		assert_lt(sum.call(Spirit.mesh(s, how, b, [Vector2(20, 0)], true)), sum.call(rich), id)
+		assert_lt(sum.call(mesh.call(s, how, b, [Vector2(20, 0)], true)), sum.call(rich), id)
 		for e: Array in fx.moving.rules.values():
 			for r: Dictionary in e:
 				if r.get("spirit") == id:
 					b.age = int(r.ticks[-1])
-					assert_eq(Spirit.mesh(s, how, b, [], true)[0].size(), 0, id + ": nothing is cut off")
+					assert_eq(mesh.call(s, how, b, [], true)[0].size(), 0, id + ": nothing is cut off")
+					if how.has("gait"):
+						assert_lte(Beast.ends(how), float(b.age), id + ": nor its last grains")
+
+
+## An animal with a gait: a third of its grains in Simple light, all born and gone within its time, and a light through it
+## from head to tail as it comes and as it goes.
+func test_a_beasts_grains_and_its_light() -> void:
+	var fx := Effects.new()
+	add_child_autofree(fx)
+	for id: String in fx.moving.spirits:
+		var how: Dictionary = fx.moving.spirits[id]
+		if not how.has("gait"):
+			continue
+		var all := Beast.grains(how, true).surface_get_arrays(0)
+		assert_lt(Beast.grains(how, false).surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() * 2, all[Mesh.ARRAY_VERTEX].size(), id)
+		var own: PackedFloat32Array = all[Mesh.ARRAY_CUSTOM0]
+		for k in range(0, own.size(), 16):
+			if own[k] + own[k + 1] > Beast.ends(how) + 0.01 or own[k + 1] <= 0.0:
+				fail_test("%s: a grain lives from %f for %f" % [id, own[k], own[k + 1]])
+				break
+		var goes := Beast.band(how, how.go[0])
+		assert_eq(goes.y, 1.0, id)
+		assert_lt(Beast.band(how, how.go[0] + 3.0).x, goes.x, id + ": from its head on")
+		assert_eq(Beast.band(how, how.hit).y, 0.0, id + ": none over the blow")
 
 
 func test_a_spirit_goes_with_him_while_it_strikes_and_fades_when_he_is_struck_out() -> void:

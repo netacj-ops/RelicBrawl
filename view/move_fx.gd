@@ -24,6 +24,7 @@ var grains: Dictionary = {}  # name -> how loose bits fly (_grains): content/mov
 var back := Node2D.new()  # under every fighter
 var ghosts := Node2D.new()  # the spirit animals: over `back`, under every fighter too
 var spirits: Dictionary = {}  # name -> its settings (view/spirit.gd): content/spirits.json
+var _beasts: Array = []  # [canvas item, its material], one for each Beast drawn at once
 var rain := Callable()  # Sim.rain_balls, set by the fight: the Medjay's six fire balls are one shot
 var trail := Callable()  # Finisher.trail, set by the fight: how strong a blade's own trail shows in the finishing hold
 var _fx: Effects
@@ -57,6 +58,8 @@ func _init(fx: Effects) -> void:  # null: the title's, which is told what to dra
 			g.odd[1] = Color(String(g.odd[1]))
 	var own: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://content/spirits.json"))
 	spirits = own.spirits if own is Dictionary else {}
+	Beast.stuffs = own.get("stuffs", {}) if own is Dictionary else {}
+	Beast.gaits = own.get("gaits", {}) if own is Dictionary else {}
 	var grid := ShaderMaterial.new()
 	grid.shader = GRID
 	for n: Node2D in [self, back]:
@@ -70,6 +73,12 @@ func _init(fx: Effects) -> void:  # null: the title's, which is told what to dra
 	ghosts.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ghosts.draw.connect(_draw_spirits)
 	back.add_child(ghosts)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for beast: Array in _beasts:
+			RenderingServer.free_rid(beast[0])
 
 
 ## The entries of `moves` that are not switched off. `all`: those too, for the clips and the tests.
@@ -86,6 +95,9 @@ func keep(fighters: PackedStringArray) -> void:
 	for s: Dictionary in sheets.values():
 		if s.who != "":
 			s.tex = load(s.path) if s.who in fighters else null
+	for how: Dictionary in spirits.values():  # their grains are made now, not at the first lion of the fight
+		if how.has("gait") and sheets.has(how.sheet) and sheets[how.sheet].tex != null:
+			Beast.grains(how, _rich())
 
 
 ## Whether "fighter/move" shows a burst that takes the place of its older drawn layer.
@@ -512,10 +524,26 @@ func _draw_on(canvas: Node2D, behind: bool) -> void:
 
 func _draw_spirits() -> void:
 	var rich := _rich()
+	var n := 0
+	for beast: Array in _beasts:
+		RenderingServer.canvas_item_clear(beast[0])
 	for b in _bursts:
 		if not b.rule.has("spirit") or sheets[b.rule.sheet].tex == null:
 			continue
 		var foes := range(_men.size()).filter(func(i: int) -> bool: return i != b.who).map(func(i: int) -> Vector2: return _men[i])
+		if spirits[b.rule.spirit].has("gait"):  # each its own canvas item: the shader is told its way
+			if n == _beasts.size():
+				var made := RenderingServer.canvas_item_create()
+				var mat := ShaderMaterial.new()
+				mat.shader = Beast.SHADER
+				RenderingServer.canvas_item_set_parent(made, ghosts.get_canvas_item())
+				RenderingServer.canvas_item_set_material(made, mat.get_rid())
+				RenderingServer.canvas_item_set_custom_rect(made, true, Rect2(-1e5, -1e5, 2e5, 2e5))  # the shader moves what is in it
+				_beasts.append([made, mat])
+			Beast.draw(_beasts[n][0], _beasts[n][1], sheets[b.rule.sheet], spirits[b.rule.spirit], b, foes, rich)
+			n += 1
+			calls += 2
+			continue
 		var m := Spirit.mesh(sheets[b.rule.sheet], spirits[b.rule.spirit], b, foes, rich)
 		if not m[0].is_empty():
 			calls += 1
