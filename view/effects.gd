@@ -137,6 +137,8 @@ const OWN_ONLY := {"shinobi/nspecial": SPIN, "shinobi/nspecial_air": SPIN, "shin
 	"ronin/dsmash": [[8, "blade_floor", 0.0], [13, "throw", 4.0], [44, "gear", 3.0]],
 	"ronin/nspecial": [[1, "gear", 3.0], [1, "sheathe", 0.0], [11, "draw_cut", 2.0], [16, "voice", 0.0], [17, "beam", 0.0]],
 	"ronin/sspecial": [[1, "gear", 4.0], [11, "dash_rush", 2.0], [21, "swing_heavy", 2.0], [27, "voice", 0.0], [33, "skid", -4.0]],
+	"ronin/nspecial_full": [[0, "draw_cut", 2.0], [6, "voice", 0.0], [7, "swing_heavy", 3.0], [10, "beam", 2.0]],
+	"ronin/sspecial_full": [[0, "dash_rush", 3.0], [3, "swing_light", 1.0], [16, "skid", -4.0], [24, "gear", 3.0], [33, "sheathe", 3.0], [33, "swing_heavy", 3.0], [33, "voice", 0.0]],
 	"ronin/uspecial": [[1, "gear", 3.0], [7, "dash_up", 0.0], [8, "swing_light", 2.0]],
 	"ronin/uspecial_chain": [[0, "dash_up", 2.0], [0, "swing_light", 1.0], [5, "swing_light", 1.0], [11, "swing_light", 2.0], [13, "swing_heavy", 3.0], [20, "voice", 0.0]],
 	"ronin/dspecial": [[0, "leap", 2.0], [1, "gear", 4.0], [7, "voice", 0.0]],
@@ -516,6 +518,7 @@ static func load_sheets(dir: String) -> Dictionary:
 			hold_cell = int(e.get("hold_cell", int(e.frames) / 2)),  # shortcut: an old sheet rests on its middle cell, until VC's sheets name theirs
 			rows = int(e.get("rows", 1)), under = bool(e.get("under", false)), alpha = float(e.get("alpha", 1.0)),
 			px = float(e.get("px", 1.0)),  # art px a texel, for MoveFx
+			table = bool(e.get("table", false)),  # MoveFx: numbers for colours, the 256 colours in its top row (art_grid.gdshader)
 			rects = e.get("rects", []),  # each drawing its own box, for MoveFx: x, y, width, height, then its place from the point
 			dots = e.get("dots", []),  # MoveFx: where its strips of seven squares, a texel between two, begin: for squares of 2 texels, 3 and so on
 			vars = int(e.get("vars", 1)), angles = e.get("angles", [0])}  # each direction row `vars` times over, another seed each: row = var * rows + direction; `angles`: the rows' own, for FxLayers
@@ -859,7 +862,7 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 		layers._trails.erase(t)  # its own wake follows
 	else:
 		var spray: bool = not layers.hit(e, at, fighters, step, level == 5 or finish_hold > 0)
-		if not e.has("move") or who < 0 or who >= fighters.size() or not moving.replaces("%s/%s" % [_kind(who), fighters[who]._moves.names[int(e.move)]]):  # his own drawn hit
+		if not e.has("move") or who < 0 or who >= fighters.size() or not (moving.replaces("%s/%s" % [_kind(who), fighters[who]._moves.names[int(e.move)]]) or moving.replaces(_kind(who) + "/hit")):  # his own drawn hit
 			_spark(level, e, at, "dull" if bare or (e.has("move") and who >= 0 and who < fighters.size() and PAWS.has("%s/%s" % [_kind(who), fighters[who]._moves.names[int(e.move)]])) else _metal(who, e), step, spray)
 	moving.hit(e, at, fighters)
 	var along := Vector2.from_angle(-deg_to_rad(int(e.get("angle", 0)) / 100.0))  # world angles go up, the screen's y down

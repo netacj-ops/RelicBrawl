@@ -162,7 +162,7 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary, rim := false) -
 		chain = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/chain.json" % fighter))
 	var bad := PackedStringArray()
 	for mv in moves.list:
-		if mv == null or mv.pet or mv.name in ["axe", "answer", "pot", "blast", "fist", "rain", "bottle", "beam"]:  # not his body: test_fighter_props.gd, test_shinobi.gd
+		if mv == null or mv.pet or mv.name in ["axe", "answer", "pot", "blast", "fist", "rain", "bottle", "beam", "beam_full"]:  # not his body: test_fighter_props.gd, test_shinobi.gd
 			continue
 		var s: Dictionary = fx.get(mv.name, fx.get(mv.name + "_back", {}))
 		var met := {}  # the centres that are on the drawing at some time,
@@ -356,11 +356,12 @@ func test_every_fighter_hangs_on_the_corner() -> void:
 						from + Vector2(man.anchor[0], man.anchor[1]), 6.0), "%s, drawing %d" % [fighter, k + 1])
 
 
-## A pixel with any alpha within `gap` of c (from the corner of `area`), inside `area` of the image; every `step`th pixel is looked at.
+## A pixel with any alpha (a sheet with a colour table: any number but 0) within `gap` of c (from the corner of `area`), inside `area` of the image; every `step`th pixel is looked at.
 static func _any_near(image: Image, area: Rect2i, c: Vector2, gap: float, step := 1) -> bool:
+	var table: bool = image.get_format() == Image.FORMAT_L8
 	for y in range(maxi(0, floori(c.y - gap)), mini(area.size.y, ceili(c.y + gap) + 1), step):
 		for x in range(maxi(0, floori(c.x - gap)), mini(area.size.x, ceili(c.x + gap) + 1), step):
-			if Vector2(x, y).distance_to(c) <= gap and image.get_pixel(area.position.x + x, area.position.y + y).a8 > 0:
+			if Vector2(x, y).distance_to(c) <= gap and image.get_pixel(area.position.x + x, area.position.y + y)[0 if table else 3] > 0.0:
 				return true
 	return false
 
