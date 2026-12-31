@@ -15,7 +15,7 @@ const FLUTTER := 3  # ticks a drawing of the wake stays
 const FADE := 9.0  # art px a tick the wake falls behind once its move is over
 const OPENS := 40.0  # art px over which its ends narrow
 const LOW := 3072  # a bomb goes off "on the ground" up to so far over a floor, 12 px
-const HIDE := {"knight": "armour", "huscarl": "armour", "ronin": "armour", "han_vanguard": "armour", "immortal": "armour", "legionary": "armour", "gladiator": "bare", "chief": "bare", "monk": "bare", "jaguar": "bare"}  # what a scratch tears at ("skin"); any other wears cloth
+const HIDE := {"knight": "armour", "huscarl": "armour", "ronin": "armour", "han_vanguard": "armour", "immortal": "armour", "legionary": "armour", "impi": "bare", "gladiator": "bare", "chief": "bare", "monk": "bare", "jaguar": "bare"}  # what a scratch tears at ("skin"); any other wears cloth
 const CROWD := 0.65  # with three or more alive: this much of a wake's length
 
 var sheets: Dictionary = {}
@@ -250,7 +250,7 @@ func hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 func event(what: String, i: int, at: Vector2, side: int) -> void:
 	for r: Dictionary in rules.get("%s/%s" % [_fx._kind(i), what], []):
 		if sheets.has(r.sheet):
-			_bursts.append({rule = r, at = at, side = side, age = 0, who = i, id = "%s/%d" % [what, i], colour = Color.WHITE, key = _fx._key})
+			_bursts.append({rule = r, at = at + _spot(r.at, 0, side), side = side, age = 0, who = i, id = "%s/%d" % [what, i], colour = Color.WHITE, key = _fx._key})
 
 
 ## A rollback took these events back.
