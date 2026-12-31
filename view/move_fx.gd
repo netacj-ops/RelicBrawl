@@ -134,7 +134,7 @@ func follow(fighters: Array) -> void:
 		var entries: Array = rules.get("%s/%s" % [_fx._kind(i), doing], []) if doing != "" else []
 		for k in entries.size():
 			var r: Dictionary = entries[k]
-			if r.has("on") or not sheets.has(r.sheet) or (r.has("in") and (f.ground >= 0) != (r["in"] == "ground")) or (r.has("rich") and not _rich()):
+			if r.has("on") or not sheets.has(r.sheet) or (r.has("in") and (f.ground >= 0) != (r["in"] == "ground")) or (r.has("rich") and not _rich()) or (r.has("full") and f.charge < f._t.charge_max):
 				continue
 			if r.has("pet") and not f.pet_home():
 				continue
