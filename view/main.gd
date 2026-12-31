@@ -1592,6 +1592,8 @@ func _warm_next() -> bool:
 			return true
 		if FramePlayer.unpack_next(fighter):
 			return true
+		if effects.moving.warm_next(fighter):
+			return true
 		if fighter == "knight" and SwordFire._tex == null:
 			SwordFire.warm()
 			return SwordFire._tex != null

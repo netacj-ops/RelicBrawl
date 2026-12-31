@@ -12,6 +12,7 @@ const JOINTS := 10  # of the veil
 
 static var stuffs: Dictionary = {}  # a fighter's own colours: his light, then his grains' (content/spirits.json)
 static var gaits: Dictionary = {}  # how an animal moves -> what comes off it: [part, share, streak, ahead, down, wild, life from, to, kind]
+static var _of: Dictionary = {}  # "sheet/picture" -> its parts
 static var _made: Dictionary = {}  # "sheet, gait, ... / rich" -> its mesh
 
 
@@ -158,10 +159,18 @@ static func _veil(out: Array, s: Dictionary, how: Dictionary, b: Dictionary, ful
 
 ## Its grains, made once: where each is let go, when, how fast. Every third for Simple light.
 static func grains(how: Dictionary, rich: bool) -> ArrayMesh:
-	var key := hash([how.sheet, how.gait, how.way, how.poses, how.come, how.go, how.grains, rich])
+	var key := _key(how, rich)
 	if not _made.has(key):
 		_made[key] = _build(how, rich)
 	return _made[key]
+
+
+static func made(how: Dictionary, rich: bool) -> bool:
+	return _made.has(_key(how, rich))
+
+
+static func _key(how: Dictionary, rich: bool) -> int:
+	return hash([how.sheet, how.gait, how.way, how.poses, how.come, how.go, how.grains, rich])
 
 
 static func _build(how: Dictionary, rich: bool) -> ArrayMesh:
@@ -171,17 +180,24 @@ static func _build(how: Dictionary, rich: bool) -> ArrayMesh:
 	var parts := {}  # pose -> part -> its points
 	for p: Array in how.poses:
 		if not parts.has(int(p[1])):
-			parts[int(p[1])] = _parts(how.points[str(int(p[1]))])
+			var pic := "%s/%d" % [how.sheet, p[1]]
+			if not _of.has(pic):
+				_of[pic] = _parts(how.points[str(int(p[1]))])
+			parts[int(p[1])] = _of[pic]
 	var rows: Array = gaits[how.gait]
 	var whole: int = how.grains
 	var comes: int = int(whole * 0.15) if how.come[1] > 1 else 0
 	var goes := int(whole * 0.2)
 	var ticks := _busy(how)
-	var idx := PackedInt32Array()
+	# Tens of thousands of corners: a grain's are filled in one go, not one by one, or the match waits for it.
 	var at := PackedVector2Array()
 	var hue := PackedColorArray()
 	var uvs := PackedVector2Array()
-	var own := PackedFloat32Array()
+	var own := PackedVector4Array()
+	var spots := PackedVector2Array()
+	var hues := PackedColorArray()
+	var owns := PackedVector4Array()
+	var says := {}  # kind and size, streak -> its corners' numbers
 	var last := ends(how)
 	for k in range(0, whole, 1 if rich else 3):
 		var born: float
@@ -225,20 +241,36 @@ static func _build(how: Dictionary, rich: bool) -> ArrayMesh:
 		var c: Color = cols[dice.randi() % cols.size()]
 		c.a = dice.randf_range(0.8, 1.0)
 		var on := Vector2(spot[0], spot[1])
-		for j in streak:
-			var n := at.size()
-			idx.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
-			for q in 4:
-				at.append(on)
-				hue.append(c)
-				uvs.append(Vector2(-1 - q - 4 * j, kind * 8 + size))
-				own.append_array([born, life, v.x, v.y])
+		var what := (kind * 8 + size) * 100 + streak
+		if not says.has(what):
+			says[what] = PackedVector2Array(range(4 * streak).map(func(q: int) -> Vector2: return Vector2(-1 - q, kind * 8 + size)))
+		spots.resize(4 * streak)
+		spots.fill(on)
+		hues.resize(4 * streak)
+		hues.fill(c)
+		owns.resize(4 * streak)
+		owns.fill(Vector4(born, life, v.x, v.y))
+		at.append_array(spots)
+		hue.append_array(hues)
+		uvs.append_array(says[what])
+		own.append_array(owns)
+	var idx := PackedInt32Array()
+	idx.resize(at.size() / 4 * 6)
+	for k in at.size() / 4:
+		var n := k * 4
+		var i := k * 6
+		idx[i] = n
+		idx[i + 1] = n + 1
+		idx[i + 2] = n + 2
+		idx[i + 3] = n
+		idx[i + 4] = n + 2
+		idx[i + 5] = n + 3
 	var all := []
 	all.resize(Mesh.ARRAY_MAX)
 	all[Mesh.ARRAY_VERTEX] = at
 	all[Mesh.ARRAY_COLOR] = hue
 	all[Mesh.ARRAY_TEX_UV] = uvs
-	all[Mesh.ARRAY_CUSTOM0] = own
+	all[Mesh.ARRAY_CUSTOM0] = own.to_byte_array().to_float32_array()
 	all[Mesh.ARRAY_INDEX] = idx
 	var made := ArrayMesh.new()
 	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
