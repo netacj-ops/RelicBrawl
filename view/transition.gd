@@ -254,7 +254,7 @@ static func warm(host: Node) -> void:
 	meshes.name = "MeshWarmUp"
 	meshes.layer = -100
 	# nor the finishing blow's: the two halves, the blood added up, the wave
-	for made: Shader in [MoveFx.GRID, preload("res://art/shaders/spirit.gdshader"), FramePlayer.LIGHT, null, shader(MenuStorm.FIRE_CODE), shader(SelectScene.FIRE_CODE), shader(CampFire.FLAMES)]:
+	for made: Shader in [MoveFx.GRID, preload("res://art/shaders/spirit.gdshader"), Beast.SHADER, FramePlayer.LIGHT, null, shader(MenuStorm.FIRE_CODE), shader(SelectScene.FIRE_CODE), shader(CampFire.FLAMES)]:
 		var tri := Tri.new()
 		if made != null:
 			tri.material = ShaderMaterial.new()
