@@ -47,8 +47,12 @@
       "hitboxes": [
         {"id": 0, "from": 8, "to": 9, "x": 12, "y": -23, "x2": 29, "y2": -24, "r": 7, "damage": 80, "angle": 361, "bkb": 45, "kbg": 40, "hitlag": 100, "flip": "F", "tags": []},
         {"id": 1, "from": 8, "to": 9, "x": 38, "y": -25, "r": 8, "damage": 115, "angle": 361, "bkb": 40, "kbg": 54, "hitlag": 125, "flip": "F", "tags": ["sweetspot"]},
-        {"id": 2, "from": 9, "to": 13, "x": 62, "y": -24, "x2": 68, "y2": -23, "r": 7, "damage": 69, "angle": 361, "bkb": 24, "kbg": 32, "hitlag": 100, "flip": "F", "tags": ["spirit"], "apart": true},
-        {"id": 3, "from": 9, "to": 13, "x": 36, "y": -22, "x2": 56, "y2": -22, "r": 8, "damage": 48, "angle": 361, "bkb": 27, "kbg": 24, "hitlag": 90, "flip": "F", "tags": ["spirit"], "apart": true}
+        {"id": 2, "from": 9, "to": 9, "x": 52, "y": -24, "x2": 60, "y2": -24, "r": 7, "damage": 69, "angle": 361, "bkb": 24, "kbg": 32, "hitlag": 100, "flip": "F", "tags": ["spirit"], "apart": true},
+        {"id": 2, "from": 10, "to": 10, "x": 57, "y": -25, "x2": 65, "y2": -24, "r": 7, "damage": 69, "angle": 361, "bkb": 24, "kbg": 32, "hitlag": 100, "flip": "F", "tags": ["spirit"], "apart": true},
+        {"id": 2, "from": 11, "to": 13, "x": 60, "y": -25, "x2": 69, "y2": -24, "r": 7, "damage": 69, "angle": 361, "bkb": 24, "kbg": 32, "hitlag": 100, "flip": "F", "tags": ["spirit"], "apart": true},
+        {"id": 3, "from": 9, "to": 9, "x": 28, "y": -23, "x2": 46, "y2": -23, "r": 8, "damage": 48, "angle": 361, "bkb": 27, "kbg": 24, "hitlag": 90, "flip": "F", "tags": ["spirit"], "apart": true},
+        {"id": 3, "from": 10, "to": 10, "x": 32, "y": -23, "x2": 50, "y2": -23, "r": 8, "damage": 48, "angle": 361, "bkb": 27, "kbg": 24, "hitlag": 90, "flip": "F", "tags": ["spirit"], "apart": true},
+        {"id": 3, "from": 11, "to": 13, "x": 36, "y": -23, "x2": 54, "y2": -23, "r": 8, "damage": 48, "angle": 361, "bkb": 27, "kbg": 24, "hitlag": 90, "flip": "F", "tags": ["spirit"], "apart": true}
       ]
     },
     "utilt": {
@@ -60,8 +64,12 @@
         {"id": 1, "from": 6, "to": 6, "x": 27, "y": -49, "r": 9, "damage": 90, "angle": 88, "bkb": 40, "kbg": 85, "hitlag": 125, "flip": "POS", "tags": ["sweetspot"]},
         {"id": 1, "from": 7, "to": 7, "x": 24, "y": -53, "r": 9, "damage": 90, "angle": 88, "bkb": 40, "kbg": 85, "hitlag": 125, "flip": "POS", "tags": ["sweetspot"]},
         {"id": 1, "from": 8, "to": 9, "x": 9, "y": -61, "r": 9, "damage": 90, "angle": 88, "bkb": 40, "kbg": 85, "hitlag": 125, "flip": "POS", "tags": ["sweetspot"]},
-        {"id": 2, "from": 8, "to": 8, "x": -20, "y": -54, "x2": 20, "y2": -54, "r": 12, "damage": 54, "angle": 88, "bkb": 26, "kbg": 50, "hitlag": 100, "flip": "POS", "tags": ["spirit"], "apart": true},
-        {"id": 2, "from": 9, "to": 12, "x": -32, "y": -67, "x2": 32, "y2": -67, "r": 13, "damage": 54, "angle": 88, "bkb": 26, "kbg": 50, "hitlag": 100, "flip": "POS", "tags": ["spirit"], "apart": true}
+        {"id": 2, "from": 8, "to": 8, "x": 0, "y": -44, "x2": 23, "y2": -68, "r": 8, "damage": 54, "angle": 88, "bkb": 26, "kbg": 50, "hitlag": 100, "flip": "POS", "tags": ["spirit"], "apart": true},
+        {"id": 2, "from": 9, "to": 10, "x": 5, "y": -49, "x2": 27, "y2": -71, "r": 8, "damage": 54, "angle": 88, "bkb": 26, "kbg": 50, "hitlag": 100, "flip": "POS", "tags": ["spirit"], "apart": true},
+        {"id": 2, "from": 11, "to": 12, "x": 10, "y": -58, "x2": 27, "y2": -70, "r": 9, "damage": 54, "angle": 88, "bkb": 26, "kbg": 50, "hitlag": 100, "flip": "POS", "tags": ["spirit"], "apart": true},
+        {"id": 3, "from": 8, "to": 8, "x": -4, "y": -50, "x2": -20, "y2": -57, "r": 9, "damage": 54, "angle": 88, "bkb": 26, "kbg": 50, "hitlag": 100, "flip": "POS", "tags": ["spirit"], "apart": true},
+        {"id": 3, "from": 9, "to": 10, "x": -4, "y": -58, "x2": -29, "y2": -73, "r": 9, "damage": 54, "angle": 88, "bkb": 26, "kbg": 50, "hitlag": 100, "flip": "POS", "tags": ["spirit"], "apart": true},
+        {"id": 3, "from": 11, "to": 12, "x": -18, "y": -62, "x2": 4, "y2": -56, "r": 11, "damage": 54, "angle": 88, "bkb": 26, "kbg": 50, "hitlag": 100, "flip": "POS", "tags": ["spirit"], "apart": true}
       ]
     },
     "dtilt": {
