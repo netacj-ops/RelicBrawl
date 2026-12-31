@@ -32,6 +32,7 @@ WHO = {
     "gladiator": ("", 6.1, 39, 26, [(41, 24), (69, 20), (69, 69), (36, 69), (39, 40)]),
     "ronin": ("nodachi_samurai", 5.12, 113, 44, []),
     "han_vanguard": ("", 5.84, 46, 30, []),
+    "legionary": ("", 3.65, 79, 49, [(87, 69), (115, 60), (115, 115), (91, 115)]),
 }
 
 
@@ -62,9 +63,9 @@ def head(name, folder):
     pic, px, front, eyes, away = WHO[name]
     im = Image.open(folder / f"warrior_{pic}.png" if pic else RAW / f"{FACE.get(name, name)}.png").convert("RGB")
     a = drawn(im, px)
-    if name in ("knight", "pirate"):  # the Pirate's head is drawn larger than the others'
+    if name in ("knight", "pirate", "legionary"):  # the Pirate's head is drawn larger than the others'
         a = np.asarray(im).copy()
-        if name == "pirate":
+        if name != "knight":
             a[backdrop(a, False)] = (18, 10, 12)  # no magenta in his edge
         a = finer(Image.fromarray(a), px)
         n = len(a)  # his edge from the fine drawing: half of the pixel is him
@@ -128,6 +129,7 @@ DRAWN = {
     "ronin": ((427, 102, 937, 652), [(427, 102), (550, 102), (937, 489), (937, 652), (427, 652)]),  # out of sign_ronin_1.png, _2.png
 }
 HELMS = {
+    "legionary": ((150, 25, 330, 245), [(0, 140), (0, 90), (20, 45), (50, 20), (90, 2), (135, 15), (178, 42), (155, 68), (138, 84), (146, 105), (155, 118), (148, 146), (86, 146), (84, 158), (92, 176), (102, 206), (88, 214), (62, 192), (52, 178), (8, 184), (6, 168), (38, 156), (38, 124), (8, 140)]),
     "han_vanguard": ((85, 0, 295, 260), [(20, 95), (60, 0), (130, 0), (130, 55), (205, 95), (207, 175), (186, 175), (186, 150), (98, 150), (98, 220), (88, 260), (0, 252), (0, 220), (35, 165)]),
     "gladiator": ((70, 0, 290, 215), [(20, 60), (40, 0), (160, 0), (160, 80), (215, 125), (215, 142), (172, 150), (166, 214), (100, 172), (0, 178), (0, 145)]),
     "celtic_champion": ((115, 10, 325, 250), [(0, 0), (208, 0), (208, 142), (165, 142), (165, 190), (143, 190), (140, 145), (92, 145), (100, 235), (80, 240), (36, 215), (34, 145), (0, 145)]),

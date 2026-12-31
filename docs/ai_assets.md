@@ -2490,3 +2490,9 @@ His other effect sheets are **not** AI art, each is drawn by our own scripts, no
 `art/fx/finish/han_vanguard.png`, the Vanguard's finishing blow: cut by script from his own drawings (AI art, see above), his broken arm and his ring sword, the torn ends by `tools/art/fx/arms.py`.
 
 `art/fx/finish/ronin.png`, the Ronin's finishing blow: cut by script from his own drawings (AI art, see above), his broken arm and his katana, the torn ends by `tools/art/fx/arms.py`. `art/fx/ko_glass/ronin.png`, his picture against the glass: **AI art**, drawn like his other drawings, cut and sized by script.
+
+## The Legionary (2026-12-31)
+
+`art/frames/legionary/sheet_*.png`: **AI art**, 30 and 31 December 2026. Drawn with Google's Nano Banana 2.1 after his own main drawing, one drawing or short row at a time; there is no record for each single picture. Cut out, sized and packed by script; his breathing is moved by script from one of these drawings.
+
+`art/ui/select/sit_legionary_*.png` (his seats by the fire): **AI art**, the same way, reduced by script. `art/ui/raw/portraits/legionary.png` is his main drawing's head; `art/ui/portraits/hud/legionary_head.png` and `legionary_sign.png` are cut from it by `tools/art/ui/hud_busts.py`.
