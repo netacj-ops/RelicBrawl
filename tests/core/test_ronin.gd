@@ -193,7 +193,7 @@ func test_the_opening_finds_nobody_whose_shield_broke_under_the_cut() -> void:
 	for a: int in [2, 0]:
 		var mv: Moves.Move = f._now() if a == 0 else sim.fighters[2]._moves.get_move(Moves.id_of("ftilt"))
 		found.append({"a": a, "by": a, "ball": -1, "t": 1, "h": mv.hitboxes[0], "n": 0, "b": 5000, "s": 100, "d": 5000, "a_percent": 0, "a_facing": 1,
-			"a_x": 170 * SUB, "move": mv.id, "kind": mv.kind, "thrown": false, "echo": 0, "first": true, "shield": a == 2, "part": 0, "x": g.x, "y": g.y,
+			"a_x": 170 * SUB, "move": mv.id, "kind": mv.kind, "thrown": false, "horn": -1, "echo": 0, "first": true, "shield": a == 2, "part": 0, "x": g.x, "y": g.y,
 			"voided": false, "parry": false, "broke": false})
 	sim._resolve_hits(found)
 	assert_true(found[0].broke, "the shield broke")
