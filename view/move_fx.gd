@@ -22,6 +22,7 @@ var sheets: Dictionary = {}
 var rules: Dictionary = {}  # "fighter/move" -> its entries
 var grains: Dictionary = {}  # name -> how loose bits fly (_grains): content/move_fx.json, "grains"
 var back := Node2D.new()  # under every fighter
+var _still: Dictionary = {}  # fighter number -> ticks he has stood still in blows of this move: a trail that `runs` goes on at half its pace
 var ghosts := Node2D.new()  # the spirit animals: over `back`, under every fighter too
 var spirits: Dictionary = {}  # name -> its settings (view/spirit.gd): content/spirits.json
 var rain := Callable()  # Sim.rain_balls, set by the fight: the Medjay's six fire balls are one shot
@@ -131,6 +132,7 @@ func follow(fighters: Array) -> void:
 		if before.size() > 3 and before[3] == 1 and f.resting == 0:  # his special with a rest is his again
 			_mark(i, f, "special_back")
 		_was[i] = [doing, f.state_frame, f.jumps_left, f.resting]
+		_still[i] = 0 if doing != before[0] or f.state_frame < before[1] else _still.get(i, 0) + int(_fx._frozen(i, fighters))
 		var entries: Array = rules.get("%s/%s" % [_fx._kind(i), doing], []) if doing != "" else []
 		for k in entries.size():
 			var r: Dictionary = entries[k]
@@ -140,9 +142,10 @@ func follow(fighters: Array) -> void:
 				continue
 			var id := "%d/%s" % [i, r["as"]] if r.has("as") else "%d/%s/%d" % [i, doing, k]
 			if r.get("ride", false):
-				if f.state_frame >= int(r.from) and f.state_frame < int(r.from) + int(r.ticks[-1]):
+				var gone: int = f.state_frame - int(r.from) + (int(_still[i]) / 2 if r.get("runs", false) else 0)
+				if f.state_frame >= int(r.from) and gone < int(r.ticks[-1]):
 					var b := {rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), side = f.facing,
-						age = f.state_frame - int(r.from), who = i, id = id, colour = Color.WHITE, turn = float(r.get("turn", 0.0)) if r.get("flat", false) else rad_to_deg(atan2(f.vy, f.vx * f.facing))}
+						age = gone, who = i, id = id, colour = Color.WHITE, turn = float(r.get("turn", 0.0)) if r.get("flat", false) else rad_to_deg(atan2(f.vy, f.vx * f.facing))}
 					if r.get("flat", false) and trail.is_valid():
 						b.left = trail.call(i)
 					if r.has("hand"):  # the Jaguar's chain: from where it holds, a ledge or the one he caught, to his fist, cut to that length
