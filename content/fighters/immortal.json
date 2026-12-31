@@ -1,6 +1,5 @@
 {
   "name": "immortal",
-  "draft": true,
   "_note": "See gladiator.json. The Immortal: tank, weight 112, slow and patient, run 3.2, air 2.1 px a frame.",
   "moves": "sabre_shield",
   "frames": "art/frames/immortal/immortal.json",
