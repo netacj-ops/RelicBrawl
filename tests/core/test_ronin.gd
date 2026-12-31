@@ -140,9 +140,10 @@ func test_the_opening_leaves_the_blow_of_one_it_never_cut_alone() -> void:
 	_put(sim, 1, 220, 0)
 	g.facing = 1
 	g._start_attack(Moves.id_of("jab1"), 1)
-	g.state_frame = g._now().hitboxes[0].first - 1
+	var out: int = g._now().hitboxes[0].first
+	g.state_frame = out - 1
 	var seen := _step(sim, N, 1)
-	assert_eq([f.state_frame, g.state, g.state_frame, g.hitlag], [34, S.ATTACK, g._now().hitboxes[0].first, 0], "his jab goes on")
+	assert_eq([f.state_frame, g.state, g.state_frame, g.hitlag], [34, S.ATTACK, out, 0], "his jab goes on")
 	seen.append_array(_step(sim, N, 25))
 	assert_eq(seen.filter(func(e: Dictionary) -> bool: return e.type in ["clank", "hit"]), [])
 	assert_eq(g.percent, 0)

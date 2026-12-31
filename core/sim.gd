@@ -784,7 +784,7 @@ func _resolve_clanks() -> void:
 				for ht in theirs:
 					var ba: Moves.Hitbox = fm.hitboxes[ha[5]]
 					var bt: Moves.Hitbox = gm.hitboxes[ht[5]]
-					if ba.apart or bt.apart or not Combat.touches(ha, ht):
+					if ba.apart or bt.apart or ba.marked or bt.marked or not Combat.touches(ha, ht):
 						continue
 					if touch.is_empty():
 						touch = [ha, ht]
@@ -1215,7 +1215,7 @@ func _clank_shots() -> void:
 					if turned.is_empty() or turned[-1][0] != a:
 						turned.append(PackedInt32Array([a, t, box[0], box[1]]))
 				elif g.hitlag == 0 and not (g.countering() and g._moves.get_move(g.move).pockets) and hitboxes(t).any(func(o: PackedInt32Array) -> bool:
-						return Combat.touches(box, o) and _clank_damage(g, o[5]) + Fighter.CLANK_RANGE >= d):
+						return not g._now().hitboxes[o[5]].marked and Combat.touches(box, o) and _clank_damage(g, o[5]) + Fighter.CLANK_RANGE >= d):
 					gone.append(a)
 	for k in turned:
 		var f: Fighter = fighters[k[0]]
@@ -1466,7 +1466,8 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 		for r in found:
 			if r.t != t or r.shield or r.voided:
 				continue
-			_mark(r, Fighter.LANDED)
+			var spared: bool = (broken or unhurt) and fighters[r.a]._moves.get_move(r.move).marks  # it cut nobody: nothing opens later
+			_mark(r, Fighter.LANDED | int(spared) << (t + Fighter.BLOCKED))
 			if broken:
 				r.voided = true  # the shield broke this frame: the mask bit and nothing else
 				continue
