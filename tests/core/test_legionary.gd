@@ -73,7 +73,7 @@ func test_his_file_is_good() -> void:
 
 func test_his_three_jabs_all_land_on_everybody() -> void:
 	for foe in Sim.fighter_list():
-		for gap: int in [22, 40]:
+		for gap: int in [22, 35]:
 			var sim := _sim(gap, foe)
 			var seen: Array[Dictionary] = []
 			for n in 60:
@@ -131,7 +131,7 @@ func test_the_caltrops_wait_for_one_foot() -> void:
 	var f := _begin(sim, "dtilt")
 	var seen := _step(sim, N, 40)
 	assert_eq(_of(seen, "caltrops"), 1)
-	assert_almost_eq(f.hook_x, (200 + 54) * SUB, SUB)
+	assert_almost_eq(f.hook_x, (200 + 47) * SUB, SUB)
 	assert_eq(f.hook_y, sim.stage.floor_y)
 	f.x = f.hook_x
 	assert_eq(_of(_step(sim, N, 3), "caltrops_hit"), 0, "never his own foot")
@@ -142,14 +142,14 @@ func test_the_caltrops_wait_for_one_foot() -> void:
 	assert_eq(_dealt(sim) - had, 20)
 	assert_true(_of(seen, "damage") == 1 and seen.all(func(e: Dictionary) -> bool: return e.type != "damage" or Sim.striker(e) == 0), "and it is his doing")
 	assert_eq(f.resting, 0, "gone with it")
-	_put(sim, 1, 254, 40)  # one who comes down on them after their time
+	_put(sim, 1, 247, 40)  # one who comes down on them after their time
 	_begin(sim, "dtilt")
 	_step(sim, N, 20)
 	var other: Fighter = sim.fighters[1]
 	other.percent = 0
 	_put(sim, 1, 400, 0)
 	_step(sim, N, 160)
-	_put(sim, 1, 254, 0)
+	_put(sim, 1, 247, 0)
 	assert_eq(_of(_step(sim, N, 20), "caltrops_hit"), 0, "they do not stay")
 
 
@@ -331,7 +331,7 @@ func test_the_testudo_drops_from_the_air() -> void:
 func test_a_beast_that_strikes_wakes_the_next() -> void:
 	var sim := _sim(30)
 	var f: Fighter = sim.fighters[0]
-	for turn: Array in [["wolf", 50, 80], ["boar", 40, 120], ["horse", 60, 150], ["minotaur", 60, 280], ["wolf", 50, 80]]:
+	for turn: Array in [["wolf", 50, 80], ["boar", 40, 120], ["horse", 60, 150], ["minotaur", 50, 280], ["wolf", 50, 80]]:
 		for gap: int in [390, turn[1]]:
 			_step(sim, N, 60)
 			_put(sim, 1, 110 + gap, 0)
@@ -400,7 +400,7 @@ func test_the_minotaur_carries_nobody_over_the_edge() -> void:
 ## The beast's drawing hangs on the one it holds. So he goes on from where he was caught, and near an edge the whole way is as much
 ## shorter as the floor lacks: else it would jump ahead to lift him and back to slam him.
 func test_the_minotaur_goes_on_from_where_it_caught_him() -> void:
-	for room: int in [300, 80]:
+	for room: int in [300, 64]:
 		for gap: int in [30, 45, 60]:
 			var sim := _sim(gap)
 			var f: Fighter = sim.fighters[0]
@@ -420,9 +420,9 @@ func test_the_minotaur_goes_on_from_where_it_caught_him() -> void:
 				was = foe.x
 			assert_true(at.has(28), "%d px off: caught" % gap)
 			if at.has(28):
-				assert_gte(int(at[4]), mini(maxi(58, gap + 11), room - 1), "%d px off: a step on" % gap)
-				assert_almost_eq(int(at[20]), mini(106, room), 1)
-				assert_almost_eq(int(at[28]), 58 + mini(0, room - 106), 1, "overhead")
+				assert_gte(int(at[4]), mini(maxi(42, gap + 11), room - 1), "%d px off: a step on" % gap)
+				assert_almost_eq(int(at[20]), mini(84, room), 1)
+				assert_almost_eq(int(at[28]), 51 + mini(0, room - 84), 1, "overhead")
 
 
 ## Off the stage there is no floor to keep to: caught in the air out there, nobody is drawn back through him.
@@ -448,8 +448,8 @@ func test_the_minotaur_keeps_him_ahead_past_the_edge() -> void:
 				assert_gt((foe.x - f.x) * side, 0, "side %d, frame %d: ahead of him" % [side, f.state_frame])
 		assert_true(at.has(28), "caught")
 		if at.has(28):
-			assert_almost_eq(int(at[20]), 106, 1)
-			assert_almost_eq(int(at[28]), 58, 1, "overhead")
+			assert_almost_eq(int(at[20]), 84, 1)
+			assert_almost_eq(int(at[28]), 51, 1, "overhead")
 
 
 ## He at 110 px, `up` px over the floor, and it is the horse's turn.
@@ -555,3 +555,22 @@ func test_his_throws_all_let_go_and_the_step_stays_on_the_floor() -> void:
 		var seen := _step(sim, N, 50)
 		assert_eq(_of(seen, "throw"), 1, str(way))
 		assert_eq(f.ground, 0, str(way))
+
+
+## The owner, 31 Dec: no animal of his is to be huge, and none is to reach less far than his own blade.
+func test_his_beasts_are_small_and_still_reach_past_his_blade() -> void:
+	var fx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/move/fx.json")).fx.lg_beasts
+	var spirits: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/spirits.json")).spirits
+	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/legionary/legionary.json"))
+	var tall: float = -float(man.anims.idle.rects[0][6]) * float(man.zoom) / 2.0
+	assert_between(tall, 40.0, 45.0, "he himself, as the others")
+	for name: String in spirits:
+		if name.begins_with("lg_"):
+			for p: Array in spirits[name].poses:
+				assert_lt(float(fx.rects[p[1]][3]) * float(fx.px) / 2.0, tall * (1.4 if name.begins_with("lg_bull") else 1.06), name)
+	var moves := Moves.from_file("res://content/moves/pilum_scutum.json")
+	var ahead := func(move: String, beast: bool) -> int:
+		return moves.get_move(moves.names.find(move)).hitboxes.reduce(func(far: int, h: Moves.Hitbox) -> int: return maxi(far, maxi(h.x, h.x2) + h.r) if ("spirit" in h.tags) == beast else far, 0)
+	var blade: int = maxi(ahead.call("ftilt", false), ahead.call("fsmash", false))
+	for beast: String in ["wolf", "boar", "minotaur"]:
+		assert_gte(ahead.call(beast, true), blade, beast)
