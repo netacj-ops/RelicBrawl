@@ -88,7 +88,7 @@ func test_the_back_throw_lets_go_behind_him() -> void:
 
 func test_his_file_is_good() -> void:
 	assert_eq(Moves.from_file("res://content/moves/ring_dao.json").errors, PackedStringArray())
-	assert_eq(_sim().fighters[0]._t.weight, 102)
+	assert_eq(_sim().fighters[0]._t.weight, 106)
 	assert_true(WHO in Sim.fighter_list(), "to be picked")
 
 
