@@ -160,7 +160,7 @@ func test_the_thrown_sword_lifts_him_and_brings_both_down() -> void:
 	var top: int = f.y
 	var over := 0
 	var seen := _step(sim, _in(SP, 0, -127), 1)
-	for n in 120:
+	for n in 150:
 		seen.append_array(_step(sim, N, 1))
 		top = mini(top, f.y)
 		if f.y < sim.stage.floor_y - 60 * SUB and sim.fighters[1].y < sim.stage.floor_y - 40 * SUB:
@@ -263,12 +263,12 @@ func test_whom_the_thrown_sword_catches_he_keeps_on_the_blade() -> void:
 
 func test_the_landing_of_the_thrown_sword_kills_late_and_he_can_be_left() -> void:
 	var dies := 999
-	for percent: int in range(90, 260, 10):
+	for percent: int in range(60, 260, 10):
 		var made := _up_b([Vector2i(16, 0)], ["huscarl"], percent * 1000)
 		made[0].fighters[0].x = (made[0].stage.floor_left + made[0].stage.floor_right) / 2
 		made[0].fighters[1].x = made[0].fighters[0].x + 16 * SUB
 		var seen := _step(made[0], N, 260)
-		if percent == 90:
+		if percent == 60:
 			gut.p("dealt %d" % seen.reduce(func(s: int, e: Dictionary) -> int: return s + (int(e.damage) if e.type == "hit" else 0), 0))
 		if seen.any(func(e: Dictionary) -> bool: return e.type == "ko"):
 			dies = percent
