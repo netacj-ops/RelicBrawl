@@ -15,7 +15,7 @@ const FLUTTER := 3  # ticks a drawing of the wake stays
 const FADE := 9.0  # art px a tick the wake falls behind once its move is over
 const OPENS := 40.0  # art px over which its ends narrow
 const LOW := 3072  # a bomb goes off "on the ground" up to so far over a floor, 12 px
-const HIDE := {"knight": "armour", "huscarl": "armour", "ronin": "armour", "han_vanguard": "armour", "legionary": "armour", "gladiator": "bare", "chief": "bare", "monk": "bare", "jaguar": "bare"}  # what a scratch tears at ("skin"); any other wears cloth
+const HIDE := {"knight": "armour", "huscarl": "armour", "ronin": "armour", "han_vanguard": "armour", "immortal": "armour", "legionary": "armour", "gladiator": "bare", "chief": "bare", "monk": "bare", "jaguar": "bare"}  # what a scratch tears at ("skin"); any other wears cloth
 const CROWD := 0.65  # with three or more alive: this much of a wake's length
 
 var sheets: Dictionary = {}
@@ -97,9 +97,9 @@ func replaces(move: String) -> bool:
 func follow(fighters: Array) -> void:
 	_clock += 1
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return not (b.rule.get("ride", false) or b.rule.get("loop", false) or b.rule.has("roll")))  # made anew below
-	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return not b.rule.has("charge") or (fighters[b.who].state == Fighter.State.SPECIAL and fighters[b.who].state_frame <= fighters[b.who]._now().hold_at + 1))  # let go or struck: gone
+	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return not b.rule.has("charge") or (fighters[b.who].state == Fighter.State.SPECIAL and fighters[b.who].state_frame <= fighters[b.who]._now().hold_at + (0 if b.rule.get("flat", false) else 1)))  # let go or struck: gone; `flat` lies on his drawn blade, which has moved on
 	for b in _bursts:
-		if b.rule.has("spirit") and fighters[b.who].charging():  # the animal strikes with the blow, however long he holds it
+		if b.rule.has("spirit") and not b.has("shot") and fighters[b.who].charging():  # the animal strikes with the blow, however long he holds it
 			continue
 		if b.rule.has("charge"):  # drawn to his hand, wherever he drifts
 			b.at = Vector2(fighters[b.who].x, fighters[b.who].y) / Fighter.SUB + _spot(b.rule.at, 0, fighters[b.who].facing)
@@ -109,7 +109,13 @@ func follow(fighters: Array) -> void:
 	for b in _bursts:
 		if b.rule.has("spirit"):
 			var how: Dictionary = spirits[b.rule.spirit]
-			if _state(fighters[b.who]) != b.move and (b.has("left") or b.age < int(how.go[0])):  # he was stopped, or landed: it strikes no more and goes
+			if b.has("shot"):  # it is what he let go: stopped short, it goes with it
+				var of: Fighter = fighters[b.who]
+				if b.has("left") or (b.age < int(how.go[0]) and (of.shot != b.shot or of.shot_left <= 0)):
+					b.left = float(b.get("left", 1.0)) - 0.12
+				elif b.rule.get("falls", false) and of.shot == b.shot and of.shot_left > 0:
+					b.at.y = float(of.shot_y) / Fighter.SUB
+			elif _state(fighters[b.who]) != b.move and (b.has("left") or b.age < int(how.go[0])):  # he was stopped, or landed: it strikes no more and goes
 				b.left = float(b.get("left", 1.0)) - 0.12
 			elif b.age < int(how.get("with", 0)):
 				b.at = _men[b.who] + _spot(b.rule.at, 0, b.side)
@@ -132,9 +138,11 @@ func follow(fighters: Array) -> void:
 		var entries: Array = rules.get("%s/%s" % [_fx._kind(i), doing], []) if doing != "" else []
 		for k in entries.size():
 			var r: Dictionary = entries[k]
-			if r.has("on") or not sheets.has(r.sheet) or (r.has("in") and (f.ground >= 0) != (r["in"] == "ground")) or (r.has("rich") and (Lighting.level() != Lighting.FULL or Transition.reduced)):
+			if r.has("on") or not sheets.has(r.sheet) or (r.has("in") and (f.ground >= 0) != (r["in"] == "ground")) or (r.has("rich") and not _rich()):
 				continue
 			if r.has("pet") and not f.pet_home():
+				continue
+			if r.has("steps") and (f.charge < int(r.steps[0]) or f.charge > int(r.steps[1])):  # by how long he held it
 				continue
 			var id := "%d/%s" % [i, r["as"]] if r.has("as") else "%d/%s/%d" % [i, doing, k]
 			if r.get("ride", false):
@@ -224,7 +232,10 @@ func hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 	var tags := (e.get("tags", PackedStringArray()) as PackedStringArray).duplicate()
 	tags.append("heavy" if Effects.size(int(e.get("kb", 0)), int(e.get("damage", 0)), int(e.get("hitlag", 0)), tags) >= 4 else "light")
 	tags.append("blow")
+	tags.append("size%d" % clampi((Effects.size(int(e.get("kb", 0)), int(e.get("damage", 0)), int(e.get("hitlag", 0)), tags) + 1) / 2 - int(not _rich()), 1, 3))  # his own drawn burst, in three sizes; a size less in Simple light
 	for r: Dictionary in rules.get("%s/%s" % [_fx._kind(i), names[id] if id >= 0 and id < names.size() else ""], []) + rules.get(_fx._kind(i) + "/hit", []):
+		if r.has("rich") and not _rich():
+			continue
 		if r.has("foe") and sheets.has(r.sheet) and tags.has(r.on):
 			_chases.append({rule = r, target = int(e.target), left = int(r.foe), id = "foe/%d" % int(e.target), key = _fx._key})
 		elif r.has("on") and sheets.has(r.sheet) and tags.has(r.on):
@@ -233,6 +244,13 @@ func hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 				var way: float = int(e.get("angle", 0)) / 100.0
 				_bursts[-1].side = 1 if cos(deg_to_rad(way)) >= -0.01 else -1
 				_bursts[-1].turn = -way if _bursts[-1].side > 0 else way - 180.0
+
+
+## What fighter i throws off at world point `at` when the sim says so: the entries "fighter/<event>" ("unbroken").
+func event(what: String, i: int, at: Vector2, side: int) -> void:
+	for r: Dictionary in rules.get("%s/%s" % [_fx._kind(i), what], []):
+		if sheets.has(r.sheet):
+			_bursts.append({rule = r, at = at, side = side, age = 0, who = i, id = "%s/%d" % [what, i], colour = Color.WHITE, key = _fx._key})
 
 
 ## A rollback took these events back.
@@ -287,6 +305,8 @@ func _shot(i: int, f: Fighter) -> void:
 				_bursts.append({rule = r, at = here, side = f.shot_dir, age = 0 if r.has("lands") else f.shot_age - int(begins[n]), who = -1, id = id,
 					over = r.get("swap", false) and n % 2 == 1, row = n % int(sheets[r.sheet].rows),
 					colour = Color(String(r.colour)) if r.has("colour") else Effects.GROUNDS[_fx.ground][1] if r.get("tint", false) and Effects.GROUNDS.has(_fx.ground) else Color.WHITE})
+				if r.has("spirit"):
+					_bursts[-1].merge({who = i, shot = f.shot}, true)
 		elif r.get("loop", false):
 			_bursts.append({rule = r, at = here, side = f.shot_dir, age = _clock % int(r.ticks[-1]), who = -1, id = id, colour = Color.WHITE})
 		elif f.shot_age >= int(r.get("from", 0)) and f.shot_age <= int(r.get("to", 9999)):
@@ -391,7 +411,7 @@ func _burst(i: int, f: Fighter, r: Dictionary, id: String, past: bool) -> void:
 	if r.get("floor", false) and not _over_floor(f, r):
 		return
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.id != id or b.age > 8)  # a rollback starts it again: the first goes
-	_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, 0, f.facing), side = f.facing, age = f.state_frame - int(r.from), who = i, id = id, move = _was[i][0],
+	_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, 0, f.facing), side = -f.facing if r.get("back", false) else f.facing, age = f.state_frame - int(r.from), who = i, id = id, move = _was[i][0],
 		big = 1.0 + float(r.get("grow", 0)) / 100.0 * minf(float(f.charge) / f._t.charge_max, 1.0), colour = _floor_colour(r),
 		turn = rad_to_deg(atan2(f.vy, f.vx * f.facing)) if r.get("way", false) else float(r.get("turn", 0.0))})  # `way`: turned along his flight. `grow`: % bigger at a full charge, as its hit area (Moves.Hitbox.grow)
 
@@ -463,9 +483,15 @@ func _length(r: Dictionary) -> float:
 
 
 ## Added to u: tells the shader (GRID) whose pixels the picture lies on, two of his to a texel: 0.886 art px. The shared dust and chips are cut at 1.1.
+## 8 more: a sheet with a colour table. Only for sheets with boxes that this file draws, not for a wake or a spirit animal.
 static func _grid(s: Dictionary, scale := 1.0) -> float:
 	var texel: float = s.px * scale
-	return 0.0 if s.px == 1.0 else 2.0 if texel > 1.0 else 4.0
+	return (0.0 if s.px == 1.0 else 2.0 if texel > 1.0 else 4.0) + (8.0 if s.table else 0.0)
+
+
+## Every layer is drawn; else only the main shapes ("rich" in an entry, "simple" in a recipe).
+static func _rich() -> bool:
+	return Lighting.level() == Lighting.FULL and not Transition.reduced
 
 
 func _draw() -> void:
@@ -483,7 +509,7 @@ func _draw_on(canvas: Node2D, behind: bool) -> void:
 
 
 func _draw_spirits() -> void:
-	var rich: bool = Lighting.level() == Lighting.FULL and not Transition.reduced
+	var rich := _rich()
 	for b in _bursts:
 		if not b.rule.has("spirit") or sheets[b.rule.sheet].tex == null:
 			continue
@@ -586,7 +612,7 @@ static func _smooth(points: Array) -> Array[Vector3]:
 ## square one; "in": they come in from there to the middle, faster and faster; uneven: some up to so many texels smaller; rest: so far down is the floor, there they hop once and lie. stay: ticks each hangs still before it flies; tail: so many
 ## squares after it along its way, `run` of it there from birth; odd [n, colour]: one in n. With `arc` in the entry [half its width, half its
 ## height, degrees up from ahead it begins and ends at, ticks the blade takes] they begin along that arc and fly on along it, or by `aim`;
-## n is for 100 art px of it, lanes: how far inside it they run at its middle.
+## n is for 100 art px of it, lanes: how far inside it they run at its middle. simple: this share of n in Simple light.
 func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
 	var g: Dictionary = grains[b.rule.grains]
 	if not b.has("bits"):  # once a burst
@@ -595,7 +621,7 @@ func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
 		b.bits = []
 		var arc: Array = b.rule.get("arc", [])
 		var many := float(g.n) * (1.0 if arc.is_empty() else absf(deg_to_rad(float(arc[3]) - float(arc[2]))) * (float(arc[0]) + float(arc[1])) / 200.0)
-		many = ceilf(many * (CROWD if _fx != null and _fx._alive >= 3 else 1.0))
+		many = ceilf(many * (CROWD if _fx != null and _fx._alive >= 3 else 1.0) * (1.0 if _rich() else float(g.get("simple", 1.0))))
 		for k in int(many):
 			var way := deg_to_rad(float(g.get("aim", 0)) + dice.randf_range(-1, 1) * float(g.get("spread", 0)))
 			var from := Vector2(dice.randf_range(-1, 1) * g.box[0], dice.randf_range(-1, 1) * g.box[1]) / 2.0 if g.has("box") else Vector2.ZERO
