@@ -861,7 +861,7 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 		layers._trails.erase(t)  # its own wake follows
 	else:
 		var spray: bool = not layers.hit(e, at, fighters, step, level == 5 or finish_hold > 0)
-		if not e.has("move") or who < 0 or who >= fighters.size() or not moving.replaces("%s/%s" % [_kind(who), fighters[who]._moves.names[int(e.move)]]):  # his own drawn hit
+		if not e.has("move") or who < 0 or who >= fighters.size() or not (moving.replaces("%s/%s" % [_kind(who), fighters[who]._moves.names[int(e.move)]]) or moving.replaces(_kind(who) + "/hit")):  # his own drawn hit
 			_spark(level, e, at, "dull" if bare or (e.has("move") and who >= 0 and who < fighters.size() and PAWS.has("%s/%s" % [_kind(who), fighters[who]._moves.names[int(e.move)]])) else _metal(who, e), step, spray)
 	moving.hit(e, at, fighters)
 	var along := Vector2.from_angle(-deg_to_rad(int(e.get("angle", 0)) / 100.0))  # world angles go up, the screen's y down
