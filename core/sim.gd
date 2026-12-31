@@ -757,7 +757,8 @@ func _flies_out(f: Fighter, input: int) -> bool:
 ## Damage outside a hit, pummel or throw (the grab's 1 % and 3 %), with a "damage" event so the % always adds up; `by`: whose doing it is, if anybody's.
 func _extra(t: int, d: int, by := -1) -> void:
 	var dealt: int = _hurt(t, d)
-	events.append({"type": "damage", "target": t, "damage": dealt, "x": fighters[t].x, "y": fighters[t].y})
+	var before: int = events.filter(func(e: Dictionary) -> bool: return e.type == "damage" and e.target == t).size()  # a burn and a scratch at once: two (Rollback.event_key)
+	events.append({"type": "damage", "target": t, "n": before, "damage": dealt, "x": fighters[t].x, "y": fighters[t].y})
 	if by >= 0:
 		events[-1].by = by
 
