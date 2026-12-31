@@ -67,8 +67,7 @@ const FULL_BLOWS := {"shinobi/jab3": {5: "chain"}, "shinobi/ftilt": {8: "chain"}
 	"pirate/dsmash": {19: ""}, "ronin/dtilt": {16: ""}, "ronin/dsmash": {13: ""}}  # before him the pistol
 ## The moves whose swing rings (swing_big), from which charge: the smashes, and a special only when it is full.
 const RINGS := {"fsmash": 0, "usmash": 0, "dsmash": 0, "knight/nspecial": 90, "huscarl/nspecial": TRUCE_FULL, "celtic_champion/nspecial": 90}
-const OWN_HITS := {"immortal/jab1": "shield", "immortal/jab3": "shield", "immortal/dash_attack": "shield", "immortal/nair": "shield", "immortal/bair": "shield", "immortal/jab2": "slice", "immortal/dair": "stab", "immortal/dspecial": "kick",
-	"ronin/jab1": "slice", "ronin/jab2": "slice", "ronin/dtilt": "slice", "ronin/beam": "slice", "ronin/usmash": "stab", "ronin/dspecial_air": "stab", "ronin/dsmash": "hit_light",
+const OWN_HITS := {"ronin/jab1": "slice", "ronin/jab2": "slice", "ronin/dtilt": "slice", "ronin/beam": "slice", "ronin/usmash": "stab", "ronin/dspecial_air": "stab", "ronin/dsmash": "hit_light",
 	"han_vanguard/jab1": "hit_light", "han_vanguard/jab2": "slice", "han_vanguard/jab3": "kick", "han_vanguard/ftilt": "tiger_bite", "han_vanguard/usmash": "stab", "han_vanguard/dspecial": "kick", "han_vanguard/kick_off": "kick", "han_vanguard/sspecial": "slice", "han_vanguard/cut_2": "slice", "han_vanguard/cut_2_up": "slice", "han_vanguard/cut_2_down": "slice", "han_vanguard/cut_3": "slice", "han_vanguard/cut_3_up": "slice", "han_vanguard/cut_3_down": "slice", "han_vanguard/cut_4": "hit_heavy", "han_vanguard/cut_4_up": "hit_heavy", "han_vanguard/cut_4_down": "hit_heavy",
 	"shinobi/jab3": "ball", "shinobi/nair": "ball", "huscarl/jab1": "haft", "huscarl/jab2": "haft", "gladiator/jab2": "shield",
 	"medjay/nair": "sand_hit", "medjay/fair": "sand_hit", "medjay/bair": "sand_hit", "medjay/uair": "sand_hit", "medjay/dair": "sand_hit", "medjay/fist": "sand_hit", "medjay/dspecial_air": "sand_hit", "medjay/rain": "fire_burst",
@@ -294,8 +293,7 @@ const CUES := {
 	"monk/dspecial": [[4, "jump", 0.0]], "monk/dive": [[1, "jump", -4.0]], "monk/kick_land": [[0, "land", -2.0]], "monk/dive_land": [[0, "land", 0.0]],
 }
 ## A lively fighter's own moves (not in HEAVY_SLASH's numbers) with the heavy swish, and the bare hand's quiet one.
-const SWINGS := {"immortal/jab1": ["toss", 2.0], "immortal/jab3": ["toss", 2.0], "immortal/nair": ["toss", 0.0], "immortal/bair": ["toss", 2.0], "immortal/dspecial": ["toss", 2.0], "immortal/lion": ["whiff_heavy", 4.0], "immortal/nspecial": ["whiff_heavy", 2.0], "immortal/moon_cut": ["whiff_heavy", 0.0],  # shield and boots, then the sabre
-	"han_vanguard/jab1": ["toss", 2.0], "han_vanguard/jab3": ["toss", 2.0],  # fist and boot
+const SWINGS := {"han_vanguard/jab1": ["toss", 2.0], "han_vanguard/jab3": ["toss", 2.0],  # fist and boot
 	"knight/nspecial": ["whiff_heavy", 4.0], "knight/sspecial_air": ["whiff_heavy", 2.0], "knight/sspecial": ["whiff_light", 3.0], "knight/slash_2": ["whiff_light", 4.0], "knight/slash_3": ["whiff_heavy", 2.0],
 	"knight/slash_4": ["whiff_heavy", 4.0], "knight/slash_4_back": ["whiff_heavy", 4.0], "knight/slash_4_up": ["whiff_heavy", 4.0], "knight/slash_4_down": ["whiff_heavy", 4.0], "knight/uspecial": ["whiff_light", 1.0], "knight/cleave": ["whiff_heavy", 4.0],
 	"knight/plunge": ["whiff_heavy", 2.0], "knight/dspecial": ["whiff_heavy", 2.0], "chief/sspecial": ["whiff_heavy", 0.0], "chief/uspecial": ["whiff_light", -6.0], "chief/answer": ["whiff_heavy", 4.0],
@@ -304,7 +302,7 @@ const SWINGS := {"immortal/jab1": ["toss", 2.0], "immortal/jab3": ["toss", 2.0],
 	"huscarl/nspecial": ["whiff_heavy", 4.0], "huscarl/sspecial": ["whiff_heavy", 4.0], "huscarl/airleap": ["whiff_heavy", 4.0], "huscarl/uspecial": ["whiff_heavy", 2.0],
 	"monk/nspecial": ["whiff_light", -6.0], "monk/sspecial": ["whiff_heavy", 2.0], "monk/dspecial": ["whiff_light", -2.0], "monk/slide_kick": ["whiff_light", 0.0], "monk/dive": ["whiff_light", 0.0]}
 ## Where a charged smash gleams, two places on his steel by turns: view px from his ground point.
-const GLEAMS := {"immortal/fsmash": [Vector2(-14, -66), Vector2(-30, -72)], "immortal/usmash": [Vector2(-48, -34), Vector2(-56, -22)], "immortal/dsmash": [Vector2(-2, -64), Vector2(-6, -80)],
+const GLEAMS := {"immortal/fsmash": [Vector2(-20, -66), Vector2(-32, -72)], "immortal/usmash": [Vector2(-50, -34), Vector2(-60, -20)], "immortal/dsmash": [Vector2(-2, -64), Vector2(-6, -80)],
 	"chief/fsmash": [Vector2(-33, -78), Vector2(-10, -94)], "chief/usmash": [Vector2(-34, -38), Vector2(-15, -29)],
 	"chief/dsmash": [Vector2(-34, -79), Vector2(-5, -93)],
 	"huscarl/fsmash": [Vector2(-8, -38), Vector2(-6, -67)], "huscarl/usmash": [Vector2(-8, -34), Vector2(-10, -67)],
@@ -341,9 +339,9 @@ const SPRAYS: PackedInt32Array = [-1, 0, 1, 1, 2, 3]  # the spray sheet of a siz
 const CROWD_SPRAY := 1  # with 3 or more alive no spray is bigger than this, and nothing outlives CROWD_DYN_TAIL
 const CROWD_DYN_TAIL := 8
 ## His blade gleams quietly while he owes a harder blow (Fighter.resting), standing: view px from his ground point.
-const OWED := {"immortal": [Vector2(-8, -37), Vector2(10, -33)]}
+const OWED := {"immortal": [Vector2(-20, -37), Vector2(-4, -33)]}
 ## What each fighter's weapon is made of: the mark's sheet and the colour of what it knocks loose.
-const METALS := {"immortal": "steel", "gladiator": "bronze", "ronin": "steel", "knight": "silver", "chief": "flint", "huscarl": "iron", "monk": "wood", "medjay": "bronze", "jaguar": "wood", "han_vanguard": "iron", "celtic_champion": "steel"}
+const METALS := {"gladiator": "bronze", "ronin": "steel", "knight": "silver", "chief": "flint", "huscarl": "iron", "monk": "wood", "medjay": "bronze", "jaguar": "wood", "han_vanguard": "iron", "celtic_champion": "steel", "immortal": "steel"}
 const SPRAY_TINTS := {"bronze": Color("ffd88c"), "steel": Color("cfe2ff"), "silver": Color("f0f0f4"), "flint": Color("f2d6b8"),
 	"iron": Color("ffb868")}
 const TRAIL_FROM := 3  # the size step a launch leaves smoke from, and how many puffs it may leave by step

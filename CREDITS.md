@@ -34,6 +34,10 @@ The Highlander's ghost bear is a real grizzly recorded in Yellowstone by the [US
 and the Acoustic Atlas (Jennifer Jerrett), and his wolf is cut from ["Rallying"](https://commons.wikimedia.org/wiki/File:Rallying.ogg) by Retron (both public domain),
 cleaned, pitched and layered.
 
+The whinny of the Immortal's warhorse is a [horse](https://www.inaturalist.org/observations/359710238) recorded by Tristan Jobin (iNaturalist),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: cut, cleaned, pitched, layered and saved as WAV. His other animals are CC0 1.0
+or royalty-free recordings (no credit required).
+
 The KO's explosion and sword clash are cut, slowed, filtered and layered from CC0 1.0
 recordings (no credit is required, given anyway): ["25 CC0 bang / firework SFX"](https://opengameart.org/content/25-cc0-bang-firework-sfx)
 by rubberduck, ["Muffled Distant Explosion"](https://opengameart.org/content/muffled-distant-explosion) by NenadSimic,
@@ -41,7 +45,7 @@ by rubberduck, ["Muffled Distant Explosion"](https://opengameart.org/content/muf
 ["Medieval sound effects - Weapon impacts"](https://opengameart.org/node/146863) by Ben Jaszczak and Brian Nelson (Still North
 Media).
 
-The Ronin's and the Vanguard's blades, armour and voices are cut, pitched and layered in part from CC0 1.0 recordings on OpenGameArt (no credit is
+The Ronin's, the Vanguard's and the Immortal's blades, armour and voices are cut, pitched and layered in part from CC0 1.0 recordings on OpenGameArt (no credit is
 required, given anyway): ["20 Sword Sound Effects"](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes) by StarNinjas,
 ["Fantasy weapons and apparel"](https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library) by Vehicle,
 ["Swish - bamboo stick"](https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes) by qubodup,

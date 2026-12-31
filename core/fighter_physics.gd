@@ -114,11 +114,22 @@ func _ground_physics(stage: Stage, ldx: int) -> void:
 	x += dx
 	if not stage.on_surface(ground, x):
 		_off_edge(stage, dx)
+	if ground >= 0:
+		y = stage.surface_y(ground) - _lifted()  # struck out of the arc, he is down again on his next step
 	if ground >= 0 and vx == 0:
 		if state == State.SKID:
 			_enter(State.TEETER if x == stage.surface_end(ground, facing) and not (stage.walk_off and ground == 0) else State.IDLE)
 		elif state == State.RUN_TURN:
 			_enter(State.RUN if _sx * facing >= RUN_STICK else State.IDLE)
+
+
+## How high his own blow has him over the floor (Moves.Move.lift): he still stands on it for every rule.
+func _lifted() -> int:
+	if state != State.ATTACK:
+		return 0
+	var up: Vector3i = _moves.get_move(move).lift
+	var n: int = up.y - up.x
+	return 0 if state_frame <= up.x or state_frame >= up.y else up.z * SUB * 4 * (state_frame - up.x) * (up.y - state_frame) / (n * n)
 
 
 ## The edge classes (MVP §4.7.5): what each state does when a move of `dx` took him off his surface.

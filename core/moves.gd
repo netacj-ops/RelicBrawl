@@ -66,6 +66,9 @@ class Move:
 	var next_ways := PackedInt32Array()  # a special's `next` by the way the stick is held at the press, in Way order; empty = always `next`
 	var landing_lag := 0
 	var hop := Vector2i(-1, 0)   # an aerial: (frame, speed) of a spring up in it, once until he lands
+	var shove := 0               # and how hard it pushes him along: v carries him v * v / 13800 px, over v / 27 frames
+	var shove_bit := 0           # each such push has its own mark past Fighter.HOPPED
+	var lift := Vector3i.ZERO   # a blow on the ground: (first frame, last, px) of the arc that carries his body up with it
 	var autocancel_before := 0
 	var autocancel_from := 0
 	var hitboxes: Array[Hitbox] = []  # file order: by id, then by first
@@ -515,7 +518,14 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 		mv.autocancel_from = _num(d, "autocancel_from", 0, mv.len, at, errors)
 		if d.has("hop"):
 			var hop: Dictionary = d["hop"] if typeof(d["hop"]) == TYPE_DICTIONARY else {}
-			mv.hop = Vector2i(_num(hop, "at", 1, mv.len - 1, at + ", hop", errors), _num(hop, "vy", 1, 1500, at + ", hop", errors))
+			mv.hop = Vector2i(_num(hop, "at", 1, mv.len - 1, at + ", hop", errors), _num(hop, "vy", 0 if hop.has("vx") else 1, 1500, at + ", hop", errors) if hop.has("vy") or not hop.has("vx") else 0)
+			if hop.has("vx"):
+				mv.shove = _num(hop, "vx", -600, 600, at + ", hop", errors)
+				mv.shove_bit = 1 + NAMES.find(mv.name) - NAMES.find("nair")
+	elif d.has("lift"):
+		var up: Dictionary = d["lift"] if typeof(d["lift"]) == TYPE_DICTIONARY else {}
+		var first := _num(up, "from", maxi(mv.charge + 1, 0), mv.len - 2, at + ", lift", errors)
+		mv.lift = Vector3i(first, _num(up, "to", first + 2, mv.len, at + ", lift", errors), _num(up, "px", 1, 30, at + ", lift", errors))
 	if mv.kind == Kind.DASH and d.has("on_hit"):
 		mv.on_hit = _special_id(d, "on_hit", at, errors, all)
 	if d.has("movement"):
@@ -754,7 +764,7 @@ static func _read_parts(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 			mv.shot_held = _num(s, "held", 0, mv.hold_max if mv.hold_at >= 0 else 600, at + ", shot", errors)
 		if s.has("long"):
 			mv.shot_long = _special_id(s, "long", at + ", shot", errors, all)
-			mv.shot_long_at = _num(s, "long_at", 1, maxi(mv.hold_max, 1), at + ", shot", errors)
+			mv.shot_long_at = _num(s, "long_at", 1, 120, at + ", shot", errors)
 		if s.has("more"):
 			mv.shot_more = _num(s, "more", 0, 200, at + ", shot", errors)
 		mv.shot_spares = s.get("spares", false) == true
