@@ -488,3 +488,21 @@ func test_the_cpu_uses_every_special_and_comes_home() -> void:
 					if me.lives < lives:
 						lost.append([side, out, down])
 		assert_lte(lost.size(), 3, "level %d, of 28: %s" % [level, lost])
+
+
+## The ancestor who repeats two of his smashes strikes with his own sword, a little over the Highlander's, weaker, and nobody twice.
+func test_the_ancestors_sword_strikes_too() -> void:
+	for c: Array in [["fsmash", 1], ["dsmash", -1]]:
+		for up: int in [24, 0]:
+			var sim := _sim()
+			var tags: Array[bool] = []
+			sim.fighters[0].facing = 1
+			sim.fighters[0]._start_attack(Moves.id_of(c[0]), 1)
+			for n in 60:
+				if sim.fighters[1].hitlag == 0 and tags.is_empty():
+					_put(sim, 1, sim.fighters[0].x / SUB + int(c[1]) * 46, up)
+				sim.step(PackedInt32Array([N, N]))
+				for e: Dictionary in sim.events:
+					if e.type == "hit" and e.attacker == 0:
+						tags.append(e.tags.has("spirit"))
+			assert_eq(tags, [up > 0] as Array[bool], "%s, %d px up" % [c[0], up])

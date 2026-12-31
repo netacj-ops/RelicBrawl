@@ -75,7 +75,8 @@ func test_his_specials_are_the_same_on_both_machines() -> void:
 				assert_true(r.desync.is_empty(), "%s: %s" % [at, r.desync])
 			assert_gt(peers[0].rollbacks + peers[1].rollbacks, 0, "%s: it rolled back" % at)  # he who sees a foe stand still has guessed right
 			var straight := _sim(scene, foe)
-			var again := false  # the weaker plunge after the bounce
+			var bounced := false
+			var again := false  # the plunge after the bounce
 			var states: Array[PackedInt64Array] = [straight.save_state()]
 			var inputs: Array[PackedInt32Array] = []
 			var struck := 0
@@ -88,7 +89,9 @@ func test_his_specials_are_the_same_on_both_machines() -> void:
 				inputs.append(PackedInt32Array([peers[0]._inputs[0][f], peers[0]._inputs[1][f]]))
 				straight.step(inputs[f])
 				states.append(straight.save_state())
-				again = again or (straight.fighters[0].move >= 0 and straight.fighters[0]._moves.names[straight.fighters[0].move] == "dspecial_air" and straight.fighters[0].aim == Moves.Aim.DOWN)
+				var doing: String = straight.fighters[0]._moves.names[straight.fighters[0].move] if straight.fighters[0].move >= 0 else ""
+				bounced = bounced or doing == "dspecial_bounce"
+				again = again or (bounced and doing == "dspecial_air")
 				for e in straight.events:
 					struck += int(e.type == "hit" and e.attacker == 0 and straight.fighters[0]._moves.names[e.move] == scene[3])
 			assert_gt(checks, 6, "%s: checks compared" % at)
