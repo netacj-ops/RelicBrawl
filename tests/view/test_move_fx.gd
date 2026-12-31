@@ -588,6 +588,17 @@ func test_a_spirit_goes_with_him_while_it_strikes_and_fades_when_he_is_struck_ou
 	assert_eq(s[1].moving._bursts.size(), 0, "after its blow too")
 
 
+func test_a_spirit_stands_where_it_strikes_while_the_blow_stands_still() -> void:
+	var s := _setup("knight", {"knight/ftilt": [{"sheet": "vg_beasts", "spirit": "vg_tiger", "from": 0, "ticks": [0, 80], "at": [0, 0]}]})
+	var f: Fighter = s[0].fighters[0]
+	for k in 16:
+		f._start_attack(Moves.id_of("ftilt"), 1)
+		f.state_frame = mini(k, 10)
+		f.hitlag = maxi(0, 16 - k) if k >= 10 else 0
+		s[1].step(NONE, s[0].fighters, k)
+	assert_eq(s[1].moving._bursts[0].age, 10, "its blow is on tick 10, and so is its drawing")
+
+
 func test_a_spirit_goes_with_a_move_broken_off_before_its_blow() -> void:
 	var s := _setup("knight", {"knight/ftilt": [{"sheet": "vg_beasts", "spirit": "vg_tiger", "from": 0, "ticks": [0, 80], "at": [0, 0]}]})
 	var f: Fighter = s[0].fighters[0]
