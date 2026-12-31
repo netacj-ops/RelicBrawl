@@ -1001,7 +1001,7 @@ class Checker:
 						bad("grab_event", int(e.target), "a fighter grabbed himself: %s" % [e])
 				"shot_hit", "shot_end", "bomb_bounce", "bomb_burst", "shot_clank", "coup", "counter", "shot_back", "rain_ball", "rain_burst", "sun_full", "sun_lost", "sun_end", "chain":  # the specials
 					_event_player(e, "player")
-				"soaked", "ignite":  # his rum
+				"horn_stands", "horn_gone", "horn_joins", "horns_shut", "soaked", "ignite":  # his ghost warriors; his rum
 					_event_player(e, "player")
 					_event_player(e, "target")
 				"bounce":
