@@ -129,6 +129,8 @@ class Move:
 	var shot := -1               # own, whose hitboxes and movement (vx, vy) count the frames of its flight
 	var shot_air := -1           # and this instead when he is off the floor (-1: the same)
 	var shot_held := 0           # it leaves only if the move was held this many frames,
+	var shot_long := -1          # held for shot_long_at frames or more it is this one that leaves instead: another beast of the hunt
+	var shot_long_at := 0
 	var shot_more := -1          # and flies so many more frames at the longest hold, its share at a shorter one (-1: one for each frame held)
 	var shot_spares := false     # whom the move itself has struck, it passes by
 	var shot_x := 0
@@ -198,6 +200,7 @@ class Move:
 	var cooldown := 0            # specials: frames after its end before he has it again, or another one with a cooldown (Fighter.cooling)
 	var rest := 0                # the same with a counter of its own (Fighter.resting): it and a cooldown do not lock each other
 	var rest_home := false       # off the stage it is his in spite of its rest: his way back
+	var keeps_floor := false     # a shot that runs along the floor, and falls where there is none (Sim._step_shots)
 	var stands := false          # a shot that stays where it rose: its first frame is 0, and when it is over he has nothing to catch
 	var balls: Array[PackedInt32Array] = []  # a shot of balls in one straight throw each: [the frame it leaves, x, y px, vx, vy sub-px a
 								 # frame]. Its first hitbox is a ball in flight, its second the burst (Sim._throw_balls)
@@ -212,6 +215,10 @@ class Move:
 	var delay_at := -1           # a smash waits here while Attack is held, `delay_max` frames at most
 	var delay_max := 0
 	var close_in := NONE  # (from, to): he and a fighter in front stop at Sim.PUSH_CLOSE, not chest to chest; none
+	var guard := NONE            # on these frames his shield takes one blow of guard_most at most from the front, for half its damage, and the move goes on;
+	var guard_most := 0          # his next blow with an `owed` hitbox within guard_owed frames is then OWED_MORE % harder (Fighter.resting counts them,
+	var guard_owed := 0          # so nobody has both a guard and a `rest`)
+	var mirror := NONE           # on these frames its hitboxes turn round a thrown weapon they meet: it is his now (Sim._clank_shots)
 	var armour_from := -1        # heavy armour on frames armour_from to armour_to (Combat.armoured); -1 if none
 	var armour_to := -1
 	var armour_kb := 0           # the knockback it takes unmoved; Combat.KB_CAP's 2500 is super armour
@@ -269,6 +276,7 @@ class Hitbox:
 	var burn := 0                # frames one whom it finds soaked burns
 	var floor_at := 0            # it is out only where his floor reaches this many px before him: a fire that runs along it; 0 = anywhere
 	var grow := 0                # % bigger at a full charge, away from him: a blast stays at the muzzle
+	var owed := false            # harder after his shield has taken a blow (Move.guard)
 	var over := 0                # % more damage on one who already has more than 100 %; never on a shield
 
 
@@ -336,7 +344,7 @@ static func from_dict(data: Dictionary) -> Moves:
 		else:
 			found.append(_read_move(id, specials[m.names[id]], m.errors, m.names))
 	for mv in found:
-		for to: int in ([mv.next, mv.finish, mv.home, mv.cling, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.shot_air, mv.burst, mv.sun, mv.chain_go, mv.hold_go] + mv.branch + Array(mv.next_ways) if mv != null else []):
+		for to: int in ([mv.next, mv.finish, mv.home, mv.cling, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.shot_air, mv.shot_long, mv.burst, mv.sun, mv.chain_go, mv.hold_go] + mv.branch + Array(mv.next_ways) if mv != null else []):
 			if to >= 0 and to < found.size() and found[to] == null:
 				m.errors.append("%s goes on to \"%s\", which he does not have." % [mv.name, m.names[to]])
 	if data.has("grab"):
@@ -349,6 +357,8 @@ static func from_dict(data: Dictionary) -> Moves:
 			if mv != null and mv.sun >= 0:
 				m.sun = mv.sun
 			m.cools = m.cools or (mv != null and mv.cooldown > 0)
+		if found.any(func(mv: Move) -> bool: return mv != null and mv.guard != NONE) and found.any(func(mv: Move) -> bool: return mv != null and mv.rest > 0):
+			m.errors.append("A fighter with a \"guard\" cannot have a \"rest\": both count in Fighter.resting.")
 		m.has_windows = found.any(func(mv: Move) -> bool: return mv != null and (mv.low != NONE or mv.safe != NONE or mv.no_body != NONE))
 		for mv in found:
 			if mv != null:
@@ -532,6 +542,11 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 	mv.low = _window(d, "low", mv.len, at, errors)
 	mv.flat = mv.low != NONE and d["low"].get("flat", false) == true
 	mv.safe = _window(d, "safe", mv.len, at, errors)
+	mv.mirror = _window(d, "mirror", mv.len, at, errors)
+	mv.guard = _window(d, "guard", mv.len, at, errors)
+	if mv.guard != NONE:
+		mv.guard_most = _num(d["guard"], "most", 1, 300, at + ", guard", errors)
+		mv.guard_owed = _num(d["guard"], "owed", 1, 300, at + ", guard", errors)
 	if kind == Kind.SPECIAL:
 		_read_special(mv, d, at, errors, all)
 	mv.close_in = _window(d, "close_in", mv.len, at, errors)
@@ -647,6 +662,7 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 		mv.rest = _num(d, "rest", 1, 600, at, errors)
 		mv.rest_home = d.get("rest_home", false) == true
 	mv.stands = d.get("stands", false) == true
+	mv.keeps_floor = d.get("keeps_floor", false) == true
 	if d.has("balls"):
 		_read_balls(mv, d["balls"], at, errors)
 	if d.has("whirl"):
@@ -736,6 +752,9 @@ static func _read_parts(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 		mv.shot_life = _num(s, "life", 1, 200, at + ", shot", errors)
 		if s.has("held"):
 			mv.shot_held = _num(s, "held", 0, mv.hold_max if mv.hold_at >= 0 else 600, at + ", shot", errors)
+		if s.has("long"):
+			mv.shot_long = _special_id(s, "long", at + ", shot", errors, all)
+			mv.shot_long_at = _num(s, "long_at", 1, maxi(mv.hold_max, 1), at + ", shot", errors)
 		if s.has("more"):
 			mv.shot_more = _num(s, "more", 0, 200, at + ", shot", errors)
 		mv.shot_spares = s.get("spares", false) == true
@@ -1011,6 +1030,7 @@ static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedSt
 	if d.has("floor"):
 		h.floor_at = _num(d, "floor", 1, 200, at, errors)
 	h.gain = d.get("gain", false) == true
+	h.owed = d.get("owed", false) == true
 	h.ghost = d.get("ghost", false) == true
 	h.answer = d.get("answer", false) == true
 	h.apart = h.answer or h.ghost or d.get("apart", false) == true

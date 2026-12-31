@@ -834,16 +834,19 @@ func _step_shots() -> void:
 		f.shot_x += by.x
 		f.shot_y += by.y
 		f.shot_left -= 1
+		if flies.keeps_floor and not _shot_lands(f, 0):
+			f.shot_y += PET_FALL
+			_shot_lands(f, PET_FALL)
 		if flies.pet:
 			_shot_lands(f, by.y)  # on the floor before it counts as in the stone: it goes on from there
 		if f.shot_x < stage.blast_left or f.shot_x > stage.blast_right or f.shot_y > stage.blast_bottom or f.shot_left == 0 or (f.shot_x > stage.floor_left and f.shot_x < stage.floor_right
-				and f.shot_y > stage.floor_y and f.shot_y < stage.floor_bottom) or _shot_lands(f, by.y):
+				and f.shot_y > stage.floor_y and f.shot_y < stage.floor_bottom) or not flies.keeps_floor and _shot_lands(f, by.y):
 			_spend_shot(i, "shot_end")
 
 
 ## What he threw meets a floor or a thin platform, by a fall of `down`: it stops there.
 func _shot_lands(f: Fighter, down: int) -> bool:
-	var k: int = stage.landing(f.shot_x, f.shot_y - down, f.shot_y) if down > 0 else -1
+	var k: int = stage.landing(f.shot_x, f.shot_y - down, f.shot_y) if down > 0 or f._moves.get_move(f.shot).keeps_floor else -1
 	if k >= 0:
 		f.shot_y = stage.surface_y(k)
 	return k >= 0
@@ -1121,9 +1124,17 @@ func _clank_shots() -> void:
 				continue
 			var d: int = _blow(f, mv, mv.hitboxes[box[5]], 0, f.shot_mask)[2]
 			for t in fighters.size():
-				if t == a or a in gone or _mates(a, t):
+				var o: int = f.shot_owner(a)
+				if t == o or a in gone or _mates(o, t):
 					continue
 				var g: Fighter = fighters[t]
+				if g.hitlag == 0 and g._now() != null and g._within(g._now().mirror) and _turns_round(mv) and hitboxes(t).any(func(m: PackedInt32Array) -> bool: return Combat.touches(box, m)):
+					f.shot_dir = -f.shot_dir
+					f.shot_mask = (t + 1) << Fighter.TURNED
+					f.shot_left += f.shot_age  # and it has its whole way before it again
+					f.shot_age = 0
+					events.append({"type": "shot_turned", "player": t, "target": a, "x": box[0], "y": box[1]})
+					break
 				if shot_boxes(t).any(func(o: PackedInt32Array) -> bool: return Combat.touches(box, o)):
 					gone.append(a)
 				elif g.hitlag == 0 and not (g.countering() and g._moves.get_move(g.move).pockets) and hitboxes(t).any(func(o: PackedInt32Array) -> bool:
@@ -1131,6 +1142,11 @@ func _clank_shots() -> void:
 					gone.append(a)
 	for a in gone:
 		_spend_shot(a, "shot_clank")
+
+
+## A blade can turn it round: one plain thing that flies, not a beast, a bomb, a rain or a blast.
+static func _turns_round(mv: Moves.Move) -> bool:
+	return not mv.pet and not mv.stands and mv.burst < 0 and mv.balls.is_empty()
 
 
 ## After the hits: a clank's loser rebounds, unless a bystander's hit this frame took him out of his move. He could
@@ -1151,10 +1167,13 @@ func _clank_damage(f: Fighter, n: int) -> int:
 	return _blow(f, mv, mv.hitboxes[n], f.charge, f.hit_mask)[2]
 
 
+const OWED_MORE := 115  # % of a blow after his shield has taken one (Moves.Move.guard)
+
+
 ## What hitbox h of his move mv deals: [charged, the stale factor, both]. A counter's answer gives back what he
 ## caught, and a smash his ancestor repeats has both their blows (`shield`: his own only, the ancestor's comes later).
 func _blow(f: Fighter, mv: Moves.Move, h: Moves.Hitbox, charge: int, mask: int, short_hop := false, shield := false) -> PackedInt32Array:
-	var base: int = maxi(f.caught, f.sleeve_blow) if h.answer else h.damage + (h.echo if f.ghost == 1 and not shield else 0)
+	var base: int = maxi(f.caught, f.sleeve_blow) if h.answer else h.damage * (OWED_MORE if h.owed and f.resting > 0 else 100) / 100 + (h.echo if f.ghost == 1 and not shield else 0)
 	var b: int = Combat.charged(base, charge if mv.kind == Moves.Kind.SMASH else 0, short_hop, tuning)
 	var s: int = Combat.stale_factor(f.stale, mv.id, mask & Fighter.QUEUED != 0)
 	return PackedInt32Array([b, s, Combat.staled(b, s)])
@@ -1259,9 +1278,10 @@ func _find_hits_of(a: int, boxes: Array[PackedInt32Array], thrown: bool, out: Ar
 			mask &= ~(mask >> Fighter.BLOCKED & Fighter.HIT_PLAYERS)  # who blocked the smash can still be hit by the ancestor
 		if thrown and not mv.balls.is_empty():
 			mask &= ~Fighter.HIT_PLAYERS  # each ball strikes for itself, and is gone then
+		var o: int = f.shot_owner(a) if thrown else a
 		for t in fighters.size():
 			var g: Fighter = fighters[t]
-			if t == a or _mates(a, t) or (not thrown and f.partner == t + 1) or (not thrown and a < _catches.size() and _catches[a] == t) or (mask >> t) & 1 != 0 or (not thrown and (_clanked[a] >> t) & 1 != 0) or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN:
+			if t == o or _mates(o, t) or (not thrown and f.partner == t + 1) or (not thrown and a < _catches.size() and _catches[a] == t) or (mask >> t) & 1 != 0 or (not thrown and (_clanked[a] >> t) & 1 != 0) or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN:
 				continue
 			if thrown and f.state == Fighter.State.HELD and f.partner == t + 1 and g.state == Fighter.State.SPECIAL and g._now().carry != Moves.NONE:
 				continue  # what he threw before he was caught does not free him from a special's grip; others still can
@@ -1286,7 +1306,7 @@ func _find_hits_of(a: int, boxes: Array[PackedInt32Array], thrown: bool, out: Ar
 			if not shield:
 				tx = clampi(box[0], mini(hurt[0], hurt[2]) - hurt[4], maxi(hurt[0], hurt[2]) + hurt[4])
 				ty = clampi(box[1], mini(hurt[1], hurt[3]) - hurt[4], maxi(hurt[1], hurt[3]) + hurt[4])
-			out.append({"a": a, "ball": box[6] if box.size() > 6 else -1, "t": t, "h": h, "n": box[5], "b": blow[0], "s": blow[1], "d": blow[2],
+			out.append({"a": a, "by": o, "ball": box[6] if box.size() > 6 else -1, "t": t, "h": h, "n": box[5], "b": blow[0], "s": blow[1], "d": blow[2],
 				"a_percent": f.percent, "a_facing": f.shot_dir if thrown else f.facing,
 				"a_x": f.shot_x - f.shot_dir * Fighter.HALF_W * 2 if thrown else f.x, "move": mv.id, "kind": mv.kind, "thrown": thrown,
 				"echo": Fighter.ECHO_LAG if h.echo > 0 and f.ghost == 1 and not thrown else 0, "first": mask & Fighter.QUEUED == 0, "shield": shield, "part": hurt[5], "x": tx, "y": ty, "voided": false,
@@ -1341,6 +1361,8 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 		var crouch: bool = target.state == Fighter.State.CROUCH
 		if target.countering():
 			_catch_blow(found, t, victim_lag, attacker_lag)
+		elif target.guarding():
+			_guard_blow(found, t, victim_lag, attacker_lag)
 		var unhurt: bool = target.invincible()  # his hurtboxes' status 1: hits connect and do nothing to him
 		var broken: bool = _resolve_shield_hits(found, t, victim_lag, attacker_lag, rebound_from)
 		var had: int = target.percent
@@ -1375,7 +1397,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 			r.coup = h.gain
 			victim_lag[t] = maxi(victim_lag[t], r.lag)
 			if target.powered() or target.clanks() and Combat.armoured(r.kb, target._moves.get_move(target.move), target.state_frame):
-				_credit(t, r.a)  # the damage counts toward a KO
+				_credit(t, r.by)  # the damage counts toward a KO
 				r.kb = 0  # the hit event shows no launch
 				continue  # heavy armour, or the sun's power: damage and hitlag, no launch (decision 81)
 			if best.is_empty() or r.kb > best.kb:  # a tie keeps the lower attacker number
@@ -1397,11 +1419,11 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 				events.append({"type": "stuck", "attacker": best.a, "target": t, "x": target.x, "y": target.y})
 			else:
 				target.sdi_mult = best.h.sdi
-				target.take_hit(best.kb, best.angle, best.a + 1, toward, victim_lag[t], best.h.stun)
-			_struck(t, best.a)
+				target.take_hit(best.kb, best.angle, best.by + 1, toward, victim_lag[t], best.h.stun)
+			_struck(t, best.by)
 			took_hit[t] = true
 			# a new launch sets kb_from to this attacker; a stacked hit on someone else's launch leaves it
-			best.tumble = target.state == Fighter.State.TUMBLE and target.kb_from == best.a + 1
+			best.tumble = target.state == Fighter.State.TUMBLE and target.kb_from == best.by + 1
 	for r in found:
 		if r.ball >= 0:
 			_burst_ball(r.a, r.ball, r.x, r.y)
@@ -1453,6 +1475,8 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 					first = r
 		if not first.is_empty():
 			fighters[a].stale = Combat.push_stale(fighters[a].stale, first.move, on_shield)
+			if first.h.owed:
+				fighters[a].resting = 0  # given
 			if not thrown:
 				fighters[a].hit_mask |= Fighter.QUEUED  # not set by a void record: that leaves nothing (the Fable audit's L2)
 			elif first.ball >= 0:
@@ -1517,6 +1541,36 @@ func _catch_blow(found: Array[Dictionary], t: int, victim_lag: Array[int], attac
 		g.hit_mask = 1 << best.a
 		fighters[best.a].invuln = 0
 		fighters[best.a].grab_immune = 0
+
+
+## Target t's shield is before him in a move with a `guard`: it takes the blows of this step for half their damage and the move
+## goes on. One from behind, or harder than it can take, goes through, and the others with it.
+func _guard_blow(found: Array[Dictionary], t: int, victim_lag: Array[int], attacker_lag: Array[int]) -> void:
+	var g: Fighter = fighters[t]
+	var mv: Moves.Move = g._now()
+	var best: Dictionary = {}
+	for r in found:
+		if r.t != t:
+			continue
+		if (r.a_x - g.x) * g.facing < 0 or r.d > mv.guard_most * 100:
+			return
+		if best.is_empty() or r.d > best.d:
+			best = r
+	if best.is_empty():
+		return
+	var lag: int = Combat.hitlag(best.d, best.h.hitlag, false, fighters.size(), false, false, tuning)
+	for r in found:
+		if r.t == t:
+			r.voided = true
+			_mark(r)
+			if not r.thrown:
+				attacker_lag[r.a] = maxi(attacker_lag[r.a], lag)
+	victim_lag[t] = lag
+	g.hit_mask |= Fighter.GUARDED
+	g.resting = mv.guard_owed
+	_credit(t, best.by)
+	_extra(t, _shown(best.d) / 2)
+	events.append({"type": "unbroken", "player": t, "target": best.by, "x": best.x, "y": best.y})
 
 
 ## The shield records on target t, in record order (MVP §5, §6.6): shield damage, the shield hitlag, shield SDI, and
