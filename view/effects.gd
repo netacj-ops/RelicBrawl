@@ -106,7 +106,7 @@ const OWN_ONLY := {
 	"legionary/fsmash": [[3, "shield_scrape", 3.0], [18, "leap", 2.0], [32, "stamp", -2.0], [33, "comrades", 0.0]], "legionary/usmash": [[3, "standard_raise", 2.0], [12, "eagle_wings", 2.0], [15, "eagle_cry", 0.0]], "legionary/dsmash": [[2, "boar_snort", 2.0], [11, "edge_slam", -5.0], [16, "wolf_snarl", 2.0]], "legionary/nair": [[1, "gear", 3.0]],
 	"legionary/fair": [[3, "pilum_ready", 3.0]], "legionary/bair": [[1, "gear", 2.0]], "legionary/uair": [[1, "pilum_ready", 2.0]], "legionary/dair": [[2, "shield_scrape", 2.0], [7, "plunge", 3.0]],
 	"legionary/nspecial": [[2, "gear", 2.0], [4, "pilum_draw", 3.0], [12, "pilum_ready", 3.0], [14, "pilum_throw", 3.0], [14, "pilum_throw_full", 3.0], [16, "voice", 0.0], [17, "throw", 2.0], [18, "gear", 4.0]], "legionary/pilum_on": [[1, "stab_deep", 2.0]], "legionary/sspecial": [[1, "gear", 2.0], [1, "standard_raise", 3.0]], "legionary/wolf": [[3, "wolf_run", 4.0], [6, "wolf_snarl", 3.0]],
-	"legionary/boar": [[3, "boar_run", 4.0], [5, "boar_snort", 4.0]], "legionary/horse": [[3, "horse_call", 3.0], [12, "horse_mount", 4.0]], "legionary/minotaur": [[0, "bull_breath", 4.0], [16, "bull_step", 4.0], [21, "bull_roar", 3.0], [27, "bull_step", 4.0], [34, "bull_step", 4.0]], "legionary/bull_charge": [[1, "bull_seize", 3.0], [5, "bull_step", 4.0], [11, "bull_step", 4.0], [17, "bull_step", 4.0], [24, "bull_breath", 3.0]], "legionary/wolf_drag": [[1, "wolf_bite", 3.0], [11, "thrust", 3.0]], "legionary/uspecial": [[1, "wheel_gather", 3.0], [9, "sweep", 2.0], [50, "wheel_last", 3.0], [56, "voice", 0.0]],
+	"legionary/boar": [[3, "boar_run", 4.0], [5, "boar_snort", 4.0]], "legionary/horse": [[0, "horse_come", 0.0], [3, "horse_call", 3.0], [12, "horse_mount", 4.0], [48, "horse_go", 0.0]], "legionary/minotaur": [[0, "bull_breath", 4.0], [16, "bull_step", 4.0], [21, "bull_roar", 3.0], [27, "bull_step", 4.0], [34, "bull_step", 4.0]], "legionary/bull_charge": [[1, "bull_seize", 3.0], [5, "bull_step", 4.0], [11, "bull_step", 4.0], [17, "bull_step", 4.0], [24, "bull_breath", 3.0]], "legionary/wolf_drag": [[1, "wolf_bite", 3.0], [11, "thrust", 3.0]], "legionary/uspecial": [[1, "wheel_gather", 3.0], [9, "sweep", 2.0], [50, "wheel_last", 3.0], [56, "voice", 0.0]],
 	"legionary/uspecial_air": [[1, "eagle_wings", 3.0], [2, "sweep", 2.0], [22, "wheel_last", 2.0]], "legionary/dspecial": [[1, "gear", 2.0], [3, "shields_lock", 3.0]], "legionary/testudo_burst": [[1, "shields_burst", 2.0], [3, "three_swords", 3.0], [5, "voice", 0.0]], "legionary/testudo_broken": [[0, "shields_break", 3.0], [10, "comrades", -2.0]],
 	"legionary/dspecial_air": [[1, "testudo_drop", 3.0], [2, "shields_lock", 0.0]], "legionary/testudo_land": [[0, "testudo_land", 3.0]], "legionary/ledge_attack": [[1, "gear", 5.0], [8, "swing_heavy", 2.0]], "legionary/throw_f": [[2, "gear", 5.0], [7, "lunge", 3.0], [13, "shield_bash", -1.0]],
 	"legionary/throw_b": [[3, "heave", 4.0], [17, "throw", 5.0]], "legionary/throw_u": [[4, "heave", 4.0], [9, "voice", 0.0], [17, "shield_bash", -3.0]], "legionary/throw_d": [[2, "heave", 4.0], [14, "stamp", 2.0], [16, "thrust", 3.0], [22, "stab_deep", -2.0]], "legionary/taunt": [[4, "shield_set", 4.0], [18, "sword_beat", 2.0], [36, "sword_beat", 2.0], [72, "gear", 3.0]],
@@ -939,6 +939,8 @@ func _own_hit(e: Dictionary, key: String, heavy: bool, drop: float, at: Vector2,
 	if his is Dictionary:
 		his = his[his.keys().filter(func(from: int) -> bool: return from <= tick).max()]
 	var own := _own(who, "snake_bite" if key == "ronin/dtilt" and tags.has("sweetspot") else String(his))
+	if tags.has("spirit") and _own(who, moving.striker(who) + "_strike") != "":  # only his animal reached him
+		own = _own(who, moving.striker(who) + "_strike")
 	if own in ["", _own(who, "hit")] and (tags.has("sweetspot") or tags.has("late")) and _own(who, "ball") != "":  # the ball at the chain's end, not the blade
 		own = _own(who, "ball")
 	if tags.has("meteor") and _own(who, "spike") != "":
@@ -1268,6 +1270,12 @@ func _own_cue(key: String, i: int, c: Array) -> Array:
 func _play_own(slot: String, db: float, i: int, f: Fighter, frame := -1, cue := 0) -> void:
 	if _own(i, slot) != "":
 		_play_once(_own(i, slot), db, i, f, frame, cue)
+
+
+## A spirit animal's sound at its place (MoveFx._voices), once, however often a rollback brings the tick back.
+func beast(slot: String, i: int, at: Vector2) -> void:
+	if _own(i, slot) != "" and not _again([slot, i], _frame):
+		_play(_own(i, slot), 0.0, i, at)
 
 
 ## The thin mist at his ancestor's feet as that one comes or goes.
