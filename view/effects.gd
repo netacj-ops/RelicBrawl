@@ -939,6 +939,8 @@ func _own_hit(e: Dictionary, key: String, heavy: bool, drop: float, at: Vector2,
 	if his is Dictionary:
 		his = his[his.keys().filter(func(from: int) -> bool: return from <= tick).max()]
 	var own := _own(who, "snake_bite" if key == "ronin/dtilt" and tags.has("sweetspot") else String(his))
+	if tags.has("spirit") and _own(who, moving.striker(who) + "_strike") != "":  # only his animal reached him
+		own = _own(who, moving.striker(who) + "_strike")
 	if own in ["", _own(who, "hit")] and (tags.has("sweetspot") or tags.has("late")) and _own(who, "ball") != "":  # the ball at the chain's end, not the blade
 		own = _own(who, "ball")
 	if tags.has("meteor") and _own(who, "spike") != "":
@@ -1268,6 +1270,12 @@ func _own_cue(key: String, i: int, c: Array) -> Array:
 func _play_own(slot: String, db: float, i: int, f: Fighter, frame := -1, cue := 0) -> void:
 	if _own(i, slot) != "":
 		_play_once(_own(i, slot), db, i, f, frame, cue)
+
+
+## A spirit animal's sound at its place (MoveFx._voices), once, however often a rollback brings the tick back.
+func beast(slot: String, i: int, at: Vector2) -> void:
+	if _own(i, slot) != "" and not _again([slot, i], _frame):
+		_play(_own(i, slot), 0.0, i, at)
 
 
 ## The thin mist at his ancestor's feet as that one comes or goes.

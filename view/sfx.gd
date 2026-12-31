@@ -36,10 +36,14 @@ const OWN := {"swing_light": "whiff_light", "swing_heavy": "whiff_heavy", "swing
 		"splat": "land", "splat_l": "land", "splat_r": "land", "slap": "land", "slap_l": "land", "slap_r": "land", "click": "land", "click_l": "land", "click_r": "land",
 		"drip": "land", "drip_l": "land", "drip_r": "land", "patter": "land", "patter_l": "land", "patter_r": "land", "drop": "", "drop_l": "", "drop_r": "",  # what lands; _l and _r: SIDED
 		"rush": "ko_hit", "glass": "ko_hit", "splash": "ko_hit", "slide": "", "away": "ko_hit", "far": "ko_hit", "wha": "ko_hit", "bam": "ko_hit",  # a KO's at the screen and in the distance (view/ko_show.gd), Decisive Victory's: show_rush ...
+		"wolf_come": "", "wolf_go": "", "wolf_strike": "", "boar_come": "", "boar_go": "", "boar_strike": "", "bull_come": "", "bull_go": "", "eagle_come": "", "eagle_go": "", "eagle_strike": "",  # a spirit animal's (MoveFx._voices): it gathers, goes, strikes
+		"horse_come": "", "horse_go": "", "horse_strike": "", "wall_come": "", "wall_go": "", "wall_strike": "", "tortoise_come": "", "tortoise_go": "", "buffalo_come": "", "buffalo_go": "", "leopard_come": "", "leopard_go": "", "elephant_come": "", "elephant_go": "", "skull_come": "", "skull_go": "",
+		"saker_come": "", "saker_go": "", "saker_strike": "", "hound_come": "", "hound_go": "", "hound_strike": "", "lion_come": "", "lion_go": "", "caracal_come": "", "caracal_go": "",
 		"side": "", "up": "", "down": "", "free": ""}  # a throw's (view/effects.gd FLINGS): fling_side ...
 ## dB on the fighters' own takes, over the level they were cut to (the owner, 2026-12-23: "the swinging doesn't have a sound. It should
 ## have a sound"): swings and hits lay no louder than the music. The hits go up more, so every swing stays under its hit. {}: as before.
-const OWN_DB := {"swing_light": 5.5, "swing_heavy": 4.0, "swing_big": 4.0, "toss": 5.0, "whirl": 4.0, "throw_spin": 3.0, "chain": 5.0, "chain_long": 5.0,
+const OWN_DB := {"wolf_strike": 5.0, "boar_strike": 5.0, "eagle_strike": 5.0, "wall_strike": 5.0, "horse_strike": 5.0, "saker_strike": 5.0, "hound_strike": 5.0,
+		"swing_light": 5.5, "swing_heavy": 4.0, "swing_big": 4.0, "toss": 5.0, "whirl": 4.0, "throw_spin": 3.0, "chain": 5.0, "chain_long": 5.0,
 		"hit": 6.0, "hit_heavy": 5.0, "hit_light": 6.0, "ball": 5.0, "stick": 5.0, "haft": 5.0, "shield": 5.0, "grab": 6.0, "sand_hit": 5.0,
 		"kick_hit": 5.0, "shield_bash": 5.0, "snake_bite": 5.0, "paw_hit": 5.0, "boom_hit": 5.0, "bear_hit": 5.0, "wolf_bite": 5.0, "stab": 5.0, "slice": 5.0, "spike": 5.0, "kick": 5.0, "tiger_bite": 5.0, "stab_deep": 5.0, "boss_punch": 5.0, "rim_hook": 5.0, "edge_slam": 5.0, "pilum_hit": 5.0, "pilum_fling": 5.0, "brow": 5.0, "boar_gore": 5.0, "horse_trample": 5.0, "bull_seize": 5.0, "bull_slam": 5.0, "rim": 5.0, "shove": 5.0, "pommel": 5.0, "hook": 5.0, "hound_bite": 5.0, "falcon_rake": 5.0, "lion_bite": 5.0, "caracal_clap": 5.0}
 ## dB on a fighter's running steps, his jumps and his normal landing (the owner, 2026-12-23: "All the walk sounds should be quieter for
