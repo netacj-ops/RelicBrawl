@@ -427,6 +427,9 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 	if (f.state == S.ATTACK and f._now().next >= Moves.NAMES.size() and f.hit_mask & Fighter.LANDED != 0 and f.state_frame >= f._now().next_from
 			and _dice(sim.frame - f.state_frame, me + 8, _salt(sim)) < 40 + level * 5):
 		return _tap(press, InputFrame.ATTACK, 0, 0)  # the other end of the tilt that landed
+	if (_horned(f) and (f.state == S.AIR or f.state in ACT_STATES) and f.x > st.floor_left and f.x < st.floor_right and not t.intangible()
+			and _between(f, t)):  # before he shields or dodges: his ghosts strike from behind the foe
+		return _tap(press, InputFrame.SPECIAL, 0, 127)
 	var lands: int = _leap_lands(sim, me, level)
 	if lands >= 0 and (f.state == S.SHIELD or f.state in ACT_STATES):  # a shield keeps him out of the floor
 		if lands <= 12:
@@ -1721,7 +1724,7 @@ static func _horned(f: Fighter) -> bool:
 static func _between(f: Fighter, t: Fighter) -> bool:
 	for k in 2:
 		var h: PackedInt32Array = Horns.read(f, k)
-		if not h.is_empty() and h[Horns.RUNS] == 0 and (h[Horns.X] - t.x) * signi(t.x - f.x) > 12 * SUB and absi(h[Horns.Y] - t.y) <= GHOST_LINE * SUB and absi(f.y - t.y) <= GHOST_LINE * SUB:
+		if not h.is_empty() and h[Horns.RUNS] == 0 and (h[Horns.X] - t.x) * signi(t.x - f.x) > 0 and absi(h[Horns.Y] - t.y) <= GHOST_LINE * SUB and absi(f.y - t.y) <= GHOST_LINE * SUB:
 			return true
 	return false
 

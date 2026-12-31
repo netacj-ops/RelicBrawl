@@ -89,7 +89,7 @@ static func step(sim: Sim) -> void:
 		var row: PackedInt32Array = _row(f)
 		var had: int = out(f)
 		var now: Moves.Move = f._now() if f.state == Fighter.State.SPECIAL and f.hitlag == 0 and f.state_frame != f._f0 else null
-		var shot: bool = f.shot == row[Row.WITH] and f.shot_age == 1 and f.shot_left > 0
+		var shot: bool = f.shot == row[Row.WITH] and f.shot_age == 1 and f.shot_left > 0 and f.shot_owner(i) == i  # not once more when it is turned round
 		for k in 2:
 			var h: PackedInt32Array = read(f, k)
 			if h.is_empty():
@@ -107,6 +107,7 @@ static func step(sim: Sim) -> void:
 				h[LEFT] = 0
 				sim.events.append({"type": "horn_gone", "player": i, "x": h[X], "y": h[Y], "hit": true})
 			_keep(f, k, h)
+		# meant so: one begun before the last was gone is still placed, in spite of the wait
 		if now != null and now.id == f._moves.horns and f.state_frame == row[Row.AT] and f.ground >= 0 and out(f) < 2:
 			_keep(f, 0 if f.hook_x == 0 else 1, PackedInt32Array([f.x, f.y, row[Row.LIFE], 0, 0, f.facing, 0, 0]))
 			sim.events.append({"type": "horn_stands", "player": i, "x": f.x, "y": f.y})
@@ -141,26 +142,33 @@ static func _go(sim: Sim, i: int, h: PackedInt32Array, row: PackedInt32Array, sh
 		sim.events.append({"type": "horn_gone", "player": i, "x": h[X], "y": h[Y], "hit": false})
 
 
+## Of two as near the one on the side it looks to; still a tie, by the frame, so that no seat is the better one.
 static func _nearest(sim: Sim, i: int, h: PackedInt32Array) -> int:
 	var best := -1
 	var least := 0
 	for t in sim.fighters.size():
 		var g: Fighter = sim.fighters[t]
 		var far: int = absi(g.x - h[X]) + absi(g.y - h[Y])
-		if t != i and not sim._mates(i, t) and g.state != Fighter.State.OUT and g.state != Fighter.State.RESPAWN and (best < 0 or far < least):
+		if t != i and not sim._mates(i, t) and g.state != Fighter.State.OUT and g.state != Fighter.State.RESPAWN and (best < 0 or far < least or (far == least and _rather(sim, h, t, best))):
 			best = t
 			least = far
 	return best
+
+
+static func _rather(sim: Sim, h: PackedInt32Array, t: int, best: int) -> bool:
+	var a: bool = (sim.fighters[t].x - h[X]) * h[DIR] > 0
+	var b: bool = (sim.fighters[best].x - h[X]) * h[DIR] > 0
+	return a if a != b else sim.frame % 2 == 1
 
 
 static func _scattered(sim: Sim, i: int, h: PackedInt32Array) -> bool:
 	var body := PackedInt32Array([h[X], h[Y] - BODY[0], h[X], h[Y] - BODY[1], BODY[2], 0, 0])
 	for t in sim.fighters.size():
 		var g: Fighter = sim.fighters[t]
-		if t == i or sim._mates(i, t):
-			continue
+		var by: int = g.shot_owner(t)
 		var meets := func(b: PackedInt32Array) -> bool: return Combat.touches(b, body)
-		if (g.move >= 0 and g.attacking() and sim.hitboxes(t).any(meets)) or (g.shot != 0 and sim.shot_boxes(t).any(meets)):
+		if ((t != i and not sim._mates(i, t) and g.move >= 0 and g.attacking() and sim.hitboxes(t).any(meets))
+				or (by != i and not sim._mates(i, by) and g.shot != 0 and sim.shot_boxes(t).any(meets))):
 			return true
 	return false
 

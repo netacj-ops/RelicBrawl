@@ -175,7 +175,7 @@ func _special(stage: Stage) -> void:
 		return
 	if mv.drop != Moves.NONE:
 		_roll_on(stage, mv)
-	if state_frame == mv.shot_at and charge >= mv.shot_held:
+	if state_frame == mv.shot_at and charge >= mv.shot_held and not (mv.led and shot != 0 and shot_left > 0):  # no herd while his spear is still out
 		shot = mv.shot_long if mv.shot_long >= 0 and charge >= mv.shot_long_at else (mv.shot_air if ground < 0 and mv.shot_air >= 0 else mv.shot)
 		shot_x = x + facing * mv.shot_x * SUB
 		shot_y = y + mv.shot_y * SUB

@@ -459,14 +459,14 @@ func _drag_along() -> void:
 
 
 ## A move with a `stop`: this step takes him no nearer than that to a fighter before him, struck or not (one just struck has no push
-## body, and he would step into him). One who was nearer already stays where he is.
+## body, and he would step into him). One who was nearer already stays where he is. Back, off a shield, he goes freely.
 func _stop_short() -> void:
 	if not fighters.any(func(f: Fighter) -> bool: return f._moves.has_stop):
 		return
 	var to := PackedInt32Array()  # read from all before anyone is set back: player numbers decide nothing
 	for f in fighters:
 		var x: int = f.x
-		if f.state == Fighter.State.ATTACK and f._moves.get_move(f.move).stop > 0:
+		if f.state == Fighter.State.ATTACK and f._moves.get_move(f.move).stop > 0 and (f.x - f._x0) * f.facing > 0:
 			for g in fighters:
 				if g != f and g.state != Fighter.State.OUT and g.state != Fighter.State.RESPAWN and absi(g.y - f.y) < Fighter.HEIGHT and (g.x - f._x0) * f.facing > 0:
 					x = f.facing * maxi(f._x0 * f.facing, mini(x * f.facing, g.x * f.facing - f._moves.get_move(f.move).stop * Fighter.SUB))
@@ -1386,7 +1386,7 @@ func _find_hits_of(a: int, boxes: Array[PackedInt32Array], thrown: bool, out: Ar
 			mask &= ~(mask >> Fighter.BLOCKED & Fighter.HIT_PLAYERS)  # who blocked the smash can still be hit by the ancestor
 		if thrown and not mv.balls.is_empty():
 			mask &= ~Fighter.HIT_PLAYERS  # each ball strikes for itself, and is gone then
-		var o: int = f.shot_owner(a) if thrown else a
+		var o: int = f.shot_owner(a) if thrown and ghost.is_empty() else a  # a ghost stays his, whoever turned his spear
 		for t in fighters.size():
 			var g: Fighter = fighters[t]
 			if t == o or _mates(o, t) or (not thrown and f.partner == t + 1) or (not thrown and a < _catches.size() and _catches[a] == t) or (mask >> t) & 1 != 0 or (not thrown and (_clanked[a] >> t) & 1 != 0) or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN:
@@ -1583,7 +1583,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 		var first: Dictionary = {}
 		var on_shield := true  # a shield entry if every connection this frame was on a shield
 		for r in found:
-			if r.a == a and r.thrown == thrown and not r.voided:
+			if r.a == a and r.thrown == thrown and r.horn < 0 and not r.voided:
 				on_shield = on_shield and r.shield
 				if r.first and first.is_empty():
 					first = r

@@ -315,7 +315,7 @@ func test_the_leap_comes_down_behind_them() -> void:
 	sim.fighters[1].x = f.x + 50 * SUB
 	_step(sim, _in(InputFrame.JUMP), 1)
 	assert_eq(_doing(f), "stampede_leap")
-	_step(sim, N, 60)
+	assert_eq(_hits(_step(sim, N, 60)), 1, "he turns in the air and stabs back at them")
 	assert_gt(f.x, sim.fighters[1].x)
 	assert_eq(f.ground, 0)
 
@@ -374,3 +374,79 @@ func test_his_throws_all_let_go() -> void:
 		var seen := _step(sim, N, 50)
 		assert_eq(_of(seen, "throw"), 1, str(way))
 		assert_eq(f.ground, 0, str(way))
+
+
+## His spear, out and far from everybody; turned round by the other one if `by` is 2.
+func _spear_out(sim: Sim, by := 0) -> int:
+	var f: Fighter = sim.fighters[0]
+	f.shot = f._moves.names.find("isijula")
+	f.shot_x = f.x
+	f.shot_y = f.y - 250 * SUB
+	f.shot_dir = 1
+	f.shot_age = 0
+	f.shot_left = 40
+	f.shot_mask = by << Fighter.TURNED
+	return f.shot
+
+
+func test_a_turned_spear_does_not_take_his_ghosts_along() -> void:
+	var sim := _sim(30, "immortal")
+	_spear_out(sim, 2)
+	_ghost(sim, 0, 290, 1)
+	_ghost(sim, 1, 500)
+	_step(sim, N, 1)
+	assert_eq(Horns.read(sim.fighters[0], 1)[Horns.AGE], 0, "nor does the one that stands throw again")
+	var seen := _step(sim, N, 40)
+	assert_eq(_hits(seen), 1)
+	assert_eq(sim.fighters[0].percent, 0)
+
+
+func test_no_herd_while_his_spear_is_out() -> void:
+	var sim := _sim(300)
+	_put(sim, 0, 100, 0)
+	var f := _special(sim, "sspecial")
+	_step(sim, N, 24)
+	var spear := _spear_out(sim)
+	_step(sim, _in(InputFrame.SHIELD), 1)
+	assert_eq(_doing(f), "stampede_halt")
+	_step(sim, N, 8)
+	assert_eq(f.shot, spear)
+	assert_eq(f.shot_age, 9)
+
+
+func test_his_stop_does_not_hold_him_against_a_push_back() -> void:
+	var sim := _sim(30)
+	var f := _begin(sim, "dash_attack")
+	assert_gt(f._moves.get_move(f.move).stop, 0)
+	f._x0 = f.x
+	f.x -= 3 * SUB
+	var x: int = f.x
+	sim._stop_short()
+	assert_eq(f.x, x)
+	f.x += 6 * SUB
+	sim._stop_short()
+	assert_eq(f.x, x + 3 * SUB, "but not a step nearer")
+
+
+func test_a_ghost_between_two_foes_takes_the_one_it_looks_to() -> void:
+	for right: int in [1, 2]:
+		var sim := Sim.new(3, 1, 3, Tuning.from_file(), null, PackedStringArray([WHO, "knight", "knight"]))
+		_put(sim, 0, 100, 0)
+		_put(sim, right, 350, 0)
+		_put(sim, 3 - right, 250, 0)
+		_ghost(sim, 0, 300)
+		assert_eq(Horns._nearest(sim, 0, Horns.read(sim.fighters[0], 0)), right)
+
+
+func test_the_file_must_fit_his_ghosts() -> void:
+	var good: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/moves/iklwa.json"))
+	assert_eq(Moves.from_dict(good).errors, PackedStringArray())
+	for k in 5:
+		var d: Dictionary = good.duplicate(true)
+		match k:
+			0: d.specials.horn_spear.hitboxes = []
+			1: d.specials.horn_run.hitboxes[0].erase("apart")
+			2: d.specials.dspecial.hold = 3
+			3: d.specials.dspecial.horns.shut = "nobody"
+			4: d.specials.nspecial.rest = 30
+		assert_gt(Moves.from_dict(d).errors.size(), 0, str(k))

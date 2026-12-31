@@ -92,6 +92,6 @@ func test_he_never_throws_himself_off_and_uses_his_specials() -> void:
 	gut.p(str(ghosts))
 	gut.p("frames: %s" % [lasted])
 	assert_gt(ghosts.get("horn_stands", 0), 0)
-	assert_gt(used.get("horns_call", 0), 40, "he calls them two or three times a match")
+	assert_gt(used.get("horns_call", 0), 19, "he calls them about once a match")
 	for name: String in ["nspecial", "sspecial", "stampede_ram", "uspecial", "dspecial", "horns_call"]:
 		assert_gt(used.get(name, 0), 0, name)

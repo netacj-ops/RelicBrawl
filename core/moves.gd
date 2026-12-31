@@ -374,7 +374,7 @@ static func from_dict(data: Dictionary) -> Moves:
 		else:
 			found.append(_read_move(id, specials[m.names[id]], m.errors, m.names))
 	for mv in found:
-		for to: int in ([mv.next, mv.finish, mv.home, mv.cling, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.shot_air, mv.shot_long, mv.burst, mv.sun, mv.chain_go, mv.hold_go] + mv.branch + Array(mv.next_ways) if mv != null else []):
+		for to: int in ([mv.next, mv.finish, mv.home, mv.cling, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.shot_air, mv.shot_long, mv.burst, mv.sun, mv.chain_go, mv.hold_go, mv.leap] + mv.branch + Array(mv.horns.slice(Horns.Row.STRIKE)) + Array(mv.next_ways) if mv != null else []):
 			if to >= 0 and to < found.size() and found[to] == null:
 				m.errors.append("%s goes on to \"%s\", which he does not have." % [mv.name, m.names[to]])
 	if data.has("grab"):
@@ -396,6 +396,7 @@ static func from_dict(data: Dictionary) -> Moves:
 			m.errors.append("A fighter with a \"guard\" cannot have a \"rest\": both count in Fighter.resting.")
 		if found.any(func(mv: Move) -> bool: return mv != null and not mv.spikes.is_empty()) and found.any(func(mv: Move) -> bool: return mv != null and (mv.guard != NONE or mv.rest > 0)):
 			m.errors.append("A fighter with \"caltrops\" cannot have a \"guard\" or a \"rest\": all count in Fighter.resting.")
+		_check_horns(m, found)
 		m.has_windows = found.any(func(mv: Move) -> bool: return mv != null and (mv.low != NONE or mv.safe != NONE or mv.no_body != NONE))
 		for mv in found:
 			if mv != null:
@@ -409,6 +410,22 @@ static func from_dict(data: Dictionary) -> Moves:
 		m.has_stop = found.any(func(mv: Move) -> bool: return mv != null and mv.stop > 0)
 		m.has_close_in = found.any(func(mv: Move) -> bool: return mv != null and mv.close_in != NONE)
 	return m
+
+
+## The ghost warriors' own moves have what core/horns.gd reads, and nothing else of his uses the values they are kept in.
+static func _check_horns(m: Moves, found: Array[Move]) -> void:
+	if m.horns < 0:
+		return
+	var row: PackedInt32Array = found[m.horns].horns
+	for k: int in [Horns.Row.STRIKE, Horns.Row.SPEAR, Horns.Row.SHUT]:
+		var mv: Move = found[row[k]]
+		if mv.hitboxes.is_empty() or (k == Horns.Row.SPEAR and mv.movement.is_empty()):
+			m.errors.append("%s: the ghost warriors need a hitbox in it, and the spear a movement too." % mv.name)
+		if k != Horns.Row.SHUT and mv.hitboxes.any(func(h: Hitbox) -> bool: return not h.apart):
+			m.errors.append("%s: a ghost warrior's blow is \"apart\", or it takes his spear with it." % mv.name)
+	if found.any(func(mv: Move) -> bool: return mv != null and (mv.guard != NONE or mv.rest > 0 or not mv.spikes.is_empty() or not mv.balls.is_empty() or not mv.bomb.is_empty()
+			or mv.pet or mv.sun >= 0 or mv.chain != NONE or mv.hitboxes.any(func(h: Hitbox) -> bool: return h.soak > 0))):
+		m.errors.append("A fighter with \"horns\" has no guard, rest, caltrops, balls, bomb, pet, sun, chain or soak: they are kept in the same values.")
 
 
 ## A special's data names the move `who` somewhere: as its next, or in a part of it.
@@ -915,7 +932,7 @@ static func _read_ranks(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 ## The Impi's: his ghost warriors, and the herd that runs with him.
 static func _read_horns(mv: Move, d: Dictionary, at: String, errors: PackedStringArray, all: PackedStringArray) -> void:
 	if d.has("horns"):
-		if typeof(d["horns"]) != TYPE_DICTIONARY or not d.has("hold") or not d["hold"].has("go"):
+		if typeof(d["horns"]) != TYPE_DICTIONARY or typeof(d.get("hold")) != TYPE_DICTIONARY or not d["hold"].has("go"):
 			errors.append("%s: \"horns\" is written as { ... } and needs a \"hold\" that goes on to the call." % at)
 			return
 		var h: Dictionary = d["horns"]
