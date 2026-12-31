@@ -102,6 +102,16 @@ func keep(fighters: PackedStringArray) -> void:
 			Beast.grains(how, _rich())
 
 
+## The next of a fighter's beasts that has no grains yet gets them, one a call, as his art is read ahead (main.gd _warm_next):
+## keep() then finds them made.
+func warm_next(fighter: String) -> bool:
+	for how: Dictionary in spirits.values():
+		if how.has("gait") and sheets.has(how.sheet) and sheets[how.sheet].who == fighter and not Beast.made(how, _rich()):
+			Beast.grains(how, _rich())
+			return true
+	return false
+
+
 ## Whether "fighter/move" shows a burst that takes the place of its older drawn layer.
 func replaces(move: String) -> bool:
 	return rules.get(move, []).any(func(r: Dictionary) -> bool: return r.get("instead", false) and sheets.has(r.sheet))

@@ -571,6 +571,17 @@ func test_a_spirit_animal_comes_and_goes() -> void:
 
 ## An animal with a gait: a third of its grains in Simple light, all born and gone within its time, and a light through it
 ## from head to tail as it comes and as it goes.
+func test_a_fighters_beasts_are_made_ready_one_a_call() -> void:
+	var fx := Effects.new()
+	add_child_autofree(fx)
+	Beast._made.clear()
+	var calls := 0
+	while fx.moving.warm_next("legionary"):
+		calls += 1
+	assert_eq(calls, fx.moving.spirits.keys().filter(func(id: String) -> bool: return id.begins_with("lg_")).size())
+	assert_false(fx.moving.warm_next("knight"), "he has none")
+
+
 func test_a_beasts_grains_and_its_light() -> void:
 	var fx := Effects.new()
 	add_child_autofree(fx)
