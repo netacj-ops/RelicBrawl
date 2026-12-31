@@ -138,3 +138,21 @@ func test_no_two_states_look_alike() -> void:
 	for i in all.size():
 		for j in i:
 			assert_gt(absf(all[i].get_luminance() - all[j].get_luminance()), 0.05, "%d and %d differ in brightness" % [i, j])
+
+
+## The Ronin's opening goes through one who dodges near him only if he has cut him.
+func test_an_opening_cut_goes_through_nobody_it_never_cut() -> void:
+	var sim := Sim.new(2, 1, 3, Tuning.from_file(), null, PackedStringArray(["ronin", "knight"]))
+	var f: Fighter = sim.fighters[0]
+	var g: Fighter = sim.fighters[1]
+	for i in 2:
+		sim.fighters[i].spawn(0, 0)
+		sim.fighters[i].x = (300 - 60 * i) * SUB
+		sim.fighters[i].y = sim.stage.floor_y
+	f.facing = 1
+	f._start_special(f._moves.names.find("sspecial_full"))
+	f.state_frame = 34
+	var cues := StatusCues.new(null)
+	assert_eq(cues._through(1, g, sim), Vector2.INF)
+	f.hit_mask = 1 << 1
+	assert_ne(cues._through(1, g, sim), Vector2.INF)

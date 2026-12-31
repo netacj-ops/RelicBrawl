@@ -1372,7 +1372,7 @@ func _hit_birds() -> void:
 				var body: PackedInt32Array = Birds.body(stage.id, b)
 				for box in boxes:
 					var h: Moves.Hitbox = mv.hitboxes[box[5]]
-					if h.on != 0 and Combat.touches(box, body):  # on 0: only against one on the ground
+					if h.on != 0 and not h.marked and Combat.touches(box, body):  # on 0: only against one on the ground; marked: only whom he has cut
 						events.append({"type": "bird", "player": a, "n": b[0], "x": b[1], "y": b[2], "move": mv.id, "damage": h.damage,
 							"angle": Combat.world_angle(Combat.launch_angle(h.angle, 0, false), h.flip, f.shot_dir if thrown else f.facing, signi(b[1] - f.x))})
 						break

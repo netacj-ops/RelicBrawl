@@ -126,7 +126,10 @@ func _through(i: int, f: Fighter, sim: Sim) -> Vector2:
 	for j in sim.fighters.size():
 		if j == i or sim._same_team(j, i) or sim.fighters[j].lives <= 0:
 			continue
+		var by: Fighter = sim.fighters[j]
 		for b in sim.hitboxes(j):
+			if by._now().hitboxes[b[5]].marked and (by.hit_mask >> i) & 1 == 0:  # it opens only on whom he has cut
+				continue
 			for h in f.hurtboxes():
 				var near: PackedVector2Array = Geometry2D.get_closest_points_between_segments(Vector2(b[0], b[1]), Vector2(b[2], b[3]), Vector2(h[0], h[1]), Vector2(h[2], h[3]))
 				if near[0].distance_to(near[1]) <= b[4] + h[4]:
