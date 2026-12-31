@@ -192,6 +192,8 @@ func test_the_stats_count_the_events() -> void:
 	stats.heard(_events([{"type": "hit", "attacker": 1, "target": 0, "damage": 5000, "key": "9 hit 1 0 3 0"}]))
 	assert_eq(stats.dealt[1], 5000)
 	stats.withdraw(PackedStringArray(["9 hit 1 0 3 0", "never heard"]))
+	stats.heard(_events([{"type": "damage", "target": 1, "damage": 2400, "by": 3}]))
+	assert_eq(stats.dealt[3], 2400, "caltrops, a bite, a burn: his who left them")
 	assert_eq([stats.dealt[1], stats.taken[0]], [0, 3000], "a rollback took the hit back")
 	stats.clear()
 	assert_eq(Array(stats.falls), [0, 0, 0, 0, 0, 0, 0, 0], "a new match counts from none")

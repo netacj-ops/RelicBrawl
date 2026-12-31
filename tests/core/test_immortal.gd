@@ -96,6 +96,7 @@ func test_unbroken() -> void:
 		if _had(seen, "unbroken"):
 			break
 	assert_true(_had(seen, "unbroken"), "the shield takes the jab")
+	assert_true(_had(seen, "damage") and seen.all(func(e: Dictionary) -> bool: return e.type != "damage" or Sim.striker(e) == 1), "half the jab is the other one's doing")
 	assert_eq(_doing(f), "dspecial", "and he goes on")
 	assert_between(f.percent, 1, 2500, "for half of it")
 	assert_gt(f.resting, 0)
