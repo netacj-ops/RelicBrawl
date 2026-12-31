@@ -81,7 +81,8 @@ func test_his_three_jabs_all_land_on_everybody() -> void:
 			assert_eq(_hits(seen), 3, "%s at %d" % [foe, gap])
 
 
-## One the drawn point of the first stab only just reaches is still caught by the shield and the last stab.
+## One the drawn point of the first stab reaches is still caught by the shield and the last stab. At its very last px a heavy one may
+## slip out of the third: the areas are as long as the drawn spear and no longer, and he is pushed twice before it comes.
 func test_the_jabs_hold_one_at_the_very_tip() -> void:
 	for foe in Sim.fighter_list():
 		var far := 0
@@ -90,12 +91,12 @@ func test_the_jabs_hold_one_at_the_very_tip() -> void:
 			if _hits(_step(one, _in(AT), 1) + _step(one, N, 12)) == 1:
 				far = gap
 		assert_gt(far, 58, foe)
-		for gap: int in [far, far - 4, far - 10]:
+		for gap: int in [far, far - 4, far - 10]:  # the very tip, and inside it
 			var sim := _sim(gap, foe)
 			var seen: Array[Dictionary] = []
 			for n in 60:
 				seen.append_array(_step(sim, _in(AT) if n % 2 == 0 and n < 44 else N, 1))
-			assert_eq(_hits(seen), 3, "%s at %d" % [foe, gap])
+			assert_between(_hits(seen), 2 if gap == far else 3, 3, "%s at %d" % [foe, gap])
 
 
 ## A ghost of his at x px on the floor, standing or on its way.
@@ -193,13 +194,14 @@ func test_struck_from_both_sides() -> void:
 
 
 func test_two_ghosts_shut_him_in_too() -> void:
-	var sim := _sim(8)
-	_ghost(sim, 0, 208 - 70, 1)
-	_ghost(sim, 1, 208 + 70, 1)
-	var seen := _step(sim, N, 40)
-	assert_eq(_hits(seen), 2)
-	assert_eq(_of(seen, "horns_shut"), 1)
-	assert_between(sim.fighters[1].percent, 14000, 15500, "12 %, x1.2")
+	for called: bool in [false, true]:  # already running, and as a player has it: he stands by the foe and presses
+		var sim := _sim(8)
+		_ghost(sim, 0, 208 - 70, int(not called))
+		_ghost(sim, 1, 208 + 70, int(not called))
+		var seen := _step(sim, _in(SP, 0, 127) if called else N, 1) + _step(sim, N, 60)
+		assert_eq(_hits(seen), 2)
+		assert_eq(_of(seen, "horns_shut"), 1, "called: %s" % called)
+		assert_between(sim.fighters[1].percent, 14000, 15500, "12 %, x1.2")
 
 
 func test_the_ghosts_throw_with_him() -> void:

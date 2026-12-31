@@ -1669,7 +1669,7 @@ static func _horn_fight(f: Fighter, t: Fighter, st: Stage, threat: bool, dice: i
 				var till: int = (absi(h[Horns.X] - t.x) / SUB - 24) * SUB / Horns.speed(f)
 				if till >= HORN_HIT.x and till <= HORN_HIT.y:
 					return _tap(press, InputFrame.ATTACK, 60 * toward if till > 6 else 0, 0)
-	if out > 0 and dice < 90 and _between(f, t) and not (t.attacking() and absi(dx) < 60):
+	if out > 0 and _between(f, t):
 		return _tap(press, InputFrame.SPECIAL, 0, 127)
 	if out > 0 and dice < 35 and f.ground >= 0 and t.ground >= 0 and absi(dx) <= 45 and _past(f, t, toward) and (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) >= (45 + GETUP_ROOM) * SUB:
 		return InputFrame.pack(InputFrame.SHIELD, 127 * toward, 0)

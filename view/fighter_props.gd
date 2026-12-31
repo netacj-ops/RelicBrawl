@@ -81,6 +81,8 @@ static func make(who: FramePlayer) -> FighterProps:
 		return MonkeyProps.new(who)
 	if who.anims.has("caltrops_lie"):
 		return LegionProps.new(who)
+	if who.anims.has("ghost_stand"):
+		return ImpiProps.new(who)
 	return FighterProps.new(who.warrior) if who.anims.has("anc_answer") else null
 
 
