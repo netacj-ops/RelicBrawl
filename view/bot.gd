@@ -1721,6 +1721,11 @@ static func _horned(f: Fighter) -> bool:
 	return f._moves.horns >= 0
 
 
+## The left end he may run toward: where the floor runs on past the kill line (Stage.OPEN_LEFT), OPEN_WALK short of that line.
+static func _left_end(st: Stage) -> int:
+	return st.blast_left + OPEN_WALK * SUB if Stage.OPEN_LEFT.has(st.id) else st.floor_left
+
+
 ## One of his ghosts would run through t on its way to him.
 static func _between(f: Fighter, t: Fighter) -> bool:
 	for k in 2:
@@ -1756,7 +1761,7 @@ static func _horn_fight(f: Fighter, t: Fighter, st: Stage, threat: bool, dice: i
 					return _tap(press, InputFrame.ATTACK, 60 * toward if till > 6 else 0, 0)
 	if out > 0 and _between(f, t):
 		return _tap(press, InputFrame.SPECIAL, 0, 127)
-	var beyond: bool = out > 0 and f.ground >= 0 and _past(f, t, toward) and (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) >= (45 + GETUP_ROOM) * SUB
+	var beyond: bool = out > 0 and f.ground >= 0 and _past(f, t, toward) and (st.floor_right - f.x if toward > 0 else f.x - _left_end(st)) >= (45 + GETUP_ROOM) * SUB
 	if beyond and dice < 65 and t.ground >= 0 and absi(dx) <= 55 and f.state != S.DASH:
 		return InputFrame.pack(InputFrame.SHIELD, 127 * toward, 0)
 	if beyond and t.ground < 0 and f.y - t.y > 40 * SUB and absi(dx) <= 80:  # under one in the air: he comes down between them
@@ -1770,7 +1775,7 @@ static func _horn_fight(f: Fighter, t: Fighter, st: Stage, threat: bool, dice: i
 		return -1
 	if dice >= 40 and dice < (50 if out > 0 else 60) and f.shot == 0 and f.sleeve == 0 and absi(dx) >= ISIJULA.x and absi(dx) <= ISIJULA.y:
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 0)
-	var brink: int = (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) / SUB
+	var brink: int = (st.floor_right - f.x if toward > 0 else f.x - _left_end(st)) / SUB
 	return _tap(press, InputFrame.SPECIAL, 127 * toward, 0) if dice >= (50 if out > 0 else 60) and dice < (100 if out > 0 else 78) and absi(dx) >= STAMPEDE.x and absi(dx) <= STAMPEDE.y and brink >= absi(dx) + 40 else -1
 
 
@@ -1778,7 +1783,7 @@ static func _horn_fight(f: Fighter, t: Fighter, st: Stage, threat: bool, dice: i
 ## dive only over the floor. Else the stick toward the stage.
 static func _in_horns(f: Fighter, t: Fighter, mv: Moves.Move, st: Stage, home: int, dice: int) -> int:
 	var ahead: int = (t.x - f.x) * f.facing / SUB
-	var brink: int = (st.floor_right - f.x if f.facing > 0 else f.x - st.floor_left) / SUB
+	var brink: int = (st.floor_right - f.x if f.facing > 0 else f.x - _left_end(st)) / SUB
 	if not mv.horns.is_empty():
 		return InputFrame.pack(InputFrame.SPECIAL if Horns.out(f) > 0 and _between(f, t) else 0, 0, 127)
 	if mv.shot >= 0 and f._moves.get_move(mv.shot).skewer >= 0:
@@ -1794,7 +1799,7 @@ static func _in_horns(f: Fighter, t: Fighter, mv: Moves.Move, st: Stage, home: i
 	if mv.next >= 0 and f.ground < 0:
 		var down: int = (t.y - f.y) / SUB
 		var lands: int = f.x + f.facing * maxi(st.floor_y - f.y, 0) * 95 / 175  # the dive's slant
-		var over: bool = f.y < st.floor_y and mini(f.x, lands) > st.floor_left + 20 * SUB and maxi(f.x, lands) < st.floor_right - 20 * SUB
+		var over: bool = f.y < st.floor_y and mini(f.x, lands) > _left_end(st) + 20 * SUB and maxi(f.x, lands) < st.floor_right - 20 * SUB
 		if f.state_frame >= mv.next_from_whiff and over and down > 20 and absi(ahead - down * 95 / 175) < 24 and dice < 70:
 			return InputFrame.pack(InputFrame.SPECIAL if f.state_frame % 2 == 0 else 0, 0, 0)
 		return InputFrame.pack(0, 127 * home, 0)
