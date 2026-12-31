@@ -97,7 +97,7 @@ func replaces(move: String) -> bool:
 func follow(fighters: Array) -> void:
 	_clock += 1
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return not (b.rule.get("ride", false) or b.rule.get("loop", false) or b.rule.has("roll")))  # made anew below
-	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return not b.rule.has("charge") or (fighters[b.who].state == Fighter.State.SPECIAL and fighters[b.who].state_frame <= fighters[b.who]._now().hold_at + 1))  # let go or struck: gone
+	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return not b.rule.has("charge") or (fighters[b.who].state == Fighter.State.SPECIAL and fighters[b.who].state_frame <= fighters[b.who]._now().hold_at + (0 if b.rule.get("flat", false) else 1)))  # let go or struck: gone; `flat` lies on his drawn blade, which has moved on
 	for b in _bursts:
 		if b.rule.has("spirit") and not b.has("shot") and fighters[b.who].charging():  # the animal strikes with the blow, however long he holds it
 			continue
