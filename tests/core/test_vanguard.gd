@@ -328,7 +328,7 @@ func test_his_normals_reach_as_far_as_his_table_says() -> void:
 	for name: String in goal:
 		var far := 0
 		for h in moves.get_move(Moves.NAMES.find(name)).hitboxes:
-			far = maxi(far, maxi(h.x, h.x2) + h.r)
+			far = maxi(far, maxi(h.x, h.x2) + h.r) if not h.tags.has("spirit") else far  # his animals reach farther
 		if name == "jab3":  # the kick is short, he steps into it
 			for m in moves.get_move(Moves.NAMES.find(name)).movement:
 				far += (m.y - m.x + 1) * m.z / SUB if m.y < 7 else 0  # before the blow
