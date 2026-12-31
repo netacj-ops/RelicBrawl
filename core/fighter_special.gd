@@ -80,6 +80,8 @@ func _start_special(id: int) -> void:
 	var herd: int = Horns.led(self)
 	var slowed: bool = state == State.SPECIAL and delay == 1 and _now().slow_fall > 0
 	_enter(State.SPECIAL)
+	if _moves.get_move(id).fresh and (air_used >> (id - Moves.NAMES.size())) & 1 == 0:
+		air_used = air_used & ~(1 << (move - Moves.NAMES.size())) | 1 << (id - Moves.NAMES.size())
 	move = id
 	hit_mask = 0
 	charge = herd if _moves.get_move(id).led else 0

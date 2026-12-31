@@ -2,15 +2,15 @@
 
 importer="texture"
 type="CompressedTexture2D"
-path="res://.godot/imported/rn_upb.png-e79b16bf9af5e83e1fbc2e565382eb33.ctex"
+path="res://.godot/imported/rn_ash.png-a0f12abec6ed6d61fdb13228140ca4da.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/fx/move/rn_upb.png"
-dest_files=["res://.godot/imported/rn_upb.png-e79b16bf9af5e83e1fbc2e565382eb33.ctex"]
+source_file="res://art/fx/move/rn_ash.png"
+dest_files=["res://.godot/imported/rn_ash.png-a0f12abec6ed6d61fdb13228140ca4da.ctex"]
 
 [params]
 

@@ -167,7 +167,8 @@ static func _scattered(sim: Sim, i: int, h: PackedInt32Array) -> bool:
 		var g: Fighter = sim.fighters[t]
 		var by: int = g.shot_owner(t)
 		var meets := func(b: PackedInt32Array) -> bool: return Combat.touches(b, body)
-		if ((t != i and not sim._mates(i, t) and g.move >= 0 and g.attacking() and sim.hitboxes(t).any(meets))
+		var cuts := func(b: PackedInt32Array) -> bool: return not g._now().hitboxes[b[5]].marked and Combat.touches(b, body)  # the Ronin's opening finds only whom he has cut
+		if ((t != i and not sim._mates(i, t) and g.move >= 0 and g.attacking() and sim.hitboxes(t).any(cuts))
 				or (by != i and not sim._mates(i, by) and g.shot != 0 and sim.shot_boxes(t).any(meets))):
 			return true
 	return false
@@ -282,4 +283,4 @@ static func _shut(sim: Sim, a: int, t: int) -> void:
 		g.take_hit(kb, h.angle * 100, a + 1, signi(f.x - g.x) if f.x != g.x else -g.facing, h.hitlag)
 	g.hitlag = maxi(g.hitlag, h.hitlag)
 	sim._struck(t, a)
-	sim.events.append({"type": "horns_shut", "player": a, "target": t, "x": g.x, "y": g.y, "damage": shown, "kb": kb / 1000})
+	sim.events.append({"type": "horns_shut", "player": a, "by": a, "target": t, "x": g.x, "y": g.y, "damage": shown, "kb": kb / 1000})

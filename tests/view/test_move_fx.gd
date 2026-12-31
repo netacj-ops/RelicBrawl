@@ -148,6 +148,17 @@ func test_a_burst_starts_once_and_stays() -> void:
 	assert_eq(s[1].moving._bursts[0].at.x, float(f.x) / SUB - 12.0)
 
 
+func test_a_trail_that_runs_goes_on_in_the_blows_stillness() -> void:
+	for runs: bool in [true, false]:
+		var s := _setup("huscarl", {"huscarl/sspecial": [{"sheet": "storm", "ride": true, "runs": runs, "from": 14, "ticks": [0, 5, 9], "at": [0, 0]}]})
+		var f: Fighter = s[0].fighters[0]
+		for k in 5:
+			_do(f, "sspecial", 15)
+			f.hitlag = 5 - k if k > 0 else 0
+			s[1].step(NONE, s[0].fighters, k)
+		assert_eq(s[1].moving._bursts[0].age, 3 if runs else 1, "half as fast while he stands still")
+
+
 func test_floor_dust_needs_floor_under_it() -> void:
 	var s := _setup("huscarl", {"huscarl/sspecial": [{"sheet": "storm", "floor": true, "from": 14, "ticks": [0, 5, 9], "at": [100, 0]},
 		{"sheet": "shed_rose", "in": "ground", "from": 14, "to": 14, "every": 1, "ticks": [0, 60], "at": [100, 0]}]})
@@ -478,7 +489,7 @@ func test_the_ronins_sheets_are_held_only_for_his_matches() -> void:
 	used.sort()
 	assert_eq(Main.OWN_FX.ronin, used, "all are read ahead")
 	fx.moving.keep(PackedStringArray(["knight"]))
-	assert_null(fx.moving.sheets.rn_upb.tex, "let go")
+	assert_null(fx.moving.sheets.rn_fsmash.tex, "let go")
 
 
 ## His loose bits: a tail is a few pieces, not a square a step, so the fullest moves stay cheap; and a blow's stillness does not wipe his trail.
@@ -522,6 +533,9 @@ func test_a_blades_own_trail_goes_out_in_the_finishing_hold() -> void:
 func _squares(move: MoveFx) -> int:
 	var n := 0
 	for b: Dictionary in move._bursts:
+		if not b.rule.has("grains"):  # one drawn piece
+			n += 1
+			continue
 		move._grains(move, b, move.sheets[b.rule.sheet])
 		n += move._run_verts.size() / 4
 		move._run_verts.clear()

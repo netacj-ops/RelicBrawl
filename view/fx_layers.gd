@@ -171,7 +171,7 @@ func hit(e: Dictionary, at: Vector2, fighters: Array, step: int, final := false)
 		_live[-1].finish = _fx.finish_hold > 0
 	if _trails.has(t) and _trails[t].flying:
 		_trails.erase(t)  # hit again: that flight is over
-	if bool(e.get("tumble", false)) and trails():
+	if bool(e.get("tumble", false)) and trails() and not rules.trail.get("not", []).has(move):  # "not": moves whose own grains are enough
 		_trails[t] = {key = _fx._key, wait = TRAIL_WAIT if own and shown else 0, flying = false, last = Vector2.ZERO, laid = []}
 	return pick != TODAY
 

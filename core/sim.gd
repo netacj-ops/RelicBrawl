@@ -754,10 +754,12 @@ func _flies_out(f: Fighter, input: int) -> bool:
 	return out
 
 
-## Damage outside a hit, pummel or throw (the grab's 1 % and 3 %), with a "damage" event so the % always adds up.
-func _extra(t: int, d: int) -> void:
+## Damage outside a hit, pummel or throw (the grab's 1 % and 3 %), with a "damage" event so the % always adds up; `by`: whose doing it is, if anybody's.
+func _extra(t: int, d: int, by := -1) -> void:
 	var dealt: int = _hurt(t, d)
 	events.append({"type": "damage", "target": t, "damage": dealt, "x": fighters[t].x, "y": fighters[t].y})
+	if by >= 0:
+		events[-1].by = by
 
 
 ## Damage `d`, as shown, lands on fighter t: what he takes of it. Twice as much with the sun's power on; one who still
@@ -804,7 +806,7 @@ func _resolve_clanks() -> void:
 				for ht in theirs:
 					var ba: Moves.Hitbox = fm.hitboxes[ha[5]]
 					var bt: Moves.Hitbox = gm.hitboxes[ht[5]]
-					if ba.apart or bt.apart or not Combat.touches(ha, ht):
+					if ba.apart or bt.apart or ba.marked or bt.marked or not Combat.touches(ha, ht):
 						continue
 					if touch.is_empty():
 						touch = [ha, ht]
@@ -935,7 +937,7 @@ func _step_spikes() -> void:
 				continue
 			var by: PackedInt32Array = f._moves.get_move(SPIKES).spikes
 			f.resting = 0
-			_extra(t, _shown(by[3] * 100))
+			_extra(t, _shown(by[3] * 100), i)
 			_credit(t, i)
 			g._enter(Fighter.State.STOOLED)
 			g.stun = by[4]
@@ -967,7 +969,7 @@ func _step_pet(i: int, mv: Moves.Move) -> bool:
 			f.hook_y += Fighter.PET_BITS + 1
 		f.shot_dir = signi(g.x - f.x) if g.x != f.x else f.shot_dir  # on the side of him who threw it: its push is away from him
 		if f.shot_age in mv.scratches:
-			_extra(f.hook_x, _shown(mv.scratch * 100))
+			_extra(f.hook_x, _shown(mv.scratch * 100), i)
 			_credit(f.hook_x, i)
 		return true
 	if mv.runs.x < 0:
@@ -1032,7 +1034,7 @@ func _step_wet() -> void:
 			elif frame % Fighter.WET_STEP == 0:
 				f.set_wet(t, left - Fighter.WET_STEP)
 			if left < 0 and -left % BURN_EVERY == 0:
-				_extra(t, _shown(BURN_HIT))
+				_extra(t, _shown(BURN_HIT), i)
 				_credit(t, i)
 
 
@@ -1235,7 +1237,7 @@ func _clank_shots() -> void:
 					if turned.is_empty() or turned[-1][0] != a:
 						turned.append(PackedInt32Array([a, t, box[0], box[1]]))
 				elif g.hitlag == 0 and not (g.countering() and g._moves.get_move(g.move).pockets) and hitboxes(t).any(func(o: PackedInt32Array) -> bool:
-						return Combat.touches(box, o) and _clank_damage(g, o[5]) + Fighter.CLANK_RANGE >= d):
+						return not g._now().hitboxes[o[5]].marked and Combat.touches(box, o) and _clank_damage(g, o[5]) + Fighter.CLANK_RANGE >= d):
 					gone.append(a)
 	for k in turned:
 		var f: Fighter = fighters[k[0]]
@@ -1389,15 +1391,17 @@ func _find_hits_of(a: int, boxes: Array[PackedInt32Array], thrown: bool, out: Ar
 		var o: int = f.shot_owner(a) if thrown and ghost.is_empty() else a  # a ghost stays his, whoever turned his spear
 		for t in fighters.size():
 			var g: Fighter = fighters[t]
-			if t == o or _mates(o, t) or (not thrown and f.partner == t + 1) or (not thrown and a < _catches.size() and _catches[a] == t) or (mask >> t) & 1 != 0 or (not thrown and (_clanked[a] >> t) & 1 != 0) or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN:
+			if t == o or _mates(o, t) or (not thrown and f.partner == t + 1) or (not thrown and a < _catches.size() and _catches[a] == t) or (not thrown and (_clanked[a] >> t) & 1 != 0) or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN:
 				continue
 			if thrown and f.state == Fighter.State.HELD and f.partner == t + 1 and g.state == Fighter.State.SPECIAL and g._now().carry != Moves.NONE:
 				continue  # what he threw before he was caught does not free him from a special's grip; others still can
+			if (mask >> t) & 1 != 0 and not mv.marks:
+				continue
 			var hurts: Array[PackedInt32Array] = g.hurtboxes()
 			if g.shielding() or g.parrying():  # the bubble is tried first, hitbox by hitbox (part -1)
 				var c: Vector3i = g.shield_circle()
 				hurts.push_front(PackedInt32Array([c.x, c.y, c.x, c.y, c.z, -1, 0]))
-			var touch: Array[PackedInt32Array] = _first_touch(_open_to(mv, boxes, g), hurts)
+			var touch: Array[PackedInt32Array] = _first_touch(_open_to(mv, boxes, g, mask >> t), hurts)
 			if touch.is_empty():
 				continue
 			var box: PackedInt32Array = touch[0]
@@ -1421,10 +1425,12 @@ func _find_hits_of(a: int, boxes: Array[PackedInt32Array], thrown: bool, out: Ar
 				"parry": false, "broke": false})
 
 
-## Those of a move's boxes that may strike g where he is: on a floor, or in the air (Moves.Hitbox.on).
-static func _open_to(mv: Moves.Move, boxes: Array[PackedInt32Array], g: Fighter) -> Array[PackedInt32Array]:
+## Those of a move's boxes that may strike g where he is: on a floor, or in the air (Moves.Hitbox.on). `had`: the move's
+## hit mask from his bit on. Whom it has struck only a "marked" one strikes, if no shield stopped the blow.
+static func _open_to(mv: Moves.Move, boxes: Array[PackedInt32Array], g: Fighter, had: int) -> Array[PackedInt32Array]:
 	return boxes.filter(func(b: PackedInt32Array) -> bool:
-		return mv.hitboxes[b[5]].on < 0 or mv.hitboxes[b[5]].on == int(g.ground < 0))
+		var h: Moves.Hitbox = mv.hitboxes[b[5]]
+		return (h.on < 0 or h.on == int(g.ground < 0)) and h.marked == (had & 1 != 0) and not (h.marked and (had >> Fighter.BLOCKED) & 1 != 0))
 
 
 ## The first of the attacker's hitboxes, in order, to touch one of the target's hurtboxes (the bubble, body, legs,
@@ -1485,7 +1491,8 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 		for r in found:
 			if r.t != t or r.shield or r.voided:
 				continue
-			_mark(r, Fighter.LANDED)
+			var spared: bool = (broken or unhurt) and fighters[r.a]._moves.get_move(r.move).marks  # it cut nobody: nothing opens later
+			_mark(r, Fighter.LANDED | int(spared) << (t + Fighter.BLOCKED))
 			if broken:
 				r.voided = true  # the shield broke this frame: the mask bit and nothing else
 				continue
@@ -1613,12 +1620,14 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 
 ## The bit that says the blow of record r has met its target.
 func _mark(r: Dictionary, also := 0) -> void:
+	if r.voided and fighters[r.a]._moves.get_move(r.move).marks:  # a wall, a guard or a counter took the cut: nothing opens later
+		also |= 1 << (r.t + Fighter.BLOCKED)
 	if r.horn >= 0:
 		Horns.mark(fighters[r.a], r.horn, r.t)
 	elif r.thrown:
 		fighters[r.a].shot_mask |= 1 << r.t
 	else:
-		fighters[r.a].hit_mask = (fighters[r.a].hit_mask & ~(1 << (r.t + Fighter.BLOCKED))) | (1 << r.t) | also
+		fighters[r.a].hit_mask = (fighters[r.a].hit_mask & ~(1 << (r.t + Fighter.BLOCKED))) | (1 << r.t) | also | int(r.h.marked) << (r.t + Fighter.BLOCKED)
 
 
 ## Every blow on fighter t stops on his comrades' shields, from any side, and what they have taken grows; at its most they break.
@@ -1709,7 +1718,7 @@ func _guard_blow(found: Array[Dictionary], t: int, victim_lag: Array[int], attac
 	g.hit_mask |= Fighter.GUARDED
 	g.resting = mv.guard_owed
 	_credit(t, best.by)
-	_extra(t, _shown(best.d) / 2)
+	_extra(t, _shown(best.d) / 2, best.by)
 	events.append({"type": "unbroken", "player": t, "target": best.by, "x": best.x, "y": best.y})
 
 
@@ -1724,7 +1733,7 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 	for r in found:
 		if r.t != t or not r.shield:
 			continue
-		_mark(r, 1 << (t + Fighter.BLOCKED) if r.h.echo > 0 and fighters[r.a].ghost == 1 and not r.thrown else 0)
+		_mark(r, 1 << (t + Fighter.BLOCKED) if (r.h.echo > 0 and fighters[r.a].ghost == 1 and not r.thrown) or fighters[r.a]._moves.get_move(r.move).marks else 0)
 		if broken:
 			r.voided = true
 			continue
@@ -1825,7 +1834,7 @@ func _find_grabs() -> Array[int]:
 			var tries: Array[PackedInt32Array] = []
 			var r: int = b[6] * Fighter.SUB / (1 if g.ground >= 0 else 2)
 			if by != null and by.seize_blows:
-				tries = _open_to(by, hitboxes(a), g)
+				tries = _open_to(by, hitboxes(a), g, 0)
 			else:
 				tries.append(PackedInt32Array([f.x + f.facing * b[3] * Fighter.SUB, f.y + b[5] * Fighter.SUB,
 					f.x + f.facing * b[4] * Fighter.SUB, f.y + b[5] * Fighter.SUB, r]) if by == null else _seize_box(f))
@@ -1977,7 +1986,7 @@ func _catch(a: int, t: int) -> void:
 			if by.chain_go >= 0:
 				f.charge = clampi((absi(g.x - f.x) / Fighter.SUB - CHAIN_IN) / 5, 0, 12)
 		if by.seize_damage > 0:
-			_extra(t, _shown(by.seize_damage * 100))
+			_extra(t, _shown(by.seize_damage * 100), a)
 	if by != null and by.rung and not woke:
 		f.wake()  # a catch strikes too
 	f.partner = t + 1
@@ -2090,7 +2099,7 @@ func _carry(a: int, t: int) -> void:
 			f._start_special(mv.on_hit)
 		return
 	if mv.carry_damage > 0:
-		_extra(t, _shown(mv.carry_damage * 100))
+		_extra(t, _shown(mv.carry_damage * 100), a)
 	f.partner = 0
 	f.hit_mask |= 1 << t  # he has had his damage: the move that let him go does not strike him as well
 	g.release(1, 0, false)

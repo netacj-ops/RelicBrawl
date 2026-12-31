@@ -13,9 +13,11 @@ const GAP := 5  # hitfit.py's GAP
 ## runs along the floor past the point (view/sword_fire.gd draws it). The Shinobi's force field is one disc over the ring his burning ball draws: its middle is in the ring's hollow.
 ## The Medjay's and the Jaguar's ledge attacks are drawn from the stage's corner, not from their feet. The Jaguar's slam sends its
 ## wave along the floor to both sides of him. The Vanguard's thrown sword whirls ahead of him as a picture of its own (view/main.gd),
-## and its cut and its landing strike first along the way the blade has just come.
+## and its cut and its landing strike first along the way the blade has just come. The Ronin's plunge throws embers and stone chips out to both sides as it
+## lands: grains, not a picture; and his full flight's cuts open on the foes he has passed, who alone are struck, not on him.
 const ALLOWED: PackedStringArray = ["knight crash 0", "knight nspecial 1", "knight slash_4_up 1", "knight slash_3 0", "knight slash_4 0", "knight slash_4_back 0", "shinobi nspecial 0", "shinobi nspecial_air 0", "medjay ledge_attack 0",
-	"jaguar ledge_attack 0", "jaguar slam_land 1", "celtic_champion ledge_attack 0", "han_vanguard uspecial 0", "han_vanguard sword_down 0"]
+	"jaguar ledge_attack 0", "jaguar slam_land 1", "celtic_champion ledge_attack 0", "han_vanguard uspecial 0", "han_vanguard sword_down 0",
+	"ronin dspecial_land 0", "ronin dspecial_land 1", "ronin sspecial_full 1"]
 
 ## The second gate: nor may an area's rim reach farther than RIM art px (9 px of the game) past everything drawn. Not yet for the
 ## Ronin and the Gladiator, nor for the Shinobi, whose moves are being changed.
@@ -162,7 +164,7 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary, rim := false) -
 		chain = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/chain.json" % fighter))
 	var bad := PackedStringArray()
 	for mv in moves.list:
-		if mv == null or mv.pet or mv.name in ["axe", "answer", "pot", "blast", "fist", "rain", "bottle", "beam", "saluki", "saker", "pilum", "pilum_on", "isijula", "isijula_on", "herd", "horn_run", "horn_spear", "horns_shut"]:  # not his body: test_fighter_props.gd, test_shinobi.gd
+		if mv == null or mv.pet or mv.name in ["axe", "answer", "pot", "blast", "fist", "rain", "bottle", "beam", "beam_full", "saluki", "saker", "pilum", "pilum_on", "isijula", "isijula_on", "herd", "horn_run", "horn_spear", "horns_shut"]:  # not his body: test_fighter_props.gd, test_shinobi.gd
 			continue
 		var s: Dictionary = fx.get(mv.name, fx.get(mv.name + "_back", {}))
 		var met := {}  # the centres that are on the drawing at some time,

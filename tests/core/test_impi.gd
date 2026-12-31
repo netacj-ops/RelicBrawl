@@ -224,6 +224,9 @@ func test_struck_from_both_sides() -> void:
 			continue
 		shut += 1
 		assert_between(sim.fighters[1].percent, 17000, 23100, "10.5 + 4 + 4 %, the two blows fresh x1.05, all x1.2 = 23.07 %")
+		var stats := MatchStats.new()
+		stats.heard(seen)
+		assert_eq(stats.dealt[0], sim.fighters[1].percent, "the results credit him with all of it")
 		assert_eq(_of(seen, "ko"), 0)
 		_put(sim, 1, 234, 0)
 		_put(sim, 0, 200, 0)

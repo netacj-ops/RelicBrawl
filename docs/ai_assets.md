@@ -2461,9 +2461,9 @@ Their mist, rain, snow, leaves, motes and sparks, and the moving flames (`blaze*
 
 His other effect sheets are **not** AI art, each is drawn by our own scripts, no image model:
 - `art/fx/move/rn.png`: the crescent of cut air, feathers, ash and scales (`tools/art/fx/ronin_bits.py`).
-- `art/fx/move/rn_plain.png`: the trails of his plain cuts, smashes, air moves, neutral B, side B and leaping cut, laid along his drawn blade.
-- `art/fx/move/rn_upb.png`: the trails and rush of his up B, the same way.
-- `art/fx/move/rn_dsmash.png`: the trail of his down smash, the same way.
+- `art/fx/move/rn_ash.png`: all his trails in grains of steel, ash and embers, laid along his drawn blade.
+
+`art/fx/move/rn_beasts.png`, his raven, fox and crane: **AI drawings** (Google's Nano Banana 2.1), turned into pieces, grains and their motion by script.
 
 `art/ui/select/sit_ronin_*.png` (his seats by the fire) and `art/ui/portraits/hud/ronin_sign.png` (his katana): **AI art**, drawn in Google Flow with Google's Nano Banana 2.1, reduced by `tools/art/ui/select_ring.py` and `tools/art/ui/hud_busts.py`, the sign's gold guard enlarged by script. `art/ui/portraits/hud/ronin_head.png` and `art/ui/raw/portraits/ronin.png` are cut by script from `warrior_nodachi_samurai.png` itself (AI art, see above).
 

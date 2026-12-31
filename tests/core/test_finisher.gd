@@ -418,6 +418,19 @@ func test_the_heavy_blows() -> void:
 			assert_true(moves.names.has(m), "%s has %s" % [who, m])
 
 
+func test_a_cut_that_opens_yet_is_waited_for() -> void:
+	var f: Fighter = Sim.new(2, 5, 1, Tuning.new(), null, PackedStringArray(["ronin", "knight"])).fighters[0]
+	f._start_special(f._moves.names.find("sspecial_full"))
+	assert_false(Finisher._opens(f, 1), "nobody cut")
+	f.hit_mask = 1 << 1
+	assert_true(Finisher._opens(f, 1))
+	f.hit_mask |= 1 << (1 + Fighter.BLOCKED)
+	assert_false(Finisher._opens(f, 1), "it has opened, or a shield took it")
+	f._start_special(f._moves.names.find("sspecial"))
+	f.hit_mask = 1 << 1
+	assert_false(Finisher._opens(f, 1), "no such cut in this move")
+
+
 ## SOONEST, TRAVEL, FALL and REACH are the most that is in content/: a new move past them needs new numbers here.
 func test_nothing_is_faster_than_the_limits() -> void:
 	for who in NAMES:
@@ -427,6 +440,8 @@ func test_nothing_is_faster_than_the_limits() -> void:
 			if mv == null:
 				continue
 			for h in mv.hitboxes:
+				if h.marked:
+					continue
 				for at: Vector2i in [Vector2i(h.x, h.y), Vector2i(h.x2, h.y2)]:
 					assert_lte(Vector2(at.x, at.y + Fighter.HEIGHT_PX / 2).length() + h.r + 12.0, Finisher.REACH / float(SUB), "%s %s reaches" % [who, mv.name])
 			var gone := 0.0
