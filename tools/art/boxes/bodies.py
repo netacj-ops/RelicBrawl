@@ -22,7 +22,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[3]
-MOVES = {"knight": "longsword", "chief": "tomahawks", "huscarl": "dane_axe", "monk": "staff", "shinobi": "kusarigama", "medjay": "khopesh", "jaguar": "macuahuitl", "celtic_champion": "claymore", "pirate": "cutlass", "ronin": "katana", "han_vanguard": "ring_dao", "legionary": "pilum_scutum"}
+MOVES = {"knight": "longsword", "chief": "tomahawks", "huscarl": "dane_axe", "monk": "staff", "shinobi": "kusarigama", "medjay": "khopesh", "jaguar": "macuahuitl", "celtic_champion": "claymore", "pirate": "cutlass", "ronin": "katana", "han_vanguard": "ring_dao", "legionary": "pilum_scutum", "impi": "iklwa"}
 STEADY = {"idle": 0.5, "walk": 0.5, "run": 0.5, "jump": 0.6, "fall": 0.5, "fastfall": 0.5, "double_jump": 0.5}  # the share of the time a px is body
 STATES = """dash turn turn_run turn_dash skid crouch jumpsquat land landing_lag special_land footstool_jump ledge_catch ledge_hang ledge_climb
  ledge_roll ledge_jump shield shield_stun shield_break dizzy_out knockdown down_wait getup getup_roll_f getup_roll_b roll_f roll_b spot_dodge
@@ -207,6 +207,22 @@ def jaguar(a):
     return off & on
 
 
+def impi(a):
+    """The Impi's shield and his plume, of a drawing at its own size: one flat dark brown, his skin's shadows are redder, with cream patches in it."""
+    r, g, b = (a[..., k].astype(int) for k in range(3))
+    on = a[..., 3] > 0
+    hide = on & (r > 38) & (r < 60) & (g > 25) & (g < 41) & (b > 12) & (b < 33)
+    cream = on & (r > 150) & (g > 125) & (b > 85)
+    flat = ndimage.uniform_filter((hide | cream).astype(float), 7) > 0.62
+    flat = some(ndimage.binary_opening(ndimage.binary_closing(flat & on, disk(2)), disk(4)), 500)
+    lab, n = ndimage.label(flat, np.ones((3, 3)))
+    for k in range(1, n + 1):  # a fur band is all cream
+        if (hide & (lab == k)).sum() < 0.3 * (lab == k).sum():
+            flat &= lab != k
+    plume = some(ndimage.binary_opening(on & (b >= r - 1) & (np.maximum(r, b) < 80), disk(2)), 100)  # black with a blue light
+    return (ndimage.binary_dilation(flat, disk(5)) | ndimage.binary_dilation(plume, disk(3))) & on & ~((r > 95) & (r - b > 45))
+
+
 class Art:
     def __init__(self, who):
         self.who, self.dir = who, ROOT / "art/frames" / who
@@ -228,6 +244,8 @@ class Art:
                 a[np.array(img)] = 0
         if bare and self.who == "jaguar":
             a[jaguar(a)] = 0
+        if bare and self.who == "impi":
+            a[impi(a)] = 0
         im = Image.fromarray(a).resize((max(1, round(w * z)), max(1, round(h * z))), Image.NEAREST)
         out = Image.new("RGBA", (W, H))
         out.paste(im, (round(GX + left * z), round(GY + top * z)))

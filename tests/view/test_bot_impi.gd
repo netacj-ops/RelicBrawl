@@ -71,6 +71,8 @@ func test_he_never_throws_himself_off_and_uses_his_specials() -> void:
 			var press: int = Bot.think(sim, 0, FIGHT, 9)
 			if n % 600 == 0:
 				assert_eq(Bot.think(sim, 0, FIGHT, 9), press, "the same state, the same press")
+			if Horns.out(f) > 0 and Bot._between(f, sim.fighters[1]):
+				ghosts["frames between"] = ghosts.get("frames between", 0) + 1
 			sim.step(PackedInt32Array([press, Bot.think(sim, 1, FIGHT, 9)]))
 			for e in sim.events:
 				if e.type.begins_with("horn"):

@@ -136,7 +136,7 @@ const ISIJULA := Vector2i(100, 230)  # px: his spear
 const STAMPEDE := Vector2i(50, 180)  # px: his run
 const RAM := 54  # px: and it ends in the ram
 const HORN_LEAP := 130  # px of floor before him for the leap
-const HORN_HIT := Vector2i(3, 14)  # frames till his ghost strikes the foe: his long stab then falls from the other side
+const HORN_HIT := Vector2i(-4, 14)  # frames till his ghost strikes the foe: his own blow then falls from the other side, near the end the quick one
 const JUMP_EVERY := 60  # frames: the JUMP dummy's full hops
 const WALK_STICK := 80  # the stick of a walk, never a dash
 
@@ -1645,13 +1645,22 @@ static func _between(f: Fighter, t: Fighter) -> bool:
 	return false
 
 
-## What he does before the rules all share, inside the floor: he calls his ghosts at one who stands in their way, leaves one while the foe is
-## far, throws, or runs, with a ghost behind him to leap over the foe. -1: none.
+## A roll past t, `toward` it, leaves t between him and a ghost of his.
+static func _past(f: Fighter, t: Fighter, toward: int) -> bool:
+	for k in 2:
+		var h: PackedInt32Array = Horns.read(f, k)
+		if not h.is_empty() and h[Horns.RUNS] == 0 and (t.x - h[Horns.X]) * toward > 20 * SUB and absi(h[Horns.Y] - t.y) <= GHOST_LINE * SUB:
+			return true
+	return false
+
+
+## What he does before the rules all share, inside the floor: he calls his ghosts at one who stands in their way, or rolls past the foe so that
+## they do, leaves one while the foe is far, throws, or runs, with a ghost behind him to leap over the foe. -1: none.
 static func _horn_fight(f: Fighter, t: Fighter, st: Stage, threat: bool, dice: int, press: bool) -> int:
 	var dx: int = (t.x - f.x) / SUB
 	var toward: int = signi(dx) if dx != 0 else f.facing
 	var out: int = Horns.out(f)
-	if threat or t.intangible() or not (f.state == S.AIR or (f.ground >= 0 and f.state in ACT_STATES)):
+	if t.intangible() or not (f.state == S.AIR or (f.ground >= 0 and f.state in ACT_STATES)):
 		return -1
 	if f.ground >= 0 and absi(dx) <= 70 and absi(t.y - f.y) <= 30 * SUB:
 		for k in 2:
@@ -1659,9 +1668,13 @@ static func _horn_fight(f: Fighter, t: Fighter, st: Stage, threat: bool, dice: i
 			if not h.is_empty() and h[Horns.RUNS] == 1 and (h[Horns.X] - t.x) * toward > 0:
 				var till: int = (absi(h[Horns.X] - t.x) / SUB - 24) * SUB / Horns.speed(f)
 				if till >= HORN_HIT.x and till <= HORN_HIT.y:
-					return _tap(press, InputFrame.ATTACK, 60 * toward, 0)
-	if out > 0 and dice < 80 and _between(f, t):
+					return _tap(press, InputFrame.ATTACK, 60 * toward if till > 6 else 0, 0)
+	if out > 0 and dice < 90 and _between(f, t) and not (t.attacking() and absi(dx) < 60):
 		return _tap(press, InputFrame.SPECIAL, 0, 127)
+	if out > 0 and dice < 35 and f.ground >= 0 and t.ground >= 0 and absi(dx) <= 45 and _past(f, t, toward) and (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) >= (45 + GETUP_ROOM) * SUB:
+		return InputFrame.pack(InputFrame.SHIELD, 127 * toward, 0)
+	if threat:
+		return -1
 	var down: bool = t.state in [S.TUMBLE, S.KNOCKDOWN, S.DOWN_DAMAGE]  # time enough to leave one
 	if f.ground >= 0 and dice < (70 if down else 40) and absi(dx) >= (GHOST_FAR / 2 if down else GHOST_FAR) and (out == 1 or (out == 0 and f.resting == 0)) and not _between(f, t):
 		return _tap(press, InputFrame.SPECIAL, 0, 127)
