@@ -288,6 +288,8 @@ const PLAIN: Dictionary = {State.CROUCH: "crouch", State.JUMPSQUAT: "jumpsquat",
 	State.STOOLED: "stooled", State.TREAD_FALL: "tread_fall", State.REBOUND: "hit", State.TAUNT: "taunt"}
 
 const COUP_FRAMES := 360     # 6 s
+const GUARDED := 1 << 28         # hit_mask's flag: his shield has taken its one blow in this move (Moves.Move.guard)
+const TURNED := 16               # shot_mask: from this bit the number + 1 of the player who turned the shot round (Moves.Move.mirror)
 const HOPPED := 1 << 45      # in air_used, past every special's place: the one spring of an aerial (Moves.Move.hop)
 const STUCK_BASE := 450      # stuck in the floor: tenths of a frame, and half a frame for each % he had before the blow,
 const STUCK_MAX := 1200      # at most,
@@ -446,6 +448,7 @@ var _facing0 := 1
 var _ground0 := -1
 var _stunned := false
 var _landed_now := false
+var _froze := false     # this step was one of his frozen ones
 var _bounce := -1
 var _teched := -1     # this step's tech: 0 on the floor, 1 on a wall, 2 under the stage (the Sim's "tech" event)
 var _wall := 0        # written before his logic each step: the side of the main platform he touches in the air, -1 its left face, 1 its right, 0 none
@@ -722,6 +725,16 @@ func _within(window: Vector2i) -> bool:
 ## He stands ready to catch a blow from the front.
 func countering() -> bool:
 	return state == State.SPECIAL and _within(_moves.get_move(move).counter)
+
+
+## His shield will take the next blow from the front.
+func guarding() -> bool:
+	return move >= 0 and attacking() and hit_mask & GUARDED == 0 and _within(_moves.get_move(move).guard)
+
+
+## Whose the thrown weapon of player `own` is now: his, or the one's who turned it round.
+func shot_owner(own: int) -> int:
+	return (shot_mask >> TURNED & 15) - 1 if shot_mask >> TURNED & 15 else own
 
 
 ## The edge moves him: no gravity, no floor, no walls.

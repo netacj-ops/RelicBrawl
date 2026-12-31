@@ -2475,6 +2475,14 @@ His other effect sheets are **not** AI art, each is drawn by our own scripts, no
 
 `art/fx/move/vg_beasts.png`, the tiger, dragon, bird and tortoise of spirit light: **AI drawings** (Google's Nano Banana 2.1), turned into light, grains and their motion by script. The other `art/fx/move/vg*.png`, his trails, are **not** AI art: drawn by our own scripts along his drawn blade.
 
+## The Immortal, drawn anew (2026-12-30)
+
+`art/frames/immortal/sheet_*.png`: **AI art**, 30 December 2026. Drawn with Google's Nano Banana 2 after his own main drawing, one drawing or short row at a time; his walk and his run are stills out of short clips made in Google Flow from the same drawing. There is no record for each single picture. Cut out, sized and packed by script.
+
+`art/ui/select/sit_immortal_*.png` (his seats by the fire): **AI art**, Google's Nano Banana 2; toned to the camp's light by script, cut and reduced by `tools/art/ui/select_ring.py`. `art/ui/portraits/hud/immortal_head.png` and `immortal_sign.png` are cut from his portrait by `tools/art/ui/hud_busts.py`.
+
+`art/fx/move/im*.png`, his effects: the beasts of spirit light are **AI drawings** (Google's Nano Banana 2.1), turned into light, grains and their motion by script. His trails are **not** AI art: drawn by our own scripts along his drawn blade.
+
 ## A new sphinx for the Temple, and moving grounds (2026-12-30)
 
 `art/stages/temple/`: only the sphinx in `far.png`, `sky.png`, `thumb.png` and `art/ui/close/temple.png` is new. **AI art**: the whole painting was given to Google's Nano Banana 2.1 once more with the order to change the sphinx alone; only its part was taken over, in the map's own colours. `ground_*.png` of all maps that have them (sand, dust, leaves, petals, snow, mist on the ground) are **not** AI art: particles worked out by script (`tools/art/stages/grounds.py`). `malbork/leaves.png`, `linden.png`, a new `oak.png` and the leaves in `weather.png` and `weather_far.png`, in place of the older ones, are drawn by script too, and a quarter of the petals in `castle/petals.png` was taken out by script (`tools/art/stages/leaf_strips.py`), **not** AI art.
@@ -2491,10 +2499,14 @@ His other effect sheets are **not** AI art, each is drawn by our own scripts, no
 
 `art/fx/finish/legionary.png`, the Legionary's finishing blow: cut by script from his own drawings (AI art, see above), his broken arm and his gladius, the torn ends by `tools/art/fx/arms.py`.
 
+`art/fx/finish/immortal.png`, the Immortal's finishing blow: cut by script from his own drawings (AI art, see above), his broken arm and his sabre, the torn ends by `tools/art/fx/arms.py`.
+
 `art/fx/finish/ronin.png`, the Ronin's finishing blow: cut by script from his own drawings (AI art, see above), his broken arm and his katana, the torn ends by `tools/art/fx/arms.py`. `art/fx/ko_glass/ronin.png`, his picture against the glass: **AI art**, drawn like his other drawings, cut and sized by script.
 
 ## The Legionary (2026-12-31)
 
 `art/frames/legionary/sheet_*.png`: **AI art**, 30 and 31 December 2026. Drawn with Google's Nano Banana 2.1 after his own main drawing, one drawing or short row at a time; there is no record for each single picture. Cut out, sized and packed by script; his breathing is moved by script from one of these drawings.
+
+`art/fx/move/lg_beasts.png`, the wolf, boar, minotaur and eagle's wings of his standards: **AI drawings** (Google's Nano Banana 2.1), turned into light, grains and their motion by script. The horse is in his own sheets, from the same source.
 
 `art/ui/select/sit_legionary_*.png` (his seats by the fire): **AI art**, the same way, reduced by script. `art/ui/raw/portraits/legionary.png` is his main drawing's head; `art/ui/portraits/hud/legionary_head.png` and `legionary_sign.png` are cut from it by `tools/art/ui/hud_busts.py`.

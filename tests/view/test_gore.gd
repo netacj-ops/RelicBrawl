@@ -64,6 +64,19 @@ func test_blood_stays_where_it_falls_up_to_a_limit_and_the_weapon_is_red_until_t
 	assert_eq(gore.on_body(0, sim.fighters[0]).y, 0.0, "washed off")
 
 
+## A thrown weapon turned round is told by the thrower's move, and is the other one's blow.
+func test_a_turned_weapon_reddens_and_counts_for_the_one_who_turned_it() -> void:
+	var at := _fight("knight")
+	var e := _blow(at[0], 200)
+	e.merge({"attacker": 1, "target": 1, "by": 0}, true)
+	_run(at, [e], 1)
+	assert_gt(at[1]._red[0], 0.0)
+	assert_eq(at[1]._red[1], 0.0)
+	var stats := MatchStats.new()
+	stats._count(e, 1)
+	assert_eq([stats.dealt[0], stats.dealt[1], stats.taken[1]], [12, 0, 12])
+
+
 func test_no_blood_lies_on_the_quays_posts() -> void:
 	var at := _fight("knight")
 	var gore: Gore = at[1]

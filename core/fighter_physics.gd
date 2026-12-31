@@ -114,7 +114,7 @@ func _ground_physics(stage: Stage, ldx: int) -> void:
 	x += dx
 	if not stage.on_surface(ground, x):
 		_off_edge(stage, dx)
-	if ground >= 0:
+	if ground >= 0 and _moves.lifts:
 		y = stage.surface_y(ground) - _lifted()  # struck out of the arc, he is down again on his next step
 	if ground >= 0 and vx == 0:
 		if state == State.SKID:

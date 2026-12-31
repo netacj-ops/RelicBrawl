@@ -248,13 +248,13 @@ static func warm(host: Node) -> void:
 	host.add_child(layer)
 	RenderingServer.frame_post_draw.connect(layer.queue_free, CONNECT_ONE_SHOT)
 	# a shader is built once for rectangles and once more for triangle meshes: the move effects draw only meshes, so the
-	# dot above did not make theirs ready (a freeze at the Knight's first effect move), nor the plain one's (first HUD arrow)
+	# dot above did not make theirs ready (a freeze at the Knight's first effect move, and at the Vanguard's first tiger), nor the plain one's (first HUD arrow)
 	# nor the fires' (the first rules screen and the first camp)
 	var meshes := CanvasLayer.new()
 	meshes.name = "MeshWarmUp"
 	meshes.layer = -100
 	# nor the finishing blow's: the two halves, the blood added up, the wave
-	for made: Shader in [MoveFx.GRID, FramePlayer.LIGHT, null, shader(MenuStorm.FIRE_CODE), shader(SelectScene.FIRE_CODE), shader(CampFire.FLAMES)]:
+	for made: Shader in [MoveFx.GRID, preload("res://art/shaders/spirit.gdshader"), FramePlayer.LIGHT, null, shader(MenuStorm.FIRE_CODE), shader(SelectScene.FIRE_CODE), shader(CampFire.FLAMES)]:
 		var tri := Tri.new()
 		if made != null:
 			tri.material = ShaderMaterial.new()

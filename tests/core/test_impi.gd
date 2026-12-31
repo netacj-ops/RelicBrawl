@@ -93,6 +93,12 @@ func test_his_steps_end_before_a_foe() -> void:
 				_step(sim, _in(AT) if n % 2 == 0 and n < 44 else N, 1)
 				if f.x > was and f.state == Fighter.State.ATTACK and f.move != Moves.id_of("jab1"):
 					assert_true(sim.fighters[1].x - f.x >= 40 * SUB, "%s at %d, frame %d" % [foe, gap, n])
+		for gap: int in [40, 60]:  # the dash attack too, shield and stab
+			var sim := _sim(gap, foe)
+			_begin(sim, "dash_attack")
+			var seen: Array[Dictionary] = _step(sim, N, 50)
+			assert_true(sim.fighters[1].x - sim.fighters[0].x >= 40 * SUB, "%s, the dash attack at %d" % [foe, gap])
+			assert_true(_hits(seen) >= 2, "%s, both blows at %d" % [foe, gap])
 	for side: int in [1, -1]:
 		var miss := _sim(300)
 		var g: Fighter = miss.fighters[0]

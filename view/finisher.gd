@@ -12,11 +12,11 @@ extends Node2D
 
 const PATH := "res://art/fx/finish/"
 const HEAVY := {"huscarl": ["nspecial", "slam", "lift", "heave"], "chief": ["sspecial", "bounce"], "monk": ["sspecial"],
-	"knight": ["nspecial", "sspecial_air", "slash_4", "slash_4_back", "slash_4_up", "slash_4_down", "plunge", "dspecial"], "jaguar": ["dspecial", "dspecial_air", "slam_land"], "celtic_champion": ["nspecial", "pin", "pin_air"], "ronin": ["nspecial", "sspecial", "dspecial_air"], "han_vanguard": ["dspecial"], "legionary": ["pilum_on", "dspecial_air"], "impi": ["isijula_on", "stampede_ram", "stampede_leap", "toss_dive"]}  # specials: only what deals BIG or more
+	"knight": ["nspecial", "sspecial_air", "slash_4", "slash_4_back", "slash_4_up", "slash_4_down", "plunge", "dspecial"], "jaguar": ["dspecial", "dspecial_air", "slam_land"], "celtic_champion": ["nspecial", "pin", "pin_air"], "ronin": ["nspecial", "sspecial", "dspecial_air"], "han_vanguard": ["dspecial"], "legionary": ["pilum_on", "dspecial_air", "horse", "bull_charge"], "immortal": ["nspecial", "lion"], "impi": ["isijula_on", "stampede_ram", "stampede_leap", "toss_dive"]}  # specials: only what deals BIG or more
 const TORN: PackedStringArray = ["shinobi/fsmash", "shinobi/usmash", "shinobi/dsmash",
 	"medjay/nair", "medjay/bair", "medjay/uair", "medjay/fist", "medjay/rain", "medjay/dspecial_air",
 	"jaguar/fsmash", "jaguar/usmash", "jaguar/dsmash", "pirate/dsmash"]  # the iron ball, sand and fire, the Jaguar's kick and claps; with fx_layers.json's "blunt": no edge
-const CRUSH := {"huscarl": ["slam", "lift", "heave"], "chief": ["bounce"], "knight": ["dspecial", "plunge"], "medjay": ["dspecial_air"], "jaguar": ["dspecial", "dspecial_air", "slam_land"], "ronin": ["dspecial_air"], "han_vanguard": ["dspecial"], "legionary": ["dspecial_air"], "impi": ["stampede_leap", "toss_dive"]}  # down from above, and every dair
+const CRUSH := {"huscarl": ["slam", "lift", "heave"], "chief": ["bounce"], "knight": ["dspecial", "plunge"], "medjay": ["dspecial_air"], "jaguar": ["dspecial", "dspecial_air", "slam_land"], "ronin": ["dspecial_air"], "han_vanguard": ["dspecial"], "legionary": ["dspecial_air", "bull_charge"], "impi": ["stampede_leap", "toss_dive"]}  # down from above, and every dair
 const BIG := 130  # tenths of a %, before the 1 on 1's x1.2
 const CLEAN := 90  # % of the move's strongest box it must deal: no weak edge, no first cut, no worn-out move
 const SURE := 45  # frames from the launch to the line at the most
@@ -522,7 +522,7 @@ func _struck_down(e: Dictionary, sim: Sim) -> void:
 	var move := "%s/%s" % [fx._kind(int(e.attacker)), mv.name if mv != null else ""]
 	var f: int = int(e.get("f", sim.frame - 1))
 	var slope: float = absf(rad_to_deg(asin(sin(deg_to_rad(int(e.angle) / 100.0)))))
-	_blow = {who = int(e.target), by = int(e.attacker), f = f, across = slope < STEEP, above = _from_above(e, sim), lag = int(e.get("hitlag", 0)), next = f + 1, kb = minf(int(e.kb), 2.0 * KB), power = power(e, _from_above(e, sim)), seed = _seed(e, sim),
+	_blow = {who = int(e.target), by = Sim.striker(e), f = f, across = slope < STEEP, above = _from_above(e, sim), lag = int(e.get("hitlag", 0)), next = f + 1, kb = minf(int(e.kb), 2.0 * KB), power = power(e, _from_above(e, sim)), seed = _seed(e, sim),
 		axe = fx._kind(int(e.attacker)) in ["huscarl", "chief"], torn = TORN.has(move) or fx.layers.rules.get("blunt", []).has(move) or (e.type == "throw" and (mv == null or mv.slam.is_empty())),  # no edge
 		way = Vector2.from_angle(-deg_to_rad(int(e.angle) / 100.0))}
 

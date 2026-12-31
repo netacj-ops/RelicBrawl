@@ -86,17 +86,24 @@ func _air() -> void:
 	elif WALL_JUMP and _wall != 0 and state == State.AIR and wall_jumps < WALL_JUMP_MAX and not _probe \
 			and vx * _wall * 2 < _t.air_speed and _dash_flick(_wall):  # not leaving the wall already: a late flick is no second one
 		_wall_jump(_wall)  # a flick away from the wall he touches
-	elif jumps_left > 0 and (_use(InputFrame.JUMP) or _stick_jump()):
-		jumps_left -= 1
-		vy = -_t.air_jump
-		vx = _left_x() * _pace(_t.air_speed) * _t.air_jump_x / 12700  # it never turns the fighter
-		fast_fall = 0
-		boost = 0
-		short_hop = 0
+	elif _air_jump():
 		_become(State.AIR)
 	elif state != State.TUMBLE and _fast_fall_starts():
 		fast_fall = 1
 	_drift()
+
+
+## His jump in the air, if he has one left and it is pressed.
+func _air_jump() -> bool:
+	if jumps_left <= 0 or not (_use(InputFrame.JUMP) or _stick_jump()):
+		return false
+	jumps_left -= 1
+	vy = -_t.air_jump
+	vx = _left_x() * _pace(_t.air_speed) * _t.air_jump_x / 12700  # it never turns the fighter
+	fast_fall = 0
+	boost = 0
+	short_hop = 0
+	return true
 
 
 ## Air drift; air friction does not slow a fighter the launch still carries (MVP §4.3).
@@ -157,10 +164,12 @@ func _air_attack() -> void:
 	else:
 		if mv.ticks:
 			_move_tick(mv)
-		if state_frame == mv.hop.x and air_used & HOPPED == 0:
-			air_used |= HOPPED
-			vy = mini(vy, -mv.hop.y)
-			fast_fall = 0
+		if state_frame == mv.hop.x and air_used & HOPPED << mv.shove_bit == 0:
+			air_used |= HOPPED << mv.shove_bit
+			rebound += facing * mv.shove
+			if mv.hop.y > 0:
+				vy = mini(vy, -mv.hop.y)
+				fast_fall = 0
 		if state_frame > mv.aim_frame and _fast_fall_starts():  # until then the stick aims the move
 			fast_fall = 1
 		_drift()
