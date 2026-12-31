@@ -607,6 +607,8 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 		var lag: int = int(e.get("hitlag", 0))
 		if EVENT_SOUNDS.has(e.type):
 			_play(_own(int(e.player), EVENT_SOUNDS[e.type]), 0.0, int(e.player), at)
+		if String(e.type).begins_with("horn"):  # the Impi's ghosts: the dust they leave
+			moving.event(str(e.type), int(e.player), at, fighters[int(e.player)].facing)
 		match String(e.type):
 			"hit":
 				_hit(e, at, fighters)
