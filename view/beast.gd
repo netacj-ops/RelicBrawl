@@ -35,6 +35,8 @@ static func draw(item: RID, mat: ShaderMaterial, s: Dictionary, how: Dictionary,
 	mat.set_shader_parameter("band", band(how, b.age) if rich else Vector2(-9, 0))
 	mat.set_shader_parameter("lead", Vector3(going.normalized().x, going.normalized().y, fast))
 	mat.set_shader_parameter("pale", Color(String(stuffs[how.stuff][0])))
+	mat.set_shader_parameter("deep", Color(String(stuffs[how.stuff][4])))
+	mat.set_shader_parameter("rest", b.get("rest", Vector2.ZERO))
 	if not m[0].is_empty():
 		RenderingServer.canvas_item_add_triangle_array(item, m[0], m[1], m[2], m[3], PackedInt32Array(), PackedFloat32Array(), s.tex.get_rid())
 	if b.age < ends(how):
@@ -83,15 +85,15 @@ static func _walk(how: Dictionary, b: Dictionary) -> void:
 ## Where the light in it is, from its tail (0) to its head (1), and how strong: once as it comes, once as it goes.
 static func band(how: Dictionary, age: float) -> Vector2:
 	var leaves: float = how.go[0] - 3.0
-	var first: float = lerpf(how.come[0], how.come[1], 0.3)
-	var lasts := clampf(how.come[1] - how.come[0], 6.0, 10.0)
+	var first: float = lerpf(how.come[0], how.come[1], 0.55)
+	var lasts := clampf(how.hit - first, 4.0, 10.0)  # gone before the blow
 	if age >= leaves:
 		first = leaves
 		lasts = 9.0
 	elif how.come[1] <= 1:  # it was there before
 		return Vector2(-9, 0)
 	var u := (age - first) / lasts
-	return Vector2(1.2 - 1.4 * u, 1.0) if u >= 0.0 and u <= 1.0 else Vector2(-9, 0)
+	return Vector2(1.2 - 1.4 * u, 1.0) if u >= 0.0 and u < 1.0 else Vector2(-9, 0)
 
 
 ## A soft strip along the way it came, as high as it is, no longer than one and a half times its length.
@@ -196,8 +198,8 @@ static func _build(how: Dictionary, rich: bool) -> ArrayMesh:
 			streak = 1 + dice.randi() % int(row[2])
 			v = Vector2(row[3], row[4]) * dice.randf_range(0.4, 1.4) + Vector2.from_angle(dice.randf() * TAU) * dice.randf_range(0.0, row[5])
 		life = minf(life, last - born)
-		var size := 2 if dice.randf() < 0.3 and streak < 3 else 1
-		var c: Color = cols[mini(int(pow(dice.randf(), 1.3) * cols.size()), cols.size() - 1)]
+		var size := 1 + int(dice.randf() < 0.5) + int(dice.randf() < 0.2 and streak < 3)
+		var c: Color = cols[dice.randi() % cols.size()]
 		c.a = dice.randf_range(0.65, 1.0)
 		var on := Vector2(spot[0], spot[1])
 		for j in streak:

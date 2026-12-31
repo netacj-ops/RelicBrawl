@@ -535,7 +535,8 @@ func test_a_spirit_animal_comes_and_goes() -> void:
 		var b := {at = Vector2.ZERO, side = 1, age = int(how.hit), who = 0, id = "0/x", left = 1.0}
 		var mesh := Beast.mesh if how.has("gait") else Spirit.mesh
 		var rich: Array = mesh.call(s, how, b, [], true)
-		assert_lt(mesh.call(s, how, b, [], false)[0].size(), rich[0].size(), id + ": less of it in Simple light")
+		if how.hit > 5:  # before that it has no earlier pose yet
+			assert_lt(mesh.call(s, how, b, [], false)[0].size(), rich[0].size(), id + ": less of it in Simple light")
 		assert_lt(rich[1].size(), 700, id + ": cheap")
 		b.erase("bits")
 		b.erase("way")

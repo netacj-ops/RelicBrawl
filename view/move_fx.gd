@@ -118,6 +118,8 @@ func follow(fighters: Array) -> void:
 		var lands: bool = b.rule.has("spirit") and _was[b.who] != null and fighters[b.who].state_frame == _was[b.who][1] + 1  # the tick of his blow: the animal is where it strikes, not a tick short of it, all through the stillness
 		if lands or b.rule.has("on") or b.rule.get("runs", false) or not _fx._frozen(b.who, fighters):  # a blow's own glint, a shot's fire and smoke play out in the blow's stillness
 			b.age += 1
+		elif b.rule.has("spirit") and b.get("rest", Vector2(b.age, 0)).x == b.age:
+			b.rest = Vector2(b.age, b.get("rest", Vector2.ZERO).y + 0.6)  # its loose grains fly on, a little slower
 	_men.assign(fighters.map(func(f: Fighter) -> Vector2: return Vector2(f.x, f.y) / Fighter.SUB))
 	for b in _bursts:
 		if b.rule.has("spirit"):

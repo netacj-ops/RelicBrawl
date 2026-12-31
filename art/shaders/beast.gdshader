@@ -15,6 +15,8 @@ uniform float full = 0.0;
 uniform vec2 band = vec2(-9.0, 0.0);  // the light that runs through it: where, how strong
 uniform vec3 lead = vec3(1.0, 0.0, 0.0);  // the way it goes, on its drawing, and how fast (0 to 1)
 uniform vec3 pale = vec3(1.0);  // its fighter's own light
+uniform vec3 deep = vec3(0.5);  // and the dark threads of its veil, for a pale map
+uniform vec2 rest = vec2(0.0);  // the tick its blow stood still at, and how long: what was loose by then flies on
 
 varying vec2 art;
 varying vec4 says;
@@ -48,6 +50,7 @@ void vertex() {
 		float size = UV.y - kind * 8.0;
 		float life = CUSTOM0.y;
 		float a = age - CUSTOM0.x;
+		if (a >= 0.0 && CUSTOM0.x <= rest.x) a += rest.y;
 		float u = clamp(a / life, 0.0, 1.0);
 		float when = clamp(CUSTOM0.x + (kind < 0.5 ? life : 0.0), 0.0, 94.0);
 		vec4 w0 = way[int(when)];
@@ -101,7 +104,7 @@ void fragment() {
 			float thread = soft(vec2(uv.x * 5.0 + age * 0.12, uv.y * 26.0)) * 0.65 + soft(vec2(uv.x * 11.0, uv.y * 61.0)) * 0.35;
 			float v = pow(clamp(1.0 - uv.x, 0.0, 1.0), 1.4) * sin(3.1416 * clamp(uv.y, 0.0, 1.0)) * smoothstep(0.3, 0.8, thread);
 			v = floor(v * 5.0 + hash(ivec2(floor(art))) * 0.9) / 5.0;
-			COLOR = vec4(pale, v * 0.42 * says.a);
+			COLOR = vec4(mix(pale, deep, 0.6 * step(0.62, soft(vec2(uv.x * 4.0 + 9.0, uv.y * 41.0)))), v * 0.6 * says.a);
 		} else {
 			ivec2 size = textureSize(TEXTURE, 0);
 			ivec2 p = clamp(ivec2(floor(uv * vec2(size))), ivec2(0), size - 1);
@@ -116,9 +119,9 @@ void fragment() {
 				float edge = 1.0 - texelFetch(TEXTURE, clamp(p + ivec2(round(ahead)), ivec2(0), size - 1), 0).a;
 				c.rgb = mix(c.rgb, pale, step(0.5, edge) * lead.z * 0.7);
 				float d = abs(says.g - band.x + (wisp - 0.5) * 0.10);
-				float light = smoothstep(0.17, 0.0, d) * 0.55 + smoothstep(0.045, 0.0, d) * 0.3;
+				float light = smoothstep(0.2, 0.0, d) * 0.6 + smoothstep(0.06, 0.0, d) * 0.35;
 				light = floor(light * 6.0 + hash(p) * 0.8) / 6.0;
-				c.rgb = mix(c.rgb, pale, clamp(light * band.y * (0.55 + 0.6 * bright), 0.0, 0.85));
+				c.rgb = mix(c.rgb, pale, clamp(light * band.y * (0.65 + 0.6 * bright), 0.0, 0.9));
 			} else {
 				c.a *= smoothstep(0.35, 0.8, bright);  // of an earlier pose only the lines
 			}
