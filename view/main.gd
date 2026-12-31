@@ -2524,6 +2524,11 @@ func _in_hand(i: int, by: Fighter) -> Vector2:
 ## Where a long arm has the one it holds, for each throw (ahead, back, up, down): [his tick, world px ahead, world px up]. The first is the hold,
 ## the last near the sim's own place, from where he flies; the Vanguard's back throw lets go behind him ("lets_go" in ring_dao.json).
 const IN_HAND := {
+	"impi": [
+		[[0, 32, 0], [6, 28, 0], [12, 34, 0], [13, 40, 0]],
+		[[0, 32, 0], [8, 24, 2], [11, 6, 24], [16, -8, 18], [19, -20, 0]],
+		[[0, 32, 0], [14, 26, 0], [25, 26, 0], [26, 22, 8]],
+		[[0, 32, 0], [10, 28, 0], [20, 24, 0], [21, 22, 0]]],
 	"legionary": [
 		[[0, 35, 0], [5, 21, 0], [6, 38, 0], [12, 38, 0], [13, 36, 0]],
 		[[0, 35, 0], [6, 24, 4], [9, 8, 30], [14, 2, 30], [16, -14, 16], [17, -22, 0]],
@@ -2820,6 +2825,7 @@ const ALTS := {
 	"pirate": {"base": ["602d2b"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his waistcoat and scarf, dark red
 	"han_vanguard": {"base": ["582429"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his trousers, sleeves, scarf and plume, dark red
 	"legionary": {"base": ["642420"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his cloak, tunic and crest, dark red; his shield keeps its red
+	"impi": {"base": ["35221a", "c4ac84"], "dyes": ["red red", "blue blue", "green green", "gold gold", "black black", "ember ember", "ice ice"]},  # the brown of his shield's hide; his headband, loincloth and tufts
 	"ronin": {"base": ["522b2d", "4a4d51"], "dyes": ["white red", "gold blue", "gold green", "red gold", "red white", "black ember", "white ice"]},  # his sash and the cords of his armour, dark red; his hakama, grey
 }
 ## The colour of ALTS nearest each seat's own (P3's gold has none: he takes the first one left).

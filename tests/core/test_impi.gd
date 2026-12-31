@@ -81,6 +81,42 @@ func test_his_three_jabs_all_land_on_everybody() -> void:
 			assert_eq(_hits(seen), 3, "%s at %d" % [foe, gap])
 
 
+## His steps end before the foe, struck or free: he never stands in him, and the spear does not come out behind. With nobody there
+## he goes the whole way.
+func test_his_steps_end_before_a_foe() -> void:
+	for foe in Sim.fighter_list():
+		for gap: int in [22, 30, 40, 48]:
+			var sim := _sim(gap, foe)
+			for n in 60:
+				var f: Fighter = sim.fighters[0]
+				var was: int = f.x
+				_step(sim, _in(AT) if n % 2 == 0 and n < 44 else N, 1)
+				if f.x > was and f.state == Fighter.State.ATTACK and f.move != Moves.id_of("jab1"):
+					assert_true(sim.fighters[1].x - f.x >= 40 * SUB, "%s at %d, frame %d" % [foe, gap, n])
+	for side: int in [1, -1]:
+		var miss := _sim(300)
+		var g: Fighter = miss.fighters[0]
+		g._start_attack(Moves.id_of("jab1"), side)
+		var from: int = g.x
+		var n := 0
+		while n < 40 and not (g.move == Moves.id_of("jab2") and g.state_frame == 5):
+			_step(miss, _in(AT) if n % 2 == 0 else N, 1)
+			n += 1
+		assert_eq((g.x - from) * side, 20 * SUB)
+
+
+## The Wrench: the drawn point reaches 11 px past the drawn sole, so it draws in whom only the point has met, and the kick lands too.
+func test_the_wrench_draws_in_for_the_kick() -> void:
+	for foe in Sim.fighter_list():
+		for gap: int in [24, 40, 55, 68]:
+			var sim := _sim(gap, foe)
+			_begin(sim, "fsmash")
+			var kicked := false
+			for e in _step(sim, N, 60):
+				kicked = kicked or e.type == "hit" and e.attacker == 0 and e.get("damage", 0) >= 130
+			assert_true(kicked, "%s at %d" % [foe, gap])
+
+
 ## One the drawn point of the first stab reaches is still caught by the shield and the last stab. At its very last px a heavy one may
 ## slip out of the third: the areas are as long as the drawn spear and no longer, and he is pushed twice before it comes.
 func test_the_jabs_hold_one_at_the_very_tip() -> void:
