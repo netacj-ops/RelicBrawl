@@ -314,7 +314,8 @@ const SWINGS := {"immortal/jab1": ["rim_swing", 2.0], "immortal/jab3": ["rim_swi
 	"huscarl/nspecial": ["whiff_heavy", 4.0], "huscarl/sspecial": ["whiff_heavy", 4.0], "huscarl/airleap": ["whiff_heavy", 4.0], "huscarl/uspecial": ["whiff_heavy", 2.0],
 	"monk/nspecial": ["whiff_light", -6.0], "monk/sspecial": ["whiff_heavy", 2.0], "monk/dspecial": ["whiff_light", -2.0], "monk/slide_kick": ["whiff_light", 0.0], "monk/dive": ["whiff_light", 0.0]}
 ## Where a charged smash gleams, two places on his steel by turns: view px from his ground point.
-const GLEAMS := {"chief/fsmash": [Vector2(-33, -78), Vector2(-10, -94)], "chief/usmash": [Vector2(-34, -38), Vector2(-15, -29)],
+const GLEAMS := {"immortal/fsmash": [Vector2(-20, -66), Vector2(-32, -72)], "immortal/usmash": [Vector2(-50, -34), Vector2(-60, -20)], "immortal/dsmash": [Vector2(-2, -64), Vector2(-6, -80)],
+	"chief/fsmash": [Vector2(-33, -78), Vector2(-10, -94)], "chief/usmash": [Vector2(-34, -38), Vector2(-15, -29)],
 	"chief/dsmash": [Vector2(-34, -79), Vector2(-5, -93)],
 	"huscarl/fsmash": [Vector2(-8, -38), Vector2(-6, -67)], "huscarl/usmash": [Vector2(-8, -34), Vector2(-10, -67)],
 	"huscarl/dsmash": [Vector2(-8, -36), Vector2(-6, -64)],
@@ -337,9 +338,7 @@ const GLEAMS := {"chief/fsmash": [Vector2(-33, -78), Vector2(-10, -94)], "chief/
 	"pirate/fsmash": [Vector2(-9, -80), Vector2(-2, -67)], "pirate/usmash": [Vector2(36, -10), Vector2(22, -14)],
 	"pirate/dsmash": [Vector2(-56, -19), Vector2(-37, -26)],
 	"han_vanguard/fsmash": [Vector2(-58, -71), Vector2(-40, -76)], "han_vanguard/usmash": [Vector2(5, -7), Vector2(-13, -15)],
-	"han_vanguard/dsmash": [Vector2(25, -83), Vector2(28, -68)],
-	"immortal/fsmash": [Vector2(-34, -74), Vector2(-17, -70)], "immortal/usmash": [Vector2(-61, -19), Vector2(-54, -36)],
-	"immortal/dsmash": [Vector2(-7, -86), Vector2(-4, -67)]}
+	"han_vanguard/dsmash": [Vector2(25, -83), Vector2(28, -68)]}
 ## The dynamic effects: sheets in art/fx/dyn/, built by tools/art/fx/dyn/build_dyn.py; their rules are the constants here.
 const DYN_DIR := "res://art/fx/dyn/"
 ## A blow's size step, 0 to 5, by knockback: under SIZE_KB[0] the tick, then one step a threshold. Its mark, its spray
@@ -351,6 +350,8 @@ const MARK_ALPHA: PackedFloat32Array = [0.5, 0.55, 0.62, 0.7, 0.8, 0.9]  # subtl
 const SPRAYS: PackedInt32Array = [-1, 0, 1, 1, 2, 3]  # the spray sheet of a size step; none for the tick
 const CROWD_SPRAY := 1  # with 3 or more alive no spray is bigger than this, and nothing outlives CROWD_DYN_TAIL
 const CROWD_DYN_TAIL := 8
+## His blade gleams quietly while he owes a harder blow (Fighter.resting), standing: view px from his ground point.
+const OWED := {"immortal": [Vector2(-20, -37), Vector2(-4, -33)]}
 ## What each fighter's weapon is made of: the mark's sheet and the colour of what it knocks loose.
 const METALS := {"gladiator": "bronze", "ronin": "steel", "knight": "silver", "chief": "flint", "huscarl": "iron", "monk": "wood", "medjay": "bronze", "jaguar": "wood", "han_vanguard": "iron", "celtic_champion": "steel", "immortal": "steel"}
 const SPRAY_TINTS := {"bronze": Color("ffd88c"), "steel": Color("cfe2ff"), "silver": Color("f0f0f4"), "flint": Color("f2d6b8"),
@@ -531,6 +532,7 @@ static func load_sheets(dir: String) -> Dictionary:
 			hold_cell = int(e.get("hold_cell", int(e.frames) / 2)),  # shortcut: an old sheet rests on its middle cell, until VC's sheets name theirs
 			rows = int(e.get("rows", 1)), under = bool(e.get("under", false)), alpha = float(e.get("alpha", 1.0)),
 			px = float(e.get("px", 1.0)),  # art px a texel, for MoveFx
+			table = bool(e.get("table", false)),  # MoveFx: numbers for colours, the 256 colours in its top row (art_grid.gdshader)
 			rects = e.get("rects", []),  # each drawing its own box, for MoveFx: x, y, width, height, then its place from the point
 			dots = e.get("dots", []),  # MoveFx: where its strips of seven squares, a texel between two, begin: for squares of 2 texels, 3 and so on
 			vars = int(e.get("vars", 1)), angles = e.get("angles", [0])}  # each direction row `vars` times over, another seed each: row = var * rows + direction; `angles`: the rows' own, for FxLayers
@@ -678,7 +680,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 			"unbroken", "shot_turned":  # the Immortal's shield takes the one blow; his blade sends a shot back
 				var his := _own(int(e.player), "unbroken" if e.type == "unbroken" else "shot_back")
 				_play(his if his != "" else "clank", 0.0, int(e.player), at)
-				_twinkle(int(e.player), at, PALE)
+				moving.event(str(e.type), int(e.player), at, fighters[int(e.player)].facing)
 			"let_go":  # dropped from the hook, or stepped on
 				_play("footstool" if e.stone else "land", -4.0, int(e.attacker), at)
 				_sheet("footstool_puff" if e.stone else "dash_dust", at + Vector2(0, Fighter.HEIGHT / 2.0 / Fighter.SUB))
@@ -1416,6 +1418,8 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 		_gleam(i, f, GLEAMS[key][f.charge / 8 % 2], PALE if f.ghost == 1 else STEEL)
 		if not _fx.is_empty() and _fx[-1].get("gleam", -1) == i:
 			_fx[-1].charge = i
+	elif f.resting % 24 == 12 and f.state == Fighter.State.IDLE and OWED.has(_kind(i)):
+		_gleam(i, f, OWED[_kind(i)][f.resting / 24 % 2], STEEL)
 	elif f.coup > 0 and f.coup < Fighter.COUP_FRAMES and f.coup % (40 if f.coup > 60 else 15) == 0 and f.hitlag == 0:
 		_gleam(i, f, COUP_AT, PALE)
 	if _kind(i) == "shinobi":

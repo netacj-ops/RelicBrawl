@@ -193,7 +193,7 @@ var _reads := 0  # pictures read so far by _warm_some: with Packs.came, how far 
 const OWN_FX := {"knight": ["res://art/fx/knight/fire.png", "res://art/fx/knight/tongues.png", "res://art/fx/knight/heat.png"], "medjay": ["res://art/fx/medjay/light.png", "res://art/fx/move/mdj_0.png"], "jaguar": ["res://art/fx/move/jag.png"], "celtic_champion": ["res://art/fx/move/hl.png"], "pirate": ["res://art/fx/move/bb.png"],
 	"ronin": ["res://art/fx/move/rn.png", "res://art/fx/move/rn_dsmash.png", "res://art/fx/move/rn_plain.png", "res://art/fx/move/rn_serpent.png", "res://art/fx/move/rn_snake.png", "res://art/fx/move/rn_upb.png"],
 	"han_vanguard": ["res://art/fx/move/vg.png", "res://art/fx/move/vg_beasts.png", "res://art/fx/move/vg_fall.png", "res://art/fx/move/vg_low.png", "res://art/fx/move/vg_side.png", "res://art/fx/move/vg_upb.png"],
-	"immortal": ["res://art/fx/move/im.png", "res://art/fx/move/im_beasts.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
+	"immortal": ["res://art/fx/move/im_beasts.png", "res://art/fx/move/im_dust.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
 var _ahead := {}  # path -> picture: a fighter's small pictures, read with his strips and held (_extras): few and small, kept
 var _stage_ahead := {}  # the same for the one stage the host has told (NetGame.room_stage): let go when he tells another
 var _stage_told := ""
