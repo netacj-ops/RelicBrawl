@@ -2510,3 +2510,7 @@ His other effect sheets are **not** AI art, each is drawn by our own scripts, no
 `art/fx/move/lg_beasts.png`, the wolf, boar, minotaur and eagle's wings of his standards: **AI drawings** (Google's Nano Banana 2.1), turned into light, grains and their motion by script. The horse is in his own sheets, from the same source.
 
 `art/ui/select/sit_legionary_*.png` (his seats by the fire): **AI art**, the same way, reduced by script. `art/ui/raw/portraits/legionary.png` is his main drawing's head; `art/ui/portraits/hud/legionary_head.png` and `legionary_sign.png` are cut from it by `tools/art/ui/hud_busts.py`.
+
+## The Impi (2026-12-31)
+
+`art/ui/select/sit_impi_*.png` (his seats by the fire): **AI art**, 31 December 2026, drawn with Google's Nano Banana, by Flow; toned to the camp's light, cut and reduced by script.
