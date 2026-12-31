@@ -111,7 +111,8 @@ func _control(stage: Stage) -> void:
 		State.AIR_DODGE:
 			_air_dodge()
 		State.SPECIAL:
-			_special(stage)
+			if not _jump_off():
+				_special(stage)
 		State.HELPLESS:
 			_helpless()
 		State.HITSTUN, State.TUMBLE:
