@@ -49,6 +49,10 @@ The whinny of the Legionary's horse is a [horse](https://www.inaturalist.org/obs
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: cut, cleaned, pitched, layered and saved as WAV. His other animals are CC0 1.0
 or royalty-free recordings (no credit required).
 
+The Impi's buffalo is an [American bison](https://www.inaturalist.org/observations/392647177) recorded by Cody Stricker (iNaturalist), his elephant an
+[elephant](https://www.inaturalist.org/observations/48825579) recorded by Tuoichen (iNaturalist), both
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: cut, pitched, layered and saved as WAV.
+
 The Ronin's, the Vanguard's, the Immortal's and the Legionary's blades, armour and voices are cut, pitched and layered in part from CC0 1.0 recordings on OpenGameArt (no credit is
 required, given anyway): ["20 Sword Sound Effects"](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes) by StarNinjas,
 ["Fantasy weapons and apparel"](https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library) by Vehicle,

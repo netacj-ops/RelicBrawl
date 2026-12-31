@@ -35,10 +35,10 @@ const RANDOM := "random"
 ## name to NAMES) (both rows are full: then COLS too, and narrower faces). A long name wants short
 ## neighbours (tests/view/test_fighter_select.gd checks).
 const GRID: Array[String] = ["gladiator", "ronin", "knight", "huscarl", "shinobi", "medjay", "chief", "celtic_champion", "hoplite", "pirate",
-	"horse_archer", "hussar", "immortal", "iklwa", "han_vanguard", "bestiarii", "napoleonic", "monk", "jaguar", "legionary"]
+	"horse_archer", "hussar", "immortal", "impi", "han_vanguard", "bestiarii", "napoleonic", "monk", "jaguar", "legionary"]
 ## The names players see (the owner: "Give them all cool names like that"), on every screen, through shown(). A fighter not
 ## listed shows his id. Change one here and nowhere else.
-const NAMES := {"hoplite": "Spartan", "huscarl": "Jarl", "celtic_champion": "Highlander", "horse_archer": "Khan", "iklwa": "Impi",
+const NAMES := {"hoplite": "Spartan", "huscarl": "Jarl", "celtic_champion": "Highlander", "horse_archer": "Khan", "impi": "Impi",
 	"chief": "Warchief", "monk": "Shaolin", "bestiarii": "Beastmaster", "han_vanguard": "Vanguard", "pirate": "Blackbeard",
 	"napoleonic": "Grenadier"}
 const COLS := 10

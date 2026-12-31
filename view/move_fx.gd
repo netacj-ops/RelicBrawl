@@ -15,8 +15,9 @@ const FLUTTER := 3  # ticks a drawing of the wake stays
 const FADE := 9.0  # art px a tick the wake falls behind once its move is over
 const OPENS := 40.0  # art px over which its ends narrow
 const LOW := 3072  # a bomb goes off "on the ground" up to so far over a floor, 12 px
-const HIDE := {"knight": "armour", "huscarl": "armour", "ronin": "armour", "han_vanguard": "armour", "legionary": "armour", "immortal": "armour", "gladiator": "bare", "chief": "bare", "monk": "bare", "jaguar": "bare"}  # what a scratch tears at ("skin"); any other wears cloth
+const HIDE := {"knight": "armour", "huscarl": "armour", "ronin": "armour", "han_vanguard": "armour", "immortal": "armour", "legionary": "armour", "impi": "bare", "gladiator": "bare", "chief": "bare", "monk": "bare", "jaguar": "bare"}  # what a scratch tears at ("skin"); any other wears cloth
 const SAME := {"burst": "tortoise", "break": "tortoise", "fall": "tortoise"}  # other pictures of one beast
+const HANDS_OVER := 6.0  # ticks in which an animal that caught its foe comes to its own place by him
 const CROWD := 0.65  # with three or more alive: this much of a wake's length
 
 var sheets: Dictionary = {}
@@ -25,6 +26,7 @@ var grains: Dictionary = {}  # name -> how loose bits fly (_grains): content/mov
 var back := Node2D.new()  # under every fighter
 var ghosts := Node2D.new()  # the spirit animals: over `back`, under every fighter too
 var spirits: Dictionary = {}  # name -> its settings (view/spirit.gd): content/spirits.json
+var _beasts: Array = []  # [canvas item, its material], one for each Beast drawn at once
 var rain := Callable()  # Sim.rain_balls, set by the fight: the Medjay's six fire balls are one shot
 var trail := Callable()  # Finisher.trail, set by the fight: how strong a blade's own trail shows in the finishing hold
 var _fx: Effects
@@ -58,6 +60,8 @@ func _init(fx: Effects) -> void:  # null: the title's, which is told what to dra
 			g.odd[1] = Color(String(g.odd[1]))
 	var own: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://content/spirits.json"))
 	spirits = own.spirits if own is Dictionary else {}
+	Beast.stuffs = own.get("stuffs", {}) if own is Dictionary else {}
+	Beast.gaits = own.get("gaits", {}) if own is Dictionary else {}
 	var grid := ShaderMaterial.new()
 	grid.shader = GRID
 	for n: Node2D in [self, back]:
@@ -71,6 +75,12 @@ func _init(fx: Effects) -> void:  # null: the title's, which is told what to dra
 	ghosts.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ghosts.draw.connect(_draw_spirits)
 	back.add_child(ghosts)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for beast: Array in _beasts:
+			RenderingServer.free_rid(beast[0])
 
 
 ## The entries of `moves` that are not switched off. `all`: those too, for the clips and the tests.
@@ -87,6 +97,19 @@ func keep(fighters: PackedStringArray) -> void:
 	for s: Dictionary in sheets.values():
 		if s.who != "":
 			s.tex = load(s.path) if s.who in fighters else null
+	for how: Dictionary in spirits.values():  # their grains are made now, not at the first lion of the fight
+		if how.has("gait") and sheets.has(how.sheet) and sheets[how.sheet].tex != null:
+			Beast.grains(how, _rich())
+
+
+## The next of a fighter's beasts that has no grains yet gets them, one a call, as his art is read ahead (main.gd _warm_next):
+## keep() then finds them made.
+func warm_next(fighter: String) -> bool:
+	for how: Dictionary in spirits.values():
+		if how.has("gait") and sheets.has(how.sheet) and sheets[how.sheet].who == fighter and not Beast.made(how, _rich()):
+			Beast.grains(how, _rich())
+			return true
+	return false
 
 
 ## Whether "fighter/move" shows a burst that takes the place of its older drawn layer.
@@ -104,8 +127,11 @@ func follow(fighters: Array) -> void:
 			continue
 		if b.rule.has("charge"):  # drawn to his hand, wherever he drifts
 			b.at = Vector2(fighters[b.who].x, fighters[b.who].y) / Fighter.SUB + _spot(b.rule.at, 0, fighters[b.who].facing)
-		if b.rule.has("on") or b.rule.get("runs", false) or not _fx._frozen(b.who, fighters):  # a blow's own glint, a shot's fire and smoke play out in the blow's stillness
+		var lands: bool = b.rule.has("spirit") and b.has("move") and _was[b.who] != null and fighters[b.who].state_frame == _was[b.who][1] + 1  # the tick of his blow: the animal is where it strikes, not a tick short of it, all through the stillness
+		if lands or b.rule.has("on") or b.rule.get("runs", false) or not _fx._frozen(b.who, fighters):  # a blow's own glint, a shot's fire and smoke play out in the blow's stillness
 			b.age += 1
+		elif b.rule.has("spirit") and b.get("rest", Vector2(b.age, 0)).x == b.age:
+			b.rest = Vector2(b.age, b.get("rest", Vector2.ZERO).y + 0.6)  # its loose grains fly on, a little slower
 	_men.assign(fighters.map(func(f: Fighter) -> Vector2: return Vector2(f.x, f.y) / Fighter.SUB))
 	for b in _bursts:
 		if b.has("target"):
@@ -118,12 +144,16 @@ func follow(fighters: Array) -> void:
 					b.left = float(b.get("left", 1.0)) - 0.12
 				elif b.rule.get("falls", false) and of.shot == b.shot and of.shot_left > 0:
 					b.at.y = float(of.shot_y) / Fighter.SUB
-			elif _state(fighters[b.who]) != b.move and (b.has("left") or b.age < int(how.go[0])):  # he was stopped, or landed: it strikes no more and goes
-				b.left = float(b.get("left", 1.0)) - 0.12
-			elif b.age < int(how.get("with", 0)):
+			elif b.has("move") and not b.has("handed") and _state(fighters[b.who]) != b.move and (b.has("left") or b.age < int(how.go[0])):  # he was stopped, or landed: it strikes no more and goes
+				if how.has("gait") and not b.has("left") and b.age >= int(how.come[1]) and not rules.get("%s/%s" % [_fx._kind(b.who), _state(fighters[b.who])], []).any(func(r: Dictionary) -> bool: return r.get("grips", false) or r.has("after")):
+					Beast.breaks_up(how, b)
+				else:
+					b.left = float(b.get("left", 1.0)) - 0.12
+			elif b.age < int(how.get("with", 0)) and (not b.rule.get("grips", false) or fighters[b.who].partner > 0):  # let go, it stays where it held him
 				b.at = _men[b.who] + _spot(b.rule.at, 0, b.side)
 				if b.rule.get("grips", false) and fighters[b.who].partner > 0:  # it has hold of the one he caught
 					b.at.x = _men[fighters[b.who].partner - 1].x
+				b.at += b.get("off", Vector2.ZERO) * (1.0 - smoothstep(0.0, HANDS_OVER, float(b.age)))
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.age < int(b.rule.ticks[-1]))
 	for w: Dictionary in _wakes.values():
 		w.live = false
@@ -185,6 +215,8 @@ func follow(fighters: Array) -> void:
 			elif f.state_frame >= int(r.from) and f.state_frame <= int(r.to):
 				_wake(i, f, r, id, _fx._frozen(i, fighters))
 		_shot(i, f)
+		if f._moves != null and f._moves.horns >= 0:
+			_horns(i, f)
 		if f._moves != null and f._moves.soaks:
 			_wet(i, f, fighters)
 	for c in _chases:
@@ -293,7 +325,7 @@ func hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 func event(what: String, i: int, at: Vector2, side: int) -> void:
 	for r: Dictionary in rules.get("%s/%s" % [_fx._kind(i), what], []):
 		if sheets.has(r.sheet):
-			_bursts.append({rule = r, at = at, side = side, age = 0, who = i, id = "%s/%d" % [what, i], colour = Color.WHITE, key = _fx._key})
+			_bursts.append({rule = r, at = at + _spot(r.at, 0, side), side = side, age = 0, who = i, id = "%s/%d" % [what, i], colour = Color.WHITE, key = _fx._key})
 
 
 ## A rollback took these events back.
@@ -416,6 +448,19 @@ func shatter(at: Vector2, colour: Color, key: Variant) -> void:
 			_bursts.append({rule = r, at = at, side = 1, age = 0, who = -1, id = "shatter", colour = colour if r.get("own", false) else Color.WHITE, key = key})
 
 
+## What his running ghost warriors shed (core/horns.gd): "horn_runs", every so many ticks, where each is.
+func _horns(i: int, f: Fighter) -> void:
+	for k in 2:
+		var h: PackedInt32Array = Horns.read(f, k)
+		if h.is_empty() or h[Horns.RUNS] == 0:
+			continue
+		for r: Dictionary in rules.get("%s/horn_runs" % _fx._kind(i), []):
+			if h[Horns.LEFT] % int(r.every) == 0 and sheets.has(r.sheet):
+				var id := "horn/%d/%d/%d" % [i, k, h[Horns.LEFT]]
+				_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.id != id)  # a rollback, or a still blow, lets them go again
+				_bursts.append({rule = r, at = Vector2(h[Horns.X], h[Horns.Y]) / Fighter.SUB + _spot(r.at, 0, h[Horns.DIR]), side = h[Horns.DIR], age = 0, who = -1, id = id, colour = Color.WHITE})
+
+
 ## His rum on each foe (Fighter.wet): "soaked" or "alight", at the foe's feet. `every`: bits so often; `ride`: the `last` frames of it;
 ## any other goes round until then.
 func _wet(i: int, f: Fighter, fighters: Array) -> void:
@@ -457,6 +502,8 @@ func _burst(i: int, f: Fighter, r: Dictionary, id: String, past: bool) -> void:
 	_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, 0, f.facing), side = -f.facing if r.get("back", false) else f.facing, age = f.state_frame - int(r.from), who = i, id = id, move = _was[i][0],
 		big = 1.0 + float(r.get("grow", 0)) / 100.0 * minf(float(f.charge) / f._t.charge_max, 1.0), colour = _floor_colour(r),
 		turn = rad_to_deg(atan2(f.vy, f.vx * f.facing)) if r.get("way", false) else float(r.get("turn", 0.0))})  # `way`: turned along his flight. `grow`: % bigger at a full charge, as its hit area (Moves.Hitbox.grow)
+	if r.has("spirit") and (r.get("grips", false) or r.has("after")) and spirits[r.spirit].has("gait"):
+		_take_over(_bursts[-1], f)
 
 
 ## One of the sheet's rows by turns, let go at his place of this frame. A rollback lets it go again: the first goes.
@@ -551,12 +598,43 @@ func _draw_on(canvas: Node2D, behind: bool) -> void:
 	_flush(canvas)
 
 
+## The animal has caught its foe, or goes on in his next move (`after`: the one it was): its next drawing begins where the one
+## before stood, and only the loose grains of that one stay.
+func _take_over(b: Dictionary, f: Fighter) -> void:
+	if b.rule.get("grips", false) and f.partner > 0:
+		b.at.x = _men[f.partner - 1].x
+	for old in _bursts:
+		if old != b and old.who == b.who and old.rule.has("spirit") and old.rule.spirit == b.rule.get("after", old.rule.spirit) and not old.has("handed") and old.age < int(spirits[old.rule.spirit].go[0]):
+			old.handed = old.age
+			old.erase("left")
+			var was := Spirit.place(spirits[old.rule.spirit], old.age)
+			var own := Spirit.place(spirits[b.rule.spirit], 0.0)
+			b.off = Spirit._put(old, Vector2(was.x, was.y)) - Spirit._put(b, Vector2(own.x, own.y))
+			b.at += b.off
+
+
 func _draw_spirits() -> void:
 	var rich := _rich()
+	var n := 0
+	for beast: Array in _beasts:
+		RenderingServer.canvas_item_clear(beast[0])
 	for b in _bursts:
 		if not b.rule.has("spirit") or sheets[b.rule.sheet].tex == null:
 			continue
 		var foes := range(_men.size()).filter(func(i: int) -> bool: return i != b.who).map(func(i: int) -> Vector2: return _men[i])
+		if spirits[b.rule.spirit].has("gait"):  # each its own canvas item: the shader is told its way
+			if n == _beasts.size():
+				var made := RenderingServer.canvas_item_create()
+				var mat := ShaderMaterial.new()
+				mat.shader = Beast.SHADER
+				RenderingServer.canvas_item_set_parent(made, ghosts.get_canvas_item())
+				RenderingServer.canvas_item_set_material(made, mat.get_rid())
+				RenderingServer.canvas_item_set_custom_rect(made, true, Rect2(-1e5, -1e5, 2e5, 2e5))  # the shader moves what is in it
+				_beasts.append([made, mat])
+			Beast.draw(_beasts[n][0], _beasts[n][1], sheets[b.rule.sheet], spirits[b.rule.spirit], b, foes, rich)
+			n += 1
+			calls += 2
+			continue
 		var m := Spirit.mesh(sheets[b.rule.sheet], spirits[b.rule.spirit], b, foes, rich)
 		if not m[0].is_empty():
 			calls += 1
