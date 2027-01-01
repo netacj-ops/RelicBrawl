@@ -345,6 +345,7 @@ func _ready() -> void:
 			"count_3", "count_2", "count_1", "count_go", "stock_pop", "ko_glint", "game", "pause_in", "pause_out", "whiff_light_0",
 			"title_unlock", "card_unlock", "legendary_unlock", "line_next"]:  # and the fight's
 		Sfx.ui_stream(sound)
+		Moments.takes(sound)  # Sfx.ui() asks there first: looked for at the first knockout, that alone was a long picture
 	Transition.wait = func() -> bool: return net == null and (not _warming.is_empty() or not Transition.fresh.is_empty())
 	_read_args()
 	_load_last()
@@ -1822,6 +1823,7 @@ func _reset_view() -> void:
 	lighting.forget()  # a hit's light of the old fight would come back at its frame
 	SwordFire._shown.clear()
 	finisher.clear()
+	Finisher.ahead(sim)
 	run_through.clear()
 	gore.clear()
 	decisive.clear()

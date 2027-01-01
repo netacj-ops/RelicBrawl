@@ -231,7 +231,7 @@ static func warm(host: Node) -> void:
 			FramePlayer.LIGHT, FramePlayer.SHARP, MoveFx.GRID, Aura.EDGE, StatusGlow.GLOW, Stripes.SPEND, BUBBLE,
 			shader(CloseView.LETTERS), shader(ResultsScreen.DARK), shader(TitleShine.LIGHT), shader(MapScreen.CARVED), shader(MenuStorm.FIRE_CODE),
 			shader(PausePanel.SHADE), shader(CreditsScreen.FADE), shader(CampFire.FLAMES), shader(SelectScene.FIRE_CODE), shader(SelectScene.CAMP_LIGHT), shader(FighterSelect.FACES),
-			preload("res://art/shaders/liquid.gdshader"), preload("res://art/shaders/puddles.gdshader"), ImpiProps.GHOST]:
+			preload("res://art/shaders/liquid.gdshader"), preload("res://art/shaders/puddles.gdshader"), ImpiProps.GHOST, Decisive.SHADER]:
 		var dot := TextureRect.new()  # a smoothed picture, as nearly every one of them draws: some drivers build once more for it
 		dot.texture = speck
 		dot.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -245,6 +245,12 @@ static func warm(host: Node) -> void:
 	plain.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	plain.material = MenuFx.additive()
 	layer.add_child(plain)
+	var lens := Hud.Lens.new()  # what is cut to a shape has shaders of its own, two of them: the first fighter struck out of the view stopped the game for 80 to 120 ms
+	lens.r = 2.0
+	lens.body.texture = speck
+	lens.body.region_rect = Rect2(0, 0, 3, 3)
+	lens.visible = true
+	layer.add_child(lens)
 	host.add_child(layer)
 	RenderingServer.frame_post_draw.connect(layer.queue_free, CONNECT_ONE_SHOT)
 	# a shader is built once for rectangles and once more for triangle meshes: the move effects draw only meshes, so the
