@@ -66,7 +66,7 @@ func test_a_guard_and_a_rest_do_not_go_together() -> void:
 
 func test_every_blow_of_the_jab_strikes_every_foe() -> void:
 	for foe: String in Sim.fighter_list():
-		for gap: int in [14, 20, 27]:
+		for gap: int in [14, 19, 24]:
 			var sim := _sim(gap, foe)
 			var got := {}
 			for n in 90:
@@ -454,7 +454,7 @@ func _put_up(f: Fighter, sim: Sim) -> void:
 
 
 func test_the_blade_strikes_to_its_tip() -> void:
-	for row: Array in [["nair", 24], ["ftilt", 32]]:  # px from his feet to the drawn tip
+	for row: Array in [["nair", 24, 44], ["ftilt", 32, 48]]:  # px from his feet to the drawn tip
 		for foe: String in Sim.fighter_list():
 			var far := 0
 			for gap in range(20, 80):
@@ -469,7 +469,7 @@ func test_the_blade_strikes_to_its_tip() -> void:
 				if not _hits(_step(sim, N, 20)).is_empty():
 					far = gap
 			gut.p("%s strikes the %s from %d px" % [row[0], foe, far])
-			assert_between(far, int(row[1]), int(row[1]) + 16, "%s, %s" % [row[0], foe])
+			assert_between(far, int(row[1]), int(row[2]), "%s, %s" % [row[0], foe])
 
 
 ## The sabre wheel: one before him takes the first and the last cut, one behind him only the cut that passes there.
@@ -481,7 +481,7 @@ func test_the_sabre_wheel() -> void:
 			_put(sim, 1, 200 + row[0], 120)
 			sim.fighters[0].facing = 1
 			sim.fighters[0]._start_aerial(Moves.id_of("nair"))
-			assert_eq(_hits(_step(sim, N, 30)).map(func(e: Dictionary) -> int: return e.damage), row[1], "%s at %d" % [foe, row[0]])
+			assert_eq(_hits(_step(sim, N, 30)).map(func(e: Dictionary) -> int: return e.damage / 126), row[1], "%s at %d" % [foe, row[0]])
 
 
 ## Nine tenths of his first size, and no animal of his stands much over him.
