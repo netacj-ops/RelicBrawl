@@ -27,18 +27,18 @@ static func begins(k: int) -> int:
 	return ALL[k][1] if k < ALL.size() else TOP
 
 
-static func sign(k: int, size: int) -> Texture2D:
+static func picture(k: int, size: int) -> Texture2D:
 	return load(SIGN % [k + 1, size])
 
 
 ## The sign of rank k, LARGE or SMALL, with its middle at `at`.
 static func draw(on: CanvasItem, k: int, size: int, at: Vector2, ink := Color.WHITE, times := 1.0) -> void:
-	on.draw_texture_rect(sign(k, size), Rect2((at - Vector2.ONE * size * times / 2.0).round(), Vector2.ONE * size * times), false, ink)
+	on.draw_texture_rect(picture(k, size), Rect2((at - Vector2.ONE * size * times / 2.0).round(), Vector2.ONE * size * times), false, ink)
 
 
 ## The same sign breaking in two along a jagged line: `u` from 0, whole, to 1, apart and dark.
 static func crack(on: CanvasItem, k: int, size: int, at: Vector2, u: float) -> void:
-	var tex: Texture2D = sign(k, size)
+	var tex: Texture2D = picture(k, size)
 	var from: Vector2 = (at - Vector2.ONE * size / 2.0).round()
 	var apart: float = roundf(size / 16.0 * u)
 	var ink: Color = Color.WHITE.lerp(DARK, u)

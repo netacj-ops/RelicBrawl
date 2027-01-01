@@ -228,7 +228,7 @@ func test_the_ranks() -> void:
 		assert_does_not_have(titles, (r[0] as String).to_lower(), "a rank is no title")
 	for k in Rank.ALL.size():
 		for size: int in [Rank.LARGE, Rank.SMALL]:
-			assert_eq(Rank.sign(k, size).get_size(), Vector2(size, size), "%s's picture" % Rank.ALL[k][0])
+			assert_eq(Rank.picture(k, size).get_size(), Vector2(size, size), "%s's picture" % Rank.ALL[k][0])
 
 
 ## Both markers end on the room's numbers, over as many ranks as lie between, and a press ends it at once.
