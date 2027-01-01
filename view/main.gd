@@ -161,6 +161,7 @@ const TAP_KEEP := 6  # online: a tap made on a skipped tick is kept this many sk
 var _leave_asked := 0  # online: frames left in which a second Esc or Back leaves
 var looking: Looking = null  # random match: from the search to the end of that room (view/looking.gd)
 var net: NetGame = null  # an online match, or null
+var banner: CallBanner = null  # a friend calls him into a room (view/call_banner.gd)
 var menu: Menu = null
 var _top := ""  # the screen on top last frame (_process)
 var results: ResultsScreen = null  # after a win (view/results_screen.gd)
@@ -526,6 +527,7 @@ func _open_menu(line := Menu.left) -> void:
 	_solo_leave()
 	if looking != null:
 		looking.stop()
+	Friends.inviting = 0  # backed out of the room he was called into
 	if Training.on:
 		cpu_mode = Training.leave()  # the dummy's mode is a static: the next fight meets a CPU that fights again
 		hud.corner = ""
@@ -536,6 +538,9 @@ func _open_menu(line := Menu.left) -> void:
 	menu.local.connect(_pick_rules)
 	menu.host.connect(_pick_rules.bind(true))
 	menu.join.connect(func(code: String) -> void: _pick_fighters(_go_online.bind(code), true))
+	menu.invite.connect(func(id: int) -> void:
+		Friends.inviting = id
+		_pick_rules(true))
 	menu.random.connect(func() -> void:
 		_party = 1
 		_pick_fighters(_look_for, true)
@@ -723,6 +728,8 @@ func _look_at(under: CanvasLayer, k: int) -> void:
 	net.ask_page(seat, beside)
 	Tempest.Sound.play("click")
 	var screen := PageScreen.new(people[k][1] if people[k][1] != "" else "P%d" % (k + 1), people[k][2], net.page_of.bind(seat, beside), people.size() > 1)
+	screen.bond = _bond.bind(seat)
+	screen.befriend.connect(_befriend.bind(seat))
 	screen.next.connect(func() -> void:
 		screen.back.emit()
 		_look_at(under, k + 1))
@@ -1591,6 +1598,77 @@ func _tick_rated() -> void:
 	r.result = {}
 
 
+## What the friend's key does for the one in `seat`: [its words, whether it still does something]; []: nobody to befriend.
+func _bond(seat: int) -> Array:
+	if net == null or not net.net.friends or net.net.key == "" or seat == net.net.me or seat < 0:
+		return []
+	var he: Array = net.net.bonds.get(seat, [""])
+	var known: bool = Friends.now != null and net.room_cards.any(func(one: Array) -> bool: return one[0] == seat and Friends.now.knows(one[1]))
+	if he[0] == "friends" or known:
+		return ["Friends", false]
+	return ["Asked", false] if he[0] == "asked" else ["Say yes: friends" if he[0] == "asks" else "Add friend", true]
+
+
+## The only other one in the room, -1: none, or more of them (each has his page).
+func _other() -> int:
+	var seats := {}
+	for one: Array in net.room_cards if net != null else []:
+		if one[0] != net.net.me:
+			seats[one[0]] = true
+	return seats.keys()[0] if seats.size() == 1 else -1
+
+
+func _befriend(seat: int) -> void:
+	var words: Array = _bond(seat)
+	if not words.is_empty() and words[1]:
+		Tempest.Sound.play("click")
+		net.net.befriend(seat)
+
+
+## The friends: what the room says of an ask, the hint on the results, the call into a new room and the one from somebody else's.
+func _tick_friends() -> void:
+	if net != null:
+		while not net.net.bonded.is_empty():
+			var seat: int = net.net.bonded.pop_front()
+			var he: Array = net.net.bonds[seat]
+			var who: Array = net.room_cards.filter(func(one: Array) -> bool: return one[0] == seat)
+			var name: String = who[0][1] if not who.is_empty() and who[0][1] != "" else "P%d" % (seat + 1)
+			if he[0] == "":
+				hud.show_message(he[1], 240)
+				continue
+			if Friends.now != null and he[1] > 0 and not who.is_empty():
+				Friends.now.met(he[1], who[0][1], who[0][2])
+			hud.show_message({"asked": "%s is asked", "asks": "%s wants to be your friend", "friends": "%s is your friend now"}[he[0]] % name, 300)
+			if he[0] != "asked":
+				Sfx.ui("join" if he[0] == "asks" else "ready")
+		if Friends.inviting > 0 and looking == null and net.net.me == 0 and net.net.code != "" and net.session == null:
+			if Friends.now != null:
+				Friends.now.invite(Friends.inviting, net.net.code)
+			Friends.inviting = 0
+		if Friends.now != null and Friends.now.notice != "":
+			hud.show_message(Friends.now.notice, 300)
+			Friends.now.notice = ""
+	if results != null:
+		results.aside(_bond(_other()), func() -> void: _befriend(_other()))
+	var call_from: Dictionary = Friends.now.call_from if Friends.now != null and net == null and looking == null and menu != null else {}
+	if banner != null and (call_from.is_empty() or call_from.code != banner.code):
+		banner.queue_free()
+		banner = null
+	if banner == null and not call_from.is_empty():
+		banner = CallBanner.new(call_from)
+		banner.go.connect(_take_call)
+		add_child(banner)
+
+
+func _take_call() -> void:
+	var code: String = banner.code
+	Friends.now.call_from = {}
+	Tempest.Sound.play("click")
+	_together = false
+	_party = 1
+	_pick_fighters(_go_online.bind(code), true)
+
+
 ## The first player's account (net/account.gd), on the web only. It outlives this scene, which is made anew after every room.
 func _open_account() -> void:
 	var rooms: String = _param("rooms")
@@ -1601,6 +1679,9 @@ func _open_account() -> void:
 		account = Account.new(rooms if rooms != "" else NetGame.ROOMS)
 		account.name = "Account"
 		get_tree().root.add_child.call_deferred(account)
+		Friends.now = Friends.new(rooms if rooms != "" else NetGame.ROOMS)  # it outlives the scene too
+		Friends.now.name = "Friends"
+		get_tree().root.add_child.call_deferred(Friends.now)
 	account.told.connect(_account_told)
 	_account_told()
 
@@ -2054,6 +2135,7 @@ func _physics_process(_delta: float) -> void:
 			_try_pause(by)
 		_pausing[by] = held
 	_leave_asked = maxi(_leave_asked - 1, 0)
+	_tick_friends()
 	if looking != null:
 		looking.tick()
 	if net != null:
@@ -3261,6 +3343,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if button != null and button.pressed:
 		if not _screen_open():  # a press shorter than a tick still reaches the sim, as keys and clicks do (audit #64)
 			InputReader.taps.append("joy:%d@%d" % [button.button_index, button.device])
+		if button.button_index == JOY_BUTTON_X and _friend_key():
+			return
 		var restarted: bool = _pad_join(button.device)  # that fight starts running: its Start neither pauses nor confirms
 		if button.button_index == JOY_BUTTON_START and not restarted and not _try_pause(InputReader.seats.find(button.device)):
 			_confirm()
@@ -3283,6 +3367,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var w := get_window()
 		_f11_at = Engine.get_physics_frames()
 		w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+		return
+	if key.physical_keycode == KEY_F and _friend_key():
 		return
 	if key.physical_keycode == KEY_F8 and (net != null or room != null) and results == null and not _screen_open():  # online has no pause panel: the volumes,
 		_open_controls(_close_menu)  # full screen and the controls are on this screen, over the fight, which goes on
@@ -3342,6 +3428,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_ESCAPE:
 			if not _try_pause(PausePanel.KEYBOARD):
 				_back()
+
+
+## F or a pad's left button: to the friend who calls, or on the results the other one is asked. True: it was for this.
+func _friend_key() -> bool:
+	if banner != null:
+		_take_call()
+	elif results != null and results.visible and not _screen_open() and _other() >= 0:
+		_befriend(_other())
+	else:
+		return false
+	return true
 
 
 ## Enter or Start: in the GAME beat, the results once SKIP_FROM frames have passed (none before); after a win, again on
