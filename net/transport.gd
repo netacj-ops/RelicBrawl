@@ -7,10 +7,18 @@ var me := -1  # this peer's seat, once the room gave one
 var code := ""  # the room's code
 var error := ""  # set once when the network fails for good
 var route := ""  # "direct", "relay" or "" (not known): how the players' packets travel
+var rated := false  # the room can hold fights for rating (net/rated.gd)
+var key := ""  # this player's account, told to the room then; "": none
+var told: Array[Dictionary] = []  # what the room said about them, for Rated to take
 var left: Dictionary = {}  # seat -> true: in a match, the room said he left. A hint: it may only be his room socket closing
 
 
 func send(_peer: int, _data: PackedByteArray, _reliable := false) -> void:
+	pass
+
+
+## Words for the room itself.
+func tell_room(_text: String) -> void:
 	pass
 
 

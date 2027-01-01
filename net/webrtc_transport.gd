@@ -113,6 +113,11 @@ func reopen(seats: PackedInt32Array) -> bool:
 	return true
 
 
+func tell_room(text: String) -> void:
+	if _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		_ws.send_text(text)
+
+
 func send(peer: int, data: PackedByteArray, reliable := false) -> void:
 	var link: Array = _links.get(peer, [])
 	if not link.is_empty() and link[2 if reliable else 1].get_ready_state() == WebRTCDataChannel.STATE_OPEN:
@@ -211,6 +216,7 @@ func _on_room(msg: Dictionary) -> void:
 		me = int(msg.you)
 		code = msg.code
 		_ice = msg.ice
+		rated = msg.has("rated")
 		print("NET ice servers: %d, relay offered: %s" % [_ice.size(), JSON.stringify(_ice).contains("turn:")])
 		if msg.get("peers") is Array:
 			for seat: Variant in msg.peers:
@@ -241,6 +247,8 @@ func _on_room(msg: Dictionary) -> void:
 		drop(seat)
 		if seat == 0 and me > 0 and not _played:
 			error = "The host left the room"  # also before the two were connected: joining never waits for ever
+	elif rated and ["mmr", "kind", "go", "result"].any(func(k: String) -> bool: return msg.has(k)):  # an offer has its kind
+		told.append(msg)
 
 
 ## Counts a candidate by its kind: host (same network), srflx (through the router, found by STUN), relay (TURN).
