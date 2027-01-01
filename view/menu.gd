@@ -17,6 +17,7 @@ signal back
 signal training  # view/training.gd
 signal how  # view/moves_screen.gd: how to play, and every fighter's moves
 signal credits  # view/credits_screen.gd
+signal random  # online: anybody who looks too
 signal solo  # Conquest was started on its page (view/solo_screen.gd)
 
 const HINT_BAR := true  # decision 152's hint bar on every menu (false: none)
@@ -28,7 +29,7 @@ const FOOT := 36.0  # px at the screen's foot kept for the hint line (HintBar)
 const NO_ONLINE := "Online play: browser version only"
 
 const NOTES := {"Local play": "Up to 8 fighters, one screen", "Conquest": "Beat every fighter, one by one", "Training": "Try any move, in your own time",
-	"How to play": "The rules, and every move", "Online": "Play a friend far away", "Host": "Get a code and send it to a friend",
+	"How to play": "The rules, and every move", "Online": "Play somebody far away", "Random match": "Anyone else looking for a fight: 3 lives, 1 on 1", "Host": "Get a code and send it to a friend",
 	"Join": "Type the code your friend sent", "Controls and sound": "Buttons, rumble, music, full screen", "Credits": "The people behind the game",
 	"Profile": "Your card, titles and colours", "Archive": "Your fights, records and feats", "Quit": "Close the game"}
 
@@ -66,8 +67,9 @@ func _init() -> void:
 	_quiet("Archive", func() -> void: over(self, ArchiveScreen.new()))
 	if not web:
 		_quiet("Quit", func() -> void: get_tree().quit())
-	var hosting: Button = _word(_net, "Host", 226, host.emit)
-	var joining: Button = _word(_net, "Join", 288, func() -> void:
+	var anybody: Button = _word(_net, "Random match", 168, random.emit)
+	var hosting: Button = _word(_net, "Host", 240, host.emit)
+	var joining: Button = _word(_net, "Join", 292, func() -> void:
 		if _code.text == "" and on_pad:
 			over(self, Letters.new(_code))
 		else:
@@ -93,7 +95,7 @@ func _init() -> void:
 	add_child(_why)
 	if not online:  # play audit 15: said here, not after the fighter and stage selects
 		_wrong(NO_ONLINE)
-		for b: BaseButton in [_online, hosting, joining]:
+		for b: BaseButton in [_online, anybody, hosting, joining]:
 			b.disabled = true
 			b.focus_mode = Control.FOCUS_NONE
 		_code.editable = false

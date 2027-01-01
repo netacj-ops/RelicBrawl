@@ -3,6 +3,7 @@
 // and ICE candidates between seats. No game data passes through here.
 // Accounts and the rating (the Ledger at the end): POST /account keeps a player's numbers under a silent key, and two
 // seats of a room may fight for rating, which the room witnesses. Without the LEDGER binding all of it is off.
+// Random match (the Lobby, last): /random is the line of who looks for anybody. Two of them get a room of their own.
 import { DurableObject } from "cloudflare:workers";
 
 const SEATS = 8; // the most a room can hold; the host's hello says how many his build plays with (2 if it does not say)
@@ -34,6 +35,24 @@ const DAILY_OFFERS = 40; // offers a player gets a day in all rooms: each costs 
 const UNUSED_MS = 180 * DAY_MS; // an account that never fought for rating and was not used for so long is deleted
 const WRITES = 40000; // rows the Ledger writes a day at most: the free plan's 100,000 are shared with the rooms
 
+// The relay costs money past 1000 GB a month, for the whole account, and Cloudflare has no cap on it. So the Lobby reads what
+// was used and, at RELAY_GB, gives out no more logins and takes back those that are out. Today and the 30 days before it are
+// counted, as they hold any month of a bill.
+const RELAY_GB = 800;
+const LOGIN_GB = 2; // a login that used more is taken back: no fight needs so much
+const BLIND_MS = 600000; // this long without a reading: no more logins for strangers. Three times that: theirs are taken back. Friends keep theirs
+const LOOK_MS = 60000; // it is read at most this often, and this often while a login is out
+const AGAIN_MS = 10000; // after a reading that failed the next one may be tried so soon
+const LOGINS = { strangers: { all: 80, one: 4, left: 1800 }, friends: { all: 200, one: 8, left: 10800 } }; // logins out at once, in all and to one address; one that lasts `left` seconds more is given to its address again
+const REVOKES = 40; // logins taken back in one go: the free plan allows a Worker 50 calls
+const STRANGERS_TTL = 3600; // seconds a stranger's login lasts; he always has 30 minutes of it left, and the game offers no rematch past 18
+const PASS_MS = 60000; // two strangers have this long to come into their room
+const LOOKING_MS = 900000; // nobody looks for longer
+const QUIET_MS = 90000; // one who looks and has not pinged for so long is gone (a hidden tab is slowed to one a minute)
+const NEVERS = 100; // players one may have put out for ever
+const PAIR = /^[0-9a-f]{16}$/;
+const FLOOD = 300; // messages a seat may send the room in a minute: a host who links with seven friends needs about 150
+
 const hashed = async (key) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key))), (b) => b.toString(16).padStart(2, "0")).join("");
 const ledger = (env) => env.LEDGER.get(env.LEDGER.idFromName("ledger"));
 const whole = (v, low, high) => Number.isInteger(v) && v >= low && v <= high;
@@ -52,30 +71,72 @@ function refused(why) {
 
 // STUN, plus Cloudflare's TURN relay for players whose routers block a direct connection (two homes often do).
 // The login is made here, lasts 4 hours and is all the game ever sees: the key stays in the Worker's secrets
-// (TURN_KEY_ID, TURN_TOKEN). Without them, or if the call fails, the game gets STUN only.
-async function iceServers(env) {
-  if (!env.TURN_KEY_ID || !env.TURN_TOKEN) return ICE;
+// (TURN_KEY_ID, TURN_TOKEN). Without them, or if the call fails, the game gets STUN only. Where the use of the relay is
+// read (USAGE_TOKEN, ACCOUNT_ID) the Lobby gives the logins out, or none.
+async function iceServers(env, from) {
+  if (!metered(env)) return (await turnLogin(env, 14400)) || ICE;
   try {
-    const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${env.TURN_TOKEN}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ ttl: 14400 }),
-      signal: AbortSignal.timeout(3000), // a hung call must not hold the hello: the game gives up on the room at 10 s
-    });
-    const list = (await r.json()).iceServers;
-    if (!r.ok || !Array.isArray(list)) return ICE;
-    // Browsers refuse port 53, and a whole list that has a server with no address left.
-    return list.map((s) => ({ ...s, urls: [].concat(s.urls).filter((u) => !/:53(\?|$)/.test(u)) })).filter((s) => s.urls.length);
+    return (await keeper(env).login("friends", 14400, from)) || ICE;
   } catch {
     return ICE;
   }
 }
 
+const metered = (env) => Boolean(env.LOBBY && env.USAGE_TOKEN && env.ACCOUNT_ID);
+const lobby = (env) => env.LOBBY.get(env.LOBBY.idFromName("lobby"));
+const keeper = (env) => env.LOBBY.get(env.LOBBY.idFromName("keeper")); // an object of its own: a flood of the line must not hold up friends' logins
+const turnApi = (env, path, init) => fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/${path}`, {
+  method: "POST",
+  ...init,
+  headers: { Authorization: `Bearer ${env.TURN_TOKEN}`, "Content-Type": "application/json" },
+  signal: AbortSignal.timeout(3000), // a hung call must not hold the hello: the game gives up on the room at 10 s
+});
+
+async function turnLogin(env, ttl) {
+  if (!env.TURN_KEY_ID || !env.TURN_TOKEN) return null;
+  try {
+    const r = await turnApi(env, "generate-ice-servers", { body: JSON.stringify({ ttl }) });
+    const list = (await r.json()).iceServers;
+    if (!r.ok || !Array.isArray(list)) return null;
+    // Browsers refuse port 53, and a whole list that has a server with no address left.
+    return list.map((s) => ({ ...s, urls: [].concat(s.urls).filter((u) => !/:53(\?|$)/.test(u)) })).filter((s) => s.urls.length);
+  } catch {
+    return null;
+  }
+}
+
+// The relay's use, or null: {gb, heavy: the logins that used more than LOGIN_GB}. Of the whole account: the allowance is one for all.
+async function relayUsed(env) {
+  const day = (ago) => new Date(Date.now() - ago * DAY_MS).toISOString().slice(0, 10);
+  try {
+    const r = await fetch("https://api.cloudflare.com/client/v4/graphql", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.USAGE_TOKEN}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query: "query($a: String!, $from: Date!, $late: Date!, $to: Date!) { viewer { accounts(filter: { accountTag: $a }) { callsTurnUsageAdaptiveGroups(limit: 1, filter: { date_geq: $from, date_leq: $to }) { sum { egressBytes } } top: callsTurnUsageAdaptiveGroups(limit: 100, orderBy: [sum_egressBytes_DESC], filter: { date_geq: $late, date_leq: $to }) { dimensions { username } sum { egressBytes } } } } }",
+        variables: { a: env.ACCOUNT_ID, from: day(30), late: day(1), to: day(0) }, // a span of more than 31 days may be refused
+      }),
+      signal: AbortSignal.timeout(2000), // read twice at most and a login made after it: still within the game's 10 s
+    });
+    const told = await r.json();
+    const mine = told.data?.viewer?.accounts?.[0], rows = mine?.callsTurnUsageAdaptiveGroups;
+    if (!r.ok || told.errors?.length || !Array.isArray(rows)) return null;
+    const bytes = rows.length ? rows[0].sum?.egressBytes : 0; // nothing used: no row
+    const heavy = (mine.top || []).filter((t) => t.sum?.egressBytes > LOGIN_GB * 1e9 && t.dimensions?.username).map((t) => t.dimensions.username);
+    return Number.isFinite(bytes) ? { gb: bytes / 1e9, heavy } : null;
+  } catch {
+    return null;
+  }
+}
+
+// A stranger learns no address but the relay's, whatever the other game sends.
+const relayOnly = (sdp) => sdp.replace(/^a=candidate:(?!.* typ relay).*(\r?\n|$)/gm, "").replace(/^(c=IN IP[46]) .*$/gm, (_, c) => c + (c.endsWith("4") ? " 0.0.0.0" : " ::")).replace(/ raddr \S+ rport \d+/g, " raddr 0.0.0.0 rport 0");
+
 // An IPv6 home or server picks its address from a whole /64: count the /64 (the first 4 of its 8 groups).
-function address(request) {
+function address(request, groups = 4) {
   const ip = request.headers.get("CF-Connecting-IP") || "";
   const [h, t = ""] = ip.split("::"), head = h ? h.split(":") : [], tail = t ? t.split(":") : [];
-  return ip.includes(":") ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill("0"), ...tail].slice(0, 4).join(":") : ip;
+  return ip.includes(":") ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill("0"), ...tail].slice(0, groups).join(":") : ip;
 }
 
 // POST /account {do: "load" | "save" | "delete", key, rev, data}: always 200 with JSON, {error} if it did not work.
@@ -111,7 +172,7 @@ async function account(request, env) {
 export default {
   async fetch(request, env) {
     if (new URL(request.url).pathname === "/account") return account(request, env);
-    const m = new URL(request.url).pathname.match(/^\/room\/([A-Za-z0-9]{3,8})$/);
+    const m = new URL(request.url).pathname.match(/^\/(?:room\/([A-Za-z0-9]{3,8})|random)$/);
     if (!m) return new Response("Relic Brawl rooms", { status: 404 });
     if (request.headers.get("Upgrade") !== "websocket") return new Response("WebSocket only", { status: 426 });
     if (!ORIGINS.test(request.headers.get("Origin") || "")) return refused("This page may not use the Relic Brawl room server");
@@ -119,6 +180,9 @@ export default {
     // Cloudflare counts loosely and per location: it brakes bursts (60 at once: 40 seated), it is not an exact cap.
     const from = address(request);
     if (env.JOINS && from && !(await env.JOINS.limit({ key: from })).success) return refused("Too many tries: wait a minute and try again");
+    if (!m[1] && env.LOOKS && from && !(await env.LOOKS.limit({ key: from })).success) return refused("Too many tries: wait a minute and try again");
+    if (!m[1]) return env.LOBBY ? lobby(env).fetch(request) : refused("Random match is not open yet");
+    const pass = new URL(request.url).searchParams.get("pass") || "";
     const host = m[1] === "new";
     let code = m[1].toUpperCase();
     if (host) {
@@ -127,7 +191,7 @@ export default {
     }
     const url = new URL(request.url);
     url.pathname = "/" + code;
-    url.search = host ? "?host=1" : "";
+    url.search = host ? "?host=1" : pass ? "?pass=" + encodeURIComponent(pass) : "";
     return env.ROOM.get(env.ROOM.idFromName(code)).fetch(new Request(url, request));
   },
 };
@@ -137,11 +201,23 @@ export class Room extends DurableObject {
     super(ctx, env);
     // The lobby's heartbeat, answered by the runtime itself: the room is not woken from hibernation for it.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+    this.said = {}; // seat -> {at, n}: its messages in this minute
+  }
+
+  // The Lobby's word: this room is for two strangers, each with a pass of his own. Seat 0 is the first one's.
+  async strangers(passes) {
+    this.ctx.storage.kv.put("strangers", { passes, until: Date.now() + PASS_MS });
+    await this.ctx.storage.setAlarm(Date.now() + PASS_MS + 1000);
   }
 
   async fetch(request) {
     const url = new URL(request.url);
     const host = url.searchParams.has("host");
+    const pass = url.searchParams.get("pass");
+    const ip = address(request, 3); // a /48: many providers give one customer that much
+    const from = ip && (await hashed(`${this.env.TURN_TOKEN} ${ip}`)).slice(0, 16); // whose login it will be. Before the seats are read: others may come in meanwhile
+    const two = pass ? this.ctx.storage.kv.get("strangers") : null;
+    const place = two && Date.now() < two.until ? two.passes.indexOf(pass) : -1;
     const all = this.ctx.getWebSockets().map((ws) => [ws, ws.deserializeAttachment()]);
     const locked = all.some(([, a]) => a.locked);
     const seated = [];
@@ -163,7 +239,9 @@ export class Room extends DurableObject {
     }
     const taken = seated.map((a) => a.seat);
     let refuse = "";
-    if (host && taken.length > 0) refuse = "Could not make a room: try again";
+    if (pass) refuse = place < 0 || taken.includes(place) ? "The other player is gone" : "";
+    else if (seated.some((a) => a.strangers)) refuse = "No room with that code";
+    else if (host && taken.length > 0) refuse = "Could not make a room: try again";
     else if (!host && !taken.includes(0)) refuse = "No room with that code";
     else if (seated.some((a) => a.locked || a.match)) refuse = "That match has already started";
     else if (taken.length >= (seated.find((a) => a.seat === 0)?.seats || SEATS)) refuse = "That room is full";
@@ -171,13 +249,18 @@ export class Room extends DurableObject {
     const pair = new WebSocketPair();
     let seat = 0;
     while (taken.includes(seat)) seat++;
+    if (pass) seat = place;
+    if (pass) this.ctx.storage.kv.put("strangers", { ...two, passes: two.passes.map((p) => (p === pass ? "" : p)) }); // good once: each hello costs a login
     this.ctx.acceptWebSocket(pair[1]);
-    pair[1].serializeAttachment({ seat, code: url.pathname.slice(1), build: "", at: Date.now() });
+    pair[1].serializeAttachment({ seat, code: url.pathname.slice(1), build: "", at: Date.now(), from, ...(pass ? { strangers: true } : {}) });
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
   async webSocketMessage(ws, text) {
     if (typeof text !== "string" || text.length > MAX_MESSAGE) return ws.close(1009, "too big");
+    const { seat } = ws.deserializeAttachment();
+    if (!(Date.now() - this.said[seat]?.at < 60000)) this.said[seat] = { at: Date.now(), n: 0 };
+    if (++this.said[seat].n > FLOOD) return ws.close(1008, "too many messages");
     let msg;
     try {
       msg = JSON.parse(text);
@@ -196,6 +279,7 @@ export class Room extends DurableObject {
       // Why this hello is refused, if it is: the match started (his socket was opened before the lock), or his build is not the host's.
       const refusal = () => {
         if (others.some(([, a]) => a.locked)) return "That match has already started";
+        if (me.strangers) return ""; // the Lobby pairs one build only, and either may be here first
         const host = me.seat === 0 ? me : (others.find(([, a]) => a.seat === 0) || [])[1];
         return !host || (me.seat !== 0 && host.build !== msg.hello) ? "Different game version: both of you refresh the page" : "";
       };
@@ -205,9 +289,9 @@ export class Room extends DurableObject {
         me.asked = true;
         ws.serializeAttachment(me);
         // Fetched before anyone is told he is here: the room can take other messages while this waits.
-        ice = await iceServers(this.env);
+        ice = me.strangers ? await keeper(this.env).login("strangers", STRANGERS_TTL, me.from).catch(() => null) : await iceServers(this.env, me.from);
         others = seats();
-        refuse = refusal(); // the host may have left or started during the wait
+        refuse = ice ? refusal() : "No relay is free now"; // the host may have left or started during the wait
       }
       if (refuse) {
         ws.serializeAttachment({ ...me, seat: -1 }); // its seat is free now, not once its close is answered
@@ -218,7 +302,7 @@ export class Room extends DurableObject {
       if (me.seat === 0) me.seats = Math.min(Math.max(msg.seats | 0, 2), SEATS);
       ws.serializeAttachment(me);
       const ready = others.filter(([, a]) => a.build);
-      ws.send(JSON.stringify({ you: me.seat, code: me.code, peers: ready.map(([, a]) => a.seat), ice, ...(this.env.LEDGER ? { rated: 1 } : {}) }));
+      ws.send(JSON.stringify({ you: me.seat, code: me.code, peers: ready.map(([, a]) => a.seat), ice, ...(this.env.LEDGER && !me.strangers ? { rated: 1 } : {}) }));
       for (const [o] of ready) o.send(JSON.stringify({ joined: me.seat }));
       if (ready.length > 1) this.callOff("Only two can fight for rating"); // a third came in over an open offer
       return;
@@ -244,11 +328,16 @@ export class Room extends DurableObject {
       if (him) this.free(him[0], him[1], "kicked", "The host could not connect to you: join again with the same code");
       return;
     }
-    if (this.env.LEDGER && msg.to === undefined) return this.rated(ws, me, msg);
+    if (this.env.LEDGER && !me.strangers && msg.to === undefined) return this.rated(ws, me, msg);
     // After hello: only relays, {"to": seat, "sdp" | "ice": ...}, and only those fields: a player's message must
     // never read as the room's own ({"error"}, {"you"}, {"left"}).
     const to = others.find(([, a]) => a.seat === msg.to && a.build);
     if (!to) return;
+    if (me.strangers) {
+      if (typeof msg.sdp === "string") msg.sdp = relayOnly(msg.sdp);
+      if (typeof msg.ice === "string" && !/ typ relay( |$)/.test(msg.ice)) return;
+      if (typeof msg.ice === "string") msg.ice = relayOnly(msg.ice);
+    }
     if (typeof msg.sdp === "string" && typeof msg.type === "string") to[0].send(JSON.stringify({ from: me.seat, type: msg.type, sdp: msg.sdp }));
     else if (typeof msg.ice === "string" && typeof msg.mid === "string" && typeof msg.index === "number") {
       to[0].send(JSON.stringify({ from: me.seat, mid: msg.mid, index: msg.index, ice: msg.ice }));
@@ -420,6 +509,7 @@ export class Room extends DurableObject {
   }
 
   async alarm() {
+    if (this.ctx.storage.kv.get("strangers")) return this.ctx.storage.deleteAll(); // both are in, or never come
     const m = this.ctx.storage.kv.get("match");
     if (!m || (m.verdict === undefined && m.began[0] && m.began[1] && !m.report.some(Boolean))) return; // both began in time: they fight on
     await this.settle(m);
@@ -616,5 +706,191 @@ export class Ledger extends DurableObject {
       this.sql.exec("UPDATE player SET rating = rating - ?, lost = lost + 1, seen = ? WHERE id = ?", d, Date.now(), loser);
       return { points: d, ratings: [w.rating + d, l.rating - d] };
     });
+  }
+}
+
+// The line of who looks for anybody, first come first served, and the relay's keeper. Who waits is known by his socket alone:
+// nothing is stored for it. Two objects for all: "lobby" is the line, "keeper" gives out the logins.
+export class Lobby extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+    this.making = new Set(); // logins being made now, {kind, from}: they count too
+    this.was = new Map(); // pass -> since when he had looked: whose opponent left before the fight is first in line again
+  }
+
+  async fetch() {
+    const pair = new WebSocketPair();
+    this.ctx.acceptWebSocket(pair[1]);
+    pair[1].serializeAttachment({ at: Date.now() });
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+
+  // The one message: {look: build, id: his device's own random number, last: the pair he was in last, never: [pairs], back: his pass}.
+  // A pair is known by a hash of both ids, so nobody learns a number that tells who another one is.
+  async webSocketMessage(ws, text) {
+    if (typeof text !== "string" || text.length > MAX_MESSAGE) return ws.close(1009, "too big");
+    let msg;
+    try {
+      msg = JSON.parse(text);
+    } catch {}
+    const me = ws.deserializeAttachment();
+    if (me.asked) return this.away(ws, ""); // the game says one thing only
+    const never = Array.isArray(msg?.never) ? msg.never.slice(0, NEVERS) : [];
+    if (typeof msg?.look !== "string" || !msg.look || msg.look.length > 100 || typeof msg.id !== "string" || !KEY.test(msg.id) || !never.every((p) => typeof p === "string" && PAIR.test(p))) return ws.close(1003, "not understood");
+    ws.serializeAttachment({ ...me, asked: true });
+    if (!(await this.open("strangers"))) return this.away(ws, "Random match is resting for now");
+    const at = this.was.get(msg.back) ?? Date.now();
+    ws.serializeAttachment({ ...me, asked: true, build: msg.look, id: msg.id, last: String(msg.last ?? "").slice(0, 16), never, since: Date.now(), at });
+    try {
+      ws.send(JSON.stringify({ looking: 1 }));
+    } catch {
+      return this.webSocketClose(ws); // gone meanwhile
+    }
+    return this.ctx.blockConcurrencyWhile(() => this.pair());
+  }
+
+  away(ws, why) {
+    try {
+      ws.serializeAttachment({ asked: true });
+      if (why) ws.send(JSON.stringify({ error: why }));
+      ws.close(1000, "done");
+    } catch {} // already closing
+  }
+
+  webSocketClose(ws) {
+    ws.serializeAttachment({ asked: true }); // it may still be listed
+  }
+
+  webSocketError(ws) {
+    return this.webSocketClose(ws);
+  }
+
+  async pair() {
+    const now = Date.now();
+    for (const [pass, at] of this.was) if (now - at > LOOKING_MS) this.was.delete(pass);
+    let line = [];
+    const all = this.ctx.getWebSockets().map((ws) => [ws, ws.deserializeAttachment()]).filter(([, a]) => a.build).reverse().sort((a, b) => b[1].since - a[1].since);
+    for (const [ws, a] of all) {
+      const pong = this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() || 0;
+      if (now - a.since > LOOKING_MS) this.away(ws, "Nobody came in 15 minutes");
+      else if (now - Math.max(a.since, pong) > QUIET_MS) this.away(ws, "");
+      else if (line.some(([, b]) => b.id === a.id)) this.away(ws, "You look for an opponent in another window");
+      else line.push([ws, a]);
+    }
+    line.reverse().sort((a, b) => a[1].at - b[1].at);
+    while (line.length > 1) {
+      const [ws, a] = line.shift();
+      let found = null;
+      for (const other of line) {
+        const b = other[1];
+        if (b.build !== a.build) continue;
+        const both = (await hashed([a.id, b.id].sort().join(" "))).slice(0, 16);
+        if (a.never.includes(both) || b.never.includes(both)) continue;
+        const again = a.last === both || b.last === both;
+        if (!found || !again) found = { other, both };
+        if (!again) break; // not the same one twice, if somebody else waits
+      }
+      if (!found) continue;
+      const code = Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => LETTERS[n % 32]).join("");
+      const passes = [0, 1].map(() => Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, "0")).join(""));
+      try {
+        await this.env.ROOM.get(this.env.ROOM.idFromName(code)).strangers(passes);
+      } catch {
+        return; // no room now: both keep their places until somebody else comes
+      }
+      line = line.filter((one) => one !== found.other);
+      [[ws, a], found.other].forEach(([to, who], i) => {
+        this.was.set(passes[i], who.at);
+        try {
+          to.send(JSON.stringify({ found: code, pass: passes[i], foe: found.both }));
+        } catch {} // he has just gone: the other comes back to the front
+        this.away(to, "");
+      });
+    }
+  }
+
+  // ---- The relay's keeper.
+
+  // What was last read, {gb, heavy, at}, or undefined. Reads at most once in LOOK_MS.
+  async reading() {
+    const now = Date.now(), kv = this.ctx.storage.kv;
+    if (!this.asked || now - this.asked >= LOOK_MS) {
+      this.asked = now;
+      this.asking = relayUsed(this.env).then((r) => r || relayUsed(this.env)).then((r) => {
+        if (!r) throw new Error("no reading");
+        kv.put("read", { ...r, at: now }); // kept: this object is put to sleep between two alarms
+      }).catch(() => (this.asked = now - LOOK_MS + AGAIN_MS));
+    }
+    await this.asking; // one reading for all who ask meanwhile
+    return kv.get("read");
+  }
+
+  // May one of these have a login now? Strangers only while the use is known. Friends also without a reading: theirs are
+  // counted all the same, and a fault in the reading must not take the relay from them.
+  async open(kind) {
+    if (!metered(this.env)) return false; // nobody counts: strangers, who use nothing but the relay, could cost money
+    const read = await this.reading(), full = read?.gb >= RELAY_GB;
+    await this.wake(full ? 0 : LOOK_MS).catch(() => {});
+    return !full && (kind === "friends" || Date.now() - (read?.at ?? 0) <= BLIND_MS);
+  }
+
+  // The alarm alone takes logins back, so that nobody's hello waits for it. Set anew here, should it ever have been lost.
+  async wake(ms) {
+    if (!this.live().length) return;
+    const at = Date.now() + ms, set = await this.ctx.storage.getAlarm();
+    if (set === null || set > at + 1000) await this.ctx.storage.setAlarm(at);
+  }
+
+  // The logins given out that have not run out. One taken back (`gone`) still counts for its address.
+  out() {
+    return (this.ctx.storage.kv.get("out") || []).filter((l) => l.until > Date.now());
+  }
+
+  live() {
+    return this.out().filter((l) => !l.gone);
+  }
+
+  async login(kind, ttl, from = "") {
+    if (!(await this.open(kind))) return null;
+    // Every new room and every page loaded anew asks: an evening of them must not use up what one address may have.
+    const has = from && this.live().find((l) => l.kind === kind && l.from === from && l.until - Date.now() >= LOGINS[kind].left * 1000);
+    if (has) return has.list;
+    const same = [...this.out(), ...this.making].filter((l) => l.kind === kind);
+    if (same.length >= LOGINS[kind].all || (from && same.filter((l) => l.from === from).length >= LOGINS[kind].one)) return null;
+    const one = { kind, from };
+    this.making.add(one);
+    try {
+      const list = await turnLogin(this.env, ttl);
+      const user = list?.find((s) => s.username)?.username;
+      if (!user) return null;
+      this.ctx.storage.kv.put("out", [...this.out(), { ...one, user, list, until: Date.now() + ttl * 1000 }]);
+      await this.wake(LOOK_MS).catch(() => {}); // the next login sets it
+      return list;
+    } finally {
+      this.making.delete(one);
+    }
+  }
+
+  // How many of these could be taken back.
+  async takeBack(logins) {
+    const gone = new Set();
+    await Promise.all(logins.slice(0, REVOKES).map(async (l) => {
+      const r = await turnApi(this.env, `${encodeURIComponent(l.user)}/revoke`, {}).catch(() => null);
+      if (r?.ok) gone.add(l.user); // else the next alarm tries again
+    }));
+    this.ctx.storage.kv.put("out", this.out().map((l) => (gone.has(l.user) ? { ...l, gone: true } : l))); // read anew: one may have been given out meanwhile
+    return gone.size;
+  }
+
+  async alarm() {
+    if (!this.live().length) return;
+    await this.ctx.storage.setAlarm(Date.now() + LOOK_MS + 1000); // first: an alarm that fails seven times is never run again
+    try {
+      const read = await this.reading();
+      const blind = Date.now() - (read?.at ?? 0) > 3 * BLIND_MS;
+      const back = this.live().filter((l) => read?.gb >= RELAY_GB || read?.heavy.includes(l.user) || (blind && l.kind === "strangers"));
+      if ((await this.takeBack(back)) && back.length > REVOKES) await this.ctx.storage.setAlarm(Date.now() + 1000);
+    } catch {} // the next one tries again
   }
 }

@@ -35,6 +35,27 @@ static func clean(text: String) -> String:
 	return out.substr(0, MAX).strip_edges()
 
 
+## The stems a stranger's name may not hold, in base64: nobody needs to read them here.
+const SLURS := "bmlnZyBubGdnIG5pcXEgZmFnZ290IGZhZ290IGtpa2Uga3lrZSB3ZXRiYWNrIGJlYW5lciBnb29rIGNoaW5rIHRyYW5ueSB0cmFubmllIHJldGFyZCBwYWtpIGNvb24gc3BpYyBuYXppIGhpdGxlciByYXBlIHJhcGlzdCBwZWRvIHBhZWRvIGppaGFkIGtraw=="
+const WHOLE: PackedStringArray = ["fag", "fags", "coon", "spic", "rape", "paki"]  # part of plain names too ("Raccoon", "Spicy", "Grape", "Pakistan"): only alone
+const LOOKS := {"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b", "9": "g"}
+
+
+## A stranger's name as it is shown: clean(), or "" if it is or hides a slur.
+static func decent(text: String) -> String:
+	var name := clean(text)
+	var plain := name.to_lower()
+	for sign: String in LOOKS:
+		plain = plain.replace(sign, LOOKS[sign])
+	var close := plain.replace(" ", "")
+	if close in WHOLE or Array(plain.split(" ")).any(func(word: String) -> bool: return word in WHOLE):
+		return ""
+	for stem in Marshalls.base64_to_utf8(SLURS).split(" "):
+		if not stem in WHOLE and close.contains(stem):
+			return ""
+	return name
+
+
 ## What player i is called: his name, or "P1" to "P8".
 static func shown(i: int) -> String:
 	return list[i] if i < list.size() and list[i] != "" else "P%d" % (i + 1)
