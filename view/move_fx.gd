@@ -505,6 +505,9 @@ func _horns(i: int, f: Fighter) -> void:
 				_bursts.append({rule = r, at = Vector2(h[Horns.X], h[Horns.Y]) / Fighter.SUB + _spot(r.at, 0, h[Horns.DIR]), side = h[Horns.DIR], age = 0, who = -1, id = id, colour = Color.WHITE})
 
 
+const HEAD_DOWN := 41.0  # degrees: how far down her head points in the drawing of her folding
+
+
 ## The Immortal's falcon where the sim has her (core/falcon.gd): "falcon" has her pictures in Falcon.Mode order from FLY on, then what she sheds.
 func _falcon(i: int, f: Fighter) -> void:
 	var h: PackedInt32Array = Falcon.read(f)
@@ -527,6 +530,11 @@ func _falcon(i: int, f: Fighter) -> void:
 		_bursts.append(her)
 	her.merge({at = at, side = h[Falcon.DIR], age = [row[Falcon.Row.LIFE], row[Falcon.Row.FOLD], Falcon.FAR][mode - 1] - h[Falcon.LEFT]}, true)
 	her.erase("left")
+	var to := Vector2((h[Falcon.TX] - h[Falcon.X]) * h[Falcon.DIR], h[Falcon.TY] - h[Falcon.Y])
+	if mode == Falcon.Mode.FOLD:  # her head is drawn down already: she turns the rest of the way as her wings close
+		her.turn = (rad_to_deg(to.angle()) - HEAD_DOWN) * her.age / row[Falcon.Row.FOLD]
+	elif mode == Falcon.Mode.STOOP and to.length() > Fighter.SUB:
+		her.turn = rad_to_deg(to.angle())
 	for r: Dictionary in entries.slice(Falcon.Mode.STOOP):
 		if h[Falcon.LEFT] % int(r.every) == 0 and sheets.has(r.sheet):
 			var bit := "falcon/%d/bit/%d" % [i, h[Falcon.LEFT]]

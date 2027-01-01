@@ -80,14 +80,15 @@ static func _body(out: Array, s: Dictionary, how: Dictionary, b: Dictionary, foe
 	var box: Array = s.rects[pic]
 	var at := place(how, age)
 	var wave: Array = how.get("wave", [0, 1, 0])  # how far its body sways, art px, over what length, how fast: the head keeps still
+	var turn := deg_to_rad(at.z + float(b.get("turn", 0.0)))
 	var all: Vector2 = s.tex.get_size()
 	var more := _grid(s)
 	for j in SLICES + 1:
 		var u := float(j) / SLICES
 		var x: float = (box[4] + box[2] * u) * s.px
 		var sway: float = sin(x / wave[1] + age * wave[2]) * wave[0] * clampf((1.0 - u) * 1.4 - 0.3, 0.0, 1.0)
-		var up := _put(b, Vector2(x, box[5] * s.px + sway).rotated(deg_to_rad(at.z)) + Vector2(at.x, at.y))
-		var low := _put(b, Vector2(x, (box[5] + box[3]) * s.px + sway).rotated(deg_to_rad(at.z)) + Vector2(at.x, at.y))
+		var up := _put(b, Vector2(x, box[5] * s.px + sway).rotated(turn) + Vector2(at.x, at.y))
+		var low := _put(b, Vector2(x, (box[5] + box[3]) * s.px + sway).rotated(turn) + Vector2(at.x, at.y))
 		var c := Color(there(how, age, u), (u * 1.6 + 5.0 - age / 14.0) / 8.0 if light else 0.0, earlier, strength * _seen((up + low) / 2.0, foes))
 		var n: int = out[1].size()
 		if j > 0:
@@ -176,7 +177,7 @@ static func _loose(out: Array, s: Dictionary, how: Dictionary, b: Dictionary, fo
 			p += (bit[4] as Vector2).rotated((1.0 - u) * 0.9) * (1.0 - u) * (1.0 - u)
 		else:
 			p += bit[4] * (1.0 - pow(0.93, age)) / 0.07 + Vector2(0.0, sin(age * 0.22 + bit[8]) * 2.0)
-		var on := _put(b, p)
+		var on := _put(b, p.rotated(deg_to_rad(float(b.get("turn", 0.0)))))
 		var c := Color(1.0, 0.0, 0.0, strength * _seen(on, foes))
 		if kind == MIST:
 			c.a *= 0.55 * sin(PI * minf(u * 1.4, 0.5 + u * 0.5))
