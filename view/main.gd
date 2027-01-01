@@ -3362,7 +3362,7 @@ const ALTS := {
 	"pirate": {"base": ["602d2b"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his waistcoat and scarf, dark red
 	"han_vanguard": {"base": ["732a33"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his trousers, sleeves, scarf and plume, dark red
 	"legionary": {"base": ["752823"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his cloak, tunic and crest, dark red; his shield keeps its red
-	"immortal": {"base": ["4c604b"], "dyes": ["red", "blue", "gold", "white", "black", "ember", "ice"]},  # his coat and the band in his turban, dark green
+	"immortal": {"base": ["303c30"], "dyes": ["red", "blue", "gold", "white", "black", "ember", "ice"]},  # his coat and the band in his turban, dark green
 	"impi": {"base": ["3b261d", "c9b087"], "dyes": ["red red", "blue blue", "green green", "gold gold", "black black", "ember ember", "ice ice"]},  # the brown of his shield's hide; his headband, loincloth and tufts
 	"ronin": {"base": ["683032", "53565c"], "dyes": ["white red", "gold blue", "gold green", "red gold", "red white", "black ember", "white ice"]},  # his sash and the cords of his armour, dark red; his hakama, grey
 }

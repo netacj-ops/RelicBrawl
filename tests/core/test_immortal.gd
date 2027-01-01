@@ -324,7 +324,7 @@ func test_the_charge() -> void:
 		_step(sim, N, 20, _in(0, 0, 127))
 		hits = _hits(_step(sim, _in(SP, 127), 1, _in(0, 0, 127)) + _step(sim, N, 70, _in(0, 0, 127)))
 		assert_eq(hits.size(), 1, "%s, crouching" % foe)
-		sim = _sim(130, foe)
+		sim = _sim(110, foe)
 		hits = _hits(_step(sim, _in(SP, 127), 1) + _step(sim, N, 18) + _step(sim, _in(AT), 1) + _step(sim, N, 50))
 		assert_eq(hits.map(func(e: Dictionary) -> String: return sim.fighters[0]._moves.names[e.move]), ["lance"], foe)
 	var sim := _sim(110)
@@ -334,9 +334,9 @@ func test_the_charge() -> void:
 	assert_eq(sim.fighters[1].percent, 0)
 
 
-## Jump takes him off, and the horse runs on alone and tramples. Left alone the ride goes some 230 px, and ends where the floor does.
+## Jump takes him off, and the horse runs on alone and tramples. Left alone the ride goes some 155 px, and ends where the floor does.
 func test_the_ride_and_the_leap() -> void:
-	var sim := _sim(150)
+	var sim := _sim(140)
 	var f: Fighter = sim.fighters[0]
 	var seen := _step(sim, _in(SP, 127), 1) + _step(sim, N, 20) + _step(sim, _in(InputFrame.JUMP), 1)
 	assert_eq(_doing(f), "leap_off")
@@ -348,9 +348,10 @@ func test_the_ride_and_the_leap() -> void:
 	_put(sim, 1, sim.stage.floor_right / SUB - 10, 0)
 	var from: int = f.x
 	_step(sim, _in(SP, 127), 1)
-	_step(sim, N, 58)
-	assert_between((f.x - from) / SUB, 210, 245)
+	_step(sim, N, 44)
+	assert_between((f.x - from) / SUB, 140, 175)
 	_step(sim, N, 30)
+	assert_between((f.x - from) / SUB, 165, 180, "no long slide on his feet")
 	f.x = sim.stage.floor_right - 60 * SUB
 	_step(sim, _in(SP, 127), 1)
 	_step(sim, N, 70)
@@ -365,8 +366,8 @@ func test_the_ride_through_the_air() -> void:
 	_step(sim, _in(SP, 127), 1)
 	_step(sim, N, 15)
 	var at := Vector2i(f.x, f.y)
-	_step(sim, N, 40)
-	assert_gt(f.x - at.x, 150 * SUB)
+	_step(sim, N, 27)
+	assert_gt(f.x - at.x, 130 * SUB)
 	assert_almost_eq(f.y, at.y, SUB)
 	_put_up(f, sim)
 	_step(sim, _in(SP, 127), 1)
