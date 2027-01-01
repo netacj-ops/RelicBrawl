@@ -3,7 +3,7 @@ extends GutTest
 
 const NAMES := ["mood_crowd", "mood_storm", "first", "danger", "heart", "last_stock", "comeback", "double", "lead", "shield_break", "counter", "aura", "game", "count_go", "record"]
 
-const UNLOCKS := ["line_next", "title_unlock", "card_unlock", "legendary_unlock"]
+const UNLOCKS := ["line_next", "unlock_title", "unlock_card", "unlock_rare"]
 
 
 func before_each() -> void:
@@ -177,15 +177,37 @@ func test_the_next_of_a_line_sounds_once_it_is_sure() -> void:
 	_give([])
 
 
-func test_what_was_won_has_one_sound() -> void:
-	var card: String = Records.feats().filter(func(f: Dictionary) -> bool: return f.has("card") and f["rarity"] < 3)[0]["id"]
-	_give(["legendary_unlock", "card_unlock", "title_unlock"])
-	for one: Array in [[["play_1", card, "wins_1000"], "legendary_unlock"], [["play_1", card], "card_unlock"], [["play_1"], "title_unlock"]]:
-		Rarity.Won.sound(PackedStringArray(one[0]))
-		assert_eq(Sfx.last_ui, one[1])
-	_give([])
-	Rarity.Won.sound(PackedStringArray(["play_1"]))
-	assert_eq(Moments.last, "record", "without its file the one of before")
+## One after the other, each with its own sound, the rarest last and staying; a press goes on and holds nothing back.
+func test_what_was_won_slides_in_one_by_one() -> void:
+	var card: String = Records.feats().filter(func(f: Dictionary) -> bool: return f.has("card") and f["rarity"] == 1)[0]["id"]
+	_give(["unlock_rare", "unlock_card", "unlock_title"])
+	var won := Rarity.Won.new(PackedStringArray(["wins_1000", "play_1", card, "play_10"]), 0.5)
+	add_child_autofree(won)
+	won.set_process(false)
+	assert_eq([won._ids[2], won._ids.size(), won._more], ["wins_1000", 3, 1])
+	assert_has(won._ids, card, "the commonest waits")
+	var heard := []
+	for tick in 60 * 6:
+		won._process(1.0 / 60.0)
+		if tick == 20:
+			assert_eq([won._k, Sfx.last_ui], [-1, ""], "not on top of the line before it")
+		if Sfx.last_ui != "":
+			heard.append(Sfx.last_ui)
+			Sfx.last_ui = ""
+	assert_eq(heard.size(), 3)
+	assert_eq(heard[2], "unlock_rare")
+	assert_has(heard, "unlock_card")
+	assert_eq([won._k, won._item.position.x], [2, 0.0], "the last one stays")
+	var two := Rarity.Won.new(PackedStringArray(["play_1", "play_10"]), 0.0)
+	add_child_autofree(two)
+	two.set_process(false)
+	two._process(0.01)
+	var press := InputEventKey.new()
+	press.pressed = true
+	two._input(press)
+	two._process(0.01)
+	assert_eq(two._k, 1)
+	assert_false(get_viewport().is_input_handled(), "the press is the buttons' too")
 	for name: String in UNLOCKS:
 		Sfx._ui_streams.erase(name)
 
