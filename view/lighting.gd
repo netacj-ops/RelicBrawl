@@ -66,6 +66,7 @@ var _now := 0
 var _bear := -1  # whose ghost bear stands (_bear_of)
 var grade: ShaderMaterial = null  # the stage's layers' material (main.gd): on Full its shader also makes the haze, the darker foreground and corners
 var _pool := Node2D.new()  # the main light's pool on the deck, added
+var _front := Node2D.new()  # the shafts once more, faint, over the fighters (the sample)
 var _beams := Node2D.new()  # its shafts, added
 var wave := {}  # a finishing blow's shockwave (Finisher.wave())
 var _glow := Node2D.new()  # a hit's light on the floor, added
@@ -127,12 +128,12 @@ static var more := 0.0
 ## firmer form and rim on the bodies, longer shadows, more air. Each value a step from the map's own, so every map keeps its character.
 static func _more(m: Dictionary) -> Dictionary:
 	var s := more
-	for k: Array in [["sink", 0.07], ["contrast", 0.14], ["edges", 0.14], ["front", 0.12], ["sky", 0.1], ["pool", 0.08], ["shade", 0.05], ["lit", 0.05], ["ambient_strength", 0.08], ["outline", 0.08]]:
+	for k: Array in [["pool", 0.16], ["shade", 0.06], ["lit", 0.08]]:
 		m[k[0]] = float(m[k[0]]) + float(k[1]) * s
-	m.haze = [m.haze[0], float(m.haze[1]) + 0.05 * s]
-	m.cast = (m.cast as Dictionary).merged({"alpha": minf(float(m.cast.alpha) + 0.08 * s, 0.85), "fall": float(m.cast.fall) * (1.0 + 0.35 * s)}, true)
-	m.tone = 0.16 * s  # the colour script (art/shaders/stage_grade.gdshader)
-	m.sides = 0.16 * s
+	m.haze = ["#" + Color(String(m.haze[0])).lerp(Color(String(m.key)), 0.5 * s).to_html(false), float(m.haze[1]) + 0.1 * s]
+	m.cast = (m.cast as Dictionary).merged({"alpha": minf(float(m.cast.alpha) + 0.1 * s, 0.85), "fall": float(m.cast.fall) * (1.0 + 0.5 * s),
+		"lean": clampf(float(m.cast.lean) * (1.0 + 0.8 * s), -LEAN, LEAN)}, true)
+	m.tone = 0.14 * s  # the colour script (art/shaders/stage_grade.gdshader)
 	return m
 
 
@@ -149,7 +150,7 @@ static func key_light(m: Dictionary, full: bool) -> Dictionary:
 	return {"strong": 1.0, "reach": 1.0 if full else 0.0, "ambient": m.ambient, "ambient_strength": m.ambient_strength,
 		"exposure": m.exposure, "rim_dir": m.dir, "key": m.key, "key_strength": m.key_strength, "lit": m.lit,
 		"lit_tint": m.lit_tint, "shadow_c": m.shadow, "shade": m.shade, "rim_px": int(m.rim_px),
-		"drama": minf(DRAMA + 0.2 * more, 1.0), "outline": m.outline if full else 0.0}
+		"drama": minf(DRAMA + 0.3 * more, 1.0), "bold": more, "outline": m.outline if full else 0.0}
 
 
 func _init() -> void:
@@ -161,6 +162,9 @@ func _init() -> void:
 	_beams.material = add
 	_beams.draw.connect(_draw_beams)
 	add_child(_beams)
+	_front.material = add
+	_front.z_index = Doll.Z_SPAN * 5
+	add_child(_front)
 	for i in MatchRules.SEATS:
 		var s := Shade.new()
 		s.visible = false
@@ -210,10 +214,11 @@ static func dress(material: ShaderMaterial, values: Dictionary, line := Vector2(
 	material.shader = GRADE if on else SHARP
 	if on:
 		var haze: Array = values.get("haze", BASE.haze)
-		material.set_shader_parameter("edges", clampf(float(values.get("edges", 0.0)), 0.0, LIMITS.edges[1] + 0.12 * more))
-		material.set_shader_parameter("front", clampf(float(values.get("front", 0.0)), 0.0, LIMITS.front[1] + 0.12 * more))
+		material.set_shader_parameter("edges", clampf(float(values.get("edges", 0.0)), 0.0, LIMITS.edges[1]))
+		material.set_shader_parameter("front", clampf(float(values.get("front", 0.0)), 0.0, LIMITS.front[1]))
 		material.set_shader_parameter("tone", float(values.get("tone", 0.0)))
-		material.set_shader_parameter("sides", float(values.get("sides", 0.0)))
+		material.set_shader_parameter("bold", more)
+		material.set_shader_parameter("src_c", Color(String(values.get("key", "#ffffff"))))
 		material.set_shader_parameter("tone_lo", Color(String(values.get("ambient", "#808080"))))
 		material.set_shader_parameter("tone_hi", Color(String(values.get("key", "#ffffff"))))
 		material.set_shader_parameter("haze", Color(String(haze[0]), float(haze[1])))
@@ -532,6 +537,7 @@ func follow(frames: Array, sim: Sim) -> void:
 						grade.set_shader_parameter("day", 0.55 + 0.45 * now / maxf(float(l.strength), 0.01))
 					break
 		if not _lights.is_empty():
+			grade.set_shader_parameter("src", t * (_lights[0].at as Vector2) / view)
 			_breathe()
 		if off.has("picture"):
 			grade.set_shader_parameter("any_light", 0.0)
@@ -655,6 +661,12 @@ func _draw_pool() -> void:
 ## The key light's shafts through the haze: soft-edged, fading in from their start and out over the floor.
 func _draw_beams() -> void:
 	var beams: Dictionary = _mood.get("shafts", {})
+	RenderingServer.canvas_item_clear(_front.get_canvas_item())
+	if beams.is_empty() and more > 0.0 and not _lights.is_empty():  # the sample: three shafts from the main source down to the deck
+		var at: Vector2 = _lights[0].at
+		beams = {"from": [at.x, at.y], "wide": 70, "alpha": 0.13 * more, "slope": []}
+		for n in 3:
+			beams.slope.append((_floor.position.x + _floor.size.x * (0.3 + 0.2 * n) - 60.0 * n - at.x) / maxf(_floor.position.y - at.y, 1.0))
 	if beams.is_empty() or _level != FULL:
 		return
 	var y: float = _floor.position.y
@@ -678,6 +690,14 @@ func _draw_beams() -> void:
 					cols.append(Color(light, float(beams.alpha) * float(row[1]) * float(col[1])))
 				pieces.append([pts, cols])
 	_lay(_beams, pieces)
+	if more > 0.0:  # and a breath of them over the fighters
+		var faint: Array = []
+		for piece: Array in pieces:
+			var cols := PackedColorArray()
+			for c: Color in piece[1]:
+				cols.append(Color(c, c.a * 0.4))
+			faint.append([piece[0], cols])
+		_lay(_front, faint)
 
 
 ## Many polygons ([points, colours]) as one drawing, cut into the triangles draw_polygon() cuts them into.
