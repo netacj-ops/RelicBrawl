@@ -802,6 +802,54 @@ func test_after_the_finish_freeze_his_body_never_leaves_the_view() -> void:
 		assert_gt(tail, 0, "%d: there was a tail" % angle)
 
 
+## His flight out of the top, his KO and the frames after it: the view never leaps to the world's corner nor back again.
+func test_after_the_finish_freeze_the_view_never_leaps() -> void:
+	var none := PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL])
+	for kb: int in [220000, 260000, 300000]:
+		for angle: int in [4500, 8800, 9200]:
+			var sim := _finish_at(kb, angle)
+			var cam := FightCamera.new()
+			cam.reset(sim)
+			var over := 0
+			while over < 20:
+				sim.step(none)
+				over += int(sim.winner() != -1)
+				var was: Rect2 = cam.view
+				cam.follow(sim)
+				if not FightCamera.finishing(sim):
+					assert_lt(_moved(was, cam.view), FightCamera.FINISH_MOST + 0.1, "kb %d at %d, %d frames after the blow, %s to %s" % [kb, angle, sim.frame - sim.finish_frame, was, cam.view])
+
+
+class Burst extends Finisher:
+	var at := Vector2.ZERO
+	func middle() -> Vector2: return at
+	func close(_sim: Sim) -> bool: return true
+	func has(i: int) -> bool: return i == 1
+	func dark(_sim: Sim) -> float: return 0.0
+
+
+## He bursts as the freeze ends and the winner stands outside the close-up: the view goes out to them, it does not jump.
+func test_the_close_up_goes_out_to_the_winner_without_a_jump() -> void:
+	var sim := _finish_at(250000, 9000)
+	var none := PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL])
+	var cam := FightCamera.new()
+	cam.reset(sim)
+	for _n in 100:
+		sim.step(none)
+		if not FightCamera.finishing(sim):
+			break
+		cam.follow(sim)
+	assert_gt(sim.finish_left, 0)
+	sim.fighters[0].x = int(cam.view.position.x - 10.0) * Fighter.SUB
+	cam.show = autofree(Burst.new())
+	cam.show.at = cam.view.get_center()
+	for k in 30:
+		var was: Rect2 = cam.view
+		cam.follow(sim)
+		assert_lt(_moved(was, cam.view), FightCamera.CATCH_UP + 0.1, "frame %d" % k)
+	assert_gt(cam.view.size.x, FRAME.size.x / FightCamera.FINISH_ZOOM + 20.0, "out")
+
+
 # --- the pause panel's Camera row (smash/PLAN.md 5.5) ---
 
 ## Pans stay inside the span, zooms go by x1.1 between the widest view and the finish's close-up, and the fight's next
