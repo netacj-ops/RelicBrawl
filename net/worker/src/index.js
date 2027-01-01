@@ -33,6 +33,13 @@ const DISPUTES = 5; // so many different players with whom a fight ended in disp
 const NEWCOMERS = 2000; // new accounts a day at most, so that junk ones cannot use up WRITES
 const DAILY_OFFERS = 40; // offers a player gets a day in all rooms: each costs the rooms some writes, and a fight for nobody counts for no pair
 const UNUSED_MS = 180 * DAY_MS; // an account that never fought for rating and was not used for so long is deleted
+const FRIENDS = 100; // friends and open asks a player may have
+const ASKS = 20; // players he may ask a day
+const AWAY_MS = 150000; // a friend's game pings every 50 s: one silent this long is not there
+const CALL_MS = 5000; // from one invitation to the next
+const BONDS = 20; // asks a seat may send the room: each is a call to the Ledger, and those count against the day's free ones
+const CARD = 800; // letters a card may have on the friends' line: what a socket keeps of its player is limited
+const WORDS = 20; // words a game may say in a minute on the friends' line
 const WRITES = 40000; // rows the Ledger writes a day at most: the free plan's 100,000 are shared with the rooms
 
 // The relay costs money past 1000 GB a month, for the whole account, and Cloudflare has no cap on it. So the Lobby reads what
@@ -172,10 +179,16 @@ async function account(request, env) {
 export default {
   async fetch(request, env) {
     if (new URL(request.url).pathname === "/account") return account(request, env);
-    const m = new URL(request.url).pathname.match(/^\/(?:room\/([A-Za-z0-9]{3,8})|random)$/);
+    const m = new URL(request.url).pathname.match(/^\/(?:room\/([A-Za-z0-9]{3,8})|random|friends)$/);
     if (!m) return new Response("Relic Brawl rooms", { status: 404 });
     if (request.headers.get("Upgrade") !== "websocket") return new Response("WebSocket only", { status: 426 });
     if (!ORIGINS.test(request.headers.get("Origin") || "")) return refused("This page may not use the Relic Brawl room server");
+    if (new URL(request.url).pathname === "/friends") {
+      const from = address(request);
+      if (!env.LEDGER) return refused("No accounts here");
+      if (env.ACCOUNTS && from && !(await env.ACCOUNTS.limit({ key: from })).success) return refused("Too many tries: wait a minute and try again");
+      return ledger(env).fetch(request);
+    }
     // 20 joins a minute from one address: a few friends behind one router retrying, not a script collecting logins.
     // Cloudflare counts loosely and per location: it brakes bursts (60 at once: 40 seated), it is not an exact cap.
     const from = address(request);
@@ -302,7 +315,7 @@ export class Room extends DurableObject {
       if (me.seat === 0) me.seats = Math.min(Math.max(msg.seats | 0, 2), SEATS);
       ws.serializeAttachment(me);
       const ready = others.filter(([, a]) => a.build);
-      ws.send(JSON.stringify({ you: me.seat, code: me.code, peers: ready.map(([, a]) => a.seat), ice, ...(this.env.LEDGER && !me.strangers ? { rated: 1 } : {}) }));
+      ws.send(JSON.stringify({ you: me.seat, code: me.code, peers: ready.map(([, a]) => a.seat), ice, ...(this.env.LEDGER ? { friends: 1, ...(me.strangers ? {} : { rated: 1 }) } : {}) }));
       for (const [o] of ready) o.send(JSON.stringify({ joined: me.seat }));
       if (ready.length > 1) this.callOff("Only two can fight for rating"); // a third came in over an open offer
       return;
@@ -328,7 +341,8 @@ export class Room extends DurableObject {
       if (him) this.free(him[0], him[1], "kicked", "The host could not connect to you: join again with the same code");
       return;
     }
-    if (this.env.LEDGER && !me.strangers && msg.to === undefined) return this.rated(ws, me, msg);
+    if (this.env.LEDGER && msg.befriend !== undefined) return this.befriend(ws, me, msg.befriend);
+    if (this.env.LEDGER && msg.to === undefined && (!me.strangers || msg.account !== undefined)) return this.rated(ws, me, msg);
     // After hello: only relays, {"to": seat, "sdp" | "ice": ...}, and only those fields: a player's message must
     // never read as the room's own ({"error"}, {"you"}, {"left"}).
     const to = others.find(([, a]) => a.seat === msg.to && a.build);
@@ -400,6 +414,25 @@ export class Room extends DurableObject {
     this.tell({ mmr: this.seated().filter(([, a]) => a.player).map(([, a]) => [a.seat, a.mmr]) });
   }
 
+  // One seat asks another to be friends, or says yes to him: the same word. Their numbers are the Ledger's own, never a key.
+  async befriend(ws, me, seat) {
+    if ((me.bonds || 0) >= BONDS) return;
+    ws.serializeAttachment({ ...me, bonds: (me.bonds || 0) + 1 });
+    const him = this.seated().find(([, a]) => a.seat === seat && a.seat !== me.seat);
+    let r = { why: "The friends cannot be reached now" };
+    if (!me.player) r = { why: "It needs your account" };
+    else if (!him) r = { why: "That player has left" };
+    else if (!him[1].player) r = { why: "No account there" };
+    else {
+      try {
+        r = await ledger(this.env).befriend(me.player, him[1].player);
+      } catch {}
+    }
+    this.tell(r.is ? { befriend: seat, is: r.is, id: him[1].player } : { befriend: seat, why: r.why }, [[ws]]);
+    // He may have left during the wait, and his seat may be another's. One who blocked him is told nothing, and the asker not that.
+    if (["asks", "friends"].includes(r.his) && him[0].deserializeAttachment().seat === seat) this.tell({ befriend: me.seat, is: r.his, id: me.player }, [him]);
+  }
+
   async rated(ws, me, msg) {
     if (msg.account !== undefined) {
       // One try a socket, so wrong keys are slowed by the limit on joins.
@@ -409,8 +442,9 @@ export class Room extends DurableObject {
       try {
         who = await ledger(this.env).seat(await hashed(msg.account));
       } catch {}
-      if (!who) return this.callOff("The ratings cannot be reached now");
+      if (!who) return me.strangers ? undefined : this.callOff("The ratings cannot be reached now");
       ws.serializeAttachment({ ...ws.deserializeAttachment(), player: who.id, mmr: who.rating });
+      if (me.strangers) return; // known for befriend() alone: these two never fight for rating
       this.tellRatings();
       return this.offer();
     }
@@ -584,12 +618,18 @@ export class Ledger extends DurableObject {
     this.sql.exec("CREATE INDEX IF NOT EXISTS lost ON result (loser)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS dispute (player INTEGER NOT NULL, foe INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (player, foe)) WITHOUT ROWID");
     this.sql.exec("CREATE TABLE IF NOT EXISTS swept (day INTEGER NOT NULL)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS friend (player INTEGER NOT NULL, other INTEGER NOT NULL, blocked INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (player, other)) WITHOUT ROWID");
+    this.sql.exec("CREATE INDEX IF NOT EXISTS friend_of ON friend (other)");
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+    this.here = new Map(); // player -> his games' sockets
+    this.said = new Map(); // player -> {at, n}: their words in this minute
+    for (const ws of ctx.getWebSockets()) this.come(ws); // it has slept
   }
 
   // shortcut: counted in memory, so it starts again when the object has slept; a table if somebody ever works around it
   spend(rows) {
     const day = Math.floor(Date.now() / DAY_MS);
-    if (day !== this.day) [this.day, this.spent, this.made, this.offered] = [day, 0, 0, new Map()];
+    if (day !== this.day) [this.day, this.spent, this.made, this.offered, this.asks] = [day, 0, 0, new Map(), new Map()];
     if (this.spent + rows > WRITES) throw new Error("daily limit");
     this.spent += rows;
   }
@@ -601,7 +641,7 @@ export class Ledger extends DurableObject {
   load(hash) {
     const p = this.row("hash", hash);
     if (p) this.used(p);
-    return p ? { rev: p.rev, data: p.data, rating: p.rating, best: p.best, won: p.won, lost: p.lost } : null;
+    return p ? { rev: p.rev, data: p.data, rating: p.rating, best: p.best, won: p.won, lost: p.lost, friends: this.ties(p.id).length } : null;
   }
 
   make(hash) {
@@ -621,6 +661,7 @@ export class Ledger extends DurableObject {
     this.sql.exec("INSERT INTO swept (day) VALUES (?)", day);
     const old = Date.now() - UNUSED_MS;
     this.sql.exec("DELETE FROM dispute WHERE player IN (SELECT id FROM player WHERE seen < ? AND won = 0 AND lost = 0)", old);
+    for (const side of ["player", "other"]) this.sql.exec(`DELETE FROM friend WHERE ${side} IN (SELECT id FROM player WHERE seen < ? AND won = 0 AND lost = 0)`, old);
     this.sql.exec("DELETE FROM player WHERE seen < ? AND won = 0 AND lost = 0", old);
   }
 
@@ -646,11 +687,15 @@ export class Ledger extends DurableObject {
   remove(hash) {
     const p = this.row("hash", hash);
     if (p) {
+      const ties = this.ties(p.id);
       this.ctx.storage.transactionSync(() => {
+        this.sql.exec("DELETE FROM friend WHERE player = ? OR other = ?", p.id, p.id);
         this.sql.exec("DELETE FROM result WHERE winner = ? OR loser = ?", p.id, p.id);
         this.sql.exec("DELETE FROM dispute WHERE player = ?", p.id);
         this.sql.exec("DELETE FROM player WHERE id = ?", p.id);
       });
+      for (const ws of [...(this.here.get(p.id) || [])]) this.part(ws, "deleted");
+      for (const id of ties) this.news(id, p.id);
     }
     return { gone: 1 };
   }
@@ -706,6 +751,177 @@ export class Ledger extends DurableObject {
       this.sql.exec("UPDATE player SET rating = rating - ?, lost = lost + 1, seen = ? WHERE id = ?", d, Date.now(), loser);
       return { points: d, ratings: [w.rating + d, l.rating - d] };
     });
+  }
+
+  // ---- Friends. A row says that `player` asked `other`, or blocked him; two that ask each other are friends. Nothing else is kept: a
+  // friend's name and card come from his game while it runs (the socket's attachment) and stay on the other's device.
+
+  // Everybody he has anything with.
+  ties(id) {
+    return this.sql.exec("SELECT other AS id FROM friend WHERE player = ? UNION SELECT player FROM friend WHERE other = ?", id, id).toArray().map((r) => r.id);
+  }
+
+  // What `other` is to `me`: "friends", "asked" (by me), "asks" (me), "blocked" (by me) or "". Blocked by him looks like an ask without an answer.
+  between(me, other) {
+    const row = (a, b) => this.sql.exec("SELECT blocked FROM friend WHERE player = ? AND other = ?", a, b).toArray()[0];
+    const mine = row(me, other), his = row(other, me);
+    if (mine?.blocked) return "blocked";
+    if (!his || his.blocked) return mine ? "asked" : "";
+    return mine ? "friends" : "asks";
+  }
+
+  // {is, his: what it is to the other} or {why}.
+  befriend(me, other) {
+    if (me === other) return { why: "That is your own account" };
+    if (!this.row("id", me) || !this.row("id", other)) return { why: "No account there" };
+    const was = this.between(me, other);
+    if (was !== "friends" && was !== "asked") {
+      this.spend(0);
+      if (was !== "asks" && (this.asks.get(me) || 0) >= ASKS) return { why: "Enough asks for today" };
+      const count = (side, id) => this.sql.exec(`SELECT count(*) AS n FROM friend WHERE ${side} = ? AND blocked = 0`, id).one().n;
+      if (count("player", me) >= FRIENDS) return { why: "Your list is full" };
+      if (was !== "asks" && count("other", other) >= 2 * FRIENDS) return { why: "Too many ask there already" };
+      this.spend(2);
+      if (was !== "asks") this.asks.set(me, (this.asks.get(me) || 0) + 1);
+      this.sql.exec("INSERT OR REPLACE INTO friend (player, other, blocked) VALUES (?, ?, 0)", me, other);
+      this.news(me, other);
+      this.news(other, me);
+    }
+    return { is: this.between(me, other), his: this.between(other, me) };
+  }
+
+  // Off both lists; with `block` he cannot ask again. His own block of me stays.
+  unfriend(me, other, block) {
+    if (!this.between(me, other)) return;
+    this.spend(block ? 4 : 2);
+    this.ctx.storage.transactionSync(() => {
+      this.sql.exec("DELETE FROM friend WHERE player = ? AND other = ?", me, other);
+      this.sql.exec("DELETE FROM friend WHERE player = ? AND other = ? AND blocked = 0", other, me);
+      if (block) this.sql.exec("INSERT INTO friend (player, other, blocked) VALUES (?, ?, 1)", me, other);
+    });
+    this.news(me, other);
+    this.news(other, me);
+  }
+
+  // What his game says of him, if he is there and lets friends see it.
+  live(id) {
+    for (const ws of this.here.get(id) || []) {
+      const a = ws.deserializeAttachment();
+      if (a.show && Date.now() - Math.max(a.at, this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() || 0) < AWAY_MS) return a;
+    }
+    return null;
+  }
+
+  // A line of me's list. Only friends see who is there and his rating; one who asks shows his name.
+  entry(me, id) {
+    const is = this.between(me, id);
+    const now = is === "friends" || is === "asks" ? this.live(id) : null;
+    const mmr = is === "friends" ? { on: Boolean(now), mmr: this.sql.exec("SELECT rating FROM player WHERE id = ?", id).toArray()[0]?.rating ?? 0 } : {};
+    return { id, is, ...mmr, ...(now ? { name: now.name, card: now.card } : {}) };
+  }
+
+  say(id, msg) {
+    for (const ws of this.here.get(id) || []) {
+      try {
+        ws.send(JSON.stringify(msg));
+      } catch {} // already closing
+    }
+  }
+
+  news(me, other) {
+    if (this.here.has(me)) this.say(me, { friend: this.entry(me, other) });
+  }
+
+  // He came, went, or shows himself otherwise: his friends who are there are told.
+  seen(id) {
+    for (const other of this.ties(id)) if (this.here.has(other) && this.between(other, id) === "friends") this.news(other, id); // the free plan counts rows read, too
+  }
+
+  come(ws) {
+    const { id } = ws.deserializeAttachment() || {};
+    if (id) this.here.set(id, (this.here.get(id) || new Set()).add(ws));
+  }
+
+  part(ws, why) {
+    const { id } = ws.deserializeAttachment() || {};
+    const all = this.here.get(id);
+    ws.serializeAttachment({ gone: true }); // what he still sends until his side closes is not heard
+    if (all?.delete(ws) && !all.size) this.here.delete(id);
+    try {
+      ws.close(1000, why);
+    } catch {} // already closed
+    return id;
+  }
+
+  async fetch() {
+    for (const ws of this.ctx.getWebSockets()) {
+      const a = ws.deserializeAttachment();
+      if (!a.id && !a.gone && Date.now() - a.at > SILENT_MS) this.part(ws, "no hello");
+    }
+    const pair = new WebSocketPair();
+    this.ctx.acceptWebSocket(pair[1]);
+    pair[1].serializeAttachment({ at: Date.now() });
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+
+  // First {hello: key, name, card, show}, then {me: {name, card, show}}, {yes: id}, {remove: id}, {block: id}, {call: id, code}.
+  async webSocketMessage(ws, text) {
+    if (ws.deserializeAttachment()?.gone) return;
+    if (typeof text !== "string" || text.length > 2000) return this.webSocketClose(ws);
+    let msg;
+    try {
+      msg = JSON.parse(text);
+    } catch {}
+    const a = ws.deserializeAttachment() || {};
+    if (msg === null || typeof msg !== "object") return this.webSocketClose(ws);
+    const own = (m) => ({ name: typeof m.name === "string" ? m.name.slice(0, 10) : "", card: m.card !== null && typeof m.card === "object" && JSON.stringify(m.card).length <= CARD ? m.card : {}, show: m.show === true });
+    if (!a.id) {
+      if (a.asked || typeof msg.hello !== "string" || !KEY.test(msg.hello)) return this.webSocketClose(ws);
+      ws.serializeAttachment({ ...a, asked: true });
+      const p = this.row("hash", await hashed(msg.hello));
+      if (ws.deserializeAttachment()?.gone) return; // meanwhile
+      if (!p) { // no account yet, so no friends: nothing is made for who only looks
+        ws.send(JSON.stringify({ all: [] }));
+        return this.part(ws, "no account");
+      }
+      const games = [...(this.here.get(p.id) || [])];
+      if (games.length >= 4) this.part(games[0], "too many");
+      ws.serializeAttachment({ at: Date.now(), id: p.id, ...own(msg) });
+      this.come(ws);
+      ws.send(JSON.stringify({ all: this.ties(p.id).map((id) => this.entry(p.id, id)).filter((e) => e.is) }));
+      return this.seen(p.id);
+    }
+    const now = Date.now(), n = this.said.get(a.id);
+    if (!n || now - n.at > 60000) this.said.set(a.id, { at: now, n: 1 });
+    else if (++n.n > WORDS) return this.webSocketClose(ws);
+    if (msg.me !== null && typeof msg.me === "object") {
+      ws.serializeAttachment({ ...a, ...own(msg.me) });
+      return this.seen(a.id);
+    }
+    try {
+      if (whole(msg.yes, 1, 2 ** 40) && this.between(a.id, msg.yes) === "asks") {
+        const { why } = this.befriend(a.id, msg.yes);
+        if (why) this.say(a.id, { why });
+      } else if (whole(msg.remove, 1, 2 ** 40)) this.unfriend(a.id, msg.remove, false);
+      else if (whole(msg.block, 1, 2 ** 40)) this.unfriend(a.id, msg.block, true);
+      else if (whole(msg.call, 1, 2 ** 40) && typeof msg.code === "string" && /^[A-Z0-9]{5}$/.test(msg.code)) {
+        const there = now - (a.called || 0) > CALL_MS && this.between(a.id, msg.call) === "friends" && Boolean(this.live(msg.call));
+        ws.serializeAttachment({ ...a, called: now });
+        if (there) this.say(msg.call, { call: a.id, code: msg.code });
+        ws.send(JSON.stringify({ called: msg.call, there }));
+      }
+    } catch {
+      this.say(a.id, { why: "The friends cannot be reached now" }); // the day's rows are used up
+    }
+  }
+
+  webSocketClose(ws) {
+    const id = this.part(ws, "");
+    if (id && !this.here.has(id)) this.seen(id);
+  }
+
+  webSocketError(ws) {
+    return this.webSocketClose(ws);
   }
 }
 

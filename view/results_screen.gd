@@ -87,6 +87,8 @@ var _title: Label
 var _told := CloseView.Small.new("", Tempest.GOLD, Vector2(334, 446), 600, HORIZONTAL_ALIGNMENT_RIGHT)  # the HUD's short messages: it lies under this screen
 var _corner := CloseView.Small.new("", CloseView.QUIET, Vector2(334, 12), 600, HORIZONTAL_ALIGNMENT_RIGHT)  # and its corner: the room's code
 var _hints := Control.new()
+var _aside: Button = null  # aside()'s
+var _aside_now := []
 var _weather: Array[Node2D] = []
 
 
@@ -431,7 +433,13 @@ func _choices(root: Control) -> void:
 		_buttons.append(_maps)
 	_hints.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hints.draw.connect(func() -> void:
-		CloseView.hints(_hints, 920, MapScreen.FOOT.get_center().y - 13.0, _buttons[1].text if _buttons[1].text == "Leave" else "Back"))
+		CloseView.hints(_hints, 920, MapScreen.FOOT.get_center().y - 13.0, _buttons[1].text if _buttons[1].text == "Leave" else "Back")
+		if not _aside_now.is_empty():
+			var y: float = MapScreen.FOOT.get_center().y - 6.0
+			var x: float = CloseView.X
+			if _aside_now[1]:
+				x = PixelLetters.sign(_hints, x, y, MapScreen.button(JOY_BUTTON_X) if Menu.on_pad else "F") + 8.0
+			PixelLetters.say(_hints, x, y, _aside_now[0], CloseView.QUIET if _aside_now[1] else Tempest.GOLD))
 	part.add_child(_hints)
 
 
@@ -439,6 +447,25 @@ static func _choice(row: Control, words: String, act: Callable, small := false) 
 	var b := CloseView.Choice.new(words, act, small)
 	row.add_child(b)
 	return b
+
+
+## A hint of its own at the left of the foot, for a key that view/main.gd hears: `words` [what it does, whether it still does], empty: none.
+func aside(words: Array, act: Callable) -> void:
+	if words == _aside_now:
+		return
+	_aside_now = words
+	if _aside == null:
+		_aside = Button.new()
+		_aside.self_modulate.a = 0.0
+		_aside.set_meta(CloseView.OWN_LIGHT, true)
+		_aside.focus_mode = Control.FOCUS_NONE
+		_aside.position = Vector2(CloseView.X - 8.0, MapScreen.FOOT.position.y)
+		_aside.size = Vector2(190, MapScreen.FOOT.size.y)
+		_aside.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		_aside.pressed.connect(act)
+		_hints.add_child(_aside)
+	_aside.visible = not words.is_empty() and words[1]
+	_hints.queue_redraw()
 
 
 ## Online: Change map is there for whoever is in charge of the room, and nobody else.

@@ -184,6 +184,8 @@ func _take_answer(what: String, d: Dictionary) -> void:
 	p["account"] = {"rev": int(d.rev), "off": false}
 	if d.get("rating") is float:
 		Profile.rating = int(d.rating)
+	if d.get("friends") is float and d.friends > 0 and Friends.now != null:
+		Friends.now.want()
 	_loaded = _key
 	_wait = EVERY
 	if d.get("data") is String:  # a load, or a save that came after another device's: both together go back

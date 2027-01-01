@@ -51,7 +51,7 @@ static func read() -> Dictionary:
 
 ## A player nobody has counted yet.
 static func fresh() -> Dictionary:
-	var p := {"fighters": {}, "maps": {}, "did": {}, "streak": 0, "key": "", "title": "", "card": "", "pin": "", "colours": {}, "account": {}, "career": career(), "shown": [], "look": 1}
+	var p := {"fighters": {}, "maps": {}, "did": {}, "streak": 0, "key": "", "title": "", "card": "", "pin": "", "colours": {}, "account": {}, "career": career(), "shown": [], "look": 1, "unseen": 0, "friends": {}}
 	for k in COUNTS:
 		p[k] = 0
 	return p
@@ -186,6 +186,12 @@ static func _clean_profile(p: Dictionary, got: Dictionary, known: PackedStringAr
 	_clean_career(p["career"], got.get("career"), known)
 	p["shown"] = Profile.checked_shown(got.get("shown"))
 	p["look"] = MatchRules._int(got.get("look"), 1, 0, Profile.LOOKS.size() - 1)
+	p["unseen"] = mini(_num(got.get("unseen")), 1)  # his friends do not see whether he is there
+	var others: Variant = got.get("friends")  # the server's number of each -> how he last called himself, and his card (net/friends.gd)
+	if typeof(others) == TYPE_DICTIONARY:
+		for id: Variant in others.keys().slice(0, 400):
+			if typeof(id) == TYPE_STRING and id.is_valid_int() and typeof(others[id]) == TYPE_DICTIONARY and typeof(others[id].get("name")) == TYPE_STRING:
+				p["friends"][str(int(id))] = {"name": PlayerNames.clean(others[id]["name"]), "card": Profile.checked(others[id].get("card"))}
 	var key: Variant = got.get("key")
 	if typeof(key) == TYPE_STRING and key.length() == 32 and key.is_valid_hex_number():
 		p["key"] = key
