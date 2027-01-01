@@ -62,6 +62,8 @@ func _enter() -> void:
 	_room = _search.found
 	var wire := WebRtcTransport.new()
 	wire.relay_only = true
+	if Account.trusts(_game._param("rooms")):
+		wire.key = Account.key()  # for befriending alone: nothing is rated there
 	wire.open("%s/room/%s?pass=%s" % [_rooms(), _room["code"], _room["pass"]], BuildId.value())
 	join(wire)
 

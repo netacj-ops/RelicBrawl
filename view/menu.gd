@@ -17,6 +17,7 @@ signal back
 signal training  # view/training.gd
 signal how  # view/moves_screen.gd: how to play, and every fighter's moves
 signal credits  # view/credits_screen.gd
+signal invite(id: int)  # a friend is called into a new room (view/friends_screen.gd)
 signal random  # online: anybody who looks too
 signal solo  # Conquest was started on its page (view/solo_screen.gd)
 
@@ -30,7 +31,7 @@ const NO_ONLINE := "Online play: browser version only"
 
 const NOTES := {"Local play": "Up to 8 fighters, one screen", "Conquest": "Beat every fighter, one by one", "Training": "Try any move, in your own time",
 	"How to play": "The rules, and every move", "Online": "Play somebody far away", "Random match": "Anyone else looking for a fight: 3 lives, 1 on 1", "Host": "Get a code and send it to a friend",
-	"Join": "Type the code your friend sent", "Controls and sound": "Buttons, rumble, music, full screen", "Credits": "The people behind the game",
+	"Join": "Type the code your friend sent", "Friends": "Who is there, and call them to a fight", "Controls and sound": "Buttons, rumble, music, full screen", "Credits": "The people behind the game",
 	"Profile": "Your card, titles and colours", "Archive": "Your fights, records and feats", "Quit": "Close the game"}
 
 static var last_code := ""  # the last code joined with: back on the menu (refused, dropped) it is in the field again
@@ -74,6 +75,10 @@ func _init() -> void:
 			over(self, Letters.new(_code))
 		else:
 			join_code(_code.text))
+	var friends: Button = _word(_net, "Friends", 440, func() -> void:
+		var list := FriendsScreen.new()
+		list.invite.connect(invite.emit)
+		over(self, list))
 	_code.placeholder_text = "Friend's code"
 	_code.text = last_code  # shown only, never joined by itself: a refused code would be refused again, with no way out
 	_code.position = Vector2(MenuScene.X, 334)
@@ -89,13 +94,14 @@ func _init() -> void:
 	_code.text_changed.connect(func(_now: String) -> void: _wrong(""))
 	_code.focus_entered.connect(func() -> void: _choose(null, "Join"))
 	_net.add_child(_code)
+	_net.move_child(friends, -1)
 	scene.code = _code
 	_why.self_modulate.a = 0.0
 	_why.hide()
 	add_child(_why)
 	if not online:  # play audit 15: said here, not after the fighter and stage selects
 		_wrong(NO_ONLINE)
-		for b: BaseButton in [_online, anybody, hosting, joining]:
+		for b: BaseButton in [_online, anybody, hosting, joining, friends]:
 			b.disabled = true
 			b.focus_mode = Control.FOCUS_NONE
 		_code.editable = false

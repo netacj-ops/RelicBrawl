@@ -4,6 +4,7 @@ extends Menu.ListScreen
 ## hands and what the two of them have had with each other (from this device). It opens over the online room and the results
 ## (view/main.gd _look_at); his game tells it when it is asked for (NetGame.ask_page) and everything is checked (Profile.checked_page).
 
+signal befriend  # he is asked to be a friend, or told yes
 signal next  # the next one's page is wanted
 
 const RARE_X: PackedFloat32Array = [84, 176, 292, 356, 418]  # where the titles of each rarity are counted
@@ -14,6 +15,8 @@ var _card := {}
 var _asked: Callable  # null: no answer yet; {}: he keeps it closed; else the page
 var _page: Variant = null
 var _more := false
+var bond := Callable()  # Callable() -> [words, whether the key does something], where he can be a friend
+var _bond := []
 
 
 ## `card`: what the room shows of him; `asked`: see _asked; `more`: there are others to look at.
@@ -35,6 +38,9 @@ func _init(name: String, card: Dictionary, asked: Callable, more := false) -> vo
 
 func _process(delta: float) -> void:
 	super(delta)
+	if bond.is_valid() and bond.call() != _bond:
+		_bond = bond.call()
+		_canvas.queue_redraw()
 	if _page == null:
 		_page = _asked.call()
 		if _page != null or _t > WAIT:
@@ -43,6 +49,8 @@ func _process(delta: float) -> void:
 
 func hints() -> Array:
 	var out: Array = [["Top button" if Menu.on_pad else "Tab", "next player", next.emit]] if _more else []
+	if not _bond.is_empty() and _bond[1]:
+		out.append([button(JOY_BUTTON_X) if Menu.on_pad else "F", _bond[0].to_lower(), befriend.emit])
 	out.append([button(JOY_BUTTON_A) if Menu.on_pad else "Esc", "back", _go_back])
 	return out
 
@@ -64,6 +72,8 @@ func _input(event: InputEvent) -> void:
 		_go_back()
 	elif _more and ((key != null and key.physical_keycode == KEY_TAB) or (pad != null and pad.button_index == JOY_BUTTON_Y)):
 		next.emit()
+	elif not _bond.is_empty() and _bond[1] and ((key != null and key.physical_keycode == KEY_F) or (pad != null and pad.button_index == JOY_BUTTON_X)):
+		befriend.emit()
 
 
 func _number(x: float, y: float, what: String, n: String) -> void:
@@ -102,6 +112,8 @@ func draw_head(_p: int) -> void:
 			var at := Vector2(LABEL_X + (i % 2) * 290.0, 396.0 + (i / 2) * 26.0)
 			_pixels(at.x, at.y, FighterSelect.shown(best[i]), Tempest.CREAM)
 			draw_marks(_canvas, Vector2(at.x + 170.0, at.y), _page["marks"][best[i]])
+	if not _bond.is_empty() and not _bond[1]:
+		draw_right(VALUE_END, 458.0, _bond[0], Tempest.GOLD)
 	var had: Dictionary = Profile.look(Profile.name_of())["career"]["rivals"].get(_name, {})
 	if not had.is_empty():
 		_pixels(LABEL_X, 458.0, "You against %s: %d won, %d lost" % [_name, had["won"], had["lost"]], Tempest.PLAQUE_INK)

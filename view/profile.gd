@@ -147,7 +147,8 @@ static func to_copy(name: String) -> Dictionary:
 	var out: Dictionary = look(name).duplicate(true)
 	out.erase("key")
 	out.erase("account")
-	out.erase("career")  # it stays on this device, and with it every name of somebody else
+	out.erase("career")  # these two stay on this device, and with them every name of somebody else
+	out.erase("friends")
 	return {"profile": out, "ladder": Records.read()["ladder"].duplicate(true), "feats": Records.read()["feats"].duplicate()}
 
 
@@ -162,6 +163,7 @@ static func merge(name: String, raw: Variant) -> bool:
 		return false
 	got["players"][name].erase("account")
 	got["players"][name].erase("career")
+	got["players"][name].erase("friends")
 	_higher(p, got["players"][name])
 	for id: String in got["feats"]:
 		if not id in all["feats"]:

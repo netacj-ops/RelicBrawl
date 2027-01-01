@@ -71,7 +71,7 @@ func test_without_webrtc_host_and_join_are_greyed_out_at_once() -> void:
 	var m: Menu = add_child_autofree(Menu.new())
 	watch_signals(m)
 	for b: Button in m.find_children("*", "Button", true, false):
-		assert_eq(b.disabled, b.text in ["Online", "Random match", "Host", "Join"], b.text)
+		assert_eq(b.disabled, b.text in ["Online", "Random match", "Host", "Join", "Friends"], b.text)
 	assert_false(m._code.editable, "no code to type")
 	assert_true(m._why.visible and m.scene.offline != "", "the line is shown at once")
 	assert_eq(m._why.text, Menu.NO_ONLINE)

@@ -35,12 +35,14 @@ function world() {
     const rows = v.length || /^\s*SELECT/i.test(q) ? db.prepare(q).all(...v) : (db.exec(q), []);
     return { toArray: () => rows, one: () => rows[0] };
   };
-  const books = new mod.Ledger({ storage: { sql: { exec: run }, transactionSync(f) {
+  const line = [];
+  const books = new mod.Ledger({ acceptWebSocket: (s) => line.push(s), getWebSockets: () => line.filter((s) => !s.closed && !s.gone), setWebSocketAutoResponse() {},
+    getWebSocketAutoResponseTimestamp: (s) => s.pong ?? null, storage: { sql: { exec: run }, transactionSync(f) {
     db.exec("BEGIN");
     try { const r = f(); db.exec("COMMIT"); return r; } catch (e) { db.exec("ROLLBACK"); throw e; }
   } } }, {});
   const w = { db, books, down: false, writes: 0, rooms: new Map() };
-  const stub = new Proxy({}, { get: (_, f) => async (...a) => { if (w.down) throw new Error("unreachable"); return structuredClone(books[f](...structuredClone(a))); } });
+  const stub = new Proxy({}, { get: (_, f) => f === "fetch" ? () => books.fetch() : async (...a) => { if (w.down) throw new Error("unreachable"); return structuredClone(books[f](...structuredClone(a))); } });
   w.env = {
     LEDGER: { idFromName: (n) => n, get: () => stub },
     ROOM: { idFromName: (n) => n, get: (n) => {
@@ -63,6 +65,13 @@ function world() {
     if (!room) return c;
     await c.say({ hello: "b", seats: 8 });
     if (account) await c.say({ account });
+    return c;
+  };
+  // A game on the friends' line.
+  w.game = async (hello, more = {}) => {
+    const s = (await mod.default.fetch({ url: "https://rooms.test/friends", headers: new Headers({ Upgrade: "websocket", Origin: PAGE }) }, w.env)).webSocket.peer;
+    const c = { s, say: (m) => w.books.webSocketMessage(s, JSON.stringify(m)), last: (k) => s.out.findLast((m) => k in m), leave: () => { s.gone = true; return w.books.webSocketClose(s); } };
+    await c.say({ hello, name: "N" + parseInt(hello, 16), card: { title: "" }, show: true, ...more });
     return c;
   };
   // The alarm, if it is due `ms` from now.
@@ -394,6 +403,93 @@ check("nobody gives more than he has", mod.gain("duel", 1200, 40) === 0 && mod.g
   check("past the day's writes saves are refused, results still count", !!(await w.post({ do: "save", key: key(77), rev: 0, data })).error && !!w.books.settle("x", "ranked", 2, 2, 0));
   w.down = true;
   check("unreachable is said in words", /cannot be reached/.test((await w.post({ do: "load", key: K })).error));
+}
+
+{ // friends
+  const w = world();
+  const host = await w.join("new", key(1)), code = host.last("you").code;
+  const guest = await w.join(code, key(2));
+  const mute = await w.join(code);
+  const a = host.s.attachment.player, b = guest.s.attachment.player;
+  check("the room says that it knows friends", host.last("you").friends === 1);
+  await mute.say({ befriend: 0 });
+  check("without an account nobody asks", !!mute.last("befriend").why && !host.last("befriend"));
+  await host.say({ befriend: 2 });
+  check("nor is one without asked", !!host.last("befriend").why);
+  const on = await w.game(key(2));
+  check("nobody yet", same(on.last("all").all, []));
+  await host.say({ befriend: 1 });
+  check("asked, and the other is told", same(host.last("befriend"), { befriend: 1, is: "asked", id: b }) && same(guest.last("befriend"), { befriend: 0, is: "asks", id: a }));
+  check("his list too, without the asker's presence or rating", same(on.last("friend").friend, { id: a, is: "asks" }), on.s.out);
+  const me = await w.game(key(1));
+  check("asked alone shows nothing of the other", same(me.last("all").all, [{ id: b, is: "asked" }]), me.s.out);
+  await on.say({ yes: 999 });
+  await me.say({ yes: b });
+  check("nobody says yes for somebody else", me.s.out.length === 1);
+  await on.say({ yes: a });
+  check("yes: friends, with card, rating and presence", same(me.last("friend").friend, { id: b, is: "friends", on: true, mmr: 1200, name: "N2", card: { title: "" } }) && on.last("friend").friend.name === "N1", me.s.out);
+  check("the account says that there is somebody", (await w.post({ do: "load", key: key(1) })).friends === 1);
+
+  await me.say({ call: b, code: "ABCDE" });
+  check("an invitation arrives", same(on.last("call"), { call: a, code: "ABCDE" }) && me.last("called").there);
+  await me.say({ call: b, code: "ABCDF" });
+  check("not two at once", on.last("call").code === "ABCDE" && !me.last("called").there);
+  skip += 6000;
+  await on.say({ me: { name: "N2", card: {}, show: false } });
+  check("switched off he is not there", same(me.last("friend").friend, { id: b, is: "friends", on: false, mmr: 1200 }));
+  await me.say({ call: b, code: "ABCDG" });
+  check("and cannot be called", on.last("call").code === "ABCDE" && !me.last("called").there);
+  await on.say({ me: { name: "N2", card: {}, show: true } });
+  skip += 200000;
+  me.s.pong = new Date(Date.now());
+  check("one who does not ping is not there", w.books.entry(a, b).on === false && w.books.entry(b, a).on === true);
+  await on.leave();
+  check("nor one who left", me.last("friend").friend.on === false);
+
+  await host.say({ befriend: 1 });
+  check("asked again: still friends", host.last("befriend").is === "friends");
+  const again = await w.game(key(2));
+  await again.say({ block: a });
+  check("blocked: off the other's list, as if removed", same(me.last("friend").friend, { id: b, is: "" }) && again.last("friend").friend.is === "blocked");
+  const told = guest.s.out.length, heard = again.s.out.length;
+  await host.say({ befriend: 1 });
+  check("he may ask, and learns nothing", same(host.last("befriend"), { befriend: 1, is: "asked", id: b }) && same(me.last("friend").friend, { id: b, is: "asked" }));
+  check("and the other hears nothing of it", guest.s.out.length === told && again.s.out.slice(heard).every((m) => m.friend.is === "blocked"));
+  await me.say({ remove: b });
+  check("his taking it back leaves the block", w.books.between(b, a) === "blocked" && w.books.between(a, b) === "");
+  await again.say({ remove: a });
+  check("unblocked", w.books.between(b, a) === "" && w.db.prepare("SELECT count(*) AS n FROM friend").get().n === 0);
+
+  await host.say({ befriend: 5 });
+  check("nobody in that seat", host.last("befriend").why === "That player has left");
+  const many = Array.from({ length: 125 }, (_, i) => w.books.seat("h" + i).id);
+  w.books.asks.clear();
+  const r = many.slice(0, 21).map((id) => w.books.befriend(a, id));
+  check("20 asks a day", r[19].is === "asked" && !!r[20].why);
+  for (const id of many.slice(21)) { w.books.asks.clear(); w.books.befriend(a, id); }
+  check("100 friends at most", w.db.prepare("SELECT count(*) AS n FROM friend WHERE player = ?").get(a).n === 100 && w.books.befriend(a, b).why === "Your list is full");
+  check("never oneself", !!w.books.befriend(a, a).why);
+  w.books.befriend(b, a);
+  await w.post({ do: "delete", key: key(1) });
+  check("delete takes every pair out and closes his line", w.db.prepare("SELECT count(*) AS n FROM friend").get().n === 0 && !!me.s.closed && same(again.last("friend").friend, { id: a, is: "" }));
+
+  skip += 86400000;
+  const near = await w.game(key(2));
+  w.books.befriend(many[0], b);
+  skip += 181 * 86400000;
+  w.books.seat("new one");
+  check("an account that is swept takes its pairs along", w.db.prepare("SELECT count(*) AS n FROM friend").get().n === 0);
+  check("a wrong first word closes the line", !!(await w.game("x")).s.closed);
+  check("who has no account gets an empty list and no account", same((await w.game(key(99))).last("all").all, []) && (await w.post({ do: "load", key: key(99) })).error);
+  await near.leave();
+
+  w.env.LOBBY = { idFromName: (n) => n, get: () => ({ login: async () => [{ urls: ["turn:x"] }] }) };
+  await w.env.ROOM.get("ABCDEFGH").strangers(["p1", "p2"]);
+  const one = await w.join("ABCDEFGH?pass=p1", key(5)), two = await w.join("ABCDEFGH?pass=p2", key(6));
+  check("strangers are never rated, nor shown a rating", one.last("you").friends === 1 && !one.last("you").rated && !one.last("mmr") && !two.last("mmr"));
+  await one.say({ kind: "duel" });
+  await one.say({ befriend: 1 }); await two.say({ befriend: 0 });
+  check("but may be friends", one.last("befriend").is === "friends" && two.last("befriend").is === "friends" && !one.last("kind"), one.s.out);
 }
 
 console.log(fails === 0 ? "\nall checks passed" : `\n${fails} check(s) FAILED`);
