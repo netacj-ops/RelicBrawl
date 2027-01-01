@@ -37,7 +37,8 @@ const GLINT := 21  # frames the light takes over the chosen word
 const NAME_EVERY := 480  # and the frames from one shimmer over the name to the next
 const NAME_PASS := 60
 
-const SCENES := {"Local play": "local", "Conquest": "solo", "Training": "training", "How to play": "how", "Online": "online", "Random match": "online", "Host": "online", "Join": "join", "Friends": "online", "Profile": "own"}  # else "rest"
+const SCENES := {"Local play": "local", "Conquest": "solo", "Training": "training", "How to play": "how", "Online": "online", "Random match": "online", "Host": "online", "Join": "join", "Friends": "online", "Profile": "own",
+	RulesScreen.LINEUP_NAME: "local", "On this screen": "local"}  # else "rest"
 ## Who stands there: [fighter, x, his acts, turned to the left, how much of the mist's dark is on him, ticks he is ahead].
 ## An act: [animation, times, from its tick, how many times slower]. Who has come to rest holds his last drawing: the ones before
 ## it move his seat or his feet. With any dark on him he stands further back.
@@ -62,6 +63,7 @@ var news := 0:  # how much is new on his profile, beside PROFILE
 	set(n):
 		news = n
 		_stale = true
+var apart := false  # Host and Join have a small "Online" beside them
 var offline := ""  # beside ONLINE where there is none
 var back_word := "Title"
 var go_word := "Confirm"  # "": nothing to confirm (view/room_screen.gd)
@@ -366,6 +368,8 @@ func _write() -> void:
 	for r: Array in _rows:
 		if r[0].text == "Online" and offline != "" and r[0].is_visible_in_tree():
 			CloseView.say(_text, X + 196.0, r[2] - 22.0, offline, DIM)
+		if apart and r[0].text in ["Host", "Join"] and r[0].is_visible_in_tree():
+			CloseView.say(_text, X + cut("words")["HOST+"][6] + 18.0, r[2] - 14.0, "Online" if offline == "" else offline, CloseView.QUIET if offline == "" else DIM)
 		if r[0].text == "Profile" and news > 0 and r[0].is_visible_in_tree():
 			CloseView.say(_text, X + cut("words")["PROFILE+"][6] + 18.0, r[2] - 14.0, "%d new" % news, Tempest.GOLD)
 	for b in quiet:

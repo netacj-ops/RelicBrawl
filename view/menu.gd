@@ -1,6 +1,6 @@
 class_name Menu
 extends CanvasLayer
-## The first screen: Local play, Conquest, Training, How to play, Online and Profile as large words, Controls and sound, Credits, Archive
+## The first screen: Local play, Online, Blood Oath, Conquest, Training and Profile as large words, How to play, Controls and sound, Credits, Archive
 ## and Quit in a quiet row at the foot (view/menu_scene.gd draws them and what stands beside them). Online opens in the same
 ## place: Host, Join and the friend's code (docs/net/DESIGN.md). Conquest and Archive are two plain lists that open over it.
 ## Every line is a real button that does not draw itself. Keyboard, mouse or gamepad: the pad's right face button confirms
@@ -17,6 +17,7 @@ signal back
 signal training  # view/training.gd
 signal how  # view/moves_screen.gd: how to play, and every fighter's moves
 signal credits  # view/credits_screen.gd
+signal oath(hosting: bool)  # a line-up match (RulesScreen.LINEUP_NAME): at this computer, or in a room he hosts
 signal invite(id: int)  # a friend is called into a new room (view/friends_screen.gd)
 signal random  # online: anybody who looks too
 signal solo  # Conquest was started on its page (view/solo_screen.gd)
@@ -30,7 +31,8 @@ const FOOT := 36.0  # px at the screen's foot kept for the hint line (HintBar)
 const NO_ONLINE := "Online play: browser version only"
 
 const NOTES := {"Local play": "Up to 8 fighters, one screen", "Conquest": "Beat every fighter, one by one", "Training": "Try any move, in your own time",
-	"How to play": "The rules, and every move", "Online": "Play somebody far away", "Random match": "Anyone else looking for a fight: 3 lives, 1 on 1", "Host": "Get a code and send it to a friend",
+	"How to play": "The rules, and every move", RulesScreen.LINEUP_NAME: "Each brings several fighters, one after the other", "On this screen": "Everybody at this computer",
+	"Online": "Play somebody far away", "Random match": "Anyone else looking for a fight: 3 lives, 1 on 1", "Host": "Get a code and send it to a friend",
 	"Join": "Type the code your friend sent", "Friends": "Who is there, and call them to a fight", "Controls and sound": "Buttons, rumble, music, full screen", "Credits": "The people behind the game",
 	"Profile": "Your card, titles and colours", "Archive": "Your fights, records and feats", "Quit": "Close the game"}
 
@@ -43,6 +45,10 @@ var _code := LineEdit.new()
 var _why := Label.new()  # what is wrong with a refused code: carried here, drawn by the scene
 var _first: Button = null
 var _online: Button = null
+var _oath: Button = null
+var _sworn := false  # Online's list is open as the line-up match's: with a line for this computer, and only Host and Join
+var _here: Button = null  # that line
+var _others: Array[Button] = []  # the lines it has not
 
 
 func _init() -> void:
@@ -54,31 +60,41 @@ func _init() -> void:
 		add_child(box)
 	_net.hide()
 	_first = _word(_main, "Local play", 190, local.emit, 47)
-	_word(_main, "Conquest", 237, func() -> void:
+	_online = _word(_main, "Online", 237, func() -> void: _show_net(true), 47)
+	_oath = _word(_main, RulesScreen.LINEUP_NAME, 284, func() -> void: _show_net(true, true), 47)
+	_word(_main, "Conquest", 331, func() -> void:
 		var list := SoloScreen.new()
 		list.play.connect(solo.emit)
 		over(self, list), 47)
-	_word(_main, "Training", 284, training.emit, 47)
-	_word(_main, "How to play", 331, how.emit, 47)
-	_online = _word(_main, "Online", 378, func() -> void: _show_net(true), 47)
+	_word(_main, "Training", 378, training.emit, 47)
 	_word(_main, "Profile", 425, func() -> void:
 		var page := ProfileScreen.new()
 		page.invite.connect(invite.emit)
 		over(self, page)
 		page.back.connect(_news), 47)
 	_news()
+	_quiet("How to play", how.emit)
 	_quiet("Controls and sound", controls.emit)  # the volumes and full screen are on that screen too
 	if CreditsScreen.SHOWN:
 		_quiet("Credits", credits.emit)
 	_quiet("Archive", func() -> void: over(self, ArchiveScreen.new()))
 	if not web:
 		_quiet("Quit", func() -> void: get_tree().quit())
+	_here = _word(_net, "On this screen", 168, func() -> void:
+		left = RulesScreen.LINEUP_NAME
+		oath.emit(false))
+	_here.hide()
 	var anybody: Button = _word(_net, "Random match", 168, func() -> void:
 		if RandomMatch.closed:
 			_wrong(RandomMatch.CLOSED)
 		else:
 			random.emit())
-	var hosting: Button = _word(_net, "Host", 236, host.emit)
+	var hosting: Button = _word(_net, "Host", 236, func() -> void:
+		if _sworn:
+			left = RulesScreen.LINEUP_NAME
+			oath.emit(true)
+		else:
+			host.emit())
 	var joining: Button = _word(_net, "Join", 292, func() -> void:
 		if _code.text == "" and on_pad:
 			over(self, Letters.new(_code))
@@ -104,6 +120,7 @@ func _init() -> void:
 	_code.focus_entered.connect(func() -> void: _choose(null, "Join"))
 	_net.add_child(_code)
 	_net.move_child(friends, -1)
+	_others = [anybody, friends]
 	scene.code = _code
 	_why.self_modulate.a = 0.0
 	_why.hide()
@@ -132,19 +149,29 @@ func _ready() -> void:
 	for b: Button in _main.get_children():
 		if not b.disabled and (not b in scene.quiet or b == scene.quiet[0]):
 			lines.append(b)
-	for list: Array in [lines, _net.get_children()]:  # round and round
-		for i in list.size():
-			var c: Control = list[i]
-			c.focus_neighbor_top = c.get_path_to(list[i - 1])
-			c.focus_neighbor_bottom = c.get_path_to(list[(i + 1) % list.size()])
-			c.focus_neighbor_left = ^"."
-			c.focus_neighbor_right = ^"."
+	_ring(lines)
+	_ring(_net_lines())
 	for i in scene.quiet.size():
 		var b: Button = scene.quiet[i]
 		b.focus_neighbor_top = b.get_path_to(lines[-2])
 		b.focus_neighbor_bottom = b.get_path_to(lines[0])
 		b.focus_neighbor_left = b.get_path_to(scene.quiet[i - 1])
 		b.focus_neighbor_right = b.get_path_to(scene.quiet[(i + 1) % scene.quiet.size()])
+
+
+## The lines of Online's list as it is open now.
+func _net_lines() -> Array:
+	return _net.get_children().filter(func(c: Control) -> bool: return c.visible and c.focus_mode != Control.FOCUS_NONE)
+
+
+## Up and down go round and round through `list`.
+static func _ring(list: Array) -> void:
+	for i in list.size():
+		var c: Control = list[i]
+		c.focus_neighbor_top = c.get_path_to(list[i - 1])
+		c.focus_neighbor_bottom = c.get_path_to(list[(i + 1) % list.size()])
+		c.focus_neighbor_left = ^"."
+		c.focus_neighbor_right = ^"."
 
 
 ## A line of the menu: a button that does not draw itself. The mouse moving over it chooses it, as the arrows do.
@@ -197,14 +224,21 @@ func at(text: String) -> void:
 			b.grab_focus.call_deferred()
 
 
-## Online's own list in the first one's place, or the first one again.
-func _show_net(on: bool) -> void:
+## Online's own list in the first one's place (`sworn`: see _sworn), or the first one again.
+func _show_net(on: bool, sworn := false) -> void:
+	var from: Button = _oath if _sworn else _online
+	_sworn = on and sworn
+	_here.visible = _sworn
+	for b in _others:
+		b.visible = not _sworn
+	scene.apart = _sworn
 	_net.visible = on
 	_main.visible = not on
 	scene.back_word = "Back" if on else "Title"
-	_wrong("")
-	_first = _net.get_child(0) if on else _main.get_child(0)
-	(_first if on else _online).grab_focus()
+	_wrong("" if online else NO_ONLINE)
+	_ring(_net_lines())
+	_first = _net_lines()[0] if on else _main.get_child(0)
+	(_first if on else from).grab_focus()
 
 
 ## `text`: what is wrong with the code, or with online here; "": nothing.
@@ -890,7 +924,7 @@ func join_code(text: String) -> void:
 	if not online:  # a link's ?join= on desktop: the menu says why instead of failing after the fighter select
 		_wrong(NO_ONLINE)
 		return
-	_show_net(true)
+	_show_net(true, _sworn)
 	_code.grab_focus()
 	if code == "":
 		_wrong("Type a code or paste the link")

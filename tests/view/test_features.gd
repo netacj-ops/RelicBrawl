@@ -141,10 +141,10 @@ func test_the_menus_lines_are_on_the_screen_and_none_lies_over_another() -> void
 	Menu.online = true
 	var menu: Menu = add_child_autofree(Menu.new())
 	for list: Control in [menu._main, menu._net]:
-		for a: Control in list.get_children():
+		for a: Control in list.get_children().filter(func(c: Control) -> bool: return c.visible):
 			assert_true(Rect2(0, 0, 960, 540).encloses(a.get_rect()), str(a.get("text")))
 			assert_gte(a.size.y, 40.0, "room for a finger")
-			for b: Control in list.get_children():
+			for b: Control in list.get_children().filter(func(c: Control) -> bool: return c.visible):
 				assert_true(a == b or not a.get_rect().intersects(b.get_rect()), "%s, %s" % [a.get("text"), b.get("text")])
 	Menu.online = WebRtcTransport.works()
 

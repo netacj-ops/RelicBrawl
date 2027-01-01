@@ -73,6 +73,9 @@ func test_the_menu_and_its_lists() -> void:
 		if online:
 			m._online.pressed.emit()
 			await _walk(m, "menu, Online opened")
+			m._go_back()
+		m._oath.pressed.emit()
+		await _walk(m, "menu, Blood Oath opened, online %s" % online)
 		remove_child(m)
 	for make: Callable in [SoloScreen.new, ArchiveScreen.new, ProfileScreen.new,
 			RecordsScreen.new.bind(false), RecordsScreen.new.bind(true), ManageScreen.new, PickScreen.new.bind("title"), PickScreen.new.bind("card"), CareerScreen.new, load("res://view/sound_test.gd").new]:
