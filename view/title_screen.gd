@@ -357,6 +357,7 @@ class Duel:
 					_animals[now.n] = one
 		_moving.queue_redraw()
 		_moving.back.queue_redraw()
+		_moving.ghosts.queue_redraw()
 		_broken = rest.get("ground", [])
 		_world.queue_redraw()
 		var bubbles: Array = rest.get("bubbles", [])
