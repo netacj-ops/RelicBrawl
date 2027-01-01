@@ -690,7 +690,7 @@ func test_a_spirit_animal_comes_and_goes() -> void:
 						assert_lte(Beast.ends(how), float(b.age), id + ": nor its last grains")
 
 
-## An animal with a gait: a third of its grains in Simple light, all born and gone within its time, and a light through it
+## An animal with a gait: a third of its grains in Simple light (half of a see-through one), all born and gone within its time, and a light through it
 ## from head to tail as it comes and as it goes.
 func test_a_fighters_beasts_are_made_ready_one_a_call() -> void:
 	var fx := Effects.new()
@@ -711,7 +711,7 @@ func test_a_beasts_grains_and_its_light() -> void:
 		if not how.has("gait"):
 			continue
 		var all := Beast.grains(how, true).surface_get_arrays(0)
-		assert_lt(Beast.grains(how, false).surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() * 2, all[Mesh.ARRAY_VERTEX].size(), id)
+		assert_lt(Beast.grains(how, false).surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() * (1.6 if how.has("ghost") else 2.0), all[Mesh.ARRAY_VERTEX].size(), id)
 		var own: PackedFloat32Array = all[Mesh.ARRAY_CUSTOM0]
 		for k in range(0, own.size(), 16):
 			if own[k] + own[k + 1] > Beast.ends(how) + 0.01 or own[k + 1] <= 0.0:

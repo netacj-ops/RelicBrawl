@@ -20,6 +20,7 @@ uniform vec3 mid = vec3(0.6);  // the middle tone a solid animal comes apart in:
 uniform float solid = 0.0;  // 1: painted through, not a drawing of light
 uniform float clear = 0.0;  // 1: a small one while it can hit: a calm, close body with a darker rim, to be read at a glance
 uniform float ghost = 0.0;  // over 0: the drawing stays whole and is seen through, so much of it is there; its outline, head and eyes are firmer
+uniform float lift = 0.0;  // how far the darkest parts of a see-through one are lightened, for a dark map; its outline stays
 uniform float broad = 1.0;  // how broad its veil is: a broad one has more threads, no thicker ones
 uniform vec2 rest = vec2(0.0);  // the tick its blow stood still at, and how long: what was loose by then flies on
 uniform float gone = 999.0;  // the tick its next drawing took over: nothing leaves it after that
@@ -115,15 +116,18 @@ void fragment() {
 			ivec2 size = textureSize(TEXTURE, 0);
 			ivec2 p = clamp(ivec2(floor(uv * vec2(size))), ivec2(0), size - 1);
 			vec4 c = texelFetch(TEXTURE, p, 0);
+			vec3 ink = c.rgb;
+			if (says.b < 0.06 || says.b > 0.75) c.rgb = mix(c.rgb, mid, lift * smoothstep(0.5, 0.1, dot(c.rgb, vec3(0.3, 0.6, 0.1))));
 			if (says.b < 0.06) {
 				float in_all = min(min(texelFetch(TEXTURE, clamp(p + ivec2(1, 0), ivec2(0), size - 1), 0).a, texelFetch(TEXTURE, clamp(p - ivec2(1, 0), ivec2(0), size - 1), 0).a),
 						min(texelFetch(TEXTURE, clamp(p + ivec2(0, 1), ivec2(0), size - 1), 0).a, texelFetch(TEXTURE, clamp(p - ivec2(0, 1), ivec2(0), size - 1), 0).a));
 				float head = smoothstep(0.72, 0.9, says.g);
 				float firm = max(step(in_all, 0.4), head * 0.7);
+				c.rgb = mix(c.rgb, ink, step(in_all, 0.4));
 				float eye = head * smoothstep(0.3, 0.45, c.r - c.b);
 				float d = abs(says.g - band.x);
 				c.rgb = mix(c.rgb, pale, smoothstep(0.25, 0.0, d) * band.y * 0.35);
-				c.a *= mix(mix(ghost, 0.8, firm), 1.0, eye);
+				c.a *= mix(mix(ghost, 0.92, firm), 1.0, eye);
 			}
 			if (says.b < 0.06 || says.b > 0.75) {  // in and out softly, as breath on glass: never grain by grain
 				float wisp = soft(vec2(p) / vec2(22.0, 11.0)) * 0.5;
