@@ -45,6 +45,7 @@ var pets := false  # some thrown thing of his is alive: it runs back to him (Mov
 var soaks := false  # some blow of his soaks whom it hits (Hitbox.soak)
 var taunt := 0  # the taunt's frames; 0 = none
 var horns := -1  # the special that leaves a ghost warrior (Move.horns); -1 = none
+var falcon := -1  # the special that throws his falcon (Move.falcon); -1 = none
 var cools := false  # some special of his has a cooldown
 var lifts := false  # some move of his has a "lift"
 var sun := -1  # the special that sets off the full bar of a fighter who gathers the sun's power (Move.sun); -1 = he gathers none
@@ -225,6 +226,7 @@ class Move:
 	var jump_off := NONE         # specials: on these frames a jump gets him off: from the ground, or his air jump
 	var horns := PackedInt32Array()  # specials: he leaves a ghost warrior where he stands (core/horns.gd), the row in Horns.Row order
 	var calls := 0               # specials: on this frame his ghost warriors run to him
+	var falcon := PackedInt32Array()  # specials: he throws his falcon (core/falcon.gd), the row in Falcon.Row order
 	var herd := PackedInt32Array()  # specials, a run: on each of these frames one more buffalo runs beside him. They, and the ghosts he runs through,
 	var leap := -1               # come along into the end of it (Fighter.charge, Horns.led). A jump on its branch frames starts this one
 	var led := false             # it is such an end: its hitboxes' "held" is the herd that came along
@@ -249,6 +251,8 @@ class Move:
 	var close_in := NONE  # (from, to): he and a fighter in front stop at Sim.PUSH_CLOSE, not chest to chest; none
 	var guard := NONE            # on these frames his shield takes one blow of guard_most at most from the front, for half its damage, and the move goes on;
 	var guard_most := 0          # his next blow with an `owed` hitbox within guard_owed frames is then OWED_MORE % harder (Fighter.resting counts them,
+	var guard_all := false       # ... or any blow, from any side, for its whole damage,
+	var guard_more := 0          # and this move's own blow is then so much harder, tenths of a %
 	var guard_owed := 0          # so nobody has both a guard and a `rest`)
 	var mirror := NONE           # on these frames its hitboxes turn round a thrown weapon they meet: it is his now (Sim._clank_shots)
 	var armour_from := -1        # heavy armour on frames armour_from to armour_to (Combat.armoured); -1 if none
@@ -309,6 +313,7 @@ class Hitbox:
 	var burn := 0                # frames one whom it finds soaked burns
 	var floor_at := 0            # it is out only where his floor reaches this many px before him: a fire that runs along it; 0 = anywhere
 	var grow := 0                # % bigger at a full charge, away from him: a blast stays at the muzzle
+	var fuller := Vector2i(0, 1)  # (tenths of a %, frames): what holding the move for so many frames adds to its damage, a shorter hold its share
 	var owed := false            # harder after his shield has taken a blow (Move.guard)
 	var graze := false           # it hurts and no more: no push, no flinch
 	var over := 0                # % more damage on one who already has more than 100 %; never on a shield
@@ -378,7 +383,7 @@ static func from_dict(data: Dictionary) -> Moves:
 		else:
 			found.append(_read_move(id, specials[m.names[id]], m.errors, m.names))
 	for mv in found:
-		for to: int in ([mv.next, mv.finish, mv.home, mv.cling, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.shot_air, mv.shot_long, mv.burst, mv.sun, mv.chain_go, mv.hold_go, mv.leap] + mv.branch + Array(mv.horns.slice(Horns.Row.STRIKE)) + Array(mv.next_ways) if mv != null else []):
+		for to: int in ([mv.next, mv.finish, mv.home, mv.cling, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.shot_air, mv.shot_long, mv.burst, mv.sun, mv.chain_go, mv.hold_go, mv.leap] + mv.branch + Array(mv.horns.slice(Horns.Row.STRIKE)) + Array(mv.falcon.slice(Falcon.Row.CALL)) + Array(mv.next_ways) if mv != null else []):
 			if to >= 0 and to < found.size() and found[to] == null:
 				m.errors.append("%s goes on to \"%s\", which he does not have." % [mv.name, m.names[to]])
 	if data.has("grab"):
@@ -392,6 +397,8 @@ static func from_dict(data: Dictionary) -> Moves:
 				m.sun = mv.sun
 			if mv != null and not mv.horns.is_empty():
 				m.horns = mv.id
+			if mv != null and not mv.falcon.is_empty():
+				m.falcon = mv.id
 			m.cools = m.cools or (mv != null and mv.cooldown > 0)
 			m.lifts = m.lifts or (mv != null and mv.lift != Vector3i.ZERO)
 			for to: int in (mv.rungs if mv != null else PackedInt32Array()):
@@ -401,6 +408,7 @@ static func from_dict(data: Dictionary) -> Moves:
 		if found.any(func(mv: Move) -> bool: return mv != null and not mv.spikes.is_empty()) and found.any(func(mv: Move) -> bool: return mv != null and (mv.guard != NONE or mv.rest > 0)):
 			m.errors.append("A fighter with \"caltrops\" cannot have a \"guard\" or a \"rest\": all count in Fighter.resting.")
 		_check_horns(m, found)
+		_check_falcon(m, found)
 		m.has_windows = found.any(func(mv: Move) -> bool: return mv != null and (mv.low != NONE or mv.safe != NONE or mv.no_body != NONE))
 		for mv in found:
 			if mv != null:
@@ -430,6 +438,19 @@ static func _check_horns(m: Moves, found: Array[Move]) -> void:
 	if found.any(func(mv: Move) -> bool: return mv != null and (mv.guard != NONE or mv.rest > 0 or not mv.spikes.is_empty() or not mv.balls.is_empty() or not mv.bomb.is_empty()
 			or mv.pet or mv.sun >= 0 or mv.chain != NONE or mv.hitboxes.any(func(h: Hitbox) -> bool: return h.soak > 0))):
 		m.errors.append("A fighter with \"horns\" has no guard, rest, caltrops, balls, bomb, pet, sun, chain or soak: they are kept in the same values.")
+
+
+## The falcon's blow and her call have what core/falcon.gd reads, and nothing else of his uses the values she is kept in.
+static func _check_falcon(m: Moves, found: Array[Move]) -> void:
+	if m.falcon < 0:
+		return
+	var row: PackedInt32Array = found[m.falcon].falcon
+	var blow: Move = found[row[Falcon.Row.STRIKE]]
+	if m.falcon != NAMES.size() or blow.hitboxes.is_empty() or not blow.hitboxes[0].apart or found[row[Falcon.Row.CALL]].calls <= found[row[Falcon.Row.CALL]].hold_at:
+		m.errors.append("The falcon is thrown by nspecial, her blow has a hitbox that is \"apart\", and her call a \"calls\" after its hold.")
+	if m.horns >= 0 or found.any(func(mv: Move) -> bool: return mv != null and (not mv.spikes.is_empty() or not mv.balls.is_empty() or not mv.bomb.is_empty()
+			or mv.pet or mv.chain != NONE or mv.stone_to >= 0 or mv.pull != NONE)):
+		m.errors.append("A fighter with a \"falcon\" has no horns, caltrops, balls, bomb, pet, chain, pull or stepping stone: they are kept in the same values.")
 
 
 ## A special's data names the move `who` somewhere: as its next, or in a part of it.
@@ -616,8 +637,12 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 	mv.mirror = _window(d, "mirror", mv.len, at, errors)
 	mv.guard = _window(d, "guard", mv.len, at, errors)
 	if mv.guard != NONE:
-		mv.guard_most = _num(d["guard"], "most", 1, 300, at + ", guard", errors)
-		mv.guard_owed = _num(d["guard"], "owed", 1, 300, at + ", guard", errors)
+		mv.guard_all = d["guard"].get("all", false) == true
+		if mv.guard_all:
+			mv.guard_more = _num(d["guard"], "more", 0, 300, at + ", guard", errors)
+		else:
+			mv.guard_most = _num(d["guard"], "most", 1, 300, at + ", guard", errors)
+			mv.guard_owed = _num(d["guard"], "owed", 1, 300, at + ", guard", errors)
 	if kind == Kind.SPECIAL:
 		_read_special(mv, d, at, errors, all)
 	mv.close_in = _window(d, "close_in", mv.len, at, errors)
@@ -946,6 +971,15 @@ static func _read_horns(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 			mv.horns.append(_num(h, field[0], field[1], field[2], at + ", horns", errors))
 		for go: String in ["strike", "spear", "shut", "with"]:
 			mv.horns.append(_special_id(h, go, at + ", horns", errors, all))
+	if d.has("falcon"):
+		if typeof(d["falcon"]) != TYPE_DICTIONARY:
+			errors.append("%s: \"falcon\" is not written as { ... }." % at)
+			return
+		var b: Dictionary = d["falcon"]
+		for field: Array in [["at", 1, mv.len - 1], ["life", 20, 500], ["rest", 1, 500], ["again", 1, 500], ["high", 20, 120], ["speed", 1, 4000], ["fold", 1, 60], ["stoop", 1, 8000]]:
+			mv.falcon.append(_num(b, field[0], field[1], field[2], at + ", falcon", errors))
+		for go: String in ["call", "strike"]:
+			mv.falcon.append(_special_id(b, go, at + ", falcon", errors, all))
 	if d.has("calls"):
 		mv.calls = _num(d, "calls", 1, mv.len - 1, at, errors)
 	mv.led = d.get("led", false) == true
@@ -1167,6 +1201,11 @@ static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedSt
 		h.floor_at = _num(d, "floor", 1, 200, at, errors)
 	h.gain = d.get("gain", false) == true
 	h.owed = d.get("owed", false) == true
+	if d.has("fuller"):
+		if typeof(d["fuller"]) != TYPE_ARRAY or d["fuller"].size() != 2 or not d["fuller"].all(_whole) or d["fuller"][1] < 1:
+			errors.append("%s: \"fuller\" is [tenths of a %%, frames], whole numbers." % at)
+		else:
+			h.fuller = Vector2i(d["fuller"][0], d["fuller"][1])
 	h.ghost = d.get("ghost", false) == true
 	h.answer = d.get("answer", false) == true
 	h.apart = h.answer or h.ghost or d.get("apart", false) == true

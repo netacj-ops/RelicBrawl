@@ -12,7 +12,7 @@ extends Node2D
 
 const PATH := "res://art/fx/finish/"
 const HEAVY := {"huscarl": ["nspecial", "slam", "lift", "heave"], "chief": ["sspecial", "bounce"], "monk": ["sspecial"],
-	"knight": ["nspecial", "sspecial_air", "slash_4", "slash_4_back", "slash_4_up", "slash_4_down", "plunge", "dspecial"], "jaguar": ["dspecial", "dspecial_air", "slam_land"], "celtic_champion": ["nspecial", "pin", "pin_air"], "ronin": ["nspecial", "sspecial", "dspecial_air"], "han_vanguard": ["dspecial"], "legionary": ["pilum_on", "dspecial_air", "horse", "bull_charge"], "immortal": ["nspecial", "lion"], "impi": ["isijula_on", "stampede_ram", "stampede_leap", "toss_dive"]}  # specials: only what deals BIG or more
+	"knight": ["nspecial", "sspecial_air", "slash_4", "slash_4_back", "slash_4_up", "slash_4_down", "plunge", "dspecial"], "jaguar": ["dspecial", "dspecial_air", "slam_land"], "celtic_champion": ["nspecial", "pin", "pin_air"], "ronin": ["nspecial", "sspecial", "dspecial_air"], "han_vanguard": ["dspecial"], "legionary": ["pilum_on", "dspecial_air", "horse", "bull_charge"], "immortal": ["lance", "dspecial"], "impi": ["isijula_on", "stampede_ram", "stampede_leap", "toss_dive"]}  # specials: only what deals BIG or more
 const TORN: PackedStringArray = ["shinobi/fsmash", "shinobi/usmash", "shinobi/dsmash",
 	"medjay/nair", "medjay/bair", "medjay/uair", "medjay/fist", "medjay/rain", "medjay/dspecial_air",
 	"jaguar/fsmash", "jaguar/usmash", "jaguar/dsmash", "pirate/dsmash"]  # the iron ball, sand and fire, the Jaguar's kick and claps; with fx_layers.json's "blunt": no edge

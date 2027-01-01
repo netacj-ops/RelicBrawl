@@ -179,6 +179,8 @@ func follow(fighters: Array) -> void:
 				continue
 			if r.has("pet") and not f.pet_home():
 				continue
+			if r.has("aim") and not float(f.aim) in r.aim:  # by where the stick sent it
+				continue
 			if r.has("steps") and (f.charge < int(r.steps[0]) or f.charge > int(r.steps[1])):  # by how long he held it
 				continue
 			var id := "%d/%s" % [i, r["as"]] if r.has("as") else "%d/%s/%d" % [i, doing, k]
@@ -220,6 +222,8 @@ func follow(fighters: Array) -> void:
 		_shot(i, f)
 		if f._moves != null and f._moves.horns >= 0:
 			_horns(i, f)
+		if f._moves != null and f._moves.falcon >= 0:
+			_falcon(i, f)
 		if f._moves != null and f._moves.soaks:
 			_wet(i, f, fighters)
 	for c in _chases:
@@ -462,6 +466,35 @@ func _horns(i: int, f: Fighter) -> void:
 				var id := "horn/%d/%d/%d" % [i, k, h[Horns.LEFT]]
 				_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.id != id)  # a rollback, or a still blow, lets them go again
 				_bursts.append({rule = r, at = Vector2(h[Horns.X], h[Horns.Y]) / Fighter.SUB + _spot(r.at, 0, h[Horns.DIR]), side = h[Horns.DIR], age = 0, who = -1, id = id, colour = Color.WHITE})
+
+
+## The Immortal's falcon where the sim has her (core/falcon.gd): "falcon" has her pictures in Falcon.Mode order from FLY on, then what she sheds.
+func _falcon(i: int, f: Fighter) -> void:
+	var h: PackedInt32Array = Falcon.read(f)
+	var mode: int = h[Falcon.MODE]
+	var row: PackedInt32Array = Falcon.row(f)
+	var out: bool = mode >= Falcon.Mode.FLY and mode <= Falcon.Mode.STOOP
+	var entries: Array = rules.get("%s/falcon" % _fx._kind(i), [])
+	var id := "falcon/%d/%d" % [i, mode]
+	var her: Dictionary = {}
+	for b in _bursts:
+		if b.id == id:
+			her = b
+		elif String(b.id).begins_with("falcon/%d/" % i) and b.rule.has("spirit"):  # she has turned to the next, or is gone home
+			b.left = float(b.get("left", 1.0)) - 0.2
+	if not out or entries.size() < mode or not sheets.has(entries[mode - 1].sheet):
+		return
+	var at := Vector2(h[Falcon.X], h[Falcon.Y]) / Fighter.SUB
+	if her.is_empty():
+		her = {rule = entries[mode - 1], who = i, id = id, colour = Color.WHITE}
+		_bursts.append(her)
+	her.merge({at = at, side = h[Falcon.DIR], age = [row[Falcon.Row.LIFE], row[Falcon.Row.FOLD], Falcon.FAR][mode - 1] - h[Falcon.LEFT]}, true)
+	her.erase("left")
+	for r: Dictionary in entries.slice(Falcon.Mode.STOOP):
+		if h[Falcon.LEFT] % int(r.every) == 0 and sheets.has(r.sheet):
+			var bit := "falcon/%d/bit/%d" % [i, h[Falcon.LEFT]]
+			_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.id != bit)
+			_bursts.append({rule = r, at = at + _spot(r.at, 0, h[Falcon.DIR]), side = h[Falcon.DIR], age = 0, who = -1, id = bit, colour = Color.WHITE})
 
 
 ## His rum on each foe (Fighter.wet): "soaked" or "alight", at the foe's feet. `every`: bits so often; `ride`: the `last` frames of it;

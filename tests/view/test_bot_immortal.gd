@@ -1,5 +1,5 @@
 extends GutTest
-## The CPU (view/bot.gd) as the Immortal, on the real content/: he gets home, hunts, sends a thrown axe back, uses all his specials and
+## The CPU (view/bot.gd) as the Immortal, on the real content/: he gets home, uses all his specials, calls his falcon down, keeps off the open wharf and
 ## never throws himself off. As tests/view/test_bot_ronin.gd.
 
 const S := Fighter.State
@@ -16,41 +16,46 @@ func _sim(foe := "knight", seed_value := 1, lives := 3, stage := "") -> Sim:
 
 func test_the_rules_are_his_alone() -> void:
 	for who in Array(Sim.fighter_list()).filter(func(id: String) -> bool: return id != "immortal"):
-		assert_false(Bot._bends(Sim.new(2, 1, 3, Tuning.from_file(), null, PackedStringArray([who, who])).fighters[0]), who)
+		assert_false(Bot._falcons(Sim.new(2, 1, 3, Tuning.from_file(), null, PackedStringArray([who, who])).fighters[0]), who)
 	var f: Fighter = _sim().fighters[0]
-	assert_true(Bot._bends(f))
+	assert_true(Bot._falcons(f))
 	assert_false(Bot._stabs_back(f) or Bot._aims(f) or Bot._chains(f) or Bot._suns(f) or Bot._crewed(f), "and nobody else's are his")
 
 
-## Which beast he lets go by where the other one stands, and the bent blade let go as a thrown axe comes near.
-func test_he_hunts_and_sends_an_axe_back() -> void:
-	var let := {}
-	for gap: int in [55, 90]:
-		for start in 24:
-			var sim := _sim("chief", start + 1)
-			var f: Fighter = sim.fighters[0]
-			f.x = (sim.stage.floor_left + sim.stage.floor_right) / 2
-			f.facing = 1
-			sim.fighters[1].x = f.x + gap * SUB
-			f._start_special(Moves.NAMES.size() + 1)
-			for n in 70:
-				sim.step(PackedInt32Array([Bot.think(sim, 0, FIGHT, 9), N]))
-				if f.shot != 0:
-					let[f._moves.names[f.shot]] = true
-				elif f.state == S.SPECIAL and f._moves.names[f.move] == "lion":
-					let.lion = true
-	assert_true(let.has("saluki") and let.has("saker"), str(let))
-	var turned := 0
+## One who cannot get away is struck by her; and on the wharf that runs on into the picture's edge he never rides out.
+func test_he_calls_her_down_on_one_who_lies_and_halts_on_the_open_wharf() -> void:
+	var struck := 0
 	for m in 12:
-		var sim := _sim("chief", m + 1)
-		sim.fighters[0].x = 160 * SUB
-		sim.fighters[1].x = 290 * SUB
-		sim.fighters[1].facing = -1
+		var sim := _sim("knight", m + 1)
+		var f: Fighter = sim.fighters[0]
+		f.x = (sim.stage.floor_left + sim.stage.floor_right) / 2
+		f.facing = 1
+		sim.fighters[1].x = f.x + 100 * SUB
+		f._start_special(Moves.NAMES.size())
+		for n in 40:
+			sim.step(PackedInt32Array([N, N]))
 		for n in 90:
-			sim.step(PackedInt32Array([Bot.think(sim, 0, FIGHT, 9), InputFrame.pack(InputFrame.SPECIAL, 0, 0) if n == 2 else N]))
-			turned += int(sim.events.any(func(e: Dictionary) -> bool: return e.type == "shot_turned"))
-	gut.p("axes sent back: %d of 12" % turned)
-	assert_gt(turned, 0)
+			if sim.fighters[1].state != S.DIZZY and sim.fighters[1].percent == 0:
+				sim.fighters[1]._enter(S.DIZZY)
+				sim.fighters[1].stun = 200
+			sim.step(PackedInt32Array([Bot.think(sim, 0, FIGHT, 9), N]))
+			struck += int(sim.events.any(func(e: Dictionary) -> bool: return e.type == "hit" and f._moves.names[e.move] == "falcon_stoop"))
+	gut.p("struck %d of 12" % struck)
+	assert_gt(struck, 5)
+	for m in 8:
+		var sim := _sim("knight", m + 1, 1, "quay")
+		var f: Fighter = sim.fighters[0]
+		f.spawn(0, 0)
+		f.x = sim.stage.blast_left + (90 + 20 * m) * SUB
+		f.y = sim.stage.floor_y
+		f.ground = 0
+		f.state = S.IDLE
+		f.facing = -1
+		sim.fighters[1].x = sim.stage.floor_right - 20 * SUB
+		f._start_special(Moves.NAMES.size() + 1)
+		for n in 90:
+			sim.step(PackedInt32Array([Bot.think(sim, 0, FIGHT, 9), N]))
+		assert_eq(f.lives, 1, "from %d px" % (90 + 20 * m))
 
 
 func test_he_gets_home() -> void:
@@ -110,5 +115,5 @@ func test_he_never_throws_himself_off_and_uses_his_specials() -> void:
 			falls.append("match %d, %s" % [m, last])
 	gut.p(str(used))
 	assert_eq(", ".join(falls), "", "KO'd with no hit")
-	for name: String in ["nspecial", "sspecial", "uspecial", "moon_cut", "dspecial"]:
+	for name: String in ["nspecial", "falcon_call", "sspecial", "lance", "uspecial", "moon_cut", "dspecial", "dspecial_air"]:
 		assert_gt(used.get(name, 0), 0, name)

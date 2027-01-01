@@ -164,13 +164,15 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary, rim := false) -
 		chain = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/chain.json" % fighter))
 	var bad := PackedStringArray()
 	for mv in moves.list:
-		if mv == null or mv.pet or mv.name in ["axe", "answer", "pot", "blast", "fist", "rain", "bottle", "beam", "beam_full", "saluki", "saker", "pilum", "pilum_on", "isijula", "isijula_on", "herd", "horn_run", "horn_spear", "horns_shut"]:  # not his body: test_fighter_props.gd, test_shinobi.gd
+		if mv == null or mv.pet or mv.name in ["axe", "answer", "pot", "blast", "fist", "rain", "bottle", "beam", "beam_full", "falcon_stoop", "loose_horse", "pilum", "pilum_on", "isijula", "isijula_on", "herd", "horn_run", "horn_spear", "horns_shut"]:  # not his body: test_fighter_props.gd, test_shinobi.gd
 			continue
 		var s: Dictionary = fx.get(mv.name, fx.get(mv.name + "_back", {}))
 		var met := {}  # the centres that are on the drawing at some time,
 		var off := []  # and those that are not: [centre, what to say]
 		for h in mv.hitboxes:
 			if fighter == "pirate" and (h.burn > 0 or (h.pet == 1 and mv.name in ["ftilt", "bair"]) or mv.name == "utilt"):  # the ball of fire, his monkey out on his fist or foot, the ghost ship and its wave: pictures of their own (content/move_fx.json, FighterProps)
+				continue
+			if "%s/%s" % [fighter, mv.name] == "immortal/lance":  # shortcut: a stand-in picture without a lance, until his ride is drawn
 				continue
 			if h.ghost or "%s/%s" % [fighter, mv.name] == "chief/uspecial" or (mv.name == "slam" and h.id == 3):  # the vulture's wings: test_fighter_props.gd; the slam's wave is the floor's dust
 				continue
@@ -253,10 +255,11 @@ func _on_spirit(move: String, f: int, p: Vector2, gap: float, step: int) -> bool
 			continue
 		var how: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/spirits.json")).spirits[r.spirit]
 		var q: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/move/fx.json")).fx[r.sheet]
-		if f < int(how.come[1]) or f >= int(how.go[0]) or f >= int(how.get("with", 0)):
+		var n: int = f - int(r.get("from", 0))
+		if n < int(how.come[1]) or n >= int(how.go[0]) or n >= int(how.get("with", 0)):
 			continue  # another of the move's may be there
-		var c: Array = q.rects[Spirit._pose(how, f)]
-		var at := Spirit.place(how, f)
+		var c: Array = q.rects[Spirit._pose(how, n)]
+		var at := Spirit.place(how, n)
 		var side := Vector2(-p.x if r.get("back", false) else p.x, p.y)  # one that runs behind him is drawn turned round
 		var on := (side - Vector2(at.x, at.y)).rotated(-deg_to_rad(at.z)) / float(q.px) - Vector2(c[4], c[5])
 		if _any_near(_image("res://art/fx/move/%s" % q.file), Rect2i(int(c[0]), int(c[1]), int(c[2]), int(c[3])), on, gap / float(q.px), step):

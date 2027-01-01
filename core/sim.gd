@@ -320,6 +320,7 @@ func step(inputs: PackedInt32Array) -> void:
 	_step_shots()
 	_step_spikes()
 	Horns.step(self)
+	Falcon.step(self)
 	_step_wet()
 	for f in fighters:
 		if f.state == Fighter.State.TEETER and f.ground >= 0 and f.x != stage.surface_end(f.ground, f.facing):
@@ -1282,6 +1283,7 @@ const OWED_MORE := 115  # % of a blow after his shield has taken one (Moves.Move
 ## caught, and a smash his ancestor repeats has both their blows (`shield`: his own only, the ancestor's comes later).
 func _blow(f: Fighter, mv: Moves.Move, h: Moves.Hitbox, charge: int, mask: int, short_hop := false, shield := false) -> PackedInt32Array:
 	var base: int = maxi(f.caught, f.sleeve_blow) if h.answer else h.damage * (OWED_MORE if h.owed and f.resting > 0 else 100) / 100 + (h.echo if f.ghost == 1 and not shield else 0)
+	base += h.fuller.x * mini(charge, h.fuller.y) / h.fuller.y + (mv.guard_more if mask & Fighter.GUARDED != 0 else 0)
 	var b: int = Combat.charged(base, charge if mv.kind == Moves.Kind.SMASH else 0, short_hop, tuning)
 	var s: int = Combat.stale_factor(f.stale, mv.id, mask & Fighter.QUEUED != 0)
 	return PackedInt32Array([b, s, Combat.staled(b, s)])
@@ -1347,6 +1349,9 @@ func _find_hits() -> Array[Dictionary]:
 		if fighters[a]._moves.horns >= 0:
 			for ghost in Horns.blows(self, a):
 				_find_hits_of(a, ghost.boxes, true, out, ghost)
+		if fighters[a]._moves.falcon >= 0:
+			for stoop in Falcon.blows(self, a):
+				_find_hits_of(a, stoop.boxes, true, out, stoop)
 	return out
 
 
@@ -1409,7 +1414,7 @@ func _find_hits_of(a: int, boxes: Array[PackedInt32Array], thrown: bool, out: Ar
 			var hurt: PackedInt32Array = touch[1]
 			var h: Moves.Hitbox = mv.hitboxes[box[5]]
 			var shield: bool = hurt[5] < 0 or g.parrying()  # parrying, a hit on his body is parried too (intangible)
-			var blow: PackedInt32Array = _blow(f, mv, h, f.charge, mask, f.short_hop == 1 and mv.kind == Moves.Kind.AERIAL, shield)
+			var blow: PackedInt32Array = _blow(f, mv, h, ghost.get("charge", f.charge), mask, f.short_hop == 1 and mv.kind == Moves.Kind.AERIAL, shield)
 			var more: int = h.over if h.over > 0 and not shield and g.percent > 100000 else (LIT_MORE if h.burn > 0 and not shield and f.wet(t) > 0 else 0)
 			if more > 0:
 				blow[0] = blow[0] * (100 + more) / 100
@@ -1623,7 +1628,9 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 func _mark(r: Dictionary, also := 0) -> void:
 	if r.voided and fighters[r.a]._moves.get_move(r.move).marks:  # a wall, a guard or a counter took the cut: nothing opens later
 		also |= 1 << (r.t + Fighter.BLOCKED)
-	if r.horn >= 0:
+	if r.horn == Falcon.HORN:
+		Falcon.mark(fighters[r.a], r.t)
+	elif r.horn >= 0:
 		Horns.mark(fighters[r.a], r.horn, r.t)
 	elif r.thrown:
 		fighters[r.a].shot_mask |= 1 << r.t
@@ -1694,7 +1701,7 @@ func _catch_blow(found: Array[Dictionary], t: int, victim_lag: Array[int], attac
 
 
 ## Target t's shield is before him in a move with a `guard`: it takes the blows of this step for half their damage and the move
-## goes on. One from behind, or harder than it can take, goes through, and the others with it.
+## goes on. One from behind, or harder than it can take, goes through, and the others with it. A guard on "all" sides takes any, he the whole damage.
 func _guard_blow(found: Array[Dictionary], t: int, victim_lag: Array[int], attacker_lag: Array[int]) -> void:
 	var g: Fighter = fighters[t]
 	var mv: Moves.Move = g._now()
@@ -1702,7 +1709,7 @@ func _guard_blow(found: Array[Dictionary], t: int, victim_lag: Array[int], attac
 	for r in found:
 		if r.t != t:
 			continue
-		if (r.a_x - g.x) * g.facing < 0 or r.d > mv.guard_most * 100:
+		if not mv.guard_all and ((r.a_x - g.x) * g.facing < 0 or r.d > mv.guard_most * 100):
 			return
 		if best.is_empty() or r.d > best.d:
 			best = r
@@ -1717,9 +1724,10 @@ func _guard_blow(found: Array[Dictionary], t: int, victim_lag: Array[int], attac
 				attacker_lag[r.a] = maxi(attacker_lag[r.a], lag)
 	victim_lag[t] = lag
 	g.hit_mask |= Fighter.GUARDED
-	g.resting = mv.guard_owed
+	if mv.guard_owed > 0:
+		g.resting = mv.guard_owed
 	_credit(t, best.by)
-	_extra(t, _shown(best.d) / 2, best.by)
+	_extra(t, _shown(best.d) / (1 if mv.guard_all else 2), best.by)
 	events.append({"type": "unbroken", "player": t, "target": best.by, "x": best.x, "y": best.y})
 
 
