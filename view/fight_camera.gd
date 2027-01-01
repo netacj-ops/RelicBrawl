@@ -51,12 +51,12 @@ const FINISH_FOLLOW := 0.16  # each frame this share of the way to the finishing
 const FINISH_OUT := 0.3  # the same while the finish's look lasts and no close-up was seen, or he bursts
 const CATCH_UP := 12.0  # world px an edge may move in a frame to keep a BODY in view, so never a cut (ours)
 const MOST := 13.0  # world px an edge moves in a frame at all, the finishing blow aside
-const FINISH_MOST := 48.0  # the same once its close-up is over: as fast as that came in. Whoever is faster is over the line at once
+const FINISH_MOST := 48.0  # the same once its close-up is over: as fast as that came in
 const FINISH_CLOSE_UP := true  # false: no close-up on the finishing blow (the one switch for its sample)
 const FINISH_ZOOM := 8.0 / 3.0  # 240 px wide: the finishing blow's close-up shows FRAME's size / this, round its victim: whole art pixels (ours)
 const AFTER_ZOOM := 20.0 / 11.0  # the finishing blow's pieces landing, until the results
 const FINISH_IN := 8  # frames the close-up takes to come in, eased (VFX_KO_SPEC_v2 §4.2)
-const FINISH_BACK := 10  # frames the close-up takes to go out again, eased: at once it jumped a fifth wider in the first
+const FINISH_BACK := 14  # frames the close-up takes to go out again, eased: at once it jumped a fifth wider in the first
 const FINISH_DIM := 0.30  # the stage's dim under the finish, Tempest.INK's share; 0.0: no dim (its one switch)
 const DIM_IN := 4  # frames the dim takes to come in, and to go
 const DIM_OUT := 10
@@ -161,7 +161,7 @@ func follow(sim: Sim) -> void:
 	var glided: float = view.size.x
 	var held := view
 	for i in sim.fighters.size():
-		if _shown(sim, i) and not (show != null and show.has(i)) and not (eases and i != sim.finish_target):  # easing out it holds only him who flies: the other one comes in with it
+		if _shown(sim, i) and not (show != null and show.has(i)) and not eases:  # it goes out to where both are seen, in its own time
 			var lift: float = _lift(sim, i)
 			var body := Rect2(_centre(sim, i) - Vector2(0, lift) + BODY.position, BODY.size)
 			if lift > 0.0:  # a respawn platform: his tag and its margin too (the visual audit: the crest was cut)
@@ -171,9 +171,9 @@ func follow(sim: Sim) -> void:
 			if not view.encloses(body):
 				held = held.merge(body)
 	if held != view:
-		var to := _fit(held, view.size.x) if eases else _fit(held)  # no wider than he needs, or it jumps
+		var to := _fit(held)
 		var d: Vector2 = (to.position - view.position).abs().max((to.end - view.end).abs())
-		var k: float = 1.0 if (look and not bursts) or eases else minf(1.0, CATCH_UP / maxf(d.x, d.y))
+		var k: float = 1.0 if look and not bursts else minf(1.0, CATCH_UP / maxf(d.x, d.y))
 		view = Rect2(view.position.lerp(to.position, k), view.size.lerp(to.size, k))
 	if shown:
 		view = _near(was, view, FINISH_MOST)

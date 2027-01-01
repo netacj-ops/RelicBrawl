@@ -657,7 +657,7 @@ func test_the_finishing_blow_is_closed_on_while_the_sim_holds_and_he_is_frozen()
 		var was: float = cam.view.size.x
 		cam.follow(sim)  # the sim stands still: only the easing is seen
 		assert_gt(cam.view.size.x, was, "frame %d: out" % k)
-		assert_lt(cam.view.size.x - was, (goal - first) * 0.16, "frame %d: no jump" % k)
+		assert_lt(cam.view.size.x - was, (goal - first) * (0.03 if k in [0, FightCamera.FINISH_BACK - 1] else 0.12), "frame %d: no jump, slow at both ends" % k)
 	assert_almost_eq(cam.view.size.x, goal, 0.01, "there after the last, and not past it")
 
 
@@ -782,9 +782,8 @@ func test_online_the_finish_waits_for_its_frame_to_be_confirmed() -> void:
 	assert_lt(cam.view.size.x, framed.size.x - 0.01, "and closes in")
 
 
-## Decision 26: after the freeze, while the look lasts, the view keeps the launched fighter's BODY in on every frame,
-## with no catch-up cap (VFX_KO_SPEC_v2 Â§4.2), for a kb 250 launch at 45 and at 90 degrees.
-func test_after_the_finish_freeze_his_body_stays_in_view_or_the_view_goes_after_him_as_fast_as_it_may() -> void:
+## After the freeze it heads for where he flies, in its own 14 frames: for a kb 250 launch at 45 and at 90 degrees.
+func test_after_the_finish_freeze_the_view_goes_to_where_he_is_seen() -> void:
 	var none := PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL])
 	for angle: int in [4500, 9000]:
 		var sim := _finish_at(250000, angle)
@@ -795,11 +794,10 @@ func test_after_the_finish_freeze_his_body_stays_in_view_or_the_view_goes_after_
 		var tail := 0
 		while sim.finish_left > 0 and sim.winner() == -1:
 			sim.step(none)
-			var was: Rect2 = cam.view
 			cam.follow(sim)
 			if sim.finish_left > 0 and not FightCamera.finishing(sim) and FightCamera._shown(sim, 1):  # over the line he is gone
 				tail += 1
-				assert_true(cam.view.grow(0.01).encloses(_body(v)) or _moved(was, cam.view) > FightCamera.FINISH_MOST - 0.1, "%d: frame %d of the tail, %s" % [angle, tail, cam.view])
+				assert_true(cam.framing(sim).grow(0.01).encloses(_body(v)), "%d: frame %d of the tail, %s" % [angle, tail, cam.view])
 		assert_gt(tail, 0, "%d: there was a tail" % angle)
 
 

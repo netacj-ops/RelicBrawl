@@ -497,6 +497,65 @@ func test_the_chunks_hop_once_and_lie() -> void:
 	show.free()
 
 
+## Forty fights of two CPUs to their last blow, with the burst and without: from one frame to the next the view is never thrown, tipped or moved far.
+func test_the_picture_never_jumps_at_the_last_blow() -> void:
+	var all: PackedStringArray = Sim.fighter_list()
+	var most := {throw = 0.0, tip = 0.0, edge = 0.0}
+	var closed := [999, 0]  # frames the close-up was on
+	var unseen := 0
+	var blows := 0
+	var bursts := 0
+	for k in 40:
+		var sim := Sim.new(2, 100 + k, 1, Tuning.new(), null, PackedStringArray([all[k % all.size()], all[(k * 5 + 3) % all.size()]]), "")
+		sim.start_left = 0
+		for f: Fighter in sim.fighters:
+			f.percent = 110000
+			f.invuln = 0
+		var fx: Effects = add_child_autofree(Effects.new())
+		fx.names = sim.fighter_names
+		fx.stage = sim.stage
+		var show: Finisher = add_child_autofree(Finisher.new())
+		show.fx = fx
+		var cam := FightCamera.new()
+		cam.show = show
+		cam.reset(sim)
+		Finisher.force = k % 2 == 0
+		var was_throw := Vector2.ZERO
+		var was_tip := 0.0
+		var on := 0
+		var over := 0
+		while over < 90 and sim.frame < 1800:
+			sim.step(PackedInt32Array([Bot.think(sim, 0, Bot.Mode.FIGHT), Bot.think(sim, 1, Bot.Mode.FIGHT)]) if sim.winner() == -1 else PackedInt32Array([0, 0]))
+			show.step(sim.events, sim, FightCamera.OFFLINE, func(n: int) -> PackedInt64Array: return sim.save_state() if n == sim.frame else PackedInt64Array(), func(_i: int, node: FramePlayer) -> void: node.set_light({}))
+			show.place(sim)
+			var was: Rect2 = cam.view
+			cam.follow(sim)
+			fx.view = cam.view
+			most.throw = maxf(most.throw, show.jerk(sim).distance_to(was_throw))
+			most.tip = maxf(most.tip, absf(show.tilt(sim) - was_tip))
+			was_throw = show.jerk(sim)
+			was_tip = show.tilt(sim)
+			if FightCamera.finishing(sim):
+				on += 1
+			else:
+				var step: Vector2 = (was.position - cam.view.position).abs().max((was.end - cam.view.end).abs())
+				most.edge = maxf(most.edge, maxf(step.x, step.y))
+				if on > 0 and show._show.is_empty() and FightCamera._shown(sim, sim.finish_target) and not cam.view.grow(4.0).has_point(cam._centre(sim, sim.finish_target)):
+					unseen += 1
+			over += int(sim.winner() != -1)
+		if on > 0:
+			blows += 1
+			bursts += int(show._burst_at >= 0)
+			closed = [mini(closed[0], on), maxi(closed[1], on)]
+	Finisher.force = false
+	gut.p("LAST BLOWS %d, %d burst, most %s, close-up %s frames, %d frames out of view" % [blows, bursts, most, closed, unseen])
+	assert_gt(bursts, 5)
+	assert_gt(blows - bursts, 2, "and some without")
+	assert_lt(most.throw, 3.0, "world px")
+	assert_lt(most.tip, Finisher.TILT * 0.15, "radians")
+	assert_lt(most.edge, FightCamera.FINISH_MOST + 0.1, "world px")
+
+
 ## The release at full speed, after a hard blow faster and without the slow beat a soft one has; the whole at most 2.5 s with the freeze.
 func test_the_time_it_takes() -> void:
 	var soft: float = Finisher.POWER.x

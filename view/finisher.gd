@@ -80,7 +80,9 @@ const IN := 14.0  # world px inside the view's edge: the middle of one who burst
 const DARK := 0.72  # the stage's dim in the freeze
 const TRAIL_OUT := 80  # frames from the blow on in which its trail stays out: the hold, his own freeze and the end of the swing
 const TILT := 0.038  # radians the view leans into the blow before it breaks
-const JERK := 8.0  # world px the view is thrown along the blow as it does
+const TIPS := 12  # frames it takes to lean, and to come back to level
+const JERK := 4.0  # world px the view is thrown along the blow as it does
+const THROWN := Vector2i(4, 10)  # frames that takes to go out, and to come back
 const KB := 140.0  # a blow this strong throws as WAYS says
 const POWER := Vector2(0.55, 1.9)  # the least and the most `power`: the blow's launch speed in KBs, SPIKE more if it goes down. All goes by it: the hold, the burst, the pieces, the blood
 const SPIKE := 0.35
@@ -125,6 +127,8 @@ var _due := {}  # fighter -> his _blow, if the last one on his last life was to 
 var _burst_at := -1  # the frame of this match's burst, kept after the show for wait()
 var _show: Dictionary = {}  # the blow's, and {open, burst, sure, hp, at, flat, face, node, done, flown, clock, chunks, bits, drops, sprays, marks}
 var _shown := 0  # frames since it opened, as last placed
+var _lean := Vector3.ZERO  # the view's lean now, where it began and where it goes, radians
+var _tips := TIPS  # frames since it began to
 var _grip := -1  # frames into the freeze of a blow that may be one, -1: none
 var _hushed := -1  # the blow whose freeze was heard
 var _struck := Vector2.ZERO  # where, world px
@@ -401,6 +405,7 @@ func clear() -> void:
 	_bare = {}
 	_burst_at = -1
 	_grip = -1
+	_lean = Vector3.ZERO
 	_hushed = -1
 	_stop()
 	_unhang()
@@ -457,6 +462,7 @@ func step(events: Array[Dictionary], sim: Sim, confirmed: int, state_of: Callabl
 	for one: Finisher in others.values():
 		one._on(events, sim, confirmed, dress)
 	_on(events, sim, confirmed, dress)
+	_tip()
 	floor_blood.pale = move_toward(floor_blood.pale, 1.0 if not _show.is_empty() or others.values().any(func(one: Finisher) -> bool: return one._show.get("flown", FADE) < FADE) else PALE, 0.01)
 
 
@@ -612,22 +618,29 @@ func dark(sim: Sim) -> float:
 	return 0.0 if _show.is_empty() else DARK * clampf(1.0 - float(sim.frame - int(_show.open) - _part_at() - _slow(_show.power)) / 12.0, 0.0, 1.0)
 
 
-## The view's lean, radians: into the blow in the freeze, thrown the other way as it breaks.
-func tilt(sim: Sim) -> float:
-	var one: Dictionary = _show if not _show.is_empty() else _blow
-	if one.is_empty() or not Effects.SHAKE_ON:
-		return 0.0
-	var dir: float = -1.0 if one.way.x < 0.0 else 1.0
+## The view's lean, radians: into the blow in the freeze, level again after it, whether he bursts or not.
+func tilt(_sim: Sim) -> float:
+	return _lean.x if Effects.SHAKE_ON else 0.0
+
+
+## A step of it, eased from wherever it is, so it never jumps: online the freeze may be heard of late.
+func _tip() -> void:
+	var to := 0.0
 	if _grip >= 0:
-		return TILT * dir * smoothstep(0.0, 10.0, float(_grip))
-	var t: int = sim.frame - int(_show.open) if not _show.is_empty() else 99
-	return -0.8 * TILT * dir * pow(0.86, t) if t < 36 else 0.0
+		to = -TILT if (_show if not _show.is_empty() else _blow).way.x < 0.0 else TILT
+	if to != _lean.z:
+		_lean = Vector3(_lean.x, _lean.x, to)
+		_tips = 0
+	_tips = mini(_tips + 1, TIPS)
+	_lean.x = lerpf(_lean.y, to, smoothstep(0.0, TIPS, _tips))
 
 
-## The view thrown along the blow, world px.
+## The view thrown along the blow, world px: out and back, both eased.
 func jerk(sim: Sim) -> Vector2:
 	var t: int = sim.frame - int(_show.open) if not _show.is_empty() else -1
-	return -_show.way * JERK * float(_show.power) * pow(0.8, t) if t >= 0 and t < 24 and Effects.SHAKE_ON else Vector2.ZERO
+	if t < 0 or not Effects.SHAKE_ON:
+		return Vector2.ZERO
+	return -_show.way * JERK * float(_show.power) * (smoothstep(0.0, THROWN.x, t + 1) - smoothstep(0.0, THROWN.y, t + 1 - THROWN.x))
 
 
 ## How much blood fighter i, whose blow it was, has on him, 0 to 1.
