@@ -6,6 +6,7 @@ extends RefCounted
 ## comes once it is confirmed (net/rollback.gd).
 
 const SEATS := MatchRules.SEATS
+const DONE := {"parry": "target", "tech": "player", "walljump": "player", "footstool": "attacker", "throw": "attacker", "coup": "player"}  # who did it
 const DAMAGE: PackedStringArray = ["hit", "pummel", "throw", "damage", "horns_shut"]  # the events that put % on a target
 
 var dealt := PackedInt32Array()  # thousandths of a %, as the sim counts
@@ -14,6 +15,8 @@ var kos := PackedInt32Array()
 var falls := PackedInt32Array()
 var sds := PackedInt32Array()  # falls that nobody caused
 var ko_of: Array[PackedInt32Array] = []  # ko_of[a][b]: how often a KO'd b
+var did: Array[Dictionary] = []  # did[a]: how often he did each of Records.DID that an event tells
+var _blow := {}  # [who was struck, by whom] -> the kind of the last blow: what a KO counts as
 var _keyed := {}  # online: a guessed event by its key, so it can be taken back
 
 
@@ -24,6 +27,10 @@ func _init() -> void:
 func clear() -> void:
 	ko_of.clear()
 	_keyed.clear()
+	_blow.clear()
+	did.clear()
+	for a in SEATS:
+		did.append({})
 	for list: String in ["dealt", "taken", "kos", "falls", "sds"]:
 		var zero := PackedInt32Array()
 		zero.resize(SEATS)
@@ -37,7 +44,7 @@ func clear() -> void:
 func heard(events: Array[Dictionary]) -> void:
 	for e in events:
 		_count(e, 1)
-		if e.has("key") and e.type in DAMAGE:
+		if e.has("key") and (e.type in DAMAGE or DONE.has(e.type) or e.type == "clank"):
 			_keyed[e.key] = e
 
 
@@ -52,6 +59,13 @@ func withdraw(keys: PackedStringArray) -> void:
 func _count(e: Dictionary, times: int) -> void:
 	var t: int = int(e.get("target", -1))
 	var a: int = Sim.striker(e)
+	if DONE.has(e.type):
+		_add(int(e.get(DONE[e.type], -1)), e.type, times)
+	elif e.type == "clank":
+		_add(a, "clank", times)
+		_add(t, "clank", times)
+	if e.type in ["hit", "throw"] and times > 0:  # shortcut: a guessed blow taken back still names the KO until the next one lands
+		_blow[[t, a]] = "ko_throw" if e.type == "throw" else kind(int(e.get("move", -1)))
 	if e.type in DAMAGE and t >= 0 and t < SEATS:
 		var d: int = int(e.get("damage", 0)) * times
 		taken[t] += d
@@ -65,8 +79,23 @@ func _count(e: Dictionary, times: int) -> void:
 		if a >= 0 and a < SEATS and a != who:
 			kos[a] += times
 			ko_of[a][who] += times
+			_add(a, _blow.get([who, a], ""), times)
+			if e.get("line") is int and e.line in [Sim.Line.TOP, Sim.Line.BOTTOM]:
+				_add(a, "ko_top" if e.line == Sim.Line.TOP else "ko_bottom", times)
 		else:
 			sds[who] += times
+
+
+func _add(i: int, what: String, times: int) -> void:
+	if i >= 0 and i < SEATS and what != "":
+		did[i][what] = int(did[i].get(what, 0)) + times
+
+
+## What a KO by move `id` counts as; "" for a jab, a tilt, a dash.
+static func kind(id: int) -> String:
+	if id >= Moves.NAMES.size():
+		return "ko_special"
+	return {Moves.Kind.SMASH: "ko_smash", Moves.Kind.AERIAL: "ko_air"}.get(Moves.NAME_KINDS[id], "") if id >= 0 else ""
 
 
 ## Whole % for the screen.

@@ -761,6 +761,8 @@ func _settle(p: int) -> void:
 	if _ids[cursor[p]] == RANDOM:
 		alts[p] = -1
 	else:
+		if not _cpu[p]:
+			alts[p] = Profile.colour(Profile.name_of(p), _ids[cursor[p]], alts[p])  # the one he wears with this fighter
 		alts[p] = _free_colour(p)
 
 
@@ -781,6 +783,8 @@ func step_colour(p: int, d: int) -> void:
 		var c: int = posmod(alts[p] + d * k, _colours(p))
 		if not _colour_held(p, c):
 			alts[p] = c
+			if not _cpu[p]:
+				Profile.keep_colour(Profile.name_of(p), _ids[cursor[p]], c)
 			_bursts.add("colour", _feet(p) - Vector2(0, 50), colours[p])
 			Tempest.Sound.play("move")
 			return

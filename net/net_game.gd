@@ -61,6 +61,9 @@ var fighter := "knight"  ## this player's pick (content/fighters): guests tell t
 var line := PackedStringArray()  ## LINEUP (MatchRules.lines): this player's fighters in order as far as he has picked them, `fighter` the first; carried like it
 var fighters := PackedStringArray()  # the last start's, one per seat in _seats: a rematch keeps them
 var player_name := ""  ## this player's name (view/player_names.gd), "" = "P1"...; carried like his fighter
+var card := {}  ## his player card (Profile.card): only shown, in no start, rule or checksum; each in `more` may have one too
+var room_cards: Array = []  # everybody's in the room, as the host last told it: [seat, name, card] each, friends on one computer side by side
+var _cards: Dictionary = {}  # guest seat -> his, checked
 var names := PackedStringArray()  # the last start's, one per seat, each cleaned ("" = the default)
 var notice := ""  # a one-off line for the screen ("Player 3 left..."); the view empties it
 var over := ""  # why the session ended (an error, everyone left, a desync); empty while it is alive
@@ -177,7 +180,7 @@ func tick(local_input: int, others_input := PackedInt32Array()) -> bool:
 		for seat: int in _heard.keys():
 			if not seat in others and (session == null or not seat in _seats or _gone.has(seat)):
 				_heard.erase(seat)
-				for told: Dictionary in [_links, _picks, _lines, _names, _has, _alts, _more, _choosing, _pings, _ping_log]:  # nor is he ready by what they said, or as near
+				for told: Dictionary in [_links, _picks, _lines, _names, _has, _alts, _more, _cards, _choosing, _pings, _ping_log]:  # nor is he ready by what they said, or as near
 					told.erase(seat)
 		for waited: Dictionary in [_unready, _parts]:  # however he went: back on his seat, his time starts afresh
 			for seat: int in waited.keys():
@@ -299,10 +302,29 @@ func _tell_picks(others: PackedInt32Array) -> void:
 	room_stage = _next_stage(people(Array(others)))
 	room_platforms = next_platforms(people(Array(others)))
 	room_lines = _told_lines(others)
+	room_cards = _told_cards(others)
 	if _ticks % 30 == 2:
 		for seat in others:
-			_tell(seat, {"picks": Array(room_picks), "lines": room_lines, "rules": rules.to_dict(), "delay": _delay(Array(others) + [net.me]),
+			_tell(seat, {"picks": Array(room_picks), "lines": room_lines, "cards": room_cards, "rules": rules.to_dict(), "delay": _delay(Array(others) + [net.me]),
 				"set": delay_choice >= 0, "stage": room_stage, "platforms": room_platforms, "people": people(Array(others))})
+
+
+func _told_cards(others: PackedInt32Array) -> Array:
+	var out: Array = []
+	var all: Array = Array(others) + [net.me]
+	all.sort()
+	for seat: int in all:
+		out.append([seat, PlayerNames.clean(player_name) if seat == net.me else _names.get(seat, ""), card if seat == net.me else _cards.get(seat, {})])
+		for one in _more_of(seat):
+			out.append([seat, PlayerNames.clean(one.get("name", "")), one.get("card", {})])
+	return out
+
+
+## The card of player i of this match, {}: not told.
+func card_of(i: int) -> Dictionary:
+	var beside: Array = room_cards.filter(func(one: Array) -> bool: return one[0] == _seats[i]) if i < _seats.size() else []
+	var k: int = i - _seats.find(_seats[i]) if not beside.is_empty() else 0
+	return beside[k][2] if k < beside.size() else {}
 
 
 func _told_lines(others: PackedInt32Array) -> Dictionary:
@@ -426,9 +448,10 @@ func _to_lobby() -> void:
 	rules.teams = _room_teams.duplicate()
 	rules.lines.clear()
 	room_lines = {}
+	room_cards = []
 	fighters = PackedStringArray()
 	names = PackedStringArray()
-	for told: Dictionary in [_gone, _frozen, _drops, _told, _heard, _links, _picks, _lines, _has, _names, _alts, _more, _choosing, _their_pings, _since, _pings, _ping_log]:
+	for told: Dictionary in [_gone, _frozen, _drops, _told, _heard, _links, _picks, _lines, _has, _names, _alts, _more, _cards, _choosing, _their_pings, _since, _pings, _ping_log]:
 		told.clear()
 	_forget_choice()
 	_reopened = false
@@ -465,6 +488,7 @@ func _lobby(others: PackedInt32Array) -> void:
 				_names.erase(seat)
 				_alts.erase(seat)
 				_more.erase(seat)
+				_cards.erase(seat)
 				_their_pings.erase(seat)
 		_tell_picks(others)
 		var lines := PackedStringArray(["Room code:  %s" % net.code])
@@ -582,6 +606,7 @@ func _reopen() -> void:
 		_names.erase(seat)
 		_alts.erase(seat)
 		_more.erase(seat)
+		_cards.erase(seat)
 		_choosing.erase(seat)
 		_heard.erase(seat)  # a rejoin on his seat is heard afresh
 		_pings.erase(seat)
@@ -659,7 +684,7 @@ func choose(on: bool, map := false) -> void:
 
 ## What this player says of himself: to the host in the lobby, and to everyone once a match is decided.
 func _myself() -> Dictionary:
-	return {"links": net.peers().size(), "fighter": fighter, "line": Array(line), "has": Array(has), "name": player_name, "alt": alt, "ping": ping_ms,
+	return {"links": net.peers().size(), "fighter": fighter, "line": Array(line), "has": Array(has), "name": player_name, "alt": alt, "card": card, "ping": ping_ms,
 		"choosing": choosing, "map": _mapping, "hurry": hurry(), "more": more}
 
 
@@ -1069,7 +1094,8 @@ func _guest_said(seat: int, msg: Dictionary) -> void:
 		if one is Dictionary:
 			beside.append({"fighter": one.fighter if one.get("fighter") is String and one.fighter in Sim.fighter_list() else "knight",
 				"line": MatchRules.line(one.get("line"), rules.line_size),
-				"name": PlayerNames.clean(one.name) if one.get("name") is String else "", "alt": MatchRules._int(one.get("alt"), -1, -1, MOST - 1)})
+				"name": PlayerNames.clean(one.name) if one.get("name") is String else "", "alt": MatchRules._int(one.get("alt"), -1, -1, MOST - 1),
+				"card": Profile.checked(one.get("card"))})
 	if net.me == 0:
 		var free: int = most() - people(Array(net.peers()).filter(func(s: int) -> bool: return s != seat and (_links.has(s) or s in _live())))
 		if 1 + beside.size() > free:
@@ -1088,6 +1114,7 @@ func _guest_said(seat: int, msg: Dictionary) -> void:
 		_picks[seat] = msg.fighter
 	if msg.get("name") is String:
 		_names[seat] = PlayerNames.clean(msg.name)
+	_cards[seat] = Profile.checked(msg.get("card"))
 	_alts[seat] = MatchRules._int(msg.get("alt"), -1, -1, MOST - 1)
 	if msg.get("choosing") is bool and msg.choosing:
 		_choosing[seat] = msg.get("map") is bool and msg.map and seat == _in_charge()
@@ -1122,6 +1149,7 @@ func _control(seat: int, msg: Dictionary) -> void:
 			room_stage = msg.stage
 			room_platforms = msg.platforms if msg.get("platforms") is bool else rules.platforms
 		room_lines = _read_lines(msg.get("lines"))
+		room_cards = Profile.checked_room(msg.get("cards"))
 		room_picks = PackedStringArray((msg.picks as Array).slice(0, 64).filter(func(id: Variant) -> bool: return id is String and id in known))
 		return
 	if session == null:

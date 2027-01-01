@@ -34,6 +34,9 @@ const CARDS := {  # id: [its name, the map whose painting stands in until art/ui
 }
 
 
+static var rating := -1  # the first player's MMR as our server last said it, -1: none known
+
+
 ## The profile seat `i` of this computer plays under, "" none: only the first player has one without a name.
 static func name_of(i := 0) -> String:
 	var name: String = PlayerNames.list[i] if i < PlayerNames.list.size() else ""
@@ -49,7 +52,7 @@ static func look(name: String) -> Dictionary:
 
 ## One line of profile `name` written: `part` of Records.fresh() that is the player's own choice.
 static func put(name: String, part: String, to: Variant) -> void:
-	var p: Dictionary = Records.entry(name)
+	var p: Dictionary = Records.entry(name, name == name_of())
 	if not p.is_empty():
 		p[part] = to
 		Records.save_file()
@@ -113,11 +116,51 @@ static func colour(name: String, fighter: String, or_else := 0) -> int:
 
 
 static func keep_colour(name: String, fighter: String, c: int) -> void:
-	if name == "" or c < 0 or c >= colours(fighter).size():
+	if name == "" or Records.path == "" or c < 0 or c >= colours(fighter).size():
 		return
 	var worn: Dictionary = look(name)["colours"].duplicate()
 	worn[fighter] = colours(fighter)[c]
 	put(name, "colours", worn)
+
+
+## All of profile `name` that a copy of it elsewhere needs, without its key and what the account keeps of itself.
+static func to_copy(name: String) -> Dictionary:
+	var out: Dictionary = look(name).duplicate(true)
+	out.erase("key")
+	out.erase("account")
+	return {"profile": out, "ladder": Records.read()["ladder"].duplicate(true), "feats": Records.read()["feats"].duplicate()}
+
+
+## A copy (to_copy()'s, from anywhere) into profile `name`: each value is checked, no number gets lower and nothing done is lost.
+## What he chose here stays; what he has not chosen here comes from the copy.
+static func merge(name: String, raw: Variant) -> bool:
+	var d: Dictionary = raw if raw is Dictionary else {}
+	var got: Dictionary = Records.clean({"players": {name: d.get("profile")}, "ladder": d.get("ladder"), "feats": d.get("feats")})
+	var all: Dictionary = Records.read()
+	var p: Dictionary = Records.entry(name)
+	if p.is_empty() or not got["players"].has(name):
+		return false
+	got["players"][name].erase("account")
+	_higher(p, got["players"][name])
+	for id: String in got["feats"]:
+		if not id in all["feats"]:
+			all["feats"].append(id)
+	for id: String in got["ladder"]:
+		var run: Dictionary = got["ladder"][id]
+		var mine: Variant = all["ladder"].get(id)
+		if mine == null or int(run["stocks_lost"]) < int(mine["stocks_lost"]) or (int(run["stocks_lost"]) == int(mine["stocks_lost"]) and int(run["frames"]) < int(mine["frames"])):
+			all["ladder"][id] = run
+	return Records.save_file()
+
+
+static func _higher(mine: Dictionary, other: Dictionary) -> void:
+	for k: String in other:
+		if other[k] is Dictionary and mine.get(k) is Dictionary:
+			_higher(mine[k], other[k])
+		elif not mine.has(k) or (mine[k] is String and mine[k] == "" and k != "key"):
+			mine[k] = other[k]
+		elif not mine[k] is String:
+			mine[k] = maxi(int(mine[k]), int(other[k]))
 
 
 ## What everybody in a room sees of profile `name`, who plays `fighter` now.
