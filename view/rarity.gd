@@ -45,7 +45,8 @@ class Won:
 	const MOST := 3  # shown one by one; the others are a number
 	const EACH := 1.2  # seconds an item stands before the next
 	const SLIDE := 0.2
-	const LANDS := 0.62  # unlock_rare's blow falls so long after its start: the roll leads the item in
+	const SOUNDS := {"unlock_card": 0.24, "unlock_title": 0.42, "unlock_rare": 0.92}  # its strongest note, seconds after its start: there the item lands
+	const BEFORE: PackedStringArray = ["rank_up", "rank_down", "rating_up_end", "rating_down_end"]  # the line of the ratings is heard out first
 	const DUST := Color("8a7456")
 	const WARM := Color("ffd98a")
 
@@ -68,24 +69,22 @@ class Won:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
-	static func rare(id: String) -> bool:
-		return Rarity.of(id) >= Rarity.EPIC
-
-	static func sound(id: String) -> void:
-		Sfx.ui("unlock_rare" if rare(id) else "unlock_title" if Records.title_of(id) != "" else "unlock_card")
+	static func sound(id: String) -> String:
+		return "unlock_rare" if Rarity.of(id) >= Rarity.EPIC else "unlock_title" if Records.title_of(id) != "" else "unlock_card"
 
 	func lands() -> float:
-		return LANDS if rare(_ids[_k]) else SLIDE
+		return SOUNDS[sound(_ids[_k])]
+
+	## The voices that still play one of these.
+	static func _voices(names: Array) -> Array:
+		return Sfx._ui.filter(func(v: Variant) -> bool: return is_instance_valid(v) and v.playing and names.any(func(n: String) -> bool: return v.stream == Sfx.ui_stream(n)))
 
 	func _process(delta: float) -> void:
 		if not is_visible_in_tree():
 			return  # the fighter select is up
-		var was: float = _t
 		_t += delta
-		if _k < 0 and _t >= 0.0 or _k >= 0 and _k < _ids.size() - 1 and _t >= lands() + EACH:
+		if _k < 0 and _t >= 0.0 and _voices(BEFORE).is_empty() or _k >= 0 and _k < _ids.size() - 1 and _t >= lands() + EACH:
 			_next()
-		elif _k >= 0 and was < lands() and _t >= lands() and not rare(_ids[_k]):
-			sound(_ids[_k])
 		if _item != null:
 			_item.position.x = 0.0 if Transition.reduced else roundf((DrawSize.VIEW.x - AT.x) * pow(clampf((lands() - _t) / SLIDE, 0.0, 1.0), 2.0))
 		queue_redraw()
@@ -126,8 +125,9 @@ class Won:
 				PixelLetters.say(small, 0.0, y, line, CloseView.QUIET)
 				y += 20.0)
 		_item.add_child(small)
-		if rare(id):
-			sound(id)
+		for v: AudioStreamPlayer in _voices(SOUNDS.keys()):
+			v.stop()  # one at a time
+		Sfx.ui(sound(id))
 
 	func _input(event: InputEvent) -> void:
 		if _k >= 0 and _k < _ids.size() - 1 and is_visible_in_tree() and event.is_pressed() and not event.is_echo() \
