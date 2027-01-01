@@ -244,6 +244,36 @@ func test_the_falcon() -> void:
 	assert_almost_eq(dealt[1], 200 * FRESH, 300)
 
 
+## She waits for a call he has begun, though her time runs out while he holds it.
+func test_the_falcon_waits_for_a_held_call() -> void:
+	var sim := _sim(150)
+	var f: Fighter = sim.fighters[0]
+	_step(sim, _in(SP), 1)
+	_step(sim, N, 60)
+	while Falcon.read(f)[Falcon.LEFT] > 20:
+		_step(sim, N, 1)
+	_step(sim, _in(SP), 36)
+	assert_eq(Falcon.mode(f), Falcon.Mode.FLY)
+	assert_eq(_hits(_step(sim, N, 50)).size(), 1)
+
+
+## A blow through her takes her the long rest, but not once her own stoop is over.
+func test_a_blow_after_her_stoop_costs_nothing() -> void:
+	for left: int in [1, 2]:
+		var longest := 0
+		for n in 14:
+			var sim := _sim(150)
+			var f: Fighter = sim.fighters[0]
+			_step(sim, N, n, _in(AT))
+			var x: int = sim.fighters[1].x - 22 * SUB
+			var y: int = sim.fighters[1].y - 26 * SUB
+			Falcon._keep(f, PackedInt32Array([x, y, Falcon.Mode.STOOP, left, 0, 1, 0, x, y]))
+			while Falcon.mode(f) != Falcon.Mode.REST:
+				_step(sim, N, 1, _in(AT))
+			longest = maxi(longest, Falcon.read(f)[Falcon.LEFT])
+		assert_eq(longest, 90 if left == 1 else 180, "%d left" % left)
+
+
 ## She does not follow: one who has walked off is missed. A shield stops her, a blow sends her home, and so does his own death.
 func test_the_falcon_can_be_answered() -> void:
 	for what: String in ["leaves", "shields", "strikes", "his death", "time"]:

@@ -91,7 +91,7 @@ static func step(sim: Sim) -> void:
 		if h[MODE] == Mode.FLY:
 			var on: Vector2i = _over(sim, i, h)
 			_fly(h, r, on)
-			if now != null and now.id == r[Row.CALL] and f.state_frame < now.calls:
+			if f.state == Fighter.State.SPECIAL and f.move == r[Row.CALL] and f.state_frame < f._now().calls:  # not `now`: the hold keeps him on one frame
 				h[LEFT] = maxi(h[LEFT], 1)  # she waits for the call he has begun
 			if now != null and now.id == r[Row.CALL] and f.state_frame == now.calls:
 				h[MODE] = Mode.FOLD
@@ -115,7 +115,7 @@ static func step(sim: Sim) -> void:
 			else:
 				h[X] += to.x * r[Row.STOOP] / far
 				h[Y] += to.y * r[Row.STOOP] / far
-		var struck: bool = Horns._scattered(sim, i, PackedInt32Array([h[X], h[Y], h[X], h[Y], BODY, 0, 0]))
+		var struck: bool = h[LEFT] > 0 and Horns._scattered(sim, i, PackedInt32Array([h[X], h[Y], h[X], h[Y], BODY, 0, 0]))
 		if struck or h[LEFT] <= 0:
 			_tell(sim, i, "falcon_home", h, struck)
 			h[LEFT] = r[Row.AGAIN] if h[MODE] == Mode.STOOP and not struck else r[Row.REST]
