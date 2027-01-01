@@ -367,11 +367,11 @@ func _write() -> void:
 		CloseView.say(_text, X, NOTE_Y, note, CloseView.QUIET)
 	for r: Array in _rows:
 		if r[0].text == "Online" and offline != "" and r[0].is_visible_in_tree():
-			CloseView.say(_text, X + 196.0, r[2] - 22.0, offline, DIM)
+			CloseView.say(_text, X + cut("words")["ONLINE+"][6] + 18.0, r[2] - 12.0, offline, DIM)
 		if apart and r[0].text in ["Host", "Join"] and r[0].is_visible_in_tree():
-			CloseView.say(_text, X + cut("words")["HOST+"][6] + 18.0, r[2] - 14.0, "Online" if offline == "" else offline, CloseView.QUIET if offline == "" else DIM)
+			CloseView.say(_text, X + cut("words")["HOST+"][6] + 18.0, r[2] - 12.0, "Online" if offline == "" else offline, CloseView.QUIET if offline == "" else DIM)
 		if r[0].text == "Profile" and news > 0 and r[0].is_visible_in_tree():
-			CloseView.say(_text, X + cut("words")["PROFILE+"][6] + 18.0, r[2] - 14.0, "%d new" % news, Tempest.GOLD)
+			CloseView.say(_text, X + cut("words")["PROFILE+"][6] + 18.0, r[2] - 12.0, "%d new" % news, Tempest.GOLD)
 	for b in quiet:
 		if not b.is_visible_in_tree():
 			continue
