@@ -7,6 +7,7 @@ extends ProfileScreen
 const LOOK: PackedStringArray = ["Title", "Card", "Fighter", "Colour"]
 const PARTS: PackedStringArray = ["Your look", "Your account"]
 const SIZE := 24
+const BELOW := 28.0  # from a value to the small line under it
 const KEPT := "Kept on this device, gone with its browser data"
 const TAKEN := "That name is in use on this device"
 
@@ -38,7 +39,12 @@ func _wanted() -> PackedStringArray:
 
 
 func rect_of(k: int) -> Rect2:
-	return line_rect(k, 1, 196.0, 64.0) if k < LOOK.size() else line_rect(k - LOOK.size(), 1, 200.0, 44.0)
+	return line_rect(k, 1, 192.0, 72.0) if k < LOOK.size() else line_rect(k - LOOK.size(), 1, 200.0, 44.0)
+
+
+## Under the small line, not through it.
+func _blade_y(r: Rect2) -> float:
+	return super(r) + (8.0 if page_of(chosen) == 0 else 0.0)
 
 
 func _read() -> void:
@@ -187,7 +193,7 @@ func draw_line(k: int, r: Rect2, on: bool) -> void:
 	var who: String = _who()
 	var of: String = lines[k].text
 	if k < LOOK.size():
-		r.position.y -= 10.0  # the small line under the value stands over the blade
+		r.position.y -= 14.0  # the small line under the value stands over the blade
 	var y: float = r.get_center().y
 	draw_label(r, of, on, Callable())
 	match of:
@@ -201,20 +207,20 @@ func draw_line(k: int, r: Rect2, on: bool) -> void:
 			_spots.append([Rect2(VALUE_X, r.position.y, end - VALUE_X, r.size.y), Callable()])  # on the word itself the line's button opens them all
 			if part == "title" and id != "":
 				_cut[-1][3] = Rarity.INKS[Rarity.of(id)]
-				_pixels(VALUE_X, y + 21.0, Rarity.NAMES[Rarity.of(id)], Rarity.INKS[Rarity.of(id)])
+				_pixels(VALUE_X, y + BELOW, Rarity.NAMES[Rarity.of(id)], Rarity.INKS[Rarity.of(id)])
 			var news: int = Profile.news(part).size()
 			var own: int = Profile.titles().size() if part == "title" else Profile.cards().size()
 			var all: int = Records.feats().filter(func(f: Dictionary) -> bool: return f.has(part)).size() + (Profile.FREE.size() if part == "card" else 0)
-			draw_right(VALUE_END, y + 21.0, ("%d new   " % news if news > 0 else "") + "%d of %d" % [own, all], Tempest.GOLD if news > 0 else QUIET)
+			draw_right(VALUE_END, y + BELOW, ("%d new   " % news if news > 0 else "") + "%d of %d" % [own, all], Tempest.GOLD if news > 0 else QUIET)
 		"Fighter":
 			draw_value(r, VALUE_X, FighterSelect.shown(who), SIZE, on, _step.bind(k))
-			_pixels(VALUE_X, y + 21.0, "your pick" if p["pin"] != "" else "most wins" if int(p["matches"]) > 0 else "", QUIET)
+			_pixels(VALUE_X, y + BELOW, "your pick" if p["pin"] != "" else "most wins" if int(p["matches"]) > 0 else "", QUIET)
 		"Colour":
 			draw_value(r, VALUE_X, Profile.colours(who)[Profile.colour(name_now, who)], SIZE, on, _step.bind(k))
 		"Name":
 			_carve(VALUE_X, y, _edit.text + "_" if _edit != null else name_now, SIZE, Tempest.PLAQUE_INK if _edit != null else Tempest.CREAM)
 			if _note != "":
-				draw_right(VALUE_END, y + 18.0, _note, Tempest.GOLD)
+				draw_right(VALUE_END, y, _note, Tempest.GOLD)
 		"Who may look":
 			draw_value(r, VALUE_X, Profile.LOOKS[p["look"]], SIZE, on, _step.bind(k))
 		"Seen by friends":
