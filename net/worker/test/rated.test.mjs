@@ -29,13 +29,11 @@ const PAGE = "https://relic-brawl-online.scratch-2026-11-27-0a6e7c.workers.dev";
 const DAY = 86400000;
 const key = (n) => n.toString(16).padStart(32, "0");
 
-function world() {
-  const db = new DatabaseSync(":memory:");
+function world(db = new DatabaseSync(":memory:"), line = [], mark = { slate: 1 }) { // `mark`: what its pages tell of their slate
   const run = (q, ...v) => {
     const rows = v.length || /^\s*SELECT/i.test(q) ? db.prepare(q).all(...v) : (db.exec(q), []);
     return { toArray: () => rows, one: () => rows[0] };
   };
-  const line = [];
   const books = new mod.Ledger({ acceptWebSocket: (s) => line.push(s), getWebSockets: () => line.filter((s) => !s.closed && !s.gone), setWebSocketAutoResponse() {},
     getWebSocketAutoResponseTimestamp: (s) => s.pong ?? null, storage: { sql: { exec: run }, transactionSync(f) {
     db.exec("BEGIN");
@@ -64,14 +62,14 @@ function world() {
       leave: () => { s.gone = true; return room.webSocketClose(s); }, ping: () => { s.pong = new Date(Date.now()); } };
     if (!room) return c;
     await c.say({ hello: "b", seats: 8 });
-    if (account) await c.say({ account });
+    if (account) await c.say({ account, ...mark });
     return c;
   };
   // A game on the friends' line.
   w.game = async (hello, more = {}) => {
     const s = (await mod.default.fetch({ url: "https://rooms.test/friends", headers: new Headers({ Upgrade: "websocket", Origin: PAGE }) }, w.env)).webSocket.peer;
     const c = { s, say: (m) => w.books.webSocketMessage(s, JSON.stringify(m)), last: (k) => s.out.findLast((m) => k in m), leave: () => { s.gone = true; return w.books.webSocketClose(s); } };
-    await c.say({ hello, name: "N" + parseInt(hello, 16), card: { title: "" }, show: true, ...more });
+    await c.say({ hello, ...mark, name: "N" + parseInt(hello, 16), card: { title: "" }, show: true, ...more });
     return c;
   };
   // The alarm, if it is due `ms` from now.
@@ -80,7 +78,7 @@ function world() {
     if (room.ctx.alarm && room.ctx.alarm <= Date.now()) { room.ctx.alarm = null; await room.alarm(); }
   };
   w.post = async (body, headers = {}) => {
-    const text = typeof body === "string" ? body : JSON.stringify(body);
+    const text = typeof body === "string" ? body : JSON.stringify(Array.isArray(body) ? body : { ...mark, ...body });
     return (await mod.default.fetch({ url: "https://rooms.test/account", method: "POST", headers: new Headers({ Origin: PAGE, "Content-Length": String(Buffer.byteLength(text)), ...headers }), text: async () => text }, w.env)).json();
   };
   w.notes = (n) => db.prepare("SELECT count(*) AS n FROM dispute WHERE player = ?").get(n).n;
@@ -336,11 +334,11 @@ check("nobody gives more than he has", mod.gain("duel", 1200, 40) === 0 && mod.g
 // What the second reading found.
 {
   const w = world();
-  w.books.seat("old");
+  w.books.seat("old", 1);
   w.books.made = 2000;
-  for (let i = 0; i < 30000; i++) try { w.books.seat("junk" + i); } catch {}
-  check("refused newcomers use up nothing: the others can still save", w.books.spent < 10 && !w.books.save("old", 0, "{}").error);
-  const two = world(), a = two.books.seat("a").id, b = two.books.seat("b").id, c = two.books.seat("c").id;
+  for (let i = 0; i < 30000; i++) try { w.books.seat("junk" + i, 1); } catch {}
+  check("refused newcomers use up nothing: the others can still save", w.books.spent < 10 && !w.books.save("old", 0, "{}", 1).error);
+  const two = world(), a = two.books.seat("a", 1).id, b = two.books.seat("b", 1).id, c = two.books.seat("c", 1).id;
   for (let i = 0; i < 40; i++) two.books.offer("ranked", a, b);
   check("forty offers a day for one player, whoever it is with", !two.books.offer("ranked", a, c).gains && !two.books.offer("ranked", c, b).gains);
   skip += DAY;
@@ -462,7 +460,7 @@ check("nobody gives more than he has", mod.gain("duel", 1200, 40) === 0 && mod.g
 
   await host.say({ befriend: 5 });
   check("nobody in that seat", host.last("befriend").why === "That player has left");
-  const many = Array.from({ length: 125 }, (_, i) => w.books.seat("h" + i).id);
+  const many = Array.from({ length: 125 }, (_, i) => w.books.seat("h" + i, 1).id);
   w.books.asks.clear();
   const r = many.slice(0, 21).map((id) => w.books.befriend(a, id));
   check("20 asks a day", r[19].is === "asked" && !!r[20].why);
@@ -477,7 +475,7 @@ check("nobody gives more than he has", mod.gain("duel", 1200, 40) === 0 && mod.g
   const near = await w.game(key(2));
   w.books.befriend(many[0], b);
   skip += 181 * 86400000;
-  w.books.seat("new one");
+  w.books.seat("new one", 1);
   check("an account that is swept takes its pairs along", w.db.prepare("SELECT count(*) AS n FROM friend").get().n === 0);
   check("a wrong first word closes the line", !!(await w.game("x")).s.closed);
   check("who has no account gets an empty list and no account", same((await w.game(key(99))).last("all").all, []) && (await w.post({ do: "load", key: key(99) })).error);
@@ -511,7 +509,7 @@ check("nobody gives more than he has", mod.gain("duel", 1200, 40) === 0 && mod.g
   check("the other one may still say yes", b.last("befriend").is === "friends");
   const none = await w.game(key(77)), out = none.s.out.length;
   check("without an account the line is closed", none.s.closed);
-  await none.say({ hello: key(1), name: "X", card: {}, show: true });
+  await none.say({ hello: key(1), slate: 1, name: "X", card: {}, show: true });
   check("and a closed line is not heard again", none.s.out.length === out && !w.books.here.get(1));
   const one = await w.game(key(1)), two = await w.game(key(2), { card: { title: "x".repeat(900) } });
   check("too large a card is left out, its player is not", same(one.last("friend").friend.card, {}) && one.last("friend").friend.on, one.s.out);
@@ -519,6 +517,56 @@ check("nobody gives more than he has", mod.gain("duel", 1200, 40) === 0 && mod.g
   skip += 61000;
   await w.game(key(2));
   check("who never says hello is put out, the others stay", mute.closed && !one.s.closed && !two.s.closed);
+}
+
+{ // a new slate: the accounts made before it go once, and what an old page still holds does not come back
+  const db = new DatabaseSync(":memory:"), line = [];
+  const count = () => ["player", "result", "dispute", "swept", "friend"].map((name) => db.prepare(`SELECT count(*) AS n FROM ${name}`).get().n);
+  let w = world(db, line);
+  const f = await fight(w, "ranked");
+  await f.host.say(end(f.id, 0)); await f.guest.say(end(f.id, 0));
+  await f.host.say({ befriend: 1 }); await f.guest.say({ befriend: 0 });
+  await w.post({ do: "save", key: key(1), rev: 0, data: '{"wins":9}' });
+  w.books.dispute([[1, 2]]);
+  const online = await w.game(key(1));
+  db.exec("DROP TABLE slate"); // as the version before it left the books
+  check("the old books hold something everywhere", count().every((n) => n > 0) && !online.s.closed, count());
+  const real = db.exec.bind(db);
+  db.exec = (q) => { if (/^INSERT INTO slate/.test(q)) throw new Error("full"); return real(q); };
+  const prepare = db.prepare.bind(db);
+  db.prepare = (q) => { if (/^INSERT INTO slate/.test(q)) throw new Error("full"); return prepare(q); };
+  const before = count();
+  let broke = false;
+  try { world(db, line); } catch { broke = true; }
+  delete db.exec; delete db.prepare;
+  check("broken off in the middle: nothing is gone", broke && same(count(), before), count());
+  w = world(db, line);
+  check("the first start empties everything", same(count(), [0, 0, 0, 0, 0]), count());
+  check("and puts the friends' lines out", online.s.closed?.reason === "no account");
+  const old = world(db, line, {});
+  const words = /load the page again/;
+  for (const body of [{ do: "load", key: key(1) }, { do: "save", key: key(1), rev: 0, data: '{"wins":9}' }, { do: "save", key: key(1), rev: 1, data: '{"wins":9}' }, { do: "delete", key: key(1) }])
+    for (const told of [{}, { slate: 0 }, { slate: 2 }, { slate: "1" }, { slate: [1] }]) {
+      const r = await old.post({ ...body, ...told });
+      check(`an old page's ${body.do} is refused with ${JSON.stringify(told)}`, words.test(r.error) && !r.gone && r.closed === (body.do === "load" ? 1 : undefined), r);
+    }
+  const host = await old.join("new", key(1)), guest = await old.join(host.last("you").code, key(2));
+  await host.say({ kind: "ranked" });
+  check("its room stays open for a friendly fight, no rated one", !host.s.closed && !guest.s.closed && !host.last("offer") && !host.last("mmr"), host.s.out);
+  await host.say({ befriend: 1 });
+  check("and it makes no friends", host.last("befriend").why === "It needs your account");
+  const look = await old.game(key(1));
+  check("its friends' line closes for good", same(look.last("all").all, []) && look.s.closed?.reason === "no account");
+  check("the old page left nothing behind", same(count(), [0, 0, 0, 0, 0]), count());
+  await w.post({ do: "save", key: key(8), rev: 0, data: '{"wins":1}' });
+  const g = await fight(w, "duel", key(8), key(9));
+  await g.host.say(end(g.id, 0)); await g.guest.say(end(g.id, 0));
+  check("an old id is nobody's any more", db.prepare("SELECT min(id) AS n FROM player").get().n > 2 && w.books.settle("late", "ranked", 1, 2, 16) === null);
+  const now = count(), mine = await w.post({ do: "load", key: key(8) });
+  for (let start = 0; start < 3; start++) w = world(db, line);
+  check("a restart or another deploy empties nothing", same(count(), now) && now[0] === 2 && now[1] === 1, count());
+  check("the new account is as it was", same(await w.post({ do: "load", key: key(8) }), mine) && mine.data === '{"wins":1}' && mine.rating === 1300, mine);
+  check("nothing asks for it from outside", !/empty\(/.test(src.replace("const emptied = this.empty();", "").replace("\n  empty() {", "")) && /const emptied = this\.empty\(\);/.test(src));
 }
 
 console.log(fails === 0 ? "\nall checks passed" : `\n${fails} check(s) FAILED`);

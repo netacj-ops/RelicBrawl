@@ -40,6 +40,8 @@ const CALL_MS = 5000; // from one invitation to the next
 const BONDS = 20; // asks a seat may send the room: each is a call to the Ledger, and those count against the day's free ones
 const CARD = 800; // letters a card may have on the friends' line: what a socket keeps of its player is limited
 const WORDS = 20; // words a game may say in a minute on the friends' line
+const SLATE = 1; // the same number as the game's (view/records.gd): all accounts began anew with it. One more, in both, and they do again
+const OLD = { error: "There is a new version: load the page again" }; // to a page of an older slate: what it holds must not come back
 const WRITES = 40000; // rows the Ledger writes a day at most: the free plan's 100,000 are shared with the rooms
 
 // The relay costs money past 1000 GB a month, for the whole account, and Cloudflare has no cap on it. So the Lobby reads what
@@ -146,7 +148,7 @@ function address(request, groups = 4) {
   return ip.includes(":") ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill("0"), ...tail].slice(0, groups).join(":") : ip;
 }
 
-// POST /account {do: "load" | "save" | "delete", key, rev, data}: always 200 with JSON, {error} if it did not work.
+// POST /account {do: "load" | "save" | "delete", key, rev, data, slate}: always 200 with JSON, {error} if it did not work.
 async function account(request, env) {
   const origin = request.headers.get("Origin") || "";
   if (!ORIGINS.test(origin)) return new Response("This page may not use the accounts", { status: 403 });
@@ -165,12 +167,12 @@ async function account(request, env) {
   if (!msg || typeof msg !== "object" || typeof msg.key !== "string" || !KEY.test(msg.key)) return say({ error: "No such account" });
   try {
     const hash = await hashed(msg.key);
-    if (msg.do === "load") return say({ ...((await ledger(env).load(hash)) || { error: "No such account" }), ...(metered(env) ? {} : { closed: 1 }) }); // every game asks this at its start: its menu says that random match is closed
-    if (msg.do === "delete") return say(await ledger(env).remove(hash));
+    if (msg.do === "load") return say({ ...((await ledger(env).load(hash, msg.slate)) || { error: "No such account" }), ...(metered(env) ? {} : { closed: 1 }) }); // every game asks this at its start: its menu says that random match is closed
+    if (msg.do === "delete") return say(await ledger(env).remove(hash, msg.slate));
     if (msg.do !== "save" || !whole(msg.rev, 0, 2 ** 31) || typeof msg.data !== "string" || new TextEncoder().encode(msg.data).length > MAX_DATA || msg.data.includes(msg.key)) return say({ error: "Not understood" });
     const data = JSON.parse(msg.data);
     if (data === null || typeof data !== "object" || Array.isArray(data)) return say({ error: "Not understood" });
-    return say(await ledger(env).save(hash, msg.rev, JSON.stringify(data)));
+    return say(await ledger(env).save(hash, msg.rev, JSON.stringify(data), msg.slate));
   } catch (e) {
     return say({ error: e instanceof SyntaxError ? "Not understood" : "The accounts cannot be reached now" });
   }
@@ -440,9 +442,9 @@ export class Room extends DurableObject {
       ws.serializeAttachment({ ...me, knocked: true });
       let who = null;
       try {
-        who = await ledger(this.env).seat(await hashed(msg.account));
+        who = await ledger(this.env).seat(await hashed(msg.account), msg.slate);
       } catch {}
-      if (!who) return me.strangers ? undefined : this.callOff("The ratings cannot be reached now");
+      if (!who?.id) return me.strangers ? undefined : this.callOff("The ratings cannot be reached now");
       ws.serializeAttachment({ ...ws.deserializeAttachment(), player: who.id, mmr: who.rating });
       if (me.strangers) return; // known for befriend() alone: these two never fight for rating
       this.tellRatings();
@@ -623,7 +625,20 @@ export class Ledger extends DurableObject {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
     this.here = new Map(); // player -> his games' sockets
     this.said = new Map(); // player -> {at, n}: their words in this minute
-    for (const ws of ctx.getWebSockets()) this.come(ws); // it has slept
+    const emptied = this.empty();
+    for (const ws of ctx.getWebSockets()) emptied ? this.part(ws, "no account") : this.come(ws); // it has slept
+  }
+
+  // A new slate: nobody has an account any more. Once: the number is written with it or nothing is. The ids go on from the last one, so that
+  // one a room still holds is nobody's.
+  empty() {
+    this.sql.exec("CREATE TABLE IF NOT EXISTS slate (n INTEGER NOT NULL)");
+    if ((this.sql.exec("SELECT max(n) AS n FROM slate").one().n ?? 0) >= SLATE) return false;
+    this.ctx.storage.transactionSync(() => {
+      for (const table of ["player", "result", "dispute", "swept", "friend", "slate"]) this.sql.exec(`DELETE FROM ${table}`);
+      this.sql.exec("INSERT INTO slate (n) VALUES (?)", SLATE);
+    });
+    return true;
   }
 
   // shortcut: counted in memory, so it starts again when the object has slept; a table if somebody ever works around it
@@ -638,7 +653,9 @@ export class Ledger extends DurableObject {
     return this.sql.exec(`SELECT * FROM player WHERE ${by} = ?`, value).toArray()[0];
   }
 
-  load(hash) {
+  // `slate` in these four: the page's. It is asked here, not in front: a deploy does not change all parts at the same moment.
+  load(hash, slate) {
+    if (slate !== SLATE) return OLD;
     const p = this.row("hash", hash);
     if (p) this.used(p);
     return p ? { rev: p.rev, data: p.data, rating: p.rating, best: p.best, won: p.won, lost: p.lost, friends: this.ties(p.id).length } : null;
@@ -671,20 +688,22 @@ export class Ledger extends DurableObject {
   }
 
   // `rev`: the last one this device saw. An older one: another device saved since, and its data goes back to be joined.
-  save(hash, rev, data) {
+  save(hash, rev, data, slate) {
+    if (slate !== SLATE) return OLD;
     const p = this.row("hash", hash);
     if (!p && rev > 0) return { gone: 1 }; // deleted from another device
-    if (p && p.rev !== rev) return { ...this.load(hash), newer: 1 };
+    if (p && p.rev !== rev) return { ...this.load(hash, slate), newer: 1 };
     if (!p) this.make(hash);
     if (p?.data !== data) {
       this.spend(1);
       this.sql.exec("UPDATE player SET data = ?, rev = rev + 1, seen = ? WHERE hash = ?", data, Date.now(), hash);
     }
-    const { data: _, ...rest } = this.load(hash);
+    const { data: _, ...rest } = this.load(hash, slate);
     return rest;
   }
 
-  remove(hash) {
+  remove(hash, slate) {
+    if (slate !== SLATE) return OLD;
     const p = this.row("hash", hash);
     if (p) {
       const ties = this.ties(p.id);
@@ -701,7 +720,8 @@ export class Ledger extends DurableObject {
   }
 
   // A player sits down in a room: his number here and his rating.
-  seat(hash) {
+  seat(hash, slate) {
+    if (slate !== SLATE) return OLD;
     if (!this.row("hash", hash)) this.make(hash);
     const p = this.row("hash", hash);
     this.used(p);
@@ -864,7 +884,7 @@ export class Ledger extends DurableObject {
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
-  // First {hello: key, name, card, show}, then {me: {name, card, show}}, {yes: id}, {remove: id}, {block: id}, {call: id, code}.
+  // First {hello: key, slate, name, card, show}, then {me: {name, card, show}}, {yes: id}, {remove: id}, {block: id}, {call: id, code}.
   async webSocketMessage(ws, text) {
     if (ws.deserializeAttachment()?.gone) return;
     if (typeof text !== "string" || text.length > 2000) return this.webSocketClose(ws);
@@ -880,7 +900,7 @@ export class Ledger extends DurableObject {
       ws.serializeAttachment({ ...a, asked: true });
       const p = this.row("hash", await hashed(msg.hello));
       if (ws.deserializeAttachment()?.gone) return; // meanwhile
-      if (!p) { // no account yet, so no friends: nothing is made for who only looks
+      if (!p || msg.slate !== SLATE) { // no account yet, so no friends: nothing is made for who only looks
         ws.send(JSON.stringify({ all: [] }));
         return this.part(ws, "no account");
       }

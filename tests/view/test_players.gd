@@ -360,15 +360,35 @@ func test_the_saved_list_takes_typed_names_up_to_sixteen() -> void:
 	assert_eq(PlayerNames.list[2], "Late", "a pad steps through it")
 
 
-func test_an_old_names_file_reads_as_the_presets_and_a_bad_list_is_cleaned() -> void:
-	_write(PlayerNames.path, ["Bo", "", "ACE", ""])
-	PlayerNames.load_file()
-	assert_eq(PlayerNames.list, PackedStringArray(["Bo", "", "ACE", "", "", "", "", ""]))
-	assert_eq(PlayerNames.names, PlayerNames.PRESETS.slice(1) + PackedStringArray(["Bo"]), "the presets, and the name it held")
+## The names of an older slate go once; what a seat played with under one stays with the seat.
+func test_old_names_go_once_and_the_controls_stay() -> void:
+	for old: Variant in [["Bo", "", "ACE", ""], {"version": 2, "seats": ["Bo", "", "ACE"], "names": ["Bo", "Late"]}]:
+		_fresh()
+		PlayerNames.list = PackedStringArray(["Bo", "", "ACE", ""])
+		Bindings.players[1].pad.binds.attack = ["joy:%d" % JOY_BUTTON_Y]
+		for seat in [0, 2]:
+			assert_true(Bindings.give(seat))
+			Bindings.device(seat, "pad").binds.attack = ["joy:%d" % [JOY_BUTTON_X, 0, JOY_BUTTON_B][seat]]
+		Bindings.device(0, "keys").binds.attack = ["key:%d" % KEY_F]
+		Bindings.named["Bo"].rumble = false
+		assert_true(Bindings.save_file())
+		_write(PlayerNames.path, old)
+		PlayerNames.load_file()
+		Bindings.load_file()  # as view/main.gd does after it
+		assert_eq([PlayerNames.list, PlayerNames.names], [PlayerNames._nobody(), PlayerNames.PRESETS.slice(1)])
+		assert_eq(range(3).map(func(p: int) -> Array: return Bindings.device(p, "pad").binds.attack), [["joy:%d" % JOY_BUTTON_X], ["joy:%d" % JOY_BUTTON_Y], ["joy:%d" % JOY_BUTTON_B]])
+		assert_eq([Bindings.device(0, "keys").binds.attack, Bindings.rumble(0)], [["key:%d" % KEY_F], false])
+		PlayerNames.rename(0, "New")
+		assert_true(PlayerNames.save_file())
+		PlayerNames.load_file()
+		assert_eq(PlayerNames.list[0], "New", "the second start keeps it")
+
+
+func test_a_bad_list_of_names_is_cleaned() -> void:
 	var many := []
 	for n in 40:
 		many.append("N%d" % n)
-	_write(PlayerNames.path, {"version": 2, "seats": ["<i>x</i>", 7], "names": ["ok", 5, "<i>x</i>", "ok", ""] + many})
+	_write(PlayerNames.path, {"version": 2, "slate": Records.SLATE, "seats": ["<i>x</i>", 7], "names": ["ok", 5, "<i>x</i>", "ok", ""] + many})
 	PlayerNames.load_file()
 	assert_eq(PlayerNames.list, PackedStringArray(["ixi", "", "", "", "", "", "", ""]))
 	assert_eq(PlayerNames.names.size(), PlayerNames.KEPT, "never more than sixteen")
