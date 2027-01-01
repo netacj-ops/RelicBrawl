@@ -7,7 +7,7 @@ func test_part() -> void:
 	Bindings.path = "user://test_finish_probe_%d.json" % OS.get_process_id()
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
 	game._close_menu()
-	game.cpu_args = [0, 1]
+	game.cpu_args.assign([0, 1])
 	var k := 0
 	while Time.get_ticks_msec() - t0 < 200000 and k < 56:
 		game.picks[0] = all[k % all.size()]

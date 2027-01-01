@@ -52,3 +52,5 @@ func _online(k: int) -> void:
 	add("fights")
 	for eye: Eye in eyes:
 		eye.fx.queue_free()
+		eye.show.queue_free()
+		eye.decisive.queue_free()

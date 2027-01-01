@@ -174,6 +174,8 @@ func _offline(k: int, players: int, rules: MatchRules, percent := 95) -> void:
 	add("fights")
 	add("won" if sim.winner() >= 0 else "open")
 	eye.fx.queue_free()
+	eye.show.queue_free()
+	eye.decisive.queue_free()
 
 
 func before_all() -> void:
