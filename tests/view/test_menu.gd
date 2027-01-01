@@ -44,6 +44,14 @@ func test_the_one_back_is_esc_or_the_pads_bottom_button() -> void:
 	assert_false(Menu.is_back(b), "the right button confirms")
 
 
+func test_the_mouse_chooses_only_once_it_has_moved() -> void:
+	var m: Menu = add_child_autofree(Menu.new())
+	assert_false(m._moved(Vector2(200, 400)), "where it lay as the menu came")
+	assert_false(m._moved(Vector2(202, 400)), "a tremor")
+	assert_true(m._moved(Vector2(210, 400)))
+	assert_true(m._moved(Vector2(210, 400)), "from then on it does")
+
+
 func test_the_hint_bar_follows_the_last_device() -> void:
 	var bar: Menu.HintBar = add_child_autofree(Menu.HintBar.new("keys", "pad"))
 	Menu.on_pad = false

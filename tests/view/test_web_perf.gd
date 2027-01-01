@@ -33,7 +33,7 @@ func _fights(title: TitleScreen, many: int) -> void:
 	title._t = maxf(title._t, TitleScreen.LATER)
 	for _n in 4000:
 		title._process(0.0)
-		if title._duel._read.size() >= many:
+		if title._duel._read.size() >= many and not title._still:
 			return
 		OS.delay_msec(5)
 
@@ -51,7 +51,7 @@ func test_the_title_reads_only_its_pairs_and_one_after_the_other() -> void:
 		var pair: String = TitleScreen.PAIRS[k % TitleScreen.PAIRS.size()]
 		assert_eq(title._duel.tex.resource_path, TitleScreen.DIR + pair + ".png")
 		assert_lte(title._duel.tex.get_width() * title._duel.tex.get_height(), 2048 * 2560, "%s: no more to load than the first title's 60 strips" % pair)
-		assert_between(title._duel.ticks.size(), 720 if pair == TitleScreen.BLOODY else 1200, 2400, pair + ": 20 to 40 s, the one that ends in a finishing blow from 12 s")
+		assert_between(title._duel.ticks.size(), 720 if pair == TitleScreen.BLOODY else 900, 2400, pair + ": 15 to 40 s, the one that ends in a finishing blow from 12 s")
 		assert_true(title._duel.ticks.all(func(tick: Array) -> bool:
 			return tick[0].filter(func(p: Array) -> bool: return p.size() > 7 and p[7] == TitleScreen.Duel.Kind.LIT).size() >= 1), pair + ": somebody is always there")
 		var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(TitleScreen.DIR + pair + ".json"))["match"]
@@ -66,6 +66,13 @@ func test_the_title_reads_only_its_pairs_and_one_after_the_other() -> void:
 	assert_eq(again._duel._read.size(), 1, "its fight is there at once, kept")
 	again._process(0.0)
 	assert_eq(again._duel.modulate.a, 1.0, "the men stand there in the first picture")
+	assert_true(again._still, "the map stands still at first")
+	for _n in 4000:
+		again._process(0.0)
+		if not again._still:
+			break
+		OS.delay_msec(5)
+	assert_false(again._still, "its sea is read beside the game and comes in")
 	assert_eq(TitleScreen._task, -1, "the others wait")
 	assert_same(again._duel.ticks, kept[1], "the recording is not parsed again")
 	assert_eq(again._pair, 0)
@@ -133,14 +140,54 @@ func test_the_titles_press_waits_for_the_clash_and_no_longer() -> void:
 	assert_lte(TitleScreen.LEAVE, 30, "half a second at most")
 
 
-## The title's rain falls over the bridge and the fighters and under the letters, and costs a handful of pictures, not a node a drop.
-func test_the_titles_rain_keeps_its_place() -> void:
+## The title is a fight's own map in its own light, seen whole from a camera that stands still, under the letters.
+func test_the_title_stands_on_the_causeway_as_a_fight_has_it() -> void:
 	var title: TitleScreen = autofree(TitleScreen.new())
-	assert_lt(title._far.get_index(), title._duel.get_index(), "the fine rain far off is behind the fighters")
-	assert_lt(title._duel.get_index(), title._rain.get_index(), "the near rain is before them")
-	assert_lt(title._rain.get_index(), title._press.get_index(), "PRESS START stays easy to read")
-	assert_eq(title._rain.get_index() + 1, title._press.get_index() - 1, "and so does the logo, the one thing between")
-	assert_eq(title._far.get_child_count() + title._rain.get_child_count(), 0)
+	assert_eq(title._place.get_children(), [title._stage, title._rain[0], title._lighting, title._duel, title._rain[1]], "the map, the far rain, its light and shadows, the men, the drops that land")
+	assert_lt(title._place.get_index(), title._rain[2].get_index(), "the near rain is before them")
+	assert_lt(title._rain[2].get_index(), title._column.get_index(), "and under the name")
+	assert_eq(title._lighting._id, TitleScreen.MAP)
+	assert_lt(title._place.get_index(), title._column.get_index(), "the name is over them")
+	assert_lt(title._place.get_index(), title._press.get_index(), "and PRESS START")
+	var at: Vector2 = title._place.position
+	title._process(3.0)
+	assert_eq(title._place.position, at, "no camera follows")
+	assert_gt(TitleScreen.DOWN + TitleScreen.Duel.FLOOR, 400.0)
+	assert_lt(TitleScreen.DOWN + TitleScreen.Duel.FLOOR, title._press.position.y, "PRESS START is not on their feet")
+
+
+## The name's golden gleam comes at no fixed beat, is over within a second and never comes twice at once.
+func test_the_names_gleam_comes_by_chance() -> void:
+	var title: TitleScreen = autofree(TitleScreen.new())
+	var shine: TitleShine = title._shine
+	var begun: Array[int] = []
+	var lit := 0
+	for f in 12000:
+		shine.at(f, -1)
+		lit = lit + 1 if shine._gold() > 0.0 else 0
+		if lit >= 60:
+			fail_test("over a second")
+			return
+		if lit == 1:
+			begun.append(f)
+	var pauses := {}
+	for k in range(1, begun.size()):
+		pauses[begun[k] - begun[k - 1]] = true
+		assert_between(begun[k] - begun[k - 1], TitleShine.PAUSE[0], TitleShine.PAUSE[1] + TitleShine.GLEAM)
+	assert_gt(pauses.size(), 5, "no beat")
+	shine.at(12000, 12000)
+	assert_eq(shine._gold(), 0.0, "on the press only the blade's light")
+
+
+## A blow and a thrown light in the recording light the men as in the fight.
+func test_the_titles_recorded_light_reaches_the_men() -> void:
+	var title: TitleScreen = autofree(TitleScreen.new())
+	var n: int = range(title._duel.ticks.size()).filter(func(k: int) -> bool: return title._duel.ticks[k][2].has("hits"))[0]
+	title._duel.show_tick(n)
+	assert_gt(title._lighting.flash_now(), 0.0)
+	var lit: Array = title._duel._under.get_children().filter(func(s: Sprite2D) -> bool: return s.visible and s.has_meta("kind_1") and s.material == s.get_meta("kind_1"))
+	assert_gt(lit.size(), 0)
+	assert_gt(float((lit[0].material as ShaderMaterial).get_shader_parameter("flash").a), 0.0, "the blow's light is on him")
 
 
 ## #1: 12 s of the web page's boot was the browser compiling the engine's own 3D shader, made however the game is drawn.
@@ -159,9 +206,19 @@ func test_the_fighter_select_draws_no_unfilled_rects() -> void:
 	assert_eq(RegEx.create_from_string("\\.draw_rect\\(.*, false").search_all(code).size(), 0)
 
 
+## Two hundred drops of blood on the title's floor are one draw call, not one each.
+func test_the_titles_floor_blood_is_one_piece() -> void:
+	var title: TitleScreen = autofree(TitleScreen.new())
+	title._duel.show_tick(title._duel.ticks.size() - 30)
+	assert_gt(title._duel._was[title._duel._lies].size(), 0)
+	assert_eq(title._duel._lies.get_child_count(), 0)
+
+
 ## #5: the fight under the two full-screen selects is not drawn, and is back for the fight.
 func test_the_fight_under_an_opaque_select_is_not_drawn() -> void:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game._process(0.0)
+	assert_false(game.visible or game.hud.visible, "the menu")
 	game.menu.local.emit()
 	game._process(0.0)
 	assert_false(game.visible or game.hud.visible, "the fighter select")

@@ -41,6 +41,8 @@ const NOTES := {"Local play": "Up to 8 fighters, one screen", "Conquest": "Beat 
 static var last_code := ""  # the last code joined with: back on the menu (refused, dropped) it is in the field again
 static var left := ""  # the line it was last left by: it opens on it again
 var scene := MenuScene.new()
+var _rest := Vector2.INF  # where the mouse was first heard on this menu, and whether it has moved since
+var _awake := false
 var _main := Control.new()  # the first list, and what Online opens in its place
 var _net := Control.new()
 var _code := LineEdit.new()
@@ -187,9 +189,19 @@ func _line(on: Control, text: String, where: Rect2, pressed: Callable) -> Button
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.focus_entered.connect(_choose.bind(b, text))
 	b.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventMouseMotion and not b.disabled and not b.has_focus():
+		if event is InputEventMouseMotion and _moved(event.global_position) and not b.disabled and not b.has_focus():
 			b.grab_focus())
 	return b
+
+
+## The mouse chooses only once it has moved on this menu: where it lay as the title was clicked away, it lies over a line.
+func _moved(now: Vector2) -> bool:
+	if is_inside_tree() and get_tree().has_group(&"cover"):
+		return false
+	if _rest == Vector2.INF:
+		_rest = now
+	_awake = _awake or now.distance_to(_rest) > 4.0
+	return _awake
 
 
 func _profile() -> void:
