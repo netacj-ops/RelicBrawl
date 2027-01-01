@@ -971,7 +971,7 @@ func test_the_hosts_rules_reach_every_sim_and_a_guest_clamps_them() -> void:
 		assert_eq(g._setup.rules, g.rules.to_dict(), "seat %d: in the desync report" % g.net.me)
 	_assert_same(_games, 0)
 	var start := {"start": 5.0, "delay": 1.0, "match": 9.0, "seats": [0.0, 1.0], "rules": {"lives": 5000.0, "time": -7.0,
-		"launch": 500.0, "start": [999.0, "x"], "teams": [7.0, 0.0], "mode": 9.0, "hp": 1e9, "team_attack": "yes"}}
+		"launch": 500.0, "start": [999.0, "x"], "teams": [7.0, 0.0], "mode": 2.0, "hp": 1e9, "team_attack": "yes"}}
 	_games[1]._take_start(start)
 	var got: MatchRules = _games[1].session.sim.rules
 	assert_eq(_games[1].session.sim.start_lives, StageSelect.STOCKS_MAX, "no more than the picker's most")

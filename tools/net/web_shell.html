@@ -207,7 +207,7 @@ const Loader = (() => {
 	}
 	line1();
 	write(tip, [['Tip ', '#fadc96'], [mine, '#cebcb4']]);
-	const note = (text) => write(document.getElementById('note'), [[text, '#cebcb4']]);
+	const note = (text) => { const on = document.getElementById('note'); if (on) write(on, [[text, '#cebcb4']]); };  // gone with the loading screen: the music is still stopped after it
 	return { progress, fail, hide, note };
 })();
 		</script>

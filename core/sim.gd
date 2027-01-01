@@ -67,7 +67,11 @@ var tuning: Tuning
 var moves: Moves
 var start_lives := 2  # start state: each fighter's lives at the start (the results' falls, attack audit #53)
 var time_frames := 0  # start state: the match's time limit as a value of `frame` (the countdown is in it); 0 = none
-var fighter_names := PackedStringArray()  # start state, like the seed: who each player is ("" = the sim's own moves and tuning)
+var fighter_names := PackedStringArray()  # start state, like the seed: who each player is ("" = the sim's own moves and tuning); in a LINEUP match the first of his line: who()
+var lines: Array[PackedStringArray] = []  # start state: a LINEUP match's lines (MatchRules.lines), one per player; else empty. Who is in the fight follows from his lives: place()
+var _kits: Dictionary = {}  # fighter -> what he brings (_kit): of everybody in the match, whole lines, so a change reads no file
+var _fits: Dictionary = {}  # LINEUP: fighter -> his tuning, as apply_tuning() gives it
+var _worn := PackedStringArray()  # LINEUP: whom _dress() has last made of each player. Not state: load_state() sets it anew
 var rules: MatchRules  # start state: the match's rules (core/match_rules.gd), the sim's own copy; never null, a new one = the game without rules
 var score := PackedInt32Array()  # a Time match's score per fighter: +1 a KO of his, -1 a fall. Saved and hashed in a Time match only
 var _overrides: Array[Dictionary] = []  # per fighter: his tuning values that differ from `tuning` (content/fighters)
@@ -91,13 +95,30 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 	assert(player_count >= 1 and player_count <= MatchRules.SEATS)
 	var r: MatchRules = MatchRules.from_dict(rules.to_dict()) if rules != null else MatchRules.new()  # a copy, clamped: the menus' own may change
 	self.rules = r
-	if r.sudden:  # a decider is one life each and no clock, whatever the match was
+	if r.sudden:  # a decider is one life each and no clock, whatever the match was; after a LINEUP `names` must be who() of it, not its fighter_names
 		r.mode = MatchRules.Mode.STOCK
 		r.time = 0
 		time_limit = 0
 		lives = 1
 	elif r.lives > 0:
 		lives = r.lives
+	if r.mode == MatchRules.Mode.LINEUP and (names.is_empty() or player_count > MatchRules.LINE_MOST):
+		r.mode = MatchRules.Mode.STOCK  # nobody has a name: no line to make; or too many players for it
+	if r.mode == MatchRules.Mode.LINEUP:
+		r.teams.clear()
+		lines = r.lines.duplicate()
+		if lines.size() != player_count:
+			if not lines.is_empty():  # none at all: the fight behind an online lobby, where nobody has picked yet
+				push_error("A line-up match for %d players has %d good lines: each plays his first fighter" % [player_count, lines.size()])
+			lines.clear()
+			for who in names:
+				var one := PackedStringArray()
+				one.resize(r.line_size)
+				one.fill(who)
+				lines.append(one)
+		names = PackedStringArray(lines.map(func(l: PackedStringArray) -> String: return l[0]))
+		lives = r.line_size
+		_worn = names.duplicate()
 	if r.mode == MatchRules.Mode.TIME and r.time == 0:
 		r.time = TIME_DEFAULT
 	time_frames = r.time + START_COUNT - GO_FRAMES if r.time > 0 else time_limit  # the clock starts on GO, as view/match_clock.gd's does
@@ -120,25 +141,17 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 			stage.respawns_px[2] = Vector2i(240, 76)
 	elif player_count > 4:
 		stage.crowd(player_count)
-	var loaded := {}  # moves file name -> Moves: two players with one fighter share one
 	for i in player_count:
 		var f := Fighter.new()
 		f._moves = self.moves
 		f._arena = stage
-		var over := {}
-		if not names.is_empty():
-			var def: Dictionary = fighter_def(names[i])
-			if def.is_empty():
-				push_error("Unknown fighter \"%s\": he uses the default moves" % names[i])
-			else:
-				if not loaded.has(def.moves):
-					loaded[def.moves] = _read[def.moves] if _read.has(def.moves) else Moves.from_file(MOVES_DIR + def.moves + ".json")
-				f._moves = loaded[def.moves]
-				over = def.tuning
-				f._body = Boxes.of(names[i])
-				f._taunt_body = Boxes.of_taunt(names[i])
-		_overrides.append(over)
 		fighters.append(f)
+		_overrides.append({})
+		if not names.is_empty():
+			_wear(i, names[i])
+	for l in lines:
+		for who in l:
+			_kit(who)
 	apply_tuning()  # gives each fighter his _t, before spawn(), which reads it
 	for i in player_count:
 		var f: Fighter = fighters[i]
@@ -150,6 +163,53 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 		if r.sudden and not r.seats.is_empty() and not i in r.seats:  # not in the decider: out from the start, off the stage
 			f.ko(stage.respawns_px[i])
 			f.out_frame = 0
+
+
+## What fighter `who` brings: his moves, his tuning's overrides and his bodies, read once: two players with one fighter share them.
+func _kit(who: String) -> Dictionary:
+	if not _kits.has(who):
+		var def: Dictionary = fighter_def(who)
+		if def.is_empty():
+			push_error("Unknown fighter \"%s\": he uses the default moves" % who)
+			_kits[who] = {"moves": moves, "tuning": {}, "body": null, "taunt": null}
+		else:
+			_kits[who] = {"moves": _read[def.moves] if _read.has(def.moves) else Moves.from_file(MOVES_DIR + def.moves + ".json"),
+				"tuning": def.tuning, "body": Boxes.of(who), "taunt": Boxes.of_taunt(who)}
+	return _kits[who]
+
+
+func _wear(i: int, who: String) -> void:
+	var kit: Dictionary = _kit(who)
+	var f: Fighter = fighters[i]
+	f._moves = kit.moves
+	f._body = kit.body
+	f._taunt_body = kit.taunt
+	_overrides[i] = kit.tuning
+
+
+## LINEUP: which of his line player i has in the fight, from 0, with `left` lives (not given: as many as he has); the last one once he has none.
+func place(i: int, left := -1) -> int:
+	return clampi(start_lives - (left if left >= 0 else fighters[i].lives), 0, lines[i].size() - 1)
+
+
+## Who player i is now, in any match: in a LINEUP match the one of his line who fights. "" = the sim's own moves.
+func who(i: int) -> String:
+	if not lines.is_empty():
+		return lines[i][place(i)]
+	return fighter_names[i] if i < fighter_names.size() else ""
+
+
+## LINEUP: makes player i the one whose turn it is with `left` lives. His state is not touched: a KO spawns him after it,
+## a load has it already.
+func _dress(i: int, left: int) -> void:
+	var next: String = lines[i][place(i, left)]
+	if _worn[i] == next:
+		return
+	_worn[i] = next
+	_wear(i, next)
+	fighters[i]._t = _fits[next]
+	fighters[i]._hurt_for = []  # its key does not say whose body it was
+	_memo.clear()  # nor do the kill check's verdicts
 
 
 ## Fighter i's damage at the start and after each fall: his handicap (rules.start), 300 % in a decider, none in a
@@ -166,25 +226,35 @@ func _start_damage(i: int) -> int:
 func apply_tuning() -> void:
 	_memo.clear()  # the verdicts were for the old numbers
 	_shrink_blast()
+	if not lines.is_empty():
+		for who: String in _kits:
+			_fits[who] = _fit(_kits[who].tuning, who)
+		for i in fighters.size():
+			fighters[i]._t = _fits[_worn[i]]
+		return
 	for i in fighters.size():
-		if _overrides[i].is_empty() and rules.launch == 100:
-			fighters[i]._t = tuning  # shared, so a change to `tuning` reaches him at once
+		fighters[i]._t = _fit(_overrides[i], who(i))
+
+
+## The tuning of fighter `who` with `over` on top of everybody's.
+func _fit(over: Dictionary, who: String) -> Tuning:
+	if over.is_empty() and rules.launch == 100:
+		return tuning  # shared, so a change to `tuning` reaches him at once
+	var t := Tuning.new()
+	for key: StringName in Tuning.KEYS:
+		t.set(key, tuning.get(key))
+	for key: String in over:
+		var v: Variant = over[key]
+		if not Tuning._whole(v):  # int() would quietly cut 1.5 to 1, or read "abc" as 0
+			t.errors.append("\"%s\" must be a whole number (it is %s)." % [key, str(v)])
 			continue
-		var t := Tuning.new()
-		for key: StringName in Tuning.KEYS:
-			t.set(key, tuning.get(key))
-		for key: String in _overrides[i]:
-			var v: Variant = _overrides[i][key]
-			if not Tuning._whole(v):  # int() would quietly cut 1.5 to 1, or read "abc" as 0
-				t.errors.append("\"%s\" must be a whole number (it is %s)." % [key, str(v)])
-				continue
-			t.set_value(StringName(key), int(v))
-		if not t.errors.is_empty():
-			push_error("Fighter %s's tuning: %s" % [fighter_names[i], "; ".join(t.errors)])
-		t.launch_rate = t.launch_rate * rules.launch / 100  # the rules' launch rate, on his own copy: the shared tuning stays as it is
-		if rules.sudden or rules.mode == MatchRules.Mode.STAMINA:
-			t.aura_from = 0  # a decider starts at 300 %, and in stamina the damage is his HP: no aura
-		fighters[i]._t = t
+		t.set_value(StringName(key), int(v))
+	if not t.errors.is_empty():
+		push_error("Fighter %s's tuning: %s" % [who, "; ".join(t.errors)])
+	t.launch_rate = t.launch_rate * rules.launch / 100  # the rules' launch rate, on his own copy: the shared tuning stays as it is
+	if rules.sudden or rules.mode == MatchRules.Mode.STAMINA:
+		t.aura_from = 0  # a decider starts at 300 %, and in stamina the damage is his HP: no aura
+	return t
 
 
 ## The stage's blast lines: the tuning's, and in a decider (rules.sudden) each one moved in by 1 px for every
@@ -213,6 +283,7 @@ const FIGHTERS_DIR := "res://content/fighters/"
 const MOVES_DIR := "res://content/moves/"
 
 
+static var _list := PackedStringArray()  # fighter_list(), read from the files once: the lobby asks with every message
 static var _read := {}  # moves file name -> Moves, read before the fight by read_ahead(); a sim never writes to one
 
 
@@ -230,12 +301,15 @@ static func read_ahead(who: String) -> bool:
 ## The fighters there are to pick, by file name, sorted: ["gladiator", "ronin"]. A file marked "draft": true is left
 ## out (a fighter whose drawings are not in yet: the Knight); fighter_def() still reads him, so a sim can name him.
 static func fighter_list() -> PackedStringArray:
+	if not _list.is_empty():
+		return _list.duplicate()  # a packed array is handed on as itself
 	var out := PackedStringArray()
 	for file in DirAccess.get_files_at(FIGHTERS_DIR):
 		if file.ends_with(".json") and not '"draft": true' in FileAccess.get_file_as_string(FIGHTERS_DIR + file):
 			out.append(file.get_basename())
 	out.sort()
-	return out
+	_list = out
+	return out.duplicate()
 
 
 ## content/fighters/<name>.json as {"moves": String, "tuning": Dictionary}, or {} if it is missing or wrong.
@@ -355,6 +429,10 @@ func step(inputs: PackedInt32Array) -> void:
 	_apply_rebounds()
 	_resolve_grabs(catches)
 	_hit_birds()
+	var were := PackedStringArray()  # LINEUP: who did all this: after a knock-out below the next one is there already
+	if not lines.is_empty():
+		for i in fighters.size():
+			were.append(who(i))
 	for i in fighters.size():
 		var f: Fighter = fighters[i]
 		var past: bool = stage.outside_blast_zone(f)
@@ -374,6 +452,11 @@ func step(inputs: PackedInt32Array) -> void:
 			# net/rollback.gd's event key reads player first: one per victim
 			events.append({"type": "ko", "player": i, "target": i, "x": f.x, "y": f.y, "lives": f.lives - 1, "line": line,
 				"dx": f.x - f._x0, "dy": f.y - f._y0, "attacker": by})
+			if not lines.is_empty():
+				events[-1].who = were[i]  # who fell
+				_dress(i, f.lives - 1)  # before spawn(), which reads his tuning
+				f.parry_lock = 0  # all that spawn() leaves of the one before him, but for the stick and the buttons
+				f.grab_kind = 0
 			f.ko(stage.respawns_px[i])  # lose a Life; Gold comes later (PLAN §3.1)
 			f.percent = _start_damage(i)
 			f.facing = 1 if f.x < (stage.deck_left() + stage.floor_right) / 2 else -1  # toward the middle, as at the start
@@ -385,6 +468,11 @@ func step(inputs: PackedInt32Array) -> void:
 		if tech or f.state != before[i] and f.state in [Fighter.State.LANDING, Fighter.State.KNOCKDOWN, Fighter.State.BREAK_DOWN] \
 				and before[i] != Fighter.State.DOWN_DAMAGE:  # a jab lock ends lying: he never left the floor
 			events.append({"type": "land", "player": i, "x": f.x, "y": f.y, "state": f.state})
+		if not lines.is_empty() and f.state == Fighter.State.RESPAWN and f.state_frame == Fighter.RESPAWN_GONE:  # he comes into view
+			events.append({"type": "next", "player": i, "at": place(i), "x": f.x, "y": f.y})
+	if not lines.is_empty():
+		for e in events:
+			e.names = were  # by player: an event's `move` is a number of that fighter's moves, not of the next one's
 	_judge()
 	frame += 1
 
@@ -2415,6 +2503,8 @@ func load_state(src: PackedInt64Array) -> void:
 	events = []
 	for i in fighters.size():
 		fighters[i].read_state(src, HEADER + i * Fighter.FIELDS.size())
+		if not lines.is_empty():
+			_dress(i, fighters[i].lives)
 	if rules.mode == MatchRules.Mode.TIME:
 		for i in fighters.size():
 			score[i] = src[HEADER + fighters.size() * Fighter.FIELDS.size() + i]

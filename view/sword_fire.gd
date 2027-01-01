@@ -181,7 +181,7 @@ static func light(frames: Array, sim: Sim) -> void:
 		var most := 0.0
 		var to := Vector2.UP
 		for k in mini(sim.fighters.size(), sim.fighter_names.size()):
-			if over or sim.fighter_names[k] != "knight":  # others hold their neutral special too
+			if over or sim.who(k) != "knight":  # others hold their neutral special too
 				continue
 			var lamp := lamp_of(sim.fighters[k])
 			if lamp[1] <= 0.0:

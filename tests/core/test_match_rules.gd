@@ -98,7 +98,7 @@ func test_a_dictionary_from_elsewhere_is_clamped_and_a_wrong_type_is_the_default
 	var r := _rules({"mode": 9.0, "lives": 5000, "time": -7.0, "hp": 5, "start": [999.0, 55, "x", 20, 30, 40],
 		"teams": [7, -3, 1.0], "team_attack": 1, "launch": 500.0, "hazards": "no", "sudden": true, "seats": [9, 0],
 		"alts": [-5, 8], "first_to": 0, "stage_pick": 2.5, "pause": false, "unknown": 1})
-	assert_eq([r.mode, r.lives, r.time, r.hp, r.launch, r.first_to], [MatchRules.Mode.STAMINA, 99, 0, 100, 200, 1])
+	assert_eq([r.mode, r.lives, r.time, r.hp, r.launch, r.first_to], [MatchRules.Mode.LINEUP, 99, 0, 100, 200, 1])
 	assert_eq(Array(r.start), [300, 50, 0, 20, 30, 40], "300 at most, in steps of 10")
 	assert_eq(Array(r.teams), [1, 0, 1], "a team of 7 is team 1")
 	assert_eq([r.team_attack, r.hazards, r.sudden, r.pause], [false, true, true, false], "not a bool: the default")
@@ -116,7 +116,7 @@ func test_the_rules_go_through_json_whole() -> void:
 		"first_to": 3, "stage_pick": 3, "pause": false})
 	var back: Variant = JSON.parse_string(JSON.stringify(r.to_dict()))
 	assert_eq(MatchRules.from_dict(back).to_dict(), r.to_dict(), "JSON's floats read as the whole numbers they are")
-	assert_eq(r.to_dict().size(), 17, "every value is in it")
+	assert_eq(r.to_dict().size(), 19, "every value is in it")
 
 
 func test_the_sim_keeps_its_own_copy_of_the_rules() -> void:

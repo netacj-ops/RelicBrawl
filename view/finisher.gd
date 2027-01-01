@@ -217,7 +217,7 @@ static func heavy(e: Dictionary, sim: Sim) -> bool:
 	if not e.type in ["hit", "throw"] or int(e.kb) <= 0:
 		return false
 	var by: Fighter = sim.fighters[int(e.attacker)]
-	var mv: Moves.Move = by._moves.get_move(int(e.get("move", by.move)))
+	var mv: Moves.Move = LineRow.moves(e, int(e.attacker), sim).get_move(int(e.get("move", by.move)))
 	if mv == null or (e.type == "throw") == mv.slam.is_empty():
 		return false
 	var best := 0 if mv.slam.is_empty() else mv.slam[2]
@@ -225,13 +225,13 @@ static func heavy(e: Dictionary, sim: Sim) -> bool:
 		best = maxi(best, h.damage)
 	var dealt: int = int(e.damage) * (10 if sim.fighters.size() == 2 else 12) / 1200
 	return dealt * 100 >= best * CLEAN and (mv.kind == Moves.Kind.SMASH or (dealt >= BIG
-		and (mv.name == &"dair" or HEAVY.get(_name(sim, int(e.attacker)), []).has(mv.name))))
+		and (mv.name == &"dair" or HEAVY.get(LineRow.who(e, int(e.attacker), sim), []).has(mv.name))))
 
 
 static func _from_above(e: Dictionary, sim: Sim) -> bool:
 	var by: Fighter = sim.fighters[int(e.attacker)]
-	var mv: Moves.Move = by._moves.get_move(int(e.get("move", by.move)))
-	return mv != null and (mv.name == &"dair" or CRUSH.get(_name(sim, int(e.attacker)), []).has(mv.name))
+	var mv: Moves.Move = LineRow.moves(e, int(e.attacker), sim).get_move(int(e.get("move", by.move)))
+	return mv != null and (mv.name == &"dair" or CRUSH.get(LineRow.who(e, int(e.attacker), sim), []).has(mv.name))
 
 
 ## Whether this blow gets it, if it can: by the hit itself, so by the match's seed and presses, the same for everybody and in every replay.
@@ -249,7 +249,7 @@ static func _seed(e: Dictionary, sim: Sim) -> int:
 
 
 static func _name(sim: Sim, i: int) -> String:
-	return sim.fighter_names[i] if i < sim.fighter_names.size() else ""
+	return sim.who(i)
 
 
 ## Fighter t's last life is the last of that side, against one other side. `lives`: everybody's (_lives()), else as they are now.
@@ -527,7 +527,7 @@ static func _slow(hard: float) -> float:
 ## The blow e may be one: what its show needs to know of it.
 func _struck_down(e: Dictionary, sim: Sim) -> void:
 	var by: Fighter = sim.fighters[int(e.attacker)]
-	var mv: Moves.Move = by._moves.get_move(int(e.get("move", by.move)))  # null: a throw out of a grab
+	var mv: Moves.Move = LineRow.moves(e, int(e.attacker), sim).get_move(int(e.get("move", by.move)))  # null: a throw out of a grab
 	var move := "%s/%s" % [fx._kind(int(e.attacker)), mv.name if mv != null else ""]
 	var f: int = int(e.get("f", sim.frame - 1))
 	var slope: float = absf(rad_to_deg(asin(sin(deg_to_rad(int(e.angle) / 100.0)))))
