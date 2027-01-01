@@ -55,7 +55,7 @@ func test_a_won_fight_climbs_one_floor() -> void:
 	assert_eq([tower._floor, tower._from, tower._beaten.warrior, tower._foe.warrior], [1, 0, Ladder.foes[0], Ladder.foes[1]])
 	assert_eq([g.stage_id, g._who(1)], [Ladder.stages[1], Ladder.foes[1]], "the next match is made under it")
 	assert_eq(tower.cam, TowerScreen.eye(0))
-	_tick(tower, tower._come + 40)
+	_tick(tower, tower._come + 60)
 	assert_eq([tower.cam, tower._beaten.visible, tower._words.modulate.a, tower._ribbon.on], [TowerScreen.eye(1), false, 1.0, true])
 	_tick(tower, TowerScreen.WAIT)
 	assert_null(g.versus, "left alone it begins the fight itself")
@@ -130,9 +130,28 @@ func test_a_cleared_run_shows_every_banner_and_then_the_results() -> void:
 	assert_eq([Ladder.index, g.versus._kind], [0, TowerScreen.Kind.START], "a new run from the foot")
 
 
-func test_who_waits_in_the_arches_has_a_picture() -> void:
+func test_every_foe_has_his_head_of_stone() -> void:
+	var heads: Image = TowerScreen.HEADS.get_image()
+	if heads.is_compressed():
+		heads.decompress()
 	for id in Ladder.roster():
-		assert_has(TowerScreen.WAITING, id)
+		assert_has(TowerScreen.WHO, id)
+		for row in 3:
+			var at := Vector2i(TowerScreen.WHO.find(id), row) * TowerScreen.CARVED
+			assert_false(heads.get_region(Rect2i(at, TowerScreen.CARVED)).is_invisible(), "%s, row %d" % [id, row])
+
+
+func test_a_head_wakes_gives_way_and_lies_broken() -> void:
+	Ladder.begin("ronin", 3)
+	var seats: Array[Dictionary] = [{"fighter": "ronin", "colour": Color.RED}, {"fighter": "knight", "colour": Color.BLUE}]
+	var tower: TowerScreen = add_child_autofree(TowerScreen.new("colosseum", seats, 3, TowerScreen.Kind.CLIMB, "huscarl"))
+	assert_eq([tower._stone(3).a, tower._stone(2).a, tower._heat(3)], [1.0, 0.0, 0.0], "whole, and nobody's ruin where the beaten one stands")
+	_tick(tower, tower._come + TowerScreen.HEAD.y - 5)
+	assert_gt(tower._heat(3), 0.9)
+	assert_eq(tower._foe.modulate.a, 0.0, "it glows before he comes")
+	_tick(tower, 30)
+	assert_eq([tower._stone(3).a, tower._foe.modulate.a, tower._stone(2).a], [0.0, 1.0, 1.0])
+	assert_eq([tower._heat(6), tower._heat(2)], [0.0, 0.0], "cold stone")
 
 
 func test_every_floor_is_in_view_and_reduced_motion_does_not_travel() -> void:
