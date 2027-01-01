@@ -64,7 +64,10 @@ func _init() -> void:
 	_quiet("Controls and sound", controls.emit)  # the volumes and full screen are on that screen too
 	if CreditsScreen.SHOWN:
 		_quiet("Credits", credits.emit)
-	_quiet("Profile", func() -> void: over(self, ProfileScreen.new()))
+	_quiet("Profile", func() -> void:
+		var page := ProfileScreen.new()
+		page.invite.connect(invite.emit)
+		over(self, page))
 	_quiet("Archive", func() -> void: over(self, ArchiveScreen.new()))
 	if not web:
 		_quiet("Quit", func() -> void: get_tree().quit())

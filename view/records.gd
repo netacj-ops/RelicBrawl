@@ -51,7 +51,7 @@ static func read() -> Dictionary:
 
 ## A player nobody has counted yet.
 static func fresh() -> Dictionary:
-	var p := {"fighters": {}, "maps": {}, "did": {}, "streak": 0, "key": "", "title": "", "card": "", "pin": "", "colours": {}, "account": {}, "career": career(), "shown": [], "look": 1, "unseen": 0, "friends": {}}
+	var p := {"fighters": {}, "maps": {}, "did": {}, "streak": 0, "key": "", "title": "", "card": "", "pin": "", "colours": {}, "account": {}, "career": career(), "shown": [], "look": 1, "unseen": 0, "friends": {}, "looked": {"title": 0, "card": 0}}
 	for k in COUNTS:
 		p[k] = 0
 	return p
@@ -137,6 +137,10 @@ static func clean(raw: Variant) -> Dictionary:
 	for file in DirAccess.get_files_at(Sim.FIGHTERS_DIR):
 		if file.ends_with(".json"):
 			known.append(file.get_basename())
+	var ids: PackedStringArray = RETIRED.duplicate()
+	for f in feats():
+		ids.append(f["id"])
+	out["feats"] = _ids(raw.get("feats"), ids)
 	var players: Variant = raw.get("players")
 	if typeof(players) == TYPE_DICTIONARY:
 		for key: Variant in players:
@@ -146,6 +150,8 @@ static func clean(raw: Variant) -> Dictionary:
 				continue
 			var p: Dictionary = fresh()
 			_clean_profile(p, got, known)
+			for part: String in p["looked"]:  # how many feats were done when he last looked; a file from before knew no news
+				p["looked"][part] = mini(_num(got["looked"].get(part)) if got.get("looked") is Dictionary else TOP, out["feats"].size())
 			for k in COUNTS:
 				p[k] = _num(got.get(k))
 			var by: Variant = got.get("fighters")
@@ -168,10 +174,6 @@ static func clean(raw: Variant) -> Dictionary:
 		for id: Variant in trials.slice(0, 16):
 			if typeof(id) == TYPE_STRING and id.length() <= 24 and id.is_valid_identifier() and not id in out["trials"]:
 				out["trials"].append(id)
-	var ids: PackedStringArray = RETIRED.duplicate()
-	for f in feats():
-		ids.append(f["id"])
-	out["feats"] = _ids(raw.get("feats"), ids)
 	return out
 
 

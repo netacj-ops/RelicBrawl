@@ -1,7 +1,7 @@
 class_name RecordsScreen
 extends Menu.ListScreen
 ## The Archive's two lists of view/records.gd. Records, two pages: a line a named player, most matches first; the
-## ladder's (Conquest's) best run with each fighter. Challenges: every feat (`only` "title": those that give one), by
+## ladder's (Conquest's) best run with each fighter. Challenges: every feat, by
 ## how rare what they give is, how far he is, and what it gives; confirm on a done one wears its title or card, and on the title
 ## worn puts it among the three his page shows off, or takes it away again.
 
@@ -18,16 +18,14 @@ var _list: Array[Dictionary] = []  # the feats shown
 var _have := PackedInt32Array()  # each feat's number so far
 
 
-func _init(feats: bool, only := "") -> void:
+func _init(feats: bool) -> void:
 	_feats = feats
-	super("TITLES" if only == "title" else "CHALLENGES" if feats else "RECORDS", "huscarl")
+	super("CHALLENGES" if feats else "RECORDS", "huscarl")
 	if feats:
 		top = 108.0
 		pitch = 36.0
 		pages.clear()
 		for f in Records.feats():
-			if only != "" and not f.has(only):
-				continue
 			var k: int = lines.size()
 			if _list.is_empty() or _list[-1]["rarity"] != f["rarity"] or k - pages[-1] == FEATS_A_PAGE:
 				pages.append(k)
