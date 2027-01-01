@@ -372,7 +372,7 @@ func test_a_held_direction_repeats_after_14_frames_and_every_4() -> void:
 	Input.flush_buffered_events()
 	var at := PackedInt32Array()
 	var was: Control = get_viewport().gui_get_focus_owner()
-	assert_eq((was as Button).text, "Conquest", "the press itself: one step, at once")
+	assert_eq((was as Button).text, RulesScreen.LINEUP_NAME, "the press itself: one step, at once, over Online, which is not here")
 	for k in 24:
 		held._physics_process(1.0 / 60.0)
 		if get_viewport().gui_get_focus_owner() != was:
@@ -392,7 +392,7 @@ func test_the_mark_is_on_the_new_line_in_the_frame_of_the_press() -> void:
 	var m: Menu = add_child_autofree(Menu.new())
 	await wait_process_frames(2)
 	m.scene.set_process(false)
-	var solo: Button = m._main.get_child(1)
+	var solo: Button = m._oath
 	solo.grab_focus()
 	m.scene._process(1.0 / 60.0)
 	assert_eq(m.scene._blade.position.y, m.scene._blade_to(solo).y - 4.0, "the blade")
