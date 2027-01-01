@@ -245,7 +245,17 @@ static func stamps(r: Dictionary) -> PackedVector2Array:
 
 
 func _draw_front() -> void:
+	for fine in [true, false]:  # one kind, then the other: mixed, every change from rectangle to picture was a draw call of its own
+		_draw_drops(fine)
+	for t: Dictionary in things:
+		if not t.gone and not t.drawn:
+			_put(_front, t, t.at, t.size, t.turn, t.get("tint", tint))
+
+
+func _draw_drops(fine: bool) -> void:
 	for d: Dictionary in drops:
+		if d.fine != fine:
+			continue
 		var v: Vector2 = (d.v + d.p * d.dz / d.z) / d.z  # as it is seen
 		var size: float = minf(1.0 / d.z, DROP_MOST)
 		var dry: float = clampf((d.life - d.age) / 5.0, 0.0, 1.0)
@@ -258,9 +268,6 @@ func _draw_front() -> void:
 			var sheet: Dictionary = sheets.gore_drops
 			_front.draw_set_transform(at, snappedf(v.angle() + Finisher.LEAN, PI / 12.0), Vector2(px, px))
 			_front.draw_texture_rect_region(sheet.tex, Rect2(-sheet.anchor, sheet.cell), Rect2(Vector2(clampi(int(v.length() / 9.0 * 4.0) + int(d.some) % 3 - 1, 0, 2) * sheet.cell.x, 0), sheet.cell), Color(tint, dry))
-	for t: Dictionary in things:
-		if not t.gone and not t.drawn:
-			_put(_front, t, t.at, t.size, t.turn, t.get("tint", tint))
 
 
 func _draw_strands() -> void:
