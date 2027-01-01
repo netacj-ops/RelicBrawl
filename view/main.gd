@@ -325,6 +325,7 @@ func _top_screen() -> String:
 
 ## A lambda left in a static var is freed after the engine's own parts: that broke the memory on closing.
 func _exit_tree() -> void:
+	TitleScreen.settle()
 	_end_gap()
 	_drop_made()
 	Transition.wait = Callable()
@@ -521,6 +522,7 @@ func _open_title() -> void:
 	_open_menu()
 	title = TitleScreen.new()
 	title.layer = menu.layer + 1
+	title.under = menu
 	menu.scene.set_process(false)  # it stands still under the title
 	title.start.connect(func() -> void:
 		menu.scene.arrive(title)  # it frees the title once it has glided in

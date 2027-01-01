@@ -4,6 +4,7 @@ extends GutTest
 
 
 func after_each() -> void:
+	TitleScreen.settle()
 	Menu.web = OS.has_feature("web")
 	Menu.online = WebRtcTransport.works()
 	Menu.last_code = ""

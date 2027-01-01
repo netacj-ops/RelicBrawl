@@ -32,8 +32,8 @@ var _from := 0  # the frame it began on
 
 ## The fight behind the logo (the owner: "this should be animated where they are fighting in the backround", then
 ## "record a real cpu fight to use"): real CPU matches recorded by tools/art/ui/record_duel.gd and cut out by pack_duel.py,
-## played back here on the bridge at the card's size, one pair after the other, fading out and in at the seam. Every pair is
-## read under the loading page: one read at the seam froze the rain for a third of a second in a browser.
+## played back here on the bridge at the card's size, one pair after the other, fading out and in at the seam. The first is
+## read under the loading page, every other beside the game: read as the title opened, all of them held it for 1.5 s in a browser.
 const PAIRS: PackedStringArray = ["legionary_huscarl", "ronin_immortal", "han_vanguard_chief", "impi_monk"]
 const DIR := "res://art/ui/title/"
 const MID := Vector2(240, 200)  # the fight's floor centre, in world px (core/stage.gd), set on the bridge's middle
@@ -44,13 +44,20 @@ const CLASH := 2  # frames from the press to its clash: the light crosses the na
 const LEAVE := 9  # and to the change of screen, which the ring outlasts; a second press goes at once
 var _shine: TitleShine
 static var _task := -1  # a fight that arrived behind the title (view/packs.gd) is being read, beside the game
-static var _came: Array = []  # what it read. Both outlive a title left meanwhile: the next one takes it
+static var _came: Array = []  # what it read. Both outlive a title left meanwhile; the pictures do not, if no title is up by then
+static var _kept := {}  # a fight's path: its recording, parsed once a run (Duel.words). Nobody changes it
+static var _up := 0  # how many titles there are
 static var reading := false  # a thread reads a fight now, also when its title has gone: no pack is mounted meanwhile (view/packs.gd)
 var _pressed := -1  # the frame of the press; -1: none yet
 var _gone := false
+var _column := VBoxContainer.new()  # the name
+var under: CanvasLayer = null  # the menu that waits under it: not drawn while the title covers it, but for its first pictures
+const WARM := 10
+var _frames := 0
 
 
 func _init() -> void:
+	_up += 1
 	layer = 10
 	add_to_group(&"cover")  # the focus sweep stays off the menu waiting under it (Tempest.FocusSweep.covered)
 	var bg := TextureRect.new()
@@ -91,17 +98,15 @@ func _init() -> void:
 	_duel.scale = Vector2(SIZE, SIZE)
 	_duel.position = Vector2(480, DECK) - MID * 2.0 * SIZE
 	add_child(_duel)
-	for pair in PAIRS:
-		if not Packs.coming("title/" + pair):
-			_duel.take(Duel.read(DIR + pair))
-	_next()
+	if _kept.is_empty():  # the game starts, under the loading page
+		_duel.take(Duel.read(DIR + PAIRS[0], []))
+		_next()
 	add_child(_rain)  # over the fighters, under the logo and PRESS START
-	var column := VBoxContainer.new()
-	column.position = Vector2(0, 62)
-	column.size = Vector2(960, 0)
-	add_child(column)
-	Tempest.logo(column, 62)
-	_shine = TitleShine.new(column)
+	_column.position = Vector2(0, 62)
+	_column.size = Vector2(960, 0)
+	add_child(_column)
+	Tempest.logo(_column, 62)
+	_shine = TitleShine.new(_column)
 	_warm.material = MenuFx.additive()
 	_warm.draw.connect(func() -> void:
 		var breath: float = 0.5 + 0.5 * cos(_t * TAU / 2.4)
@@ -135,50 +140,85 @@ func _ready() -> void:
 	Music.follow("title", null, 0)  # the title theme from the first frame (view/music.gd)
 
 
-## The next pair comes on, of those that are here: the first always is (tools/net/cut_pck.py).
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE:
+		return
+	_up -= 1
+	if _up == 0 and not reading:
+		_came = []
+	_draw_under(true)
+
+
+## Only the drawing: for the nodes the menu is there, its buttons and its focus too.
+func _draw_under(on: bool) -> void:
+	if is_instance_valid(under):
+		for n in under.get_children():
+			if n is CanvasItem:
+				RenderingServer.canvas_item_set_visible(n.get_canvas_item(), on and n.visible)
+
+
+## The next pair comes on, of those that are here: none yet when the title has just opened again, for a few pictures.
 func _next() -> void:
 	for _k in PAIRS.size():
 		_pair = (_pair + 1) % PAIRS.size()
 		if _duel.has(DIR + PAIRS[_pair]) and (PAIRS[_pair] != BLOODY or Finisher.shows()):
-			break
-	_from = int(_t * 60.0)
-	_duel.turn(DIR + PAIRS[_pair])
+			_from = int(_t * 60.0)
+			_duel.turn(DIR + PAIRS[_pair])
+			return
 
 
-## Reads the fights that came in behind the title, one at a time and beside the game: the rain goes on. One that is read
-## has its turn at the next change-over.
+## Reads the fights, one at a time and beside the game: the rain goes on. One that is read has its turn at the next
+## change-over, the first at once.
 func _take_in() -> void:
 	if _task < 0:
 		for pair in PAIRS:
 			if not _duel.has(DIR + pair) and not Packs.coming("title/" + pair):
 				reading = true
-				_task = WorkerThreadPool.add_task(_read_beside.bind(DIR + pair))
+				_task = WorkerThreadPool.add_task(_read_beside.bind(DIR + pair, _kept.get(DIR + pair, [])))
 				return
 	elif WorkerThreadPool.is_task_completed(_task):
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
+		if _came.is_empty():  # no title was up as it came
+			return
 		_duel.take(_came)
-		Transition.read(_came[1][3])  # drawn once now, not first at the change-over
-		if not _came[1][6].is_empty():
-			Transition.read(_came[1][6][1])
+		for t: Texture2D in [_came[2], _came[4]] + _came[3].values() + _came[1][5].slice(1):  # drawn once now, not first at the change-over
+			Transition.read(t)
 		_came = []
+		if _duel.tex == null:
+			_next()
 
 
-static func _read_beside(path: String) -> void:
-	_came = Duel.read(path)
+## Waits for the fight being read: the game must not close under its thread.
+static func settle() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+	_came = []
+
+
+static func _read_beside(path: String, kept: Array) -> void:
+	_came = Duel.read(path, kept, true)
 	reading = false
+	if _up == 0:
+		_came = []
 
 
 func _process(delta: float) -> void:
 	_t += delta
-	if Packs.on:
-		_take_in()
+	_take_in()
 	var now: int = int(_t * 60.0)
-	if now - _from >= _duel.ticks.size():
-		_next()
-	var n: int = now - _from
-	_duel.modulate = Color(GRADE, clampf(minf(n, _duel.ticks.size() - 1 - n) / float(SEAM), 0.0, 1.0))
-	_duel.show_tick(n)
+	if _duel.tex != null:
+		if now - _from >= _duel.ticks.size():
+			_next()
+		var n: int = now - _from
+		_duel.modulate = Color(GRADE, clampf(minf(n, _duel.ticks.size() - 1 - n) / float(SEAM), 0.0, 1.0))
+		_duel.show_tick(n)
+	_frames += 1
+	if _frames == 2 and under is Menu:  # its words and men take their places now and are drawn once, not first as the title goes
+		(under as Menu).scene._process(0.0)
+	if _frames == WARM:
+		_draw_under(false)
 	var cell: int = now / WAVE_TICKS % 4
 	_sea.region.position.y = _sea.region.size.y * mini(cell, 4 - cell)
 	_press.modulate.a = 0.88 + 0.12 * cos(_t * TAU / 2.4)  # a slow breath, 2.4 s
@@ -216,6 +256,7 @@ func _input(event: InputEvent) -> void:
 func _leave() -> void:
 	if not _gone:
 		_gone = true
+		_draw_under(true)
 		start.emit()  # main.gd's transition (a far bolt, the veil draining like rain) takes it to the menu
 
 
@@ -230,6 +271,7 @@ static func touch_only() -> bool:
 class Duel:
 	extends Node2D
 	enum Kind { PLAIN, LIT, STRIPE, GLOW, SPENT }  # record_duel.gd's: the material a piece has in the fight
+	const REST := 34  # ms: two pictures of the game
 	const BUBBLE := preload("res://art/shaders/shield_bubble.gdshader")
 	const TWINKLE := preload("res://art/fx/shield_twinkle.png")
 	const RIPPLE := preload("res://art/fx/shield_ripple.png")
@@ -239,7 +281,9 @@ class Duel:
 	var _tints: Array = []
 	var _wakes: Array = []
 	var _rules: Array = []
-	var _read := {}  # a pair's path: [its cells, ticks, tints, picture, wakes, rules]
+	var _read := {}  # a pair's path: [its cells, ticks, tints, picture, wakes, rules, chain, blood on the floor, sheets, light map]
+	var _was := {}  # layer: the pieces it shows now, so that only what changed is set
+	var _tick := -1
 	var forms: Texture2D  # the fighters' light maps, a quarter of the picture; null: a fight recorded without
 	var _light: ShaderMaterial = FramePlayer.light_material(Lighting.of("dusk"))
 	var _floors: Array = []  # the pieces of blood that lay on the floor, each time it changed
@@ -275,8 +319,28 @@ class Duel:
 	func has(path: String) -> bool:
 		return _read.has(path)
 
-	## A pair's files, read and made ready: [its path, what _read keeps of it]. Touches no node, so any thread may.
-	static func read(path: String) -> Array:
+	## A pair's files, read and made ready: [its path, its recording, its picture, its sheets, its light map]. `kept`: the recording
+	## from before. Touches no node, so any thread may; `beside` the game it rests after each picture, or the graphics card
+	## gets them all at once.
+	static func read(path: String, kept: Array, beside := false) -> Array:
+		var got: Array = words(path) if kept.is_empty() else kept
+		var of := []
+		for file: String in [path + ".png", path + "_light.png"] + got[7].values():
+			of.append(load(file) if ResourceLoader.exists(file) else null)
+			if beside:
+				OS.delay_msec(REST)
+		for r: Dictionary in got[4]:  # the animals' grains: made at the first one they stopped the fight
+			var how: Dictionary = MoveFx.told.get("spirits", {}).get(r.get("spirit", ""), {})
+			if how.has("gait") and not Beast.made(how, MoveFx._rich()):
+				Beast.grains(how, MoveFx._rich())
+				if beside:
+					OS.delay_msec(REST)
+		var own := {}
+		for name: String in got[7]:
+			own[name] = of[2 + got[7].keys().find(name)]
+		return [path, got, of[0], own, of[1]]
+
+	static func words(path: String) -> Array:
 		var got: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path + ".json"))
 		for w: Dictionary in got.wakes:
 			w.points = w.points.map(func(p: Array) -> Vector3: return Vector3(p[0] / 20.0, p[1] / 20.0, p[2]))
@@ -288,15 +352,13 @@ class Duel:
 			var at := "res://art/frames/%s/chain." % got.chain
 			chain = [JSON.parse_string(FileAccess.get_file_as_string(at + "json")), load(at + "png")]
 		var lie: Array = got.get("floors", []).map(func(f: Array) -> Array: return f.map(func(k: float) -> Array: return got.stains[int(k)]))
-		var own := {}
-		for name: String in got.get("sheets", {}):
-			own[name] = load(got.sheets[name])
-		var lit: Texture2D = load(path + "_light.png") if ResourceLoader.exists(path + "_light.png") else null
-		return [path, [got.cells, got.ticks, got.tints.map(func(hex: String) -> Color: return Color(hex)), load(path + ".png"), got.wakes, got.rules, chain, lie, own, lit]]
+		return [got.cells, got.ticks, got.tints.map(func(hex: String) -> Color: return Color(hex)), got.wakes, got.rules, chain, lie, got.get("sheets", {})]
 
 	func take(got: Array) -> void:
 		if not has(got[0]):
-			_read[got[0]] = got[1].slice(0, 6) + [_hung(got[1][6])] + got[1].slice(7)
+			var w: Array = got[1]
+			TitleScreen._kept[got[0]] = w
+			_read[got[0]] = [w[0], w[1], w[2], got[2], w[3], w[4], _hung(w[5]), w[6], got[3], got[4]]
 
 	func _hung(chain: Array) -> Node2D:
 		if chain.is_empty():
@@ -320,14 +382,19 @@ class Duel:
 		_chain = got[6]
 		_floors = got[7]
 		if got[8].keys().any(func(name: String) -> bool: return not _moving.sheets.has(name)):  # they came in with this fight, behind the title
-			_moving.sheets = Effects.load_sheets(MoveFx.DIR)
+			_moving.sheets = MoveFx.listed(true)
 		for name: String in got[8]:
 			if _moving.sheets.has(name):
 				_moving.sheets[name].tex = got[8][name]
 		forms = got[9]
 		_animals.clear()
+		_was.clear()
+		_tick = -1
 
 	func show_tick(n: int) -> void:
+		if n == _tick:  # a screen faster than the fight
+			return
+		_tick = n
 		if _chain != null:
 			_chain.visible = false
 		_show(_lies, _floors[ticks[n][2].floor] if not _floors.is_empty() else [])
@@ -383,6 +450,8 @@ class Duel:
 	## The shadow of every drawing in the map's light, flat on the bridge.
 	func _cast(pieces: Array) -> void:
 		var lit: Array = pieces.filter(func(p: Array) -> bool: return p.size() > 7 and int(p[7]) == Kind.LIT)
+		var was: Array = _was.get(_shades, [])
+		_was[_shades] = lit
 		for k in range(_shades.get_child_count(), lit.size()):
 			var made := Lighting.Shade.new()
 			made.tone("dusk", false)
@@ -390,7 +459,7 @@ class Duel:
 		for k in _shades.get_child_count():
 			var s: Lighting.Shade = _shades.get_child(k)
 			s.visible = k < lit.size()
-			if s.visible:
+			if s.visible and (k >= was.size() or was[k] != lit[k]):
 				var p: Array = lit[k]
 				var c: Array = cells[p[0]]
 				s.position = Vector2(p[1] / 10.0, MID.y * 2.0).round()
@@ -398,6 +467,10 @@ class Duel:
 						minf(p[2] / 10.0 - s.position.y, 0.0))
 
 	func _show(on: Node2D, pieces: Array) -> void:
+		var was: Array = _was.get(on, [])
+		if _was.has(on) and is_same(was, pieces):
+			return
+		_was[on] = pieces
 		for k in range(on.get_child_count(), pieces.size()):
 			var made := Sprite2D.new()
 			made.centered = false
@@ -411,11 +484,16 @@ class Duel:
 				continue
 			var p: Array = pieces[k]
 			var c: Array = cells[p[0]]
+			var old: Array = was[k] if k < was.size() and p.size() <= 10 else []
+			if old == p:
+				continue
+			s.transform = Transform2D(p[5] / 100.0, Vector2(p[3], p[4]) / 1000.0 * c[7], 0.0, Vector2(p[1], p[2]) / 10.0)
+			s.modulate = _tints[p[6]]
+			if not old.is_empty() and old[0] == p[0] and old.slice(7) == p.slice(7):  # only moved
+				continue
 			s.texture = c[8] if c.size() > 8 else tex
 			s.region_rect = Rect2(c[0], c[1], c[2], c[3])
 			s.offset = -Vector2(c[4], c[5])
-			s.transform = Transform2D(p[5] / 100.0, Vector2(p[3], p[4]) / 1000.0 * c[7], 0.0, Vector2(p[1], p[2]) / 10.0)
-			s.modulate = _tints[p[6]]
 			_dress(s, p, c)
 			if p.size() > 10:
 				_chain.reparent(s, false)
