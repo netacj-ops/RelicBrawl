@@ -46,43 +46,6 @@ static var _came: Array = []  # what it read. Both outlive a title left meanwhil
 static var reading := false  # a thread reads a fight now, also when its title has gone: no pack is mounted meanwhile (view/packs.gd)
 var _pressed := -1  # the frame of the press; -1: none yet
 var _gone := false
-## Short pieces of real matches, one after another and round again, under the logo (tools/art/ui/title_film.gd): 960 x 540, a dot of the
-## fighters' drawings a px, 30 pictures a second, no sound. Without the file: the fights on the bridge.
-const FILM := "res://art/ui/title/film.ogv"
-var film: VideoStreamPlayer = null
-
-
-## The film in place of the bridge, and the dark at its top and foot that the letters stand on.
-func _roll() -> void:
-	film = VideoStreamPlayer.new()
-	film.stream = load(FILM)
-	film.expand = true
-	film.size = StageView.SCREEN
-	film.loop = true
-	film.autoplay = true
-	film.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	film.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	var sharp := ShaderMaterial.new()
-	sharp.shader = CloseView.SHARP
-	film.material = sharp
-	add_child(film)
-	var ramp := Gradient.new()
-	ramp.offsets = PackedFloat32Array([0.0, 0.32, 0.5, 0.66, 0.86, 1.0])
-	ramp.colors = PackedColorArray([Color(INK, 0.74), Color(INK, 0.64), Color(INK, 0.0), Color(INK, 0.0), Color(INK, 0.56), Color(INK, 0.8)])
-	var tex := GradientTexture2D.new()
-	tex.gradient = ramp
-	tex.fill_to = Vector2(0, 1)
-	tex.width = 4
-	tex.height = 540
-	var dark := TextureRect.new()
-	dark.texture = tex
-	dark.stretch_mode = TextureRect.STRETCH_SCALE
-	dark.size = StageView.SCREEN
-	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(dark)
-
-
-const INK := Color(0.07, 0.035, 0.045)
 
 
 func _init() -> void:
@@ -94,14 +57,6 @@ func _init() -> void:
 	if bg.material != null:
 		bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # as the shader wants it
 	add_child(bg)
-	if ResourceLoader.exists(FILM):
-		_roll()
-	else:
-		_bridge()
-	_letters()
-
-
-func _bridge() -> void:
 	_sea.atlas = WAVES
 	_sea.region = Rect2(0, 0, 960, WAVES.get_height() / 3)
 	var sea := TextureRect.new()
@@ -139,9 +94,6 @@ func _bridge() -> void:
 			_duel.take(Duel.read(DIR + pair))
 	_next()
 	add_child(_rain)  # over the fighters, under the logo and PRESS START
-
-
-func _letters() -> void:
 	var column := VBoxContainer.new()
 	column.position = Vector2(0, 62)
 	column.size = Vector2(960, 0)
@@ -217,19 +169,9 @@ static func _read_beside(path: String) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	var now: int = int(_t * 60.0)
-	if film == null:
-		_play_bridge(now)
-	_press.modulate.a = 0.88 + 0.12 * cos(_t * TAU / 2.4)  # a slow breath, 2.4 s
-	_warm.queue_redraw()
-	_shine.at(now, _pressed + CLASH if _pressed >= 0 else -1)
-	if _pressed >= 0 and now - _pressed >= LEAVE:
-		_leave()
-
-
-func _play_bridge(now: int) -> void:
 	if Packs.on:
 		_take_in()
+	var now: int = int(_t * 60.0)
 	if now - _from >= _duel.ticks.size():
 		_next()
 	var n: int = now - _from
@@ -237,8 +179,13 @@ func _play_bridge(now: int) -> void:
 	_duel.show_tick(n)
 	var cell: int = now / WAVE_TICKS % 4
 	_sea.region.position.y = _sea.region.size.y * mini(cell, 4 - cell)
+	_press.modulate.a = 0.88 + 0.12 * cos(_t * TAU / 2.4)  # a slow breath, 2.4 s
+	_warm.queue_redraw()
 	_far.at(now)
 	_rain.at(now)
+	_shine.at(now, _pressed + CLASH if _pressed >= 0 else -1)
+	if _pressed >= 0 and now - _pressed >= LEAVE:
+		_leave()
 	var w := fposmod(_t, 9.0) - 5.0  # every 9 s light swells twice within the clouds far off, left and right in turn
 	var flash: float = (0.5 * exp(-pow((w - 0.25) / 0.12, 2.0)) + exp(-pow((w - 0.75) / 0.22, 2.0))) * 0.5
 	var side: int = int(_t / 9.0) % 2
@@ -291,8 +238,12 @@ class Duel:
 	var _wakes: Array = []
 	var _rules: Array = []
 	var _read := {}  # a pair's path: [its cells, ticks, tints, picture, wakes, rules]
-	var _light: ShaderMaterial = FramePlayer.light_material(StageView.info("dusk").get("light", {}))
+	var forms: Texture2D  # the fighters' light maps, a quarter of the picture; null: a fight recorded without
+	var _light: ShaderMaterial = FramePlayer.light_material(Lighting.of("dusk"))
+	var _floors: Array = []  # the pieces of blood that lay on the floor, each time it changed
+	var _animals := {}  # the spirit animals under way, by their number: MoveFx keeps their way in them
 	var _shades := Node2D.new()  # the shadows of the fighters' own drawings
+	var _lies := Node2D.new()
 	var _under := Node2D.new()  # a sprite a piece, made as they are first needed
 	var _over := Node2D.new()
 	var _world := Node2D.new()  # world px: the broken ground and the bubbles
@@ -303,7 +254,7 @@ class Duel:
 	func _init() -> void:
 		_moving.remove_child(_moving.back)
 		_world.draw.connect(_ground)
-		for n: Node2D in [_moving.back, _shades, _under, _world, _over, _moving]:
+		for n: Node2D in [_moving.back, _lies, _shades, _under, _world, _over, _moving]:
 			add_child(n)
 		for n: Node2D in [_moving.back, _world, _moving]:
 			n.scale = Vector2(2, 2)
@@ -332,11 +283,16 @@ class Duel:
 		if got.get("chain", "") != "":
 			var at := "res://art/frames/%s/chain." % got.chain
 			chain = [JSON.parse_string(FileAccess.get_file_as_string(at + "json")), load(at + "png")]
-		return [path, [got.cells, got.ticks, got.tints.map(func(hex: String) -> Color: return Color(hex)), load(path + ".png"), got.wakes, got.rules, chain]]
+		var lie: Array = got.get("floors", []).map(func(f: Array) -> Array: return f.map(func(k: float) -> Array: return got.stains[int(k)]))
+		var own := {}
+		for name: String in got.get("sheets", {}):
+			own[name] = load(got.sheets[name])
+		var lit: Texture2D = load(path + "_light.png") if ResourceLoader.exists(path + "_light.png") else null
+		return [path, [got.cells, got.ticks, got.tints.map(func(hex: String) -> Color: return Color(hex)), load(path + ".png"), got.wakes, got.rules, chain, lie, own, lit]]
 
 	func take(got: Array) -> void:
 		if not has(got[0]):
-			_read[got[0]] = got[1].slice(0, 6) + [_hung(got[1][6])]
+			_read[got[0]] = got[1].slice(0, 6) + [_hung(got[1][6])] + got[1].slice(7)
 
 	func _hung(chain: Array) -> Node2D:
 		if chain.is_empty():
@@ -358,10 +314,17 @@ class Duel:
 		if _chain != null:
 			_chain.visible = false
 		_chain = got[6]
+		_floors = got[7]
+		for name: String in got[8]:
+			if _moving.sheets.has(name):
+				_moving.sheets[name].tex = got[8][name]
+		forms = got[9]
+		_animals.clear()
 
 	func show_tick(n: int) -> void:
 		if _chain != null:
 			_chain.visible = false
+		_show(_lies, _floors[ticks[n][2].floor] if not _floors.is_empty() else [])
 		_show(_under, ticks[n][0])
 		_show(_over, ticks[n][1])
 		_cast(ticks[n][0] + ticks[n][1])
@@ -372,12 +335,26 @@ class Duel:
 			var of: Dictionary = _wakes[w[0]]
 			if _moving.sheets.has(_rules[w[5]].sheet):
 				_moving._wakes[w[0]] = {rule = _rules[w[5]], points = of.points.slice(w[1], w[2]), off = w[3], live = w[4] > 0, side = of.side}
+		_moving._men.assign(rest.get("men", []).map(func(p: Array) -> Vector2: return Vector2(p[0], p[1])))
 		_moving._bursts.clear()
+		var were := _animals
+		_animals = {}
 		for b: Array in rest.get("bursts", []):
 			if _moving.sheets.has(_rules[b[0]].sheet):
 				_moving._bursts.append({rule = _rules[b[0]], at = Vector2(b[1], b[2]) / 20.0, side = b[3], age = b[4], colour = Color(b[5]), turn = b[6], over = b[7] > 0})
 				if b[8] >= 0:
 					_moving._bursts[-1].frame = b[8]
+				if b.size() > 9:
+					_moving._bursts[-1].merge(b[9], true)
+				if b.size() > 9 and b[9].has("n"):
+					var now: Dictionary = _moving._bursts[-1]
+					if now.has("rest"):
+						now.rest = Vector2(now.rest[0], now.rest[1])
+					now.who = int(now.who)
+					var one: Dictionary = were.get(now.n, now)
+					one.merge(now, true)
+					_moving._bursts[-1] = one
+					_animals[now.n] = one
 		_moving.queue_redraw()
 		_moving.back.queue_redraw()
 		_broken = rest.get("ground", [])
@@ -467,6 +444,9 @@ class Duel:
 				m.set_shader_parameter("zoom", c[6])
 				m.set_shader_parameter("ground", Vector2(c[0] + c[4], c[1] + c[5]))
 				m.set_shader_parameter("sunk", p[9])
+				if kind == Kind.LIT:
+					m.set_shader_parameter("form_map", forms)
+					m.set_shader_parameter("form_size", forms.get_size() if forms != null and c.size() <= 8 else Vector2.ZERO)
 			Kind.GLOW:
 				m.set_shader_parameter("box", Vector4(c[0], c[1], c[2], c[3]))
 				m.set_shader_parameter("px", 1.0 / c[6])

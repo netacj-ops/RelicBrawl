@@ -1,5 +1,5 @@
 """pack_duel.py: the pieces a recorded title fight shows (build/duel_<pair>.json, tools/art/ui/record_duel.gd), cut from the fighters' and the
-effects' own sheets into one small picture, art/ui/title/<pair>.png, with its .json: the title then loads no fighter's whole art.
+effects' own sheets into one small picture, art/ui/title/<pair>.png, with its .json and, a quarter of it, the fighters' light maps, <pair>_light.png: the title then loads no fighter's whole art.
 Usage: python -B tools/art/ui/pack_duel.py [pair ...]
 """
 import json
@@ -38,7 +38,18 @@ def cut(sheets, cell, texel=0.0):
         a[..., :3] /= np.maximum(a[..., 3:], 1e-4)
         gx, gy, zoom = gx * size[0] / im.width, gy * size[1] / im.height, zoom / fine
         im = Image.fromarray((np.clip(a, 0, 1) * 255).round().astype(np.uint8), "RGBA")
-    return im, gx, gy, zoom
+    return im, gx, gy, zoom, (x + box[0], y + box[1], x + box[2], y + box[3])
+
+
+def light_of(sheets, cell, size):
+    """The light map of a fighter's piece, cut the same way, at the piece's size; None without one."""
+    path, x, y, w, h, *_ = cell
+    path = path.replace(".png", "_light.png")
+    if not cell[8] or not (ROOT / path.removeprefix("res://")).exists():
+        return None
+    if path not in sheets:
+        sheets[path] = Image.open(ROOT / path.removeprefix("res://")).convert("RGBA").resize(sheets[cell[0]].size, Image.BILINEAR)
+    return sheets[path].crop(size[2:]).resize(size[:2], Image.BOX)
 
 
 def place_all(cuts):
@@ -59,6 +70,7 @@ def pack(pair):
     for texel in np.arange(0.6, 1.2, 0.02):  # the finest drawings give way first, and only until the pair fits
         cuts = [cut(sheets, c, texel) for c in new]
         at, high = place_all(cuts)
+        high += -high % 4  # a light map is a quarter of it
         if high <= HIGH:
             break
     assert high <= HIGH, "%s: %d px high even so: a shorter stretch" % (pair, high)
@@ -66,6 +78,12 @@ def pack(pair):
     for (im, *_), p in zip(cuts, at):
         out.paste(im, p)
     out.save(ROOT / "art/ui/title" / (pair + ".png"), optimize=True)
+    forms = Image.new("RGBA", (WIDE, high), (128, 128, 0, 0))
+    for (im, *_, box), p, c in zip(cuts, at, new):
+        form = light_of(sheets, c, (*im.size, *box))
+        if form:
+            forms.paste(form, p)
+    forms.resize((WIDE // 4, high // 4), Image.BOX).save(ROOT / "art/ui/title" / (pair + "_light.png"), optimize=True)
     # a finer piece is drawn larger by what it was made smaller: its scale is in the cell
     cells = [[*p, c[0].width, c[0].height, round(c[1], 1), round(c[2], 1), round(c[3], 4), round(c[3] / was[7], 4)] for c, p, was in zip(cuts, at, new)]
     place = iter(cells)
