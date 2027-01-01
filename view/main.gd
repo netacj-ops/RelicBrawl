@@ -927,6 +927,10 @@ func _open_versus() -> void:
 		var cpu: bool = net == null and _is_cpu(i)
 		seats.append({"fighter": _who(i), "colour": PLAYER_COLOURS[i], "cpu": cpu, "alt": alt_swap(i), "words": "LV %d" % FighterSelect.levels[i] if cpu
 			else (net.name_of(i) if net != null else PlayerNames.shown(i))})
+		if net != null:
+			seats[i]["card"] = net.card_of(i)
+		elif not cpu and Records.named(PlayerNames.list[i]):
+			seats[i]["card"] = Profile.card(PlayerNames.list[i], seats[i].fighter)
 	versus = VersusScreen.new(stage_id, seats)
 	versus.done.connect(_end_versus)
 	add_child(versus)
@@ -1275,9 +1279,10 @@ func _tick_camp() -> void:
 		net.notice = ""
 	if chooser == null:
 		return
+	net.card = Profile.card(Profile.name_of(), net.fighter)
 	net.more.clear()  # the host counts them, or too many come in; their fighters are told once they are picked (_take_pick)
 	for s in range(1, chooser.own):
-		net.more.append({"fighter": net.fighter, "name": PlayerNames.list[s], "alt": -1})
+		net.more.append({"fighter": net.fighter, "name": PlayerNames.list[s], "alt": -1, "card": Profile.card(Profile.name_of(s), net.fighter)})
 	_tell_lines(chooser.lines, _line_size() - 1)  # as far as picked; whole only once they are sure of it
 	var guests: Array[Dictionary] = []
 	var linked: PackedInt32Array = net.net.peers()
@@ -1315,9 +1320,10 @@ func _take_pick() -> void:
 	net.fighter = picks[0]
 	net.player_name = PlayerNames.list[0]
 	net.alt = FighterSelect.alts[0]
+	net.card = Profile.card(Profile.name_of(), picks[0])
 	net.more.clear()
 	for s in range(1, _party):
-		net.more.append({"fighter": picks[s], "name": PlayerNames.list[s], "alt": FighterSelect.alts[s]})
+		net.more.append({"fighter": picks[s], "name": PlayerNames.list[s], "alt": FighterSelect.alts[s], "card": Profile.card(Profile.name_of(s), picks[s])})
 	_tell_lines(lineup)
 
 
@@ -1980,7 +1986,7 @@ func _show_results() -> void:
 		hud.banner = "SUDDEN DEATH"  # in the GAME beat's place: the HUD shows no beat under a banner
 		if _first.is_empty():  # at once: online the decider may start here before this screen's beat is over
 			Moments.play("sudden")
-			_first = {"rows": ResultsScreen.placings(sim, sim.start_lives), "frames": _fight_frames(),
+			_first = {"mode": sim.rules.mode, "rows": ResultsScreen.placings(sim, sim.start_lives), "frames": _fight_frames(),
 					"score": sim.score.duplicate() if sim.rules.mode == MatchRules.Mode.TIME else null}
 	if won and net != null and not _counted and not decider and sim.frame - _won_at >= (RESULTS_AT if sim.winner() == -2 else SKIP_FROM):
 		_told = _tell_match()  # not with the results: under F8's screen they never open, and the host's rematch may come before them
@@ -2078,9 +2084,9 @@ func _tell_match() -> Dictionary:
 	for i in count:
 		var place: int = rows.filter(func(row: Array) -> bool: return row[1] == i)[0][0]
 		seats.append({"seat": i, "fighter": _who(i), "name": hud.tags[i], "cpu": hud.bots[i], "place": place, "kos": stats.kos[i],
-			"falls": stats.falls[i], "sds": stats.sds[i], "dealt": MatchStats.percent(stats.dealt[i]), "taken": MatchStats.percent(stats.taken[i]),
+			"falls": stats.falls[i], "sds": stats.sds[i], "dealt": MatchStats.percent(stats.dealt[i]), "taken": MatchStats.percent(stats.taken[i]), "did": stats.did[i],
 			"won": w >= 0 and (i == w or (teams and sim.rules.teams[i] == sim.rules.teams[w]))})
-	match_over.emit({"winner": w, "frames": frames, "stage": stage_id, "mode": sim.rules.mode,
+	match_over.emit({"winner": w, "frames": frames, "stage": stage_id, "mode": int(_first.get("mode", sim.rules.mode)) if sim.rules.sudden else sim.rules.mode, "teams": teams,
 		"solo": "training" if Training.on else solo, "seats": seats})
 	return {"stats": stats, "frames": frames, "header": header, "rows": rows, "score": _first.get("score"), "stage": stage_id}
 

@@ -22,6 +22,7 @@ var asked := ""  # the code typed: the room server has not said it back yet
 var scene := MenuScene.new()
 var wait := Ticker.new(Vector2(TEXT, TOP))
 var shown := {}
+var cards := PlayerCard.Row.new()
 var pick := 0  # at the end: 0 the first word (Try again), 1 To the menu
 var _words := Control.new()
 var _small := Control.new()
@@ -36,6 +37,7 @@ func _init(host := true, code := "") -> void:
 	layer = 10
 	add_child(scene)
 	scene.choose(null, "Host")
+	add_child(cards)
 	for c: Control in [_small, _words]:
 		c.size = StageView.SCREEN
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -50,10 +52,11 @@ func _init(host := true, code := "") -> void:
 
 
 ## What a player in this room is to see now: {head, code, big (his own code, to read out), wait (what for; "": nothing),
-## lines, note, begin (the host can start), friend (somebody is in), over, again (the same room can be tried once more)}.
+## cards (NetGame.room_cards), lines, note, begin (the host can start), friend (somebody is in), over, again (the same room can be tried once more)}.
 static func of(net: NetGame, host: bool, typed := "") -> Dictionary:
 	var lines := PackedStringArray()
 	var out := {"head": "", "code": net.net.code, "big": false, "wait": "", "lines": lines, "note": "",
+		"cards": [] if net.over != "" else net.room_cards if not net.room_cards.is_empty() else [[maxi(net.net.me, 0), PlayerNames.clean(net.player_name), net.card]],
 		"begin": false, "friend": false, "over": false, "again": false}
 	var others: PackedInt32Array = net.net.peers()
 	var coming: PackedInt32Array = net.net.joining()
@@ -152,6 +155,8 @@ func show_state(s: Dictionary, message := "") -> void:
 	scene._stale = true
 	var fresh: bool = s != shown
 	shown = s
+	cards.put(s.get("cards", []))
+	scene._men.visible = cards.get_child_count() <= 2  # they stand clear under two
 	wait.say(s.wait)
 	wait.position.y = TOP + (LINE * s.lines.size() + 8.0 if s.big and not s.lines.is_empty() else 0.0)
 	var parts := [s.head, s.code, s.big, s.begin, s.over, s.again, s.lines.size() if s.over else 0, pick]
