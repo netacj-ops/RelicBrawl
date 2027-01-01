@@ -1,7 +1,7 @@
 extends GutTest
 ## The big moments' own sounds (view/moments.gd). Their files are never in git, so silent takes stand in for them here.
 
-const NAMES := ["mood_crowd", "mood_storm", "first", "danger", "heart", "last_stock", "comeback", "double", "lead", "shield_break", "counter", "aura", "game", "count_go"]
+const NAMES := ["mood_crowd", "mood_storm", "first", "danger", "heart", "last_stock", "comeback", "double", "lead", "shield_break", "counter", "aura", "game", "count_go", "line_next", "title_unlock", "card_unlock", "legendary_unlock", "record"]
 
 
 func before_each() -> void:
@@ -154,3 +154,25 @@ func test_every_moment_has_its_level_and_its_place() -> void:
 		assert_true(Moments.DB.has(Moments.mood(stage)), stage)
 	for db: float in Moments.DB.values():
 		assert_between(db, -14.0, 14.0)
+
+
+func test_the_next_of_a_line_sounds_once_it_is_sure() -> void:
+	var m := Moments.new()
+	var sim := _sim()
+	_step(m, sim, [])  # the map's air
+	var e := {"type": "next", "player": 1, "at": 1, "x": 0, "y": 0, "f": 1001, "key": "a"}
+	assert_eq(_step(m, sim, [e], "swamp", 999), "", "a guess")
+	m.withdraw(["a"])
+	assert_eq(_step(m, sim, [e.merged({"key": "b"}, true)], "swamp", 1000), "", "made again")
+	_step(m, sim, [], "swamp", 1002)
+	assert_eq(_step(m, sim, [], "swamp", 1003), "line_next")
+	assert_eq(_step(m, sim, [], "swamp", 1004), "", "once")
+
+
+func test_a_thing_won_sounds_by_its_rarest() -> void:
+	for one: Array in [["wins_1000", "legendary_unlock"], ["play_1", "title_unlock"], [Records.feats().filter(func(f: Dictionary) -> bool: return f.has("card") and f["rarity"] < 4)[0]["id"], "card_unlock"]]:
+		Rarity.Won.sound(one[0])
+		assert_eq(Moments.last, one[1])
+	Moments._takes["title_unlock"] = []
+	Rarity.Won.sound("play_1")
+	assert_eq(Moments.last, "record", "without its file the one of before")

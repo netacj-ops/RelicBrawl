@@ -135,6 +135,7 @@ func _named(text: String) -> void:
 		if Profile.rename(name_now, to):
 			PlayerNames.rename(0, to)
 			PlayerNames.save_file()
+			Tempest.Sound.play("click")
 		else:
 			_note = TAKEN
 			Tempest.Sound.play("back")

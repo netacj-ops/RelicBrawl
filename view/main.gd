@@ -684,6 +684,7 @@ func _look_at(under: CanvasLayer, k: int) -> void:
 	var seat: int = people[k][0]
 	var beside: int = people.slice(0, k).filter(func(one: Array) -> bool: return one[0] == seat).size()
 	net.ask_page(seat, beside)
+	Tempest.Sound.play("click")
 	var screen := PageScreen.new(people[k][1] if people[k][1] != "" else "P%d" % (k + 1), people[k][2], net.page_of.bind(seat, beside), people.size() > 1)
 	screen.next.connect(func() -> void:
 		screen.back.emit()

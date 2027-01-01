@@ -202,7 +202,7 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 			create_tween().tween_callback(Announcer.results.bind(_sim_names[w], team, spotless)).set_delay(0.9)  # after his own tune's first notes
 	for k in rows.size():  # a small stroke as each place comes up, after the title and the headings
 		create_tween().tween_callback(Moments.play.bind("tally", k)).set_delay(0.35 + (k + 2) * 0.12)  # not the reveal's: the buttons do not wait for it
-	if Array(notes).any(func(n: String) -> bool: return "A new best" in n) or not Records.gained.is_empty():
+	if Array(notes).any(func(n: String) -> bool: return "A new best" in n) and Records.gained.is_empty():  # a title won has a sound of its own
 		create_tween().tween_callback(Moments.play.bind("record")).set_delay(1.6)
 
 

@@ -56,11 +56,17 @@ class Won:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
+	## One for all that were won, the rarest's; without its file the low blow or the new best's.
+	static func sound(top: String) -> void:
+		var own: String = "legendary_unlock" if Rarity.of(top) == Rarity.LEGENDARY else "title_unlock" if Records.title_of(top) != "" else "card_unlock"
+		if not Moments.play(own):
+			Moments.play("count_3" if Rarity.of(top) >= Rarity.EPIC else "record")
+
 	func _process(delta: float) -> void:
 		var was: float = _t
 		_t += delta
-		if Rarity.of(_top) >= Rarity.EPIC and was < STRUCK and _t >= STRUCK:
-			Moments.play("count_3")
+		if was < STRUCK and _t >= STRUCK:
+			sound(_top)
 		queue_redraw()
 
 	func _draw() -> void:
