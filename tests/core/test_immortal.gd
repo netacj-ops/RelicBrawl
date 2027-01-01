@@ -272,7 +272,9 @@ func test_the_falcon_can_be_answered() -> void:
 					seen.append_array(_step(sim, N, 1, _in(AT, 0, -127) if n % 2 == 0 else N))
 				assert_true(seen.any(func(e: Dictionary) -> bool: return e.type == "falcon_home" and e.hit))
 			"his death":
-				f.y = sim.stage.blast_bottom + 10 * SUB
+				f._enter(S.AIR)
+				f.ground = -1
+				f.x = sim.stage.blast_left - 10 * SUB
 				_step(sim, N, 2)
 				assert_eq(Falcon.mode(f), Falcon.Mode.HOME)
 				continue
