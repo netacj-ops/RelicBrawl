@@ -431,6 +431,22 @@ func test_his_blows_carry_him() -> void:
 	assert_eq(f.ground, 0)
 
 
+## He steps into the forward tilt and the forward smash, and never off the floor.
+func test_he_steps_into_his_forward_blows() -> void:
+	for row: Array in [["ftilt", 10], ["fsmash", 14]]:
+		var sim := _sim(300)
+		var f: Fighter = sim.fighters[0]
+		f._start_attack(Moves.id_of(row[0]), 1)
+		_step(sim, N, 24)
+		assert_almost_eq(f.x - 200 * SUB, int(row[1]) * SUB, SUB, row[0])
+		sim = _sim(300)
+		f = sim.fighters[0]
+		f.x = sim.stage.floor_right - 4 * SUB
+		f._start_attack(Moves.id_of(row[0]), 1)
+		_step(sim, N, 24)
+		assert_eq([f.ground, f.x <= sim.stage.floor_right], [0, true], "%s at the edge" % row[0])
+
+
 ## The forward air pushes him 8 px on, once until he lands.
 func test_the_forward_air_pushes_him_once() -> void:
 	var way: Array[int] = []
@@ -454,7 +470,7 @@ func _put_up(f: Fighter, sim: Sim) -> void:
 
 
 func test_the_blade_strikes_to_its_tip() -> void:
-	for row: Array in [["nair", 24, 48], ["ftilt", 32, 50]]:  # px from his feet to the drawn tip
+	for row: Array in [["nair", 24, 48], ["ftilt", 42, 60]]:  # px from his feet to the drawn tip, and his step into the blow
 		for foe: String in Sim.fighter_list():
 			var far := 0
 			for gap in range(20, 80):
