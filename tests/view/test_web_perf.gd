@@ -143,7 +143,9 @@ func test_the_titles_press_waits_for_the_clash_and_no_longer() -> void:
 ## The title is a fight's own map in its own light, seen whole from a camera that stands still, under the letters.
 func test_the_title_stands_on_the_causeway_as_a_fight_has_it() -> void:
 	var title: TitleScreen = autofree(TitleScreen.new())
-	assert_eq(title._place.get_children(), [title._stage, title._lighting, title._duel], "the map, its light and shadows, the men")
+	assert_eq(title._place.get_children(), [title._stage, title._rain[0], title._lighting, title._duel, title._rain[1]], "the map, the far rain, its light and shadows, the men, the drops that land")
+	assert_lt(title._place.get_index(), title._rain[2].get_index(), "the near rain is before them")
+	assert_lt(title._rain[2].get_index(), title._column.get_index(), "and under the name")
 	assert_eq(title._lighting._id, TitleScreen.MAP)
 	assert_lt(title._place.get_index(), title._column.get_index(), "the name is over them")
 	assert_lt(title._place.get_index(), title._press.get_index(), "and PRESS START")

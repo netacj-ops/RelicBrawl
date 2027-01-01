@@ -20,6 +20,7 @@ var _warm := Node2D.new()  # the light behind it
 var _place := Node2D.new()
 var _stage := StageView.new()  # the map as a fight shows it: the same picture, sea, rain and light
 var _lighting := Lighting.new()
+var _rain: Array[TitleRain] = [TitleRain.new(), TitleRain.new(), TitleRain.new()]  # behind the bridge, where it lands, before everything; the map has its own between
 var _still := false  # what lives of the map (its sea, its moving clouds: 40 MB) is not here yet: it stands still
 var _alive: Array = []  # it is here, and goes to the graphics card a picture at a time before it is shown
 static var _plates: Array = []  # the map's still pictures, kept: a title opens on them at once
@@ -67,6 +68,9 @@ func _init() -> void:
 	_stage.material = pixels
 	_stage.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_place.add_child(_stage)
+	for k in 3:
+		_rain[k].depth = [TitleRain.Depth.SKY, TitleRain.Depth.LAND, TitleRain.Depth.NEAR][k]
+	_place.add_child(_rain[0])
 	_lighting.grade = pixels
 	_place.add_child(_lighting)
 	_still = not _first.is_empty() or Packs.coming("map/" + MAP)  # read as the title opens again, the sea alone held it
@@ -79,6 +83,8 @@ func _init() -> void:
 	_duel = Duel.new()
 	_duel.lighting = _lighting
 	_place.add_child(_duel)
+	_place.add_child(_rain[1])
+	add_child(_rain[2])
 	if _first.is_empty():  # the game starts, under the loading page
 		_first = Duel.read(DIR + PAIRS[0], [])
 	_duel.take(_first)
@@ -223,6 +229,9 @@ func _process(delta: float) -> void:
 	if _frames == WARM:
 		_draw_under(false)
 	_stage.at_frame(now)
+	_rain[1].men = _duel.shed() if _duel.modulate.a == 1.0 else []
+	for r in _rain:
+		r.at(now)
 	_press.modulate.a = 0.88 + 0.12 * cos(_t * TAU / 2.4)  # a slow breath, 2.4 s
 	_warm.queue_redraw()
 	_shine.at(now, _pressed + CLASH if _pressed >= 0 else -1)
@@ -277,10 +286,11 @@ class Duel:
 	var _tints: Array = []
 	var _wakes: Array = []
 	var _rules: Array = []
-	var _read := {}  # a pair's path: [its cells, ticks, tints, picture, wakes, rules, chain, blood on the floor, sheets, light map]
+	var _read := {}  # a pair's path: [its cells, ticks, tints, picture, wakes, rules, chain, blood on the floor, sheets, light map, where rain bounces off]
 	var _was := {}  # layer: the pieces it shows now, so that only what changed is set
 	var _tick := -1
 	var forms: Texture2D  # the fighters' light maps, a quarter of the picture; null: a fight recorded without
+	var _open: Array = []  # of each cell: [x, y, ...], points of its upper outline from its ground point (tools/art/ui/pack_duel.py)
 	var _light: ShaderMaterial = FramePlayer.light_material(Lighting.of(MAP))
 	var lighting: Lighting
 	const FLOOR := 400.0  # view px: the deck's walking line
@@ -352,13 +362,13 @@ class Duel:
 			var at := "res://art/frames/%s/chain." % got.chain
 			chain = [JSON.parse_string(FileAccess.get_file_as_string(at + "json")), load(at + "png")]
 		var lie: Array = got.get("floors", []).map(func(f: Array) -> Array: return f.map(func(k: float) -> Array: return got.stains[int(k)]))
-		return [got.cells, got.ticks, got.tints.map(func(hex: String) -> Color: return Color(hex)), got.wakes, got.rules, chain, lie, got.get("sheets", {})]
+		return [got.cells, got.ticks, got.tints.map(func(hex: String) -> Color: return Color(hex)), got.wakes, got.rules, chain, lie, got.get("sheets", {}), got.get("shed", [])]
 
 	func take(got: Array) -> void:
 		if not has(got[0]):
 			var w: Array = got[1]
 			TitleScreen._kept[got[0]] = w
-			_read[got[0]] = [w[0], w[1], w[2], got[2], w[3], w[4], _hung(w[5]), w[6], got[3], got[4]]
+			_read[got[0]] = [w[0], w[1], w[2], got[2], w[3], w[4], _hung(w[5]), w[6], got[3], got[4], w[8]]
 
 	func _hung(chain: Array) -> Node2D:
 		if chain.is_empty():
@@ -387,10 +397,24 @@ class Duel:
 			if _moving.sheets.has(name):
 				_moving.sheets[name].tex = got[8][name]
 		forms = got[9]
+		_open = got[10]
 		_animals.clear()
 		_was.clear()
 		_tick = -1
 		lighting.forget()
+
+	## Where the rain finds the two now, view px: a list a fighter's piece.
+	func shed() -> Array:
+		var out: Array = []
+		for p: Array in _was.get(_shades, []):
+			var on := PackedVector2Array()
+			if p[0] < _open.size():
+				var by := Transform2D(p[5] / 100.0, Vector2(p[3], p[4]) / 1000.0 * cells[p[0]][7], 0.0, Vector2(p[1], p[2]) / 10.0)
+				var of: Array = _open[p[0]]
+				for k in range(0, of.size(), 2):
+					on.append(by * Vector2(of[k], of[k + 1]))
+			out.append(on)
+		return out
 
 	func show_tick(n: int) -> void:
 		if n == _tick:  # a screen faster than the fight
