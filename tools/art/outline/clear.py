@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from edge import INK, LUM, ROUND, SCRAP, edge, has_edge, pieces, skin  # noqa: E402
 
 # how much lighter, how much fuller his colours, how much of his small patterns goes; (1, 1, 0): the outline alone, he stays as drawn
-LOOK = {"ronin": (1.3, 1.3, 0.15), "han_vanguard": (1.37, 1.15, 0.6), "immortal": (1, 1, 0), "legionary": (1.27, 1.1, 0.45), "impi": (1.25, 1.1, 0.3)}
+LOOK = {"ronin": (1, 1, 0), "han_vanguard": (1, 1, 0), "immortal": (1, 1, 0), "legionary": (1, 1, 0), "impi": (1, 1, 0)}
 
 
 def is_clear(im: Image.Image) -> bool:

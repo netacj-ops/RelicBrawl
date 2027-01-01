@@ -350,7 +350,7 @@ func _ready() -> void:
 	Menu.seat = _pad_join
 	for sound: String in ["menu_move", "menu_confirm", "menu_back", "storm_drift", "storm_pass",
 			"count_3", "count_2", "count_1", "count_go", "stock_pop", "ko_glint", "game", "pause_in", "pause_out", "whiff_light_0",
-			"title_unlock", "card_unlock", "legendary_unlock", "line_next"]:  # and the fight's
+			"unlock_title", "unlock_card", "unlock_rare", "line_next"]:  # and the fight's
 		Sfx.ui_stream(sound)
 		Moments.takes(sound)  # Sfx.ui() asks there first: looked for at the first knockout, that alone was a long picture
 	Transition.wait = func() -> bool: return net == null and (not _warming.is_empty() or not Transition.fresh.is_empty())
@@ -1656,7 +1656,7 @@ func _tick_rated() -> void:
 		var line := RatingLine.new(r.kind, net.name_of(net.me), net.name_of(1 - net.me), r.stake.me, r.stake.them)
 		line.name = "Rating"
 		results.add_child(line)
-	if results != null and results.get_node_or_null("Rating") != null and (results.get_node("Rating") as RatingLine).done():
+	if results != null and results.get_node_or_null("Rating") != null and (results.get_node("Rating") as RatingLine).rests():
 		results.tell_won()  # what the rating gave, after its line
 	if r.result.is_empty():
 		return
@@ -3360,11 +3360,11 @@ const ALTS := {
 	"jaguar": {"base": ["9d7a5e", "3f664c"], "dyes": ["red black", "blue white", "green gold", "white blue", "black gold", "ember black", "ice dark"]},  # his quilted cotton; his belt, its cloth and his feathers
 	"celtic_champion": {"base": ["303c33"], "dyes": ["red", "blue", "gold", "white", "steel", "ember", "ice"]},  # his cloak, dark green
 	"pirate": {"base": ["602d2b"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his waistcoat and scarf, dark red
-	"han_vanguard": {"base": ["732a33"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his trousers, sleeves, scarf and plume, dark red
-	"legionary": {"base": ["752823"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his cloak, tunic and crest, dark red; his shield keeps its red
+	"han_vanguard": {"base": ["582429"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his trousers, sleeves, scarf and plume, dark red
+	"legionary": {"base": ["642420"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his cloak, tunic and crest, dark red; his shield keeps its red
 	"immortal": {"base": ["303c30"], "dyes": ["red", "blue", "gold", "white", "black", "ember", "ice"]},  # his coat and the band in his turban, dark green
-	"impi": {"base": ["3b261d", "c9b087"], "dyes": ["red red", "blue blue", "green green", "gold gold", "black black", "ember ember", "ice ice"]},  # the brown of his shield's hide; his headband, loincloth and tufts
-	"ronin": {"base": ["683032", "53565c"], "dyes": ["white red", "gold blue", "gold green", "red gold", "red white", "black ember", "white ice"]},  # his sash and the cords of his armour, dark red; his hakama, grey
+	"impi": {"base": ["35221a", "c4ac84"], "dyes": ["red red", "blue blue", "green green", "gold gold", "black black", "ember ember", "ice ice"]},  # the brown of his shield's hide; his headband, loincloth and tufts
+	"ronin": {"base": ["522b2d", "4a4d51"], "dyes": ["white red", "gold blue", "gold green", "red gold", "red white", "black ember", "white ice"]},  # his sash and the cords of his armour, dark red; his hakama, grey
 }
 ## The colour of ALTS nearest each seat's own (P3's gold has none: he takes the first one left).
 const ALT_SEATS: PackedInt32Array = [1, 2, 0, 3]
