@@ -36,7 +36,7 @@ TITLE_LATER = {"ronin_knight", "han_vanguard_chief", "impi_monk"}
 # Large sheets of one fighter lie among everybody's in art/fx/move/: by how their names begin (main.gd's _packs_in lists them anew)
 OWN_SHEETS = {"rn": "ronin", "vg": "han_vanguard", "lg": "legionary", "ip": "impi", "im": "immortal", "mdj": "medjay", "bb": "pirate", "jag": "jaguar", "hl": "celtic_champion"}
 # In two packs: a fight above needs them ("sheets" in its .json), and so does the fighter, whichever arrives first. The same bytes are the same piece.
-TWICE = {"art/fx/move/%s.png" % n: "title/" + fight for fight, sheets in {"ronin_knight": ("rn", "rn_ash", "rn_beasts", "im_beasts", "im_dust"),
+TWICE = {"art/fx/move/%s.png" % n: "title/" + fight for fight, sheets in {"ronin_knight": ("rn", "rn_ash", "rn_beasts"),
     "han_vanguard_chief": ("vg", "vg_beasts", "vg_low"), "impi_monk": ("ip_beasts", "ip_dust")}.items() for n in sheets}
 
 

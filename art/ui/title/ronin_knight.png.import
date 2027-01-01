@@ -2,16 +2,15 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bpxopht4fi66r"
-path="res://.godot/imported/ronin_immortal.png-7579a7b5f38281647063bb972f7d15c5.ctex"
+path="res://.godot/imported/ronin_knight.png-b996e21b298ce56e831114c6fe89c62a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/title/ronin_immortal.png"
-dest_files=["res://.godot/imported/ronin_immortal.png-7579a7b5f38281647063bb972f7d15c5.ctex"]
+source_file="res://art/ui/title/ronin_knight.png"
+dest_files=["res://.godot/imported/ronin_knight.png-b996e21b298ce56e831114c6fe89c62a.ctex"]
 
 [params]
 
