@@ -6,7 +6,7 @@ extends Control
 
 const LEFT := 84.0
 const RIGHT := 536.0
-const ROWS: Array[float] = [388.0, 432.0]  # the two lines' heights, mine first
+const ROWS: Array[float] = [391.0, 434.0]  # the two lines' heights, mine first
 const HOLD := 25  # ticks the old number stands
 const RUN := {"ranked": 90, "duel": 150}
 const SHORT := 36  # a later ranked fight of the same day
@@ -191,11 +191,11 @@ func _sound(name: String, pitch: float, db: float) -> void:
 
 func _draw() -> void:
 	if _won == -2:
-		CloseView.say(self, LEFT, 356.0, "The result is being counted" if _ticks < LATE else "No word from the room: your profile will show it", Tempest.CREAM)
+		CloseView.say(self, LEFT, 365.0, "The result is being counted" if _ticks < LATE else "No word from the room: your profile will show it", Tempest.CREAM)
 	elif _kind == "duel" and _won >= 0 and _ticks - _told <= HOLD * 2 and not done():
-		CloseView.say(self, LEFT, 356.0, "Honor Duel: %d at stake" % absi(_sides[0].moved()), Tempest.PLAQUE_INK)
+		CloseView.say(self, LEFT, 365.0, "Honor Duel: %d at stake" % absi(_sides[0].moved()), Tempest.PLAQUE_INK)
 	else:
-		_say_number(_sides[0], 356.0)
+		_say_number(_sides[0], 365.0)
 	for s in _sides:
 		_draw_line(s)
 	for b: Array in _bits:
@@ -204,7 +204,7 @@ func _draw() -> void:
 
 ## The number over the marker and beside it what came or went.
 func _say_number(s: Lane, y: float) -> void:
-	var words: String = str(int(s.at))
+	var words: String = str(roundi(s.at))
 	var more: String = "no contest" if _won < 0 else "%s%d" % ["+" if s.moved() >= 0 else "-", absi(s.moved())]
 	var wide: float = PixelLetters.wide(words)
 	var x: float = clampf(s.x() - wide / 2.0, LEFT, RIGHT - wide - PixelLetters.wide(more) - 12.0)
@@ -248,7 +248,7 @@ func _draw_line(s: Lane) -> void:
 		var next: String = Rank.ALL[s.rank + 1][0]
 		CloseView.say(self, RIGHT - PixelLetters.wide(next), under, next, CloseView.QUIET)
 	elif not mine:
-		var words: String = str(int(s.at)) + ("" if _won < 0 else "   %s%d" % ["+" if s.moved() >= 0 else "-", absi(s.moved())])
+		var words: String = str(roundi(s.at)) + ("" if _won < 0 else "   %s%d" % ["+" if s.moved() >= 0 else "-", absi(s.moved())])
 		CloseView.say(self, RIGHT - PixelLetters.wide(words), under, words, CloseView.QUIET)
 	draw_rect(Rect2(x - 3.0, y - 4.0, 7, tall + 8.0), Color("140c0c"))  # the ember
 	draw_rect(Rect2(x - 2.0, y - 3.0, 5, tall + 6.0), HOT)
