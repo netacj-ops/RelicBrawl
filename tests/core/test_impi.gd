@@ -111,10 +111,10 @@ func test_his_steps_end_before_a_foe() -> void:
 		assert_eq((g.x - from) * side, 20 * SUB)
 
 
-## The Wrench: the drawn point reaches 11 px past the drawn sole, so it draws in whom only the point has met, and the kick lands too.
+## The Wrench: the drawn point reaches 9 px past the drawn sole, so it draws in whom only the point has met, and the kick lands too.
 func test_the_wrench_draws_in_for_the_kick() -> void:
 	for foe in Sim.fighter_list():
-		for gap: int in [24, 40, 55, 68]:
+		for gap: int in [24, 40, 50, 58]:
 			var sim := _sim(gap, foe)
 			_begin(sim, "fsmash")
 			var kicked := false
@@ -132,7 +132,7 @@ func test_the_jabs_hold_one_at_the_very_tip() -> void:
 			var one := _sim(gap, foe)
 			if _hits(_step(one, _in(AT), 1) + _step(one, N, 12)) == 1:
 				far = gap
-		assert_gt(far, 58, foe)
+		assert_gt(far, 49, foe)
 		for gap: int in [far, far - 4, far - 10]:  # the very tip, and inside it
 			var sim := _sim(gap, foe)
 			var seen: Array[Dictionary] = []
@@ -380,7 +380,7 @@ func test_his_throws_all_let_go() -> void:
 			sim.fighters[i].x += sim.stage.floor_right - 232 * SUB  # the foe two px from the edge
 		_step(sim, _in(InputFrame.GRAB), 1)
 		_step(sim, N, 16)
-		assert_eq(sim.fighters[1].state, S.HELD, "a grab reaches 34 px")
+		assert_eq(sim.fighters[1].state, S.HELD, "a grab reaches 29 px")
 		_step(sim, _in(0, way.x, way.y), 1)
 		var seen := _step(sim, N, 50)
 		assert_eq(_of(seen, "throw"), 1, str(way))
@@ -461,3 +461,28 @@ func test_the_file_must_fit_his_ghosts() -> void:
 			3: d.specials.dspecial.horns.shut = "nobody"
 			4: d.specials.nspecial.rest = 30
 		assert_gt(Moves.from_dict(d).errors.size(), 0, str(k))
+
+
+## The owner, 31 Dec: he and all he calls were too large. He is as tall as the others, no ghost taller, no animal much.
+func test_he_and_what_he_calls_are_no_giants() -> void:
+	var fx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/move/fx.json")).fx.ip_beasts
+	var spirits: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/spirits.json")).spirits
+	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/impi/impi.json"))
+	var tall: float = -float(man.anims.idle.rects[0][6]) * float(man.zoom) / 2.0
+	assert_between(tall, 40.0, 45.0, "he himself, as the others")
+	assert_eq(man.anims.ghost_stand.rects[0][6], man.anims.idle.rects[0][6], "a ghost is as tall as he")
+	for name: String in spirits:
+		if name.begins_with("ip_"):
+			for p: Array in spirits[name].poses:
+				assert_lt(float(fx.rects[p[1]][3]) * float(fx.px) / 2.0, tall * (1.3 if name == "ip_elephant" else 1.2), name)
+
+
+## A runner strikes with the spear as it is drawn that frame: far out at one end of his stride, near him at the other.
+func test_a_runner_strikes_as_far_as_his_spear_is_drawn() -> void:
+	var sim := _sim(200)
+	var f: Fighter = sim.fighters[0]
+	var life: int = Horns._row(f)[Horns.Row.RUN]
+	for row: Array in [[0, 36], [9, 25], [13, 23], [22, 36], [24, 36]]:
+		Horns._keep(f, 0, PackedInt32Array([0, 0, life - int(row[0]), 1, 0, 1, 0, 0]))
+		var far: int = Horns.blows(sim, 0)[0].boxes.reduce(func(n: int, b: PackedInt32Array) -> int: return maxi(n, maxi(b[0], b[2]) + b[4]), 0) / SUB
+		assert_eq(far, row[1], "frame %d of his run" % row[0])
