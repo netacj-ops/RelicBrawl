@@ -67,8 +67,8 @@ func _roll() -> void:
 	film.material = sharp
 	add_child(film)
 	var ramp := Gradient.new()
-	ramp.offsets = PackedFloat32Array([0.0, 0.16, 0.42, 0.66, 0.86, 1.0])
-	ramp.colors = PackedColorArray([Color(INK, 0.74), Color(INK, 0.6), Color(INK, 0.0), Color(INK, 0.0), Color(INK, 0.56), Color(INK, 0.8)])
+	ramp.offsets = PackedFloat32Array([0.0, 0.32, 0.5, 0.66, 0.86, 1.0])
+	ramp.colors = PackedColorArray([Color(INK, 0.74), Color(INK, 0.64), Color(INK, 0.0), Color(INK, 0.0), Color(INK, 0.56), Color(INK, 0.8)])
 	var tex := GradientTexture2D.new()
 	tex.gradient = ramp
 	tex.fill_to = Vector2(0, 1)

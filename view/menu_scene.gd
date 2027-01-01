@@ -44,7 +44,7 @@ const SCENES := {"Local play": "local", "Conquest": "solo", "Training": "trainin
 ## An act: [animation, times, from its tick, how many times slower]. Who has come to rest holds his last drawing: the ones before
 ## it move his seat or his feet. With any dark on him he stands further back.
 const CAST := {
-	"local": [["impi", 486, [["idle", 1]], false, 0.8, 10], ["han_vanguard", 690, [["idle", 1]], true, 0.8, 30], ["legionary", 918, [["idle", 1]], true, 0.8, 0],
+	"local": [["impi", 486, [["idle", 1]], false, 0.8, 10], ["han_vanguard", 690, [["idle", 1]], true, 0.8, 30], ["legionary", 892, [["idle", 1]], true, 0.8, 0],
 		["ronin", 592, [["idle", 1]], false, 0.0, 0], ["immortal", 812, [["idle", 1]], true, 0.0, 40]],
 	"solo": [["monk", 908, [["idle", 1]], true, 0.88, 40], ["chief", 806, [["idle", 1]], true, 0.88, 20], ["knight", 696, [["idle", 1]], true, 0.88, 0],
 		["huscarl", 524, [["idle", 1]], false, 0.0, 0]],
