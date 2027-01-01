@@ -38,6 +38,31 @@ func test_a_fighter_on_his_way_is_missing_and_drawn_as_nobody() -> void:
 	drawn.free()
 
 
+## The profile page opened before its fighter was downloaded: he comes onto the page and the card without opening it again.
+func test_a_page_and_a_card_opened_too_early_get_their_fighter() -> void:
+	_on_the_way()
+	var page := MapScreen.new(true, "monk", 700.0)
+	add_child_autofree(page)
+	var card := PlayerCard.new({"fighter": "monk"}, "A", Vector2(640, 112))
+	add_child_autofree(card)
+	var swap := {"from": PackedVector3Array([Vector3.ONE]), "to": PackedVector3Array([Vector3.ZERO])}
+	page._man.set_alt(swap)
+	page._process(0.1)
+	card._process(0.1)
+	assert_true(page._man.anims.is_empty(), "still on his way")
+	assert_eq(card._man.warrior, "monk")
+	assert_true(card._man.anims.is_empty())
+	Packs._here["fighter/monk"] = true
+	for _k in 3:
+		page._process(0.1)
+		card._process(0.1)
+	assert_false(page._man.anims.is_empty(), "on the page")
+	assert_eq(page._man.alt, swap, "in his colour")
+	assert_false(card._man.anims.is_empty(), "on the card")
+	assert_eq(card._clip.get_child_count(), 1)
+	assert_ne(page._man.shown, [], "and drawn")
+
+
 func test_the_words_fit_the_pixel_font() -> void:
 	_on_the_way()
 	var who := PackedStringArray(["monk"])

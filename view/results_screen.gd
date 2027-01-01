@@ -356,7 +356,7 @@ func _table(root: Control, rows: Array, colours: Array[Color], score: Variant, l
 			var page: Control = _pages[n / 3]
 			var x: float = COLUMNS[n]
 			if k == 0:
-				page.add_child(CloseView.Small.new(all[n][0], CloseView.QUIET, Vector2(x - 60.0, 140.0 + low), 120, HORIZONTAL_ALIGNMENT_CENTER))
+				page.add_child(CloseView.Small.new(all[n][0], CloseView.QUIET, Vector2(x - 60.0, 166.0 if rated else 140.0 + low), 120, HORIZONTAL_ALIGNMENT_CENTER))
 			page.add_child(CloseView.word(all[n][1], 22 if many else 30 if first else 26, plain, x, y, true))
 		if i < _hurt.size() and row[2] > 0 and score == null:  # the clock decided by it between level stocks; a Time match goes by its score
 			_pages[0].add_child(CloseView.Small.new("At " + Hud.percent_text(_hurt[i]), CloseView.QUIET, Vector2(COLUMNS[2] - 60.0, y + 3.0), 120, HORIZONTAL_ALIGNMENT_CENTER))

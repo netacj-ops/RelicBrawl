@@ -178,6 +178,10 @@ func _process(delta: float) -> void:
 
 func _pose(t: int) -> void:
 	super(t)
+	if _other.came():
+		var who: String = _other.warrior
+		_other.free()
+		_other = _place(who, 650.0, false)
 	_other.play(Poses.stand(_other), t + 40)  # they do not breathe as one
 
 

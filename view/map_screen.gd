@@ -118,7 +118,7 @@ func _init(storm: bool, fighter: String, x: float, bowls: Array = []) -> void:
 ## `fighter` on the stones in the place of who stood there; "" nobody.
 func stand(fighter: String) -> void:
 	if _man != null:
-		if _man.warrior == fighter:
+		if _man.warrior == fighter and not _man.came():
 			return
 		_man.free()
 		_man = null
@@ -131,6 +131,7 @@ func stand(fighter: String) -> void:
 
 ## Under the words and the fire's near light.
 func _place(fighter: String, x: float, left: bool) -> FramePlayer:
+	Packs.want(fighter)  # one still downloading is fetched next
 	var f := MenuStorm.man(self, fighter, x, left)
 	f.play(Poses.stand(f), 0)
 	move_child(f, (_canvas if _storm == null else _storm.front).get_index())
@@ -159,6 +160,10 @@ func _process(delta: float) -> void:
 	if _storm != null and _feet.x > 0.0:
 		(_words.material as ShaderMaterial).set_shader_parameter("fire", Vector3(_storm.bowl(0).x, _storm.bowl(0).y - 20.0, _storm.fire(0) if _man != null else 0.0))
 	if _man != null:
+		if _man.came():
+			var swap: Dictionary = _man.alt
+			stand(_man.warrior)
+			_man.set_alt(swap)
 		_pose(int(_t))
 
 

@@ -45,6 +45,8 @@ var held := 0  # the fight sets it before play(): how long the smash he is in wa
 var shown: Array = []  # [animation, drawing] play() put up last
 const DRILL := 26  # ticks of the Medjay's down air his sand turns: it unwinds if he lands before
 const WINNER_BLOOD := false  # off: this one floats over him (the owner, 23 Dec 2026); on again with the one laid on each drawing
+var alt := {}  # set_alt()'s
+var late := false  # made while his pack was on its way: nothing of him is here
 var _bloody := false  # set_blood() has put some on him
 var _zoom := 1.0
 var _came: Array = ["", 0]  # the animation before this one, and its last tick
@@ -80,6 +82,7 @@ func _init(warrior: String, bare := false) -> void:
 		add_child(body)
 		return
 	if Packs.missing(warrior):
+		late = true
 		return  # his pack is still on its way (view/packs.gd): nothing is drawn, and nobody stands in for him
 	if not FileAccess.file_exists(PATH % [warrior, warrior + ".json"]) and FileAccess.file_exists(Sim.FIGHTERS_DIR + warrior + ".json"):
 		warrior = STAND_IN  # a fighter whose drawings are not in yet
@@ -131,6 +134,11 @@ func _init(warrior: String, bare := false) -> void:
 		back = slash.duplicate()
 		add_child(back)
 		move_child(back, 0)
+
+
+## He was late and his drawings are here now: who shows him makes him anew.
+func came() -> bool:
+	return late and not Packs.missing(warrior)
 
 
 ## One fighter's manifest and slash list, read once; his strips and slash sheets load as they are first shown
@@ -497,6 +505,7 @@ static func light_material(light: Dictionary) -> ShaderMaterial:
 
 ## A mirror match's later player: main.gd alt_swap()'s {from, to} drawn colours swapped by the light shader; {} none.
 func set_alt(swap: Dictionary) -> void:
+	alt = swap
 	if body.material is ShaderMaterial:
 		var m := body.material as ShaderMaterial
 		m.set_shader_parameter("alt_count", (swap.get("from", PackedVector3Array()) as PackedVector3Array).size())

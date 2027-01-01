@@ -38,6 +38,7 @@ void fragment() {
 """
 
 var _man: FramePlayer = null
+var _clip: Control = null  # he stands in it
 var _t := 0.0
 var _drawn := -1
 var _rare := 0  # his title's rarity
@@ -75,16 +76,9 @@ func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPAREN
 		clip.clip_contents = true
 		clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(clip)
-		_man = FramePlayer.new(c["fighter"])
-		_man.set_light(MenuStorm.LIGHT)
-		_man.set_alt(FighterSelect._main().alt_look(c["fighter"], c["alt"]))
-		_man.scale = Vector2(-2, 2)
-		var tall := 88.0  # from his feet to the top of his first drawing, game px
-		var rects: Array = _man.anims.get(Poses.stand(_man), {}).get("rects", [])
-		if not rects.is_empty():
-			tall = -float(rects[0][6]) * _man._zoom
-		_man.position = Vector2(room.x - 92.0, 4.0 + 2.0 * tall)  # his head whole, the rest as far as the cloth goes
-		clip.add_child(_man)
+		_clip = clip
+		Packs.want(c["fighter"])  # one still downloading is fetched next
+		_stand(c["fighter"], FighterSelect._main().alt_look(c["fighter"], c["alt"]))
 	var low: bool = room.y < 70.0
 	var title: String = Records.title_of(c["title"])
 	_rare = Rarity.of(c["title"]) if title != "" else 0
@@ -120,6 +114,19 @@ func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPAREN
 	add_child(small)
 
 
+func _stand(fighter: String, swap: Dictionary) -> void:
+	_man = FramePlayer.new(fighter)
+	_man.set_light(MenuStorm.LIGHT)
+	_man.set_alt(swap)
+	_man.scale = Vector2(-2, 2)
+	var tall := 88.0  # from his feet to the top of his first drawing, game px
+	var rects: Array = _man.anims.get(Poses.stand(_man), {}).get("rects", [])
+	if not rects.is_empty():
+		tall = -float(rects[0][6]) * _man._zoom
+	_man.position = Vector2(size.x - 92.0, 4.0 + 2.0 * tall)  # his head whole, the rest as far as the cloth goes
+	_clip.add_child(_man)
+
+
 func _ready() -> void:
 	_process(0.0)
 
@@ -130,6 +137,10 @@ func _process(delta: float) -> void:
 		_small.queue_redraw()
 	if _man != null and int(_t) / Tempest.Motion.TICKS != _drawn:
 		_drawn = int(_t) / Tempest.Motion.TICKS
+		if _man.came():
+			var before: FramePlayer = _man
+			_stand(before.warrior, before.alt)
+			before.free()
 		_man.play(Poses.stand(_man), int(_t))
 
 
