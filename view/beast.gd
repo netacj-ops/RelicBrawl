@@ -69,9 +69,9 @@ static func mesh(s: Dictionary, how: Dictionary, b: Dictionary, foes: Array, ric
 	var out := [PackedInt32Array(), PackedVector2Array(), PackedColorArray(), PackedVector2Array()]
 	_walk(how, b)
 	var full := _full(how, b)
-	if rich and how.gait != "ranks":  # behind men and shields it looks like cloth
+	if rich and how.gait != "ranks" and not how.has("ghost"):  # behind men and shields it looks like cloth
 		_veil(out, s, how, b, full)
-	if how.has("ghost"):  # drawn mist far behind it and a few drawn pieces that come off it, in words of their own for the shader
+	if how.has("ghost"):  # drawn mist far behind it in place of the veil and a few drawn pieces that come off it, in words of their own for the shader
 		if not b.has("bits"):
 			b.bits = Spirit._bits(how, hash([b.id, how.sheet]))
 		var from: int = out[2].size()
@@ -81,7 +81,7 @@ static func mesh(s: Dictionary, how: Dictionary, b: Dictionary, foes: Array, ric
 		for k in range(from, out[2].size()):
 			out[2][k].b = 0.125
 	for e: Array in Spirit.EARLIER.slice(0 if rich else 1):
-		Spirit._body(out, s, how, b, foes, b.age - e[0], full * e[1], 1.0, false)
+		Spirit._body(out, s, how, b, foes, b.age - e[0], full * e[1] * (0.6 if how.has("ghost") else 1.0), 1.0, false)
 	var n: int = out[2].size()
 	Spirit._body(out, s, how, b, foes, b.age, full * maxf(Spirit._whole(how, b.age), 0.85 * clear(how, b.age)), 0.0, false)
 	for k in range(n, out[2].size()):

@@ -110,7 +110,7 @@ void fragment() {
 			float thread = soft(vec2(uv.x * 5.0 + age * 0.12, uv.y * 26.0 * broad)) * 0.65 + soft(vec2(uv.x * 11.0, uv.y * 61.0 * broad)) * 0.35;
 			float v = pow(clamp(1.0 - uv.x, 0.0, 1.0), 0.9) * sin(3.1416 * clamp(uv.y, 0.0, 1.0)) * smoothstep(0.28, 0.72, thread) * smoothstep(0.0, 0.2, uv.x);
 			v = floor(v * 5.0 + hash(ivec2(floor(art))) * 0.9) / 5.0;
-			COLOR = vec4(mix(pale, deep, 0.6 * step(0.62 - 0.12 * solid, soft(vec2(uv.x * 4.0 + 9.0, uv.y * 41.0 * broad)))), v * (0.6 + 0.4 * solid - 0.25 * clear) * says.a * (ghost > 0.0 ? 0.55 : 1.0));
+			COLOR = vec4(mix(pale, deep, 0.6 * step(0.62 - 0.12 * solid, soft(vec2(uv.x * 4.0 + 9.0, uv.y * 41.0 * broad)))), v * (0.6 + 0.4 * solid - 0.25 * clear) * says.a);
 		} else if (ghost > 0.0) {
 			ivec2 size = textureSize(TEXTURE, 0);
 			ivec2 p = clamp(ivec2(floor(uv * vec2(size))), ivec2(0), size - 1);
