@@ -382,7 +382,7 @@ def self_test() -> None:
         ".godot/imported/aura.png-ef.ctex": content(3, 900), "art/stages/quay/far.png.import": b'path="res://.godot/imported/far.png-01.ctex"',
         ".godot/imported/far.png-01.ctex": content(4, 3000), "art/stages/quay/stage.json": b'{"layers":[{"file":"far.png","alive":{"mask":"moves.png","sky":"sky.png"}},{"file":"sea_0.png","loop":{"palette":"p.png"}}]}',
         **{"art/%s.png.import" % n: b'path="res://.godot/imported/%s.png-09.ctex"' % n.split("/")[-1].encode() for n in LIVE}, **{".godot/imported/%s.png-09.ctex" % n.split("/")[-1]: content(9 + k, 800) for k, n in enumerate(LIVE)}, "art/stages/causeway/rain.png.import": b'path="res://.godot/imported/rain.png-02.ctex"',
-        ".godot/imported/rain.png-02.ctex": content(5, 100), "art/ui/empty.txt": b"",
+        ".godot/imported/rain.png-02.ctex": content(5, 100), "art/ui/empty.txt": b"", "art/ui/cards/quay.png.import": b'path="res://.godot/imported/quay.png-0a.ctex"', ".godot/imported/quay.png-0a.ctex": content(20, 300),
         "art/frames/shinobi/chain.json": b"[]", "art/frames/shinobi/chain.png.import": b'path="res://.godot/imported/chain.png-03.ctex"',
         ".godot/imported/chain.png-03.ctex": content(6, 300000), "art/ui/title/monk_huscarl.json": b"{}", "art/ui/title/shinobi_monk.json": b"{}",
         "art/ui/title/shinobi_monk.png.import": b'path="res://.godot/imported/shinobi_monk.png-04.ctex"', ".godot/imported/shinobi_monk.png-04.ctex": content(7, 400),
@@ -408,6 +408,7 @@ def self_test() -> None:
     assert shared[0] & shared[1], "and its picture is one piece, fetched once"
     assert where[".godot/imported/sheet_0.png-ab.ctex"] == where["art/frames/chief/sheet_0.png.import"] == where[".godot/imported/chief_hit_0.wav-cd.sample"] == "fighter/chief"
     assert where[".godot/imported/aura.png-ef.ctex"] == where["art/stages/quay/stage.json"] == where[".godot/imported/rain.png-02.ctex"] == where["view/main.gdc"] == ""
+    assert where[".godot/imported/quay.png-0a.ctex"] == "", "a player card is there from the start, named like a map or not"
     assert where[".godot/imported/far.png-01.ctex"] == "" and where["art/frames/monk/monk.json"] == "fighter/monk"
     for made in packs.values():
         for path, start, size, md5, _ in entries(made)[2]:

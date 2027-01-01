@@ -44,7 +44,8 @@ func test_a_hundred_titles_and_twenty_four_cards() -> void:
 			assert_has(Profile.CARDS, f["card"])
 	assert_eq([titles.size(), cards.size(), Profile.CARDS.size(), Profile.cards().size()], [100, 20, 24, 4], "four cards are free")
 	for id: String in Profile.CARDS:
-		assert_true(ResourceLoader.exists(CloseView.DIR + Profile.CARDS[id][1] + ".png"), id)
+		assert_eq((load(PlayerCard.ART % id) as Texture2D).get_size() * 2.0, PlayerCard.PAINTED, id)
+	assert_false("CloseView.DIR" in FileAccess.get_file_as_string("res://view/player_card.gd"), "a map's painting is in a pack that comes later")
 
 
 ## A file as the game wrote it before the profiles.

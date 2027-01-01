@@ -3,9 +3,9 @@ extends Control
 ## A player's card (Profile.card): a strip of painted cloth, torn at its ends, with his name, title and numbers on its dark side and
 ## his best fighter in his colour at the other end. It stands still; only he breathes. View only.
 
-const ART := "res://art/ui/cards/%s.png"  # 640 x 112, two view px a dot
+const ART := "res://art/ui/cards/%s.png"  # 320 x 56, two view px a dot; in the first pack: a map's painting comes later
 const PAINTED := Vector2(640, 112)
-const STAND_IN := Rect2(200, 268, 640, 112)  # of a map's close painting
+const PLAIN := Color("6e2f28")  # the cloth of a card whose picture is not there
 const CLOTH := """
 shader_type canvas_item;
 uniform vec2 size;
@@ -44,9 +44,8 @@ func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPAREN
 	size = room
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var id: String = c["card"]
-	var own: bool = ResourceLoader.exists(ART % id)
-	var tex: Texture2D = load(ART % id if own else CloseView.DIR + Profile.CARDS[id][1] + ".png")
-	var from := Rect2(((PAINTED - room) * Vector2(0.6, 0.5)).round() + (Vector2.ZERO if own else STAND_IN.position), room)
+	var tex: Texture2D = load(ART % id) if ResourceLoader.exists(ART % id) else null
+	var from := Rect2(((PAINTED - room) * Vector2(0.3, 0.25)).round(), room / 2.0)
 	var cloth := Control.new()
 	cloth.size = room
 	cloth.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -55,7 +54,12 @@ func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPAREN
 	m.set_shader_parameter("size", room)
 	m.set_shader_parameter("threads", 0.0 if room.y < 70.0 else 1.0)  # a low one has words there
 	cloth.material = m
-	cloth.draw.connect(func() -> void: cloth.draw_texture_rect_region(tex, Rect2(Vector2.ZERO, room), from))
+	cloth.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	cloth.draw.connect(func() -> void:
+		if tex != null:
+			cloth.draw_texture_rect_region(tex, Rect2(Vector2.ZERO, room), from)
+		else:
+			cloth.draw_rect(Rect2(Vector2.ZERO, room), PLAIN))
 	add_child(cloth)
 	if man and room.y >= 70.0:
 		var clip := Control.new()
