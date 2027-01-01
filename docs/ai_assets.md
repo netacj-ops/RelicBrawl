@@ -2525,7 +2525,7 @@ His other effect sheets are **not** AI art, each is drawn by our own scripts, no
 
 `art/ui/select/sit_impi_*.png` (his seats by the fire): **AI art**, 31 December 2026, drawn with Google's Nano Banana, by Flow; toned to the camp's light, cut and reduced by script.
 
-`art/ui/cards/longships.png`, `b_impi.png`, `b_knight.png` (player cards): **AI art**, 31 December 2026, drawn with Google's Nano Banana 2.1 in Google Flow; cut to a strip, brought down to 320 x 56 and 64 colours by `tools/art/ui/card_strips.py`. The other files of `art/ui/cards/` are strips cut by the same script from the game's own map paintings (`art/ui/close/`, logged above), until each has a picture of its own.
+`art/ui/cards/*.png` (the 40 player cards): **AI art**, 31 December 2026 (`signal_fires`, `rain_banners`, `fjord`, `ravens`) and 1 January 2027 (the others), drawn with Google's Nano Banana 2.1, Thinking High, in Google Flow. Then by script: cut to a strip, brought down to 320 x 56 and 64 colours by `tools/art/ui/card_strips.py`; `throne` and `b_immortal` were moved left and their right end continued, and in `falcons` the two birds were lifted out of the same picture and set larger.
 
 `art/ui/portraits/hud/<fighter>_line.png` (the small heads of a Blood Oath line) and `art/ui/select/hold_title_3.png`, `hold_title_5.png`: cut by `tools/art/ui/line_heads.py` and `tools/art/ui/select_title.py` from pictures listed above; no new image model work.
 
