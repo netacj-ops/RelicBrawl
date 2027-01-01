@@ -54,6 +54,7 @@ const KNOWN: Array[String] = [
 	"main.gd:_load_last",
 	"main.gd:_save_last",
 	"main.gd:_read_one",
+	"line_row.gd:art",  # all of a line-up match's before its start
 	"load_screen.gd:_init",
 	"map_screen.gd:_init",
 	"menu_scene.gd:cut",

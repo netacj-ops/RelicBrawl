@@ -753,6 +753,7 @@ func _pick_stage(hosting := false, ask := false, back := Callable()) -> void:
 		StageSelect.random_pick = ""  # from a fight: its own stage is marked, though Random drew it
 	picker = StageSelect.new(stage_id, lives_arg if lives_arg > 0 else tuning.lives, MatchClock.minutes, by_score, maps)
 	picker.platforms = rules.platforms
+	picker.lined = _line_size() > 0
 	picker.online = Training.on  # training has no rules to pick; a host picks the room's, which his start message carries
 	picker.picker_seat = _picker_seat(pick)
 	var keep := func() -> void:
@@ -840,12 +841,24 @@ func _match_rules() -> MatchRules:
 	r.sudden = not _decide.is_empty()
 	r.seats = _decide.duplicate()
 	if r.mode == MatchRules.Mode.LINEUP:
+		r.teams.clear()
 		if r.sudden:
 			r.mode = MatchRules.Mode.STOCK  # the ordinary decider, between those who stood at the end
 		elif net == null:  # online the room's own (NetGame)
 			_fill_lines(r.line_size)
 			r.lines = lineup.slice(0, count)
 	return r
+
+
+## How many fighters each one picks in order: 3 or 5 in a line-up match, else 0. Online by the room's rules.
+func _line_size() -> int:
+	var r: MatchRules = rules if net == null else net.rules
+	return r.line_size if r.mode == MatchRules.Mode.LINEUP and not Training.on and solo == "" else 0
+
+
+## How many can sit at the fire online.
+func _most() -> int:
+	return MatchRules.LINE_MOST if _line_size() > 0 else NetGame.MOST
 
 
 ## Every seat a whole line of `n`: one that has none yet, or one of the other length, gets his pick first and the rest at random.
@@ -885,7 +898,7 @@ func _new_match() -> void:
 ## A step's events to the match's numbers; a decider's are not counted: the results show the first match's.
 func _heard(events: Array[Dictionary]) -> void:
 	if not sim.rules.sudden or solo == "replay":
-		stats.heard(events)
+		stats.heard(events, sim)
 
 
 ## The set is over or left: its wins and the stage turns start again (the menu, other rules, more or fewer players).
@@ -962,17 +975,19 @@ func _pick_fighters(then: Callable, online := false, back := Callable()) -> void
 	var who := func() -> Array[bool]:
 		if _together and not (after and _party == 1):
 			var people: Array[bool] = []
-			people.resize(_party if after else mini(_people_here(), NetGame.MOST - (chooser.away.size() if chooser != null else 0)))
+			people.resize(_party if after else mini(_people_here(), _most() - (chooser.away.size() if chooser != null else 0)))
 			return people  # no CPU goes online
 		for s in MAX_PLAYERS:  # a pad that joined while the select is up has a seat on it, and a fighter in the fight
 			if not online and InputReader.has_pad(s):
 				want[0] = maxi(want[0], s + 1)
+		if _line_size() > 0:
+			want[0] = mini(want[0], MatchRules.LINE_MOST)
 		var cpu: Array[bool] = []
 		for i in (1 if online else want[0]):
 			# a pad-only seat whose pad came out here has nobody to pick for it: the CPU's, which can be taken away
 			cpu.append(not online and (_is_cpu(i) or (i in _unplugged and i >= Bindings.KEYBOARDS)))
 		return cpu
-	chooser = FighterSelect.new(_start_picks(), who)
+	chooser = FighterSelect.new(_start_picks(), who, _line_size(), lineup)
 	chooser.colours = PLAYER_COLOURS
 	chooser.together = _together and not (after and _party == 1)
 	chooser.online = online and not chooser.together
@@ -981,6 +996,7 @@ func _pick_fighters(then: Callable, online := false, back := Callable()) -> void
 	chooser.seats.connect(func(n: int) -> void: want[0] = n)  # a CPU seat added or taken away (decision 150)
 	chooser.chosen.connect(func(chose: PackedStringArray) -> void:
 		_party = chooser.own if _together else 1
+		var all := chose.duplicate()  # and the rest of everybody's lines
 		if _together:
 			chose = chose.slice(0, _party)  # the friends online choose for themselves
 			for s in range(_party, FighterSelect.alts.size()):
@@ -995,6 +1011,12 @@ func _pick_fighters(then: Callable, online := false, back := Callable()) -> void
 			_want = want[0]  # the next _restart takes it
 		for i in chose.size():
 			picks[i] = chose[i]
+			if chooser.line > 0:
+				lineup.resize(MAX_PLAYERS)
+				lineup[i] = chooser.lines[i]
+				for id in chooser.lines[i]:
+					if not id in all:
+						all.append(id)
 		_chosen = maxi(_chosen, chose.size())
 		if solo == "" and net == null:  # solo's foes are not Local play's picks, nor a room's stage his own
 			_save_last()
@@ -1002,9 +1024,9 @@ func _pick_fighters(then: Callable, online := false, back := Callable()) -> void
 		if _camp:
 			_take_pick()
 		if net == null:  # with a room open _read_picks sizes the sheets by everybody in it
-			FramePlayer.fit(chose)
+			FramePlayer.fit(all)
 		_warmed.clear()
-		_warming = chose  # read while the next screen (the stage select, the lobby) is up
+		_warming = all  # read while the next screen (the stage select, the lobby) is up
 		_close_menu()
 		(_pick_stage if _camp else then).call())
 	chooser.back.connect(func() -> void:
@@ -1209,7 +1231,7 @@ func _invite() -> void:
 		chooser.together = true
 		return
 	_party = _people_here()
-	if _party >= NetGame.MOST:
+	if _party >= _most():
 		chooser.tell("The fire is full: nobody can join")
 		return
 	_open_camp()
@@ -1256,12 +1278,13 @@ func _tick_camp() -> void:
 	net.more.clear()  # the host counts them, or too many come in; their fighters are told once they are picked (_take_pick)
 	for s in range(1, chooser.own):
 		net.more.append({"fighter": net.fighter, "name": PlayerNames.list[s], "alt": -1})
+	_tell_lines(chooser.lines, _line_size() - 1)  # as far as picked; whole only once they are sure of it
 	var guests: Array[Dictionary] = []
 	var linked: PackedInt32Array = net.net.peers()
 	linked.sort()  # they come as they were linked; the match goes by seat
 	for seat in linked:
 		if net._links.has(seat):
-			guests.append({"fighter": net._picks.get(seat, "knight"), "name": net._names.get(seat, ""), "alt": net._alts.get(seat, -1)})
+			guests.append({"fighter": net._picks.get(seat, "knight"), "name": net._names.get(seat, ""), "alt": net._alts.get(seat, -1), "line": net._lines.get(seat, PackedStringArray())})
 			guests.append_array(net._more_of(seat))
 	chooser.away = guests
 	chooser.code = net.net.code
@@ -1295,11 +1318,33 @@ func _take_pick() -> void:
 	net.more.clear()
 	for s in range(1, _party):
 		net.more.append({"fighter": picks[s], "name": PlayerNames.list[s], "alt": FighterSelect.alts[s]})
+	_tell_lines(lineup)
+
+
+## Everybody's line at this computer to the room, `most` fighters of each: its rules may ask for lines of another length than the
+## last ones here, and then none is told and he is asked to pick (_net_tick).
+func _tell_lines(all: Array[PackedStringArray], most := MatchRules.LINE_SIZES[-1]) -> void:
+	for s in 1 + net.more.size():
+		var his := PackedStringArray()
+		if _line_size() > 0 and s < all.size() and (most < _line_size() or all[s].size() == _line_size()):
+			for id in all[s].slice(0, most):
+				if id != FighterSelect.RANDOM:
+					his.append(id)
+		if s > 0:
+			net.more[s - 1].line = his
+		else:
+			net.line = his
 
 
 ## Reads the art of every fighter picked in the room that is not read yet: his own at once, the others' as the host tells.
 func _read_picks() -> void:
 	var all: PackedStringArray = PackedStringArray([net.fighter] + net.more.map(func(one: Dictionary) -> String: return one.fighter)) + net.room_picks
+	if _line_size() > 0:
+		for his: PackedStringArray in [net.line] + net.more.map(func(one: Dictionary) -> PackedStringArray: return one.get("line", PackedStringArray())):
+			all.append_array(his)
+		for seat: int in net.room_lines:
+			for his: PackedStringArray in net.room_lines[seat]:
+				all.append_array(his)
 	if FramePlayer.fit(all):
 		net.has.clear()  # to be read again, in the other size
 		_warmed.clear()
@@ -1329,7 +1374,12 @@ func _net_tick() -> void:
 	if _camp:
 		_tick_camp()
 		return
-	if (chooser != null or mapping) and (net.over != "" or net.session == null):
+	var short: bool = net.session == null and net.over == "" and net.net.me >= 0 and net.line.size() < _line_size()  # the room asks for a line he has not picked yet
+	if short and chooser == null and menu == null and controls == null:
+		_pick_fighters(_take_pick, true, _leave)
+	if short and chooser != null:
+		_tell_lines(chooser.lines, _line_size() - 1)
+	if (chooser != null or mapping) and (net.over != "" or (net.session == null and not short)):
 		_close_menu()  # the room ended or is a lobby again: that is what he must read now
 	if played and net.session == null and net.over == "":  # the last friend left: the host is back in his lobby (NetGame._to_lobby)
 		_close_versus()
@@ -1471,6 +1521,8 @@ func _restart() -> void:
 	if _decide.is_empty():  # a sudden death is between the tied seats: who joined waits for the match after it
 		count = maxi(count, _joining)  # pads that joined mid-fight (_pad_join)
 		_joining = 0
+		if _line_size() > 0:
+			count = mini(count, MatchRules.LINE_MOST)
 	if sim != null and count != sim.fighters.size():
 		wins.fill(0)  # more or fewer players: a new set
 	if _decide.is_empty():  # a decider is the same fight: who has no pad stands idle in it too
@@ -1517,6 +1569,8 @@ func _reset_view() -> void:
 	effects.clear()
 	ko_show.clear()
 	ko_show.warm(cast())
+	for id in cast() if not sim.lines.is_empty() else PackedStringArray():
+		LineRow.art(id)  # the small heads, for the cards
 	birds.clear()
 	lighting.forget()  # a hit's light of the old fight would come back at its frame
 	SwordFire._shown.clear()
@@ -1773,7 +1827,7 @@ func _who(i: int) -> String:
 ## read before the start, so that nobody's coming in waits for a file; of the drawings themselves only the last ones stay unpacked (Drawings.ALL).
 func cast() -> PackedStringArray:
 	if sim.lines.is_empty():
-		return sim.fighter_names
+		return sim.fighter_names.duplicate()  # whoever clears his list must not clear the match's
 	var out := PackedStringArray()
 	for k in sim.rules.line_size:
 		for line in sim.lines:
@@ -1866,7 +1920,7 @@ func _physics_process(_delta: float) -> void:
 		_net_tick()
 	elif not paused and not _screen_open():
 		if Packs.on and title == null and not Packs.late(cast()).is_empty():  # the one made behind the title is not seen
-			_warming = cast().duplicate()  # a fight begun before its fighters are down: it stands until they are (_late)
+			_warming = cast()  # a fight begun before its fighters are down: it stands until they are (_late)
 		elif not (sim.start_left > 0 and (Transition.covering() or holds_start and _top != "fight")):  # the count waits until the cloud has cleared; never online
 			_advance()
 	elif effects.calm():  # paused or a screen: the shake would freeze on (attack audit #61)

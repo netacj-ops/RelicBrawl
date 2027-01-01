@@ -14,6 +14,7 @@ var kos := PackedInt32Array()
 var falls := PackedInt32Array()
 var sds := PackedInt32Array()  # falls that nobody caused
 var ko_of: Array[PackedInt32Array] = []  # ko_of[a][b]: how often a KO'd b
+var fell_to: Array[PackedStringArray] = []  # a line-up match: who knocked out each of player i's, in order; "" = himself
 var _keyed := {}  # online: a guessed event by its key, so it can be taken back
 
 
@@ -23,6 +24,9 @@ func _init() -> void:
 
 func clear() -> void:
 	ko_of.clear()
+	fell_to.clear()
+	for i in SEATS:
+		fell_to.append(PackedStringArray())
 	_keyed.clear()
 	for list: String in ["dealt", "taken", "kos", "falls", "sds"]:
 		var zero := PackedInt32Array()
@@ -34,8 +38,18 @@ func clear() -> void:
 		ko_of.append(none)
 
 
-func heard(events: Array[Dictionary]) -> void:
+## `sim`: a line-up match's, whose players are somebody else after each fall.
+func heard(events: Array[Dictionary], sim: Sim = null) -> void:
 	for e in events:
+		if sim != null and e.type == "ko" and e.has("who"):
+			var a: int = Sim.striker(e)
+			var by := ""
+			if a >= 0 and a != int(e.player):
+				by = sim.who(a)
+				for other in events:  # both fell at once: he is the next one already
+					if other.type == "ko" and int(other.player) == a:
+						by = other.who
+			fell_to[int(e.player)].append(by)
 		_count(e, 1)
 		if e.has("key") and e.type in DAMAGE:
 			_keyed[e.key] = e
@@ -72,6 +86,12 @@ func _count(e: Dictionary, times: int) -> void:
 ## Whole % for the screen.
 static func percent(thousandths: int) -> int:
 	return (thousandths + 500) / 1000
+
+
+## "Fell to Knight, himself, Ronin": who knocked out each of player i's line, in order; "" if none fell.
+func fell_line(i: int) -> String:
+	var who: Array = Array(fell_to[i]).map(func(id: String) -> String: return FighterSelect.shown(id) if id != "" else "himself")
+	return "Fell to " + ", ".join(PackedStringArray(who)) if not who.is_empty() else ""
 
 
 ## "KO'd: Ronin x2, Knight": whom player `i` KO'd, named by `names`; "" if nobody.

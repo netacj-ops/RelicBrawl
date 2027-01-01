@@ -92,6 +92,8 @@ static func of(net: NetGame, host: bool, typed := "") -> Dictionary:
 		lines.append("%d players   %s" % [maxi(net._people, others.size() + 1), NetGame.quality(net.ping_ms)])
 		if net.room_delay != "":
 			lines.append(delay(net.room_delay))
+		if net.rules.mode == MatchRules.Mode.LINEUP:  # he is asked for more than one fighter: it says why
+			lines.append(RulesScreen.line(net.rules))
 		out.lines = lines
 		out.wait = "Loading the fighters" if net.loading else "Waiting for the host"
 		out.note = NetGame.KEEP_IN_FRONT

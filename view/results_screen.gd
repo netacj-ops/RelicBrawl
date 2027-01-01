@@ -65,6 +65,7 @@ var _figure: FramePlayer  # the winner's
 var _stage := "causeway"
 var _bare := false  # it was fought without the stage's platforms
 var _stats: MatchStats = null  # the match's numbers (view/match_stats.gd), or null
+var _lines: Array[PackedStringArray] = []  # a line-up match's
 var _tally: Array = []  # [KOs scored, falls nobody caused] by player (the HUD's count), or empty
 var _hurt := PackedInt32Array()  # each player's damage when the clock ended the match (it decides between level stocks), or empty
 var _names := PackedStringArray()
@@ -108,6 +109,7 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	_online = online
 	_from = sim.frame
 	_sim_names = standing(sim)
+	_lines = sim.lines
 	layer = 8  # over the HUD (5), under the menus (10)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -351,8 +353,31 @@ func _table(root: Control, rows: Array, colours: Array[Color], score: Variant, l
 			page.add_child(CloseView.word(all[n][1], 22 if many else 30 if first else 26, plain, x, y, true))
 		if i < _hurt.size() and row[2] > 0 and score == null:  # the clock decided by it between level stocks; a Time match goes by its score
 			_pages[0].add_child(CloseView.Small.new("At " + Hud.percent_text(_hurt[i]), CloseView.QUIET, Vector2(COLUMNS[2] - 60.0, y + 3.0), 120, HORIZONTAL_ALIGNMENT_CENTER))
-		if _stats != null and rows.size() > 2 and not many:
+		if i < _lines.size():
+			var line := Heads.new()
+			line.who = _lines[i]
+			line.fell = row[3]
+			line.position = Vector2(CloseView.X + 45.0, y + 17.0)
+			_pages[0].add_child(line)
+			if _stats != null:
+				_pages[1].add_child(CloseView.Small.new(_stats.fell_line(i), CloseView.QUIET, Vector2(CloseView.X + 45.0, y + 21.0)))
+		elif _stats != null and rows.size() > 2 and not many:
 			_pages[1].add_child(CloseView.Small.new(_stats.kod_line(i, shown), CloseView.QUIET, Vector2(CloseView.X + 45.0, y + 19.0)))
+
+
+## A line-up under its player's name: the small heads in order, the fallen ones grey.
+class Heads:
+	extends Control
+
+	var who: PackedStringArray
+	var fell := 0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		for k in who.size():
+			LineRow.head(self, Vector2(k * 30.0, 0), who[k], k < fell)
 
 
 ## A row's numbers, [name, number] each, three to a page; "" = not known. A time match (`score`: each fighter's) has no stocks.

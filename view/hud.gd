@@ -863,9 +863,12 @@ func _meter(i: int) -> void:
 	if mode() == MODE_TIME:  # a time match: nobody loses a stock, the signed score stands where they did
 		_figures(box.position + Vector2(2, 56), "%+d" % score(i) if score(i) != 0 else "0", false, _a(Tempest.CREAM))
 	else:
-		_lives(f.lives, box.position + Vector2(0, 47), line, art[1], lost)
+		if sim.lines.is_empty():
+			_lives(f.lives, box.position + Vector2(0, 47), line, art[1], lost)
+		else:
+			_line_up(i, box, his, lost)
 	for k in (Fighter.CHARGES if art[2] and not out else 0):  # the whirls he has left in this life, right of the signs
-		_canvas.draw_texture_rect_region(WHIRL, Rect2(box.position + (Vector2(box.size.x - 8 * Fighter.CHARGES + k * 8, -14) if narrow else Vector2(130 + k * 8, 41)), Vector2(7, 12)), Rect2(0 if k < f.charges else 7, 0, 7, 12), _a(Color.WHITE))
+		_canvas.draw_texture_rect_region(WHIRL, Rect2(box.position + (Vector2(box.size.x - 8 * Fighter.CHARGES + k * 8, -14) if narrow else Vector2(maxf(130.0, 4.0 + 30.0 * sim.rules.line_size if not sim.lines.is_empty() else 0.0) + k * 8, 41)), Vector2(7, 12)), Rect2(0 if k < f.charges else 7, 0, 7, 12), _a(Color.WHITE))
 	for k in (set_wins(i) if WIN_DOTS else 0):  # a set's wins: small gold dots under the card
 		_dot(Vector2(box.position.x + 9 + k * 7, box.end.y + 4))
 	_alpha = 1.0
@@ -881,6 +884,28 @@ func _heads(who: String) -> Array:
 	if who != "" and not _faces.has(who):
 		_faces[who] = [load(BUST % who) if ResourceLoader.exists(BUST % who) else null, load(STOCK % who) if ResourceLoader.exists(STOCK % who) else null, FileAccess.file_exists(FramePlayer.PATH % [who, "stripes.json"])]
 	return _faces[who] if who != "" else [null, null, false]
+
+
+## A line-up match: the small heads of player i's line in order, where his stocks would stand. Those who fell are grey, one in his
+## colour runs under who fights; while he waits to come back the name of the next one stands over his own.
+func _line_up(i: int, box: Rect2, his: Color, lost: int) -> void:
+	var now: int = sim.rules.line_size - sim.fighters[i].lives  # the line's length once all fell
+	var step: float = minf(30.0, floorf((_pitch() - 6.0) / sim.lines[i].size()))
+	for k in sim.lines[i].size():
+		var at: Vector2 = box.position + Vector2(k * step, 36)
+		LineRow.head(_canvas, at, sim.lines[i][k], k < now, _a(Color.WHITE))
+		if k == now - 1 and lost < LOST_FRAMES:
+			LineRow.head(_canvas, at, sim.lines[i][k], false, _a(Color(1, 1, 1, 1.0 - float(maxi(lost, 0)) / LOST_FRAMES)))
+		if k == now:
+			_canvas.draw_rect(Rect2(at + Vector2(2, LineRow.SIZE.y + 1), Vector2(LineRow.SIZE.x - 4, 1)), _a(his.lightened(0.25)))
+	var f: Fighter = sim.fighters[i]
+	if f.state == Fighter.State.RESPAWN and sim.winner() == -1:
+		var name: String = FighterSelect.shown(sim.who(i))
+		var words: String = "Next: " + name
+		if PixelLetters.wide(words) > _pitch() - NAME_X - 6.0:
+			words = name
+		var ink: float = minf(1.0, f.state_frame / 10.0)
+		PixelLetters.say(_canvas, box.position.x + NAME_X, box.position.y - 20.0, words, _a(Color(Tempest.CREAM, ink)), _a(Color(PixelLetters.EDGE, ink)))
 
 
 ## Lives as his signs from `at`, the row's left end and middle, or as gems when he has none; the lost ones' places stay

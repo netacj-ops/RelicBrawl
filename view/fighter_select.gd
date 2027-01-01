@@ -116,6 +116,8 @@ var players: Callable  # () -> Array[bool]: one entry per player in the fight, t
 var online := false  # only player 1 picks here (view/main.gd): nobody can join the empty seats, so they stay blank
 var invites := false  # the foot offers `invite`
 var together := false  # everybody here goes online with his own pad or keys: no CPU sits at the fire
+var line := 0  # a line-up match: how many fighters each one picks, in order; 0: one
+var lines: Array[PackedStringArray] = []  # each seat's so far, Random by its own name until confirm()
 var own := 0  # the seats at this computer; behind them sit `away`
 var away: Array[Dictionary] = []  # the friends online: [{"fighter", "name", "alt"}]
 var code := ""  # the room's, over the fire
@@ -172,6 +174,7 @@ var _said: Array = [[], [], [], [], [], [], [], []]  # what it says: [word, ramp
 var _said_at := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0])
 var _pressed := Vector2.INF  # where the mouse or a finger went down on a face or a CPU's chip
 var _dragged := false
+var _down := false  # and a chip went down with it
 var _t := 0  # frames since the screen opened
 static var _tex: Dictionary = {}  # art/ui/arena pieces by name; kept for the run (some 30 small files), as reading them again stopped the web's music
 static var _crisp: FontFile = null  # Cinzel with hard edges, kept too: the copy takes 40 ms
@@ -199,10 +202,19 @@ var _top := Control.new()  # the plaques, the names, the chips and the banner
 
 
 ## `picks`: the fighters picked last time, so the chips start there.
-func _init(picks: PackedStringArray, players_now: Callable) -> void:
+## `line_size`, `kept`: a line-up match's, and the lines of the last one, which the CPUs keep.
+func _init(picks: PackedStringArray, players_now: Callable, line_size := 0, kept: Array[PackedStringArray] = []) -> void:
 	layer = 10
 	players = players_now
 	room = mini(_main().MAX_PLAYERS, MOST)
+	line = line_size
+	lines.resize(room)
+	if line > 0:
+		room = mini(room, MatchRules.LINE_MOST)
+		for id in Sim.fighter_list():
+			LineRow.art(id)
+		for p in mini(room, kept.size()):
+			lines[p] = kept[p].duplicate()
 	_grid = GRID.duplicate()
 	_grid.resize(RANDOM_SLOT)
 	_in.assign(range(RANDOM_SLOT + 1).map(_fetched))
@@ -299,7 +311,7 @@ static func warm_next() -> bool:
 			if Ahead.come("res://art/ui/arena/fx/%s.png" % name):
 				_tex[name] = load("res://art/ui/arena/fx/%s.png" % name)
 			return true
-	for name: String in SelectScene.PARTS + HOLDERS + GRID.map(func(id: String) -> String: return "face_" + id):
+	for name: String in SelectScene.PARTS + HOLDERS + ["hold_title_3", "hold_title_5"] + GRID.map(func(id: String) -> String: return "face_" + id):
 		if not _tex.has(name) and Tempest.has_file(SelectScene.DIR + name + ".png"):
 			if Ahead.come(SelectScene.DIR + name + ".png"):
 				_tex[name] = load(SelectScene.DIR + name + ".png")
@@ -387,10 +399,11 @@ func tell(words: String) -> void:
 
 ## Who sat on seat `from` sits on the empty seat `to` now, with his chip and his colour.
 func shift(from: int, to: int) -> void:
-	for list: Variant in [cursor, _at, _free, _last, picked, alts]:
+	for list: Variant in [cursor, _at, _free, _last, picked, alts, lines]:
 		list[to] = list[from]
 	_focus[to] = -1
 	picked[from] = false
+	lines[from] = PackedStringArray()
 	alts[from] = -1
 	if to < _cpu.size():
 		_cpu[to] = false
@@ -419,6 +432,13 @@ func _refresh() -> void:
 				_came(p)
 				_at[p] = _slot_of(cursor[p])
 				_free[p] = _slot(_at[p]).get_center()
+			if line > 0 and p < own:
+				if not now[p]:
+					lines[p] = PackedStringArray()  # a person begins his anew
+				elif lines[p].size() == line:
+					_point(p, lines[p][-1])
+				else:
+					_deal(p)
 	var before: int = _cpu.size()
 	if _mouse_cpu >= now.size() or (_mouse_cpu >= 0 and not now[_mouse_cpu]):
 		_mouse_cpu = -1  # the lifted chip's seat is gone or a person's now: the mouse lets go of it
@@ -436,8 +456,42 @@ func _refresh() -> void:
 		cursor[p] = maxi(_ids.find(one.get("fighter", "knight")), 0)
 		_at[p] = _slot_of(cursor[p])
 		picked[p] = true
+		if line > 0:
+			lines[p] = PackedStringArray(one.get("line", [])).slice(0, line)
+			if not lines[p].is_empty():
+				_point(p, lines[p][-1])
 		alts[p] = one.get("alt", -1)
 	_show()
+
+
+## CPU p's line at random, each fighter once: his chip stands for the last of them.
+func _deal(p: int) -> void:
+	lines[p] = PackedStringArray()
+	while lines[p].size() < line:
+		var id: String = _ids[_any()]
+		while id in lines[p] and lines[p].size() < range(_ids.size() - 1).filter(func(k: int) -> bool: return not Packs.missing(_ids[k])).size():
+			id = _ids[_any()]
+		lines[p].append(id)
+	_point(p, lines[p][-1])
+
+
+## Seat p's chip goes to fighter `id`.
+func _point(p: int, id: String) -> void:
+	if _ids[cursor[p]] != id and id in _ids:
+		cursor[p] = _ids.find(id)
+		_at[p] = _slot_of(cursor[p])
+		_free[p] = _slot(_at[p]).get_center()
+
+
+## Takes the last fighter of player p's line away again. False: there is none.
+func take_back(p: int) -> bool:
+	if line == 0 or lines[p].is_empty():
+		return false
+	lines[p].remove_at(lines[p].size() - 1)
+	picked[p] = false
+	Sfx.ui("chip_lift")
+	_show()
+	return true
 
 
 ## Every seat a tick on: the rest glide aside for one who comes and close up behind one who goes; the fire is the middle for all.
@@ -631,7 +685,9 @@ func feed(p: int, input: int) -> void:
 		edit_name(p)  # as the key comes up: held, it would type itself
 	elif InputFrame.pressed(input, was, InputFrame.SPECIAL):
 		Tempest.Sound.play("back")
-		if picked[p]:
+		if take_back(p):
+			pass
+		elif picked[p]:
 			picked[p] = false
 			Sfx.ui("chip_lift")
 		else:
@@ -723,9 +779,15 @@ func drop(p: int) -> bool:
 			Sfx.ui("chip_blocked")  # it will not go down there
 		else:
 			Tempest.Sound.play("back")
+		picked[p] = line > 0 and lines[p].size() == line  # his line stays as it was
 		return false
 	cursor[p] = _id_at(_at[p])
-	picked[p] = true
+	if line > 0:
+		if lines[p].size() >= line:
+			lines[p].remove_at(line - 1)  # a click on another face with the line full: the last one is he
+		lines[p].append(_ids[cursor[p]])
+		_dropped[p] = _t
+	picked[p] = line == 0 or lines[p].size() == line
 	_settle(p)
 	_picked_at[p] = _t  # his fighter answers the pick (view/poses.gd)
 	Sfx.ui("chip_drop")
@@ -739,9 +801,17 @@ func drop(p: int) -> bool:
 ## against a person: he takes it, and the CPU moves to a free one (_show).
 func _colour_held(p: int, c: int) -> bool:
 	for q in _cpu.size():
-		if q != p and picked[q] and (_cpu[p] or not _cpu[q]) and cursor[q] == cursor[p] and alts[q] == c:
+		if q != p and (picked[q] or not lines[q].is_empty()) and (_cpu[p] or not _cpu[q]) and _meets(p, q) and alts[q] == c:
 			return true
 	return false
+
+
+## Whether seats p and q may wear the same clothes: one fighter, or in a line-up match one anywhere in both lines, for which Random counts.
+func _meets(p: int, q: int) -> bool:
+	if line == 0:
+		return cursor[q] == cursor[p]
+	var mine: PackedStringArray = lines[p] + PackedStringArray([_ids[cursor[p]]])
+	return RANDOM in mine or RANDOM in lines[q] or Array(mine).any(func(id: String) -> bool: return id in lines[q])
 
 
 static func _main() -> Variant:
@@ -752,13 +822,13 @@ static func _main() -> Variant:
 
 ## How many colours the fighter under seat p's chip has: with more than four players one for each of them.
 func _colours(p: int) -> int:
-	return _main().alt_count(_ids[cursor[p]]) if _cpu.size() <= 4 else _main().MAX_PLAYERS
+	return (_main().alt_count(_ids[cursor[p]]) if line == 0 or _ids[cursor[p]] != RANDOM else 8) if _cpu.size() <= 4 else _main().MAX_PLAYERS
 
 
 ## Seat p's colour is one nobody else on his fighter holds: his own if it is free, else the first free. Random has
 ## none until the confirm deals the fighters out.
 func _settle(p: int) -> void:
-	if _ids[cursor[p]] == RANDOM:
+	if _ids[cursor[p]] == RANDOM and line == 0:
 		alts[p] = -1
 	else:
 		alts[p] = _free_colour(p)
@@ -789,6 +859,8 @@ func step_colour(p: int, d: int) -> void:
 ## The next fighter for seat p (a CPU's, by the stick or a click): his chip goes with it.
 func move(p: int, dx: int) -> void:
 	cursor[p] = posmod(cursor[p] + dx, _ids.size())
+	if line > 0 and _cpu[p] and lines[p].size() == line:
+		lines[p][line - 1] = _ids[cursor[p]]
 	_at[p] = _slot_of(cursor[p])
 	_free[p] = _slot(_at[p]).get_center()
 	Tempest.Sound.play("move")
@@ -857,7 +929,7 @@ func all_ready() -> bool:
 ## Player p's chip is the last one in the hand, over the fighter he had, and nobody changed anything since the paused fight:
 ## his press puts it down and goes on at once, else the first one seemed to do nothing.
 func _goes_on(p: int) -> bool:
-	return again and _cpu.size() == _start.size() and p < _cpu.size() and not _cpu[p] and not picked[p] and _id_at(_at[p]) == _start[p] \
+	return again and line == 0 and _cpu.size() == _start.size() and p < _cpu.size() and not _cpu[p] and not picked[p] and _id_at(_at[p]) == _start[p] \
 			and range(_cpu.size()).all(func(q: int) -> bool: return cursor[q] == _start[q] and (q == p or picked[q]))
 
 
@@ -919,6 +991,7 @@ func _free_idle() -> void:
 			_last[0] = _last[from]
 			_focus[0] = -1
 			picked[0] = true
+			lines[0] = lines[from]
 			alts[0] = alts[from]
 			alts[from] = -1
 		seat_freed.emit(from)
@@ -935,7 +1008,10 @@ func confirm() -> void:
 	Tempest.Sound.play("click")
 	var out := PackedStringArray()
 	for p in _cpu.size():
-		var id: String = _ids[cursor[p]]
+		for k in lines[p].size():
+			if lines[p][k] == RANDOM:
+				lines[p][k] = _ids[_any()]
+		var id: String = lines[p][0] if line > 0 and not lines[p].is_empty() else _ids[cursor[p]]
 		out.append(id if id != RANDOM else _ids[_any()])
 	for p in range(out.size(), alts.size()):
 		alts[p] = -1  # an empty seat has none
@@ -1031,7 +1107,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			if _focus[0] >= 0:
 				_focus[0] = -1
-			else:
+			elif _cpu.is_empty() or not take_back(0):
 				back.emit()
 		return
 	var button := event as InputEventJoypadButton  # not marked handled: main.gd seats a pad on its first press
@@ -1058,7 +1134,9 @@ func _input(event: InputEvent) -> void:
 	if motion != null and WALL.has_point(motion.position):  # the mouse carries player 1's chip, or the CPU chip it lifted
 		if motion.button_mask & MOUSE_BUTTON_MASK_LEFT and _pressed != Vector2.INF and motion.position.distance_to(_pressed) > DRAG and not _dragged:
 			_dragged = true
-			if _mouse_cpu < 0 and not _cpu.is_empty() and not _cpu[0] and picked[0]:
+			if _mouse_cpu < 0 and not _cpu.is_empty() and not _cpu[0] and _down:
+				if line > 0:
+					lines[0].remove_at(lines[0].size() - 1)
 				picked[0] = false  # the chip that went down with the press comes along
 				Sfx.ui("chip_lift")
 		if _mouse_cpu >= 0 and _mouse_cpu < _cpu.size() and _cpu[_mouse_cpu]:
@@ -1081,7 +1159,8 @@ func _input(event: InputEvent) -> void:
 	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
 		if _foot_rect("back").has_point(click.position):
 			Tempest.Sound.play("back")
-			back.emit()
+			if _cpu.is_empty() or _cpu[0] or not take_back(0):
+				back.emit()
 			return
 		if all_ready() and BANNER.has_point(click.position):  # before the ribbon is across too
 			confirm()
@@ -1095,6 +1174,7 @@ func _input(event: InputEvent) -> void:
 			if _cpu[p] and not picking and (_coins[p] + HAND * clampf(_high[p] / HIGH, 0.0, 1.0)).distance_to(click.position) < COIN / 2.0:
 				_pressed = click.position
 				_mouse_cpu = p
+				_down = false
 				_free[p] = click.position
 				Tempest.Sound.play("click")
 				_show()
@@ -1103,7 +1183,7 @@ func _input(event: InputEvent) -> void:
 			_pressed = click.position
 			picked[0] = false
 			hold(0, click.position)
-			drop(0)
+			_down = drop(0)
 		if _open() and _foot_rect("join").has_point(click.position):
 			add_cpu()
 			return
@@ -1142,6 +1222,9 @@ func _put_cpu(s: int) -> void:
 	_mouse_cpu = -1
 	if held < _cpu.size() and _id_at(s) >= 0 and _ids[_id_at(s)] != RANDOM:
 		cursor[held] = _id_at(s)
+		if line > 0:  # he comes last, and the first one goes
+			lines[held].append(_ids[cursor[held]])
+			lines[held].remove_at(0)
 		_dropped[held] = _t
 		Tempest.Sound.play("click")
 	_at[held] = _slot_of(cursor[held])
@@ -1311,7 +1394,7 @@ func _words_x(p: int) -> float:
 ## Where seat p's fighter's name stands, under his feet.
 func _plaque(p: int) -> Rect2:
 	var size := Vector2(minf(_seat_w() - 4.0, 2.0 * (absf(_words_x(p) - SelectScene.MIDDLE) - (SelectScene.MIDDLE - SelectScene.PIT_LEFT if _side(p) != 0.0 else BESIDE))), 20)
-	return Rect2(Vector2(_words_x(p) - size.x / 2.0, _feet(p).y + 6.0), size)
+	return Rect2(Vector2(_words_x(p) - size.x / 2.0, _feet(p).y + (2.0 if line > 0 else 6.0)), size)
 
 
 ## The one small line under the name: [where it starts, how wide P1 or CPU is, how wide what follows is, in the SMALL letters].
@@ -1321,34 +1404,66 @@ func _row(p: int) -> Array:
 	var more: float = PixelLetters.wide(said) if said != "" else 0.0
 	if _writes(p) != "":
 		more = MapScreen.hints_width([[_writes(p), "name"]])
-	var small: bool = _cpu.size() > 4 or PixelLetters.wide(tag) + 8.0 + more > _seat_w() - 4.0
+	var small: bool = _cpu.size() > 4 or line > 0 or PixelLetters.wide(tag) + 8.0 + more > _seat_w() - 4.0
 	var first: float = PixelLetters.wide(tag) * (SMALL if small else 1.0)
 	more = PixelLetters.wide(said) * SMALL if small else more
 	return [roundf(_words_x(p) - (first + (8.0 + more if more > 0.0 else 0.0)) / 2.0), first, more, small]
 
 
+## The middle of that line; with the heads of his line-up under it, it is nearer to the name.
+func _tag_y(p: int) -> float:
+	return _feet(p).y + (26.0 if line > 0 else 37.0)
+
+
+## Seat p's heads: [the first one's left top, how far apart, whether they are the large ones]. Small where five would
+## reach the next seat's or the fire's stones.
+func _heads(p: int) -> Array:
+	var wide: float = minf(2.0 * (absf(_words_x(p) - SelectScene.MIDDLE) - (SelectScene.MIDDLE - SelectScene.PIT_LEFT)), 230.0 if _cpu.size() < 4 else 160.0)
+	var large: bool = line * 44.0 <= wide
+	var step: float = 44.0 if large else 30.0
+	return [Vector2(roundf(_words_x(p) - (line * step - (step - 28.0 if not large else -7.0)) / 2.0), _feet(p).y + 32.0), step, large]
+
+
+## Seat p's line so far, in order, the number beside each head; the place to fill is bright, those after it dim.
+func _draw_line(p: int) -> void:
+	var how := _heads(p)
+	var size: Vector2 = LineRow.LARGE if how[2] else LineRow.SIZE
+	for k in line:
+		var at: Vector2 = how[0] + Vector2(k * how[1], 0)
+		var on := Color(1, 1, 1, _scene.here[p])
+		var number: Vector2 = at + (Vector2(-5, size.y - 9.0) if how[2] else Vector2(size.x / 2.0 - 2.0, size.y + 1.0))
+		if k < lines[p].size():
+			if lines[p][k] == RANDOM:
+				_carve(_top, at + size / 2.0, "?", 24 if how[2] else 18, Color(Color("e3d3a0"), on.a), CloseView.UNDER)
+			else:
+				LineRow.head(_top, at, lines[p][k], false, on, how[2])
+			Tempest.pixels(_top, number + Vector2(2, 3), str(k + 1), Color(Tempest.CREAM, on.a), Color("120a0c"), 1)
+		else:
+			PixelLetters.say(_top, at.x + size.x / 2.0 - PixelLetters.wide(str(k + 1)) / 2.0, at.y + size.y / 2.0, str(k + 1), Color(Tempest.CREAM if k == lines[p].size() else CloseView.QUIET, on.a * (1.0 if k == lines[p].size() else 0.45)))
+
+
 ## Seat p's small X, after its CPU's level: a click takes the seat away.
 func _remove_rect(p: int) -> Rect2:
 	if _cpu.size() > 4 and _side(p) < 0.0:  # on the outer side: the next one's words are near
-		return Rect2(_chip(p).position.x - 23.0, _feet(p).y + 27, 22, 20)
-	return Rect2(_level_rect(p).end.x + 1.0, _feet(p).y + 27, 22, 20)
+		return Rect2(_chip(p).position.x - 23.0, _tag_y(p) - 10.0, 22, 20)
+	return Rect2(_level_rect(p).end.x + 1.0, _tag_y(p) - 10.0, 22, 20)
 
 
 ## Seat p's CPU level, under his fighter's name: a click steps it.
 func _level_rect(p: int) -> Rect2:
-	return Rect2(_chip(p).end.x, _feet(p).y + 27, maxf(_row(p)[2], 20.0) + 8.0, 20)
+	return Rect2(_chip(p).end.x, _tag_y(p) - 10.0, maxf(_row(p)[2], 20.0) + 8.0, 20)
 
 
 ## Seat p's P1 or CPU, before it: a click switches the seat between CPU and person.
 func _chip(p: int) -> Rect2:
 	var row := _row(p)
-	return Rect2(row[0] - 6.0, _feet(p).y + 27, row[1] + 10.0, 20)
+	return Rect2(row[0] - 6.0, _tag_y(p) - 10.0, row[1] + 10.0, 20)
 
 
 ## A person's own name, beside his P1: a click there types it.
 func _name_rect(p: int) -> Rect2:
 	var from: float = _chip(p).end.x
-	return Rect2(from, _feet(p).y + 27, minf(126.0, _card(p).end.x - from), 20)
+	return Rect2(from, _tag_y(p) - 10.0, minf(126.0, _card(p).end.x - from), 20)
 
 
 ## The name players see for a fighter's id.
@@ -1406,7 +1521,7 @@ func _draw_holders() -> void:
 		_holders.draw_texture(_tex.hold_ropes, SelectScene.place("hold_ropes"))
 	if _tex.has("hold_title"):
 		var warm: float = 0.12 * _scene.hearth.fire()
-		_holders.draw_texture(_tex.hold_title, SelectScene.place("hold_title"), Color(0.84 + 1.3 * warm, 0.88 + 0.7 * warm, 0.97 + 0.15 * warm))
+		_holders.draw_texture(_tex.get("hold_title_%d" % line, _tex.hold_title), SelectScene.place("hold_title"), Color(0.84 + 1.3 * warm, 0.88 + 0.7 * warm, 0.97 + 0.15 * warm))
 
 
 func _draw_cloth() -> void:
@@ -1526,7 +1641,7 @@ func _say_names() -> void:
 			_said[p] = say
 		if _names[p] != null:
 			var u: float = 1.0 if Transition.reduced else 1.0 - pow(1.0 - clampf((_t - _said_at[p]) / 12.0, 0.0, 1.0), 3.0)
-			_names[p].position.y = _feet(p).y + 22.0 + _name_up[p]
+			_names[p].position.y = _feet(p).y + (18.0 if line > 0 else 22.0) + _name_up[p]
 			_names[p].position.x = roundf(_words_x(p) - CloseView.wide(say[0], say[2]) / 2.0 - 14.0 * (1.0 - u))
 			_names[p].modulate.a = (0.35 + 0.65 * u) * _scene.here[p]
 			_sweep(_names[p], _t - _dropped[p] if picked[p] else -1)
@@ -1543,7 +1658,7 @@ func _sweep(word: Label, since: int) -> void:
 func foot() -> Array:
 	var rows := hint_rows()
 	var key := _back_key()
-	var way: int = rows.find_custom(func(row: Array) -> bool: return row[0] == key and row[1] in ["back", "lift", "done"])
+	var way: int = rows.find_custom(func(row: Array) -> bool: return row[0] == key and row[1] in ["back", "lift", "take back", "done"])
 	var left: Array = [[key, String(rows.pop_at(way)[1]).capitalize() if way >= 0 else "Back"]]
 	if _focus[_me()] < 0:
 		if _open():
@@ -1555,6 +1670,8 @@ func foot() -> Array:
 			left.append(["Back" if Menu.on_pad else "C", _invites()])
 		if true in _cpu and _changes() != "":
 			rows.append([_changes(), "change"])
+		if line > 0 and not _cpu.is_empty() and not picked[_me()]:
+			rows.append(["", "fighter %d of %d" % [lines[_me()].size() + 1, line]])
 	var spare: Array[String] = ["choose", "change", "colour", "level"]
 	while left.size() + rows.size() > 4 or FOOT_X + MapScreen.hints_width(left) + 24.0 + MapScreen.hints_width(rows) > FOOT_END:
 		var next: int = -1
@@ -1625,6 +1742,10 @@ func hint_rows() -> Array:
 		rows = [[sides, "colour"], [special, "lift"]]
 		if all_ready() or (pad and _only_idle()):
 			rows.push_front(["Start" if pad else "Enter", "go on" if online or (together and code == "") else "choose a stage"])
+	if line > 0 and me < _cpu.size() and not lines[me].is_empty() and _focus[me] < 0:
+		for row: Array in rows:
+			if row[1] in ["back", "lift"]:
+				row[1] = "take back"
 	return rows.filter(func(row: Array) -> bool: return row[0] != "")
 
 
@@ -1714,7 +1835,9 @@ func _line(at: Vector2, text: String, ink: Color) -> void:
 ## level and what changes it under that. An empty seat asks to be joined.
 func _draw_seat(p: int) -> void:
 	var row := _row(p)
-	var y: float = _feet(p).y + 37.0
+	var y: float = _tag_y(p)
+	if line > 0:
+		_draw_line(p)
 	var ink: Color = colours[p].lerp(Color.WHITE, 0.18) if not _cpu[p] else Color("a8b0be")
 	var from: float = row[0] + row[1] + 8.0
 	var said := _says(p)
@@ -1745,8 +1868,8 @@ func _draw_seat(p: int) -> void:
 			_top.draw_line(at + way[0] + Vector2(-3, 4), at + way[0] + Vector2(4, -3), way[1], 2.0)
 	for q in _cpu.size():  # a player changes this CPU now: the thin gold line, his colour under it
 		if _focus[q] == p:
-			CloseView.edge(_top, row[0], from + row[2], _feet(p).y + 49.0)
-			_top.draw_rect(Rect2(row[0], _feet(p).y + 51.0, from + row[2] - row[0], 1), colours[q])
+			CloseView.edge(_top, row[0], from + row[2], y + (5.0 if line > 0 else 12.0))
+			_top.draw_rect(Rect2(row[0], y + (7.0 if line > 0 else 14.0), from + row[2] - row[0], 1), colours[q])
 
 
 ## Who plays seat p.

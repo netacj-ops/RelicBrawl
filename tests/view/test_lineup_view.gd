@@ -89,3 +89,40 @@ func test_a_decider_is_between_those_who_stood_at_the_end() -> void:
 	game._restart()
 	assert_true(game.sim.lines.is_empty())
 	assert_eq(game.sim.fighter_names, PackedStringArray(["chief", "huscarl"]))
+
+
+func test_a_fall_is_told_by_name_on_the_results() -> void:
+	var game := _game()
+	_tick(game, 3)
+	_fall(game, 0)
+	_tick(game, 2)
+	assert_eq(game.stats.fell_line(0), "Fell to himself")
+	assert_eq(game.stats.fell_line(1), "")
+
+
+func test_each_picks_his_line_one_after_the_other() -> void:
+	var s := FighterSelect.new(PackedStringArray(["knight", "knight"]), func() -> Array[bool]: return [false, true] as Array[bool], 3)
+	add_child_autofree(s)
+	s.set_physics_process(false)
+	assert_eq(s.lines[1].size(), 3, "the CPU has one")
+	var tap := func(input: int) -> void:
+		s.feed(0, input)
+		s.feed(0, InputFrame.NEUTRAL)
+	tap.call(InputFrame.NEUTRAL | InputFrame.ATTACK)
+	tap.call(InputFrame.NEUTRAL | InputFrame.ATTACK)
+	assert_eq(s.lines[0], PackedStringArray(["knight", "knight"]))
+	assert_false(s.all_ready(), "one is missing")
+	tap.call(InputFrame.NEUTRAL | InputFrame.SPECIAL)
+	assert_eq(s.lines[0], PackedStringArray(["knight"]), "Special takes the last one back")
+	assert_true(s.foot().any(func(row: Array) -> bool: return row[1] == "take back"), str(s.foot()))
+	s.cursor[0] = s._ids.find(FighterSelect.RANDOM)
+	s._at[0] = FighterSelect.RANDOM_SLOT
+	tap.call(InputFrame.NEUTRAL | InputFrame.ATTACK)
+	assert_eq(s.lines[0], PackedStringArray(["knight", FighterSelect.RANDOM]), "Random fills one place")
+	tap.call(InputFrame.NEUTRAL | InputFrame.ATTACK)
+	assert_true(s.all_ready())
+	watch_signals(s)
+	s.confirm()
+	assert_signal_emitted(s, "chosen")
+	assert_false(FighterSelect.RANDOM in s.lines[0], str(s.lines[0]))
+	assert_eq(s.lines[0][0], "knight")

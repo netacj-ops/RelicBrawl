@@ -67,6 +67,7 @@ var picker_seat := -1  # the player whose pick this is (the rules' stage choice)
 var cursor := 0
 var stocks := 3  # the lives each fighter starts with: view/main.gd reads it on `chosen`
 var online := false  # no rules to pick (training): no stocks or time picker
+var lined := false  # a line-up match: one life a fighter, no stocks to pick
 var by_score := false  # a Time match: a clock always, and no stocks to pick
 var platforms := true  # false: every stage without its platforms, Random's too; view/main.gd reads it on `chosen`
 var minutes := 0  # the match's time limit, 0 = none: view/main.gd reads it on `chosen`
@@ -225,7 +226,7 @@ func move(dx: int, dy: int) -> void:
 
 ## One more or one fewer stock, from 1 to STOCKS_MAX.
 func add_stocks(d: int) -> void:
-	if online or by_score:
+	if online or by_score or lined:
 		return
 	stocks = clampi(stocks + d, 1, STOCKS_MAX)
 	Tempest.Sound.play("move")
@@ -389,7 +390,7 @@ func _draw_screen() -> void:
 	_draw_tile(cursor, _tile(cursor))  # over its neighbours
 	if INFO:
 		_pixels(LABEL_X, PREVIEW.end.y + 55.0, layout_tag(_ids[cursor], platforms), QUIET)
-	var stocked: bool = not online and not by_score
+	var stocked: bool = not online and not by_score and not lined
 	var timed: bool = MatchClock.CLOCK and not online
 	if stocked:
 		_draw_rule(STOCKS, "Stocks", str(stocks))
