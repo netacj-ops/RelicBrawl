@@ -46,6 +46,43 @@ static var _came: Array = []  # what it read. Both outlive a title left meanwhil
 static var reading := false  # a thread reads a fight now, also when its title has gone: no pack is mounted meanwhile (view/packs.gd)
 var _pressed := -1  # the frame of the press; -1: none yet
 var _gone := false
+## Short pieces of real matches, one after another and round again, under the logo (tools/art/ui/title_film.gd): 960 x 540, a dot of the
+## fighters' drawings a px, 30 pictures a second, no sound. Without the file: the fights on the bridge.
+const FILM := "res://art/ui/title/film.ogv"
+var film: VideoStreamPlayer = null
+
+
+## The film in place of the bridge, and the dark at its top and foot that the letters stand on.
+func _roll() -> void:
+	film = VideoStreamPlayer.new()
+	film.stream = load(FILM)
+	film.expand = true
+	film.size = StageView.SCREEN
+	film.loop = true
+	film.autoplay = true
+	film.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	film.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var sharp := ShaderMaterial.new()
+	sharp.shader = CloseView.SHARP
+	film.material = sharp
+	add_child(film)
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.16, 0.42, 0.66, 0.86, 1.0])
+	ramp.colors = PackedColorArray([Color(INK, 0.74), Color(INK, 0.6), Color(INK, 0.0), Color(INK, 0.0), Color(INK, 0.56), Color(INK, 0.8)])
+	var tex := GradientTexture2D.new()
+	tex.gradient = ramp
+	tex.fill_to = Vector2(0, 1)
+	tex.width = 4
+	tex.height = 540
+	var dark := TextureRect.new()
+	dark.texture = tex
+	dark.stretch_mode = TextureRect.STRETCH_SCALE
+	dark.size = StageView.SCREEN
+	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(dark)
+
+
+const INK := Color(0.07, 0.035, 0.045)
 
 
 func _init() -> void:
@@ -57,6 +94,14 @@ func _init() -> void:
 	if bg.material != null:
 		bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # as the shader wants it
 	add_child(bg)
+	if ResourceLoader.exists(FILM):
+		_roll()
+	else:
+		_bridge()
+	_letters()
+
+
+func _bridge() -> void:
 	_sea.atlas = WAVES
 	_sea.region = Rect2(0, 0, 960, WAVES.get_height() / 3)
 	var sea := TextureRect.new()
@@ -94,6 +139,9 @@ func _init() -> void:
 			_duel.take(Duel.read(DIR + pair))
 	_next()
 	add_child(_rain)  # over the fighters, under the logo and PRESS START
+
+
+func _letters() -> void:
 	var column := VBoxContainer.new()
 	column.position = Vector2(0, 62)
 	column.size = Vector2(960, 0)
@@ -169,9 +217,19 @@ static func _read_beside(path: String) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	var now: int = int(_t * 60.0)
+	if film == null:
+		_play_bridge(now)
+	_press.modulate.a = 0.88 + 0.12 * cos(_t * TAU / 2.4)  # a slow breath, 2.4 s
+	_warm.queue_redraw()
+	_shine.at(now, _pressed + CLASH if _pressed >= 0 else -1)
+	if _pressed >= 0 and now - _pressed >= LEAVE:
+		_leave()
+
+
+func _play_bridge(now: int) -> void:
 	if Packs.on:
 		_take_in()
-	var now: int = int(_t * 60.0)
 	if now - _from >= _duel.ticks.size():
 		_next()
 	var n: int = now - _from
@@ -179,13 +237,8 @@ func _process(delta: float) -> void:
 	_duel.show_tick(n)
 	var cell: int = now / WAVE_TICKS % 4
 	_sea.region.position.y = _sea.region.size.y * mini(cell, 4 - cell)
-	_press.modulate.a = 0.88 + 0.12 * cos(_t * TAU / 2.4)  # a slow breath, 2.4 s
-	_warm.queue_redraw()
 	_far.at(now)
 	_rain.at(now)
-	_shine.at(now, _pressed + CLASH if _pressed >= 0 else -1)
-	if _pressed >= 0 and now - _pressed >= LEAVE:
-		_leave()
 	var w := fposmod(_t, 9.0) - 5.0  # every 9 s light swells twice within the clouds far off, left and right in turn
 	var flash: float = (0.5 * exp(-pow((w - 0.25) / 0.12, 2.0)) + exp(-pow((w - 0.75) / 0.22, 2.0))) * 0.5
 	var side: int = int(_t / 9.0) % 2

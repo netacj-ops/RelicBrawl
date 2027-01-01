@@ -1,8 +1,9 @@
 """pack_menu.py: the pictures of the main menu (view/menu_scene.gd), art/ui/menu/: the dark under the words (shade.png), the words in stone and in metal (words.png,
 .json)
-and the few drawings of the fighters it shows, cut from their own sheets (men.png, .json): the menu loads no fighter's whole art.
+and the few drawings of the fighters it shows, cut from their own sheets (men.png, .json) with their light maps (men_light.png, a quarter
+of it): the menu loads no fighter's whole art.
 The Causeway from close by, its shine and the blade: pack_close.py, for the win screen too.
-A fighter drawn larger for the menu alone has his drawings in tools/art/ui/menu_<fighter>/, laid out as in art/frames/<fighter>/ (menu_knight.py).
+A fighter drawn larger for the menu alone has his drawings in tools/art/ui/menu_<fighter>/, laid out as in art/frames/<fighter>/ (menu_knight.py); he has no light map.
 Usage: python -B tools/art/ui/pack_menu.py   (again after a fighter's drawings changed)
 """
 import functools
@@ -18,6 +19,7 @@ SHOWN = {  # fighter: {animation: the drawings shown}
     "chief": {"idle": None, "victory": None},
     "huscarl": {"idle": None, "lose": None},
     "knight": {"idle": None},
+    **{who: {"idle": None} for who in ("ronin", "immortal", "legionary", "han_vanguard", "impi", "pirate", "jaguar")},
     "monk": {"idle": None, "idle2": None, "taunt": None}}
 GAP = 7  # empty px round each drawing: the light looks 6 px beside it
 SHADOW = 21, 5  # game px round the ground point kept free for the contact shadow
@@ -42,21 +44,23 @@ def pack(cuts, wide):
 
 def save(name, cuts, wide, text):
     at, high = pack(cuts, wide)
+    high += -high % 4  # a light map is a quarter of it
     out = Image.new("RGBA", (wide, high))
     for im, p in zip(cuts, at):
         out.paste(im, p)
     out.save(OUT / (name + ".png"), optimize=True)
     (OUT / (name + ".json")).write_text(json.dumps(text(at), separators=(",", ":")), encoding="utf-8", newline="\n")
     print("%s: %d pieces, %d x %d, %d kB" % (name, len(cuts), wide, high, (OUT / (name + ".png")).stat().st_size // 1024))
+    return at, high
 
 
 def men():
-    cuts, cells, anims, zooms = [], [], {}, {}
+    cuts, maps, cells, anims, zooms = [], [], [], {}, {}
     for who, wanted in SHOWN.items():
         home = Path(__file__).parent / ("menu_" + who)
         home = home if home.is_dir() else ROOT / "art/frames" / who
         man = json.loads((home / (who + ".json")).read_text(encoding="utf-8"))
-        sheets, zooms[who], seen = {}, man["zoom"], {}
+        sheets, lights, zooms[who], seen = {}, {}, man["zoom"], {}
         for anim, some in wanted.items():
             e = man["anims"][anim]
             ids = []
@@ -66,17 +70,27 @@ def men():
                     s, x, y, w, h, ox, oy = r
                     if s not in sheets:
                         sheets[s] = Image.open(home / man["sheets"][s]).convert("RGBA")
+                        form = home / man["sheets"][s].replace(".png", "_light.png")
+                        form = Image.open(form) if form.exists() else Image.new("RGBA", (4, 4), (128, 128, 0, 0))
+                        lights[s] = form.resize(sheets[s].size, Image.BILINEAR)
                     dx, dy = (n / man["zoom"] for n in SHADOW)
                     box = min(ox, int(-dx)), min(oy, int(-dy)), max(ox + w, int(dx) + 1), max(oy + h, int(dy) + 1)
                     im = Image.new("RGBA", (box[2] - box[0], box[3] - box[1]))
                     im.paste(sheets[s].crop((x, y, x + w, y + h)), (ox - box[0], oy - box[1]))
+                    form = Image.new(lights[s].mode, im.size)
+                    form.paste(lights[s].crop((x, y, x + w, y + h)), (ox - box[0], oy - box[1]))
+                    maps.append(form)
                     seen[r] = len(cuts)
                     cuts.append(im)
                     cells.append([im.width, im.height, -box[0], -box[1], oy + h])
                 ids.append(seen[r])
             until = e["len"] if some is None else e["at"][len(ids)]
             anims["%s/%s" % (who, anim)] = {"cells": ids, "at": e["at"][:len(ids)], "len": until}
-    save("men", cuts, 2048, lambda at: {"cells": [[*p, *c] for p, c in zip(at, cells)], "anims": anims, "zoom": zooms})
+    at, high = save("men", cuts, 2048, lambda at: {"cells": [[*p, *c] for p, c in zip(at, cells)], "anims": anims, "zoom": zooms})
+    light = Image.new(maps[0].mode, (2048, high))
+    for im, p in zip(maps, at):
+        light.paste(im, p)
+    light.resize((512, high // 4), Image.BOX).save(OUT / "men_light.png", optimize=True)
 
 
 @functools.cache
