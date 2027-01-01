@@ -30,6 +30,12 @@ func _tick(tower: TowerScreen, n: int) -> void:
 		tower._physics_process(1.0 / 60.0)
 
 
+## A press, and the head's flare after it.
+func _enter(tower: TowerScreen, code := KEY_ENTER) -> void:
+	tower._input(_press(code))
+	_tick(tower, TowerScreen.FLARE)
+
+
 func _run() -> Node2D:
 	var g: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
 	Ladder.begin("ronin", 3)
@@ -45,19 +51,19 @@ func test_a_won_fight_climbs_one_floor() -> void:
 	tower._input(_press(KEY_ENTER))
 	_tick(tower, 50)
 	assert_eq(tower.cam, TowerScreen.eye(0), "and it comes down to the gate")
-	tower._input(_press(KEY_ENTER))
+	_enter(tower)
 	assert_null(g.versus, "the fight")
 	Ladder.heard(g.sim, [{"type": "ko", "player": 1}, {"type": "ko", "player": 1}, {"type": "ko", "player": 0}])
 	Ladder.on_match_over({"winner": 0, "frames": 600})
 	assert_eq([Ladder.kos, Ladder.lost], [2, 1])
 	g._next_match()
 	tower = g.versus
-	assert_eq([tower._floor, tower._from, tower._beaten.warrior, tower._foe.warrior], [1, 0, Ladder.foes[0], Ladder.foes[1]])
+	assert_eq([tower._floor, tower._from, tower._who(0), tower._who(1)], [1, 0, Ladder.foes[0], Ladder.foes[1]])
 	assert_eq([g.stage_id, g._who(1)], [Ladder.stages[1], Ladder.foes[1]], "the next match is made under it")
 	assert_eq(tower.cam, TowerScreen.eye(0))
 	_tick(tower, tower._come + 60)
-	assert_eq([tower.cam, tower._beaten.visible, tower._words.modulate.a, tower._ribbon.on], [TowerScreen.eye(1), false, 1.0, true])
-	_tick(tower, TowerScreen.WAIT)
+	assert_eq([tower.cam, tower._broken(0), tower._words.modulate.a, tower._ribbon.on], [TowerScreen.eye(1), true, 1.0, true])
+	_tick(tower, TowerScreen.WAIT + TowerScreen.FLARE)
 	assert_null(g.versus, "left alone it begins the fight itself")
 	assert_eq(Ladder.frames, 600, "its time does not count")
 
@@ -65,7 +71,7 @@ func test_a_won_fight_climbs_one_floor() -> void:
 func test_a_press_hurries_the_climb_and_the_next_begins_the_fight() -> void:
 	Ladder.begin("ronin", 3)
 	var seats: Array[Dictionary] = [{"fighter": "ronin", "colour": Color.RED}, {"fighter": "knight", "colour": Color.BLUE}]
-	var tower: TowerScreen = add_child_autofree(TowerScreen.new("colosseum", seats, 7, TowerScreen.Kind.CLIMB, "huscarl"))
+	var tower: TowerScreen = add_child_autofree(TowerScreen.new("colosseum", seats, 7, TowerScreen.Kind.CLIMB))
 	watch_signals(tower)
 	tower._input(_press(KEY_ENTER))
 	assert_signal_not_emitted(tower, "done")
@@ -73,7 +79,7 @@ func test_a_press_hurries_the_climb_and_the_next_begins_the_fight() -> void:
 	assert_eq(tower.cam, TowerScreen.eye(7), "over the ledge in well under a second")
 	tower._input(_press(KEY_F11))
 	assert_signal_not_emitted(tower, "done")
-	tower._input(_press(KEY_ENTER))
+	_enter(tower)
 	assert_signal_emitted(tower, "done")
 
 
@@ -101,11 +107,11 @@ func test_a_lost_fight_ends_on_the_tower_and_goes_on_from_its_floor() -> void:
 	g._restart()
 	_end(g, false)
 	var tower: TowerScreen = g.versus
-	assert_eq([tower._kind, tower._floor, tower._foe.warrior, g.results], [TowerScreen.Kind.LOST, 4, Ladder.foes[4], null])
+	assert_eq([tower._kind, tower._floor, tower._who(4), tower._who(3), tower._broken(3), g.results], [TowerScreen.Kind.LOST, 4, Ladder.foes[4], "ronin", false, null])
 	_tick(tower, 700)
 	assert_eq(g.versus, tower, "it waits for him")
 	assert_eq(tower.cam, TowerScreen.eye(4) + 26.0)
-	tower._input(_press(KEY_ENTER))
+	_enter(tower)
 	assert_null(g.versus)
 	assert_eq([Ladder.index, g.sim.winner(), g._who(1)], [4, -1, Ladder.foes[4]], "the same floor again")
 	_end(g, false)
@@ -119,11 +125,11 @@ func test_a_cleared_run_shows_every_banner_and_then_the_results() -> void:
 	g._restart()
 	_end(g, true)
 	var tower: TowerScreen = g.versus
-	assert_eq([tower._kind, tower._foe.warrior, Ladder.cleared, tower.cam], [TowerScreen.Kind.WON, "ronin", true, TowerScreen.eye(0)])
+	assert_eq([tower._kind, tower._who(13), Ladder.cleared, tower.cam], [TowerScreen.Kind.WON, "ronin", true, TowerScreen.eye(0)])
 	_tick(tower, tower._come + 60)
 	assert_eq(range(14).map(tower._unrolled), range(14).map(func(_on: int) -> float: return 1.0))
 	assert_true(tower._seals.all(func(s: Node2D) -> bool: return s.visible))
-	tower._input(_press(KEY_ESCAPE))
+	_enter(tower, KEY_ESCAPE)
 	assert_null(g.versus)
 	assert_not_null(g.results)
 	g._next_match()
@@ -141,17 +147,21 @@ func test_every_foe_has_his_head_of_stone() -> void:
 			assert_false(heads.get_region(Rect2i(at, TowerScreen.CARVED)).is_invisible(), "%s, row %d" % [id, row])
 
 
-func test_a_head_wakes_gives_way_and_lies_broken() -> void:
+func test_a_head_wakes_stays_lit_and_dies_once_beaten() -> void:
 	Ladder.begin("ronin", 3)
 	var seats: Array[Dictionary] = [{"fighter": "ronin", "colour": Color.RED}, {"fighter": "knight", "colour": Color.BLUE}]
-	var tower: TowerScreen = add_child_autofree(TowerScreen.new("colosseum", seats, 3, TowerScreen.Kind.CLIMB, "huscarl"))
-	assert_eq([tower._stone(3).a, tower._stone(2).a, tower._heat(3)], [1.0, 0.0, 0.0], "whole, and nobody's ruin where the beaten one stands")
-	_tick(tower, tower._come + TowerScreen.HEAD.y - 12)
-	assert_gt(tower._heat(3), 0.9)
-	assert_eq(tower._foe.modulate.a, 0.0, "it glows before he comes")
-	_tick(tower, 30)
-	assert_eq([tower._stone(3).a, tower._foe.modulate.a, tower._stone(2).a], [0.0, 1.0, 1.0])
+	var tower: TowerScreen = add_child_autofree(TowerScreen.new("colosseum", seats, 3, TowerScreen.Kind.CLIMB))
+	assert_eq([tower._heat(3), tower._heat(2) > 0.5, tower._broken(2)], [0.0, true, false], "the beaten one still glows, whole")
+	_tick(tower, TowerScreen.DIE.y)
+	assert_eq([tower._heat(2), tower._broken(2)], [0.0, true], "it dies and cracks")
+	for n in [tower._come - tower._t, 200]:
+		_tick(tower, n)
+		assert_gt(tower._heat(3), 0.6, "lit, and it stays so")
 	assert_eq([tower._heat(6), tower._heat(2)], [0.0, 0.0], "cold stone")
+	var calm: float = tower._heat(3)
+	tower._input(_press(KEY_ENTER))
+	_tick(tower, TowerScreen.FLARE)
+	assert_gt(tower._heat(3), calm + 0.2, "it flares as the fight begins")
 
 
 func test_every_floor_is_in_view_and_reduced_motion_does_not_travel() -> void:
@@ -161,7 +171,7 @@ func test_every_floor_is_in_view_and_reduced_motion_does_not_travel() -> void:
 	Transition.reduced = true
 	Ladder.begin("ronin", 3)
 	var seats: Array[Dictionary] = [{"fighter": "ronin", "colour": Color.RED}, {"fighter": "knight", "colour": Color.BLUE}]
-	var tower: TowerScreen = add_child_autofree(TowerScreen.new("colosseum", seats, 3, TowerScreen.Kind.CLIMB, "huscarl"))
+	var tower: TowerScreen = add_child_autofree(TowerScreen.new("colosseum", seats, 3, TowerScreen.Kind.CLIMB))
 	var seen := {}
 	for n in tower._come + 4:
 		_tick(tower, 1)

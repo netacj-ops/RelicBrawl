@@ -980,7 +980,7 @@ func _open_versus() -> void:
 		elif not cpu and Records.named(PlayerNames.list[i]):
 			seats[i]["card"] = Profile.card(PlayerNames.list[i], seats[i].fighter)
 	if Ladder.on:
-		versus = TowerScreen.new(stage_id, seats, Ladder.index, TowerScreen.Kind.CLIMB, Ladder.foes[Ladder.index - 1]) if Ladder.climbs() else TowerScreen.new(stage_id, seats, Ladder.index)
+		versus = TowerScreen.new(stage_id, seats, Ladder.index, TowerScreen.Kind.CLIMB) if Ladder.climbs() else TowerScreen.new(stage_id, seats, Ladder.index)
 		versus.back.connect(_solo_back)
 	else:
 		versus = VersusScreen.new(stage_id, seats)

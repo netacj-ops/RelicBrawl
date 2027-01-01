@@ -1,9 +1,9 @@
 class_name TowerScreen
 extends CanvasLayer
 ## Conquest's tower, before each of its fights (view/ladder.gd): an old keep with an arch for every foe, one over the other. The
-## beaten one's torches go out, his banner burns and the player's own unrolls there; the eye climbs to the next arch, its torches
-## catch and the next foe stands in their light, his name on the wall. Any press hurries the climb, one more begins the fight, and
-## so does WAIT; Esc leaves. A run begins with the eye going down from the roof past all who wait (Kind.START); a lost fight ends
+## beaten one's torches go out, his head of stone cracks, his banner burns and the player's own unrolls there; the eye climbs to the
+## next arch, its torches catch and the next foe's head begins to glow, his name on the wall. Nobody stands here himself, the heads
+## are all there is of them. Any press hurries the climb, one more begins the fight, and so does WAIT; Esc leaves. A run begins with the eye going down from the roof past all who wait (Kind.START); a lost fight ends
 ## here too, his own banner torn (LOST), and a cleared run, every banner unrolled and the fire on the roof in his colour (WON). It stands in the versus splash's place (view/main.gd): the next map and fighters are read under it.
 ## Behind it the land and the sky move (view/tower_sky.gd). The tower itself stands and only the eye travels; on it move torches, banners, sparks and smoke at the burnt ledge, mist, snow and rain.
 
@@ -58,7 +58,7 @@ const SILLS: Array[float] = [2397.0, 2249.0, 2100.0, 1951.0, 1802.0, 1653.0, 150
 const ARCH := 634.0  # the arches' middle
 const EYE := 372.0  # the row of the screen his floor comes to
 const LEDGE := 1290.0  # the burnt ledge between the two halves
-const GATE := Vector2(334, 2427)  # where the player stands as the run begins
+const GATE := Vector2(334, 2427)  # where the player's own head stands as the run begins
 const BOWL := Vector2(481, 92)  # the fire on the roof
 const TORCHES: Array[float] = [-80.0, 82.0]  # beside the arch's middle
 const TORCH_UP := 74.0  # their heads over the floor
@@ -67,17 +67,19 @@ const CLOTH_AT := Vector2(108, -128)  # its head, from his floor
 const WALL := 190.0  # the words stand on the bare wall
 
 const OUT := 10  # ticks: the beaten one's torches go out
-const SINK := Vector2i(16, 48)  # he goes back into the dark
-const BURN := Vector2i(14, 46)  # his banner burns from its foot
-const UNROLL := Vector2i(44, 66)  # the player's comes down in its place
-const CLIMB := 62  # the eye sets off
+const DIE := Vector2i(12, 36)  # the glow leaves his head, and it cracks
+const BURN := Vector2i(30, 62)  # his banner burns from its foot
+const UNROLL := Vector2i(58, 80)  # the player's comes down in its place
+const CLIMB := 74  # the eye sets off
 const FLOOR := 72  # ticks to the next floor
 const PAST_LEDGE := 104  # the longer way over the ledge
 const DOWN := Vector2i(20, 250)  # START: from the roof to the foot
 const UP := Vector2i(20, 270)  # WON: and the other way
 const TEAR := Vector2i(24, 80)  # LOST: his banner
 const FAST := 6  # so many times quicker after a press
-const HEAD := Vector2i(-34, 16)  # the next foe's stone head lights up, from the eye's coming: before he stands there himself
+const LIGHTS := -34  # the next torches catch, from the eye's coming
+const WAKES := Vector2i(-24, 0)  # and the head between them, out of its eyes
+const FLARE := 16  # ticks it flares as the fight begins
 const WORDS := 42  # ticks after the eye has come: the words are there and the ribbon goes across
 const WAIT := 360  # and the fight begins by itself
 
@@ -92,13 +94,12 @@ var _fast := false
 var _kind: Kind
 var _gust := 0.0  # px the storm on the last floor has blown the snow
 var _up := 0  # WON: banners unrolled
-var _own: FramePlayer = null  # at the gate
+var _gone := -1  # ticks since the last press: the head flares, then it is done
+var _low := false  # the words stand higher: the player's head is at the gate
 var _seats: Array[Dictionary] = []
 var _calm := Transition.reduced
 var _sky := TowerSky.new()
 var _world := Node2D.new()
-var _foe: FramePlayer
-var _beaten: FramePlayer = null
 var _bursts := MenuFx.Bursts.new()
 var _struck := MenuFx.Bursts.new()  # before the words
 var _words := Node2D.new()
@@ -111,12 +112,13 @@ var _layers: Array[Node2D] = []
 var _seals: Array[Node2D] = []  # WON
 
 
-## `seats`: the player's and the foe's, as VersusScreen has them; `at` the fight, from 0; `beaten` the foe before him (CLIMB).
-func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.START, beaten := "") -> void:
+## `seats`: the player's and the foe's, as VersusScreen has them; `at` the fight, from 0.
+func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.START) -> void:
 	layer = 10
 	_seats = seats
 	_floor = mini(at, SILLS.size() - 1)  # shortcut: a foe too many stands on the last floor, paint another when the roster has one
 	_kind = kind
+	_low = kind == Kind.START or (kind == Kind.LOST and _floor == 0)
 	if kind == Kind.CLIMB:
 		_from = _floor - 1
 		_come = CLIMB + (PAST_LEDGE if SILLS[_from] - SILLS[_floor] > 200.0 else FLOOR)
@@ -138,16 +140,6 @@ func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.STA
 	ember.shader = Transition.shader(GLOW_CODE)
 	_layer(_draw_heads, ember, _world, _heads)
 	_heads.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if _from >= 0:
-		_beaten = _man(beaten, _from)
-	var there: Dictionary = seats[0 if kind == Kind.WON else 1]
-	_foe = _man(there.fighter, _floor)
-	_foe.set_alt(there.get("alt", {}))
-	if kind == Kind.START:
-		_own = MenuStorm.man(_world, seats[0].fighter, GATE.x, false)
-		_own.position.y = GATE.y
-		_own.set_alt(seats[0].get("alt", {}))
-		_own.modulate = Color(0.86, 0.84, 0.84)
 	for fire: Array in [[_flames, Vector2(18, 30), _draw_flames], [_bowl, Vector2(36, 54), _draw_bowl]]:
 		var burning := ShaderMaterial.new()
 		burning.shader = Transition.shader(CampFire.FLAMES)
@@ -164,12 +156,12 @@ func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.STA
 	_world.move_child(rim, 0)
 	_world.move_child(_wisps, 0)  # behind the heads
 	add_child(CloseView.word("CONQUEST", 36, "metal", MapScreen.LABEL_X, 61.0))
-	_ribbon = MenuFx.Ribbon.new(Rect2(WALL - 16.0, 452 if kind == Kind.START else 402, 300, 42), "FIGHT" if kind <= Kind.CLIMB else "CONTINUE")
+	_ribbon = MenuFx.Ribbon.new(Rect2(WALL - 16.0, 452 if _low else 402, 300, 42), "FIGHT" if kind <= Kind.CLIMB else "CONTINUE")
 	var name: String = "CONQUERED" if kind == Kind.WON else FighterSelect.shown(seats[1].fighter).to_upper()
 	var size := 46
 	while CloseView.wide(name, size) > 350.0:
 		size -= 1
-	_words.position.y = -100.0 if kind == Kind.START else 0.0  # over the head of who stands at the gate
+	_words.position.y = -100.0 if _low else 0.0  # over the head at the gate
 	_words.add_child(CloseView.word("%d OF %d" % [at + 1, maxi(Ladder.foes.size(), at + 1)], 24, "metal", WALL, 196.0))
 	_words.add_child(CloseView.word(name, size, "cream", WALL, 246.0))
 	var rows: Array = [[String(StageView.info(stage_id).get("name", stage_id)), ""], ["Time", Records.clock(Ladder.frames)], ["Stocks lost", str(Ladder.lost)], ["KOs", str(Ladder.kos)]]
@@ -195,7 +187,7 @@ func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.STA
 			CloseView.say(_words, WALL, y, rows[i][0], CloseView.QUIET if i > 0 else Tempest.PLAQUE_INK)
 			CloseView.say(_words, WALL + 136.0, y, rows[i][1], Tempest.CREAM)
 		for i in news.size():
-			CloseView.say(_words, WALL, (456.0 if kind == Kind.LOST else 358.0) + 16.0 * i, news[i], Tempest.PLAQUE_INK))
+			CloseView.say(_words, WALL, ((604.0 if _low else 456.0) if kind == Kind.LOST else 358.0) + 16.0 * i, news[i], Tempest.PLAQUE_INK))
 	_words.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_words)
 	add_child(_ribbon)
@@ -231,12 +223,6 @@ func _layer(draw: Callable, mat: Material, on: Node, n := Node2D.new()) -> void:
 	_layers.append(n)
 
 
-func _man(fighter: String, on: int) -> FramePlayer:
-	var f := MenuStorm.man(_world, fighter, ARCH, true)
-	f.position.y = SILLS[on]
-	return f
-
-
 ## Where the eye stands for a floor.
 static func eye(on: int) -> float:
 	return clampf(SILLS[on] - EYE, 0.0, TOWER.get_height() * 2.0 - StageView.SCREEN.y)
@@ -252,9 +238,17 @@ func _physics_process(_delta: float) -> void:
 	if _t > 0 or not is_instance_valid(Transition.current) or Transition.current.shot == null:  # the breeze from the last screen first
 		for _n in FAST if _fast and _t < _come else 1:
 			_step()
+	_gone += int(_gone >= 0)
 	_show()
-	if _t >= _come + WORDS + WAIT and _kind != Kind.LOST:
+	if _gone == FLARE:
 		done.emit()
+	elif _t >= _come + WORDS + WAIT and _kind != Kind.LOST:
+		_go()
+
+
+func _go() -> void:
+	if _gone < 0:
+		_gone = 0
 
 
 func _step() -> void:
@@ -266,6 +260,8 @@ func _step() -> void:
 				Sfx.ui("whiff_light_1", -8.0)
 				Sfx.ui("thump_0", -3.0)
 				Sfx.ui("line_next")
+			DIE.y:
+				Sfx.ui("thump_1", -8.0)
 			UNROLL.x:
 				Sfx.ui("whiff_heavy_1", -8.0)
 			CLIMB:
@@ -295,12 +291,10 @@ func _step() -> void:
 				Sfx.ui("stock_pop")
 				Sfx.ui("thump_0", -4.0)
 				_struck.add("snap", Vector2(WALL + 180.0, 310.0 + 32.0 * i), MenuFx.EMBER)
-	elif _t == _come + HEAD.y:
+	elif _t == _come + WAKES.x:
 		Sfx.ui("line_next")
-	if _t == _come + HEAD.x or _t == _come + HEAD.x + 8:
+	if _t == _come + LIGHTS or _t == _come + LIGHTS + 8:
 		Sfx.ui(CampSound.FILE % "camp_whoosh" if ResourceLoader.exists(CampSound.FILE % "camp_whoosh") else "whiff_light_2", -6.0)
-	if _t == _come + HEAD.y + 4:
-		Sfx.ui("land_1", -6.0)
 	_ribbon.on = _t >= _come + WORDS
 
 
@@ -313,32 +307,24 @@ func _show() -> void:
 			var dim: float = 1.0 - sin(PI * _part(_t, CLIMB, _come))
 			_world.modulate = Color(dim, dim, dim)
 		to = lerpf(eye(_from), to, u)
-		var gone: float = 1.0 - _part(_t, SINK.x, SINK.y)
-		_beaten.modulate = Color(gone, gone, gone, minf(gone * 2.0, 1.0))
-		_beaten.visible = gone > 0.0
-		_beaten.play("lose" if _beaten.anims.has("lose") else Poses.stand(_beaten), _t)
 	elif _kind == Kind.START:
 		to = to if _calm else lerpf(0.0, to, Transition.smooth(_part(_t, DOWN.x, DOWN.y)))
 	elif _kind == Kind.WON and not _calm:
 		to = lerpf(eye(0), to, Transition.smooth(_part(_t, UP.x, UP.y)))
 	elif _kind == Kind.LOST and not _calm:  # it sinks a little
-		to = minf(to + 26.0 * Transition.smooth(_part(_t, 10, 70)), eye(0))
+		to = minf(to + _sinks() * Transition.smooth(_part(_t, 10, 70)), eye(0))
 	cam = roundf(to)
 	_world.position.y = -cam
 	_sky.show_at(cam, _clock)
-	var seen: float = 1.0 if _kind == Kind.LOST else _part(_t, _come + HEAD.y - 6, _come + HEAD.y + 18)  # out of the dark
-	_foe.modulate = Color(seen, seen, seen, minf(seen * 3.0, 1.0))
-	var proud: int = _t - _come if _kind >= Kind.LOST and _foe.anims.has("victory") else -1
-	if proud >= 0 and proud < int(_foe.anims.get("victory", {}).get("len", 0)):
-		_foe.play("victory", proud)
-	else:
-		Poses.answer(_foe, _t - _come - 46 if _kind <= Kind.CLIMB else -1, _clock)
-	if _own != null:
-		_own.play(Poses.stand(_own), _clock + 17)
 	_words.modulate.a = _part(_t, _come + 18, _come + WORDS)
 	_words.visible = _words.modulate.a > 0.0
 	for n in _layers:
 		n.queue_redraw()
+
+
+## LOST: how far the eye goes down, so that the player's own head is seen in the arch below.
+func _sinks() -> float:
+	return maxf(26.0, SILLS[_floor - 1] - SILLS[_floor] - 165.0) if _floor > 0 else 0.0
 
 
 ## The storm over the last floor, 0 to 1.
@@ -357,8 +343,8 @@ func _torch(on: int, k: int) -> float:
 	if _kind == Kind.LOST and on == _floor:  # they gutter
 		much = 1.0 - _part(_t, 16, 60) * (0.45 + (0.0 if _calm else 0.14 * sin(_clock * 0.43 + k * 2.0) * sin(_clock * 0.17 + k)))
 	elif on == _floor:
-		much = _part(_t, _come + HEAD.x + 8 * k, _come + HEAD.x + 14 + 8 * k)
-		much += 0.5 * sin(PI * _part(_t, _come + HEAD.x + 8 * k, _come + HEAD.x + 24 + 8 * k))  # it flares as it catches
+		much = _part(_t, _come + LIGHTS + 8 * k, _come + LIGHTS + 14 + 8 * k)
+		much += 0.5 * sin(PI * _part(_t, _come + LIGHTS + 8 * k, _come + LIGHTS + 24 + 8 * k))  # it flares as it catches
 	elif on == _from:
 		much = 1.0 - _part(_t, OUT + 4 * k, OUT + 10 + 4 * k)
 	return much * (1.0 - 0.25 * _storm()) * (1.0 if _calm else 1.0 + 0.07 * sin(_clock * 0.13 + k * 2.1) + 0.05 * sin(_clock * 0.31 + k * 5.0))
@@ -372,69 +358,90 @@ func _on_screen(on: int) -> bool:
 	return SILLS[on] > cam - 20.0 and SILLS[on] < cam + 690.0
 
 
-## Floor `on`'s head of stone in `row` of HEADS, on its sill; nothing where there is none.
-func _head(n: Node2D, on: int, row: int, ink: Color) -> void:
-	var who: int = WHO.find(Ladder.foes[on]) if on < Ladder.foes.size() else -1
-	if who >= 0:
-		n.draw_texture_rect_region(HEADS, Rect2(Vector2(ARCH, SILLS[on]) - CARVED_FOOT, CARVED), Rect2(Vector2(who * CARVED.x, row * CARVED.y), CARVED), ink)
+## `who`'s head of stone in `row` of HEADS, its foot at `at`; nothing where there is none.
+func _head(n: Node2D, who: String, at: Vector2, row: int, ink: Color) -> void:
+	var k: int = WHO.find(who)
+	if k >= 0:
+		n.draw_texture_rect_region(HEADS, Rect2(at - CARVED_FOOT, CARVED), Rect2(Vector2(k * CARVED.x, row * CARVED.y), CARVED), ink)
 
 
-## The stone of a floor's head: cold above; here until he stands there himself; broken, dark, below.
+## Whose head is in a floor's arch: the foe's; the player's own in the last one he has won, and under the one he lost at.
+func _who(on: int) -> String:
+	if (_kind == Kind.WON and on == _floor) or (_kind == Kind.LOST and on == _floor - 1):
+		return _seats[0].fighter
+	return Ladder.foes[on] if on < Ladder.foes.size() else ""
+
+
+func _broken(on: int) -> bool:
+	return on < _floor and not (_kind == Kind.LOST and on == _floor - 1) and not (on == _from and _t < DIE.y)
+
+
+## The stone of a floor's head: cold above, darker as it dies, dark below.
 func _stone(on: int) -> Color:
-	var seen := 1.0
-	var ink := Color(0.66, 0.66, 0.72)
-	if on == _floor:
-		if _kind >= Kind.LOST:
-			return Color.TRANSPARENT
-		seen = 1.0 - _part(_t, _come + HEAD.y - 4, _come + HEAD.y + 12)  # back into the dark
-		ink = ink * seen
-	elif on < _floor:
-		ink = Color(0.42, 0.41, 0.43)
-		if on == _from:
-			seen = _part(_t, SINK.y - 14, SINK.y + 12)
-	return Color(ink, seen)
+	var dark: float = float(on < _floor)
+	if on == _from:
+		dark = _part(_t, DIE.x, DIE.y + 6)
+	return Color(0.66, 0.66, 0.72).lerp(Color(0.42, 0.41, 0.43), dark)
 
 
-## How hot a floor's head is: the next foe's wakes as the eye comes, the two over him hold an ember.
+## How hot a floor's head is: the one the eye comes to wakes and stays lit, never quite even; the beaten one's dies; the two above hold an ember.
 func _heat(on: int) -> float:
-	if on == _floor and _kind <= Kind.CLIMB:
-		return _part(_t, _come + HEAD.x + 10, _come + HEAD.x + 34)  # out of the eyes over all of it in 0.4 s; then it burns a while
+	var breath: float = 0.84 if _calm else 0.84 + 0.08 * sin(_clock * 0.031) + 0.06 * sin(_clock * 0.083 + 1.0)
+	if on == _floor:
+		var woke: float = 1.0 if _kind == Kind.LOST else _part(_t, _come + WAKES.x, _come + WAKES.y)  # over all of it in 0.4 s
+		return woke * (lerpf(1.0, breath, _part(_t, _come, _come + 50)) + 0.45 * Transition.smooth(_part(_gone, 0, FLARE)))
+	if on == _from:
+		return breath * (1.0 - _part(_t, DIE.x, DIE.y))
 	return 0.3 / (on - _floor) * (1.0 if _calm else 0.85 + 0.15 * sin(_clock * 0.05 + on)) if on > _floor and on <= _floor + 2 else 0.0
+
+
+## Every head that glows: [whose, its foot, how hot, how bright the torches beside it].
+func _lit() -> Array[Array]:
+	var all: Array[Array] = []
+	for on in range(_floor if _from < 0 else _from, mini(_floor + 3, SILLS.size())):
+		if _heat(on) > 0.0 and _on_screen(on):
+			all.append([_who(on), Vector2(ARCH, SILLS[on]), _heat(on), minf(_torch(on, 0), 1.0) if on <= _floor else 0.0])
+	if _kind == Kind.START:
+		all.append([_seats[0].fighter, GATE, _heat(_floor), 0.3 * _heat(_floor)])
+	return all
 
 
 func _draw_heads() -> void:
 	(_heads.material as ShaderMaterial).set_shader_parameter("t", 0.4 if _calm else fmod(_clock / 60.0, 200.0))
-	for on in range(_floor, mini(_floor + 3, SILLS.size())):
-		var heat: float = _heat(on)
-		if heat > 0.0 and _on_screen(on):
-			_head(_heads, on, 0, Color(minf(_torch(on, 0), 1.0) if on == _floor else 0.0, 0.0, _stone(on).a, heat))
+	for one in _lit():
+		_head(_heads, one[0], one[1], 0, Color(one[3], 0.0, 1.0, one[2]))
 
 
-## Thin smoke behind a head: as it wakes, and the last of a broken one.
+## Thin smoke behind a head that glows, and the last of a broken one.
 func _draw_wisps() -> void:
 	if _calm:
 		return
-	for who: Array in [[_floor if _kind <= Kind.CLIMB else -1, _come + HEAD.x + 16, _come + HEAD.y + 20], [_from, SINK.y, SINK.y + 70]]:
-		if who[0] < 0 or _t < who[1]:
-			continue
-		for i in 4 if DrawSize.low else 9:
-			var u: float = (_t - who[1] - i * 7) / 62.0
-			if u > 0.0 and u < 1.0 and who[1] + i * 7 < who[2]:
-				var size: float = 16.0 + 46.0 * u
-				MenuFx.glow(_wisps, Vector2(ARCH + 15.0 * sin(i * 2.4) + 9.0 * sin(u * 5.0 + i) + 10.0 * u, SILLS[who[0]] - 44.0 - 84.0 * u), Vector2(size, size * 1.25), Color("968c84"), 0.24 * sin(PI * u))
+	var few: int = 2 if DrawSize.low else 1
+	for one in _lit():
+		if one[2] > 0.4:
+			for i in 6 / few:
+				_wisp(one[1], i, fposmod(_clock / 150.0 + i / 6.0, 1.0), 0.17 * minf(one[2], 1.0))
+	if _from >= 0:
+		for i in 9 / few:
+			_wisp(Vector2(ARCH, SILLS[_from]), i, _part(_t, DIE.y + i * 7, DIE.y + i * 7 + 62), 0.24)
+
+
+func _wisp(at: Vector2, i: int, u: float, much: float) -> void:
+	var size: float = 16.0 + 46.0 * u
+	MenuFx.glow(_wisps, at + Vector2(15.0 * sin(i * 2.4) + 9.0 * sin(u * 5.0 + i) + 10.0 * u, -44.0 - 84.0 * u), Vector2(size, size * 1.25), Color("968c84"), much * sin(PI * u))
 
 
 ## Torches and banners.
 func _draw_things() -> void:
 	var n: Node2D = _layers[0]
+	if _low:
+		_head(n, _seats[0].fighter, GATE, 0, _stone(_floor))
 	for on in SILLS.size():
 		if not _on_screen(on):
 			continue
 		for k in 2:
 			n.draw_texture_rect(TORCH, Rect2(_torch_at(on, k) - Vector2(9, 0), Vector2(-18 if k == 0 else 18, 40)), false)
-		var stone: Color = _stone(on)
-		if stone.a > 0.0:
-			_head(n, on, int(on < _floor), stone)
+		_head(n, _who(on), Vector2(ARCH, SILLS[on]), int(_broken(on)), _stone(on))
 		if _kind == Kind.WON:
 			_banner(n, on, _seats[0].colour, _unrolled(on))
 		elif _kind == Kind.LOST and on == _floor - 1 and not _calm:
@@ -534,9 +541,10 @@ func _draw_glow() -> void:
 			MenuFx.glow(n, _torch_at(on, k) + Vector2(0, 10), Vector2(330, 300), MenuFx.EMBER, 0.2 * much)
 			MenuFx.glow(n, _torch_at(on, k) + Vector2(0, -8), Vector2(90, 90), MenuFx.EMBER.lerp(MenuFx.PALE, 0.3), 0.3 * much)
 			MenuFx.glow(n, Vector2(ARCH, SILLS[on] - 2.0), Vector2(190, 36), MenuFx.EMBER, 0.14 * much)
-	var warm: float = _heat(_floor) * _stone(_floor).a
-	MenuFx.glow(n, Vector2(ARCH, SILLS[_floor] - 46.0), Vector2(104, 140), MenuFx.EMBER, 0.2 * warm)  # inside the arch
-	MenuFx.glow(n, Vector2(ARCH, SILLS[_floor] - 3.0), Vector2(130, 30), MenuFx.EMBER, 0.3 * warm)
+	for one in _lit():
+		if one[2] > 0.4:
+			MenuFx.glow(n, one[1] - Vector2(0, 46), Vector2(104, 140), MenuFx.EMBER, 0.2 * one[2])  # inside the arch
+			MenuFx.glow(n, one[1] - Vector2(0, 3), Vector2(130, 30), MenuFx.EMBER, 0.3 * one[2])
 	if cam < 200.0:
 		MenuFx.glow(n, BOWL, Vector2(420, 300), MenuFx.EMBER.lerp(_seats[0].colour, _won()), 0.22 + 0.2 * maxf(_storm(), _won()))
 	var flash: float = (_clock % 250) / 26.0  # far off, soft on the clouds and the stone
@@ -580,9 +588,18 @@ func _draw_sparks() -> void:
 			var much: float = minf(_torch(on, k), 1.0)
 			for i in 6 / few:
 				_ember(n, _torch_at(on, k) + Vector2(0, -12), i + 7 * k, 60.0, much)
-	if _kind <= Kind.CLIMB:  # off the waking head: embers that rise, dust of its stone that sinks
+	for one in _lit():  # a few off every head that burns
+		for i in 6 / few if one[2] > 0.4 else 0:
+			_ember(n, one[1] + Vector2((i * 17) % 38 - 19, -34), i, 58.0, 0.8 * minf(one[2], 1.0))
+	if _from >= 0:  # chips of the cracked one
+		for i in 22 / few:
+			var u: float = _part(_t, DIE.y, DIE.y + 16 + (i * 7) % 14)
+			if u > 0.0 and u < 1.0:
+				var side: float = (i * 29) % 37 - 18.0
+				MenuFx.speck(n, Vector2(ARCH + side * (1.0 + 0.5 * u), SILLS[_from] - 3.0 - (20.0 + (i * 23) % 34) * (1.0 - u * u)), Color(0.42, 0.38, 0.34, 1.0 - u * u))
+	if _kind != Kind.LOST:  # off the waking head: embers that rise, dust of its stone that sinks
 		for i in 44 / few:
-			var born: float = _come + HEAD.x + 18 + i * 0.8
+			var born: float = _come + LIGHTS + 18 + i * 0.8
 			var u: float = _part(_t, born, born + 34.0 + (i * 7) % 20)
 			if u > 0.0 and u < 1.0:
 				var side: float = (i * 29) % 47 - 23.0
@@ -591,14 +608,6 @@ func _draw_sparks() -> void:
 					MenuFx.speck(n, from + Vector2(side * 0.5 * u, 24.0 * u * u), Color(0.5, 0.43, 0.36, 0.7 * (1.0 - u)))
 				else:
 					MenuFx.speck(n, from + Vector2(7.0 * sin(u * 5.0 + i) + side * 0.25 * u, -62.0 * u), Color(MenuFx.PALE.lerp(MenuFx.EMBER, minf(u * 1.6, 1.0)), sin(PI * minf(u + 0.15, 1.0))))
-	if _floor >= 0 and _kind <= Kind.CLIMB:  # he steps out: low dust from under his feet, a few embers in it
-		for i in 48 / few:
-			var foot: float = -34.0 if i % 2 == 0 else 34.0
-			var u: float = _part(_t, _come + HEAD.y + 4 + i % 5, _come + HEAD.y + 30 + (i * 11) % 26)
-			if u > 0.0 and u < 1.0:
-				var far: float = ((i * 29) % 41 - 20.0) * (0.5 + 1.1 * sqrt(u))
-				var hot: bool = i % 9 == 0
-				MenuFx.speck(n, Vector2(ARCH + foot + far, SILLS[_floor] - 3.0 - ((i * 7) % 9 + (22.0 if hot else 4.0)) * sin(PI * 0.6 * u)), Color(MenuFx.EMBER, 0.8 * (1.0 - u)) if hot else Color(0.50, 0.42, 0.34, 0.55 * (1.0 - u)))
 	if _from >= 0 and _t > BURN.x and _t < BURN.y + 50:  # the line the fire eats along, and what flies off it
 		var left: float = 1.0 - _part(_t, BURN.x, BURN.y)
 		var at := Vector2(ARCH, SILLS[_from]) + CLOTH_AT
@@ -671,6 +680,6 @@ func _input(event: InputEvent) -> void:
 		_fast = true
 	elif mine:
 		_ribbon.light()
-		done.emit()
+		_go()
 	else:
-		done.emit.call_deferred()  # still open while main.gd takes the press, so a Start does not also pause
+		_go()  # still open while main.gd takes the press, so a Start does not also pause
