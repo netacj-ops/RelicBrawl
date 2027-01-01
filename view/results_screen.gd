@@ -65,6 +65,7 @@ var _figure: FramePlayer  # the winner's
 var _stage := "causeway"
 var _bare := false  # it was fought without the stage's platforms
 var _stats: MatchStats = null  # the match's numbers (view/match_stats.gd), or null
+var _lines: Array[PackedStringArray] = []  # a line-up match's
 var _tally: Array = []  # [KOs scored, falls nobody caused] by player (the HUD's count), or empty
 var _hurt := PackedInt32Array()  # each player's damage when the clock ended the match (it decides between level stocks), or empty
 var _names := PackedStringArray()
@@ -107,8 +108,8 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	_bots = bots
 	_online = online
 	_from = sim.frame
-	for n in sim.fighter_names:
-		_sim_names.append(String(n))
+	_sim_names = standing(sim)
+	_lines = sim.lines
 	layer = 8  # over the HUD (5), under the menus (10)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -185,7 +186,7 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 			_buttons[0].grab_focus())
 	Sfx.ui("results_reveal")
 	_buttons[0].pressed.connect(Moments.play.bind("rematch"))
-	Moments.play("draw" if w < 0 else "win_" + (String(sim.fighter_names[w]) if not sim.fighter_names.is_empty() else "gladiator"))
+	Moments.play("draw" if w < 0 else "win_" + (_sim_names[w] if not _sim_names.is_empty() else "gladiator"))
 	if w >= 0 and w < _sim_names.size():
 		var team: int = sim.rules.teams[w] if w < sim.rules.teams.size() else -1
 		var spotless: bool = _stats != null and w < _stats.taken.size() and _stats.taken[w] == 0 and sim.fighters[w].lives == sim.start_lives \
@@ -311,6 +312,8 @@ func _table(root: Control, rows: Array, colours: Array[Color], score: Variant, l
 	if many:
 		y0 = 180.0 + low * 0.8
 		pitch = minf(floorf((434.0 - y0) / (rows.size() - 1)), 50.0)
+	elif not few and not _lines.is_empty():
+		pitch += 5.0  # the heads stand between two names
 	var close: bool = pitch < 50.0  # seven or eight: his name and who plays him nearer together, clear of the next row
 	var heads: Control = _part(root)
 	for page: Control in _pages:
@@ -346,14 +349,37 @@ func _table(root: Control, rows: Array, colours: Array[Color], score: Variant, l
 			page.add_child(CloseView.word(all[n][1], 22 if many else 30 if first else 26, plain, x, y, true))
 		if i < _hurt.size() and row[2] > 0 and score == null:  # the clock decided by it between level stocks; a Time match goes by its score
 			_pages[0].add_child(CloseView.Small.new("At " + Hud.percent_text(_hurt[i]), CloseView.QUIET, Vector2(COLUMNS[2] - 60.0, y + 3.0), 120, HORIZONTAL_ALIGNMENT_CENTER))
-		if _stats != null and rows.size() > 2 and not many:
+		if i < _lines.size():
+			var line := Heads.new()
+			line.who = _lines[i]
+			line.fell = row[3]
+			line.position = Vector2(CloseView.X + 45.0, y + 15.0)
+			_pages[0].add_child(line)
+			if _stats != null:
+				_pages[1].add_child(CloseView.Small.new(_stats.fell_line(i), CloseView.QUIET, Vector2(CloseView.X + 45.0, y + 21.0)))
+		elif _stats != null and rows.size() > 2 and not many:
 			_pages[1].add_child(CloseView.Small.new(_stats.kod_line(i, shown), CloseView.QUIET, Vector2(CloseView.X + 45.0, y + 19.0)))
+
+
+## A line-up under its player's name: the small heads in order, the fallen ones grey.
+class Heads:
+	extends Control
+
+	var who: PackedStringArray
+	var fell := 0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		for k in who.size():
+			LineRow.head(self, Vector2(k * 30.0, 0), who[k], k < fell)
 
 
 ## A row's numbers, [name, number] each, three to a page; "" = not known. A time match (`score`: each fighter's) has no stocks.
 func _numbers(row: Array, score: Variant) -> Array:
 	var i: int = row[1]
-	var last := ["Stocks", str(row[2])]
+	var last := ["Stocks" if _lines.is_empty() else "Left", str(row[2])]
 	if typeof(score) in [TYPE_ARRAY, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT64_ARRAY] and i < score.size():
 		last = ["Score", "%+d" % int(score[i])]
 	if _stats != null:
@@ -497,6 +523,11 @@ static func placings(sim: Sim, start_lives: int) -> Array:
 	for r in rows:
 		r.resize(4)
 	return rows
+
+
+## Who each player is now: in a line-up match the one of his line who fights, else whom he picked.
+static func standing(sim: Sim) -> PackedStringArray:
+	return PackedStringArray(range(sim.fighter_names.size()).map(sim.who))
 
 
 ## A fighter's name for any screen; in a mirror match with the HUD's tag first, "CPU Gladiator" or "P1 Gladiator": the HUD's win banner names him the same way. `bots`: who is a CPU.

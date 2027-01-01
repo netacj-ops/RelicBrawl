@@ -298,3 +298,18 @@ func test_the_lobby_line_names_the_rules() -> void:
 	r.launch = 150
 	r.first_to = 2
 	assert_eq(RulesScreen.line(r, 3), "Time, 5:00, teams, launch 1.5, first to 2")
+
+
+func test_a_line_up_match_has_its_length_and_no_stocks_or_sides() -> void:
+	var r := MatchRules.new()
+	r.mode = MatchRules.Mode.LINEUP
+	r.teams = PackedInt32Array([0, 1, 0, 1])
+	var s: RulesScreen = add_child_autofree(RulesScreen.new(r))
+	assert_eq(s.rows().slice(0, 4), PackedStringArray(["mode", "line", "time", "more"]))
+	assert_false("team0" in s.rows())
+	assert_eq(s.value("mode"), RulesScreen.LINEUP_NAME)
+	s.change("line", 1)
+	assert_eq(s.rules.line_size, 5)
+	assert_eq(RulesScreen.line(s.rules), RulesScreen.LINEUP_NAME + ", 5 fighters")
+	s.change("mode", 1)
+	assert_eq(s.rules.mode, MatchRules.Mode.STOCK, "round and round")

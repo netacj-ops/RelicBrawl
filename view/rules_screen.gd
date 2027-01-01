@@ -14,7 +14,10 @@ signal back
 
 const TIMES: PackedInt32Array = [0, 1, 2, 3, 5, 8]  # minutes; 0 = off
 const HPS: PackedInt32Array = [100, 150, 200, 300]
-const MODES: PackedStringArray = ["Stock", "Time", "Stamina"]
+const LINEUP_NAME := "Blood Oath"  # what a line-up match is called on every screen: here and nowhere else
+const MODES: PackedStringArray = ["Stock", "Time", "Stamina", LINEUP_NAME]
+const LINES: PackedStringArray = ["3 fighters", "5 fighters"]  # MatchRules.LINE_SIZES
+const LINEUP_TIP := "One life each: when one falls, the next comes in"
 const PICKS: PackedStringArray = ["Players pick", "Take turns", "Loser picks", "Random"]
 const SIDES: PackedStringArray = ["Free for all", "Teams"]
 const SETS := 4
@@ -97,6 +100,7 @@ static func save_file(last: MatchRules) -> void:
 static func _plain(r: MatchRules) -> MatchRules:
 	r.sudden = false
 	r.seats = PackedInt32Array()
+	r.lines.clear()  # as the picks
 	if r.mode == MatchRules.Mode.TIME and r.time == 0:
 		r.time = Sim.TIME_DEFAULT
 	if not r.teams.is_empty():
@@ -117,6 +121,7 @@ func _is_set(n: int) -> bool:
 	for d: Dictionary in both:
 		d.erase("alts")
 		d.erase("platforms")
+		d.erase("lines")
 		d.lives = d.lives if d.lives > 0 else _lives
 	return both[0] == both[1]
 
@@ -130,20 +135,23 @@ static func step_time(mins: int, d: int, always: bool) -> int:
 ## Every line by id, top to bottom: the first page's down to "more", which opens the second page's, down to "set"; then the third's, which "each" opens.
 func rows() -> PackedStringArray:
 	var out := PackedStringArray(["mode"])
-	if rules.mode != MatchRules.Mode.TIME:
+	var lined: bool = rules.mode == MatchRules.Mode.LINEUP
+	if lined:
+		out.append("line")
+	elif rules.mode != MatchRules.Mode.TIME:
 		out.append("stocks")
 	if rules.mode == MatchRules.Mode.STAMINA:
 		out.append("hp")
-	out.append_array(["time", "teams", "more"])
+	out.append_array(["time", "more"] if lined else ["time", "teams", "more"])  # everybody for himself
 	var sides := PackedStringArray()
 	var starts := PackedStringArray()
 	for i in seats:
-		if not rules.teams.is_empty():
+		if not rules.teams.is_empty() and not lined:
 			sides.append("team%d" % i)
 		if not rules.start.is_empty():
 			starts.append("start%d" % i)
 	var apart: bool = seats > 4 and not (sides.is_empty() and starts.is_empty())
-	if not rules.teams.is_empty():
+	if not rules.teams.is_empty() and not lined:
 		out.append("team_attack")
 		if not apart:
 			out.append_array(sides)
@@ -182,7 +190,7 @@ func page() -> Vector2i:
 func _rect(k: int) -> Rect2:
 	var p: Vector2i = page()
 	if p.x == 0:
-		return Rect2(0, 100.0 + 52.0 * k + (APART if k >= p.y - 2 else 0.0), LINE_W, 46)
+		return Rect2(0, 100.0 + 52.0 * k + (APART if k >= p.y - (1 if rules.mode == MatchRules.Mode.LINEUP else 2) else 0.0), LINE_W, 46)
 	return line_rect(k - p.x, p.y - p.x)
 
 
@@ -191,7 +199,7 @@ func label(id: String) -> String:
 		return "Team of P%d" % (int(id.right(1)) + 1)
 	if id.begins_with("start"):
 		return "Start damage P%d" % (int(id.right(1)) + 1)
-	return {"mode": "Match", "stocks": "Stocks", "time": "Time limit", "hp": "Stamina", "first_to": "First to", "teams": "Sides",
+	return {"mode": "Match", "stocks": "Stocks", "line": "Line", "time": "Time limit", "hp": "Stamina", "first_to": "First to", "teams": "Sides",
 		"more": "More rules", "each": "Each player",
 		"team_attack": "Team attack", "handicap": "Handicap", "launch": "Launch rate", "stage_pick": "Stage choice",
 		"hazards": "Hazards", "pause": "Pause", "sudden_death": "Sudden death", "set": "Rule set"}[id]
@@ -211,6 +219,8 @@ func value(id: String) -> String:
 			return MODES[rules.mode]
 		"stocks":
 			return str(rules.lives if rules.lives > 0 else _lives)
+		"line":
+			return LINES[int(rules.line_size == MatchRules.LINE_SIZES[1])]
 		"time":
 			return "%d:00" % (rules.time / 3600) if rules.time > 0 else "off"
 		"hp":
@@ -222,7 +232,7 @@ func value(id: String) -> String:
 		"more":
 			return _summary()
 		"each":
-			return " and ".join(PackedStringArray((["team"] if not rules.teams.is_empty() else []) + (["start damage"] if not rules.start.is_empty() else [])))
+			return " and ".join(PackedStringArray((["team"] if not rules.teams.is_empty() and rules.mode != MatchRules.Mode.LINEUP else []) + (["start damage"] if not rules.start.is_empty() else [])))
 		"team_attack":
 			return _on(rules.team_attack)
 		"handicap":
@@ -251,7 +261,7 @@ func _summary() -> String:
 	var n := 0
 	for rule: String in ["first_to", "start", "launch", "stage_pick", "hazards", "pause", "sudden_death", "team_attack"]:
 		n += int(rules.get(rule) != fresh.get(rule) and (rule != "team_attack" or not rules.teams.is_empty()))
-	var words := PackedStringArray(["pick the teams"] if not rules.teams.is_empty() else [])
+	var words := PackedStringArray(["pick the teams"] if not rules.teams.is_empty() and rules.mode != MatchRules.Mode.LINEUP else [])
 	if n > 0:
 		words.append("%d changed" % n)
 	return ", ".join(words) if not words.is_empty() else "all standard"
@@ -277,6 +287,8 @@ func change(id: String, d: int) -> void:
 			rules.mode = posmod(rules.mode + d, MODES.size()) as MatchRules.Mode
 			if rules.mode == MatchRules.Mode.TIME and rules.time == 0:
 				rules.time = Sim.TIME_DEFAULT  # a time match has a clock: 3:00
+		"line":
+			rules.line_size = MatchRules.LINE_SIZES[int(rules.line_size == MatchRules.LINE_SIZES[0])]
 		"stocks":
 			rules.lives = clampi((rules.lives if rules.lives > 0 else _lives) + d, 1, 99)
 		"time":
@@ -377,11 +389,13 @@ static func line(r: MatchRules, default_lives := 3) -> String:
 			parts.append("Time")
 		MatchRules.Mode.STAMINA:
 			parts.append("Stamina %d HP, %d" % [r.hp, r.lives if r.lives > 0 else default_lives])
+		MatchRules.Mode.LINEUP:
+			parts.append("%s, %d fighters" % [LINEUP_NAME, r.line_size])
 		_:
 			parts.append("Stock %d" % (r.lives if r.lives > 0 else default_lives))
 	if r.time > 0:
 		parts.append("%d:%02d" % [r.time / 3600, r.time / 60 % 60])
-	if not r.teams.is_empty():
+	if not r.teams.is_empty() and r.mode != MatchRules.Mode.LINEUP:
 		parts.append("teams")
 	if not r.start.is_empty():
 		parts.append("handicap")
@@ -493,7 +507,7 @@ func _click(d: int, k: int) -> void:
 func _draw_screen() -> void:
 	var p: Vector2i = page()
 	var list: PackedStringArray = rows()
-	draw_scene("MATCH RULES" if p.x == 0 else "EACH PLAYER" if p.x > list.find("set") else "MORE RULES", note)
+	draw_scene("MATCH RULES" if p.x == 0 else "EACH PLAYER" if p.x > list.find("set") else "MORE RULES", LINEUP_TIP if note == "" and p.x == 0 and rules.mode == MatchRules.Mode.LINEUP else note)
 	for k in range(p.x, p.y):
 		_draw_row(k, list[k], VALUE_X[int(p.x > 0)])
 	var id: String = list[cursor]
@@ -515,8 +529,8 @@ func _draw_row(k: int, id: String, x: float) -> void:
 	match id:
 		"more", "each":
 			draw_door(r, x, value(id), on, _turn.bind(true))
-		"mode", "teams":  # few enough to show every choice
-			var all: PackedStringArray = MODES if id == "mode" else SIDES
+		"teams", "line":  # few enough to show every choice
+			var all: PackedStringArray = LINES if id == "line" else SIDES
 			draw_choices(r, x, all, all.find(value(id)), on, _click.bind(k))
 		"stocks":
 			var end: float = draw_value(r, x, value(id), 38, on, _click.bind(k))

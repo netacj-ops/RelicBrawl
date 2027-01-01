@@ -62,8 +62,8 @@ func step(sim: Sim, events: Array[Dictionary]) -> Array[Dictionary]:
 ## How bird goes, by the blow: a special or a thrown weapon tears it apart, a heavy blow bursts it, a light one or one
 ## without an edge knocks it spinning, any other blade cuts it in two.
 static func look(e: Dictionary, sim: Sim) -> Look:
-	var move: Moves.Move = sim.fighters[e.player]._moves.get_move(e.move)
-	var who: String = sim.fighter_names[e.player] if e.player < sim.fighter_names.size() else ""
+	var move: Moves.Move = LineRow.moves(e, e.player, sim).get_move(e.move)
+	var who: String = LineRow.who(e, e.player, sim)
 	if move.kind == Moves.Kind.SPECIAL:
 		return Look.APART
 	if move.kind == Moves.Kind.SMASH or int(e.damage) >= LOUD:

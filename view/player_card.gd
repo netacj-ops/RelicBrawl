@@ -1,0 +1,142 @@
+class_name PlayerCard
+extends Control
+## A player's card (Profile.card): a strip of painted cloth, torn at its ends, with his name, title and numbers on its dark side and
+## his best fighter in his colour at the other end. It stands still; only he breathes. View only.
+
+const ART := "res://art/ui/cards/%s.png"  # 640 x 112, two view px a dot
+const PAINTED := Vector2(640, 112)
+const STAND_IN := Rect2(200, 268, 640, 112)  # of a map's close painting
+const CLOTH := """
+shader_type canvas_item;
+uniform vec2 size;
+uniform float threads = 1.0;
+varying vec2 at;
+float hash(vec2 p) { return fract(sin(p.x * 12.9898 + p.y * 78.233) * 43758.5453); }
+void vertex() { at = VERTEX; }
+void fragment() {
+	vec2 d = floor(at / 2.0);
+	vec2 n = floor(size / 2.0);
+	float hang = floor(1.5 + 1.5 * sin(d.x * 0.085));
+	float top = hang + step(0.86, hash(vec2(floor(d.x / 3.0), 1.0)));
+	float foot = n.y - 4.0 + hang - floor(hash(vec2(floor(d.x / 2.0), 2.0)) * 2.6);
+	float row = floor(d.y / 2.0);
+	float left = floor(hash(vec2(row, 3.0)) * 7.0);
+	float right = n.x - 1.0 - floor(hash(vec2(row, 4.0)) * 7.0);
+	vec3 c = texture(TEXTURE, UV).rgb;
+	c *= 0.9 + 0.1 * sin(d.x * 0.16 + sin(d.y * 0.09) * 1.4) + 0.05 * sin(d.x * 0.41);
+	c = mix(c, vec3(0.09, 0.045, 0.05), 0.86 * (1.0 - smoothstep(0.28, 0.74, d.x / n.x)));
+	float thread = step(mod(d.x, 6.0), 3.5);
+	if (threads > 0.5 && (d.y == hang + 4.0 || d.y == n.y - 9.0 + hang) && thread > 0.5 && d.x > 9.0 && d.x < n.x - 9.0) { c = mix(c, vec3(0.72, 0.52, 0.27), 0.75); }
+	if (d.y <= top || d.y >= foot || d.x <= left || d.x >= right) { c *= 0.42; }
+	COLOR = vec4(c, d.y < top || d.y > foot || d.x < left || d.x > right ? 0.0 : 1.0) * COLOR;
+}
+"""
+
+var _man: FramePlayer = null
+var _t := 0.0
+var _drawn := -1
+var _words: Array = []  # [x, y, words, ink] in the small letters
+
+
+## `card`: Profile.card's or Profile.checked's; `who` his name; `room` its size; `ink` his player colour; `man` false: nobody on it.
+func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPARENT, man := true) -> void:
+	var c: Dictionary = Profile.checked(card)
+	size = room
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var id: String = c["card"]
+	var own: bool = ResourceLoader.exists(ART % id)
+	var tex: Texture2D = load(ART % id if own else CloseView.DIR + Profile.CARDS[id][1] + ".png")
+	var from := Rect2(((PAINTED - room) * Vector2(0.6, 0.5)).round() + (Vector2.ZERO if own else STAND_IN.position), room)
+	var cloth := Control.new()
+	cloth.size = room
+	cloth.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = Transition.shader(CLOTH)
+	m.set_shader_parameter("size", room)
+	m.set_shader_parameter("threads", 0.0 if room.y < 70.0 else 1.0)  # a low one has words there
+	cloth.material = m
+	cloth.draw.connect(func() -> void: cloth.draw_texture_rect_region(tex, Rect2(Vector2.ZERO, room), from))
+	add_child(cloth)
+	if man and room.y >= 70.0:
+		var clip := Control.new()
+		clip.position = Vector2(0, 6)
+		clip.size = room - Vector2(16, 14)
+		clip.clip_contents = true
+		clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(clip)
+		_man = FramePlayer.new(c["fighter"])
+		_man.set_light(MenuStorm.LIGHT)
+		_man.set_alt(FighterSelect._main().alt_look(c["fighter"], c["alt"]))
+		_man.scale = Vector2(-2, 2)
+		var tall := 88.0  # from his feet to the top of his first drawing, game px
+		var rects: Array = _man.anims.get(Poses.stand(_man), {}).get("rects", [])
+		if not rects.is_empty():
+			tall = -float(rects[0][6]) * _man._zoom
+		_man.position = Vector2(room.x - 92.0, 4.0 + 2.0 * tall)  # his head whole, the rest as far as the cloth goes
+		clip.add_child(_man)
+	var low: bool = room.y < 70.0
+	var title: String = Records.title_of(c["title"])
+	var big: int = 20 if low else 30
+	while big > 12 and CloseView.wide(who.to_upper(), big) > room.x * 0.62:
+		big -= 1
+	var name := CloseView.word(who.to_upper(), big, "metal", 20.0, 22.0 if low else 42.0)
+	if ink.a > 0.0:
+		CloseView.tint(name, ink)
+	add_child(name)
+	_words.append([20.0, 31.0 if low else 56.0, title, Tempest.PLAQUE_INK])
+	var won := "%d win%s" % [c["wins"], "" if c["wins"] == 1 else "s"]
+	if card.get("mmr") is int:  # the server's word, put on by the view: checked() lets none in from another player
+		won = "MMR %d   " % card["mmr"] + won
+	if low:
+		if room.x > 300.0:
+			_words.append([room.x - 20.0 - PixelLetters.wide(won), 21.0, won, Tempest.CREAM])
+	else:
+		_words.append([20.0, 56.0 if title == "" else 74.0, won + "   %d KOs" % c["kos"], Tempest.CREAM])
+	var small := Control.new()
+	small.size = room
+	small.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	small.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	small.draw.connect(func() -> void:
+		for w: Array in _words:
+			PixelLetters.say(small, w[0], w[1], w[2], w[3]))
+	add_child(small)
+
+
+func _ready() -> void:
+	_process(0.0)
+
+
+func _process(delta: float) -> void:
+	_t += delta * 60.0
+	if _man != null and int(_t) / Tempest.Motion.TICKS != _drawn:
+		_drawn = int(_t) / Tempest.Motion.TICKS
+		_man.play(Poses.stand(_man), int(_t))
+
+
+## The cards of everybody in a room, one under the other right of the words.
+class Row:
+	extends Control
+
+	const AT := Vector2(536, 60)
+	const WIDE := 404.0
+	var _told := []
+
+	func _init() -> void:
+		position = AT
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	## `people`: NetGame.room_cards. Made anew only when somebody's changed, or his fighter's drawings came in.
+	func put(people: Array) -> void:
+		var now: Array = [people.duplicate(true), people.map(func(one: Array) -> bool: return Packs.missing(Profile.checked(one[2])["fighter"]))]
+		if now == _told:
+			return
+		_told = now
+		for c in get_children():
+			remove_child(c)
+			c.queue_free()
+		var tall: float = 98.0 if people.size() <= 4 else 48.0
+		for i in people.size():
+			var one: Array = people[i]
+			var card := PlayerCard.new(one[2], one[1] if one[1] != "" else "P%d" % (i + 1), Vector2(WIDE, tall), FighterSelect._main().PLAYER_COLOURS[i])
+			card.position.y = i * (tall + 6.0)
+			add_child(card)

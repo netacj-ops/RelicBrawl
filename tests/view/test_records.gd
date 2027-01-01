@@ -41,12 +41,16 @@ func test_a_match_counts_the_named_humans_only() -> void:
 	Records.on_match_over(_match(0, [_seat(0, "ACE", "huscarl", false, 2, 1), _seat(1, "P2", "knight"), _seat(2, "CPU", "chief", true, 1, 2)]))
 	var players: Dictionary = Records.data["players"]
 	assert_eq(players.keys(), ["ACE"], "not P2, who has no name of his own, and never a CPU")
-	assert_eq(players["ACE"], {"matches": 1, "wins": 1, "kos": 2, "falls": 1, "sds": 0, "frames": 3600, "fighters": {"huscarl": {"matches": 1, "wins": 1}}})
-	assert_eq(Array(Records.notes), ["Feats: Play a match, Win a match and 1 more"])
+	var made: Dictionary = players["ACE"].duplicate()
+	assert_eq([made["key"].length(), made["key"].is_valid_hex_number()], [32, true], "a silent key of his own")
+	made.erase("key")
+	assert_eq(made, {"matches": 1, "wins": 1, "kos": 2, "falls": 1, "sds": 0, "frames": 3600, "fighters": {"huscarl": {"matches": 1, "wins": 1, "kos": 2}},
+			"maps": {"castle": 1}, "did": {"friends": 1, "streak": 1}, "streak": 1, "title": "", "card": "", "pin": "", "colours": {}, "account": {}})
+	assert_eq(Array(Records.notes), ["Feats: Newcomer, Blooded and 1 more"])
 	Records.on_match_over(_match(1, [_seat(0, "ACE", "knight", false, 0, 3, 1), _seat(1, "BLADE", "huscarl", false, 3)]))
 	assert_eq([players["ACE"]["matches"], players["ACE"]["wins"], players["ACE"]["falls"], players["ACE"]["sds"]], [2, 1, 4, 1])
-	assert_eq(players["ACE"]["fighters"]["knight"], {"matches": 1, "wins": 0})
-	assert_eq(Array(Records.notes), ["Feat: Win without losing a stock"], "BLADE's; a feat is told once")
+	assert_eq(players["ACE"]["fighters"]["knight"], {"matches": 1, "wins": 0, "kos": 0})
+	assert_eq(Array(Records.notes), ["Feats: Unscathed, Without a Scratch"], "BLADE's; a feat is told once")
 	for solo: String in ["replay", "training"]:
 		Records.on_match_over(_match(0, [_seat(0, "ACE", "huscarl")], solo))
 	assert_eq(players["ACE"]["matches"], 2, "a replay and training count nothing")
@@ -72,6 +76,7 @@ func test_the_whole_team_wins() -> void:
 	g._skip = true
 	g._physics_process(1.0 / 60.0)
 	assert_eq(heard[0]["seats"].map(func(s: Dictionary) -> bool: return s["won"]), [true, false, true, false], "he who fell first won with his mate")
+	Records.data = Records.blank()  # the game counted that one itself
 	var seats: Array = [_seat(0, "ACE", "huscarl", false, 1, 2), _seat(1, "BLADE", "knight"), _seat(2, "CLAW", "chief"), _seat(3, "DUSK", "knight")]
 	for i in 4:
 		seats[i]["won"] = i % 2 == 0
@@ -84,14 +89,14 @@ func test_the_whole_team_wins() -> void:
 func test_online_only_this_pcs_own_player_counts() -> void:
 	Records.on_match_over(_match(1, [_seat(0, "ACE", "ronin", false, 0, 3), _seat(1, "STRANGER", "knight", false, 3)]), 0)
 	assert_eq(Records.data["players"].keys(), ["ACE"])
-	assert_eq(Array(Records.notes), ["Feat: Play a match"], "his win lights none of this PC's feats")
+	assert_eq(Array(Records.notes), ["Feats: Newcomer, Envoy"], "his win lights none of this PC's feats")
 
 
 func test_many_new_feats_take_one_line() -> void:
 	Records.data["players"]["ACE"] = {"matches": 9, "wins": 9, "kos": 99, "falls": 0, "sds": 0, "frames": 0, "fighters": {}}
 	Records.on_match_over(_match(0, [_seat(0, "ACE", "huscarl", false, 1)]))
-	assert_eq(Array(Records.notes), ["Feats: Play a match, Play 10 matches and 5 more"])
-	assert_eq(Records.data["feats"].size(), 7, "all of them are kept")
+	assert_eq(Array(Records.notes), ["Feats: Newcomer, Levy and 6 more"])
+	assert_eq(Records.data["feats"].size(), 8, "all of them are kept")
 
 
 func test_every_value_of_the_file_is_checked() -> void:
@@ -100,12 +105,17 @@ func test_every_value_of_the_file_is_checked() -> void:
 	var got: Dictionary = Records.clean({
 		"players": {"<b>ACE!": {"matches": 3.0, "wins": "many", "kos": 1e40, "falls": -2, "sds": 1.5, "frames": 60.0,
 				"fighters": {"nobody": {"matches": 1.0}, "huscarl": {"matches": 2.0}, "knight": 7, "ronin": {"matches": 4.0, "wins": 1.0}}},
-			"P1": {"matches": 9.0}, "": {"matches": 9.0}, "VIPER": "no row"},
+			"P2": {"matches": 9.0}, "": {"matches": 9.0}, "VIPER": "no row"},
 		"ladder": {"huscarl": {"stocks_lost": 1.0, "frames": 5000.0}, "ghost": {"stocks_lost": 0.0, "frames": 9.0}, "knight": {"stocks_lost": 0.0}},
 		"horde": {"three": 12.0, "hundred": -5, "nonsense": 4.0},
 		"trials": ["glass", "glass", "no such!", 3.0], "feats": ["play_1", "zzz", ["play_10"]], "more": true})
+	assert_eq(got["players"].keys(), ["bACE"])
+	for k: String in Records.fresh():
+		if not k in Records.COUNTS and k != "fighters":
+			assert_eq(got["players"]["bACE"][k], Records.fresh()[k], k + ": a file from before the profiles has none")
+			got["players"]["bACE"].erase(k)
 	assert_eq(got["players"], {"bACE": {"matches": 3, "wins": 0, "kos": Records.TOP, "falls": 0, "sds": 0, "frames": 60,
-			"fighters": {"huscarl": {"matches": 2, "wins": 0}, "ronin": {"matches": 4, "wins": 1}}}}, "one off the roster keeps his; a name is cleaned, a wrong value is 0, an unknown fighter is dropped")
+			"fighters": {"huscarl": {"matches": 2, "wins": 0, "kos": 0}, "ronin": {"matches": 4, "wins": 1, "kos": 0}}}}, "one off the roster keeps his; a name is cleaned, a wrong value is 0, an unknown fighter is dropped")
 	assert_eq(got["ladder"], {"huscarl": {"stocks_lost": 1, "frames": 5000}})
 	assert_eq(got["horde"], {"hundred": 0, "three": 12, "endless": 0, "merciless": 0})
 	assert_eq(got["trials"], ["glass"])
@@ -129,8 +139,8 @@ func test_the_solo_bests() -> void:
 	Ladder.index = Ladder.foes.size() - 1
 	Records.on_match_over(_match(0, [_seat(0, "P1", "ronin")], "ladder", 600))
 	assert_eq(Records.data["ladder"], {"ronin": {"stocks_lost": 3, "frames": 600}}, "kept for a player without a name too")
-	assert_eq(Array(Records.notes).slice(1), ["Fights won %d   Stocks lost 3   Time 0:10   A new best" % Ladder.foes.size(), "Feat: Win Conquest"])
-	assert_true(Records.data["players"].is_empty())
+	assert_eq(Array(Records.notes).slice(1), ["Fights won %d   Stocks lost 3   Time 0:10   A new best" % Ladder.foes.size(), "Feats: Newcomer, Blooded and 5 more"])
+	assert_eq(Records.data["players"].keys(), ["P1"], "the first player counts before he has a name")
 	Ladder.begin("ronin", 2)
 	Ladder.lost = 4
 	Ladder.index = Ladder.foes.size() - 1
@@ -156,7 +166,7 @@ func test_what_is_retired_stays_in_the_file() -> void:
 
 func test_the_feats_board() -> void:
 	var feats: Array[Dictionary] = Records.feats()
-	assert_eq(feats.size(), 24)
+	assert_eq(feats.size(), 120)
 	var ids: Array = feats.map(func(f: Dictionary) -> String: return f["id"])
 	for f in feats:
 		assert_eq(ids.count(f["id"]), 1, f["id"])
@@ -171,8 +181,11 @@ func test_the_feats_board() -> void:
 	for id: String in ["win_50", "flawless", "win_huscarl"]:
 		assert_false(Records.done(id), id)
 	var page: RecordsScreen = add_child_autofree(RecordsScreen.new(true))
-	assert_eq(page.lines.size(), 24, "every feat is on the board, done or not: nothing is locked")
-	assert_eq(page.pages, PackedInt32Array([0, 10, 20]))
+	assert_eq(page.lines.size(), 120, "every feat is on the board, done or not")
+	assert_eq(page.pages.size(), page.besides.size())
+	for p in page.pages.size():
+		var end: int = page.pages[p + 1] if p + 1 < page.pages.size() else 120
+		assert_between(end - page.pages[p], 1, RecordsScreen.FEATS_A_PAGE)
 	var lit: int = Records.feats().filter(func(f: Dictionary) -> bool: return Records.done(f["id"])).size()
 	assert_eq(lit, 7, "the done ones are lit")
 
@@ -191,13 +204,13 @@ func test_the_records_page_and_the_archive() -> void:
 	assert_eq(RecordsScreen.entries(Records.blank())[0][0].name, "No matches yet")
 	var a: ArchiveScreen = add_child_autofree(ArchiveScreen.new())
 	var texts: Array = a.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
-	var want: Array = ["Records", "Feats"]
+	var want: Array = ["Profile", "Records", "Challenges"]
 	for other: Array in ArchiveScreen.OTHERS:
 		if ResourceLoader.exists(other[1]):
 			want.append(other[0])  # another part's screen: a row only when its script is in the build
 	assert_eq(texts, want)
 	watch_signals(a)
-	a.find_children("*", "Button", true, false)[0].pressed.emit()
+	a.find_children("*", "Button", true, false)[1].pressed.emit()
 	var page: RecordsScreen = a.get_child(a.get_child_count() - 1)
 	assert_eq(page.layer, a.layer + 1, "the page opens over the list")
 	assert_false(a._canvas.is_visible_in_tree(), "which is hidden under it")
