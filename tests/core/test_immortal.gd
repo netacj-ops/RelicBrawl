@@ -517,3 +517,23 @@ func _put_up(f: Fighter, sim: Sim) -> void:
 	f.vx = 0
 	f.vy = 0
 	f._enter(S.AIR)
+
+
+## His sabre strikes as far as it is drawn, in the air and on the ground, and no farther.
+func test_the_blade_strikes_to_its_tip() -> void:
+	for row: Array in [["nair", 31], ["ftilt", 50]]:  # px from his feet to the drawn tip
+		for foe: String in Sim.fighter_list():
+			var far := 0
+			for gap in range(20, 80):
+				var sim := _sim(gap, foe)
+				if row[0] == "nair":
+					_put(sim, 0, 200, 10)
+					sim.fighters[0].facing = 1
+					sim.fighters[0].vy = -300
+					sim.fighters[0]._start_aerial(Moves.id_of("nair"))
+				else:
+					sim.fighters[0]._start_attack(Moves.id_of("ftilt"), 1)
+				if not _hits(_step(sim, N, 20)).is_empty():
+					far = gap
+			gut.p("%s strikes the %s from %d px" % [row[0], foe, far])
+			assert_between(far, int(row[1]), int(row[1]) + 16, "%s, %s" % [row[0], foe])
