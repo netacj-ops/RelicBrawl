@@ -83,12 +83,12 @@ func hints() -> Array:
 
 
 func draw_line(k: int, r: Rect2, on: bool) -> void:
-	var y: float = r.position.y + STRIP.y + 13.0
+	var y: float = r.position.y + STRIP.y + 17.0
 	var rare: int = _feat[_ids[k]]["rarity"] if _feat.has(_ids[k]) else 0
 	var end: float = _pixels(LABEL_X, y, _feat[_ids[k]]["words"] if _feat.has(_ids[k]) else "Yours from the start", Tempest.CREAM if on or _has(k) else QUIET)
 	_pixels(end + 18.0, y, Rarity.NAMES[rare], Rarity.INKS[rare])
 	var far := "worn" if _ids[k] == _worn() else "won"
 	if not _has(k):
 		var f: Dictionary = _feat[_ids[k]]
-		far = "%d of %d" % [mini(Records.value(f["record"]), int(f["number"])), int(f["number"])]
+		far = RecordsScreen.step_of(f, Records.value(f["record"]))
 	draw_right(LABEL_X + STRIP.x, y, far, Tempest.PLAQUE_INK if _has(k) else QUIET)

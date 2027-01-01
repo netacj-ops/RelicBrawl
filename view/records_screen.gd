@@ -122,6 +122,12 @@ func hints() -> Array:
 	return out
 
 
+## How far a feat is: "37 of 100"; time in hours.
+static func step_of(f: Dictionary, have: int) -> String:
+	var unit: int = 216000 if f["record"] == "frames" else 1
+	return "%d of %d" % [mini(have, int(f["number"])) / unit, int(f["number"]) / unit]
+
+
 func _columns(p: int) -> Dictionary:
 	return [PLAYER_COLUMNS, LADDER_COLUMNS, {"": 590.0}][p]
 
@@ -137,8 +143,8 @@ func draw_head(p: int) -> void:
 				continue
 			var x: float = LABEL_X + r * 115.0
 			var here: bool = r == int(f["rarity"])
-			_pixels(x, 78.0, Rarity.NAMES[r], Rarity.INKS[r] if here else Color(Rarity.INKS[r], 0.6))
-			_pixels(x, 95.0, "%d of %d" % [all.filter(func(g: Dictionary) -> bool: return Records.done(g["id"])).size(), all.size()], Tempest.CREAM if here else QUIET)
+			_pixels(x, 75.0, Rarity.NAMES[r], Rarity.INKS[r] if here else Color(Rarity.INKS[r], 0.6))
+			_pixels(x, 93.0, "%d of %d" % [all.filter(func(g: Dictionary) -> bool: return Records.done(g["id"])).size(), all.size()], Tempest.CREAM if here else QUIET)
 			_spots.append([Rect2(x - 6.0, 68.0, 112, 36), _turn_to.bind(page_of(_list.find(all[0])))])
 		_pixels(LABEL_X, GIVES_Y, "Title" if f.has("title") else "Card", QUIET)
 		_carve(LABEL_X + 76.0, GIVES_Y, Records.gives(f["id"]), 26, Rarity.INKS[f["rarity"]] if lit else QUIET)
@@ -168,7 +174,7 @@ func draw_line(k: int, r: Rect2, on: bool) -> void:
 		_pixels(LABEL_X, r.get_center().y, f["words"], Rarity.INKS[f["rarity"]] if lit else (Tempest.CREAM if on else QUIET))
 		var his: Dictionary = Profile.look(Profile.name_of())
 		var worn: bool = lit and (his["title"] == f["id"] or (f.has("card") and his["card"] == f["card"]))
-		draw_right(VALUE_END, r.get_center().y, ("worn, shown" if f["id"] in his["shown"] else "worn") if worn else "shown" if f["id"] in his["shown"] else "done" if lit else "%d of %d" % [mini(_have[k], int(f["number"])), int(f["number"])],
+		draw_right(VALUE_END, r.get_center().y, ("worn, shown" if f["id"] in his["shown"] else "worn") if worn else "shown" if f["id"] in his["shown"] else "done" if lit else step_of(f, _have[k]),
 				Rarity.INKS[f["rarity"]] if lit else Tempest.CREAM if on else QUIET)
 		return
 	var e: Dictionary = _entries[k]

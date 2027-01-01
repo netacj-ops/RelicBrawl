@@ -6,6 +6,7 @@ extends Menu.ListScreen
 
 signal next  # the next one's page is wanted
 
+const RARE_X: PackedFloat32Array = [84, 176, 292, 356, 418]  # where the titles of each rarity are counted
 const WAIT := 360  # ticks for his answer
 
 var _name := ""
@@ -75,7 +76,7 @@ func draw_head(_p: int) -> void:
 	var share := "%d%%" % roundi(100.0 * c["wins"] / c["matches"]) if c["matches"] > 0 else "-"
 	var some: bool = _page is Dictionary and not _page.is_empty()
 	_number(LABEL_X, 212.0, "wins", str(c["wins"]))
-	_number(LABEL_X + 150.0, 212.0, "won of 100", share)
+	_number(LABEL_X + 150.0, 212.0, "win share", share)
 	_number(LABEL_X + 320.0, 212.0, "KOs", str(c["kos"]))
 	if some:
 		_number(LABEL_X + 450.0, 212.0, "best row", str(_page["streak"]))
@@ -88,10 +89,10 @@ func draw_head(_p: int) -> void:
 	if not some:
 		_pixels(LABEL_X, 330.0, "The rest of the page is closed" if _page is Dictionary else "No answer" if _t > WAIT else "Asking for the page", CALM)
 	else:
-		_pixels(LABEL_X, 316.0, "Titles", CALM)
+		_pixels(LABEL_X, 314.0, "Titles", CALM)
 		for r in Rarity.NAMES.size():
-			_pixels(LABEL_X + 84.0 + r * 96.0, 316.0, str(_page["titles"][r]), Rarity.INKS[r])
-			_pixels(LABEL_X + 84.0 + r * 96.0, 332.0, Rarity.NAMES[r], Color(Rarity.INKS[r], 0.7))
+			_pixels(LABEL_X + RARE_X[r], 314.0, str(_page["titles"][r]), Rarity.INKS[r])
+			_pixels(LABEL_X + RARE_X[r], 332.0, Rarity.NAMES[r], Color(Rarity.INKS[r], 0.7))
 		var x: float = LABEL_X
 		for id: String in _page["show"]:
 			x = Rarity.say(_canvas, x, 362.0, Records.title_of(id), Rarity.of(id)) + 26.0
