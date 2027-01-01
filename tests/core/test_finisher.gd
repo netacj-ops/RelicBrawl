@@ -279,6 +279,22 @@ func test_he_is_held_till_he_bursts() -> void:
 		assert_eq(seen.size(), 2, "held, then in pieces")
 
 
+## The view swings over as he bursts, it does not flip in one picture.
+func test_the_view_never_flips() -> void:
+	var was := [0.0, Vector2.ZERO]
+	var most := [0.0, 0.0]
+	_play(2, MatchRules.new(), 200, func(sim: Sim, show: Finisher) -> void:
+		var now := [show.tilt(sim), show.jerk(sim)]
+		assert_eq(show.tilt(sim), now[0], "asked twice in a frame: the same")
+		assert_lte(absf(now[0] - was[0]), Finisher.SWING + 0.0001, "frame %d" % sim.frame)
+		assert_lt(now[1].distance_to(was[1]), Finisher.JERK * Finisher.POWER.y / 2.0, "frame %d" % sim.frame)
+		most = [maxf(most[0], now[0]), maxf(most[1], -now[0])]
+		was = now)
+	assert_eq(was[0], 0.0, "upright at the end")
+	assert_gt(most[0], 0.0)
+	assert_gt(most[1], 0.0)
+
+
 ## The nodes of his pieces are made in the freeze of the blow, not in the picture of the burst.
 func test_his_pieces_hang_before_the_burst() -> void:
 	var hung := []
