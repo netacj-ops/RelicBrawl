@@ -7,7 +7,6 @@ extends Menu.ListScreen
 signal befriend  # he is asked to be a friend, or told yes
 signal next  # the next one's page is wanted
 
-const RARE_X: PackedFloat32Array = [84, 176, 292, 356, 418]  # where the titles of each rarity are counted
 const WAIT := 360  # ticks for his answer
 
 var _name := ""
@@ -104,19 +103,18 @@ static func draw_record(on: Menu.ListScreen, card: Dictionary, page: Dictionary)
 	if not page.is_empty():
 		_number(on, LABEL_X + 450.0, 212.0, "best streak", str(page["streak"]))
 	if card.get("mmr") is int:
-		Rank.draw(on._canvas, Rank.of(card["mmr"]), Rank.SMALL, Vector2(LABEL_X + 14.0, 276.0))
-		on._pixels(on._carve(LABEL_X + 42.0, 276.0, Rank.name_of(card["mmr"]), 26, Tempest.PLAQUE_INK) + 20.0, 277.0, "MMR %d" % card["mmr"], Tempest.CREAM)
+		Rank.draw(on._canvas, Rank.of(card["mmr"]), Rank.SMALL, Vector2(LABEL_X + 14.0, 288.0))
+		on._pixels(on._carve(LABEL_X + 42.0, 288.0, Rank.name_of(card["mmr"]), 26, Tempest.PLAQUE_INK) + 20.0, 289.0, "MMR %d" % card["mmr"], Tempest.CREAM)
 		if not page.is_empty() and page["duels"] + page["duels_lost"] > 0:
-			on.draw_right(VALUE_END, 277.0, "duels %d won, %d lost" % [page["duels"], page["duels_lost"]], QUIET)
+			on.draw_right(VALUE_END, 289.0, "duels %d won, %d lost" % [page["duels"], page["duels_lost"]], QUIET)
 	if page.is_empty():
 		return
-	on._pixels(LABEL_X, 314.0, "Titles", CALM)
+	var x: float = on._pixels(LABEL_X, 325.0, "Titles", CALM) + 26.0
 	for r in Rarity.NAMES.size():
-		on._pixels(LABEL_X + RARE_X[r], 314.0, str(page["titles"][r]), Rarity.INKS[r])
-		on._pixels(LABEL_X + RARE_X[r], 332.0, Rarity.NAMES[r], Color(Rarity.INKS[r], 0.7))
-	var x: float = LABEL_X
+		x = on._pixels(x, 325.0, str(page["titles"][r]), Rarity.INKS[r]) + 26.0
+	x = LABEL_X
 	for id: String in page["show"]:
-		x = Rarity.say(on._canvas, x, 362.0, Records.title_of(id), Rarity.of(id)) + 26.0
+		x = Rarity.say(on._canvas, x, 353.0, Records.title_of(id), Rarity.of(id)) + 26.0
 
 
 ## The four fighters he is best with.

@@ -82,14 +82,15 @@ func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPAREN
 	var low: bool = room.y < 70.0
 	var title: String = Records.title_of(c["title"])
 	_rare = Rarity.of(c["title"]) if title != "" else 0
-	var big: int = 20 if low else 30
+	var at: Array = [17, 19.0, 30.0] if room.y < 46.0 else [18, 20.0, 33.0] if low else [25, 30.0, 47.0, 64.0] if room.y < 90.0 else [28, 36.0, 55.0, 76.0]  # the name's size and foot, the middle of the title and of the numbers: air between them
+	var big: int = at[0]
 	while big > 12 and CloseView.wide(who.to_upper(), big) > room.x * 0.62:
 		big -= 1
-	var name := CloseView.word(who.to_upper(), big, "metal", 20.0, 22.0 if low else 42.0)
+	var name := CloseView.word(who.to_upper(), big, "metal", 20.0, at[1])
 	if ink.a > 0.0:
 		CloseView.tint(name, ink)
 	add_child(name)
-	_words.append([20.0, 31.0 if low else 56.0, title, Rarity.INKS[_rare]])
+	_words.append([20.0, at[2], title, Rarity.INKS[_rare]])
 	var rank := -1  # his rank's, before the words
 	var won := "%d win%s" % [c["wins"], "" if c["wins"] == 1 else "s"]
 	if card.get("mmr") is int:  # the server's word, put on by the view: checked() lets none in from another player
@@ -99,7 +100,7 @@ func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPAREN
 		if room.x > 300.0:
 			_words.append([room.x - 20.0 - PixelLetters.wide(won), 21.0, won, Tempest.CREAM])
 	else:
-		_words.append([20.0 if rank < 0 else 48.0, 56.0 if title == "" else 74.0, won + ("" if card.get("mmr") is int else "   %d KOs" % c["kos"]), Tempest.CREAM])
+		_words.append([20.0 if rank < 0 else 48.0, at[2] if title == "" else at[3], won + ("" if card.get("mmr") is int else "   %d KOs" % c["kos"]), Tempest.CREAM])
 	var small := _small
 	small.size = room
 	small.mouse_filter = Control.MOUSE_FILTER_IGNORE

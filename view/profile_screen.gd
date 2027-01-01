@@ -23,8 +23,6 @@ func _init(heading := "PROFILE") -> void:
 
 
 func _rows() -> void:
-	top = 392.0
-	pitch = 29.0
 	row("Manage account", func() -> void: _open(ManageScreen.new()))
 	row("Career", func() -> void: _open(CareerScreen.new()))
 	if Friends.now != null:
@@ -34,6 +32,8 @@ func _rows() -> void:
 			_open(list))
 	if look_up.is_valid():
 		row("Look up", func() -> void: look_up.call(self))
+	top = 382.0
+	pitch = 34.0 if lines.size() < 4 else 27.0
 
 
 func _open(sub: Menu.ListScreen) -> void:
@@ -105,7 +105,7 @@ func hints() -> Array:
 func draw_head(_p: int) -> void:
 	PageScreen.draw_record(self, _was[1], _page)
 	if Profile.rating < 0:
-		_pixels(LABEL_X, 277.0, "No ranked fight yet", QUIET)
+		_pixels(LABEL_X, 289.0, "No ranked fight yet", QUIET)
 
 
 func draw_line(k: int, r: Rect2, on: bool) -> void:

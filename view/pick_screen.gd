@@ -7,8 +7,8 @@ extends ProfileScreen
 const STRIP := Vector2(560, 56)
 const DARK := Color(0.42, 0.4, 0.42)
 const ALL := -1
-const KIND_Y := 198.0
-const WORDS_Y := 446.0  # of the chosen title
+const KIND_Y := 200.0
+const WORDS_Y := 450.0  # of the chosen title
 
 var _part: String  # "title" or "card"
 var _all: Array[Dictionary] = []  # {to: what the profile keeps, name, words, rare, own, far, new}
@@ -42,9 +42,9 @@ func _ready() -> void:
 
 
 func _rows() -> void:
-	top = 214.0
-	pitch = 30.0 if _part == "title" else 82.0
-	var a_page: int = 7 if _part == "title" else 3
+	top = 227.0
+	pitch = 34.0 if _part == "title" else 124.0
+	var a_page: int = 6 if _part == "title" else 2
 	_list = _all.filter(func(one: Dictionary) -> bool: return _kind == ALL or (one.rare == _kind and one.to != ""))
 	for one in _list:
 		row(one.name, _wear.bind(lines.size()))
@@ -54,7 +54,7 @@ func _rows() -> void:
 
 ## Under a card's words, not through them.
 func _blade_y(r: Rect2) -> float:
-	return super(r) if _part == "title" else r.position.y + STRIP.y + 17.0
+	return super(r) if _part == "title" else r.position.y + STRIP.y + 32.0
 
 
 func _worn() -> String:
@@ -126,7 +126,7 @@ func _hang_up() -> void:
 	if _part == "title":
 		return
 	var from: int = pages[page_of(chosen)]
-	for k in range(from, mini(from + 3, _list.size())):
+	for k in range(from, mini(from + 2, _list.size())):
 		var s := PlayerCard.new({"card": _list[k].to}, _list[k].name, STRIP, Color.TRANSPARENT, false)
 		s._words.clear()
 		s.position = Vector2(LABEL_X, rect_of(k).position.y)
@@ -157,7 +157,7 @@ func draw_head(_p: int) -> void:
 		var one: Dictionary = _list[chosen]
 		_pixels(LABEL_X, WORDS_Y, one.words, Tempest.CREAM)
 		if one.to != "" and one.to == _worn():
-			_pixels(LABEL_X, WORDS_Y + 20.0, "Once more: on your page or off it", CALM)
+			_pixels(LABEL_X, WORDS_Y + 23.0, "Once more: on your page or off it", CALM)
 
 
 func draw_line(k: int, r: Rect2, on: bool) -> void:
@@ -169,7 +169,7 @@ func draw_line(k: int, r: Rect2, on: bool) -> void:
 		far = ("worn, shown" if shown else "worn") if one.to == _worn() else "shown" if shown else ""
 	var y: float = r.get_center().y
 	if _part == "card":
-		y = r.position.y + STRIP.y + 7.0
+		y = r.position.y + STRIP.y + 15.0
 		var end: float = _pixels(LABEL_X, y, one.words, Tempest.CREAM if on or one.own else QUIET)
 		end = _pixels(end + 18.0, y, Rarity.NAMES[one.rare], Rarity.INKS[one.rare])
 		if one.new:
