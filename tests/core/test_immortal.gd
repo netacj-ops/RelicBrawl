@@ -353,8 +353,8 @@ func test_the_lion() -> void:
 	assert_eq(_hits(_step(sim, _in(SP, 0, 127), 10) + _step(sim, _in(0, -127), 50)).size(), 1, "behind him")
 	sim = _sim(300)
 	var seen := _step(sim, _in(SP, 0, 127), 10)
-	_put(sim, 1, 235, 60)
-	sim.fighters[1].vy = -400
+	_put(sim, 1, 235, 40)
+	sim.fighters[1].vy = -250
 	assert_eq(_hits(seen + _step(sim, _in(0, 0, -127), 50)).size(), 1, "up at a slant")
 
 

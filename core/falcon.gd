@@ -77,6 +77,12 @@ static func step(sim: Sim) -> void:
 				_keep(f, h)
 				_tell(sim, i, "falcon_flies", h)
 			continue
+		if f.state == Fighter.State.RESPAWN or f.state == Fighter.State.OUT:  # his fall takes her home
+			if h[MODE] != Mode.REST:
+				_tell(sim, i, "falcon_home", h)
+			h[MODE] = Mode.HOME
+			_keep(f, h)
+			continue
 		h[LEFT] -= 1
 		if h[MODE] == Mode.REST:
 			h[MODE] = Mode.REST if h[LEFT] > 0 else Mode.HOME

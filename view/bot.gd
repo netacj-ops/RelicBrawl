@@ -136,7 +136,7 @@ const CALTROPS := Vector2i(38, 76)  # px: in the way of one who comes
 const WHEEL := 42  # px
 const TESTUDO := 62  # px: the swords out of it find him here
 const FALCON := 70  # px: the Immortal throws his falcon at one so far off,
-const FALCON_CALLS := 45  # and calls her down on one no nearer than this, unless that one is helpless
+const FALCON_CALLS := 35  # and calls her down on one no nearer than this, unless that one is helpless
 const FALCON_TICKS := 24  # frames from the press till she strikes
 const RIDE := Vector2i(70, 200)  # px: he rides at one in here,
 const RIDE_HOME := Vector2i(50, 60)  # px: so far out at least, and no higher, he rides home through the air
@@ -1726,7 +1726,7 @@ static func _hunt_fight(sim: Sim, me: int, t: Fighter, room: int, threat: bool, 
 		return -1
 	var falcon: int = Falcon.mode(f)
 	if falcon == Falcon.Mode.FLY and sure and not t.shielding() and Falcon.read(f)[Falcon.LEFT] < Falcon.row(f)[Falcon.Row.LIFE] - Falcon.OUT:
-		if _stays(t) and (absi(dx) > 40 or t.state == S.DIZZY) or (dice < 12 and absi(dx) >= FALCON_CALLS and t.ground >= 0):
+		if _stays(t) and (absi(dx) > 40 or t.state == S.DIZZY) or (dice < 45 and absi(dx) >= FALCON_CALLS and t.ground >= 0):
 			return _tap(press, InputFrame.SPECIAL, 0, 0)
 	if (t.x < st.floor_left or t.x > st.floor_right or t.shielding()
 			or f.x < maxi(st.floor_left, st.blast_left) + DROP_ROOM * SUB or f.x > st.floor_right - DROP_ROOM * SUB):
@@ -1776,7 +1776,7 @@ static func _in_hunt(f: Fighter, t: Fighter, mv: Moves.Move, home: int, st: Stag
 			return InputFrame.pack(InputFrame.SHIELD if fresh else 0, 0, 0)
 		if t.shielding() and ahead >= 15 and ahead <= 70 and dice < 60 and _hunt_room(f, st) > 90:
 			return InputFrame.pack(InputFrame.JUMP if fresh else 0, 0, 0)
-		var on: bool = ahead >= LANCE.x and ahead <= LANCE.y and absi(t.y - f.y) <= 34 * SUB and not t.shielding() and not t.intangible() and _hunt_room(f, st) > 78
+		var on: bool = ahead >= LANCE.x and ahead <= LANCE.y and absi(t.y - f.y) <= 34 * SUB and not t.shielding() and not t.intangible() and (f.ground < 0 or f.facing > 0 or not Stage.OPEN_LEFT.has(st.id) or _hunt_room(f, st) > 95)
 		return InputFrame.pack(InputFrame.ATTACK if on and fresh else 0, 0, 0)
 	if mv == _special(f, 2) and f.state_frame >= 13 and absi(ahead) <= 34 and f.y >= t.y and f.y - t.y < 55 * SUB and not t.intangible():
 		return InputFrame.pack(InputFrame.ATTACK if f.state_frame % 2 == 0 else 0, 127 * home if off else 0, 0)
