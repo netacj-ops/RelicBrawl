@@ -155,7 +155,7 @@ func show_state(s: Dictionary, message := "") -> void:
 	scene.error = message
 	scene.note = s.note
 	scene.back_word = "Menu" if s.over else "Leave"
-	scene.go_word = "Confirm" if s.over else ("Begin" if s.begin else "")
+	scene.go_word = "Confirm" if s.over else ("Confirm" if s.has("act") else "Begin" if s.begin else "")
 	if shown.is_empty() or s.friend != shown.friend:
 		scene.choose(null, "Join" if s.friend else "Host")
 	scene._stale = true
@@ -165,7 +165,7 @@ func show_state(s: Dictionary, message := "") -> void:
 	scene._men.visible = cards.get_child_count() <= 2  # they stand clear under two
 	wait.say(s.wait)
 	wait.position.y = TOP + (LINE * s.lines.size() + 8.0 if s.big and not s.lines.is_empty() else 0.0)
-	var parts := [s.head, s.code, s.big, s.begin, s.over, s.again, s.lines.size() if s.over else 0, pick]
+	var parts := [s.head, s.code, s.big, s.begin, s.over, s.again, s.lines.size() if s.over else 0, pick, s.get("act", "")]
 	if parts != _built:
 		_built = parts
 		_build()
@@ -205,7 +205,7 @@ func _build() -> void:
 		if shown.code != "" and not shown.over:
 			_words.add_child(CloseView.word(shown.code, 28, "cream", TEXT + 66.0, 233.0))
 	if shown.begin:
-		_choice("Begin", 42, ACT, true)
+		_choice(shown.get("act", "Begin"), 42 if not shown.has("act") else 30, ACT, true)
 	elif shown.over:
 		var base: float = 262.0 + LINE * shown.lines.size()
 		if shown.again:
