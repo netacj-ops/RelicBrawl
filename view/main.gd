@@ -1434,10 +1434,16 @@ func _tick_rated() -> void:
 		add_child(duel)
 	if room != null:
 		room.visible = duel == null
+	if results != null and results.visible and net.session != null and (r.id != "" or not r.result.is_empty()) and results.get_node_or_null("Rating") == null:
+		var line := RatingLine.new(r.kind, net.name_of(net.me), net.name_of(1 - net.me), r.stake.me, r.stake.them)
+		line.name = "Rating"
+		results.add_child(line)
 	if r.result.is_empty():
 		return
 	if results != null:
-		results.add_child(DuelScreen.Count.new(r.result, r.kind))
+		if results.get_node_or_null("Rating") == null:
+			return  # it opens with them
+		(results.get_node("Rating") as RatingLine).take(r.result)
 	elif net.over != "":
 		net.over += "\n" + r.line()
 	elif net.session == null:

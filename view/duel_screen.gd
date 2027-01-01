@@ -54,35 +54,3 @@ func draw_head(_p: int) -> void:
 			var end: float = _carve(x + _width(who[1]) + 22.0, of[1], str(maxi(sides[i][0] + of[2], 0)), 30, Tempest.PLAQUE_INK if of[2] > 0 else Tempest.CREAM)
 			_pixels(end + 16.0, of[1], of[3] + str(of[2]), Tempest.CREAM)
 	_pixels(LABEL_X, 312.0, WORDS[_offer.kind], Tempest.CREAM)
-
-
-## On the results: the rating as it was, counting up or down to what the room says it is now.
-class Count:
-	extends Control
-
-	const HOLD := 0.9  # seconds the old number stands before it moves
-	const RUN := 1.4
-	var _r: Dictionary
-	var _t := 0.0
-	var _shown := -1
-	var _number: Label
-
-	func _init(result: Dictionary, kind: String) -> void:
-		_r = result
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_number = CloseView.word("MMR %d" % _r.from, 32, "metal", CloseView.X, 196.0)
-		add_child(_number)
-		var words: String = "%s   no contest" % Rated.NAMES[kind] if _r.won < 0 else "%s   %s%d" % [Rated.NAMES[kind], "+" if _r.won == 1 else "-", _r.points]
-		var x: float = CloseView.X + CloseView.wide("MMR %d" % maxi(_r.from, _r.now), 32) + 24.0
-		draw.connect(func() -> void: CloseView.say(self, x, 178.0, words, Tempest.CREAM))
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-
-	func _process(delta: float) -> void:
-		_t += delta
-		var far: float = 1.0 if Transition.reduced else clampf((_t - HOLD) / RUN, 0.0, 1.0)
-		var now: int = roundi(lerpf(_r.from, _r.now, 1.0 - pow(1.0 - far, 3.0)))
-		if now != _shown:
-			_shown = now
-			_number.text = "MMR %d" % now
-		if far >= 1.0:
-			set_process(false)

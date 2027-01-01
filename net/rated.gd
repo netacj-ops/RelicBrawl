@@ -21,7 +21,7 @@ var kind := ""  # of the last one both agreed to
 var result := {}  # the last one's: {won: 1, 0 or -1 for no contest, points, now}; the view takes it
 var why := ""  # the room's words when nothing came of it; the view takes them
 var _net: Transport
-var _stake := {}
+var stake := {"me": 0, "them": 0}  # the last offer: both ratings before the fight
 var _knocked := false
 var _reported := false
 var _asked := 0  # when the host asked for an offer, ms; 0: he has not
@@ -142,7 +142,7 @@ func _read(msg: Dictionary) -> void:
 		offer = {"id": msg.offer, "kind": msg.kind}
 		for k: String in ["me", "them", "win", "lose"]:
 			offer[k] = MatchRules._int(msg.get(k), 0, 0, 99999)
-		_stake = offer
+		stake = offer
 		agreed = false
 		_asked = 0
 		result = {}
@@ -160,7 +160,8 @@ func _read(msg: Dictionary) -> void:
 		else:
 			var won: int = -1 if seat < 0 else int(seat == _net.me)
 			var moved: int = MatchRules._int(msg.get("points"), 0, 0, 99999)
-			result = {"won": won, "points": moved, "from": _stake.get("me", 0), "now": maxi(_stake.get("me", 0) + [-moved, moved][won], 0) if won >= 0 else _stake.get("me", 0)}
+			var way: int = 0 if won < 0 else moved if won == 1 else -moved
+			result = {"won": won, "points": moved, "from": stake.me, "now": stake.me + way, "foe_from": stake.them, "foe_now": stake.them - way}
 		going = ""
 		id = ""
 	elif msg.has("kind"):
