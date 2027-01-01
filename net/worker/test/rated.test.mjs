@@ -324,6 +324,25 @@ check("nobody gives more than he has", mod.gain("duel", 1200, 40) === 0 && mod.g
   await host.say({ kind: "duel" });
   check("no Ledger: nothing rated is offered", !("rated" in host.last("you")) && !host.last("kind") && !host.last("mmr"));
 }
+// What the second reading found.
+{
+  const w = world();
+  w.books.seat("old");
+  w.books.made = 2000;
+  for (let i = 0; i < 30000; i++) try { w.books.seat("junk" + i); } catch {}
+  check("refused newcomers use up nothing: the others can still save", w.books.spent < 10 && !w.books.save("old", 0, "{}").error);
+  const two = world(), a = two.books.seat("a").id, b = two.books.seat("b").id, c = two.books.seat("c").id;
+  for (let i = 0; i < 40; i++) two.books.offer("ranked", a, b);
+  check("forty offers a day for one player, whoever it is with", !two.books.offer("ranked", a, c).gains && !two.books.offer("ranked", c, b).gains);
+  skip += DAY;
+  check("and the next day again", !!two.books.offer("ranked", a, c).gains);
+}
+{
+  const w = world(), f = await fight(w, "ranked", key(1), key(2));
+  await f.host.say(end(f.id, 0));
+  await f.room.webSocketClose(f.guest.s); // as the runtime may do it: the socket is still listed while it closes
+  check("the host hears that he left, though his closing socket is still listed", f.host.last("left")?.left === 1 && f.host.last("result")?.winner === 0, f.host.s.out);
+}
 
 // 6. Accounts.
 {

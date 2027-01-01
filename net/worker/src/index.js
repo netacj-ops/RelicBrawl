@@ -30,6 +30,7 @@ const TRIES = 5; // times a result is taken to the Ledger again when it cannot b
 const DAY_MS = 86400000;
 const DISPUTES = 5; // so many different players with whom a fight ended in dispute within a week: then no rated fight for a week
 const NEWCOMERS = 2000; // new accounts a day at most, so that junk ones cannot use up WRITES
+const DAILY_OFFERS = 40; // offers a player gets a day in all rooms: each costs the rooms some writes, and a fight for nobody counts for no pair
 const UNUSED_MS = 180 * DAY_MS; // an account that never fought for rating and was not used for so long is deleted
 const WRITES = 40000; // rows the Ledger writes a day at most: the free plan's 100,000 are shared with the rooms
 
@@ -164,7 +165,7 @@ export class Room extends DurableObject {
     let refuse = "";
     if (host && taken.length > 0) refuse = "Could not make a room: try again";
     else if (!host && !taken.includes(0)) refuse = "No room with that code";
-    else if (seated.some((a) => a.locked) || (this.env.LEDGER && this.ctx.storage.kv.get("match"))) refuse = "That match has already started";
+    else if (seated.some((a) => a.locked || a.match)) refuse = "That match has already started";
     else if (taken.length >= (seated.find((a) => a.seat === 0)?.seats || SEATS)) refuse = "That room is full";
     if (refuse) return refused(refuse);
     const pair = new WebSocketPair();
@@ -276,6 +277,7 @@ export class Room extends DurableObject {
   async webSocketClose(ws) {
     const me = ws.deserializeAttachment();
     if (me.match && this.ctx.storage.kv.get("match")?.id === me.match) {
+      ws.serializeAttachment({ ...me, seat: -1 }); // a closing socket may still be listed: settle must not take him for seated
       // The other is told he left once the fight is settled (settle): the players' own link may still carry it on.
       return this.ended(me, (m, i) => (m.gone[i] = true));
     }
@@ -497,7 +499,7 @@ export class Ledger extends DurableObject {
   // shortcut: counted in memory, so it starts again when the object has slept; a table if somebody ever works around it
   spend(rows) {
     const day = Math.floor(Date.now() / DAY_MS);
-    if (day !== this.day) [this.day, this.spent, this.made] = [day, 0, 0];
+    if (day !== this.day) [this.day, this.spent, this.made, this.offered] = [day, 0, 0, new Map()];
     if (this.spent + rows > WRITES) throw new Error("daily limit");
     this.spent += rows;
   }
@@ -513,8 +515,9 @@ export class Ledger extends DurableObject {
   }
 
   make(hash) {
+    this.spend(0); // a new day first
+    if (this.made >= NEWCOMERS) throw new Error("daily limit"); // before the rows are counted: who is refused writes none
     this.spend(2);
-    if (this.made >= NEWCOMERS) throw new Error("daily limit");
     this.made++;
     this.sweep();
     this.sql.exec("INSERT INTO player (hash, seen) VALUES (?, ?)", hash, Date.now());
@@ -593,6 +596,9 @@ export class Ledger extends DurableObject {
     if (!two[0] || !two[1]) return { why: "The ratings cannot be reached now" };
     if (this.barred(a) || this.barred(b)) return { why: "Too many disputed results: no rated fight this week" };
     if (this.fought(kind, a, b) >= KINDS[kind].daily) return { why: kind === "duel" ? "You two have fought today's Honor Duel" : "You two have fought today's ranked matches" };
+    this.spend(0);
+    if ([a, b].some((p) => (this.offered.get(p) || 0) >= DAILY_OFFERS)) return { why: "Enough rated fights for today" };
+    for (const p of [a, b]) this.offered.set(p, (this.offered.get(p) || 0) + 1);
     const r = two.map((p) => p.rating);
     return { ratings: r, gains: [gain(kind, r[0], r[1]), gain(kind, r[1], r[0])] };
   }
