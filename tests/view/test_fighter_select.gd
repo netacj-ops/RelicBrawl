@@ -104,7 +104,7 @@ func test_up_and_down_step_through_names_and_a_click_types_one() -> void:
 func test_the_roster_puts_random_last_and_a_click_on_the_banner_goes_on() -> void:
 	var last: int = screen._ids.size() - 1
 	assert_eq(screen._tile(last), screen._slot(FighterSelect.RANDOM_SLOT), "Random in its own slot")
-	assert_eq(screen._tile(screen._ids.find("knight")), screen._slot(2), "the Knight in the third")
+	assert_eq(screen._tile(screen._ids.find("knight")), screen._slot(1), "the Knight in the second")
 	assert_eq(screen._id_at(screen._slot_at(screen._tile(screen._ids.find("huscarl")).get_center())), screen._ids.find("huscarl"), "a click finds the Jarl's tile")
 	_tap(0, ATTACK)
 	_tap(1, ATTACK)
@@ -309,39 +309,26 @@ func test_an_added_cpu_seat_fights() -> void:
 	assert_eq(picks.size(), 3, "three fighters")
 
 
-func test_a_chip_steps_over_the_whole_wall_but_drops_only_on_a_fighter() -> void:
-	var soon: int = -1  # the first tile that is a fighter not in the game yet
-	var from: int = screen._at[0]
-	for n in range(from, FighterSelect.RANDOM_SLOT):
-		if screen._id_at(n) < 0 and screen._grid[n] != "":
-			soon = n
-			break
-	assert_gt(soon, 0, "the roster names fighters that are not in the game yet")
-	for k in soon - from:
-		_tap(0, InputFrame.pack(0, 127, 0))
-	assert_eq(screen._at[0], soon, "the keys step the chip on to a fighter not in the game yet")
-	var was: int = screen.cursor[0]
-	_tap(0, ATTACK)
-	assert_false(screen.picked[0], "it will not drop there")
-	assert_eq(screen.cursor[0], was, "and his fighter is still the last one he was over")
-	_tap(0, InputFrame.pack(0, 0, 127))
-	assert_eq(screen._at[0], soon + FighterSelect.COLS, "down: the tile under it")
-	for n in FighterSelect.RANDOM_SLOT:
-		assert_true(screen._grid[n] == "" or screen._id_at(n) >= 0 or not screen._grid[n] in Sim.fighter_list(), "nobody unfinished is a pick")
-	screen.hold(0, screen._slot(FighterSelect.COLS + FighterSelect.COLS / 2 - 1).get_center())
-	screen.step(0, 1, 0)
-	assert_eq(screen._at[0], FighterSelect.RANDOM_SLOT, "Random in the middle of the lower row")
-	screen.step(0, 1, 0)
-	assert_eq(screen._at[0], FighterSelect.COLS + FighterSelect.COLS / 2, "and on")
-	screen.step(0, -1, 0)
-	assert_eq(screen._at[0], FighterSelect.RANDOM_SLOT)
-	screen.step(0, 0, -1)
-	assert_eq(screen._at[0], FighterSelect.COLS / 2 - 1, "up from it")
-	screen.step(0, 1, 0)
-	assert_eq(screen._at[0], FighterSelect.COLS / 2, "the upper row goes straight over the sky")
-	screen.hold(0, screen._slot(0).get_center())
-	screen.step(0, -1, 0)
-	assert_eq(screen._at[0], FighterSelect.COLS - 1, "round its end")
+func test_a_chip_steps_over_the_whole_wall() -> void:
+	var at := func(way: Vector2i) -> String:
+		screen.step(0, way.x, way.y)
+		return FighterSelect.RANDOM if screen._at[0] == FighterSelect.RANDOM_SLOT else screen._grid[screen._at[0]]
+	var rows := [FighterSelect.GRID.slice(0, 8), FighterSelect.GRID.slice(8, 11) + [FighterSelect.RANDOM] + FighterSelect.GRID.slice(11)]
+	for row: Array in rows:
+		for way in [1, -1]:
+			screen.hold(0, screen._tile(screen._ids.find(row[0])).get_center())
+			for k in row.size():
+				assert_eq(at.call(Vector2i(way, 0)), row[posmod((k + 1) * way, row.size())], "along the row, over the middle and round its end")
+	for pair: Array in [["ronin", "immortal"], ["knight", "impi"], ["huscarl", "han_vanguard"], ["chief", "monk"], ["celtic_champion", "jaguar"], ["pirate", "legionary"]]:
+		screen.hold(0, screen._slot(screen._grid.find(pair[0])).get_center())
+		for dy in [1, -1]:  # the two rows are a ring: up and down both lead to the other one
+			assert_eq([at.call(Vector2i(0, dy)), at.call(Vector2i(0, dy))], [pair[1], pair[0]], "down and back")
+	screen.hold(0, screen._slot(screen._grid.find("shinobi")).get_center())
+	assert_eq(at.call(Vector2i.DOWN), "han_vanguard")
+	screen.hold(0, screen._slot(screen._grid.find("medjay")).get_center())
+	assert_eq(at.call(Vector2i.DOWN), "monk")
+	screen.hold(0, screen._slot(FighterSelect.RANDOM_SLOT).get_center())
+	assert_eq(at.call(Vector2i.UP), "shinobi", "up from Random")
 	screen.hold(0, screen._slot(FighterSelect.RANDOM_SLOT).get_center())
 	_tap(0, ATTACK)
 	assert_true(screen.picked[0], "Random takes a chip")
@@ -393,7 +380,7 @@ func test_a_click_on_a_fighter_picks_him_with_a_cpus_chip_on_him() -> void:
 
 func test_the_roster_has_a_place_for_everybody() -> void:
 	assert_lt(screen._slot(FighterSelect.RANDOM_SLOT - 1).end.y, FighterSelect.SEAT_Y, "the wall ends above the seats")
-	assert_lte(FighterSelect.GRID.size(), FighterSelect.RANDOM_SLOT, "every fighter has a place: raise COLS")
+	assert_eq(FighterSelect.GRID.size(), FighterSelect.RANDOM_SLOT, "Random comes after the last of them")
 	assert_eq(screen._grid.size(), FighterSelect.RANDOM_SLOT, "and every place is drawn")
 
 
@@ -481,61 +468,32 @@ func test_the_ribbon_snaps_across_and_whips_back() -> void:
 	assert_eq(r.out, 1.0, "and in again from where it was")
 
 
-## The owner's redesigns (2026-12-21): 20 fighters are named, each with his bust and a name that fits his place; the 10
-## not in the game yet are in full colour too (the owner: "Put them in full color") and cannot be picked: "SOON" shows
-## under a chip, and a drop there is refused.
-func test_the_roster_shows_the_new_cast() -> void:
-	var named: Array[String] = []
-	for id in FighterSelect.GRID:
-		if id != "":
-			assert_false(id in named, "%s is there once" % id)
-			named.append(id)
-	assert_eq(named.size(), 20)
-	assert_eq(named.filter(func(id: String) -> bool: return id in Sim.fighter_list()), ["ronin", "knight", "huscarl", "shinobi", "medjay", "chief", "celtic_champion", "pirate", "immortal", "impi", "han_vanguard", "monk", "jaguar", "legionary"] as Array[String], "the fourteen in the game; the Gladiator comes back in new art")
-	for id: String in ["chief", "hussar", "monk", "bestiarii", "han_vanguard", "pirate", "napoleonic", "legionary"]:
-		assert_true(id in named, id)
+## The wall holds the fighters in the game and nobody else, each with his bust, in his place, and a name that fits.
+func test_the_roster_is_who_is_in_the_game() -> void:
+	var all: Array = Array(Sim.fighter_list())
+	all.sort()
+	var named: Array = Array(screen._grid)
+	named.sort()
+	assert_eq(named, all, "everybody once, no empty place")
+	assert_eq(screen._ids.size(), FighterSelect.GRID.size() + 1, "and Random")
 	for n in FighterSelect.RANDOM_SLOT:
 		var id: String = screen._grid[n]
-		if id == "":
-			continue
-		var playable: bool = id in Sim.fighter_list()
-		assert_eq(screen._id_at(n) >= 0, playable, "%s can be picked only if he is in the game" % id)
+		assert_eq(screen._ids[screen._id_at(screen._slot_at(screen._slot(n).get_center()))], id, "the mouse finds him")
+		for m in range(n + 1, FighterSelect.RANDOM_SLOT + 1):
+			assert_false(screen._slot(n).grow(-0.01).intersects(screen._slot(m)), "%d and %d" % [n, m])
 		var art: Texture2D = screen._tex.get("face_" + id)
 		assert_not_null(art, "%s has a bust" % id)
 		if art != null:
 			assert_true(art.get_width() <= FighterSelect.FACE.x and art.get_height() <= FighterSelect.FACE.y, id)
 			assert_true(screen._slot(n).grow(8).encloses(Rect2(SelectScene.place("face_" + id), art.get_size())), "%s hangs in his place" % id)
-		if not playable:
-			screen.hold(0, screen._slot(n).get_center())
-			screen._refused[0] = -99
-			assert_false(screen.drop(0), "%s refuses the chip" % id)
-			assert_eq(screen._refused[0], screen._t, "and it shakes its head")
-			assert_false(screen.picked[0])
-		if playable:
-			assert_true(ResourceLoader.exists(Hud.BUST % id), "%s has a HUD bust" % id)
-			assert_true(ResourceLoader.exists(Hud.STOCK % id), "%s has a head for his stocks" % id)
+		assert_gt(SelectScene.thread(n).size(), 1, "the gold thread under him")
+		assert_true(ResourceLoader.exists(Hud.BUST % id), "%s has a HUD bust" % id)
+		assert_true(ResourceLoader.exists(Hud.STOCK % id), "%s has a head for his stocks" % id)
 		var shown: String = FighterSelect.shown(id).to_upper()
 		for ch in shown:
 			assert_true(ch in FighterSelect.PIXELS, "%s: the pixel face has '%s'" % [shown, ch])
 		assert_lte(screen._head.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x, 128.0, "%s fits the versus screen's plaque, clear of the coin" % shown)
 		assert_lte(shown.length() * 6 - 1, int(92 - 13 - 6), "%s fits a plaque with eight seats" % shown)
-
-
-## "SOON" stands under the name of a fighter not in the game yet, in his seat while a chip is held over him, and nobody else does.
-func test_soon_shows_for_a_chip_on_an_unfinished_fighter() -> void:
-	for on: bool in [false, true]:
-		screen.hold(0, screen._slot(screen._grid.find("hussar") if on else 2).get_center())
-		screen._show()
-		assert_eq(screen._soon(0), "SOON" if on else "")
-		assert_eq(screen._names[0].text, "HUSSAR" if on else "KNIGHT")
-		assert_eq(screen._previews[0].warrior, "knight", "the last man stays")
-		assert_eq(screen._previews[0].modulate.v < 0.4, on, "in the dark")
-	screen.hold(0, screen._slot(FighterSelect.RANDOM_SLOT).get_center())
-	screen._show()
-	assert_null(screen._previews[0], "nobody for the ?")
-	screen.hold(0, screen._slot(screen._grid.find("hussar")).get_center())
-	screen._show()
-	assert_eq(screen._previews[0].warrior, "knight", "from the ? too the last man comes back")
 
 
 ## The Warchief is in the game: a chip over him shows his name and picks him, a CPU can be given him, and Random can be him.
@@ -591,8 +549,8 @@ func test_chips_down_on_one_fighter_do_not_cover_each_other() -> void:
 		screen.cursor[p] = screen._ids.find("knight")
 	for p in 3:
 		assert_gte(screen._coin_at(p + 1).x - screen._coin_at(p).x, 20.0, "four fan out: each number shows")
-	assert_gte(screen._coin_at(0).x, screen._slot(2).position.x, "about their own fighter")
-	assert_lte(screen._coin_at(3).x, screen._slot(2).end.x)
+	assert_gte(screen._coin_at(0).x, screen._slot(1).position.x, "about their own fighter")
+	assert_lte(screen._coin_at(3).x, screen._slot(1).end.x)
 
 
 func test_the_field_snaps_on_when_a_chip_drops() -> void:
@@ -775,8 +733,8 @@ func test_a_chip_is_tapped_down_and_dragged() -> void:
 	_drag(_face("chief"), _face("monk"))
 	assert_true(screen.picked[0])
 	assert_eq(screen._ids[screen.cursor[0]], "monk", "dragged on to the Shaolin")
-	_drag(_face("monk"), _face("hussar"))
-	assert_false(screen.picked[0], "let go over one not in the game yet: it stays in the hand")
+	_drag(_face("monk"), Vector2(480, 150 - 73))
+	assert_false(screen.picked[0], "let go over nobody: it stays in the hand")
 	_mouse(_face("huscarl"), true)
 	_mouse(_face("huscarl"), false)
 	assert_eq(screen._ids[screen.cursor[0]], "huscarl")
@@ -1040,21 +998,6 @@ func test_the_man_on_the_log_is_the_one_pointed_at() -> void:
 	screen._picked_at[0] = screen._t
 	screen._show()
 	assert_eq(screen._previews[0].body.texture, Seated.pictures.get("celtic_champion_l_pick", screen._previews[0].body.texture), "picked, he answers")
-
-
-## The owner: "There is still overlapping text on the selection": no SOON under a hand or a chip, and all the others stay.
-func test_no_soon_shows_under_a_hand_or_a_chip() -> void:
-	cpu = [false, true]
-	screen._refresh()
-	var n: int = range(FighterSelect.COLS, FighterSelect.RANDOM_SLOT).filter(func(k: int) -> bool: return screen._id_at(k) < 0)[0]
-	screen._high[0] = FighterSelect.HIGH
-	screen._coins[0] = screen._slot(n - FighterSelect.COLS).get_center()
-	assert_true(screen._covered(n, [screen._lies(0)]), "his hand over the row above lies on it")
-	screen._coins[0] = Vector2(480, 400)
-	assert_false(screen._covered(n, [screen._lies(0)]))
-	screen._high[1] = 0.0
-	screen._coins[1] = Vector2(screen._slot(n).get_center().x, screen._slot(n).end.y - 14.0)
-	assert_true(screen._covered(n, [screen._lies(1)]), "a chip that lies there")
 
 
 ## Whatever a seat says stays in its own share of the ground, the longest own name too.
