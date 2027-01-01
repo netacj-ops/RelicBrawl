@@ -37,3 +37,7 @@ shading/overrides/force_vertex_shading=true
 
 theme/custom="res://art/ui/tempest_theme.tres"
 theme/custom_font="res://art/ui/fonts/alegreya/Alegreya.ttf"
+
+[autoload]
+
+Drive="*res://view/_drive.gd"

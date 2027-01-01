@@ -59,7 +59,7 @@ func behind(yes: bool) -> void:
 	_threads.z_index = Doll.Z_SPAN - 1 if yes else Doll.Z_SPAN * 5
 
 
-func clear() -> void:
+func _t_clear() -> void:
 	things.clear()
 	drops.clear()
 	strands.clear()
@@ -68,7 +68,7 @@ func clear() -> void:
 
 
 ## `one` starts at `at` (world px) and is past the edge of `view`, toward `out`, after `frames`, then `last` times as big.
-func throw(one: Dictionary, at: Vector2, out: Vector2, frames: float, last: float, view: Rect2) -> void:
+func _t_throw(one: Dictionary, at: Vector2, out: Vector2, frames: float, last: float, view: Rect2) -> void:
 	_middle = view.get_center()
 	var edge: float = minf(view.size.x / 2.0 / maxf(absf(out.x), 0.001), view.size.y / 2.0 / maxf(absf(out.y), 0.001))
 	var p: Vector2 = at - _middle
@@ -83,7 +83,7 @@ static func most(half: Vector2, view: Rect2, want: float) -> float:
 
 
 ## The burst itself: `n` drops from `at`, most along the blow, some of them `at_us`.
-func burst(at: Vector2, along: Vector2, n: int, hard: float, dice: RandomNumberGenerator, at_us := true) -> void:
+func _t_burst(at: Vector2, along: Vector2, n: int, hard: float, dice: RandomNumberGenerator, at_us := true) -> void:
 	for k in n:
 		var v: Vector2 = Vector2.from_angle(dice.randf_range(-PI, PI)) * dice.randf_range(0.6, 5.5) + along * dice.randf_range(0.0, 5.0)
 		_drop(at - _middle, v * hard, 1.0, dice.randf_range(0.0, 0.055) * float(at_us), k, k % 3 != 0)
@@ -108,7 +108,7 @@ func shed(at: Vector2, v: Vector2, half: Vector2, age: int, sheds: int) -> void:
 
 
 ## One sim frame.
-func step(view: Rect2) -> void:
+func _t_step(view: Rect2) -> void:
 	_middle = view.get_center()
 	for t: Dictionary in things:
 		if t.gone:
@@ -142,7 +142,7 @@ func step(view: Rect2) -> void:
 
 
 ## A gut from `at`: one end flies with `v`, the other lags behind, so it is drawn long, whips round and falls in a heap.
-func fling(at: Vector2, v: Vector2, link: float, thick: int, some: int) -> void:
+func _t_fling(at: Vector2, v: Vector2, link: float, thick: int, some: int) -> void:
 	var p := PackedVector2Array()
 	var o := PackedVector2Array()
 	for k in LINKS:
@@ -153,7 +153,7 @@ func fling(at: Vector2, v: Vector2, link: float, thick: int, some: int) -> void:
 
 
 ## dt of the ropes' fall: they stretch, but not for long, and lie where they come down.
-func whip(stage: Stage, dt: float) -> void:
+func _t_whip(stage: Stage, dt: float) -> void:
 	for r: Dictionary in ropes:
 		if r.rest:
 			continue
@@ -191,13 +191,13 @@ func whip(stage: Stage, dt: float) -> void:
 		_coils.queue_redraw()
 
 
-func place() -> void:
+func _t_place() -> void:
 	_wake.queue_redraw()
 	_threads.queue_redraw()
 	_front.queue_redraw()
 
 
-func _draw_wake() -> void:
+func _t__draw_wake() -> void:
 	for t: Dictionary in things:
 		if t.gone or t.age < 2:
 			continue
@@ -212,7 +212,7 @@ func _put(on: Node2D, t: Dictionary, at: Vector2, size: float, turn: float, shad
 
 
 ## Round slices close together, all of one layer before the next, so it is one gut and not a string of beads; it bulges, never twice alike.
-func _draw_ropes() -> void:
+func _t__draw_ropes() -> void:
 	for r: Dictionary in ropes:
 		var at := stamps(r)
 		var big := PackedFloat64Array()
@@ -244,7 +244,7 @@ static func stamps(r: Dictionary) -> PackedVector2Array:
 	return out
 
 
-func _draw_front() -> void:
+func _t__draw_front() -> void:
 	for d: Dictionary in drops:
 		var v: Vector2 = (d.v + d.p * d.dz / d.z) / d.z  # as it is seen
 		var size: float = minf(1.0 / d.z, DROP_MOST)
@@ -263,7 +263,7 @@ func _draw_front() -> void:
 			_put(_front, t, t.at, t.size, t.turn, t.get("tint", tint))
 
 
-func _draw_strands() -> void:
+func _t__draw_strands() -> void:
 	var made: Array = ribbons(strands)
 	if not made[0].is_empty():
 		RenderingServer.canvas_item_add_triangle_array(_threads.get_canvas_item(), Liquid.corners(made[0].size() / 4), made[0], made[1])  # all of them in one draw
@@ -367,3 +367,69 @@ static func _waves_of(some: float) -> PackedVector4Array:
 			out.append(Vector4(0.45 * sin(u * 24.0 + some * 5.0) + 0.35 * sin(u * 55.0 + some * 3.0) + 0.2 * sin(u * 93.0 + some * 7.0), 1.6 * sin(u * 17.0 + some), sin(u * 12.0), cos(u * 12.0)))
 		_waves[some] = out
 	return _waves[some]
+
+
+func step(view: Rect2) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_step(view)
+	preload("res://view/_probe.gd").add("gore_rush.step", Time.get_ticks_usec() - _t0)
+
+
+func whip(stage: Stage, dt: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_whip(stage, dt)
+	preload("res://view/_probe.gd").add("gore_rush.whip", Time.get_ticks_usec() - _t0)
+
+
+func place() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_place()
+	preload("res://view/_probe.gd").add("gore_rush.place", Time.get_ticks_usec() - _t0)
+
+
+func burst(at: Vector2, along: Vector2, n: int, hard: float, dice: RandomNumberGenerator, at_us := true) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_burst(at, along, n, hard, dice, at_us)
+	preload("res://view/_probe.gd").add("gore_rush.burst", Time.get_ticks_usec() - _t0)
+
+
+func throw(one: Dictionary, at: Vector2, out: Vector2, frames: float, last: float, view: Rect2) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_throw(one, at, out, frames, last, view)
+	preload("res://view/_probe.gd").add("gore_rush.throw", Time.get_ticks_usec() - _t0)
+
+
+func fling(at: Vector2, v: Vector2, link: float, thick: int, some: int) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_fling(at, v, link, thick, some)
+	preload("res://view/_probe.gd").add("gore_rush.fling", Time.get_ticks_usec() - _t0)
+
+
+func clear() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_clear()
+	preload("res://view/_probe.gd").add("gore_rush.clear", Time.get_ticks_usec() - _t0)
+
+
+func _draw_wake() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__draw_wake()
+	preload("res://view/_probe.gd").add("gore_rush._draw_wake", Time.get_ticks_usec() - _t0)
+
+
+func _draw_ropes() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__draw_ropes()
+	preload("res://view/_probe.gd").add("gore_rush._draw_ropes", Time.get_ticks_usec() - _t0)
+
+
+func _draw_front() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__draw_front()
+	preload("res://view/_probe.gd").add("gore_rush._draw_front", Time.get_ticks_usec() - _t0)
+
+
+func _draw_strands() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__draw_strands()
+	preload("res://view/_probe.gd").add("gore_rush._draw_strands", Time.get_ticks_usec() - _t0)
