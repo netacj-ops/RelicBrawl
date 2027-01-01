@@ -7,6 +7,7 @@ const ART := "res://art/ui/cards/%s.png"  # 320 x 56, two view px a dot; in the 
 const PAINTED := Vector2(640, 112)
 const SMALL := Vector2(226, 34)  # his name alone, and the picture
 const MIDDLE := Vector2(226, 56)  # with his title
+const REACH := 97.0  # how far left of his middle a fighter comes at most, with his weapon
 const LARGE := Vector2(320, 80)  # with his numbers
 const PLAIN := Color("5a2c27")  # the cloth of a card without a picture
 const CLOTH := """
@@ -92,7 +93,8 @@ func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPAREN
 	_rare = Rarity.of(c["title"]) if title != "" else 0
 	var at: Array = [17, roundf(room.y / 2.0) + 4.0, 0.0] if line else [17, roundf(room.y * 0.4), roundf(room.y * 0.7)] if low else [22, 27.0, 44.0, 63.0] if room.y < 90.0 else [28, 35.0, 55.0, 78.0]  # the name's size and foot, the middle of the title and of the numbers: air between them
 	var big: int = at[0]
-	while big > 12 and CloseView.wide(who.to_upper(), big) > room.x * 0.62:
+	var ends: float = _man.position.x - REACH - 26.0 if _man != null and room.x < 450.0 else room.x * 0.62  # a narrow card: clear of his fighter
+	while big > 12 and CloseView.wide(who.to_upper(), big) > ends:
 		big -= 1
 	var name := CloseView.word(who.to_upper(), big, "metal", 20.0, at[1])
 	if ink.a > 0.0:
@@ -102,7 +104,7 @@ func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPAREN
 	var rank := -1  # his rank's, before the words
 	var won := "%d win%s" % [c["wins"], "" if c["wins"] == 1 else "s"]
 	if card.get("mmr") is int:  # the server's word, put on by the view: checked() lets none in from another player
-		won = ("" if low else Rank.name_of(card["mmr"]) + " ") + "%d   " % card["mmr"] + won
+		won = ("" if room.x < 450.0 else Rank.name_of(card["mmr"]) + " ") + "%d   " % card["mmr"] + won
 		rank = Rank.of(card["mmr"])
 	if low:
 		if room.x > 300.0 and not line:
@@ -132,7 +134,7 @@ func _stand(fighter: String, swap: Dictionary) -> void:
 	var rects: Array = _man.anims.get(Poses.stand(_man), {}).get("rects", [])
 	if not rects.is_empty():
 		tall = -float(rects[0][6]) * _man._zoom
-	_man.position = Vector2(size.x - 92.0, 4.0 + 2.0 * tall)  # his head whole, the rest as far as the cloth goes
+	_man.position = Vector2(size.x - (72.0 if size.x < 450.0 else 92.0), 4.0 + 2.0 * tall)  # his head whole, the rest as far as the cloth goes
 	_clip.add_child(_man)
 
 
