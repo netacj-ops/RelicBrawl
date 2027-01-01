@@ -15,9 +15,10 @@ const GAP := 5  # hitfit.py's GAP
 ## wave along the floor to both sides of him. The Vanguard's thrown sword whirls ahead of him as a picture of its own (view/main.gd),
 ## and its cut and its landing strike first along the way the blade has just come. The Ronin's plunge throws embers and stone chips out to both sides as it
 ## lands: grains, not a picture; and his full flight's cuts open on the foes he has passed, who alone are struck, not on him.
+## The light that bursts from the Immortal's shield in the air is grains, not a picture.
 const ALLOWED: PackedStringArray = ["knight crash 0", "knight nspecial 1", "knight slash_4_up 1", "knight slash_3 0", "knight slash_4 0", "knight slash_4_back 0", "shinobi nspecial 0", "shinobi nspecial_air 0", "medjay ledge_attack 0",
 	"jaguar ledge_attack 0", "jaguar slam_land 1", "celtic_champion ledge_attack 0", "han_vanguard uspecial 0", "han_vanguard sword_down 0",
-	"ronin dspecial_land 0", "ronin dspecial_land 1", "ronin sspecial_full 1"]
+	"ronin dspecial_land 0", "ronin dspecial_land 1", "ronin sspecial_full 1", "immortal dspecial_air 0", "immortal dspecial_air 1", "immortal dspecial_air 2"]
 
 ## The second gate: nor may an area's rim reach farther than RIM art px (9 px of the game) past everything drawn. Not yet for the
 ## Ronin and the Gladiator, nor for the Shinobi, whose moves are being changed.

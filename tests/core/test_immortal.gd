@@ -428,18 +428,25 @@ func test_a_second_blow_breaks_the_planted_shield_and_a_grab_goes_through() -> v
 	assert_eq(f.state, S.HELD)
 
 
-## In the air he drops on his shield, and the lion rakes below him.
-func test_the_lion_from_the_air() -> void:
-	var sim := _sim(300)
-	_put(sim, 0, 200, 90)
-	_put(sim, 1, 200, 0)
-	var seen := _step(sim, _in(SP, 0, 127), 1)
-	for n in 80:
-		if sim.fighters[0].ground >= 0:
-			break
-		seen += _step(sim, N, 1)
-	assert_eq(_hits(seen).map(func(e: Dictionary) -> String: return sim.fighters[0]._moves.names[e.move]), ["dspecial_air"])
-	assert_eq([sim.fighters[0].state, sim.fighters[0].land_lag], [S.LANDING, 20])
+## In the air light bursts from his shield at one below him, once until he lands: the middle sends down, the rim out to its side.
+func test_the_light_below_him() -> void:
+	for ahead: int in [0, 18, -18]:
+		var sim := _sim(300)
+		_put(sim, 0, 200, 90)
+		_put(sim, 1, 200 + ahead, 45)
+		var f: Fighter = sim.fighters[0]
+		f.facing = 1
+		var hits := _hits(_step(sim, _in(SP, 0, 127), 1) + _step(sim, N, 20))
+		assert_eq(hits.map(func(e: Dictionary) -> Array: return [f._moves.names[e.move], e.damage / 126]), [["dspecial_air", 140]], "%d ahead" % ahead)
+		if ahead != 0:
+			assert_eq(signi(sim.fighters[1].x - 200 * SUB), signi(ahead), "out to his side")
+	var alone := _sim(300)
+	_put(alone, 0, 200, 200)
+	_step(alone, _in(SP, 0, 127), 1)
+	assert_eq(_doing(alone.fighters[0]), "dspecial_air")
+	_step(alone, N, 46)
+	_step(alone, _in(SP, 0, 127), 1)
+	assert_ne(_doing(alone.fighters[0]), "dspecial_air", "once in the air")
 
 
 ## The sabre comes out when Attack is pressed, or at the top; he comes down helpless and can do it again once he has landed.

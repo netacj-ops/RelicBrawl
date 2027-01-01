@@ -585,8 +585,21 @@ func _burst(i: int, f: Fighter, r: Dictionary, id: String, past: bool) -> void:
 	_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, 0, f.facing), side = -f.facing if r.get("back", false) else f.facing, age = f.state_frame - int(r.from), who = i, id = id, move = _was[i][0],
 		big = 1.0 + float(r.get("grow", 0)) / 100.0 * minf(float(f.charge) / f._t.charge_max, 1.0), colour = _floor_colour(r),
 		turn = rad_to_deg(atan2(f.vy, f.vx * f.facing)) if r.get("way", false) else float(r.get("turn", 0.0))})  # `way`: turned along his flight. `grow`: % bigger at a full charge, as its hit area (Moves.Hitbox.grow)
+	if r.get("deck", false):
+		_bursts[-1].deck = _deck(_bursts[-1].at)
 	if r.has("spirit") and (r.get("grips", false) or r.has("after")) and spirits[r.spirit].has("gait"):
 		_take_over(_bursts[-1], f)
+
+
+## Art px from world point `at` down to the nearest floor or platform below it; INF: none.
+func _deck(at: Vector2) -> float:
+	var near := INF
+	if _fx.stage != null:
+		for g in _fx.stage.platforms.size() + 1:
+			var down: float = _fx.stage.surface_y(g) / float(Fighter.SUB) - at.y
+			if down >= 0.0 and _fx.stage.on_surface(g, int(at.x * Fighter.SUB)):
+				near = minf(near, down)
+	return near * 2.0
 
 
 ## One of the sheet's rows by turns, let go at his place of this frame. A rollback lets it go again: the first goes.
@@ -870,6 +883,8 @@ func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
 				var hop: float = minf((age - down) / 9.0, 1.0)
 				p = Vector2(_flight(bit[0], bit[1], down, drag, fall).x + bit[1].x * 3.0 * hop, float(g.rest) - 14.0 * hop * (1.0 - hop))
 				lies = hop >= 1.0
+		if p.y > b.get("deck", INF):  # it runs on along the floor
+			p = Vector2(p.x + (p.y - b.deck) * (1.0 if bit[1].x >= 0.0 else -1.0), b.deck)
 		var pic := 0
 		var size: Vector2
 		if g.has("pic"):
