@@ -153,12 +153,12 @@ func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.STA
 		burning.shader = Transition.shader(CampFire.FLAMES)
 		burning.set_shader_parameter("dots", fire[1])
 		_layer(fire[2], burning, _world, fire[0])
-	_layer(_draw_smoke, null, _world)
+	_layer(_draw_smoke, TowerSky.smoke(), _world)
 	_layer(_draw_sparks, lit, _world)
 	_world.add_child(_bursts)
 	add_child(_sky.front)
 	_layer(_draw_air, null, self)
-	_layer(_draw_wisps, null, _world, _wisps)
+	_layer(_draw_wisps, TowerSky.smoke(), _world, _wisps)
 	var rim := Node2D.new()
 	_layer(_draw_edges.bind(rim), lit, _world, rim)
 	_world.move_child(rim, 0)
@@ -288,7 +288,7 @@ func _step() -> void:
 			_up = up
 			Sfx.ui("whiff_heavy_1", -14.0)
 		if _t == _come:
-			_bursts.add("whoosh", BOWL, _seats[0].colour)
+			_bursts.add("embers", BOWL, _seats[0].colour)
 		for i in _seals.size():
 			if _t == _come + WORDS + 14 * i:
 				_seals[i].show()
@@ -300,7 +300,6 @@ func _step() -> void:
 	if _t == _come + HEAD.x or _t == _come + HEAD.x + 8:
 		Sfx.ui(CampSound.FILE % "camp_whoosh" if ResourceLoader.exists(CampSound.FILE % "camp_whoosh") else "whiff_light_2", -6.0)
 	if _t == _come + HEAD.y + 4:
-		_bursts.add("land", Vector2(ARCH, SILLS[_floor] - 6.0), MenuFx.DUST)
 		Sfx.ui("land_1", -6.0)
 	_ribbon.on = _t >= _come + WORDS
 
@@ -545,11 +544,17 @@ func _draw_glow() -> void:
 		MenuFx.glow(n, Vector2(860, cam + 110.0), Vector2(900, 560), Color("8fa3c4"), 0.24 * _storm() * pow(1.0 - flash, 2.0) * (0.6 + 0.4 * sin(flash * 14.0)))
 
 
-## What smokes: the torches as they go out, and the burnt ledge.
+## What smokes: the torches as they go out, and the burnt ledge; and the mist under the roof.
 func _draw_smoke() -> void:
 	if _calm:
 		return
 	var n: Node2D = _layers[5]
+	if not DrawSize.low:
+		for bank: Array in [[250.0, 0.22, 0.16], [400.0, -0.14, 0.12]]:
+			if bank[0] - cam < 540.0:
+				var x: float = fposmod(_clock * bank[1], MenuStorm.MIST_W)
+				for at: float in [x - MenuStorm.MIST_W, x]:
+					n.draw_texture_rect(MenuStorm.NEAR_MIST, Rect2(at, bank[0], MenuStorm.MIST_W, 120), false, Color(0.8, 0.88, 1.0, bank[2]))
 	if _from >= 0:
 		for k in 2:
 			for i in 4:
@@ -586,6 +591,14 @@ func _draw_sparks() -> void:
 					MenuFx.speck(n, from + Vector2(side * 0.5 * u, 24.0 * u * u), Color(0.5, 0.43, 0.36, 0.7 * (1.0 - u)))
 				else:
 					MenuFx.speck(n, from + Vector2(7.0 * sin(u * 5.0 + i) + side * 0.25 * u, -62.0 * u), Color(MenuFx.PALE.lerp(MenuFx.EMBER, minf(u * 1.6, 1.0)), sin(PI * minf(u + 0.15, 1.0))))
+	if _floor >= 0 and _kind <= Kind.CLIMB:  # he steps out: low dust from under his feet, a few embers in it
+		for i in 48 / few:
+			var foot: float = -34.0 if i % 2 == 0 else 34.0
+			var u: float = _part(_t, _come + HEAD.y + 4 + i % 5, _come + HEAD.y + 30 + (i * 11) % 26)
+			if u > 0.0 and u < 1.0:
+				var far: float = ((i * 29) % 41 - 20.0) * (0.5 + 1.1 * sqrt(u))
+				var hot: bool = i % 9 == 0
+				MenuFx.speck(n, Vector2(ARCH + foot + far, SILLS[_floor] - 3.0 - ((i * 7) % 9 + (22.0 if hot else 4.0)) * sin(PI * 0.6 * u)), Color(MenuFx.EMBER, 0.8 * (1.0 - u)) if hot else Color(0.50, 0.42, 0.34, 0.55 * (1.0 - u)))
 	if _from >= 0 and _t > BURN.x and _t < BURN.y + 50:  # the line the fire eats along, and what flies off it
 		var left: float = 1.0 - _part(_t, BURN.x, BURN.y)
 		var at := Vector2(ARCH, SILLS[_from]) + CLOTH_AT
@@ -631,12 +644,6 @@ func _draw_air() -> void:
 		if seen > 0.0:
 			var x: float = fposmod(a * 1040.0 - _clock * 1.6, 1040.0) - 40.0
 			n.draw_line(Vector2(x, y), Vector2(x - 2.0, y + 12.0), Color(0.72, 0.76, 0.84, seen * (0.08 + 0.1 * b)), 1.0)
-	if not DrawSize.low:
-		for bank: Array in [[250.0, 0.22, 0.16], [400.0, -0.14, 0.12]]:
-			if bank[0] - cam < 540.0:
-				var x: float = fposmod(_clock * bank[1], MenuStorm.MIST_W)
-				for at: float in [x - MenuStorm.MIST_W, x]:
-					n.draw_texture_rect(MenuStorm.NEAR_MIST, Rect2(at, bank[0] - cam, MenuStorm.MIST_W, 120), false, Color(0.8, 0.88, 1.0, bank[2]))
 	if _from >= 0:
 		for i in 30 / few:
 			var u: float = _part(_t, CLIMB + i, CLIMB + i + 50)

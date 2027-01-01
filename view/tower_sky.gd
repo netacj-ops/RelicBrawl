@@ -31,9 +31,12 @@ float noise(vec2 p) {
 	vec2 i = floor(p); vec2 f = p - i; f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
+float cross2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
+// x in n steps of tone, the edge between two of them woven on the paintings' dots
+float steps(float x, float n, vec2 p) { return floor(x * n + 0.5 + (cross2(p / 4.0) * 0.25 + cross2(p / 2.0) - 0.47) * 0.55) / n; }
 float puff(vec2 p) { return abs(noise(p) * 2.0 - 1.0); }  // round heads with creases between them
 float fbm(vec2 p) {
-	return noise(p) * 0.50 + 0.10 + puff(p * 1.9 + 7.1) * 0.24 + puff(p * 3.9 + 3.7 + vec2(0.0, t * 0.03)) * 0.16 + puff(p * 7.9 + 1.9 - vec2(0.0, t * 0.05)) * 0.10;
+	return noise(p) * 0.50 + 0.10 + puff(p * 1.9 + 7.1) * 0.24 + puff(p * 3.9 + 3.7 + vec2(0.0, t * 0.03)) * 0.16 + puff(p * 7.9 + 1.9 - vec2(0.0, t * 0.05)) * 0.10 + puff(p * 15.7 + 4.3) * 0.06;
 }
 // rgb and how much of it, of the clouds at one depth
 vec4 bank(vec2 p, float pace, float size, float wind, float seed, float foot, float high) {
@@ -49,11 +52,12 @@ vec4 bank(vec2 p, float pace, float size, float wind, float seed, float foot, fl
 	float much = smoothstep(1.0 - cover - 0.10, 1.0 - cover + 0.20, n + 0.12);
 	vec3 deep = vec3(0.085, 0.066, 0.058) * foot + vec3(0.085, 0.095, 0.115) * storm + vec3(0.20, 0.235, 0.285) * high;
 	vec3 top = vec3(0.33, 0.215, 0.155) * foot + vec3(0.33, 0.345, 0.375) * storm + vec3(0.60, 0.635, 0.675) * high;
+	lit = steps(lit, 5.0, p);
 	vec3 c = mix(deep, top, lit * lit);
 	c += vec3(0.20, 0.10, 0.045) * high * lit * smoothstep(560.0, 960.0, p.x) * (1.0 - 0.5 * sea);  // the low sun
 	c += vec3(0.26, 0.10, 0.035) * foot * (1.0 - lit) * smoothstep(120.0, 420.0, p.y);  // the fires under them
 	vec2 d = (p - bolt.xy) / vec2(190.0, 130.0);
-	c += vec3(0.62, 0.70, 0.82) * bolt.z * exp(-dot(d, d)) * (0.35 + 0.65 * n);
+	c += vec3(0.62, 0.70, 0.82) * bolt.z * steps(exp(-dot(d, d)) * (0.35 + 0.65 * n), 6.0, p);
 	return vec4(c, much);
 }
 void fragment() {
@@ -65,19 +69,39 @@ void fragment() {
 	if (front) {
 		float edge = max(1.0 - smoothstep(110.0, 205.0, p.x), smoothstep(778.0, 850.0, p.x));
 		vec4 c = edge > 0.0 ? bank(p, 1.15, 300.0, 0.16, 31.0, foot, high) : vec4(0.0);
-		COLOR = vec4(c.rgb, c.a * edge * 0.42);
+		COLOR = vec4(c.rgb, steps(c.a * edge, 4.0, p) * 0.42);
 	} else {
 		float open = 1.0 - 0.9 * smoothstep(plain - 210.0, plain - 70.0, p.y);  // over the camps the sky stays clear
 		vec4 c = bank(p, 0.68, 400.0, 0.055, 0.0, foot, high);
-		c.a *= 0.86;
+		c.a = steps(c.a, 5.0, p) * 0.86;
 		if (!simple) {
 			vec4 n = bank(p, 0.84, 270.0, 0.10, 17.0, foot, high);
-			n.a *= 0.72;
+			n.a = steps(n.a, 5.0, p) * 0.72;
 			float a = n.a + c.a * (1.0 - n.a);
 			c = vec4((n.rgb * n.a + c.rgb * c.a * (1.0 - n.a)) / max(a, 0.001), a);
 		}
-		COLOR = vec4(c.rgb, c.a * open);
+		COLOR = vec4(c.rgb, c.a * steps(open, 5.0, p));
 	}
+}"""
+
+## Smoke and mist, soft pictures put on the same dots: torn by noise, in four steps of tone.
+const SMOKE := """shader_type canvas_item;
+varying vec2 at;
+varying vec4 ink;
+void vertex() { at = VERTEX; ink = COLOR; }
+float hash(vec2 p) { p = mod(p, 289.0); return fract(sin(p.x * 12.9898 + p.y * 78.233) * 43758.5453); }
+float noise(vec2 p) {
+	vec2 i = floor(p); vec2 f = p - i; f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float cross2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
+// x in n steps of tone, the edge between two of them woven on the paintings' dots
+float steps(float x, float n, vec2 p) { return floor(x * n + 0.5 + (cross2(p / 4.0) * 0.25 + cross2(p / 2.0) - 0.47) * 0.55) / n; }
+void fragment() {
+	vec2 p = floor(at / 2.0) * 2.0 + 1.0;
+	float a = texture(TEXTURE, UV + (p - at) * vec2(dFdx(UV.x) / dFdx(at.x), dFdy(UV.y) / dFdy(at.y))).a;
+	a *= 0.45 + 0.75 * noise(p / 30.0 + vec2(-TIME * 0.25, TIME * 0.5)) + 0.45 * noise(p / 11.0 + vec2(0.0, TIME * 0.7));
+	COLOR = vec4(ink.rgb, ink.a * steps(min(a, 1.0), 4.0, p));
 }"""
 
 var cam := 0.0
@@ -99,6 +123,7 @@ func _init() -> void:
 	burning.set_shader_parameter("dots", Vector2(20, 34))
 	_fires.material = burning
 	_light.material = MenuFx.additive()
+	_smoke.material = smoke()
 	for n: Node2D in [_clouds, front]:
 		var m := ShaderMaterial.new()
 		m.shader = Transition.shader(CLOUDS)
@@ -112,6 +137,12 @@ func _init() -> void:
 	for n: Node2D in [_clouds, _smoke, _fires, _light, _near]:
 		n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		add_child(n)
+
+
+static func smoke() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = Transition.shader(SMOKE)
+	return m
 
 
 ## The land's row at the screen's head when the tower's is `cam`.
