@@ -80,7 +80,9 @@ const IN := 14.0  # world px inside the view's edge: the middle of one who burst
 const DARK := 0.72  # the stage's dim in the freeze
 const TRAIL_OUT := 80  # frames from the blow on in which its trail stays out: the hold, his own freeze and the end of the swing
 const TILT := 0.038  # radians the view leans into the blow before it breaks
-const JERK := 8.0  # world px the view is thrown along the blow as it does
+const JERK := 8.0  # world px the view is thrown along the blow as it does, within THROWN frames
+const THROWN := 3.0
+const SWING := 0.017  # radians the lean changes in a frame at most: over at once, the picture seemed to glitch
 const KB := 140.0  # a blow this strong throws as WAYS says
 const POWER := Vector2(0.55, 1.9)  # the least and the most `power`: the blow's launch speed in KBs, SPIKE more if it goes down. All goes by it: the hold, the burst, the pieces, the blood
 const SPIKE := 0.35
@@ -127,6 +129,8 @@ var _show: Dictionary = {}  # the blow's, and {open, burst, sure, hp, at, flat, 
 var _shown := 0  # frames since it opened, as last placed
 var _grip := -1  # frames into the freeze of a blow that may be one, -1: none
 var _hushed := -1  # the blow whose freeze was heard
+var _lean := 0.0  # the view's, as of the sim's frame `_leaned`
+var _leaned := -1
 var _struck := Vector2.ZERO  # where, world px
 var others := {}  # fighter -> the Finisher of his KO while others fight on
 var boss: Finisher  # whose `others` this one is among; null: the match's own
@@ -402,6 +406,7 @@ func clear() -> void:
 	_burst_at = -1
 	_grip = -1
 	_hushed = -1
+	_lean = 0.0
 	_stop()
 	_unhang()
 	for one: Finisher in others.values():
@@ -614,6 +619,13 @@ func dark(sim: Sim) -> float:
 
 ## The view's lean, radians: into the blow in the freeze, thrown the other way as it breaks.
 func tilt(sim: Sim) -> float:
+	if sim != null and sim.frame != _leaned:  # none yet before the first match
+		_leaned = sim.frame
+		_lean = move_toward(_lean, _leans_to(sim), SWING)
+	return _lean
+
+
+func _leans_to(sim: Sim) -> float:
 	var one: Dictionary = _show if not _show.is_empty() else _blow
 	if one.is_empty() or not Effects.SHAKE_ON:
 		return 0.0
@@ -627,7 +639,7 @@ func tilt(sim: Sim) -> float:
 ## The view thrown along the blow, world px.
 func jerk(sim: Sim) -> Vector2:
 	var t: int = sim.frame - int(_show.open) if not _show.is_empty() else -1
-	return -_show.way * JERK * float(_show.power) * pow(0.8, t) if t >= 0 and t < 24 and Effects.SHAKE_ON else Vector2.ZERO
+	return -_show.way * JERK * float(_show.power) * pow(0.8, t) * minf(1.0, (t + 1) / THROWN) if t >= 0 and t < 24 and Effects.SHAKE_ON else Vector2.ZERO
 
 
 ## How much blood fighter i, whose blow it was, has on him, 0 to 1.
