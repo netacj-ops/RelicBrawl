@@ -3119,9 +3119,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_f11_at = Engine.get_physics_frames()
 		w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 		return
-	if key.physical_keycode == KEY_F8 and net != null and results == null and not _screen_open():  # online has no pause panel: the volumes,
+	if key.physical_keycode == KEY_F8 and (net != null or room != null) and results == null and not _screen_open():  # online has no pause panel: the volumes,
 		_open_controls(_close_menu)  # full screen and the controls are on this screen, over the fight, which goes on
-		_held = net.session != null  # with its own music; not over the results, which would be built anew
+		_held = net != null and net.session != null  # with its own music; not over the results, which would be built anew
 		return
 	if _screen_open():
 		return
