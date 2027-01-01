@@ -203,21 +203,24 @@ func arrive(title: TitleScreen) -> void:
 	_t = 0.0
 	_since = 0.0
 	_drawn = 0
-	_enter()
+	if _scene == _want and _men.get_child_count() > 0:  # they stood there, under the title
+		for m: Man in _men.get_children():
+			m.born = -m._who[5]
+	else:
+		_enter()
 	_fade = 0
 	title.set_process(false)
 	title.remove_from_group(&"cover")
 	title.layer = get_canvas_layer_node().layer - 1
+	_big = title._column  # the same letters: others would be cut anew from the font, at the press
+	_big.reparent(self)
+	title._shine.hide()
+	title._shine._light.set_shader_parameter("band", -999.0)
 	for c in title.get_children():
 		if c is TitleRain or c is Control and not c is TextureRect:
 			c.hide()  # the rain goes on here, the name too
 	for i in _rows.size():
 		_rows[i][3] = 12.0 + 2.4 * i  # the name is out of their way by then
-	_big = VBoxContainer.new()
-	_big.position = Vector2(0, 62)
-	_big.size = Vector2(960, 0)
-	add_child(_big)
-	Tempest.logo(_big, 62)
 	_process(0.0)
 
 

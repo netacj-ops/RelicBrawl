@@ -26,6 +26,7 @@ var grains: Dictionary = {}  # name -> how loose bits fly (_grains): content/mov
 var back := Node2D.new()  # under every fighter
 var _still: Dictionary = {}  # fighter number -> ticks he has stood still in blows of this move: a trail that `runs` goes on at half its pace
 var ghosts := Node2D.new()  # the spirit animals: over `back`, under every fighter too
+static var told := {}  # the title's spirits, grains and sheets, read once a run
 var spirits: Dictionary = {}  # name -> its settings (view/spirit.gd): content/spirits.json
 var air := Color.WHITE  # the light of the picture the animals stand in, if not a fight (view/title_screen.gd)
 var _beasts: Array = []  # [canvas item, its material], one for each Beast drawn at once
@@ -54,18 +55,14 @@ var _run_uvs := PackedVector2Array()
 
 func _init(fx: Effects) -> void:  # null: the title's, which is told what to draw
 	_fx = fx
-	sheets = Effects.load_sheets(DIR)
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(RULES))
-	take(data.moves if data is Dictionary else {})
-	grains = data.get("grains", {}) if data is Dictionary else {}
-	for g: Dictionary in grains.values():  # read once, not for every bit in every picture
-		g.cols = g.cols.map(func(c: String) -> Color: return Color(c))
-		if g.has("odd"):
-			g.odd[1] = Color(String(g.odd[1]))
-	var own: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://content/spirits.json"))
-	spirits = own.spirits if own is Dictionary else {}
-	Beast.stuffs = own.get("stuffs", {}) if own is Dictionary else {}
-	Beast.gaits = own.get("gaits", {}) if own is Dictionary else {}
+	if fx == null and not told.is_empty():
+		sheets = listed()
+		spirits = told.spirits
+		grains = told.grains
+	else:
+		_read_files()
+		if fx == null:
+			told = {"spirits": spirits, "grains": grains}
 	var grid := ShaderMaterial.new()
 	grid.shader = GRID
 	for n: Node2D in [self, back]:
@@ -84,6 +81,32 @@ func _init(fx: Effects) -> void:  # null: the title's, which is told what to dra
 			for fire: Burning in _fires.values():
 				fire.draw(_flames[k], k == 1))
 		[back, self][k].add_child(_flames[k])
+
+
+func _read_files() -> void:
+	sheets = Effects.load_sheets(DIR)
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(RULES))
+	take(data.moves if data is Dictionary else {})
+	grains = data.get("grains", {}) if data is Dictionary else {}
+	for g: Dictionary in grains.values():  # read once, not for every bit in every picture
+		g.cols = g.cols.map(func(c: String) -> Color: return Color(c))
+		if g.has("odd"):
+			g.odd[1] = Color(String(g.odd[1]))
+	var own: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://content/spirits.json"))
+	spirits = own.spirits if own is Dictionary else {}
+	Beast.stuffs = own.get("stuffs", {}) if own is Dictionary else {}
+	Beast.gaits = own.get("gaits", {}) if own is Dictionary else {}
+
+
+## What draws by what, for the title alone: kept from one opening to the next, as it took a tenth of a second each time. The
+## fighters' own pictures are never in what is kept. `anew`: more sheets have arrived.
+static func listed(anew := false) -> Dictionary:
+	if anew or not told.has("sheets"):
+		told.sheets = Effects.load_sheets(DIR)
+	var out := {}
+	for name: String in told.sheets:
+		out[name] = told.sheets[name].duplicate()
+	return out
 
 
 func _notification(what: int) -> void:

@@ -12,6 +12,7 @@ const JOINTS := 10  # of the veil
 
 static var stuffs: Dictionary = {}  # a fighter's own colours: his light, then his grains' (content/spirits.json)
 static var gaits: Dictionary = {}  # how an animal moves -> what comes off it: [part, share, streak, ahead, down, wild, life from, to, kind]
+static var _lock := Mutex.new()  # the title makes grains beside the game
 static var _of: Dictionary = {}  # "sheet/picture" -> its parts
 static var _made: Dictionary = {}  # "sheet, gait, ... / rich" -> its mesh
 
@@ -172,13 +173,22 @@ static func _veil(out: Array, s: Dictionary, how: Dictionary, b: Dictionary, ful
 ## Its grains, made once: where each is let go, when, how fast. Every third for Simple light, every second of a see-through one.
 static func grains(how: Dictionary, rich: bool) -> ArrayMesh:
 	var key := _key(how, rich)
-	if not _made.has(key):
-		_made[key] = _build(how, rich)
-	return _made[key]
+	_lock.lock()
+	var mesh: ArrayMesh = _made.get(key)
+	_lock.unlock()
+	if mesh == null:
+		mesh = _build(how, rich)
+		_lock.lock()
+		_made[key] = mesh
+		_lock.unlock()
+	return mesh
 
 
 static func made(how: Dictionary, rich: bool) -> bool:
-	return _made.has(_key(how, rich))
+	_lock.lock()
+	var there: bool = _made.has(_key(how, rich))
+	_lock.unlock()
+	return there
 
 
 static func _key(how: Dictionary, rich: bool) -> int:
@@ -193,9 +203,11 @@ static func _build(how: Dictionary, rich: bool) -> ArrayMesh:
 	for p: Array in how.poses:
 		if not parts.has(int(p[1])):
 			var pic := "%s/%d" % [how.sheet, p[1]]
+			_lock.lock()
 			if not _of.has(pic):
 				_of[pic] = _parts(how.points[str(int(p[1]))])
 			parts[int(p[1])] = _of[pic]
+			_lock.unlock()
 	var rows: Array = gaits[how.gait]
 	var whole: int = how.grains
 	var comes: int = int(whole * 0.15) if how.come[1] > 1 else 0

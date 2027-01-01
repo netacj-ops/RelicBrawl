@@ -24,11 +24,24 @@ func test_a_fighter_loads_only_the_strips_he_shows() -> void:
 		assert_true(p._slashes[move].has("tex"), move + "'s slash sheet")
 
 
-## #1: the title reads no fighter's sheets, only the small pictures of its pairs, and both come round.
-func test_the_title_reads_only_its_pairs_and_all_before_the_first() -> void:
+## The title's fights are read beside the game: waits until `many` are there.
+func _fights(title: TitleScreen, many: int) -> void:
+	for _n in 4000:
+		title._process(0.0)
+		if title._duel._read.size() >= many:
+			return
+		OS.delay_msec(5)
+
+
+## #1: the title reads no fighter's sheets, only the small pictures of its pairs, and all come round. The first is there as
+## the game starts, the others come while it runs, and no title after that reads any as it opens.
+func test_the_title_reads_only_its_pairs_and_one_after_the_other() -> void:
 	FramePlayer._cache.clear()
+	TitleScreen._kept.clear()
 	var title: TitleScreen = autofree(TitleScreen.new())
-	assert_eq(title._duel._read.size(), TitleScreen.PAIRS.size(), "every pair is read before the first shows: no freeze at the seam")
+	assert_eq(title._duel._read.size(), 1, "the first, under the loading page")
+	_fights(title, TitleScreen.PAIRS.size())
+	assert_eq(title._duel._read.size(), TitleScreen.PAIRS.size(), "every pair is read while the first runs: no freeze at the seam")
 	for k in TitleScreen.PAIRS.size() + 1:
 		var pair: String = TitleScreen.PAIRS[k % TitleScreen.PAIRS.size()]
 		assert_eq(title._duel.tex.resource_path, TitleScreen.DIR + pair + ".png")
@@ -42,6 +55,16 @@ func test_the_title_reads_only_its_pairs_and_all_before_the_first() -> void:
 		assert_eq(title._pair, k % TitleScreen.PAIRS.size())
 		title._process(title._duel.ticks.size() / 120.0 + 0.02)
 	assert_eq(FramePlayer._cache.size(), 0, "no fighter's own sheets")
+	var kept: Array = TitleScreen._kept[TitleScreen.DIR + TitleScreen.PAIRS[0]]
+	assert_eq(hash(kept.slice(1, 5)), hash(TitleScreen.Duel.words(TitleScreen.DIR + TitleScreen.PAIRS[0]).slice(1, 5)), "played twice, and nothing of what is kept has changed")
+	var again: TitleScreen = autofree(TitleScreen.new())
+	assert_eq(again._duel._read.size(), 0, "it opens before its fight is read")
+	again._process(0.1)
+	_fights(again, 1)
+	assert_same(again._duel.ticks, kept[1], "the recording is not parsed again")
+	assert_eq(again._pair, 0)
+	again._process(0.1)
+	assert_gt(again._duel._under.get_child_count() + again._duel._over.get_child_count(), 0, "and they fight")
 
 
 ## Title first on the web (view/packs.gd): it opens on the first fight and shows it again until another has arrived; that one
@@ -51,6 +74,7 @@ func test_the_title_takes_its_other_fights_in_as_they_arrive() -> void:
 	Packs.on = true
 	Packs._packs = {"title/" + TitleScreen.PAIRS[1]: [], "title/" + TitleScreen.PAIRS[2]: [], "title/" + TitleScreen.PAIRS[3]: []}
 	var title: TitleScreen = autofree(TitleScreen.new())
+	_fights(title, 1)
 	assert_eq(title._duel._read.keys(), [TitleScreen.DIR + TitleScreen.PAIRS[0]], "only what is here")
 	title._process(title._duel.ticks.size() / 60.0 + 0.02)
 	assert_eq(title._pair, 0, "alone it comes round again")
