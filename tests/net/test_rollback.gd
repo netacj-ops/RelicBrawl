@@ -329,6 +329,12 @@ func test_two_damages_on_one_frame_have_their_own_keys() -> void:
 	sim._extra(1, 1000, 0)
 	sim._extra(1, 1800, 0)
 	assert_ne(Rollback.event_key(40, sim.events[0]), Rollback.event_key(40, sim.events[1]), "his burning rum and his monkey")
+	var burn := Rollback.event_key(40, sim.events[0])
+	sim.events.clear()
+	sim._extra(1, 1000, -1)  # the late input brings another's before it
+	sim._extra(1, 1000, 0)
+	assert_eq(Rollback.event_key(40, sim.events[1]), burn, "his burn is still the same one")
+	assert_ne(Rollback.event_key(40, sim.events[0]), burn)
 
 
 ## A guessed KO: he is guessed to fall out, but his real input jumped. The KO is never handed out; the real one later
