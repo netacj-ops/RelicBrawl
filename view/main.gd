@@ -820,6 +820,7 @@ func _pick_stage(hosting := false, ask := false, back := Callable()) -> void:
 		chooser.again = back.is_valid()
 		_held = back.is_valid())
 	add_child(picker)
+	_cards_here(picker.picker_seat)
 	_held = back.is_valid()  # from the pause: its fight still waits under this screen
 
 
@@ -1003,10 +1004,7 @@ func _open_versus() -> void:
 		var cpu: bool = net == null and _is_cpu(i)
 		seats.append({"fighter": _who(i), "colour": PLAYER_COLOURS[i], "cpu": cpu, "alt": alt_swap(i), "words": "LV %d" % FighterSelect.levels[i] if cpu
 			else (net.name_of(i) if net != null else PlayerNames.shown(i))})
-		if net != null:
-			seats[i]["card"] = net.card_of(i)
-		elif not cpu and Records.named(PlayerNames.list[i]):
-			seats[i]["card"] = Profile.card(PlayerNames.list[i], seats[i].fighter)
+		seats[i]["card"] = _card_of(i)
 	if Ladder.on and not Packs.coming(TowerScreen.PACK):  # a slow line: the plain splash till the tower is here
 		versus = TowerScreen.new(stage_id, seats, Ladder.index, TowerScreen.Kind.CLIMB) if Ladder.climbs() else TowerScreen.new(stage_id, seats, Ladder.index)
 		versus.back.connect(_solo_back)
@@ -1015,6 +1013,25 @@ func _open_versus() -> void:
 	versus.done.connect(_end_versus)
 	add_child(versus)
 	hud.muted = true
+
+
+## Player i's card: the room's word online, here his own; {} for a CPU and for who has no name.
+func _card_of(i: int) -> Dictionary:
+	if net != null:
+		return net.card_of(i)
+	return Profile.card(PlayerNames.list[i], _who(i)) if not _is_cpu(i) and Records.named(PlayerNames.list[i]) else {}
+
+
+## The stage select's cards: whose pick it is, or everybody's where they are one or two.
+func _cards_here(pick := -1) -> void:
+	var here: Array = []
+	if net != null:
+		here = net.room_cards.map(func(one: Array) -> Array: return [one[2], one[1]])
+	else:
+		here = range(count).filter(func(i: int) -> bool: return pick < 0 or i == pick).map(func(i: int) -> Array: return [_card_of(i), PlayerNames.shown(i)])
+	here = here.filter(func(one: Array) -> bool: return not one[0].is_empty())
+	for k in here.size() if here.size() <= 2 else 0:
+		PlayerCard.put(picker, here[k][0], here[k][1] if here[k][1] != "" else "P%d" % (k + 1), StageSelect.CARD_AT - Vector2((here.size() - 1 - k) * (PlayerCard.MIDDLE.x + 8.0), 0), Color.TRANSPARENT, PlayerCard.MIDDLE)
 
 
 ## The splash is over or skipped. What is not read yet is read behind the loading screen, never in one block that looks frozen.
@@ -1377,7 +1394,7 @@ func _tick_camp() -> void:
 	linked.sort()  # they come as they were linked; the match goes by seat
 	for seat in linked:
 		if net._links.has(seat):
-			guests.append({"fighter": net._picks.get(seat, "knight"), "name": net._names.get(seat, ""), "alt": net._alts.get(seat, -1), "line": net._lines.get(seat, PackedStringArray())})
+			guests.append({"fighter": net._picks.get(seat, "knight"), "name": net._names.get(seat, ""), "alt": net._alts.get(seat, -1), "line": net._lines.get(seat, PackedStringArray()), "card": net._cards.get(seat, {})})
 			guests.append_array(net._more_of(seat))
 	chooser.away = guests
 	chooser.code = net.net.code
@@ -2357,6 +2374,7 @@ func _open_results() -> void:
 		ResultsScreen.more.push_front(["Ranked", net.rated.ask.bind("ranked")])  # its plain Rematch is a friendly one
 	if looking != null and net != null:
 		ResultsScreen.more = looking.choices()  # alone: the row has no room for more
+	told["cards"] = range(count).map(func(i: int) -> Array: return [_card_of(i), net.name_of(i) if net != null else PlayerNames.shown(i)])
 	results = ResultsScreen.new(sim, colours, sim.start_lives, net != null, hud.tags, hud.bots, [hud.kos, hud.sds], told)
 	ResultsScreen.more = []  # read; a static must not hold somebody's Callable until the game quits
 	for i: int in results.men:
@@ -2389,7 +2407,7 @@ func _open_results() -> void:
 func _open_tower_end() -> void:
 	var seats: Array[Dictionary] = []
 	for i in count:
-		seats.append({"fighter": _who(i), "colour": PLAYER_COLOURS[i], "alt": alt_swap(i)})
+		seats.append({"fighter": _who(i), "colour": PLAYER_COLOURS[i], "alt": alt_swap(i), "words": PlayerNames.shown(i), "card": _card_of(i)})
 	versus = TowerScreen.new(stage_id, seats, Ladder.index - int(Ladder.cleared), TowerScreen.Kind.WON if Ladder.cleared else TowerScreen.Kind.LOST)
 	versus.back.connect(_solo_back)
 	versus.done.connect(func() -> void:
@@ -2428,6 +2446,7 @@ func _map_online() -> void:
 		net.confirm())
 	picker.back.connect(_close_menu)
 	add_child(picker)
+	_cards_here()
 	_count_on(picker)
 
 

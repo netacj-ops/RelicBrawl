@@ -69,6 +69,8 @@ var _stats: MatchStats = null  # the match's numbers (view/match_stats.gd), or n
 var _won: Control  # where it stands
 var _shown_won := 0  # how many of Records.gained it has told
 var _lines: Array[PackedStringArray] = []  # a line-up match's
+var _cards: Array = []  # by player: [his card, {} none; his name]
+var _big := false  # the winner's lies large under the title, and the table is lower
 var _tally: Array = []  # [KOs scored, falls nobody caused] by player (the HUD's count), or empty
 var _hurt := PackedInt32Array()  # each player's damage when the clock ended the match (it decides between level stocks), or empty
 var _names := PackedStringArray()
@@ -99,7 +101,8 @@ var _weather: Array[Node2D] = []
 ## stats (with 2 they only repeat the other's falls); view only: online a late joiner may have heard fewer.
 ## `extra`, all optional: "stage": the map; "stats": MatchStats, every row gets its numbers; "frames": the fight's length, shown as
 ## Time m:ss; "header": a line of the set ("Set 1 - 0"); "rows": the places to show instead of this sim's (a
-## decider: the first match's, its winner first); "rated": the two rows stand higher, over view/rating_line.gd.
+## decider: the first match's, its winner first); "rated": the two rows stand higher, over view/rating_line.gd;
+## "cards": by player [Profile.card or {}, his name].
 func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, names := PackedStringArray(), bots: Array[bool] = [],
 		tally: Array = [], extra := {}) -> void:
 	_stage = extra.get("stage", _stage)
@@ -115,6 +118,7 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	_from = sim.frame
 	_sim_names = standing(sim)
 	_lines = sim.lines
+	_cards = extra.get("cards", [])
 	layer = 8  # over the HUD (5), under the menus (10)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -140,6 +144,7 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 		if notes.size() > 1:
 			under.append("      ".join(notes.slice(1)))
 	var low: float = 32.0 if online or not under.is_empty() else 0.0
+	_big = w >= 0 and rows.size() <= (2 if low > 0.0 else 3) and not extra.get("rated", false) and _lines.is_empty() and _has_card(w)
 	var dark := ColorRect.new()
 	dark.size = StageView.SCREEN
 	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -176,6 +181,9 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 		top.add_child(wait)
 	elif not under.is_empty():
 		top.add_child(_small("\n".join(under), Tempest.CREAM, 128))
+	if _big:
+		PlayerCard.put(_part(root), _cards[w][0], _cards[w][1], Vector2(CloseView.X - 6.0, 130.0 + low), colours[w], PlayerCard.LARGE)
+		low += 92.0
 	var score: Variant = extra.get("score")  # after a decider the first match's, as its rows
 	if score == null and sim.rules.mode == MatchRules.Mode.TIME:
 		score = sim.get("score")  # part 2's, a number a fighter
@@ -318,8 +326,12 @@ func _table(root: Control, rows: Array, colours: Array[Color], score: Variant, l
 	var many: bool = rows.size() > 4  # smaller words, closer rows, no line of whom he knocked out
 	if rated:
 		low = 0.0
-	var y0: float = (222.0 if few else 196.0) + low * (1.0 if few else 0.8)
-	var pitch: float = 78.0 if rated else 88.0 if few else (66.0 if low == 0.0 else 62.0)
+	var y0: float = (222.0 if few else 196.0) + low * (1.0 if few or _big else 0.8)
+	var pitch: float = 78.0 if rated or few and _big else 88.0 if few else (66.0 if low == 0.0 else 62.0)
+	if rated:
+		y0 -= 10.0
+	elif not few and not many and _lines.is_empty() and rows.any(func(r: Array) -> bool: return _has_card(r[1])):  # air between a card and the next name
+		pitch = minf(74.0, floorf((426.0 - y0) / (rows.size() - 1)))
 	if many:
 		y0 = 180.0 + low * 0.8
 		pitch = minf(floorf((434.0 - y0) / (rows.size() - 1)), 50.0)
@@ -348,7 +360,12 @@ func _table(root: Control, rows: Array, colours: Array[Color], score: Variant, l
 		while CloseView.wide(who.to_upper(), z) > NAME_ROOM:
 			z -= 1
 		part.add_child(CloseView.word(who.to_upper(), z, plain, CloseView.X + 44.0, y - (9.0 if close else 6.0)))
-		part.add_child(CloseView.Small.new(_tag(i), colours[i].lightened(0.25), Vector2(CloseView.X + 45.0, y + (-5.0 if close else 3.0))))
+		var tag := CloseView.Small.new(_tag(i), colours[i].lightened(0.25), Vector2(CloseView.X + 45.0, y + (-5.0 if close else 3.0)))
+		if not many and _lines.is_empty() and _has_card(i) and not (_big and first):  # it says his name; behind Details the words are there again
+			PlayerCard.put(_pages[0], _cards[i][0], _cards[i][1], Vector2(CloseView.X + 26.0, y + 2.0), colours[i])
+			_pages[1].add_child(tag)
+		else:
+			part.add_child(tag)
 		var all: Array = _numbers(row, score)
 		for n in all.size():
 			if all[n][1] == "":
@@ -370,6 +387,10 @@ func _table(root: Control, rows: Array, colours: Array[Color], score: Variant, l
 				_pages[1].add_child(CloseView.Small.new(_stats.fell_line(i), CloseView.QUIET, Vector2(CloseView.X + 45.0, y + 21.0)))
 		elif _stats != null and rows.size() > 2 and not many:
 			_pages[1].add_child(CloseView.Small.new(_stats.kod_line(i, shown), CloseView.QUIET, Vector2(CloseView.X + 45.0, y + 19.0)))
+
+
+func _has_card(i: int) -> bool:
+	return i < _cards.size() and not _cards[i][0].is_empty()
 
 
 ## A line-up under its player's name: the small heads in order, the fallen ones grey.
