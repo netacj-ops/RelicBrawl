@@ -116,7 +116,7 @@ func test_each_picks_his_line_one_after_the_other() -> void:
 	assert_false(s.all_ready(), "one is missing")
 	tap.call(InputFrame.NEUTRAL | InputFrame.SPECIAL)
 	assert_eq(s.lines[0], PackedStringArray(["knight"]), "Special takes the last one back")
-	assert_true(s.foot().any(func(row: Array) -> bool: return row[1] == "Take Back"), str(s.foot()))
+	assert_true(s.foot().any(func(row: Array) -> bool: return row[2] == "Take Back"), str(s.foot()))
 	s.cursor[0] = s._ids.find(FighterSelect.RANDOM)
 	s._at[0] = FighterSelect.RANDOM_SLOT
 	tap.call(InputFrame.NEUTRAL | InputFrame.ATTACK)

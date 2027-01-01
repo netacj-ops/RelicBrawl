@@ -318,6 +318,8 @@ func _table(root: Control, rows: Array, colours: Array[Color], score: Variant, l
 	if many:
 		y0 = 180.0 + low * 0.8
 		pitch = minf(floorf((434.0 - y0) / (rows.size() - 1)), 50.0)
+	elif not few and not _lines.is_empty():
+		pitch += 5.0  # the heads stand between two names
 	var close: bool = pitch < 50.0  # seven or eight: his name and who plays him nearer together, clear of the next row
 	var heads: Control = _part(root)
 	for page: Control in _pages:
@@ -357,7 +359,7 @@ func _table(root: Control, rows: Array, colours: Array[Color], score: Variant, l
 			var line := Heads.new()
 			line.who = _lines[i]
 			line.fell = row[3]
-			line.position = Vector2(CloseView.X + 45.0, y + 17.0)
+			line.position = Vector2(CloseView.X + 45.0, y + 15.0)
 			_pages[0].add_child(line)
 			if _stats != null:
 				_pages[1].add_child(CloseView.Small.new(_stats.fell_line(i), CloseView.QUIET, Vector2(CloseView.X + 45.0, y + 21.0)))
@@ -383,7 +385,7 @@ class Heads:
 ## A row's numbers, [name, number] each, three to a page; "" = not known. A time match (`score`: each fighter's) has no stocks.
 func _numbers(row: Array, score: Variant) -> Array:
 	var i: int = row[1]
-	var last := ["Stocks", str(row[2])]
+	var last := ["Stocks" if _lines.is_empty() else "Left", str(row[2])]
 	if typeof(score) in [TYPE_ARRAY, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT64_ARRAY] and i < score.size():
 		last = ["Score", "%+d" % int(score[i])]
 	if _stats != null:

@@ -887,7 +887,7 @@ func _heads(who: String) -> Array:
 
 
 ## A line-up match: the small heads of player i's line in order, where his stocks would stand. Those who fell are grey, one in his
-## colour runs under who fights; while he waits to come back the name of the next one stands over his own.
+## colour runs under who fights; while he waits to come back "Next" stands over the name, which is the next one's already.
 func _line_up(i: int, box: Rect2, his: Color, lost: int) -> void:
 	var now: int = sim.rules.line_size - sim.fighters[i].lives  # the line's length once all fell
 	var step: float = minf(30.0, floorf((_pitch() - 6.0) / sim.lines[i].size()))
@@ -900,12 +900,8 @@ func _line_up(i: int, box: Rect2, his: Color, lost: int) -> void:
 			_canvas.draw_rect(Rect2(at + Vector2(2, LineRow.SIZE.y + 1), Vector2(LineRow.SIZE.x - 4, 1)), _a(his.lightened(0.25)))
 	var f: Fighter = sim.fighters[i]
 	if f.state == Fighter.State.RESPAWN and sim.winner() == -1:
-		var name: String = FighterSelect.shown(sim.who(i))
-		var words: String = "Next: " + name
-		if PixelLetters.wide(words) > _pitch() - NAME_X - 6.0:
-			words = name
 		var ink: float = minf(1.0, f.state_frame / 10.0)
-		PixelLetters.say(_canvas, box.position.x + NAME_X, box.position.y - 20.0, words, _a(Color(Tempest.CREAM, ink)), _a(Color(PixelLetters.EDGE, ink)))
+		PixelLetters.say(_canvas, box.position.x + NAME_X, box.position.y - 23.0, "Next", _a(Color(Tempest.CREAM, ink)), _a(Color(PixelLetters.EDGE, ink)))
 
 
 ## Lives as his signs from `at`, the row's left end and middle, or as gems when he has none; the lost ones' places stay
