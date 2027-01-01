@@ -40,7 +40,7 @@ void fragment() {
 	}
 	float g = (p.x + p.y * lean - gleam) / broad;
 	if (max(c.r, max(c.g, c.b)) > 0.45) {
-		c.rgb = mix(c.rgb, vec3(1.0, 0.78, 0.36), gold * exp(-g * g));
+		c.rgb = mix(c.rgb, vec3(1.0, 0.74, 0.36), gold * exp(-g * g));
 	}
 	COLOR = c;
 }
@@ -117,7 +117,7 @@ func _gold() -> float:
 
 func _warmth() -> void:
 	if _gold() > 0.0:
-		MenuFx.glow(_halo, Vector2(_middle() - 102.0 * LEAN, 102), Vector2(190, 110) if _whole else Vector2(110, 90), GOLD, 0.26 * _gold())
+		MenuFx.glow(_halo, Vector2(_middle() - 102.0 * LEAN, 102), Vector2(190, 110) if _whole else Vector2(110, 90), GOLD, 0.13 * _gold())
 
 
 func _draw() -> void:
