@@ -15,7 +15,7 @@ AT = {"castle": (160, 108, 0), "causeway": (160, 88, 0), "citadel": (160, 112, 0
       "fjord": (120, 96, 0), "grove": (90, 84, 0), "harlech": (160, 70, 0), "hohenwerfen": (0, 70, 1), "hotgates": (40, 110, 1),
       "malbork": (0, 104, 1), "montsaintmichel": (160, 92, 0), "oldstones": (100, 124, 0), "pyramid": (160, 112, 0), "quay": (160, 104, 0),
       "steppe": (160, 120, 0), "swamp": (160, 84, 0), "temple": (100, 126, 0)}
-AGAIN = {"castle": (0, 14, 1), "cloudstep": (150, 50, 0), "quay": (0, 52, 1), "causeway": (60, 20, 1), "citadel": (0, 70, 1), "colosseum": (0, 60, 1), "fjord": (0, 50, 1), "grove": (40, 20, 1),
+AGAIN = {"castle": (0, 14, 1), "cloudstep": (150, 50, 0), "quay": (0, 52, 1), "causeway": (150, 66, 0), "citadel": (0, 70, 1), "colosseum": (0, 60, 1), "fjord": (0, 50, 1), "grove": (40, 20, 1),
          "harlech": (0, 40, 1), "hotgates": (150, 20, 0), "malbork": (150, 44, 0), "montsaintmichel": (100, 20, 0), "oldstones": (60, 20, 0),
          "pyramid": (0, 14, 1), "steppe": (100, 30, 0), "swamp": (0, 60, 1), "temple": (110, 8, 0)}  # a second card of the map
 

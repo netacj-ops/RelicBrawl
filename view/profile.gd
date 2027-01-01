@@ -4,8 +4,11 @@ class_name Profile
 ## first needed and told to nobody, the title and card he wears, his colour for each fighter and, if he pins one, his best fighter.
 ## card() is what the others see of it, and all that leaves this device; checked() is the only way one gets in. View only.
 
+const SHOWN := 3  # titles he can show off on his page
+const LOOKS: PackedStringArray = ["Everyone", "My room", "Nobody"]  # who may look at his page
 const PLAIN := "causeway"  # the card of who has picked none
 const DRAWN := "as drawn"  # a colour's name: none
+const FREE: PackedStringArray = ["longships", "camp", "rain_banners", "causeway"]
 const CARDS := {  # id: [its name, the map its strip is cut from until it has a picture of its own (tools/art/ui/card_strips.py)]; free, or given by a feat (content/feats.json)
 	"longships": ["Longships at Dawn", "fjord"],
 	"camp": ["Camp on the Steppe", "steppe"],
@@ -31,6 +34,22 @@ const CARDS := {  # id: [its name, the map its strip is cut from until it has a 
 	"evening_field": ["Evening after Battle", "grove"],
 	"ravens": ["The Ravens' Field", "swamp"],
 	"oath_ring": ["The Oath Ring", "hotgates"],
+	"b_knight": ["The Vigil", "montsaintmichel"],
+	"b_chief": ["The War Pony", "steppe"],
+	"b_huscarl": ["The Dragon Prow", "fjord"],
+	"b_monk": ["Ten Thousand Blows", "cloudstep"],
+	"b_shinobi": ["No Moon", "castle"],
+	"b_medjay": ["The River Watch", "pyramid"],
+	"b_jaguar": ["Eyes in the Leaves", "grove"],
+	"b_celtic_champion": ["The Cairn", "oldstones"],
+	"b_pirate": ["Dead Man's Share", "quay"],
+	"b_ronin": ["The Last Master", "castle"],
+	"b_han_vanguard": ["The Ten Thousand Li", "steppe"],
+	"b_immortal": ["The Glazed Wall", "citadel"],
+	"b_legionary": ["The Eagle", "colosseum"],
+	"b_impi": ["The Horns of the Buffalo", "grove"],
+	"labyrinth": ["The Labyrinth", "pyramid"],
+	"honor": ["Blood on the Gauntlet", "causeway"],
 }
 
 
@@ -80,10 +99,10 @@ static func titles() -> PackedStringArray:
 
 ## The cards he may show: the free ones and those of feats done.
 static func cards() -> PackedStringArray:
-	var out := PackedStringArray(CARDS.keys())
+	var out := FREE.duplicate()
 	for f in Records.feats():
-		if f.has("card") and not Records.done(f["id"]):
-			out.remove_at(out.find(f["card"]))
+		if f.has("card") and Records.done(f["id"]):
+			out.append(f["card"])
 	return out
 
 
@@ -128,6 +147,7 @@ static func to_copy(name: String) -> Dictionary:
 	var out: Dictionary = look(name).duplicate(true)
 	out.erase("key")
 	out.erase("account")
+	out.erase("career")  # it stays on this device, and with it every name of somebody else
 	return {"profile": out, "ladder": Records.read()["ladder"].duplicate(true), "feats": Records.read()["feats"].duplicate()}
 
 
@@ -141,6 +161,7 @@ static func merge(name: String, raw: Variant) -> bool:
 	if p.is_empty() or not got["players"].has(name):
 		return false
 	got["players"][name].erase("account")
+	got["players"][name].erase("career")
 	_higher(p, got["players"][name])
 	for id: String in got["feats"]:
 		if not id in all["feats"]:
@@ -155,12 +176,74 @@ static func merge(name: String, raw: Variant) -> bool:
 
 static func _higher(mine: Dictionary, other: Dictionary) -> void:
 	for k: String in other:
-		if other[k] is Dictionary and mine.get(k) is Dictionary:
+		if other[k] is Array:
+			if mine.get(k, []).is_empty():
+				mine[k] = other[k]
+		elif other[k] is Dictionary and mine.get(k) is Dictionary:
 			_higher(mine[k], other[k])
 		elif not mine.has(k) or (mine[k] is String and mine[k] == "" and k != "key"):
 			mine[k] = other[k]
 		elif not mine[k] is String:
 			mine[k] = maxi(int(mine[k]), int(other[k]))
+
+
+## The page of the i-th player of this computer as the others may see it (view/page_screen.gd): his card and more numbers; {}: he
+## has none or lets nobody look.
+static func page(i := 0) -> Dictionary:
+	var p: Dictionary = look(name_of(i))
+	if name_of(i) == "" or int(p["look"]) == LOOKS.size() - 1:
+		return {}
+	var out: Dictionary = card(name_of(i), Ladder.roster()[0])
+	var by: Array = [0, 0, 0, 0, 0]
+	for id in titles():
+		by[Rarity.of(id)] += 1
+	var marks := {}
+	for id in Ladder.roster():
+		if Records.marks(int(p["fighters"].get(id, {}).get("kos", 0))) > 0:
+			marks[id] = Records.marks(int(p["fighters"][id]["kos"]))
+	return out.merged({"streak": int(p["did"].get("streak", 0)), "titles": by, "marks": marks, "show": p["shown"].filter(Records.done),
+		"duels": p["career"]["duels"], "duels_lost": p["career"]["duels_lost"]})
+
+
+## The first player's page for our server, and who may look at it (a place of LOOKS): with his name, and without what the server
+## counts itself.
+static func told() -> Dictionary:
+	var out: Dictionary = page()
+	if not out.is_empty():
+		out = checked_page(out)
+		out.erase("duels")
+		out.erase("duels_lost")
+		out["name"] = name_of()
+	return {"who": int(look(name_of())["look"]), "page": out}
+
+
+## Another machine's page, every field checked; {}: he keeps it closed.
+static func checked_page(raw: Variant) -> Dictionary:
+	var d: Dictionary = raw if raw is Dictionary else {}
+	if d.is_empty():
+		return {}
+	var out: Dictionary = checked(d)
+	for k: String in ["streak", "duels", "duels_lost"]:
+		out[k] = MatchRules._int(d.get(k), 0, 0, 999999)
+	out["titles"] = []
+	for r in Rarity.NAMES.size():
+		out["titles"].append(MatchRules._int(d["titles"][r], 0, 0, Records.feats().size()) if d.get("titles") is Array and d["titles"].size() > r else 0)
+	out["marks"] = {}
+	for id in Ladder.roster():
+		var n: int = MatchRules._int(d["marks"].get(id), 0, 0, Records.MARKS.size()) if d.get("marks") is Dictionary else 0
+		if n > 0:
+			out["marks"][id] = n
+	out["show"] = checked_shown(d.get("show"))
+	return out
+
+
+## Up to SHOWN titles' ids.
+static func checked_shown(raw: Variant) -> Array:
+	var out: Array = []
+	for id: Variant in raw.slice(0, SHOWN) if raw is Array else []:
+		if id is String and Records.title_of(id) != "" and not id in out:
+			out.append(id)
+	return out
 
 
 ## What everybody in a room sees of profile `name`, who plays `fighter` now.

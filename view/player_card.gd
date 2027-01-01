@@ -12,6 +12,12 @@ uniform vec2 size;
 uniform float threads = 1.0;
 varying vec2 at;
 float hash(vec2 p) { return fract(sin(p.x * 12.9898 + p.y * 78.233) * 43758.5453); }
+float wave(float y, float s) { float i = floor(y); float f = fract(y); return mix(hash(vec2(i, s)), hash(vec2(i + 1.0, s)), f * f * (3.0 - 2.0 * f)); }
+// how far a torn end goes in at dot row y: long bites, short ones in them, and now and then a loose thread that hangs out
+float torn(float y, float s) {
+	float a = 9.0 * wave(y / 10.3, s) + 4.5 * wave(y / 3.7, s + 5.0) + 1.6 * hash(vec2(y, s + 9.0));
+	return max(0.0, floor(a - 2.0 - 5.0 * step(0.92, hash(vec2(y, s + 13.0)))));
+}
 void vertex() { at = VERTEX; }
 void fragment() {
 	vec2 d = floor(at / 2.0);
@@ -19,9 +25,8 @@ void fragment() {
 	float hang = floor(1.5 + 1.5 * sin(d.x * 0.085));
 	float top = hang + step(0.86, hash(vec2(floor(d.x / 3.0), 1.0)));
 	float foot = n.y - 4.0 + hang - floor(hash(vec2(floor(d.x / 2.0), 2.0)) * 2.6);
-	float row = floor(d.y / 2.0);
-	float left = floor(hash(vec2(row, 3.0)) * 7.0);
-	float right = n.x - 1.0 - floor(hash(vec2(row, 4.0)) * 7.0);
+	float left = torn(d.y, 3.0);
+	float right = n.x - 1.0 - torn(d.y, 4.0);
 	vec3 c = texture(TEXTURE, UV).rgb;
 	c *= 0.9 + 0.1 * sin(d.x * 0.16 + sin(d.y * 0.09) * 1.4) + 0.05 * sin(d.x * 0.41);
 	c = mix(c, vec3(0.09, 0.045, 0.05), 0.86 * (1.0 - smoothstep(0.28, 0.74, d.x / n.x)));
@@ -35,6 +40,8 @@ void fragment() {
 var _man: FramePlayer = null
 var _t := 0.0
 var _drawn := -1
+var _rare := 0  # his title's rarity
+var _small := Control.new()
 var _words: Array = []  # [x, y, words, ink] in the small letters
 
 
@@ -80,6 +87,7 @@ func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPAREN
 		clip.add_child(_man)
 	var low: bool = room.y < 70.0
 	var title: String = Records.title_of(c["title"])
+	_rare = Rarity.of(c["title"]) if title != "" else 0
 	var big: int = 20 if low else 30
 	while big > 12 and CloseView.wide(who.to_upper(), big) > room.x * 0.62:
 		big -= 1
@@ -87,7 +95,7 @@ func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPAREN
 	if ink.a > 0.0:
 		CloseView.tint(name, ink)
 	add_child(name)
-	_words.append([20.0, 31.0 if low else 56.0, title, Tempest.PLAQUE_INK])
+	_words.append([20.0, 31.0 if low else 56.0, title, Rarity.INKS[_rare]])
 	var rank := -1  # his rank's, before the words
 	var won := "%d win%s" % [c["wins"], "" if c["wins"] == 1 else "s"]
 	if card.get("mmr") is int:  # the server's word, put on by the view: checked() lets none in from another player
@@ -98,7 +106,7 @@ func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPAREN
 			_words.append([room.x - 20.0 - PixelLetters.wide(won), 21.0, won, Tempest.CREAM])
 	else:
 		_words.append([20.0 if rank < 0 else 48.0, 56.0 if title == "" else 74.0, won + ("" if card.get("mmr") is int else "   %d KOs" % c["kos"]), Tempest.CREAM])
-	var small := Control.new()
+	var small := _small
 	small.size = room
 	small.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	small.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -106,7 +114,9 @@ func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPAREN
 		if rank >= 0 and _words.size() > 1:
 			Rank.draw(small, rank, Rank.SMALL, Vector2(_words[1][0] - 16.0, _words[1][1] + 4.0))
 		for w: Array in _words:
-			PixelLetters.say(small, w[0], w[1], w[2], w[3]))
+			PixelLetters.say(small, w[0], w[1], w[2], w[3])
+		if _rare == Rarity.LEGENDARY and not Transition.reduced:
+			Rarity.say(small, _words[0][0], _words[0][1], _words[0][2], _rare, _t / 60.0))
 	add_child(small)
 
 
@@ -116,6 +126,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta * 60.0
+	if _rare == Rarity.LEGENDARY and not Transition.reduced:
+		_small.queue_redraw()
 	if _man != null and int(_t) / Tempest.Motion.TICKS != _drawn:
 		_drawn = int(_t) / Tempest.Motion.TICKS
 		_man.play(Poses.stand(_man), int(_t))
@@ -148,3 +160,7 @@ class Row:
 			var card := PlayerCard.new(one[2], one[1] if one[1] != "" else "P%d" % (i + 1), Vector2(WIDE, tall), FighterSelect._main().PLAYER_COLOURS[i])
 			card.position.y = i * (tall + 6.0)
 			add_child(card)
+
+	## Whose card is at `at`, -1: nobody's.
+	func place_at(at: Vector2) -> int:
+		return get_children().find_custom(func(c: Control) -> bool: return Rect2(AT + c.position, c.size).has_point(at))

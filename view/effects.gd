@@ -649,8 +649,6 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				else:
 					layers.shield(e, at, fighters)
 				shield_hits[int(e.target)] = {at = at, age = maxi(frame - 1 - int(e.f), 0) if e.has("f") and frame >= 0 else 0, key = _key}
-			"next":  # the next of his line comes into view
-				Sfx.ui("line_next")
 			"parry":  # the perfect shield: its own sheet, no screen flash
 				_play("parry", 2.5, int(e.target), at)
 				if _sheet("parry", at):

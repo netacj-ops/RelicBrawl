@@ -22,6 +22,7 @@ var result := {}  # the last one's: {won: 1, 0 or -1 for no contest, points, now
 var why := ""  # the room's words when nothing came of it; the view takes them
 var _net: Transport
 var stake := {"me": 0, "them": 0}  # the last offer: both ratings before the fight
+var _owed := {}  # fight id -> [its stake, its kind]: begun here, and the room has not settled it yet
 var _knocked := false
 var _reported := false
 var _asked := 0  # when the host asked for an offer, ms; 0: he has not
@@ -85,6 +86,8 @@ func started(fight: String) -> void:
 func begins(many: int) -> bool:
 	var counts: bool = going != "" and many == 2
 	id = going if counts else ""
+	if counts:
+		_owed[id] = [stake, kind]
 	going = ""
 	_reported = false
 	if not offer.is_empty():
@@ -163,7 +166,10 @@ func _read(msg: Dictionary) -> void:
 		offer = {}
 		if going != "":
 			go.emit()
-	elif msg.get("result") is String and msg.result in [going, id] and msg.result != "":
+	elif msg.get("result") is String and (_owed.has(msg.result) or (msg.result == going and going != "")):
+		_keep(msg)
+		if not msg.result in [going, id]:
+			return  # of the fight before this one: only the records want it
 		var seat: int = MatchRules._int(msg.get("winner"), -1, -1, NetGame.MOST - 1)
 		if going == msg.result:
 			why = "The fight for rating was called off"
@@ -179,6 +185,19 @@ func _read(msg: Dictionary) -> void:
 			why = msg.why.left(60)
 			_asked = 0
 			offer = {}
+
+
+## A settled fight goes into the first player's career, once: its id is owed no more.
+func _keep(msg: Dictionary) -> void:
+	var owed: Array = _owed.get(msg.result, [])
+	_owed.erase(msg.result)
+	var seat: int = MatchRules._int(msg.get("winner"), -1, -1, NetGame.MOST - 1)
+	if owed.is_empty() or seat < 0:
+		return  # called off, or no contest
+	var at: Dictionary = owed[0]
+	var won: bool = seat == _net.me
+	var moved: int = MatchRules._int(msg.get("points"), 0, 0, 99999)
+	Records.rated(Profile.name_of(), int(won), moved, at.me + (moved if won else -moved), owed[1] == "duel", at.them - at.me)
 
 
 ## `people` (NetGame.room_cards) with the rating on the card of each who has one.

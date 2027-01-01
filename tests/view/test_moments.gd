@@ -1,7 +1,9 @@
 extends GutTest
 ## The big moments' own sounds (view/moments.gd). Their files are never in git, so silent takes stand in for them here.
 
-const NAMES := ["mood_crowd", "mood_storm", "first", "danger", "heart", "last_stock", "comeback", "double", "lead", "shield_break", "counter", "aura", "game", "count_go"]
+const NAMES := ["mood_crowd", "mood_storm", "first", "danger", "heart", "last_stock", "comeback", "double", "lead", "shield_break", "counter", "aura", "game", "count_go", "record"]
+
+const UNLOCKS := ["line_next", "title_unlock", "card_unlock", "legendary_unlock"]
 
 
 func before_each() -> void:
@@ -154,3 +156,42 @@ func test_every_moment_has_its_level_and_its_place() -> void:
 		assert_true(Moments.DB.has(Moments.mood(stage)), stage)
 	for db: float in Moments.DB.values():
 		assert_between(db, -14.0, 14.0)
+
+
+func test_the_next_of_a_line_sounds_once_it_is_sure() -> void:
+	_give(["line_next"])
+	var m := Moments.new()
+	var sim := _sim()
+	_step(m, sim, [])  # the map's air
+	var e := {"type": "next", "player": 1, "at": 1, "x": 0, "y": 0, "f": 1001, "key": "a"}
+	_step(m, sim, [e], "swamp", 999)
+	m.withdraw(["a"])
+	_step(m, sim, [e.merged({"key": "b"}, true)], "swamp", 1000)
+	_step(m, sim, [], "swamp", 1002)
+	assert_eq(Sfx.last_ui, "", "a guess, then made again")
+	_step(m, sim, [], "swamp", 1003)
+	assert_eq(Sfx.last_ui, "line_next")
+	Sfx.last_ui = ""
+	_step(m, sim, [], "swamp", 1004)
+	assert_eq(Sfx.last_ui, "", "once")
+	_give([])
+
+
+func test_what_was_won_has_one_sound() -> void:
+	var card: String = Records.feats().filter(func(f: Dictionary) -> bool: return f.has("card") and f["rarity"] < 3)[0]["id"]
+	_give(["legendary_unlock", "card_unlock", "title_unlock"])
+	for one: Array in [[["play_1", card, "wins_1000"], "legendary_unlock"], [["play_1", card], "card_unlock"], [["play_1"], "title_unlock"]]:
+		Rarity.Won.sound(PackedStringArray(one[0]))
+		assert_eq(Sfx.last_ui, one[1])
+	_give([])
+	Rarity.Won.sound(PackedStringArray(["play_1"]))
+	assert_eq(Moments.last, "record", "without its file the one of before")
+	for name: String in UNLOCKS:
+		Sfx._ui_streams.erase(name)
+
+
+## Silent files for these of UNLOCKS, none for the rest.
+func _give(names: Array) -> void:
+	Sfx.last_ui = ""
+	for name: String in UNLOCKS:
+		Sfx._ui_streams[name] = Moments._takes["game"][0] if name in names else null

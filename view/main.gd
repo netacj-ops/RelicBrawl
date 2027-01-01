@@ -339,7 +339,8 @@ func _ready() -> void:
 		get_window().window_input.connect(Ahead.heard)
 	Menu.seat = _pad_join
 	for sound: String in ["menu_move", "menu_confirm", "menu_back", "storm_drift", "storm_pass",
-			"count_3", "count_2", "count_1", "count_go", "stock_pop", "ko_glint", "game", "pause_in", "pause_out", "whiff_light_0"]:  # and the fight's
+			"count_3", "count_2", "count_1", "count_go", "stock_pop", "ko_glint", "game", "pause_in", "pause_out", "whiff_light_0",
+			"title_unlock", "card_unlock", "legendary_unlock", "line_next"]:  # and the fight's
 		Sfx.ui_stream(sound)
 	Transition.wait = func() -> bool: return net == null and (not _warming.is_empty() or not Transition.fresh.is_empty())
 	_read_args()
@@ -697,11 +698,37 @@ func _solo_heard(events: Array[Dictionary]) -> void:
 		hud.corner = SoloScreen.corner()
 
 
+## The page of the k-th in the room (NetGame.room_cards), -1: of the first of the others, over `under`, the room or the results: whoever
+## closes those closes it. It stops nothing: the host can begin all the while.
+func _look_at(under: CanvasLayer, k: int) -> void:
+	if net == null:
+		return  # the connection is gone, its button still stands on the results
+	var people: Array = net.room_cards
+	if k < 0:
+		k = people.find_custom(func(one: Array) -> bool: return one[0] != net.net.me)
+	if k < 0 or people.is_empty():
+		return
+	k %= people.size()
+	var seat: int = people[k][0]
+	var beside: int = people.slice(0, k).filter(func(one: Array) -> bool: return one[0] == seat).size()
+	net.ask_page(seat, beside)
+	Tempest.Sound.play("click")
+	var screen := PageScreen.new(people[k][1] if people[k][1] != "" else "P%d" % (k + 1), people[k][2], net.page_of.bind(seat, beside), people.size() > 1)
+	screen.next.connect(func() -> void:
+		screen.back.emit()
+		_look_at(under, k + 1))
+	Menu.over(under, screen)
+
+
 ## match_over's listener: the records count the match (online this PC's own player only), and the results get their
 ## lines, after those of any other listener, and in solo Next for Again.
 func _solo_over(summary: Dictionary) -> void:
 	Records.on_match_over(summary, net.session.local if net != null and net.session != null else -1, _party)
 	ResultsScreen.notes = ResultsScreen.notes + Records.notes
+	if net != null and net.room_cards.size() > 1:
+		ResultsScreen.more.append(["Players", func() -> void:
+			if results != null:
+				_look_at(results, -1)])
 	if SoloScreen.kind() != "":
 		ResultsScreen.next_label = SoloScreen.next_label()
 
@@ -879,6 +906,7 @@ func _fill_lines(n: int) -> void:
 ## first match's.
 func _new_match() -> void:
 	_counted = false
+	Records.gained = PackedStringArray()
 	_told = {}
 	ResultsScreen.more = []
 	if net != null:  # the wins go by place in the match: when somebody left or came they would be the wrong people's
@@ -902,6 +930,7 @@ func _new_match() -> void:
 func _heard(events: Array[Dictionary]) -> void:
 	if not sim.rules.sudden or solo == "replay":
 		stats.heard(events, sim)
+		stats.watch(sim)
 
 
 ## The set is over or left: its wins and the stage turns start again (the menu, other rules, more or fewer players).
@@ -1285,6 +1314,7 @@ func _tick_camp() -> void:
 	if chooser == null:
 		return
 	net.card = Profile.card(Profile.name_of(), net.fighter)
+	net.own_page = Profile.page
 	net.more.clear()  # the host counts them, or too many come in; their fighters are told once they are picked (_take_pick)
 	for s in range(1, chooser.own):
 		net.more.append({"fighter": net.fighter, "name": PlayerNames.list[s], "alt": -1, "card": Profile.card(Profile.name_of(s), net.fighter)})
@@ -1485,6 +1515,7 @@ func _show_room() -> void:
 		room.leave.connect(_back)
 		room.copy.connect(_copy_link)
 		room.kind.connect(_turn_room)
+		room.look.connect(func(k: int) -> void: _look_at(room, k))
 		add_child(room)
 	room.show_state(RoomScreen.of(net, _asked == "", _asked), hud._message if hud._message_left > 0 else "")
 
@@ -1528,6 +1559,8 @@ func _tick_rated() -> void:
 		var line := RatingLine.new(r.kind, net.name_of(net.me), net.name_of(1 - net.me), r.stake.me, r.stake.them)
 		line.name = "Rating"
 		results.add_child(line)
+	if results != null and results.get_node_or_null("Rating") != null and (results.get_node("Rating") as RatingLine).done():
+		results.tell_won()  # what the rating gave, after its line
 	if r.result.is_empty():
 		return
 	if results != null:
@@ -2165,13 +2198,15 @@ func _tell_match() -> Dictionary:
 		else:
 			ResultsScreen.next_label = "Next match"
 	var seats: Array = []
+	var lives: int = 0 if sim.rules.mode == MatchRules.Mode.TIME else sim.start_lives
 	for i in count:
 		var place: int = rows.filter(func(row: Array) -> bool: return row[1] == i)[0][0]
 		seats.append({"seat": i, "fighter": _who(i), "name": hud.tags[i], "cpu": hud.bots[i], "place": place, "kos": stats.kos[i],
 			"falls": stats.falls[i], "sds": stats.sds[i], "dealt": MatchStats.percent(stats.dealt[i]), "taken": MatchStats.percent(stats.taken[i]), "did": stats.did[i],
+			"row": stats.best_row(i), "deeds": stats.deeds(i, count, lives), "moves": MatchStats.by_name(stats.struck[i], sim.fighters[i]._moves), "fatal": MatchStats.by_name(stats.fatal[i], sim.fighters[i]._moves),
 			"won": w >= 0 and (i == w or (teams and sim.rules.teams[i] == sim.rules.teams[w]))})
 	match_over.emit({"winner": w, "frames": frames, "stage": stage_id, "mode": int(_first.get("mode", sim.rules.mode)) if sim.rules.sudden else sim.rules.mode, "teams": teams,
-		"solo": "training" if Training.on else solo, "seats": seats})
+		"decisive": decisive.plays(), "finish": finisher.wait(_won_at) > 0, "solo": "training" if Training.on else solo, "seats": seats})
 	return {"stats": stats, "frames": frames, "header": header, "rows": rows, "score": _first.get("score"), "stage": stage_id}
 
 
