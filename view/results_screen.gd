@@ -482,6 +482,9 @@ func _unlock() -> void:
 		b.disabled = false
 	_neighbours()
 	_buttons[0].grab_focus()
+	if Records.won != "":
+		Sfx.ui(Records.won + "_unlock")
+		Records.won = ""
 
 
 ## Left and right go along the choices that are there.

@@ -110,6 +110,9 @@ func done() -> bool:
 
 ## Both at their new numbers, at once.
 func finish() -> void:
+	var me: Lane = _sides[0]
+	if me.at != me.now:
+		_sound_end(me)
 	for s in _sides:
 		s.at = s.now
 		s.rank = Rank.of(s.now)
@@ -136,6 +139,8 @@ func _process(delta: float) -> void:
 			_land(s)
 	if _won > -2:
 		if _ticks - _told > HOLD * (2 if _kind == "duel" else 1) and not done():
+			if _kind == "duel" and _sides[0].clock == 0.0:
+				Sfx.ui("duel_stake")
 			for s in _sides:
 				_step(s, delta * 60.0)
 	for b: Array in _bits:
@@ -167,13 +172,17 @@ func _step(s: Lane, ticks: float) -> void:
 	if Rank.of(s.now) != s.rank and ((up and to >= end) or (not up and to < end)):
 		s.at = end
 		s.halt = HALT
+		if not up and s == _sides[0]:
+			Sfx.ui("rank_down")
 		return
+	if s.clock >= _run and s.at != s.now and s == _sides[0]:
+		_sound_end(s)
 	s.at = to if s.clock < _run else float(s.now)
 	var n: int = int(s.at) / NOTCH
 	if n != s.notch:
 		s.notch = n
 		if s == _sides[0]:
-			_sound("menu_move", 1.0 + 0.25 * u if up else 0.9 - 0.25 * u, -8.0)
+			_count(1.0 + 0.25 * u if up else 0.9 - 0.25 * u)
 	var here := Vector2(s.x(), _y(s))
 	if s.clock < _run:
 		for k in 3 if s == _sides[0] else 1:
@@ -192,7 +201,8 @@ func _land(s: Lane) -> void:
 		for k in 8:
 			_bit(Vector2(LEFT - ASIDE[1], _y(s)), Vector2(_chance(-0.7, 0.7), _chance(-0.5, 0.1)), 26.0, ASH)
 		return
-	_sound("stock_pop", 0.55 if s.moved() > 0 else 0.42, -6.0)
+	if s.moved() > 0:
+		Sfx.ui("rank_up")
 	for k in 46:
 		var side: float = -1.0 if k % 2 == 0 else 1.0
 		_bit(_middle() + Vector2(side * _chance(20.0, 46.0), _chance(14.0, 40.0)), Vector2(side * _chance(0.3, 1.9), _chance(-0.6, 0.15)), _chance(20.0, 44.0), ASH_LIGHT if k % 3 == 0 else ASH)
@@ -216,12 +226,20 @@ func _chance(low: float, high: float) -> float:
 	return lerpf(low, high, float(_seed >> 8 & 0xFFFF) / 65535.0)
 
 
-func _sound(name: String, pitch: float, db: float) -> void:
-	if not Sfx.UI_SOUNDS or not is_inside_tree() or (_voice.playing and name == "menu_move" and _voice.get_playback_position() < 0.04):
+## My number has come to its end: a new rank skipped to is the larger news.
+func _sound_end(s: Lane) -> void:
+	var ranks: int = Rank.of(s.now) - s.rank
+	Sfx.ui("rank_up" if ranks > 0 else "rank_down" if ranks < 0 else "rating_up_end" if s.moved() > 0 else "rating_down_end")
+
+
+## One notch of the running number, higher or lower as it goes: a voice of its own, so that it cuts nothing else off.
+func _count(pitch: float) -> void:
+	var s: AudioStream = Sfx.ui_stream("rating_count")
+	if s == null or not Sfx.UI_SOUNDS or not is_inside_tree() or (_voice.playing and _voice.get_playback_position() < 0.04):
 		return
-	_voice.stream = Sfx.ui_stream(name)
+	_voice.stream = s
 	_voice.pitch_scale = pitch
-	_voice.volume_db = db
+	_voice.volume_db = Sfx.UI_DB
 	_voice.play()
 
 

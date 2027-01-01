@@ -35,6 +35,7 @@ func _init(offer: Dictionary, people: Array, inks: Array[Color]) -> void:
 
 
 func _accept() -> void:
+	Sfx.ui("duel_accept")
 	drop()
 	row("Take it back", func() -> void: _go_back())
 	link()

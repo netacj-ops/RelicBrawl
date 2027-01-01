@@ -17,7 +17,7 @@ in)
 	n=0
 	files=()
 	out=$(grep -lE '"draft": *true' content/fighters/*.json | xargs -r -n1 basename -s .json | paste -sd'|')  # off the roster: theirs stay out
-	for f in "$FROM"/*.wav "$FROM"/air_*.ogg; do  # Ogg: the maps' long loops only
+	for f in "$FROM"/*.wav "$FROM"/air_*.ogg "$FROM"/ui_*.ogg; do  # Ogg: the maps' long loops and the menus' (Sfx.ui_stream)
 		b="${f##*/}"
 		[[ "$b" =~ ^[a-z]+(_[a-z0-9]+)*_[0-4]\.(wav|ogg)$ ]] && [ -s "$f" ] || continue
 		[[ -z "$out" || ! "$b" =~ ^($out)_ ]] || continue

@@ -231,6 +231,8 @@ func test_the_ranks() -> void:
 ## Both markers end on the room's numbers, over as many ranks as lie between, and a press ends it at once.
 func test_the_line_ends_on_the_rooms_numbers() -> void:
 	RatingLine._day = ""
+	for name: String in ["rating_up_end", "rating_down_end", "rank_up", "rank_down", "duel_stake"]:
+		Sfx._ui_streams[name] = Sfx.ui_stream("menu_move")  # their files are there in an export only
 	for r: Dictionary in [{"won": 1, "points": 16, "from": 1290, "now": 1306, "foe_from": 1300, "foe_now": 1284},
 			{"won": 0, "points": 190, "from": 1160, "now": 970, "foe_from": 1140, "foe_now": 1330}, {"won": -1, "points": 0, "from": 1200, "now": 1200, "foe_from": 40, "foe_now": 40}]:
 		var line: RatingLine = add_child_autofree(RatingLine.new("duel" if r.points > 100 else "ranked", "ACE", "TEMUR", r.from, r.foe_from))
@@ -239,13 +241,17 @@ func test_the_line_ends_on_the_rooms_numbers() -> void:
 		assert_false(line.done(), "it waits for the room")
 		line.take(r)
 		var took := 0
+		Sfx.last_ui = ""
 		while not line.done() and took < 900:
 			line._process(1.0 / 60.0)
 			took += 1
 		assert_eq(line._sides.map(func(s: RatingLine.Lane) -> Array: return [int(s.at), s.rank]), [[r.now, Rank.of(r.now)], [r.foe_now, Rank.of(r.foe_now)]], "after %d ticks" % took)
 		assert_true(took > 100 or r.won < 0)
+		assert_eq(Sfx.last_ui, ["", "rating_down_end", "rating_up_end"][r.won + 1], "what is heard last")
 	var short: RatingLine = add_child_autofree(RatingLine.new("ranked", "ACE", "TEMUR", 1200, 1200))
 	short.take({"won": 1, "points": 16, "from": 1200, "now": 1216, "foe_from": 1200, "foe_now": 1184})
 	assert_eq(short._run, RatingLine.SHORT, "the second ranked fight of the day")
 	short.finish()
 	assert_true(short.done())
+	assert_eq(Sfx.last_ui, "rating_up_end", "a skipped one too")
+	Sfx._ui_streams.clear()

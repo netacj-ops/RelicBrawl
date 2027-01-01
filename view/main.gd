@@ -1521,6 +1521,7 @@ func _tick_rated() -> void:
 		duel = DuelScreen.new(r.offer, people, inks)
 		duel.answered.connect(r.answer)
 		add_child(duel)
+		Sfx.ui("duel_offer")
 	if room != null:
 		room.visible = duel == null
 	if results != null and results.visible and net.session != null and (r.id != "" or not r.result.is_empty()) and results.get_node_or_null("Rating") == null:
