@@ -20,7 +20,7 @@ var _strips: Array[PlayerCard] = []
 
 func _init(part: String) -> void:
 	_part = part
-	_all.append({to = "", name = "No title", words = "" if part == "title" else "Plain cloth", rare = 0, own = true, far = "", new = false})
+	_all.append({to = "", name = "No title" if part == "title" else "Plain cloth", words = "" if part == "title" else "Without a picture", rare = 0, own = true, far = "", new = false})
 	var news: Array = Profile.news(part)
 	for own: bool in [true, false]:
 		for f in Records.feats():
@@ -126,7 +126,7 @@ func _hang_up() -> void:
 		return
 	var from: int = pages[page_of(chosen)]
 	for k in range(from, mini(from + 2, _list.size())):
-		var s := PlayerCard.new({"card": _list[k].to}, _list[k].name, STRIP, Color.TRANSPARENT, false)
+		var s := PlayerCard.new({"card": _list[k].to, "earned": true}, _list[k].name, STRIP, Color.TRANSPARENT, false)
 		s._words.clear()
 		s.position = Vector2(LABEL_X, rect_of(k).position.y)
 		s.modulate = Color.WHITE if _list[k].own else DARK

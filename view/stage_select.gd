@@ -34,6 +34,7 @@ const POOL_MIN := 2  # Random keeps this many stages at least
 const POOL_KEYS := [KEY_X]
 const POOL_BUTTONS := [JOY_BUTTON_X]  # the left face button
 const PREVIEW := Rect2(56, 80, 464, 261)
+const CARD_AT := Vector2(722, 22)  # a player card over the tiles; a second one left of it
 const REST := 6  # ticks the cursor rests before the big preview plays; its tile's picture stands there meanwhile
 const STICK := 0.6  # the left stick moves one tile each time it is pushed past this
 const MOVES := {KEY_LEFT: Vector2i.LEFT, KEY_A: Vector2i.LEFT, KEY_RIGHT: Vector2i.RIGHT, KEY_D: Vector2i.RIGHT,

@@ -5,11 +5,14 @@ extends Control
 
 const ART := "res://art/ui/cards/%s.png"  # 320 x 56, two view px a dot; in the first pack: a map's painting comes later
 const PAINTED := Vector2(640, 112)
+const SMALL := Vector2(226, 42)  # his name and title: beside other things; no fighter on it
+const LARGE := Vector2(320, 80)  # with his numbers
 const PLAIN := Color("5a2c27")  # the cloth of a card without a picture
 const CLOTH := """
 shader_type canvas_item;
 uniform vec2 size;
 uniform float threads = 1.0;
+uniform float veil = 0.86;  // how dark it is under the words
 varying vec2 at;
 float hash(vec2 p) { return fract(sin(p.x * 12.9898 + p.y * 78.233) * 43758.5453); }
 float wave(float y, float s) { float i = floor(y); float f = fract(y); return mix(hash(vec2(i, s)), hash(vec2(i + 1.0, s)), f * f * (3.0 - 2.0 * f)); }
@@ -29,7 +32,7 @@ void fragment() {
 	float right = n.x - 1.0 - torn(d.y, 4.0);
 	vec3 c = texture(TEXTURE, UV).rgb;
 	c *= 0.9 + 0.1 * sin(d.x * 0.16 + sin(d.y * 0.09) * 1.4) + 0.05 * sin(d.x * 0.41);
-	c = mix(c, vec3(0.09, 0.045, 0.05), 0.86 * (1.0 - smoothstep(0.28, 0.74, d.x / n.x)));
+	c = mix(c, vec3(0.09, 0.045, 0.05), veil * (1.0 - smoothstep(0.28, 0.74, d.x / n.x)));
 	float thread = step(mod(d.x, 6.0), 3.5);
 	if (threads > 0.5 && (d.y == hang + 4.0 || d.y == n.y - 9.0 + hang) && thread > 0.5 && d.x > 9.0 && d.x < n.x - 9.0) { c = mix(c, vec3(0.72, 0.52, 0.27), 0.75); }
 	if (d.y <= top || d.y >= foot || d.x <= left || d.x >= right) { c *= 0.42; }
@@ -53,7 +56,8 @@ func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPAREN
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var id: String = c["card"]
 	var tex: Texture2D = load(ART % id) if ResourceLoader.exists(ART % id) else null
-	var from := Rect2(((PAINTED - room) * Vector2(1.0, 0.25)).round(), room / 2.0)
+	var dot: float = 2.0 if man and room.y >= 70.0 else maxf(maxf(room.x / 320.0, room.y / 56.0), 1.0)  # a narrow one shows as much of the picture as it can: what there is to see is on its right
+	var from := Rect2(((PAINTED / 2.0 - room / dot) * Vector2(1.0, 0.25)).round(), room / dot)
 	var cloth := Control.new()
 	cloth.size = room
 	cloth.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -61,8 +65,10 @@ func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPAREN
 	m.shader = Transition.shader(CLOTH)
 	m.set_shader_parameter("size", room)
 	m.set_shader_parameter("threads", 0.0 if room.y < 70.0 else 1.0)  # a low one has words there
+	if room.x <= LARGE.x:
+		m.set_shader_parameter("veil", 0.58)  # the words reach over all of it
 	cloth.material = m
-	cloth.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	cloth.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if dot == 2.0 else CanvasItem.TEXTURE_FILTER_LINEAR
 	cloth.draw.connect(func() -> void:
 		if tex != null:
 			cloth.draw_texture_rect_region(tex, Rect2(Vector2.ZERO, room), from)
@@ -82,7 +88,7 @@ func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPAREN
 	var low: bool = room.y < 70.0
 	var title: String = Records.title_of(c["title"])
 	_rare = Rarity.of(c["title"]) if title != "" else 0
-	var at: Array = [17, 19.0, 30.0] if room.y < 46.0 else [18, 20.0, 33.0] if low else [25, 30.0, 47.0, 64.0] if room.y < 90.0 else [28, 35.0, 55.0, 78.0]  # the name's size and foot, the middle of the title and of the numbers: air between them
+	var at: Array = [17, 19.0, 30.0] if room.y < 46.0 else [18, 20.0, 33.0] if low else [22, 27.0, 44.0, 63.0] if room.y < 90.0 else [28, 35.0, 55.0, 78.0]  # the name's size and foot, the middle of the title and of the numbers: air between them
 	var big: int = at[0]
 	while big > 12 and CloseView.wide(who.to_upper(), big) > room.x * 0.62:
 		big -= 1
@@ -126,6 +132,16 @@ func _stand(fighter: String, swap: Dictionary) -> void:
 		tall = -float(rects[0][6]) * _man._zoom
 	_man.position = Vector2(size.x - 92.0, 4.0 + 2.0 * tall)  # his head whole, the rest as far as the cloth goes
 	_clip.add_child(_man)
+
+
+## A card beside other things on a screen, at `at`; none (null) for who has none: a CPU, one without a name.
+static func put(on: Node, card: Dictionary, who: String, at: Vector2, ink := Color.TRANSPARENT, room := SMALL) -> PlayerCard:
+	if card.is_empty():
+		return null
+	var c := PlayerCard.new(card, who, room, ink, false)
+	c.position = at.round()
+	on.add_child(c)
+	return c
 
 
 func _ready() -> void:
