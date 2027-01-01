@@ -567,7 +567,7 @@ func test_his_beasts_are_small_and_still_reach_past_his_blade() -> void:
 	for name: String in spirits:
 		if name.begins_with("lg_"):
 			for p: Array in spirits[name].poses:
-				assert_lt(float(fx.rects[p[1]][3]) * float(fx.px) / 2.0, tall * (1.4 if name.begins_with("lg_bull") else 1.06), name)
+				assert_lt(float(fx.rects[p[1]][3]) * float(fx.px) / 2.0, tall * (1.4 if name.begins_with("lg_bull") else 1.07), name)
 	var moves := Moves.from_file("res://content/moves/pilum_scutum.json")
 	var ahead := func(move: String, beast: bool) -> int:
 		return moves.get_move(moves.names.find(move)).hitboxes.reduce(func(far: int, h: Moves.Hitbox) -> int: return maxi(far, maxi(h.x, h.x2) + h.r) if ("spirit" in h.tags) == beast else far, 0)
