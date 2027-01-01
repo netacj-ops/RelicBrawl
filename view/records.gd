@@ -95,6 +95,9 @@ static func load_file() -> void:
 	var json := JSON.new()
 	if json.parse(FileAccess.get_file_as_string(path)) == OK:
 		data = clean(json.data)
+		var told := gained
+		_look_for_feats()  # a challenge that came with an update, reached long ago
+		gained = told
 	else:
 		DirAccess.copy_absolute(path, path + ".bad")  # the next match writes over it
 

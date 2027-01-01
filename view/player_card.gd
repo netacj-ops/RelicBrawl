@@ -5,7 +5,7 @@ extends Control
 
 const ART := "res://art/ui/cards/%s.png"  # 320 x 56, two view px a dot; in the first pack: a map's painting comes later
 const PAINTED := Vector2(640, 112)
-const PLAIN := Color("6e2f28")  # the cloth of a card whose picture is not there
+const PLAIN := Color("5a2c27")  # the cloth of a card without a picture
 const CLOTH := """
 shader_type canvas_item;
 uniform vec2 size;
