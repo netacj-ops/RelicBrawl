@@ -2069,6 +2069,8 @@ func _open_results() -> void:
 	decisive.clear()
 	var told: Dictionary = _told if not _told.is_empty() else _tell_match()
 	_told = {}
+	if net != null and (net.rated.id != "" or not net.rated.result.is_empty()):
+		told["rated"] = true
 	var colours: Array[Color] = []  # with teams the team's, as on the HUD
 	colours.assign(range(count).map(hud.seat_colour))
 	if net != null and net.rated.offered(net.rules, net.people(Array(net.net.peers()))):
