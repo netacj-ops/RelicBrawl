@@ -89,6 +89,7 @@ func test_back_leaves_for_the_menu() -> void:
 func _end(g: Node2D, won: bool) -> void:
 	g._close_versus()
 	g.sim.start_left = 0
+	g._physics_process(1.0 / 60.0)  # the HUD knows who is a CPU
 	g.sim.fighters[1 if won else 0].lives = 0
 	assert_eq(g.sim.winner(), 0 if won else 1)
 	g._open_results()

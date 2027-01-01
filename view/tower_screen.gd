@@ -117,7 +117,7 @@ func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.STA
 	var size := 46
 	while CloseView.wide(name, size) > 350.0:
 		size -= 1
-	_words.position.y = -76.0 if kind == Kind.START else 0.0  # over the head of who stands at the gate
+	_words.position.y = -100.0 if kind == Kind.START else 0.0  # over the head of who stands at the gate
 	_words.add_child(CloseView.word("%d OF %d" % [at + 1, maxi(Ladder.foes.size(), at + 1)], 24, "metal", WALL, 196.0))
 	_words.add_child(CloseView.word(name, size, "cream", WALL, 246.0))
 	var rows: Array = [[String(StageView.info(stage_id).get("name", stage_id)), ""], ["Time", Records.clock(Ladder.frames)], ["Stocks lost", str(Ladder.lost)], ["KOs", str(Ladder.kos)]]
@@ -128,8 +128,8 @@ func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.STA
 		rows[0][0] = "%s holds this floor" % FighterSelect.shown(seats[1].fighter)
 	elif kind == Kind.WON:
 		rows = [["Every floor is yours", ""]]
-		_seal("Time", Records.clock(Ladder.frames), 306.0)
-		_seal("Stocks lost", str(Ladder.lost), 340.0)
+		_seal("Time", Records.clock(Ladder.frames), 320.0)
+		_seal("Stocks lost", str(Ladder.lost), 352.0)
 	var news := PackedStringArray()  # what the records say of it
 	for line in Records.notes if kind >= Kind.LOST else PackedStringArray():
 		if line.begins_with("Feat"):
@@ -143,7 +143,7 @@ func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.STA
 			CloseView.say(_words, WALL, y, rows[i][0], CloseView.QUIET if i > 0 else Tempest.PLAQUE_INK)
 			CloseView.say(_words, WALL + 136.0, y, rows[i][1], Tempest.CREAM)
 		for i in news.size():
-			CloseView.say(_words, WALL, (456.0 if kind == Kind.LOST else 358.0) + 16.0 * i, news[i], Tempest.PLAQUE_INK))
+			CloseView.say(_words, WALL, (456.0 if kind == Kind.LOST else 366.0) + 16.0 * i, news[i], Tempest.PLAQUE_INK))
 	_words.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_words)
 	add_child(_ribbon)
@@ -242,7 +242,7 @@ func _step() -> void:
 				_seals[i].show()
 				Sfx.ui("stock_pop")
 				Sfx.ui("thump_0", -4.0)
-				_struck.add("snap", Vector2(WALL + 180.0, 296.0 + 34.0 * i), MenuFx.EMBER)
+				_struck.add("snap", Vector2(WALL + 180.0, 310.0 + 32.0 * i), MenuFx.EMBER)
 	elif _t == _come + 2:
 		Sfx.ui("line_next")
 	if _t == _come - 8 or _t == _come:
@@ -328,11 +328,11 @@ func _draw_things() -> void:
 			continue
 		for k in 2:
 			n.draw_texture_rect(TORCH, Rect2(_torch_at(on, k) - Vector2(9, 0), Vector2(-18 if k == 0 else 18, 40)), false)
-		if on > _floor and on < Ladder.foes.size() and Ladder.foes[on] in WAITING:  # who waits there, hardly to be seen; he shows as the eye goes past
+		if _kind == Kind.START and _t < _come and on > _floor and on < Ladder.foes.size() and Ladder.foes[on] in WAITING:  # who waits there shows as the eye goes past
 			var who: int = WAITING.find(Ladder.foes[on])
-			var near: float = 1.0 - clampf(absf(SILLS[on] - cam - 330.0) / 190.0, 0.0, 1.0) if _kind == Kind.START and _t < _come else 0.0
-			var ink: float = 0.2 + 0.4 * near
-			n.draw_texture_rect_region(WAITS, Rect2(ARCH - 150.0, SILLS[on] - 210.0, 300, 220), Rect2(who % 7 * 150, who / 7 * 110, 150, 110), Color(ink, ink * 0.92, ink * 0.9))
+			var near: float = 1.0 - clampf(absf(SILLS[on] - cam - 330.0) / 190.0, 0.0, 1.0)
+			var ink: float = 0.25 + 0.5 * near
+			n.draw_texture_rect_region(WAITS, Rect2(ARCH - 150.0, SILLS[on] - 210.0, 300, 220), Rect2(who % 7 * 150, who / 7 * 110, 150, 110), Color(ink, ink * 0.92, ink * 0.9, 1.0 - _part(_t, _come - 40, _come)))
 		if _kind == Kind.WON:
 			_banner(n, on, _seats[0].colour, _unrolled(on))
 		elif _kind == Kind.LOST and on == _floor - 1 and not _calm:
@@ -442,7 +442,7 @@ func _draw_smoke() -> void:
 	for i in 26:  # many wide soft ones, a few paler before them
 		var u: float = fposmod(_clock / (460.0 + 13.0 * (i % 7)) + i * 0.37, 1.0)
 		var size: float = 130.0 + 190.0 * u
-		MenuFx.glow(n, Vector2(170.0 + fposmod(i * 173.0, 600.0) + 70.0 * u + 12.0 * sin(u * 5.0 + i), LEDGE + 150.0 - 270.0 * u), Vector2(size * 1.4, size), Color("837a74") if i % 3 == 0 else Color("575150"), 0.2 * sin(PI * u))
+		MenuFx.glow(n, Vector2(170.0 + fposmod(i * 173.0, 600.0) + 70.0 * u + 12.0 * sin(u * 5.0 + i), LEDGE + 150.0 - 270.0 * u), Vector2(size * 1.4, size), Color("9a8f88") if i % 2 == 0 else Color("5c5553"), 0.3 * sin(PI * u))
 
 
 ## Embers: off the torches, off the burning banner, from under the ledge and off the bowl.
