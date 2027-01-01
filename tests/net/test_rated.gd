@@ -64,8 +64,7 @@ func _run(ticks: int, second := InputFrame.NEUTRAL) -> void:
 
 
 func _offer() -> void:
-	_games[0].rated.turn(-1)
-	assert_eq(_games[0].rated.want, "duel")
+	_games[0].rated.want = "duel"
 	_games[0].confirm()
 	_wire(0).say({"offer": "a1", "kind": "duel", "me": 1200, "them": 1300, "win": 128, "lose": 72})
 	_wire(1).say({"offer": "a1", "kind": "duel", "me": 1300, "them": 1200, "win": 72, "lose": 128})
@@ -75,6 +74,8 @@ func _offer() -> void:
 func test_nobody_is_drawn_in() -> void:
 	assert_eq([_wire(0).last("account").account, _wire(1).last("account").account], ["%032x" % 1, "%032x" % 2])
 	assert_true(_games[0].rated.offered(_games[0].rules, 2))
+	_games[0].rated.turn(-1)
+	assert_eq(_games[0].rated.want, "duel", "up from Friendly goes round")
 	assert_false(_games[1].rated.offered(_games[1].rules, 2), "the host alone picks")
 	assert_false(_games[0].rated.offered(_games[0].rules, 3))
 	_offer()
@@ -102,13 +103,18 @@ func test_both_play_by_the_same_rules_and_tell_the_same_end() -> void:
 		var r: MatchRules = _games[seat].session.sim.rules
 		assert_eq([r.lives, r.launch, r.hazards, r.sudden_death, r.time], [3, 100, false, false, 0], "seat %d" % seat)
 		assert_eq(_wire(seat).last("began"), {"began": "a1"})
-	for t in 6000:
+	for t in 12000:
 		if _wire(0).last("report") != null and _wire(1).last("report") != null:
 			break
-		_run(1, InputFrame.pack(0, LEFT, 0))
+		LoopbackTransport.step(_hub)
+		_games[0].tick(Bot.think(_games[0].session.sim, 0, Bot.Mode.FIGHT))
+		_games[1].tick(InputFrame.pack(0, LEFT, 0))
+	var sim: Sim = _games[0].session.sim
+	gut.p("frame %d, %s, lives %s, x %s, decided %s, over '%s'" % [sim.frame, sim.stage, sim.fighters.map(func(f: Fighter) -> int: return f.lives),
+		sim.fighters.map(func(f: Fighter) -> int: return f.x / Fighter.SUB), _games[0].session.decided(), _games[0].over])
 	var end: Variant = _wire(0).last("report")
 	assert_eq(end, _wire(1).last("report"), "the same winner, frame and checksum")
-	assert_eq(int(end.winner) if end is Dictionary else -9, 0, "who walks off loses")
+	assert_eq(int(end.winner) if end is Dictionary else -9, 0, "who never fights back loses")
 	_say({"result": "a1", "winner": 0, "points": 128})
 	_run(2)
 	assert_eq([_games[0].rated.line(), _games[1].rated.line()], ["Honor Duel won: MMR 1328, +128", "Honor Duel lost: MMR 1172, -128"])

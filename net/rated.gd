@@ -164,7 +164,7 @@ func _read(msg: Dictionary) -> void:
 		going = ""
 		id = ""
 	elif msg.has("kind"):
-		if msg.get("kind") == "" and msg.get("why") is String:
+		if msg.kind is String and msg.kind == "" and msg.get("why") is String:
 			why = msg.why.left(60)
 			_asked = 0
 			offer = {}
