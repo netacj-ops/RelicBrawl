@@ -50,6 +50,7 @@ var bot: Callable  # func(sim, player) -> input: plays a dropped player's fighte
 var _bot_from := PackedInt32Array()  # per player: the first frame the CPU plays him, -1 = a human
 var _dirty := -1  # the earliest frame stepped with a wrong guess, -1 = none
 var _won := -1  # the frame the winner first showed, as this peer steps it now; -1 = no winner
+var _who_won := -1  # who it was on that frame, as sim.winner() says it
 var _next_check := CHECK_EVERY
 var _ticks := 0
 var _events: Array[Dictionary] = []  # events of the frames stepped since take_events(), re-steps' too
@@ -106,6 +107,11 @@ func decided() -> bool:
 	if _dirty >= 0 and _dirty < _won:
 		return false  # the inputs are here, but the next tick() has yet to re-step them: the win may go
 	return _won >= 0 and confirmed() >= _won - 1
+
+
+## The decided match's end, the same on every peer: [the winner (-1: nobody), the frame he showed, that frame's checksum].
+func verdict() -> Array[int]:
+	return [maxi(_who_won, -1), _won, checksum(sim.save_state() if _won == sim.frame else _states[_won % RING])]
 
 
 ## One 60 Hz tick: fix any wrong guesses, then step one frame with this peer's input. False if it waited instead
@@ -257,6 +263,7 @@ func _step() -> void:
 		_won = -1
 	elif _won < 0:
 		_won = sim.frame
+		_who_won = sim.winner()
 
 
 func _resim() -> void:
