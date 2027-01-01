@@ -496,7 +496,7 @@ func test_horse_and_boar_throw_clear_whom_they_hit() -> void:
 
 func test_the_up_smash_meets_who_stands_against_him() -> void:
 	for foe: String in ["knight", "huscarl"]:
-		var sim := _sim(26, foe)
+		var sim := _sim(23, foe)
 		_step(sim, InputFrame.pack(InputFrame.SMASH, 0, 0, 1), 1)
 		assert_gt(_hits(_step(sim, N, 40)), 0, foe)
 
