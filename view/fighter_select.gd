@@ -783,6 +783,7 @@ func drop(p: int) -> bool:
 		if lines[p].size() >= line:
 			lines[p].remove_at(line - 1)  # a click on another face with the line full: the last one is he
 		lines[p].append(_ids[cursor[p]])
+		print("NET picked %s" % ",".join(lines[p]))
 		_dropped[p] = _t
 	picked[p] = line == 0 or lines[p].size() == line
 	_settle(p)

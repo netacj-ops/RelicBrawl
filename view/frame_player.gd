@@ -258,7 +258,7 @@ static func warm_next(warrior: String) -> bool:
 
 
 ## Unpacks the next of his most used drawings (FIRST) under the versus screen; false once they are in, or he has sheets.
-static func unpack_next(warrior: String) -> bool:
+static func _t_unpack_next(warrior: String) -> bool:
 	var f := FramePlayer.new(warrior)
 	var d: Drawings = f._drawings
 	if d != null and d.todo == null:
@@ -465,7 +465,7 @@ static func _undo(v: float) -> float:
 ## The stage's light on these frames (stage.json "light", fable-refine's art/shaders/fighter_light.gdshader): {} is unlit.
 ## For the fight only: the fighter select and the move viewer leave him nearest, with no material.
 ## Keys left out keep the shader's defaults, which light nothing. The slash arcs, a child, stay unlit like the effects.
-func set_light(light: Dictionary) -> void:
+func _t_set_light(light: Dictionary) -> void:
 	bright = smoothstep(0.4, 0.7, Color(String(light.get("ambient", "#000000"))).get_luminance())
 	# The shader also keeps his pixels even under the camera's zoom (it samples sharp bilinear), so he keeps it unlit too,
 	# with its neutral defaults, and is filtered linearly; at 1x it draws exactly as nearest did.
@@ -504,7 +504,7 @@ static func light_material(light: Dictionary) -> ShaderMaterial:
 
 
 ## A mirror match's later player: main.gd alt_swap()'s {from, to} drawn colours swapped by the light shader; {} none.
-func set_alt(swap: Dictionary) -> void:
+func _t_set_alt(swap: Dictionary) -> void:
 	alt = swap
 	if body.material is ShaderMaterial:
 		var m := body.material as ShaderMaterial
@@ -534,7 +534,7 @@ func set_fire(to: Vector2, strong: float) -> void:
 
 
 ## The blood of a finishing blow on his front and his weapon, 0 to 1.
-func set_blood(much: float) -> void:
+func _t_set_blood(much: float) -> void:
 	if WINNER_BLOOD and body.material is ShaderMaterial and (much > 0.0 or _bloody):
 		if _bloody != (much > 0.0):
 			_bloody = much > 0.0
@@ -543,7 +543,7 @@ func set_blood(much: float) -> void:
 
 
 ## The blood on his body, 1 as at 100 %, and on his weapon, 0 to 1 (view/gore.gd).
-func set_gore(much: Vector2) -> void:
+func _t_set_gore(much: Vector2) -> void:
 	if body.material is ShaderMaterial and much != _gore:
 		var first: bool = _gore == Vector2.ZERO
 		_gore = much
@@ -612,7 +612,7 @@ static func walk_on(ground: Variant, phase: float, px: float) -> float:
 ## borrow jab1 and the tilts' frames (but "any": a trail made for his own grab, throw or special), and a held smash charge would freeze a cell (attack audit #24, #54).
 ## `slash_t`: the slash's own frame where it runs on while the drawing waits (a second blow held back); -1 = t.
 ## `slash_key`: the slash of this name, if he has it, in place of the animation's own (the Truce's, by how long he leaned).
-func play(anim: String, t: int, charging := false, with_slash := true, clock := -1, slash_t := -1, slash_key := "") -> bool:
+func _t_play(anim: String, t: int, charging := false, with_slash := true, clock := -1, slash_t := -1, slash_key := "") -> bool:
 	if not anims.has(anim) if _drawings != null else strip(anim) == null:
 		return false
 	var entry: Dictionary = anims[anim]
@@ -700,3 +700,41 @@ func _show_slash(node: Sprite2D, s: Dictionary, anim: String, st: int, charging:
 ## The charge tremble: 1 px right for two frames, then left for two. DollPlayer uses the same.
 static func tremble(clock: int) -> float:
 	return 1.0 if (clock / 2) % 2 == 0 else -1.0
+
+
+func set_light(light: Dictionary) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_set_light(light)
+	preload("res://view/_probe.gd").add("frame_player.set_light", Time.get_ticks_usec() - _t0)
+
+
+func set_alt(swap: Dictionary) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_set_alt(swap)
+	preload("res://view/_probe.gd").add("frame_player.set_alt", Time.get_ticks_usec() - _t0)
+
+
+func play(anim: String, t: int, charging := false, with_slash := true, clock := -1, slash_t := -1, slash_key := "") -> bool:
+	var _t0 := Time.get_ticks_usec()
+	var _r: bool = _t_play(anim, t, charging, with_slash, clock, slash_t, slash_key)
+	preload("res://view/_probe.gd").add("frame_player.play", Time.get_ticks_usec() - _t0)
+	return _r
+
+
+func set_gore(much: Vector2) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_set_gore(much)
+	preload("res://view/_probe.gd").add("frame_player.set_gore", Time.get_ticks_usec() - _t0)
+
+
+func set_blood(much: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_set_blood(much)
+	preload("res://view/_probe.gd").add("frame_player.set_blood", Time.get_ticks_usec() - _t0)
+
+
+static func unpack_next(warrior: String) -> bool:
+	var _t0 := Time.get_ticks_usec()
+	var _r: bool = _t_unpack_next(warrior)
+	preload("res://view/_probe.gd").add("frame_player.unpack_next", Time.get_ticks_usec() - _t0)
+	return _r

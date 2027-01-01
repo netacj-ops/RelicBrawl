@@ -31,7 +31,7 @@ func _init() -> void:
 
 
 ## Shows `wave` ({at, way, age, size, light, blood} or {}) over `stage`; `ground` is the map's id.
-func place(wave: Dictionary, stage: Stage, ground: String) -> void:
+func _t_place(wave: Dictionary, stage: Stage, ground: String) -> void:
 	visible = not wave.is_empty() and wave.age < LIFE
 	if not visible:
 		return
@@ -48,3 +48,9 @@ func place(wave: Dictionary, stage: Stage, ground: String) -> void:
 	m.set_shader_parameter("warm", (wave.light as Color).lerp(Color("e0a060"), 0.45))
 	m.set_shader_parameter("dust", (Effects.GROUNDS[ground][1] if Effects.GROUNDS.has(ground) else Color("cbb48e")) * Color(wave.light, 1.0).lerp(Color.WHITE, 0.5))
 	m.set_shader_parameter("red", Color8(70, 5, 9, 255 if wave.blood else 0))
+
+
+func place(wave: Dictionary, stage: Stage, ground: String) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_place(wave, stage, ground)
+	preload("res://view/_probe.gd").add("shock_wave.place", Time.get_ticks_usec() - _t0)

@@ -58,7 +58,7 @@ func _init(effects: Effects = null) -> void:
 
 ## Once a sim step, after Effects.step(): this step's events (online each once, net/rollback.gd take_events) and the
 ## sim after it. confirmed: the newest frame every peer's input is known for (FightCamera.OFFLINE: all of them).
-func heard(events: Array[Dictionary], sim: Sim, confirmed := FightCamera.OFFLINE) -> void:
+func _t_heard(events: Array[Dictionary], sim: Sim, confirmed := FightCamera.OFFLINE) -> void:
 	var frame: int = sim.frame
 	var fighters: Array = sim.fighters
 	_steam = _steam.filter(func(p: Dictionary) -> bool: return p.age < p.life)
@@ -200,3 +200,9 @@ func clear() -> void:
 	_later.clear()
 	_flights.clear()
 	_gasp_at = -GASP_EVERY
+
+
+func heard(events: Array[Dictionary], sim: Sim, confirmed := FightCamera.OFFLINE) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_heard(events, sim, confirmed)
+	preload("res://view/_probe.gd").add("feedback.heard", Time.get_ticks_usec() - _t0)

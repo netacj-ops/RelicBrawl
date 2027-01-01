@@ -29,7 +29,7 @@ static func strength(e: Dictionary, taken: bool) -> PackedFloat32Array:
 
 
 ## This step's events: `pads` gives the gamepad devices of whoever plays fighter i himself (none for a CPU).
-static func heard(events: Array[Dictionary], pads: Callable) -> void:
+static func _t_heard(events: Array[Dictionary], pads: Callable) -> void:
 	load_file()
 	if not on and Bindings.named.is_empty():  # a name may have his own switch: view/main.gd _pads_of
 		return
@@ -81,3 +81,9 @@ static func toggle() -> Button:
 		set_on(value)
 		b.text = "Rumble: " + ("on" if value else "off"))
 	return b
+
+
+static func heard(events: Array[Dictionary], pads: Callable) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_heard(events, pads)
+	preload("res://view/_probe.gd").add("rumble.heard", Time.get_ticks_usec() - _t0)

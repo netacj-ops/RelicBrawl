@@ -35,7 +35,7 @@ func _init() -> void:
 
 ## Once a step: the sim, the events of that step (online: confirmed ones, net/rollback.gd HELD) and who fights. Returns
 ## the birds struck just now, for the sound.
-func step(sim: Sim, events: Array[Dictionary]) -> Array[Dictionary]:
+func _t_step(sim: Sim, events: Array[Dictionary]) -> Array[Dictionary]:
 	_sim = sim
 	var fresh: Array[Dictionary] = []
 	for e in events:
@@ -133,3 +133,10 @@ static func set_on(value: bool) -> void:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file != null:
 		file.store_string(JSON.stringify({"on": on}))
+
+
+func step(sim: Sim, events: Array[Dictionary]) -> Array[Dictionary]:
+	var _t0 := Time.get_ticks_usec()
+	var _r: Array[Dictionary] = _t_step(sim, events)
+	preload("res://view/_probe.gd").add("birds.step", Time.get_ticks_usec() - _t0)
+	return _r
