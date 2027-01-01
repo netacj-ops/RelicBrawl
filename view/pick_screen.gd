@@ -20,8 +20,7 @@ var _strips: Array[PlayerCard] = []
 
 func _init(part: String) -> void:
 	_part = part
-	for id: String in (Profile.FREE if part == "card" else PackedStringArray([""])):
-		_all.append({to = id, name = Profile.CARDS[id][0] if id != "" else "No title", words = "Yours from the start" if id != "" else "", rare = 0, own = true, far = "", new = false})
+	_all.append({to = "", name = "No title", words = "" if part == "title" else "Plain cloth", rare = 0, own = true, far = "", new = false})
 	var news: Array = Profile.news(part)
 	for own: bool in [true, false]:
 		for f in Records.feats():
@@ -171,7 +170,8 @@ func draw_line(k: int, r: Rect2, on: bool) -> void:
 	if _part == "card":
 		y = r.position.y + STRIP.y + 15.0
 		var end: float = _pixels(LABEL_X, y, one.words, Tempest.CREAM if on or one.own else QUIET)
-		end = _pixels(end + 18.0, y, Rarity.NAMES[one.rare], Rarity.INKS[one.rare])
+		if one.to != "":
+			end = _pixels(end + 18.0, y, Rarity.NAMES[one.rare], Rarity.INKS[one.rare])
 		if one.new:
 			_pixels(end + 18.0, y, "new", Tempest.GOLD)
 	else:

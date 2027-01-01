@@ -6,10 +6,10 @@ class_name Profile
 
 const SHOWN := 3  # titles he can show off on his page
 const LOOKS: PackedStringArray = ["Everyone", "My room", "Nobody"]  # who may look at his page
-const PLAIN := "causeway"  # the card of who has picked none
+const PLAIN := ""  # the card of who has picked none: dark cloth without a picture, none of CARDS
 const DRAWN := "as drawn"  # a colour's name: none
-const FREE: PackedStringArray = ["longships", "camp", "rain_banners", "causeway"]
-const CARDS := {  # id: [its name, the map its strip is cut from until it has a picture of its own (tools/art/ui/card_strips.py)]; free, or given by a feat (content/feats.json)
+const WERE_FREE: PackedStringArray = ["longships", "camp", "rain_banners", "causeway"]  # an older page wears them unearned
+const CARDS := {  # id: [its name, the map its strip is cut from until it has a picture of its own (tools/art/ui/card_strips.py)]; each given by a feat (content/feats.json)
 	"longships": ["Longships at Dawn", "fjord"],
 	"camp": ["Camp on the Steppe", "steppe"],
 	"rain_banners": ["Banners in the Rain", "causeway"],
@@ -97,9 +97,9 @@ static func titles() -> PackedStringArray:
 	return out
 
 
-## The cards he may show: the free ones and those of feats done.
+## The cards he may show: those of feats done.
 static func cards() -> PackedStringArray:
-	var out := FREE.duplicate()
+	var out := PackedStringArray()
 	for f in Records.feats():
 		if f.has("card") and Records.done(f["id"]):
 			out.append(f["card"])
@@ -263,23 +263,28 @@ static func card(name: String, fighter: String) -> Dictionary:
 	if own == "":
 		own = fighter
 	return {"title": p["title"] if Records.done(p["title"]) else "", "card": p["card"] if p["card"] in cards() else PLAIN, "fighter": own,
-		"alt": colour(name, own), "wins": p["wins"], "matches": p["matches"], "kos": p["kos"]}
+		"alt": colour(name, own), "earned": true, "wins": p["wins"], "matches": p["matches"], "kos": p["kos"]}
 
 
 ## A card that came from another player's machine: known ids, whole numbers in their range; anything else is the plain one's.
-## Its numbers are only what he claims.
+## Its numbers are only what he claims. "earned": his page looked; without it (an older one) his numbers must reach a card that was free.
 static func checked(raw: Variant) -> Dictionary:
 	var d: Dictionary = raw if raw is Dictionary else {}
 	var out := {"title": "", "card": PLAIN, "fighter": "knight"}
 	if d.get("title") is String and Records.title_of(d["title"]) != "":
 		out["title"] = d["title"]
-	if d.get("card") is String and CARDS.has(d["card"]):
-		out["card"] = d["card"]
 	if d.get("fighter") is String and d["fighter"] in Sim.fighter_list():
 		out["fighter"] = d["fighter"]
 	out["alt"] = MatchRules._int(d.get("alt"), 0, 0, MatchRules.SEATS - 1)  # one he has not is drawn as none (alt_look); asking for his read all of main.gd, and a room's first ping waited
 	for k: String in ["wins", "matches", "kos"]:
 		out[k] = MatchRules._int(d.get(k), 0, 0, 999999)
+	out["earned"] = d.get("earned") is bool and d["earned"]
+	if d.get("card") is String and CARDS.has(d["card"]):
+		out["card"] = d["card"]
+		if d["card"] in WERE_FREE and not out["earned"]:
+			for f in Records.feats():
+				if f.get("card") == d["card"] and out[f["record"]] < int(f["number"]):
+					out["card"] = PLAIN
 	return out
 
 
