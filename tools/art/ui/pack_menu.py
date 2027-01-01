@@ -128,11 +128,12 @@ def words():
         names.append(name)
         cuts.append(im.crop(box))
         cells.append([box[2] - box[0], box[3] - box[1], box[0] - 20, box[1] - 110, wide])
-    for t, z in (("LOCAL PLAY", 42), ("CONQUEST", 42), ("TRAINING", 42), ("HOW TO PLAY", 42), ("HOST", 42), ("JOIN", 42), ("ONLINE", 42), ("PROFILE", 42), (oath, 42), ("ON THIS SCREEN", 42), ("RANDOM MATCH", 42), ("FRIENDS", 42)):
-        add(t, word(t, z, "stone"), width(t, z))
-        add(t + "+", word(t, z + 4, "metal"), width(t, z + 4))
+    z, gap = 36, 2  # air between the letters and, at the menu's 54 px a line, more than a letter's height between the lines
+    for t in ("LOCAL PLAY", "CONQUEST", "TRAINING", "HOST", "JOIN", "ONLINE", "PROFILE", oath, "ON THIS SCREEN", "RANDOM MATCH", "FRIENDS"):
+        add(t, word(t, z, "stone", gap), width(t, z, gap))
+        add(t + "+", word(t, z + 4, "metal", gap), width(t, z + 4, gap))
     for t in ("ONLINE", "HOST", "JOIN"):
-        add(t + "-", word(t, 42, "dim"), width(t, 42))
+        add(t + "-", word(t, z, "dim", gap), width(t, z, gap))
     name = word("BLOODLINES", 30, "cream", 6)
     wide = width("BLOODLINES", 30, 6)
     sub = word("THE TEMPEST", 15, "cream", 2)
