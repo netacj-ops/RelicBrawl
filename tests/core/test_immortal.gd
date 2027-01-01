@@ -351,6 +351,7 @@ func test_the_ride_and_the_leap() -> void:
 	_step(sim, N, 44)
 	assert_between((f.x - from) / SUB, 140, 175)
 	_step(sim, N, 30)
+	assert_between((f.x - from) / SUB, 165, 180, "no long slide on his feet")
 	f.x = sim.stage.floor_right - 60 * SUB
 	_step(sim, _in(SP, 127), 1)
 	_step(sim, N, 70)
