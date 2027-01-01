@@ -1256,6 +1256,104 @@ func test_what_a_player_says_after_a_match_is_checked() -> void:
 	assert_eq(host._picks[2], "huscarl", "nothing is taken while a match runs")
 
 
+## The next match's map, picked after the match by whoever is in charge: everybody is on it with those platforms, once;
+## then the rules' Random draws again.
+func test_who_is_in_charge_picks_the_next_map() -> void:
+	_decided(3)
+	var host: NetGame = _games[0]
+	assert_eq(_games.map(func(g: NetGame) -> bool: return g.in_charge()), [true, false, false])
+	_games[1].set_next_map("temple", false)
+	host.set_next_map("nowhere", false)
+	assert_eq([_games[1].next_map, host.next_map], ["", ""], "only who is in charge, and only a map there is")
+	_games[1].choose(true, true)
+	_run(10)
+	assert_string_contains(host.choice_line(), "P2 is choosing a fighter", "nor does his word count")
+	_games[1].choose(false)
+	host.choose(true)
+	_run(10)
+	assert_eq(_games[1].choice_line(), "P1 is choosing a fighter\n")
+	host.choose(true, true)
+	_run(10)
+	assert_eq(_games[1].choice_line(), "P1 is picking the map\n", "straight from the one select to the other")
+	_games[2].leave()  # during the pick
+	_run(120)
+	_games.resize(2)
+	_games[1].confirm()
+	host.rules.stage_pick = MatchRules.StagePick.RANDOM
+	host.set_next_map("temple", false)
+	host.choose(false)
+	_run(40)
+	assert_eq([_games[1].room_stage, _games[1].next_platforms(), host.rules.platforms], ["temple", false, true], "told ahead; the host's rules wait for the start")
+	host.confirm()
+	_run(200)
+	for g in _games:
+		assert_eq([g.stage_id, g.session.sim.rules.platforms, g.session.sim.fighters.size()], ["temple", false, 2])
+	_assert_same(_games, 5)
+	assert_eq(host.next_map, "", "for one match")
+	host._start(PackedInt32Array([1]))
+	_run(30)
+	assert_ne(host.stage_id, "temple", "Random draws again")
+	assert_eq(_games[1].stage_id, host.stage_id)
+
+
+## A sudden death keeps the map and its platforms, and a map without room for all falls away with its platforms.
+func test_a_picked_map_that_does_not_count() -> void:
+	_decided(2)
+	var host: NetGame = _games[0]
+	var was: String = host.stage_id
+	host.set_next_map("temple" if was != "temple" else "castle", false)
+	host.rules.sudden = true
+	host.rules.seats = PackedInt32Array([0, 1])
+	assert_true(host.next_platforms())
+	host._start(PackedInt32Array([1]))
+	_run(30)
+	for g in _games:
+		assert_eq([g.stage_id, g.session.sim.rules.platforms, g.session.sim.rules.sudden], [was, true, true], "the decider")
+	assert_eq(host.next_map, "")
+	var small: Array = Array(StageView.IDS).filter(func(id: String) -> bool: return not Stage.holds(id, NetGame.MOST))
+	if small.is_empty():
+		return  # every map holds them all
+	host.next_map = small[0]
+	host._next_thin = false
+	assert_true(host.next_platforms(NetGame.MOST))
+	assert_ne(host._next_stage(NetGame.MOST), small[0])
+
+
+## Too long over the map: the rematch starts on the last one. The host gone during his pick: the next one in charge picks.
+func test_the_map_pick_holds_nobody_up() -> void:
+	_decided(2)
+	var old: Rollback = _games[0].session
+	var was: String = _games[0].stage_id
+	_games[0].choose(true, true)
+	_run(10)
+	_games[1].confirm()
+	_run(40)
+	assert_eq(_games[0].session, old, "it waits for the pick")
+	assert_string_contains(_games[1].choice_line(), "P1 is picking the map\nThe match starts in ")
+	_games[0]._open_until = 1  # both waits are long over
+	_games[0]._until = 1
+	_run(60)
+	assert_ne(_games[0].session, old, "but not for ever")
+	assert_eq([_games[0].stage_id, _games[1].stage_id], [was, was])
+	_decided(3)
+	_games[0].choose(true, true)
+	_run(10)
+	_games[0].leave()
+	_run(120)
+	var left: Array[NetGame] = [_games[1], _games[2]]
+	_games = left
+	assert_eq(_games.map(func(g: NetGame) -> bool: return g.in_charge()), [true, false], "the next one takes over")
+	assert_false(_games[1].choice_line().contains("map"))
+	_games[0].set_next_map("temple", false)
+	assert_eq(_games[0].room_stage, "temple", "he reads it ahead himself")
+	for g in _games:
+		g.confirm()
+	_run(200)
+	for g in _games:
+		assert_eq([g.stage_id, g.session.sim.rules.platforms], ["temple", false])
+	_assert_same(_games, 5)
+
+
 ## The owner: after the first Again the others have 15 seconds to open the fighter select, and who opened it has 20 to choose.
 func test_a_quick_again_leaves_the_others_time_to_change() -> void:
 	assert_eq([NetGame.OPEN_MS, NetGame.CHOOSE_MS], [15000, 20000])
