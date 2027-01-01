@@ -7,12 +7,12 @@ extends SceneTree
 ## speed. Nothing is drawn here.
 ##   godot --headless --path . -s res://tools/art/ui/record_duel.gd -- stage=causeway cpu=1,2 players=2 lives=3 minutes=7
 ##   python -B tools/art/ui/pack_duel.py          cuts the pieces it names into art/ui/title/<pair>.png and .json
-## Both again whenever a fighter's drawings or moves change. pair=monk,knight: only that one; seed=7 from=600 length=1500: that
+## Both again whenever a fighter's drawings or moves change. pair=monk,knight: only that one, a+b two; seed=7 from=600 length=1500: that
 ## stretch, unsearched. A new pair: a line in PAIRS here and in view/title_screen.gd.
 ## wake=900 need=bull_charge: every so many frames the first man's spirit animals have come as far as the last of them, as after three hits,
 ## and the stretch shows that move.
 
-const PAIRS := ["legionary,huscarl", "knight,chief", "shinobi,monk"]
+const PAIRS := ["legionary,huscarl", "ronin,immortal", "han_vanguard,chief", "impi,monk"]
 const LEVEL := 9  # both CPUs
 const LENGTHS := [1800, 1500, 1200]  # 30 s if there is one good enough, never under 20: longer ones come out coarse (pack_duel.py)
 const NEEDED := [1200, 960, 780]  # with need=: a rare move is worth a shorter fight
@@ -21,6 +21,7 @@ const MATCH := 3 * 60 * 60
 const STEP := 30  # frames between two stretches looked at
 const IDLE := 100  # frames with no move begun and no blow: longer is a lull
 const SIDE := 14.0  # world px both keep from the bridge's ends
+const MIDDLE := 130.0  # world px to each side of the middle: a fight that keeps there is the better one
 const TOP := 100.0  # world y of the highest ground point: over it a head would reach the logo
 const OUT := "res://build/duel_%s.json"
 const S := Fighter.State
@@ -56,7 +57,7 @@ func _run() -> void:
 		quit(1)
 		return
 	DirAccess.make_dir_recursive_absolute("res://build")
-	var pairs: Array = [_arg("pair", "")] if _arg("pair", "") != "" else PAIRS
+	var pairs: Array = _arg("pair", "").split("+") if _arg("pair", "") != "" else PAIRS
 	for pair: String in pairs:
 		var best := {score = -1.0}
 		if _arg("from", "") != "":
@@ -175,6 +176,8 @@ func _look_for(sim: Sim, number: int) -> Dictionary:
 			if now != "" and now != last[i]:
 				row.append(now)
 			last[i] = now
+			if absf(at.x - 240.0) > MIDDLE:
+				row.append("aside")
 			if Combat.aura(f.percent, f._t):
 				row.append("aura")
 		for e: Dictionary in sim.events:
@@ -206,6 +209,7 @@ func _worth(part: Array) -> Dictionary:
 	var moves := {}
 	var hits := 0
 	var aura := 0
+	var aside := 0
 	var quiet := 0
 	var lull := 0
 	for row: PackedStringArray in part:
@@ -214,13 +218,16 @@ func _worth(part: Array) -> Dictionary:
 			if w == "aura":
 				aura += 1
 				continue
+			if w == "aside":
+				aside += 1
+				continue
 			quiet = 0
 			if w == "hit":
 				hits += 1
 			else:
 				moves[w] = moves.get(w, 0) + 1
 		lull = maxi(lull, quiet)
-	var score: float = minf(hits, 25) * 0.4 + (5.0 if aura > 120 else 0.0) - maxf(lull - IDLE, 0.0) * 0.1 + part.size() / 300.0
+	var score: float = minf(hits, 25) * 0.4 + (5.0 if aura > 120 else 0.0) - maxf(lull - IDLE, 0.0) * 0.1 + part.size() / 300.0 - 15.0 * aside / part.size()
 	for m: String in moves:
 		score += 8.0 if m.get_slice(" ", 1).trim_suffix("_air") in SPECIALS else 0.7
 	return {score = score, hits = hits, lull = lull, aura = aura, moves = moves}

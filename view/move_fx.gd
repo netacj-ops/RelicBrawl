@@ -27,6 +27,7 @@ var back := Node2D.new()  # under every fighter
 var _still: Dictionary = {}  # fighter number -> ticks he has stood still in blows of this move: a trail that `runs` goes on at half its pace
 var ghosts := Node2D.new()  # the spirit animals: over `back`, under every fighter too
 var spirits: Dictionary = {}  # name -> its settings (view/spirit.gd): content/spirits.json
+var air := Color.WHITE  # the light of the picture the animals stand in, if not a fight (view/title_screen.gd)
 var _beasts: Array = []  # [canvas item, its material], one for each Beast drawn at once
 var rain := Callable()  # Sim.rain_balls, set by the fight: the Medjay's six fire balls are one shot
 var trail := Callable()  # Finisher.trail, set by the fight: how strong a blade's own trail shows in the finishing hold
@@ -653,6 +654,7 @@ func _draw_spirits() -> void:
 				var made := RenderingServer.canvas_item_create()
 				var mat := ShaderMaterial.new()
 				mat.shader = Beast.SHADER
+				mat.set_shader_parameter("air", Vector3(air.r, air.g, air.b))
 				RenderingServer.canvas_item_set_parent(made, ghosts.get_canvas_item())
 				RenderingServer.canvas_item_set_material(made, mat.get_rid())
 				RenderingServer.canvas_item_set_custom_rect(made, true, Rect2(-1e5, -1e5, 2e5, 2e5))  # the shader moves what is in it

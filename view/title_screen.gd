@@ -253,6 +253,8 @@ class Duel:
 
 	func _init() -> void:
 		_moving.remove_child(_moving.back)
+		_moving.ghosts.modulate = Color(1.0 / GRADE.r, 1.0 / GRADE.g, 1.0 / GRADE.b)  # their corners' colours are words to the shader, no colours
+		_moving.air = GRADE
 		_world.draw.connect(_ground)
 		for n: Node2D in [_moving.back, _lies, _shades, _under, _world, _over, _moving]:
 			add_child(n)
