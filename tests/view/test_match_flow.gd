@@ -556,6 +556,22 @@ func test_a_guest_by_code_shows_his_page() -> void:
 	await wait_process_frames(1)
 
 
+## Who hosts a line-up match has picked his line: the room has all of it and does not send him to pick again.
+func test_a_hosted_blood_oath_keeps_the_hosts_line() -> void:
+	var game := _game()
+	var his := PackedStringArray(["monk", "knight", "huscarl"])
+	game.rules.mode = MatchRules.Mode.LINEUP
+	game.lineup.resize(1)
+	game.lineup[0] = his
+	game._stage_chosen("swamp", true, LoopbackTransport.new(LoopbackTransport.hub(5, 0, 0, 0), 0))
+	assert_eq(game.net.rules.mode, MatchRules.Mode.LINEUP)
+	assert_eq(game.net.line, his)
+	game._net_tick()
+	assert_null(game.chooser)
+	game.net.leave()
+	await wait_process_frames(1)
+
+
 ## With stage choice Random a match starts without the select, but who asks for it gets it.
 func test_random_still_shows_the_stages_to_who_asks() -> void:
 	var rules := MatchRules.new()

@@ -17,6 +17,7 @@ signal back
 signal training  # view/training.gd
 signal how  # view/moves_screen.gd: how to play, and every fighter's moves
 signal credits  # view/credits_screen.gd
+const PITCH := 54.0  # from one large word to the next: more air between them than they are high
 signal oath(hosting: bool)  # a line-up match (RulesScreen.LINEUP_NAME): at this computer, or in a room he hosts
 signal invite(id: int)  # a friend is called into a new room (view/friends_screen.gd)
 signal random  # online: anybody who looks too
@@ -59,19 +60,19 @@ func _init() -> void:
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(box)
 	_net.hide()
-	_first = _word(_main, "Local play", 190, local.emit, 47)
-	_online = _word(_main, "Online", 237, func() -> void: _show_net(true), 47)
-	_oath = _word(_main, RulesScreen.LINEUP_NAME, 284, func() -> void: _show_net(true, true), 47)
-	_word(_main, "Conquest", 331, func() -> void:
+	_first = _word(_main, "Local play", 150, local.emit)
+	_online = _word(_main, "Online", 204, func() -> void: _show_net(true))
+	_oath = _word(_main, RulesScreen.LINEUP_NAME, 258, func() -> void: _show_net(true, true))
+	_word(_main, "Conquest", 312, func() -> void:
 		var list := SoloScreen.new()
 		list.play.connect(solo.emit)
-		over(self, list), 47)
-	_word(_main, "Training", 378, training.emit, 47)
-	_word(_main, "Profile", 425, func() -> void:
+		over(self, list))
+	_word(_main, "Training", 366, training.emit)
+	_word(_main, "Profile", 420, func() -> void:
 		var page := ProfileScreen.new()
 		page.invite.connect(invite.emit)
 		over(self, page)
-		page.back.connect(_news), 47)
+		page.back.connect(_news))
 	_news()
 	_quiet("How to play", how.emit)
 	_quiet("Controls and sound", controls.emit)  # the volumes and full screen are on that screen too
@@ -80,33 +81,33 @@ func _init() -> void:
 	_quiet("Archive", func() -> void: over(self, ArchiveScreen.new()))
 	if not web:
 		_quiet("Quit", func() -> void: get_tree().quit())
-	_here = _word(_net, "On this screen", 168, func() -> void:
+	_here = _word(_net, "On this screen", 150, func() -> void:
 		left = RulesScreen.LINEUP_NAME
 		oath.emit(false))
 	_here.hide()
-	var anybody: Button = _word(_net, "Random match", 168, func() -> void:
+	var anybody: Button = _word(_net, "Random match", 150, func() -> void:
 		if RandomMatch.closed:
 			_wrong(RandomMatch.CLOSED)
 		else:
 			random.emit())
-	var hosting: Button = _word(_net, "Host", 236, func() -> void:
+	var hosting: Button = _word(_net, "Host", 210, func() -> void:
 		if _sworn:
 			left = RulesScreen.LINEUP_NAME
 			oath.emit(true)
 		else:
 			host.emit())
-	var joining: Button = _word(_net, "Join", 292, func() -> void:
+	var joining: Button = _word(_net, "Join", 264, func() -> void:
 		if _code.text == "" and on_pad:
 			over(self, Letters.new(_code))
 		else:
 			join_code(_code.text))
-	var friends: Button = _word(_net, "Friends", 440, func() -> void:
+	var friends: Button = _word(_net, "Friends", 420, func() -> void:
 		var list := FriendsScreen.new()
 		list.invite.connect(invite.emit)
 		over(self, list))
 	_code.placeholder_text = "Friend's code"
 	_code.text = last_code  # shown only, never joined by itself: a refused code would be refused again, with no way out
-	_code.position = Vector2(MenuScene.X, 334)
+	_code.position = Vector2(MenuScene.X, 316)
 	_code.size = Vector2(230, 40)
 	for look: StringName in [&"normal", &"focus", &"read_only"]:  # free letters: the scene draws the line under them
 		_code.add_theme_stylebox_override(look, StyleBoxEmpty.new())
@@ -198,9 +199,8 @@ func _news() -> void:
 	scene.news = Profile.news("title").size() + Profile.news("card").size()
 
 
-## `tall`: the line's height, no more than it is to the next one.
-func _word(on: Control, text: String, base: float, pressed: Callable, tall := 56) -> Button:
-	var b: Button = _line(on, text, Rect2(0, base + 13.0 - tall, 430, tall), pressed)
+func _word(on: Control, text: String, base: float, pressed: Callable) -> Button:
+	var b: Button = _line(on, text, Rect2(0, base + 13.0 - PITCH, 430, PITCH), pressed)
 	scene.add_word(b, base)
 	return b
 
