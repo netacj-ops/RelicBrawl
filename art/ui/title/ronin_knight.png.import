@@ -2,16 +2,15 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b2um28citxjfa"
-path="res://.godot/imported/title_waves.png-18d3a9e3439ad801ce22155fcf1ecbd5.ctex"
+path="res://.godot/imported/ronin_knight.png-b996e21b298ce56e831114c6fe89c62a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/bg/title_waves.png"
-dest_files=["res://.godot/imported/title_waves.png-18d3a9e3439ad801ce22155fcf1ecbd5.ctex"]
+source_file="res://art/ui/title/ronin_knight.png"
+dest_files=["res://.godot/imported/ronin_knight.png-b996e21b298ce56e831114c6fe89c62a.ctex"]
 
 [params]
 

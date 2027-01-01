@@ -13,7 +13,7 @@ extends SceneTree
 ## and the stretch shows that move.
 ## lives=1 end=1: the stretch is the match's last, in which the first man wins by a finishing blow.
 
-const PAIRS := ["legionary,huscarl", "ronin,immortal", "han_vanguard,chief", "impi,monk"]
+const PAIRS := ["legionary,huscarl", "ronin,knight", "han_vanguard,chief", "impi,monk"]
 const LEVEL := 9  # both CPUs
 const LENGTHS := [1800, 1500, 1200]  # 30 s if there is one good enough, never under 20: longer ones come out coarse (pack_duel.py)
 const ENDS := [1200, 960, 780, 660, 540]  # with end=: late in a match they are thrown high and far
@@ -297,6 +297,7 @@ func _seen() -> Array:
 	_drops(over)
 	var rest := {}
 	_lies(rest)
+	_lights(rest)
 	_moving(fx.moving, rest)
 	_bubbles(rest)
 	return [under, over, rest]
@@ -323,6 +324,15 @@ func _layers(back: bool, to: Array) -> void:  # as FxLayers._draw_on()
 func _broken(layer: int, to: Array) -> void:  # the floor round a man driven into it, as Buried._draw_on()
 	for p: Array in game.effects.buried.pieces(layer):
 		_piece(to, p[0], p[1], p[2], p[3] * 2.0, Vector2.ONE, p[4], p[5])
+
+
+## The light the two throw (Lighting.attack_lights) and where a blow landed: the title's own Lighting plays them again.
+func _lights(rest: Dictionary) -> void:
+	for l: Dictionary in game.lighting.attack_lights(game.frames, game.sim).values():
+		_add(rest, "lights", [l.src, roundi(l.at.x * 10.0), roundi(l.at.y * 10.0), (l.colour as Color).to_html(false), snappedf(l.strength, 0.001), l.reach, int(l.own), int(l.flicker)])
+	for e: Dictionary in game.sim.events:
+		if e.type == "hit" and int(e.get("damage", 0)) > 0:
+			_add(rest, "hits", [int(e.get("x", 0)), int(e.get("y", 0)), int(e.damage), int(e.get("hitlag", 0))])
 
 
 ## The finishing blow's pieces as view/finisher.gd place() and _draw_air() have them. Not its liquid: each drop of it is a drawn one here;
