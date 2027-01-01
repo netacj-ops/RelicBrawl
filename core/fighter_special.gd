@@ -156,6 +156,8 @@ func _special(stage: Stage) -> void:
 	elif mv.hold_go >= 0 and state_frame == mv.hold_at + 1 and charge >= mv.hold_max and (mv.horns.is_empty() or Horns.out(self) > 0):
 		_start_special(mv.hold_go)
 		return
+	if mv.next_waits and state_frame < mv.next_from and _waiting(InputFrame.SPECIAL):
+		buffer &= ~(NO_PRESS << _slot_shift(InputFrame.SPECIAL))  # as if pressed now
 	if mv.next >= 0 and state_frame >= (mv.next_from if hit_mask != 0 else mv.next_from_whiff) and (_use(InputFrame.SPECIAL)
 			or (mv.next_attack and _use(InputFrame.ATTACK))):
 		_start_special(mv.next if mv.next_ways.is_empty() else mv.next_ways[_way_held()])

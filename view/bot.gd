@@ -135,6 +135,7 @@ const PILUM_LINE := 26  # and flies in its way, px up or down
 const CALTROPS := Vector2i(33, 68)  # px: in the way of one who comes
 const WHEEL := 37  # px
 const TESTUDO := 54  # px: the swords out of it find him here
+const BURST_BEHIND := 38  # and behind him
 const HUNT := Vector2i(45, 150)  # px: the Immortal calls a beast at one in here:
 const HOUND := Vector2i(40, 112)  # the hound runs him down here,
 const FALCON := Vector2i(42, 64)  # the falcon comes down here,
@@ -1670,6 +1671,9 @@ static func _in_legion(f: Fighter, t: Fighter, mv: Moves.Move, st: Stage, dice: 
 			return InputFrame.pack(InputFrame.SPECIAL | InputFrame.SHIELD, 0, 0)
 		var on: bool = t.intangible() or (ahead > PILUM_NEAR and (f.charge < mv.hold_max or absi(over) > PILUM_LINE))
 		return InputFrame.pack(InputFrame.SPECIAL if on else 0, 0, 0)
+	if mv.wall != Moves.NONE and mv.hold_at < 0:  # come down in his shields: the burst when one stands at their swords, else they open by themselves
+		var near: bool = ahead >= -BURST_BEHIND and ahead <= TESTUDO and absi(t.y - f.y) < 30 * SUB and not t.intangible()
+		return InputFrame.pack(InputFrame.SPECIAL if near and f.state_frame % 2 == 0 else 0, 0, 0)
 	if mv.wall != Moves.NONE:
 		var toward: int = signi(t.x - f.x)
 		var brink: int = (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) / SUB

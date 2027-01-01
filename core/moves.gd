@@ -119,6 +119,7 @@ class Move:
 	var air_once := false        # specials: once until he lands, takes a ledge or is hit
 	var aim_turn := false        # a back stick on aim_frame turns him round
 	var next_attack := false     # an Attack press goes on to `next` too
+	var next_waits := false      # specials: a press that came before next_from waits for it, however early
 	var on_land := -1            # specials: landing in it starts this one
 	var on_hit := -1             # specials: once it has struck a body, or slammed the one it holds, it goes on to this one,
 	var on_block := -1           # and once only a shield, or a counter, has stopped it, to this one
@@ -558,6 +559,7 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 		elif (mv.next >= NAMES.size()) != (kind == Kind.SPECIAL) and kind != Kind.TILT and kind != Kind.JAB:  # a tilt's may be a follow-up of his own, a jab's another jab
 			errors.append("%s: \"next\" must be %s." % [at, "another special" if kind == Kind.SPECIAL else "an attack"])
 		mv.next_attack = d.get("next_attack", false) == true
+		mv.next_waits = d.get("next_waits", false) == true
 		mv.next_from = _num(d, "next_from", 0, mv.iasa - 1, at, errors)
 		mv.next_from_whiff = mv.next_from
 		if d.has("next_from_whiff"):
@@ -776,7 +778,7 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 			errors.append("%s: \"air_len\" ends it before it is held or hits." % at)
 	if mv.on_land >= 0 and all[mv.on_land] == mv.name:
 		errors.append("%s: \"on_land\" is the move itself." % at)
-	for pair: Array in [["next_attack", "next"], ["helpless_drift", "helpless"], ["hit_frees", "helpless"]]:
+	for pair: Array in [["next_attack", "next"], ["next_waits", "next"], ["helpless_drift", "helpless"], ["hit_frees", "helpless"]]:
 		if d.has(pair[0]) and not d.has(pair[1]):
 			errors.append("%s: \"%s\" needs \"%s\"." % [at, pair[0], pair[1]])
 

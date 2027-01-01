@@ -328,6 +328,120 @@ func test_the_testudo_drops_from_the_air() -> void:
 	assert_eq(_doing(f), "testudo_land")
 
 
+## He comes down in his shields, `gap` px beside the other, and has just landed.
+func _dropped(gap: int, keep := N, late := -1) -> Sim:
+	var sim := _sim(300)
+	_put(sim, 0, 200, 90)
+	_put(sim, 1, 200 + gap, 0)
+	var f: Fighter = sim.fighters[0]
+	_step(sim, _in(SP, 0, 127), 1)
+	for k in 60:
+		if _doing(f) == "testudo_land":
+			break
+		_step(sim, _in(SP) if f.y > sim.stage.floor_y - late * SUB and f.state_frame >= 9 else keep, 1)
+	assert_eq(_doing(f), "testudo_land")
+	return sim
+
+
+func test_the_shields_stay_locked_after_the_drop_until_he_presses_again() -> void:
+	for keep: int in [N, _in(SP)]:  # let go of, or kept down all the time: no press
+		var sim := _dropped(300, keep)
+		var f: Fighter = sim.fighters[0]
+		var x: int = f.x
+		var held := 0
+		var open := 0
+		for k in 90:
+			held += int(_doing(f) == "testudo_land" and f.walled())
+			open += int(_doing(f) == "testudo_open")
+			assert_ne(_doing(f), "testudo_burst")
+			_step(sim, _in(0 if keep == N else SP, 127), 1)
+		assert_between(held, 49, 51)
+		assert_between(open, 23, 25)
+		assert_eq(f.x, x, "he stands")
+	for at: int in [2, 20, 40]:
+		var sim := _dropped(300, _in(SP))
+		var f: Fighter = sim.fighters[0]
+		_step(sim, N, at - 1)
+		_step(sim, _in(SP), 1)
+		var burst := 0
+		for k in 12:
+			if _doing(f) != "testudo_burst":
+				burst += 1
+				_step(sim, N, 1)
+		assert_eq(_doing(f), "testudo_burst", "pressed %d after he landed" % at)
+		assert_between(at + burst, maxi(at, 7), maxi(at, 8) + 2)
+
+
+func test_a_press_just_before_he_lands_bursts_too() -> void:
+	var sim := _dropped(300, N, 40)  # four or five ticks of his fall
+	_step(sim, N, 9)
+	assert_eq(_doing(sim.fighters[0]), "testudo_burst")
+
+
+func test_the_landing_wall_is_the_testudos() -> void:
+	var sim := _dropped(300)
+	var f: Fighter = sim.fighters[0]
+	_put(sim, 1, 226, 0)
+	sim.fighters[1].facing = -1
+	sim.fighters[1]._start_attack(Moves.id_of("ftilt"), -1)
+	assert_gt(_of(_step(sim, N, 24), "wall"), 0)
+	assert_eq(f.percent, 0)
+	assert_gt(f.caught, 100)
+	var took: int = f.caught
+	_step(sim, _in(SP), 1)
+	_step(sim, N, 2)
+	assert_eq(_doing(f), "testudo_burst")
+	assert_eq(f.caught, took, "the burst deals what it took")
+	sim = _dropped(300)
+	f = sim.fighters[0]
+	_put(sim, 1, 226, 0)
+	f.caught = 255
+	sim.fighters[1]._start_attack(Moves.id_of("ftilt"), -1)
+	_step(sim, N, 20)
+	assert_eq(_doing(f), "testudo_broken")
+	sim = _dropped(300)
+	_put(sim, 1, 224, 0)
+	sim.fighters[1].facing = -1
+	_step(sim, N, 1, _in(InputFrame.GRAB))
+	_step(sim, N, 12)
+	assert_eq(sim.fighters[0].state, S.HELD)
+
+
+## How often the drop and the burst hit as one: every place under him, the burst as early as it goes, a foe of middle weight.
+## Too sure would be a kill he cannot answer.
+func test_the_drop_and_the_burst() -> void:
+	for percent: int in [0, 40, 80, 120]:
+		var hit := 0
+		var both := 0
+		var killed := 0
+		for gap in range(-26, 27, 2):
+			var sim := _sim(300)
+			_put(sim, 0, 200, 90)
+			_put(sim, 1, 200 + gap, 0)
+			var f: Fighter = sim.fighters[0]
+			var g: Fighter = sim.fighters[1]
+			g.percent = percent * 1000
+			var lives: int = g.lives
+			_step(sim, _in(SP, 0, 127), 1)
+			var free := false
+			var struck := 0
+			for k in 160:
+				var was: int = f.state_frame
+				var seen := _step(sim, _in(SP) if _doing(f) == "testudo_land" and was % 2 == 1 else N, 1)
+				if _hits(seen) > 0:
+					struck += 1
+					if struck == 1:
+						hit += 1
+					elif struck == 2 and not free:
+						both += 1
+				elif struck == 1 and g.stun <= 0 and g.hitlag <= 0:
+					free = true
+			killed += int(struck > 1 and g.lives < lives)
+		gut.p("COMBO at %d %%: the drop hit %d of 27, the burst with it %d, killed %d" % [percent, hit, both, killed])
+		if percent == 0:
+			assert_eq(killed, 0)
+
+
 func test_a_beast_that_strikes_wakes_the_next() -> void:
 	var sim := _sim(30)
 	var f: Fighter = sim.fighters[0]
