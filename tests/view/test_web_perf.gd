@@ -33,7 +33,7 @@ func test_the_title_reads_only_its_pairs_and_all_before_the_first() -> void:
 		var pair: String = TitleScreen.PAIRS[k % TitleScreen.PAIRS.size()]
 		assert_eq(title._duel.tex.resource_path, TitleScreen.DIR + pair + ".png")
 		assert_lte(title._duel.tex.get_width() * title._duel.tex.get_height(), 2048 * 2560, "%s: no more to load than the first title's 60 strips" % pair)
-		assert_between(title._duel.ticks.size(), 1200, 2400, pair + ": 20 to 40 s")
+		assert_between(title._duel.ticks.size(), 720 if pair == TitleScreen.BLOODY else 1200, 2400, pair + ": 20 to 40 s, the one that ends in a finishing blow from 12 s")
 		assert_true(title._duel.ticks.all(func(tick: Array) -> bool:
 			return tick[0].filter(func(p: Array) -> bool: return p.size() > 7 and p[7] == TitleScreen.Duel.Kind.LIT).size() >= 1), pair + ": somebody is always there")
 		var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(TitleScreen.DIR + pair + ".json"))["match"]
@@ -49,7 +49,7 @@ func test_the_title_reads_only_its_pairs_and_all_before_the_first() -> void:
 func test_the_title_takes_its_other_fights_in_as_they_arrive() -> void:
 	Packs._looked = true
 	Packs.on = true
-	Packs._packs = {"title/" + TitleScreen.PAIRS[1]: [], "title/" + TitleScreen.PAIRS[2]: []}
+	Packs._packs = {"title/" + TitleScreen.PAIRS[1]: [], "title/" + TitleScreen.PAIRS[2]: [], "title/" + TitleScreen.PAIRS[3]: []}
 	var title: TitleScreen = autofree(TitleScreen.new())
 	assert_eq(title._duel._read.keys(), [TitleScreen.DIR + TitleScreen.PAIRS[0]], "only what is here")
 	title._process(title._duel.ticks.size() / 60.0 + 0.02)
@@ -66,7 +66,8 @@ func test_the_title_takes_its_other_fights_in_as_they_arrive() -> void:
 	title._process(title._duel.ticks.size() / 60.0 + 0.02)
 	assert_eq(title._pair, 2, "its turn, past the one still on its way")
 	assert_eq(title._duel.tex.resource_path, TitleScreen.DIR + TitleScreen.PAIRS[2] + ".png")
-	assert_not_null(title._duel._chain, "the Shinobi's chain came with it")
+	for name: String in title._duel._read[TitleScreen.DIR + TitleScreen.PAIRS[2]][8]:
+		assert_not_null(title._duel._moving.sheets[name].tex, name + " came with it")
 	title._process(title._duel.ticks.size() / 60.0 + 0.02)
 	assert_eq(title._pair, 0)
 	Packs.on = false

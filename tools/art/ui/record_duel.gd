@@ -7,17 +7,25 @@ extends SceneTree
 ## speed. Nothing is drawn here.
 ##   godot --headless --path . -s res://tools/art/ui/record_duel.gd -- stage=causeway cpu=1,2 players=2 lives=3 minutes=7
 ##   python -B tools/art/ui/pack_duel.py          cuts the pieces it names into art/ui/title/<pair>.png and .json
-## Both again whenever a fighter's drawings or moves change. pair=monk,knight: only that one; seed=7 from=600 length=1500: that
+## Both again whenever a fighter's drawings or moves change. pair=monk,knight: only that one, a+b two; seed=7 from=600 length=1500: that
 ## stretch, unsearched. A new pair: a line in PAIRS here and in view/title_screen.gd.
+## wake=900 need=bull_charge: every so many frames the first man's spirit animals have come as far as the last of them, as after three hits,
+## and the stretch shows that move.
+## lives=1 end=1: the stretch is the match's last, in which the first man wins by a finishing blow.
 
-const PAIRS := ["monk,huscarl", "knight,chief", "shinobi,monk"]
+const PAIRS := ["legionary,huscarl", "ronin,immortal", "han_vanguard,chief", "impi,monk"]
 const LEVEL := 9  # both CPUs
 const LENGTHS := [1800, 1500, 1200]  # 30 s if there is one good enough, never under 20: longer ones come out coarse (pack_duel.py)
+const ENDS := [1200, 960, 780, 660, 540]  # with end=: late in a match they are thrown high and far
+const NEEDED := [1200, 960, 780]  # with need=: a rare move is worth a shorter fight
 static var AT_ONCE := clampi(OS.get_processor_count(), 1, 3)  # matches searched side by side
 const MATCH := 3 * 60 * 60
 const STEP := 30  # frames between two stretches looked at
 const IDLE := 100  # frames with no move begun and no blow: longer is a lull
 const SIDE := 14.0  # world px both keep from the bridge's ends
+const AFTER := 90  # frames after the win that still show: the pieces come to rest
+const FALL := 170  # and before it, in which the beaten one may be anywhere
+const MIDDLE := 130.0  # world px to each side of the middle: a fight that keeps there is the better one
 const TOP := 100.0  # world y of the highest ground point: over it a head would reach the logo
 const OUT := "res://build/duel_%s.json"
 const S := Fighter.State
@@ -30,7 +38,13 @@ var _cell_at: Dictionary = {}
 var tints: Array = []
 var rules: Array = []  # the entries of content/move_fx.json that showed, as they were
 var wakes: Array = []  # {side, points}: every joint a wake ever had
+var floors: Array = []  # what blood lay on the floor, each time it changed: numbers in `stains`
+var stains: Array = []  # [piece, ...]
+var sheets := {}  # the fighters' own sheets that the bursts and wakes need: name -> its path
 var chain := ""  # the fighter with a flying chain (ChainView), if one is in it
+var _born := 0
+var wake := int(_arg("wake", "-1"))
+var ending := _arg("end", "") != ""
 var _known: Array = []  # [MoveFx's wake, its number in `wakes`, its last joint]
 
 
@@ -43,18 +57,20 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame  # the game's _ready has run: its sim and tuning exist
 	FighterSelect.levels.fill(LEVEL)
+	Finisher.force = ending
 	if game.cpu_mode != Bot.Mode.FIGHT or not game._is_cpu(0) or not game._is_cpu(1):
 		push_error("both have to be the CPU, fighting: cpu=1,2")
 		quit(1)
 		return
 	DirAccess.make_dir_recursive_absolute("res://build")
-	var pairs: Array = [_arg("pair", "")] if _arg("pair", "") != "" else PAIRS
+	var pairs: Array = _arg("pair", "").split("+") if _arg("pair", "") != "" else PAIRS
 	for pair: String in pairs:
 		var best := {score = -1.0}
 		if _arg("from", "") != "":
 			best = {score = 0.0, seed = int(_arg("seed", "1")), from = int(_arg("from", "0")), length = int(_arg("length", "1500"))}
 			_start(pair, best.seed)
 			for n in best.from + best.length:
+				_wake(game.sim, n)
 				_think(game.sim)
 			best.sum = _sum(game.sim)
 		else:
@@ -79,23 +95,31 @@ func _run() -> void:
 
 
 func _record(pair: String, best: Dictionary) -> void:
-	for a: Array in [cells, tints, rules, wakes, _known]:
+	for a: Array in [cells, tints, rules, wakes, _known, floors, stains]:
 		a.clear()
 	_cell_at.clear()
+	sheets.clear()
+	game.gore.clear()
 	chain = ""
 	_start(pair, best.seed)
 	for n in best.from:
+		_wake(game.sim, n)
 		_step()
 	var ticks: Array = []
+	var shown := 0
 	for n in best.length:
+		_wake(game.sim, best.from + n)
 		_step()
+		shown += int(not game.finisher._show.is_empty())
 		ticks.append(_seen())
-	if best.sum != _sum(game.sim):  # the match watched is the match found
+	if ending:
+		print("  finishing blow shown for %d ticks, winner %d" % [shown, game.sim.winner()])
+	elif best.sum != _sum(game.sim):  # the match watched is the match found
 		push_error("%s: the match did not play the same twice" % pair)
 		return
 	var file := FileAccess.open(OUT % pair.replace(",", "_"), FileAccess.WRITE)
 	file.store_string(JSON.stringify({"match": {"stage": game.stage_id, "seed": best.seed, "from": best.from, "levels": FighterSelect.levels.slice(0, 2)},
-			"cells": cells, "tints": tints, "rules": rules, "wakes": wakes, "chain": chain, "ticks": ticks}))
+			"cells": cells, "tints": tints, "rules": rules, "wakes": wakes, "floors": floors, "stains": stains, "sheets": sheets, "chain": chain, "ticks": ticks}))
 	print("  level %d v level %d, %d ticks, %d pieces" % [FighterSelect.levels[0], FighterSelect.levels[1], ticks.size(), cells.size()])
 
 
@@ -130,6 +154,11 @@ func _think(sim: Sim) -> void:
 	sim.step(inputs)
 
 
+func _wake(sim: Sim, n: int) -> void:
+	if wake > 0 and n % wake == 0:
+		sim.fighters[0].charges = Fighter.CHARGES - 3
+
+
 func _sum(sim: Sim) -> Array:
 	return sim.fighters.map(func(f: Fighter) -> Array: return [f.x, f.y, f.state, f.state_frame, f.percent, f.lives])
 
@@ -137,25 +166,38 @@ func _sum(sim: Sim) -> Array:
 ## The liveliest stretch of `sim`, match `number`: {score, seed, from, length, sum, hits, lull, moves}. Every special each man shows
 ## counts most, then his other moves, the blows, the Shaolin's aura; a lull costs.
 func _look_for(sim: Sim, number: int) -> Dictionary:
+	var best := {score = -1.0, seed = number, longest = 0}
 	var did: Array = []  # per frame: null when it may not be shown, else what began on it
 	var sums: Array = []
 	var last := ["", ""]
 	for n in MATCH:
+		_wake(sim, n)
 		_think(sim)
 		if sim.winner() != -1:
+			best.won = sim.winner()
+			if ending and sim.winner() == 0:
+				for k in range(maxi(did.size() - FALL, 0), did.size()):
+					if did[k] == null:
+						did[k] = PackedStringArray()
+				for k in AFTER:
+					did.append(PackedStringArray())
+					sums.append([])
+				best.clean = did.size() - 1 - did.rfind(null)
 			break
 		var row := PackedStringArray()
 		var fine := true
 		for i in 2:
 			var f: Fighter = sim.fighters[i]
 			var at := Vector2(f.x, f.y) / Fighter.SUB
-			fine = fine and f.state not in [S.OUT, S.RESPAWN] and at.x > SIDE and at.x < 480 - SIDE and at.y > TOP and at.y < 201.0
+			fine = fine and f.state not in [S.OUT, S.RESPAWN] and at.x > SIDE and at.x < 480 - SIDE and at.y > (TOP if not ending else 80.0) and at.y < 201.0
 			var now := ""
 			if f.state in [S.ATTACK, S.AIR_ATTACK, S.SPECIAL] and f.move >= 0 and f.move < f._moves.names.size():
 				now = "%d %s" % [i, f._moves.names[f.move]]
 			if now != "" and now != last[i]:
 				row.append(now)
 			last[i] = now
+			if absf(at.x - 240.0) > MIDDLE:
+				row.append("aside")
 			if Combat.aura(f.percent, f._t):
 				row.append("aura")
 		for e: Dictionary in sim.events:
@@ -163,15 +205,19 @@ func _look_for(sim: Sim, number: int) -> Dictionary:
 				row.append("hit")
 		did.append(row if fine else null)
 		sums.append(_sum(sim))
-	var best := {score = -1.0, seed = number, longest = 0}
+	var need := "" if _arg("need", "") == "" else "0 " + _arg("need", "")
 	var run := 0
 	for row: Variant in did:
 		run = run + 1 if row != null else 0
 		best.longest = maxi(best.longest, run)
-	for length: int in LENGTHS:
-		for from in range(0, did.size() - length, STEP):
+	for length: int in ENDS if ending else LENGTHS if need == "" else NEEDED:
+		for from in range(0, did.size() - length, STEP) if not ending else [did.size() - length]:
+			if from < 0 or (ending and (sums.is_empty() or sums[-1] != [])):
+				continue
 			var part: Array = did.slice(from, from + length)
 			if part.has(null):
+				continue
+			if need != "" and not part.slice(60, -120).any(func(row: PackedStringArray) -> bool: return row.has(need)):
 				continue
 			var got := _worth(part)
 			if got.score > best.score:
@@ -184,6 +230,7 @@ func _worth(part: Array) -> Dictionary:
 	var moves := {}
 	var hits := 0
 	var aura := 0
+	var aside := 0
 	var quiet := 0
 	var lull := 0
 	for row: PackedStringArray in part:
@@ -192,13 +239,16 @@ func _worth(part: Array) -> Dictionary:
 			if w == "aura":
 				aura += 1
 				continue
+			if w == "aside":
+				aside += 1
+				continue
 			quiet = 0
 			if w == "hit":
 				hits += 1
 			else:
 				moves[w] = moves.get(w, 0) + 1
 		lull = maxi(lull, quiet)
-	var score: float = minf(hits, 25) * 0.4 + (5.0 if aura > 120 else 0.0) - maxf(lull - IDLE, 0.0) * 0.1 + part.size() / 300.0
+	var score: float = minf(hits, 25) * 0.4 + (5.0 if aura > 120 else 0.0) - maxf(lull - IDLE, 0.0) * 0.1 + part.size() / 300.0 - 15.0 * aside / part.size()
 	for m: String in moves:
 		score += 8.0 if m.get_slice(" ", 1).trim_suffix("_air") in SPECIALS else 0.7
 	return {score = score, hits = hits, lull = lull, aura = aura, moves = moves}
@@ -227,6 +277,7 @@ func _seen() -> Array:
 		_broken(4 + game.frames.find(n), under)
 		_man(n, under, Kind.LIT, true)
 		_broken(game.frames.find(n), under)
+	_torn(under, over)
 	for i in 2:
 		var p: FighterProps = game.props[i]
 		if p != null:
@@ -243,7 +294,9 @@ func _seen() -> Array:
 				_piece(over, s.tex, src, -s.anchor, e.at * 2.0 + (o * size).rotated(e.angle), size, e.angle, Color(Tempest.INK, Effects.DARK_EDGE))
 		_piece(over, s.tex, src, -s.anchor, e.at * 2.0, size, e.angle, Color(e.colour, e.colour.a * float(s.alpha)))
 	_layers(false, over)
+	_drops(over)
 	var rest := {}
+	_lies(rest)
 	_moving(fx.moving, rest)
 	_bubbles(rest)
 	return [under, over, rest]
@@ -272,6 +325,81 @@ func _broken(layer: int, to: Array) -> void:  # the floor round a man driven int
 		_piece(to, p[0], p[1], p[2], p[3] * 2.0, Vector2.ONE, p[4], p[5])
 
 
+## The finishing blow's pieces as view/finisher.gd place() and _draw_air() have them. Not its liquid: each drop of it is a drawn one here;
+## not what flies at the camera; for the six frames he hangs in two he is shown whole.
+func _torn(under: Array, over: Array) -> void:
+	var of: Finisher = game.finisher
+	if of._show.is_empty():
+		return
+	var s: Dictionary = of._show
+	if s.has("off") and s.chunks.is_empty():  # torn, and hidden for it
+		var him: FramePlayer = game.frames[s.who]
+		him.visible = true
+		_man(him, over, Kind.LIT, true)
+		him.visible = false
+	for n: Node in s.node.get_children():
+		if n is FramePlayer and n.visible:
+			_man(n, over if n.z_index > Doll.Z_SPAN else under, Kind.LIT)
+	for b: Dictionary in s.bits:
+		_piece(over if b.hit > 0 else under, Finisher._art["guts.png"], b.cell, -(b.cell.size / 2.0).round(), (b.at * 2.0).round(), Vector2.ONE * Finisher.TEXEL,
+				deg_to_rad(snappedf(b.turn, 30.0)), of._pale if b.bone else of._rush.tint)
+	for one: Dictionary in s.sprays:
+		var sheet: Dictionary = game.effects.sheets[one.sheet]
+		var first: int = int(one.get("first", 0))
+		var k: int = first + floori((s.clock - one.since) / sheet.ticks) if one.chunk >= 0 or s.flat < 0 or s.done == 2 else first + of._shown / int(sheet.ticks)
+		if k >= first and k < sheet.frames:
+			var mist: bool = one.sheet == "gore_mist"
+			var at: Vector2 = s.chunks[one.chunk].at if one.chunk >= 0 else one.at + (s.way * (s.clock - one.since) * 1.5 if mist else Vector2.ZERO)
+			_blood(over, sheet, k, 0, at * 2.0, Vector2(signf(s.way.x) if mist and s.way.x != 0.0 else float(one.get("side", 1.0)), 1.0), one.angle, one.get("tint", Color.WHITE))
+	for d: Dictionary in s.drops:
+		var sheet: Dictionary = game.effects.sheets.gore_splash if d.down else game.effects.sheets.gore_drops
+		if d.down:
+			_blood(over, sheet, int(d.some) * 7 % int(sheet.frames), 0, d.at * 2.0 + Vector2(0, d.off))
+		else:
+			_blood(over, sheet, clampi(int(d.v.length() / 9.0 * (sheet.frames - 1)), 0, sheet.frames - 1), 0, d.at * 2.0 + Vector2(0, d.off * minf(d.age / 20.0, 1.0)), Vector2.ONE, snappedf(d.v.angle() + Finisher.LEAN, PI / 12.0))
+
+
+## The fight's blood as view/run_through.gd _draw() has it in the air ...
+func _drops(to: Array) -> void:
+	for of: RunThrough in [game.gore]:
+		for s: Dictionary in of._sprays:
+			var sheet: Dictionary = game.effects.sheets[s.sheet]
+			_blood(to, sheet, int(s.age) / int(sheet.ticks), int(s.get("row", 0)), s.at * 2.0, Vector2(s.flip, s.get("flip_y", 1.0)), s.angle)
+		for d: Dictionary in of._drops:
+			if int(d.get("wait", 0)) > 0:
+				continue
+			if d.has("cell"):
+				_blood(to, game.effects.sheets.gore_bits, d.cell, 0, d.at * 2.0)
+				continue
+			var sheet: Dictionary = game.effects.sheets.gore_splash if d.down else game.effects.sheets.gore_drops
+			var k: int = int(d.some) * 7 % int(sheet.frames) if d.down else clampi(int(d.v.length() / 9.0 * (sheet.frames - 1)) + int(d.some) % 2, 0, sheet.frames - 1)
+			_blood(to, sheet, k, 0, (d.at + Vector2(0, d.off / 2.0 * (1.0 if d.down else minf(d.age / 20.0, 1.0)))) * 2.0, Vector2.ONE, 0.0 if d.down else snappedf(d.v.angle() + Finisher.LEAN, PI / 12.0))
+
+
+## ... and as view/gore.gd _draw_low() has it on the floor, in coarse steps of drying, so that it changes seldom. Not what falls in the water.
+func _lies(rest: Dictionary) -> void:
+	var g: Gore = game.gore
+	var now: Array = []
+	for m: Dictionary in g.marks:
+		if m.on != 0 or m.age < 0 or not game.effects.sheets.has(m.sheet):
+			continue
+		var dry := snappedf(lerpf(1.0, 0.62, clampf(m.age / float(Gore.DRY), 0.0, 1.0)), 0.05)
+		var left := snappedf(m.get("faint", 1.0) * (1.0 - m.gone / float(Gore.FADE)) * (1.0 - clampf((m.age - Gore.WASH[0]) / float(Gore.WASH[1] - Gore.WASH[0]), 0.0, 1.0)), 0.1)
+		var at := Vector2(m.x + g._stage.surface_end(0, -1) / float(Fighter.SUB), g._stage.surface_y(0) / float(Fighter.SUB)) * 2.0 + Vector2(0, m.off)
+		var one: Array = []
+		_blood(one, game.effects.sheets[m.sheet], m.cell, mini(m.age / FloorBlood.GROW, 3) if m.sheet != "gore_bits" else 0, at, Vector2(m.flip, 1.0), 0.0, Color(dry, dry, dry, left))
+		if not stains.has(one[0]):
+			stains.append(one[0])
+		now.append(stains.find(one[0]))
+	if floors.is_empty() or floors[-1] != now:
+		floors.append(now)
+	rest["floor"] = floors.size() - 1
+
+
+func _blood(to: Array, s: Dictionary, k: int, row: int, at: Vector2, flip := Vector2.ONE, turn := 0.0, tint := Color.WHITE) -> void:
+	_piece(to, s.tex, Rect2(Vector2(k, row) * s.cell, s.cell), -s.anchor, at.round(), flip * Finisher.TEXEL, turn, tint)
+
+
 func _add(rest: Dictionary, key: String, what: Array) -> void:
 	if not rest.has(key):
 		rest[key] = []
@@ -280,6 +408,7 @@ func _add(rest: Dictionary, key: String, what: Array) -> void:
 
 ## What MoveFx draws: the title hands the same wakes and bursts to a MoveFx of its own, which draws them (TitleScreen.Duel).
 func _moving(m: MoveFx, rest: Dictionary) -> void:
+	rest["men"] = m._men.map(func(p: Vector2) -> Array: return [snappedf(p.x, 0.05), snappedf(p.y, 0.05)])
 	for w: Dictionary in m._wakes.values():
 		var own: Array = []
 		for k: Array in _known:
@@ -296,10 +425,27 @@ func _moving(m: MoveFx, rest: Dictionary) -> void:
 			own[2] = p
 		_add(rest, "wakes", [own[1], points.size() - w.points.size(), points.size(), w.off, int(w.live), _rule(w.rule)])
 	for b: Dictionary in m._bursts:
-		_add(rest, "bursts", [_rule(b.rule), roundi(b.at.x * 20), roundi(b.at.y * 20), b.side, b.age, b.colour.to_html(), roundi(float(b.get("turn", b.rule.get("turn", 0.0)))), int(b.get("over", false)), b.get("frame", -1)])
+		if b.has("way"):  # drawn meanwhile: not in this tool
+			push_error("a spirit animal was drawn while it was recorded")
+		var more := {}  # what only some have, and how MoveFx knows it again from one tick to the next
+		for key: String in ["row", "big", "left", "handed", "reach"]:
+			if b.has(key):
+				more[key] = snappedf(b[key], 0.001)
+		if b.rule.has("spirit") or b.rule.has("grains"):
+			if not b.has("said") or absi(b.age - b.said[1]) > 1:  # it broke up: its way begins anew
+				_born += 1
+				b.said = [_born, b.age]
+			b.said[1] = b.age
+			more.merge({"n": b.said[0], "id": b.id, "who": b.who})
+			if b.has("rest"):
+				more.rest = [snappedf(b.rest.x, 0.01), snappedf(b.rest.y, 0.01)]
+		_add(rest, "bursts", [_rule(b.rule), roundi(b.at.x * 20), roundi(b.at.y * 20), b.side, b.age, b.colour.to_html(), roundi(float(b.get("turn", b.rule.get("turn", 0.0)))), int(b.get("over", false)), b.get("frame", -1)] + ([more] if not more.is_empty() else []))
 
 
 func _rule(r: Dictionary) -> int:
+	var s: Dictionary = game.effects.moving.sheets.get(r.sheet, {})
+	if s.get("who", "") != "":
+		sheets[r.sheet] = s.path
 	if not rules.has(r):
 		rules.append(r)
 	return rules.find(r)
@@ -367,6 +513,9 @@ func _strips(a: Aura, n: FramePlayer, behind: bool, to: Array) -> void:  # as Au
 ## One piece: [cell, x, y (view px x10), scale x, scale y (x1000), turn (x100), tint], then `says`: its Kind and that one's two numbers
 ## (LIT: on the ground, stuck so deep; GLOW: its line, its shine; SPENT: its age).
 func _piece(to: Array, tex: Texture2D, src: Rect2, off: Vector2, at: Vector2, size: Vector2, turn: float, tint: Color, zoom := 1.0, room := false, says: Array = []) -> void:
+	if tex is AtlasTexture:  # the blood's sheets lie in one picture
+		src.position += tex.region.position
+		tex = tex.atlas
 	var cell := [tex.resource_path, int(src.position.x), int(src.position.y), int(src.size.x), int(src.size.y), -off.x, -off.y, zoom, int(room)]
 	var key := str(cell)
 	if not _cell_at.has(key):

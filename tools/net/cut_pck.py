@@ -29,12 +29,15 @@ LATER = re.compile(r"LATER = JSON\.parse\('(\[.*?\])'\)")
 # sounds (art/sfx/own/<id>_*): nine tenths of a fighter's weight. The still maps and the shared music stay
 # in the first pack; each map's song (art/music/<map>/song.ogg) is a pack of its own, and what lives of a map with its win screen (living()) another. These few files of a fighter's folders are read as the game starts and stay in it too:
 FIRST_ALSO = {"art/fx/monk/aura.png", "art/fx/monk/aura.json", "art/frames/huscarl/carry.json"}
+# The title's first fight (PAIRS in view/title_screen.gd) shows the Legionary's beasts and trails: they come with it, not with him.
+FIRST_ALSO |= {"art/fx/move/%s.png" % n for n in ("lg", "lg_beasts", "lg_dust2", "lg_fine", "lg_fine2", "lg_wheel")}
 # The title opens on the first of its recorded fights (PAIRS in view/title_screen.gd); these come behind it, each a pack of its own:
-TITLE_LATER = {"knight_chief", "shinobi_monk"}
+TITLE_LATER = {"ronin_immortal", "han_vanguard_chief", "impi_monk"}
 # Large sheets of one fighter lie among everybody's in art/fx/move/: by how their names begin (main.gd's _packs_in lists them anew)
 OWN_SHEETS = {"rn": "ronin", "vg": "han_vanguard", "lg": "legionary", "ip": "impi", "im": "immortal", "mdj": "medjay", "bb": "pirate", "jag": "jaguar", "hl": "celtic_champion"}
-# In two packs: the fight above needs them, and so does the fighter, whichever arrives first. The same bytes are the same piece.
-TWICE = {"art/frames/shinobi/chain.png": "title/shinobi_monk", "art/frames/shinobi/chain.json": "title/shinobi_monk"}
+# In two packs: a fight above needs them ("sheets" in its .json), and so does the fighter, whichever arrives first. The same bytes are the same piece.
+TWICE = {"art/fx/move/%s.png" % n: "title/" + fight for fight, sheets in {"ronin_immortal": ("rn", "rn_ash", "rn_beasts", "im_beasts", "im_dust"),
+    "han_vanguard_chief": ("vg", "vg_beasts", "vg_low"), "impi_monk": ("ip_beasts", "ip_dust")}.items() for n in sheets}
 
 
 def digest(data: bytes) -> str:
@@ -167,7 +170,7 @@ def group_of(source: str, fighters: set, maps: dict = {}) -> str:
         return ""
     if plain.startswith("art/sfx/own/air_"):  # the maps' own air (view/ambience.gd): a map without it yet is silent
         return "air/maps"
-    fight = re.fullmatch(r"art/ui/title/([a-z0-9_]+)\.(?:png|json)", plain)
+    fight = re.fullmatch(r"art/ui/title/([a-z0-9_]+?)(?:_light)?\.(?:png|json)", plain)
     if fight:
         return "title/" + fight.group(1) if fight.group(1) in TITLE_LATER else ""
     sheet = re.fullmatch(r"art/fx/move/([a-z]+)(?:_[a-z0-9_]+)?\.png", plain)
@@ -386,10 +389,10 @@ def self_test() -> None:
         ".godot/imported/far.png-01.ctex": content(4, 3000), "art/stages/quay/stage.json": b'{"layers":[{"file":"far.png","alive":{"mask":"moves.png","sky":"sky.png"}},{"file":"sea_0.png","loop":{"palette":"p.png"}}]}',
         **{"art/%s.png.import" % n: b'path="res://.godot/imported/%s.png-09.ctex"' % n.split("/")[-1].encode() for n in LIVE}, **{".godot/imported/%s.png-09.ctex" % n.split("/")[-1]: content(9 + k, 800) for k, n in enumerate(LIVE)}, "art/stages/causeway/rain.png.import": b'path="res://.godot/imported/rain.png-02.ctex"',
         ".godot/imported/rain.png-02.ctex": content(5, 100), "art/ui/empty.txt": b"", "art/ui/cards/quay.png.import": b'path="res://.godot/imported/quay.png-0a.ctex"', ".godot/imported/quay.png-0a.ctex": content(20, 300),
-        "art/frames/shinobi/chain.json": b"[]", "art/frames/shinobi/chain.png.import": b'path="res://.godot/imported/chain.png-03.ctex"',
-        ".godot/imported/chain.png-03.ctex": content(6, 300000), "art/ui/title/monk_huscarl.json": b"{}", "art/ui/title/shinobi_monk.json": b"{}",
-        "art/ui/title/shinobi_monk.png.import": b'path="res://.godot/imported/shinobi_monk.png-04.ctex"', ".godot/imported/shinobi_monk.png-04.ctex": content(7, 400),
-        "art/frames/shinobi/shinobi.json": b"{}", "art/sfx/own/air_quay_0.ogg.import": b'path="res://.godot/imported/air_quay_0.ogg-05.oggvorbisstr"',
+        "art/fx/move/rn_ash.png.import": b'path="res://.godot/imported/rn_ash.png-03.ctex"',
+        ".godot/imported/rn_ash.png-03.ctex": content(6, 300000), "art/ui/title/legionary_huscarl.json": b"{}", "art/ui/title/ronin_immortal.json": b"{}",
+        "art/ui/title/ronin_immortal.png.import": b'path="res://.godot/imported/ronin_immortal.png-04.ctex"', ".godot/imported/ronin_immortal.png-04.ctex": content(7, 400),
+        "art/frames/ronin/ronin.json": b"{}", "art/sfx/own/air_quay_0.ogg.import": b'path="res://.godot/imported/air_quay_0.ogg-05.oggvorbisstr"',
         ".godot/imported/air_quay_0.ogg-05.oggvorbisstr": content(8, 600)}
     data = b""
     listing = struct.pack("<I", len(named))
@@ -400,14 +403,14 @@ def self_test() -> None:
     whole = b"GDPC" + struct.pack("<5I", 3, 4, 7, 2, 2) + struct.pack("<QQ", 112, 112 + len(data)) + bytes(72) + data + listing
     packs = split(whole)
     where = {name_of(f[0]): group for group, made in packs.items() for f in entries(made)[2]}
-    assert set(packs) == {"", "fighter/chief", "fighter/monk", "fighter/shinobi", "title/shinobi_monk", "air/maps", "map/quay"}, set(packs)
+    assert set(packs) == {"", "fighter/chief", "fighter/monk", "fighter/ronin", "title/ronin_immortal", "air/maps", "map/quay"}, set(packs)
     assert {n for n, g in where.items() if g == "map/quay"} == {f % n for k in LIVE for f, n in (("art/%s.png.import", k), (".godot/imported/%s.png-09.ctex", k.split("/")[-1]))}
     assert where[".godot/imported/air_quay_0.ogg-05.oggvorbisstr"] == where["art/sfx/own/air_quay_0.ogg.import"] == "air/maps"
-    fight = {name_of(f[0]) for f in entries(packs["title/shinobi_monk"])[2]}
-    chain = {"art/frames/shinobi/chain.json", "art/frames/shinobi/chain.png.import", ".godot/imported/chain.png-03.ctex"}
-    assert fight == chain | {n for n in named if "shinobi_monk" in n} and where["art/ui/title/monk_huscarl.json"] == ""
-    assert chain < {name_of(f[0]) for f in entries(packs["fighter/shinobi"])[2]}, "the chain is in both"
-    shared = [{digest(packs[g][a:b]) for a, b in cuts(packs[g])} for g in ("title/shinobi_monk", "fighter/shinobi")]
+    fight = {name_of(f[0]) for f in entries(packs["title/ronin_immortal"])[2]}
+    sheet_ = {"art/fx/move/rn_ash.png.import", ".godot/imported/rn_ash.png-03.ctex"}
+    assert fight == sheet_ | {n for n in named if "ronin_immortal" in n} and where["art/ui/title/legionary_huscarl.json"] == ""
+    assert sheet_ < {name_of(f[0]) for f in entries(packs["fighter/ronin"])[2]}, "the sheet is in both"
+    shared = [{digest(packs[g][a:b]) for a, b in cuts(packs[g])} for g in ("title/ronin_immortal", "fighter/ronin")]
     assert shared[0] & shared[1], "and its picture is one piece, fetched once"
     assert where[".godot/imported/sheet_0.png-ab.ctex"] == where["art/frames/chief/sheet_0.png.import"] == where[".godot/imported/chief_hit_0.wav-cd.sample"] == "fighter/chief"
     assert where[".godot/imported/aura.png-ef.ctex"] == where["art/stages/quay/stage.json"] == where[".godot/imported/rain.png-02.ctex"] == where["view/main.gdc"] == ""
@@ -416,7 +419,7 @@ def self_test() -> None:
     for made in packs.values():
         for path, start, size, md5, _ in entries(made)[2]:
             assert made[start:start + size] == named[name_of(path)] and hashlib.md5(made[start:start + size]).digest() == md5
-    assert sum(len(entries(made)[2]) for made in packs.values()) == len(named) + len(chain)
+    assert sum(len(entries(made)[2]) for made in packs.values()) == len(named) + len(sheet_)
     print("cut_pck: self-test passed")
 
 

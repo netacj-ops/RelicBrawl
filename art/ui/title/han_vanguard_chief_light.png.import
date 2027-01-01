@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bvu6mqcjvhl5u"
-path="res://.godot/imported/shinobi_monk.png-4d6ae8517830c68b6a402783ca893a96.ctex"
+uid="uid://dmhnk1funcyvw"
+path="res://.godot/imported/han_vanguard_chief_light.png-259e59d83a3ebdf86433d3220f4370ec.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/title/shinobi_monk.png"
-dest_files=["res://.godot/imported/shinobi_monk.png-4d6ae8517830c68b6a402783ca893a96.ctex"]
+source_file="res://art/ui/title/han_vanguard_chief_light.png"
+dest_files=["res://.godot/imported/han_vanguard_chief_light.png-259e59d83a3ebdf86433d3220f4370ec.ctex"]
 
 [params]
 

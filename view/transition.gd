@@ -53,6 +53,7 @@ uniform float blood;   // 0 or 1: dark blood red, its lit parts only a brighter 
 uniform float arms;    // how far the spiral arms push the edge
 uniform float reach;   // how far the cloud's own light pushes it
 uniform float wisps;   // how far curls reach off the edge
+uniform vec3 key;      // the light of the scene it leads to, from the upper right, as on the fighters
 uniform float n;       // the drawing's number: motes and curls move by it
 uniform float motes;   // 0..1, how much dust
 uniform vec3 flicker;  // x, y from the centre, and its strength
@@ -90,6 +91,13 @@ void fragment() {
 	vec2 cell = floor((px - vec2(-6.0, 3.0) * n) / vec2(2.0, 1.0));
 	if (fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453) > 1.0 - 0.0016 * motes) c += 0.09;
 	if (wisp) c += 0.05;
+	c = mix(c, lum(c) * mix(vec3(1.12, 0.98, 0.90), key * 1.15, 0.35), 0.8);  // the plates are violet: storm grey in that light
+	float faces = dot(p / max(d, 1.0) * metric, vec2(0.5, -0.87)) * (inside ? 1.0 : -1.0);
+	faces = metric.y > 0.0 ? faces : clamp(p.x / 45.0, -0.8, 0.8);  // the upright band has a right side and a left one
+	float cut = exp(-max(depth, 0.0) / 7.0) * (0.75 + 0.5 * lum(mid));
+	c += key * max(faces, 0.0) * cut * 0.5;  // a bright edge where it faces the light,
+	c *= 1.0 - 0.45 * max(-faces, 0.0) * exp(-max(depth, 0.0) / 26.0);  // a soft shadow on the other side,
+	c += key * 0.05 * exp(-abs(depth - 30.0) / 30.0) * lum(c);  // and lit air within
 	c = mix(c, mix(vec3(0.09, 0.0, 0.01), vec3(0.46, 0.04, 0.045), clamp(lum(c) * 2.0, 0.0, 1.0)), blood);
 	c += flicker.z * vec3(0.06, 0.06, 0.09) * clamp(1.0 - length(p - flicker.xy) / 34.0, 0.0, 1.0);
 	COLOR = vec4(floor(c * 32.0 + 0.5) / 32.0, 1.0);       // stepped tones, as the game's skies are painted
@@ -119,6 +127,7 @@ void fragment() {
 
 static var reduced := false  # reduced motion (the user arg reduced_motion=1): DITHER for every change, Calm at once
 static var current: Transition = null
+static var ground := "dusk"  # whose light (content/lighting) is on the cloud: the map of the fight, the Causeway's in the menus (view/main.gd)
 static var bloody := false  # the next breeze follows a Decisive Victory: it is blood (view/main.gd _open_results)
 static var compiled := 0  # shaders made so far: each of the texts above once in a run, never once a transition
 static var _shaders := {}
@@ -362,6 +371,7 @@ func _ready() -> void:
 			look.set_shader_parameter("span_" + "ab"[i], Vector2(art.get_size()) * 600.0 / minf(art.get_width(), art.get_height()))
 			look.set_shader_parameter("ref_" + "ab"[i], plates[2 + i])
 		look.set_shader_parameter("blood", float(blood))
+		look.set_shader_parameter("key", Color(String(Lighting.of(ground).get("key", "#ffe2b8"))))
 		_storm.material = look
 		_storm.size = StageView.SCREEN
 		_storm.mouse_filter = Control.MOUSE_FILTER_IGNORE

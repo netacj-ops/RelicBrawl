@@ -23,6 +23,7 @@ uniform float ghost = 0.0;  // over 0: the drawing stays whole and is seen throu
 uniform float lift = 0.0;  // how far the darkest parts of a see-through one are lightened, for a dark map; its outline stays
 uniform float broad = 1.0;  // how broad its veil is: a broad one has more threads, no thicker ones
 uniform vec2 rest = vec2(0.0);  // the tick its blow stood still at, and how long: what was loose by then flies on
+uniform vec3 air = vec3(1.0);  // the light of a picture it stands in (the title): a modulate would change what its corners say
 uniform float gone = 999.0;  // the tick its next drawing took over: nothing leaves it after that
 
 varying vec2 art;
@@ -103,7 +104,7 @@ void vertex() {
 
 void fragment() {
 	if (loose > 0.5) {
-		COLOR = says;
+		COLOR = vec4(says.rgb * air, says.a);
 	} else {
 		vec2 to = floor(art) + 0.5 - art;
 		vec2 uv = at + dFdx(at) * (to.x / dFdx(art.x)) + dFdy(at) * (to.y / dFdy(art.y));
@@ -133,7 +134,7 @@ void fragment() {
 				float wisp = soft(vec2(p) / vec2(22.0, 11.0)) * 0.5;
 				c.a *= smoothstep(wisp, wisp + 0.5, says.r);
 			}
-			COLOR = vec4(c.rgb, c.a * says.a);
+			COLOR = vec4(c.rgb * air, c.a * says.a);
 		} else {
 			ivec2 size = textureSize(TEXTURE, 0);
 			ivec2 p = clamp(ivec2(floor(uv * vec2(size))), ivec2(0), size - 1);
@@ -166,7 +167,7 @@ void fragment() {
 			} else {
 				c.a *= smoothstep(0.35, 0.8, bright);  // of an earlier pose only the lines
 			}
-			COLOR = vec4(c.rgb, c.a * says.a);
+			COLOR = vec4(c.rgb * air, c.a * says.a);
 		}
 	}
 }

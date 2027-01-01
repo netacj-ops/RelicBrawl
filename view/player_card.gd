@@ -127,7 +127,7 @@ func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPAREN
 
 func _stand(fighter: String, swap: Dictionary) -> void:
 	_man = FramePlayer.new(fighter)
-	_man.set_light(MenuStorm.LIGHT)
+	_man.set_light(MenuStorm.light())
 	_man.set_alt(swap)
 	_man.scale = Vector2(-2, 2)
 	var tall := 88.0  # from his feet to the top of his first drawing, game px

@@ -141,7 +141,8 @@ func _draw_glow() -> void:
 	for k in _bowls.size():
 		var f := fire(k)
 		var at := bowl(k) + Vector2(0, -14)
-		MenuFx.glow(_glow, at, Vector2(330, 260), MenuFx.EMBER, 0.3 * f)
+		MenuFx.glow(_glow, at + Vector2(0, -40), Vector2(760, 480), MenuFx.EMBER, 0.2 * f)  # the air round it
+		MenuFx.glow(_glow, at, Vector2(330, 260), MenuFx.EMBER, 0.34 * f)
 		MenuFx.glow(_glow, at + Vector2(0, 30), Vector2(280, 70), MenuFx.EMBER, 0.5 * f)
 		MenuFx.glow(_glow, at, Vector2(84, 84), MenuFx.EMBER.lerp(Color.WHITE, 0.3), 0.5 * f)
 		if _calm or DrawSize.low:
@@ -153,10 +154,19 @@ func _draw_glow() -> void:
 			MenuFx.speck(_glow, bowl(k) + away, Color(MenuFx.EMBER.lerp(MenuFx.PALE, 0.5), sin(u * PI) * f))
 
 
+## The fire's light on a man of this place: a bright edge and a lit side toward it, the far side in soft shade.
+static func light(fire_left := false) -> Dictionary:
+	var dir: Array = [-0.8, -0.6] if fire_left else [0.8, -0.6]
+	if Lighting.level() == Lighting.OFF:
+		return LIGHT.merged({"rim_dir": dir}, true)
+	return Lighting.key_light(Lighting.BASE.merged({"dir": dir, "key": "#ffb070", "lit": 1.12, "ambient": LIGHT.ambient, "ambient_strength": 0.42,
+			"exposure": 0.8, "shadow": "#22120f", "shade": 0.5, "outline": 0.45}, true), Lighting.level() == Lighting.FULL)
+
+
 ## A fighter on the wet stones at x, looking left or right. No mirror image under him: his feet stand at two heights, so a piece of it hung loose under one.
 static func man(on: Node, fighter: String, x: float, left: bool, fire_left := false) -> FramePlayer:
 	var f := FramePlayer.new(fighter)
-	f.set_light(LIGHT.merged({"rim_dir": [-0.8, -0.6]}, true) if fire_left else LIGHT)  # his bright edge is on the fire's side
+	f.set_light(light(fire_left))
 	f.scale = Vector2(-2 if left else 2, 2)
 	f.position = Vector2(x, STAND)
 	Lighting.Shade.under(f, "dusk")

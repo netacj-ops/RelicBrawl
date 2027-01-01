@@ -7,7 +7,9 @@ extends CanvasLayer
 signal start
 
 const DECK := 437.0  # the causeway's walking line on the plate, in view px (tools/art/stages/build_old3.py title())
+const BLOODY := "han_vanguard_chief"  # ends in a finishing blow: not for who has those or the blood off
 const GRADE := Color(0.92, 0.86, 0.93)  # the fighters, toned into the dusk
+const DUSK := Color(0.9, 0.7, 0.62)  # and their spirit animals, which have no light maps: bronze stays bronze in the red light
 const SIZE := 0.85  # the fighters' size on the card (art/reference/owner_title_target.png): small, far out on the bridge
 const FOG := Color(0.42, 0.3, 0.29)  # the veil over the sea and the bridge, behind the fighters: the new picture's own mist
 const WAVES: Texture2D = preload("res://art/ui/bg/title_waves.png")  # three drawings, one under the other, shown there and back
@@ -32,7 +34,7 @@ var _from := 0  # the frame it began on
 ## "record a real cpu fight to use"): real CPU matches recorded by tools/art/ui/record_duel.gd and cut out by pack_duel.py,
 ## played back here on the bridge at the card's size, one pair after the other, fading out and in at the seam. Every pair is
 ## read under the loading page: one read at the seam froze the rain for a third of a second in a browser.
-const PAIRS: PackedStringArray = ["monk_huscarl", "knight_chief", "shinobi_monk"]
+const PAIRS: PackedStringArray = ["legionary_huscarl", "ronin_immortal", "han_vanguard_chief", "impi_monk"]
 const DIR := "res://art/ui/title/"
 const MID := Vector2(240, 200)  # the fight's floor centre, in world px (core/stage.gd), set on the bridge's middle
 const SEAM := 24  # frames of fade out and in where one pair makes way for the other
@@ -137,7 +139,7 @@ func _ready() -> void:
 func _next() -> void:
 	for _k in PAIRS.size():
 		_pair = (_pair + 1) % PAIRS.size()
-		if _duel.has(DIR + PAIRS[_pair]):
+		if _duel.has(DIR + PAIRS[_pair]) and (PAIRS[_pair] != BLOODY or Finisher.shows()):
 			break
 	_from = int(_t * 60.0)
 	_duel.turn(DIR + PAIRS[_pair])
@@ -238,8 +240,12 @@ class Duel:
 	var _wakes: Array = []
 	var _rules: Array = []
 	var _read := {}  # a pair's path: [its cells, ticks, tints, picture, wakes, rules]
-	var _light: ShaderMaterial = FramePlayer.light_material(StageView.info("dusk").get("light", {}))
+	var forms: Texture2D  # the fighters' light maps, a quarter of the picture; null: a fight recorded without
+	var _light: ShaderMaterial = FramePlayer.light_material(Lighting.of("dusk"))
+	var _floors: Array = []  # the pieces of blood that lay on the floor, each time it changed
+	var _animals := {}  # the spirit animals under way, by their number: MoveFx keeps their way in them
 	var _shades := Node2D.new()  # the shadows of the fighters' own drawings
+	var _lies := Node2D.new()
 	var _under := Node2D.new()  # a sprite a piece, made as they are first needed
 	var _over := Node2D.new()
 	var _world := Node2D.new()  # world px: the broken ground and the bubbles
@@ -249,8 +255,10 @@ class Duel:
 
 	func _init() -> void:
 		_moving.remove_child(_moving.back)
+		_moving.ghosts.modulate = Color(1.0 / GRADE.r, 1.0 / GRADE.g, 1.0 / GRADE.b)  # their corners' colours are words to the shader, no colours
+		_moving.air = DUSK
 		_world.draw.connect(_ground)
-		for n: Node2D in [_moving.back, _shades, _under, _world, _over, _moving]:
+		for n: Node2D in [_moving.back, _lies, _shades, _under, _world, _over, _moving]:
 			add_child(n)
 		for n: Node2D in [_moving.back, _world, _moving]:
 			n.scale = Vector2(2, 2)
@@ -279,11 +287,16 @@ class Duel:
 		if got.get("chain", "") != "":
 			var at := "res://art/frames/%s/chain." % got.chain
 			chain = [JSON.parse_string(FileAccess.get_file_as_string(at + "json")), load(at + "png")]
-		return [path, [got.cells, got.ticks, got.tints.map(func(hex: String) -> Color: return Color(hex)), load(path + ".png"), got.wakes, got.rules, chain]]
+		var lie: Array = got.get("floors", []).map(func(f: Array) -> Array: return f.map(func(k: float) -> Array: return got.stains[int(k)]))
+		var own := {}
+		for name: String in got.get("sheets", {}):
+			own[name] = load(got.sheets[name])
+		var lit: Texture2D = load(path + "_light.png") if ResourceLoader.exists(path + "_light.png") else null
+		return [path, [got.cells, got.ticks, got.tints.map(func(hex: String) -> Color: return Color(hex)), load(path + ".png"), got.wakes, got.rules, chain, lie, own, lit]]
 
 	func take(got: Array) -> void:
 		if not has(got[0]):
-			_read[got[0]] = got[1].slice(0, 6) + [_hung(got[1][6])]
+			_read[got[0]] = got[1].slice(0, 6) + [_hung(got[1][6])] + got[1].slice(7)
 
 	func _hung(chain: Array) -> Node2D:
 		if chain.is_empty():
@@ -305,10 +318,19 @@ class Duel:
 		if _chain != null:
 			_chain.visible = false
 		_chain = got[6]
+		_floors = got[7]
+		if got[8].keys().any(func(name: String) -> bool: return not _moving.sheets.has(name)):  # they came in with this fight, behind the title
+			_moving.sheets = Effects.load_sheets(MoveFx.DIR)
+		for name: String in got[8]:
+			if _moving.sheets.has(name):
+				_moving.sheets[name].tex = got[8][name]
+		forms = got[9]
+		_animals.clear()
 
 	func show_tick(n: int) -> void:
 		if _chain != null:
 			_chain.visible = false
+		_show(_lies, _floors[ticks[n][2].floor] if not _floors.is_empty() else [])
 		_show(_under, ticks[n][0])
 		_show(_over, ticks[n][1])
 		_cast(ticks[n][0] + ticks[n][1])
@@ -319,14 +341,29 @@ class Duel:
 			var of: Dictionary = _wakes[w[0]]
 			if _moving.sheets.has(_rules[w[5]].sheet):
 				_moving._wakes[w[0]] = {rule = _rules[w[5]], points = of.points.slice(w[1], w[2]), off = w[3], live = w[4] > 0, side = of.side}
+		_moving._men.assign(rest.get("men", []).map(func(p: Array) -> Vector2: return Vector2(p[0], p[1])))
 		_moving._bursts.clear()
+		var were := _animals
+		_animals = {}
 		for b: Array in rest.get("bursts", []):
 			if _moving.sheets.has(_rules[b[0]].sheet):
 				_moving._bursts.append({rule = _rules[b[0]], at = Vector2(b[1], b[2]) / 20.0, side = b[3], age = b[4], colour = Color(b[5]), turn = b[6], over = b[7] > 0})
 				if b[8] >= 0:
 					_moving._bursts[-1].frame = b[8]
+				if b.size() > 9:
+					_moving._bursts[-1].merge(b[9], true)
+				if b.size() > 9 and b[9].has("n"):
+					var now: Dictionary = _moving._bursts[-1]
+					if now.has("rest"):
+						now.rest = Vector2(now.rest[0], now.rest[1])
+					now.who = int(now.who)
+					var one: Dictionary = were.get(now.n, now)
+					one.merge(now, true)
+					_moving._bursts[-1] = one
+					_animals[now.n] = one
 		_moving.queue_redraw()
 		_moving.back.queue_redraw()
+		_moving.ghosts.queue_redraw()
 		_broken = rest.get("ground", [])
 		_world.queue_redraw()
 		var bubbles: Array = rest.get("bubbles", [])
@@ -414,6 +451,9 @@ class Duel:
 				m.set_shader_parameter("zoom", c[6])
 				m.set_shader_parameter("ground", Vector2(c[0] + c[4], c[1] + c[5]))
 				m.set_shader_parameter("sunk", p[9])
+				if kind == Kind.LIT:
+					m.set_shader_parameter("form_map", forms)
+					m.set_shader_parameter("form_size", forms.get_size() if forms != null and c.size() <= 8 else Vector2.ZERO)
 			Kind.GLOW:
 				m.set_shader_parameter("box", Vector4(c[0], c[1], c[2], c[3]))
 				m.set_shader_parameter("px", 1.0 / c[6])
