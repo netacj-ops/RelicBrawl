@@ -54,6 +54,7 @@ var _column := VBoxContainer.new()  # the name
 var under: CanvasLayer = null  # the menu that waits under it: not drawn while the title covers it, but for its first pictures
 const WARM := 10
 var _frames := 0
+var _shown := -1  # the frame that is drawn now: a screen faster than the fight draws none twice
 
 
 func _init() -> void:
@@ -228,13 +229,15 @@ func _process(delta: float) -> void:
 		(under as Menu).scene._process(0.0)
 	if _frames == WARM:
 		_draw_under(false)
-	_stage.at_frame(now)
-	_rain[1].men = _duel.shed() if _duel.modulate.a == 1.0 else []
-	for r in _rain:
-		r.at(now)
-	_press.modulate.a = 0.88 + 0.12 * cos(_t * TAU / 2.4)  # a slow breath, 2.4 s
-	_warm.queue_redraw()
-	_shine.at(now, _pressed + CLASH if _pressed >= 0 else -1)
+	if now != _shown:
+		_shown = now
+		_stage.at_frame(now)
+		_rain[1].men = _duel.shed() if _duel.modulate.a == 1.0 else []
+		for r in _rain:
+			r.at(now)
+		_press.modulate.a = 0.88 + 0.12 * cos(_t * TAU / 2.4)  # a slow breath, 2.4 s
+		_warm.queue_redraw()
+		_shine.at(now, _pressed + CLASH if _pressed >= 0 else -1)
 	if _pressed >= 0 and now - _pressed >= LEAVE:
 		_leave()
 
@@ -276,6 +279,7 @@ static func touch_only() -> bool:
 class Duel:
 	extends Node2D
 	enum Kind { PLAIN, LIT, STRIPE, GLOW, SPENT }  # record_duel.gd's: the material a piece has in the fight
+	const GORE: Texture2D = preload("res://art/fx/gore_all.png")
 	const REST := 34  # ms: two pictures of the game
 	const BUBBLE := preload("res://art/shaders/shield_bubble.gdshader")
 	const TWINKLE := preload("res://art/fx/shield_twinkle.png")
@@ -297,7 +301,7 @@ class Duel:
 	var _floors: Array = []  # the pieces of blood that lay on the floor, each time it changed
 	var _animals := {}  # the spirit animals under way, by their number: MoveFx keeps their way in them
 	var _shades := Node2D.new()  # the shadows of the fighters' own drawings
-	var _lies := Node2D.new()
+	var _lies := Node2D.new()  # the blood on the floor, all of it in one go: a sprite each took the graphics card 50 goes
 	var _under := Node2D.new()  # a sprite a piece, made as they are first needed
 	var _over := Node2D.new()
 	var _world := Node2D.new()  # world px: the broken ground and the bubbles
@@ -308,6 +312,8 @@ class Duel:
 	func _init() -> void:
 		_moving.remove_child(_moving.back)
 		_world.draw.connect(_ground)
+		_lies.draw.connect(_floor)
+		_lies.texture_filter = TEXTURE_FILTER_LINEAR
 		for n: Node2D in [_moving.back, _lies, _shades, _under, _world, _over, _moving]:
 			add_child(n)
 		for n: Node2D in [_moving.back, _world, _moving]:
@@ -422,7 +428,10 @@ class Duel:
 		_tick = n
 		if _chain != null:
 			_chain.visible = false
-		_show(_lies, _floors[ticks[n][2].floor] if not _floors.is_empty() else [])
+		var lie: Array = _floors[ticks[n][2].floor] if not _floors.is_empty() else []
+		if not is_same(_was.get(_lies), lie):
+			_was[_lies] = lie
+			_lies.queue_redraw()
 		_show(_under, ticks[n][0])
 		_show(_over, ticks[n][1])
 		_cast(ticks[n][0] + ticks[n][1])
@@ -584,6 +593,25 @@ class Duel:
 				m.set_shader_parameter("shine", p[9])
 			Kind.SPENT:
 				Stripes.go(m, int(p[8]))
+
+	func _floor() -> void:
+		var points := PackedVector2Array()
+		var uvs := PackedVector2Array()
+		var colours := PackedColorArray()
+		var corners := PackedInt32Array()
+		for p: Array in _was.get(_lies, []):
+			var c: Array = cells[p[0]]
+			var by := Transform2D(p[5] / 100.0, Vector2(p[3], p[4]) / 1000.0 * c[7], 0.0, Vector2(p[1], p[2]) / 10.0)
+			var first: int = points.size()
+			for k in 4:
+				var of := Vector2(c[2] * (k % 2), c[3] * (k / 2))
+				points.append(by * (of - Vector2(c[4], c[5])))
+				uvs.append((Vector2(c[0], c[1]) + of) / GORE.get_size())
+				colours.append(_tints[p[6]])
+			for k: int in [0, 1, 2, 2, 1, 3]:
+				corners.append(first + k)
+		if not points.is_empty():
+			RenderingServer.canvas_item_add_triangle_array(_lies.get_canvas_item(), corners, points, colours, uvs, PackedInt32Array(), PackedFloat32Array(), GORE.get_rid())
 
 	func _ground() -> void:
 		for slab: Array in _broken:

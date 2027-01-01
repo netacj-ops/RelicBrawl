@@ -288,7 +288,7 @@ func _process(_delta: float) -> void:
 	if RenderingServer.render_loop_enabled:  # norender=1 hides both for good
 		hud.visible = chooser == null and picker == null
 		visible = hud.visible and versus == null and loader == null and room == null and title == null and menu == null and Packs.waits == ""  # these screens are opaque: the fight under them is not drawn (play audit #5)
-		hud.visible = hud.visible and not decisive.plays()
+		hud.visible = hud.visible and title == null and menu == null and not decisive.plays()
 	var top: String = _top_screen()
 	if top != _top and chooser == null and not (top == "fight" and pause != null) and not (net != null and net.session != null and "controls" in [top, _top]):  # back to the pause panel: no tempest over it, nor over an online fight for F8's screen; the fighter select fades in by itself
 		Transition.ground = stage_id if top in ["fight", "results"] else "dusk"

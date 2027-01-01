@@ -98,6 +98,7 @@ func _falls() -> void:
 ## Where it lands: crowns on the wet stones, rings in the sea, drips from the bridge's edge, and what bounces off the two.
 func _lands() -> void:
 	var half: int = 2 if few else 1
+	var plain: Array = []  # [where, colour]: after the pictures, so that each kind goes to the graphics card at once
 	for k in 34 / half:
 		_drop(k, 0, 2, BRIDGE, 0.5)
 	for k in 26 / half:
@@ -108,13 +109,15 @@ func _lands() -> void:
 		var x: float = roundf(14.0 + k * half * 43.0 + hash(Vector2i(k, f / every)) % 9)
 		var t: float = f % every
 		if t < 24.0:  # it gathers, then falls
-			draw_rect(Rect2(x, EDGE, 1, 1.0 + floorf(t / 12.0)), Color(PALE, 0.5))
+			plain.append([Rect2(x, EDGE, 1, 1.0 + floorf(t / 12.0)), Color(PALE, 0.5)])
 		elif (t - 24.0) * (t - 24.0) * 0.09 < DRIP:
-			draw_rect(Rect2(x, roundf(EDGE + (t - 24.0) * (t - 24.0) * 0.09), 1, 3), Color(PALE, 0.55))
+			plain.append([Rect2(x, roundf(EDGE + (t - 24.0) * (t - 24.0) * 0.09), 1, 3), Color(PALE, 0.55)])
 		else:
 			var moment: int = (int(t) - 53) / 4
 			if moment >= 0 and moment < MOMENTS:
 				draw_texture_rect_region(DROPS, Rect2(x - CELL / 2, EDGE + DRIP - 10, CELL, CELL), Rect2(4 * CELL, moment * CELL, CELL, CELL), Color(1, 1, 1, 0.35))
+	for p: Array in plain:
+		draw_rect(p[0], p[1])
 	for m in men.size():
 		var on: PackedVector2Array = men[m]
 		for k in 9 / half if not on.is_empty() else 0:

@@ -206,9 +206,19 @@ func test_the_fighter_select_draws_no_unfilled_rects() -> void:
 	assert_eq(RegEx.create_from_string("\\.draw_rect\\(.*, false").search_all(code).size(), 0)
 
 
+## Two hundred drops of blood on the title's floor are one draw call, not one each.
+func test_the_titles_floor_blood_is_one_piece() -> void:
+	var title: TitleScreen = autofree(TitleScreen.new())
+	title._duel.show_tick(title._duel.ticks.size() - 30)
+	assert_gt(title._duel._was[title._duel._lies].size(), 0)
+	assert_eq(title._duel._lies.get_child_count(), 0)
+
+
 ## #5: the fight under the two full-screen selects is not drawn, and is back for the fight.
 func test_the_fight_under_an_opaque_select_is_not_drawn() -> void:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game._process(0.0)
+	assert_false(game.visible or game.hud.visible, "the menu")
 	game.menu.local.emit()
 	game._process(0.0)
 	assert_false(game.visible or game.hud.visible, "the fighter select")
