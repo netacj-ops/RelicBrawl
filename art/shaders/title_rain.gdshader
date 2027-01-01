@@ -21,21 +21,21 @@ void vertex() {
 	at = VERTEX;
 }
 
-float fall(sampler2D tile, vec2 p, vec2 px, float gone) {
+vec2 fall(vec2 p, vec2 px, float gone) {
 	vec2 uv = fract((vec2(p.x - lean * p.y, p.y) / px - vec2(-SLANT, 1.0) * gone) / TILE);
-	return textureLod(tile, vec2(uv.x, uv.y * 0.5 + lower), 0.0).a;
+	return vec2(uv.x, uv.y * 0.5 + lower);
 }
 
 void fragment() {
 	float wave = 0.5 + 0.3 * sin((at.x + at.y * 0.3 + drift) * 0.0105) + 0.2 * sin((at.x + at.y * 0.45 + drift * 1.6) * 0.023 + 1.7);
-	float a = fall(TEXTURE, at, size, fallen);
+	float a = textureLod(TEXTURE, fall(at, size, fallen), 0.0).a;
 	if (again) {
-		a = max(a, 0.6 * fall(TEXTURE, at + vec2(211.0, 97.0), size * 0.75, fallen * 0.8));
+		a = max(a, 0.6 * textureLod(TEXTURE, fall(at + vec2(211.0, 97.0), size * 0.75, fallen * 0.8), 0.0).a);
 	}
 	if (soft) {
 		vec2 way = vec2(lean * size.y - SLANT * size.x, size.y) * 1.2;  // half a step of the drawing: its steps run into one line
-		a = (a + fall(TEXTURE, at - way, size, fallen) + fall(TEXTURE, at + way, size, fallen)) / 3.0
-				+ (fall(TEXTURE, at - 2.0 * way, size, fallen) + fall(TEXTURE, at + 2.0 * way, size, fallen)) / 6.0;
+		a = (a + textureLod(TEXTURE, fall(at - way, size, fallen), 0.0).a + textureLod(TEXTURE, fall(at + way, size, fallen), 0.0).a) / 3.0
+				+ (textureLod(TEXTURE, fall(at - 2.0 * way, size, fallen), 0.0).a + textureLod(TEXTURE, fall(at + 2.0 * way, size, fallen), 0.0).a) / 6.0;
 	}
 	a = a * strength * mix(0.35, 1.0, wave) + veil * wave * wave;
 	a *= 1.0 - smoothstep(ends.x, ends.y, at.y);
