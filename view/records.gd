@@ -3,8 +3,8 @@ extends RefCounted
 ## What is kept for good (user://records.json): every named player's matches, wins, KOs, falls, falls nobody caused
 ## and time, by fighter and by map, what he did in them (DID), and his profile (view/profile.gd: a silent key, the title,
 ## card and colours he wears); the best ladder (Conquest on the screen) of each fighter; the feats done, each of which gives
-## a title or a card (content/feats.json: id, words, record, number, of: its page, title or card). What the hordes and trials of older
-## versions left in the file ("horde", "trials", RETIRED) stays in it, unshown. on_match_over(summary) counts a match
+## a title or a card (content/feats.json: id, words, record, number, of: its page, title or card). A file of an older SLATE is
+## emptied once, when it is read. on_match_over(summary) counts a match
 ## when its results open (view/main.gd's match_over). Counted: human seats with a name of their own (not "P1" to
 ## "P4"), and the first player here even without one (NOBODY, until he takes a name), online only this PC's own, never CPUs, never a replay or training. Every value read from the file is checked (clean); nothing is
 ## read or written headless or in a film run (path is "" there).
@@ -26,8 +26,7 @@ const PREY := 3  # losses to one that make him the nemesis
 const NOBODY := "P1"  # the first player's numbers while he has no name
 const FAST := 10 * 3600  # frames: a ladder cleared in less counts as fast
 const NAMES_MAX := 64  # players kept
-const RETIRED: PackedStringArray = ["hundred", "three_20", "merciless_10", "trials_4", "trials_all"]  # feats of the hordes and trials, once done
-const HORDES: PackedStringArray = ["hundred", "three", "endless", "merciless"]
+const SLATE := 1  # the same number as the server's (net/worker/src/index.js): everybody began anew with it. One more, in both, and they do again
 const TOP := 1 << 30  # no number in the file counts higher
 
 static var path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://records.json"  # tests point it elsewhere
@@ -39,7 +38,7 @@ static var _feats: Array[Dictionary] = []
 
 
 static func blank() -> Dictionary:
-	return {"players": {}, "ladder": {}, "horde": {"hundred": 0, "three": 0, "endless": 0, "merciless": 0}, "trials": [], "feats": []}
+	return {"players": {}, "ladder": {}, "feats": [], "slate": SLATE}
 
 
 ## The records, read from the file the first time they are asked for.
@@ -94,6 +93,9 @@ static func load_file() -> void:
 		return
 	var json := JSON.new()
 	if json.parse(FileAccess.get_file_as_string(path)) == OK:
+		if not json.data is Dictionary or _num(json.data.get("slate")) < SLATE:
+			save_file()  # empty, with the number: the next start keeps what is in it
+			return
 		data = clean(json.data)
 		var told := gained.duplicate()
 		_look_for_feats()  # a challenge that came with an update, reached long ago
@@ -131,7 +133,7 @@ static func _ids(raw: Variant, known: PackedStringArray) -> Array:
 
 
 ## The file's content with every value checked: names through PlayerNames.clean, numbers through _num, only
-## fighters and feats the game has or had. Anything else is dropped.
+## fighters and feats the game has. Anything else is dropped.
 static func clean(raw: Variant) -> Dictionary:
 	var out: Dictionary = blank()
 	if typeof(raw) != TYPE_DICTIONARY:
@@ -140,7 +142,7 @@ static func clean(raw: Variant) -> Dictionary:
 	for file in DirAccess.get_files_at(Sim.FIGHTERS_DIR):
 		if file.ends_with(".json"):
 			known.append(file.get_basename())
-	var ids: PackedStringArray = RETIRED.duplicate()
+	var ids := PackedStringArray()
 	for f in feats():
 		ids.append(f["id"])
 	out["feats"] = _ids(raw.get("feats"), ids)
@@ -168,15 +170,6 @@ static func clean(raw: Variant) -> Dictionary:
 		for id in known:
 			if typeof(ladder.get(id)) == TYPE_DICTIONARY and _num(ladder[id].get("frames")) > 0:
 				out["ladder"][id] = {"stocks_lost": _num(ladder[id].get("stocks_lost")), "frames": _num(ladder[id].get("frames"))}
-	var horde: Variant = raw.get("horde")
-	if typeof(horde) == TYPE_DICTIONARY:
-		for k in HORDES:
-			out["horde"][k] = _num(horde.get(k))
-	var trials: Variant = raw.get("trials")
-	if typeof(trials) == TYPE_ARRAY:
-		for id: Variant in trials.slice(0, 16):
-			if typeof(id) == TYPE_STRING and id.length() <= 24 and id.is_valid_identifier() and not id in out["trials"]:
-				out["trials"].append(id)
 	return out
 
 

@@ -72,6 +72,7 @@ func _offer() -> void:
 
 
 func test_nobody_is_drawn_in() -> void:
+	assert_eq(_wire(0).last("account").get("slate"), float(Records.SLATE))
 	assert_eq([_wire(0).last("account").account, _wire(1).last("account").account], ["%032x" % 1, "%032x" % 2])
 	assert_true(_games[0].rated.offered(_games[0].rules, 2))
 	_games[0].rated.turn(-1)
@@ -214,6 +215,9 @@ func test_an_account_keeps_takes_and_forgets() -> void:
 	a._typed = a._key
 	a._take_answer("load", {"rev": 3.0, "rating": 1400.0, "data": "{}"})
 	assert_eq([Records.entry("ACE")["key"], Profile.rating], ["ab".repeat(16), 1400])
+	a._take_answer("save", {"error": "There is a new version: load the page again"})
+	p = Records.entry("ACE")
+	assert_eq([a.said, Account.off(p), p["account"]["rev"], a._wait], ["There is a new version: load the page again", false, 3, Account.AGAIN], "a page of an older slate says so and goes on")
 	a._take_answer("delete", {"gone": 1.0})
 	p = Records.entry("ACE")
 	assert_eq([Account.key(), Account.off(p), p["key"] == "ab".repeat(16), Profile.rating, int(p["matches"])], ["", true, false, -1, 9], "off the server, and not made again by itself")
