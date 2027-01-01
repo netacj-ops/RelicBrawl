@@ -27,7 +27,7 @@ func test_the_wait_and_training_meanwhile() -> void:
 	game.looking.join(LoopbackTransport.new(LoopbackTransport.hub(5, 0, 0, 0), 0))
 	assert_false(Training.on, "somebody is there: out of the practice room")
 	game._physics_process(1.0 / 60.0)
-	assert_eq(game.room.shown.head, "Opponent found")
+	assert_eq(game.room.shown.head, "Challenger")
 	assert_true(game.net.stranger)
 	await wait_process_frames(1)
 

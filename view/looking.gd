@@ -144,7 +144,7 @@ func state() -> Dictionary:
 			s.again = true
 			return s
 		var left: int = ceili((SHOW_MS - (Time.get_ticks_msec() - _met)) / 1000.0) if _met > 0 else 0
-		s.merge({"head": "Opponent found", "big": false, "begin": false, "kind": -1, "friend": _met > 0, "lines": PackedStringArray(),
+		s.merge({"head": "Challenger", "big": false, "begin": false, "kind": -1, "friend": _met > 0, "lines": PackedStringArray(),
 			"wait": "The fight begins in %d" % left if left > 0 else ("Loading the fighters" if _met > 0 else "Connecting"), "note": words()}, true)
 		return s
 	var out := {"head": "Random match", "code": "", "big": false, "wait": "", "lines": PackedStringArray(), "note": words(), "kind": -1,
@@ -154,8 +154,7 @@ func state() -> Dictionary:
 		out.cards = []
 		out.lines = RoomScreen.wrapped(_why)
 		return out
-	var waited: int = (Time.get_ticks_msec() - _since) / 1000
-	out.lines = PackedStringArray(["Nobody is looking right now" if _nobody() else "Anybody who looks too", "%d:%02d" % [waited / 60, waited % 60]])
+	out.lines = PackedStringArray(["Nobody is looking right now" if _nobody() else "Anybody who looks too"])
 	out.wait = "Looking for an opponent"
 	out.begin = true
 	out.act = "Fight the computer" if _nobody() else "Train meanwhile"
