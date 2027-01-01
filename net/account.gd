@@ -140,7 +140,7 @@ func _ask(what: String, whose: String, rev := 0, data := "") -> void:
 	_key = whose
 	if what == "save":
 		_sent = data
-	if _http.request(_url, [], HTTPClient.METHOD_POST, JSON.stringify({"do": what, "key": whose, "rev": rev, "data": data})) != OK:
+	if _http.request(_url, [], HTTPClient.METHOD_POST, JSON.stringify({"do": what, "key": whose, "rev": rev, "data": data, "slate": Records.SLATE})) != OK:
 		_answered.call_deferred(HTTPRequest.RESULT_CANT_CONNECT, 0, PackedStringArray(), PackedByteArray())
 	told.emit()
 

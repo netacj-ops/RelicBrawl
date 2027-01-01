@@ -63,7 +63,7 @@ func _a_move_of(record: String) -> bool:
 ## What the new fields keep, drop and clamp, written by hand; and a career never goes to a copy.
 func test_a_career_from_a_file() -> void:
 	var file := FileAccess.open(Records.path, FileAccess.WRITE)
-	file.store_string(JSON.stringify({"players": {"ACE": {"matches": 5, "wins": 2, "look": 7, "shown": ["win_1", "nonsense", "play_1", 4], "career": {
+	file.store_string(JSON.stringify({"slate": Records.SLATE, "players": {"ACE": {"matches": 5, "wins": 2, "look": 7, "shown": ["win_1", "nonsense", "play_1", 4], "career": {
 		"dealt": 1e30, "hit": 31, "combo": -4, "mmr": "high", "duels": 2, "hits": {"ronin": {"beam": 9, "no such name!": 4, "fair": "x"}, "nobody": {"jab1": 3}},
 		"frames": {"ronin": 7200}, "last": [{"who": "ronin", "foes": ["knight", 7, "x"], "map": "moon", "won": 9, "frames": 60}, {"who": "x"}, 5],
 		"rated": [[1216, 16, 0], [1113, -103, 1], ["x", 2, 3, 4], 9], "rivals": {"BLADE": {"won": 1, "lost": 4, "last": 0, "at": 3}, "<b>": {}, "P2": {"won": 1}}}}}}))
@@ -128,9 +128,9 @@ func test_a_page_for_others() -> void:
 
 ## A file as the game wrote it before the profiles.
 func test_an_old_file_loses_nothing() -> void:
-	var old := {"players": {"ACE": {"matches": 49.0, "wins": 9.0, "kos": 99.0, "falls": 7.0, "sds": 2.0, "frames": 5000.0, "fighters": {"huscarl": {"matches": 20.0, "wins": 6.0}}}},
-		"ladder": {"ronin": {"stocks_lost": 1.0, "frames": 20000.0}}, "horde": {"hundred": 9000.0, "three": 4.0, "endless": 0.0, "merciless": 0.0},
-		"trials": ["glass"], "feats": ["play_1", "play_10", "win_1", "win_huscarl", "ladder", "hundred"]}
+	var old := {"slate": Records.SLATE, "players": {"ACE": {"matches": 49.0, "wins": 9.0, "kos": 99.0, "falls": 7.0, "sds": 2.0, "frames": 5000.0, "fighters": {"huscarl": {"matches": 20.0, "wins": 6.0}}}},
+		"ladder": {"ronin": {"stocks_lost": 1.0, "frames": 20000.0}},
+		"feats": ["play_1", "play_10", "win_1", "win_huscarl", "ladder"]}
 	var file := FileAccess.open(Records.path, FileAccess.WRITE)
 	file.store_string(JSON.stringify(old))
 	file.close()
@@ -141,7 +141,6 @@ func test_an_old_file_loses_nothing() -> void:
 	assert_eq([p["matches"], p["wins"], p["kos"], p["falls"], p["sds"], p["frames"]], [50, 10, 101, 7, 2, 5600])
 	assert_eq(p["fighters"]["huscarl"], {"matches": 21, "wins": 7, "kos": 2})
 	assert_eq(Records.data["ladder"]["ronin"], {"stocks_lost": 1, "frames": 20000})
-	assert_eq([Records.data["horde"]["hundred"], Records.data["trials"]], [9000, ["glass"]])
 	for id: String in old["feats"] + ["play_50", "win_10", "kos_100"]:
 		assert_true(Records.done(id), id)
 	assert_has(Profile.titles(), "play_10", "a feat done long ago gives its title")
@@ -188,7 +187,7 @@ func test_an_old_file_has_the_new_cards_at_once() -> void:
 	assert_eq([Profile.titles().size(), Profile.cards().size(), Profile.news("title"), Profile.news("card")], [0, 0, [], []], "a new player has none")
 	Records.gained = PackedStringArray()
 	var file := FileAccess.open(Records.path, FileAccess.WRITE)
-	file.store_string(JSON.stringify({"players": {"ACE": {"matches": 6, "wins": 2, "card": "camp"}}, "feats": ["play_1", "win_1"]}))
+	file.store_string(JSON.stringify({"slate": Records.SLATE, "players": {"ACE": {"matches": 6, "wins": 2, "card": "camp"}}, "feats": ["play_1", "win_1"]}))
 	file.close()
 	Records.load_file()
 	assert_eq(Array(Profile.cards()), ["causeway", "camp", "rain_banners"])

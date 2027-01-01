@@ -125,7 +125,7 @@ func tick() -> void:
 	if (_net.rated or _net.friends) and not _knocked and _net.me >= 0:
 		_knocked = true
 		if _net.key != "":
-			_tell({"account": _net.key})
+			_tell({"account": _net.key, "slate": Records.SLATE})
 	if _asked > 0 and now - _asked > ASK_MS:
 		_asked = 0
 		why = "The ratings cannot be reached now"

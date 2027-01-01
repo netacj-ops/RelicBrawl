@@ -56,7 +56,7 @@ func test_names_are_saved_and_loaded() -> void:
 
 func test_a_bad_file_gives_the_defaults_and_its_names_are_cleaned() -> void:
 	var file := FileAccess.open(PlayerNames.path, FileAccess.WRITE)
-	file.store_string(JSON.stringify(["ok", 5, "<script>bad</script>long name"]))
+	file.store_string(JSON.stringify({"slate": Records.SLATE, "seats": ["ok", 5, "<script>bad</script>long name"]}))
 	file.close()
 	PlayerNames.load_file()
 	assert_eq(PlayerNames.list, PackedStringArray(["ok", "", "scriptbads", "", "", "", "", ""]), "a file of four")

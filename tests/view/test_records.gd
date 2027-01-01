@@ -104,14 +104,13 @@ func test_many_new_feats_take_one_line() -> void:
 
 func test_every_value_of_the_file_is_checked() -> void:
 	assert_eq(Records.clean("rubbish"), Records.blank())
-	assert_eq(Records.clean({"players": [], "ladder": 3, "horde": "x", "trials": {}, "feats": null}), Records.blank())
+	assert_eq(Records.clean({"players": [], "ladder": 3, "feats": null}), Records.blank())
 	var got: Dictionary = Records.clean({
 		"players": {"<b>ACE!": {"matches": 3.0, "wins": "many", "kos": 1e40, "falls": -2, "sds": 1.5, "frames": 60.0,
 				"fighters": {"nobody": {"matches": 1.0}, "huscarl": {"matches": 2.0}, "knight": 7, "ronin": {"matches": 4.0, "wins": 1.0}}},
 			"P2": {"matches": 9.0}, "": {"matches": 9.0}, "VIPER": "no row"},
 		"ladder": {"huscarl": {"stocks_lost": 1.0, "frames": 5000.0}, "ghost": {"stocks_lost": 0.0, "frames": 9.0}, "knight": {"stocks_lost": 0.0}},
-		"horde": {"three": 12.0, "hundred": -5, "nonsense": 4.0},
-		"trials": ["glass", "glass", "no such!", 3.0], "feats": ["play_1", "zzz", ["play_10"]], "more": true})
+		"feats": ["play_1", "zzz", ["play_10"]], "more": true})
 	assert_eq(got["players"].keys(), ["bACE"])
 	for k: String in Records.fresh():
 		if not k in Records.COUNTS and k != "fighters":
@@ -120,8 +119,6 @@ func test_every_value_of_the_file_is_checked() -> void:
 	assert_eq(got["players"], {"bACE": {"matches": 3, "wins": 0, "kos": Records.TOP, "falls": 0, "sds": 0, "frames": 60,
 			"fighters": {"huscarl": {"matches": 2, "wins": 0, "kos": 0}, "ronin": {"matches": 4, "wins": 1, "kos": 0}}}}, "one off the roster keeps his; a name is cleaned, a wrong value is 0, an unknown fighter is dropped")
 	assert_eq(got["ladder"], {"huscarl": {"stocks_lost": 1, "frames": 5000}})
-	assert_eq(got["horde"], {"hundred": 0, "three": 12, "endless": 0, "merciless": 0})
-	assert_eq(got["trials"], ["glass"])
 	assert_eq(got["feats"], ["play_1"])
 	assert_eq(got.keys(), Records.blank().keys())
 	var file := FileAccess.open(Records.path, FileAccess.WRITE)
@@ -157,15 +154,34 @@ func test_the_solo_bests() -> void:
 	assert_true(Records.done("ladder_clean"))
 
 
-## What the hordes and trials of older versions left behind is neither shown nor lost.
-func test_what_is_retired_stays_in_the_file() -> void:
-	var old := {"horde": {"hundred": 9060.0, "three": 31.0}, "trials": ["glass", "the_wall"], "feats": ["hundred", "play_1", "trials_4"]}
-	Records.data = Records.clean(old)
-	assert_true(Records.save_file())
-	Records.load_file()
-	assert_eq(Records.data["horde"], {"hundred": 9060, "three": 31, "endless": 0, "merciless": 0})
-	assert_eq(Records.data["trials"], ["glass", "the_wall"])
-	assert_eq(Records.data["feats"], ["hundred", "play_1", "trials_4"])
+func _file() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(Records.path))
+
+
+## A file of an older slate is emptied when it is read, once; the next start keeps what was done since.
+func test_everybody_begins_anew_once() -> void:
+	for mark: Dictionary in [{}, {"slate": 0}, {"slate": "1"}]:
+		var file := FileAccess.open(Records.path, FileAccess.WRITE)
+		file.store_string(JSON.stringify({"players": {"ACE": {"matches": 400, "wins": 300, "kos": 2000, "key": "ab".repeat(16), "title": "play_10", "card": "camp",
+			"account": {"rev": 9, "off": true}, "friends": {"4": {"name": "BEE", "card": {}}}, "career": {"mmr": 1900}}},
+			"ladder": {"ronin": {"stocks_lost": 0, "frames": 900}}, "horde": {"hundred": 9000}, "trials": ["glass"], "feats": ["play_1", "play_10", "hundred"]}.merged(mark)))
+		file.close()
+		Records.load_file()
+		assert_eq(Records.data, Records.blank())
+		assert_eq(JSON.stringify(_file()), JSON.stringify(JSON.parse_string(JSON.stringify(Records.blank()))), "on the disk too, before anything is counted")
+	for start in 2:  # nothing is open at the start, nor after another one
+		assert_eq(Profile.titles().size(), 0)
+		assert_eq(Records.feats().filter(func(f: Dictionary) -> bool: return Records.done(f["id"]) or Records.value(f["record"]) > 0), [])
+		Records.load_file()
+	var p: Dictionary = Records.entry("ACE", true)
+	assert_eq([p["key"].length(), p["key"] == "ab".repeat(16), p["account"]], [32, false, {}], "a new key, and an account again")
+	Records.on_match_over(_match(0, [_seat(0, "ACE", "huscarl", false, 1)]))
+	var done: Array = Records.data["feats"].duplicate()
+	assert_has(done, "play_1")
+	assert_does_not_have(done, "play_10")
+	for start in 2:
+		Records.load_file()
+		assert_eq([Records.data["feats"], Records.data["players"]["ACE"]["matches"], Records.data["players"]["ACE"]["key"]], [done, 1, p["key"]], "the second start keeps it")
 
 
 func test_the_feats_board() -> void:
