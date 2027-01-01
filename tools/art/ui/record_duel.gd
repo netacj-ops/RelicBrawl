@@ -16,6 +16,7 @@ extends SceneTree
 const PAIRS := ["legionary,huscarl", "ronin,immortal", "han_vanguard,chief", "impi,monk"]
 const LEVEL := 9  # both CPUs
 const LENGTHS := [1800, 1500, 1200]  # 30 s if there is one good enough, never under 20: longer ones come out coarse (pack_duel.py)
+const ENDS := [1200, 960, 780, 660, 540]  # with end=: late in a match they are thrown high and far
 const NEEDED := [1200, 960, 780]  # with need=: a rare move is worth a shorter fight
 static var AT_ONCE := clampi(OS.get_processor_count(), 1, 3)  # matches searched side by side
 const MATCH := 3 * 60 * 60
@@ -174,7 +175,6 @@ func _look_for(sim: Sim, number: int) -> Dictionary:
 		_think(sim)
 		if sim.winner() != -1:
 			best.won = sim.winner()
-			best.free = did.size() - 1 - did.rfind(null)  # frames from the last one that may not be shown to the KO
 			if ending and sim.winner() == 0:
 				for k in range(maxi(did.size() - FALL, 0), did.size()):
 					if did[k] == null:
@@ -182,13 +182,14 @@ func _look_for(sim: Sim, number: int) -> Dictionary:
 				for k in AFTER:
 					did.append(PackedStringArray())
 					sums.append([])
+				best.clean = did.size() - 1 - did.rfind(null)
 			break
 		var row := PackedStringArray()
 		var fine := true
 		for i in 2:
 			var f: Fighter = sim.fighters[i]
 			var at := Vector2(f.x, f.y) / Fighter.SUB
-			fine = fine and f.state not in [S.OUT, S.RESPAWN] and at.x > SIDE and at.x < 480 - SIDE and at.y > TOP and at.y < 201.0
+			fine = fine and f.state not in [S.OUT, S.RESPAWN] and at.x > SIDE and at.x < 480 - SIDE and at.y > (TOP if not ending else 80.0) and at.y < 201.0
 			var now := ""
 			if f.state in [S.ATTACK, S.AIR_ATTACK, S.SPECIAL] and f.move >= 0 and f.move < f._moves.names.size():
 				now = "%d %s" % [i, f._moves.names[f.move]]
@@ -209,7 +210,7 @@ func _look_for(sim: Sim, number: int) -> Dictionary:
 	for row: Variant in did:
 		run = run + 1 if row != null else 0
 		best.longest = maxi(best.longest, run)
-	for length: int in LENGTHS if need == "" and not ending else NEEDED:
+	for length: int in ENDS if ending else LENGTHS if need == "" else NEEDED:
 		for from in range(0, did.size() - length, STEP) if not ending else [did.size() - length]:
 			if from < 0 or (ending and (sums.is_empty() or sums[-1] != [])):
 				continue

@@ -32,12 +32,12 @@ FIRST_ALSO = {"art/fx/monk/aura.png", "art/fx/monk/aura.json", "art/frames/husca
 # The title's first fight (PAIRS in view/title_screen.gd) shows the Legionary's beasts and trails: they come with it, not with him.
 FIRST_ALSO |= {"art/fx/move/%s.png" % n for n in ("lg", "lg_beasts", "lg_dust2", "lg_fine", "lg_fine2", "lg_wheel")}
 # The title opens on the first of its recorded fights (PAIRS in view/title_screen.gd); these come behind it, each a pack of its own:
-TITLE_LATER = {"ronin_immortal", "impi_monk"}
+TITLE_LATER = {"ronin_immortal", "han_vanguard_chief", "impi_monk"}
 # Large sheets of one fighter lie among everybody's in art/fx/move/: by how their names begin (main.gd's _packs_in lists them anew)
 OWN_SHEETS = {"rn": "ronin", "vg": "han_vanguard", "lg": "legionary", "ip": "impi", "im": "immortal", "mdj": "medjay", "bb": "pirate", "jag": "jaguar", "hl": "celtic_champion"}
 # In two packs: a fight above needs them ("sheets" in its .json), and so does the fighter, whichever arrives first. The same bytes are the same piece.
 TWICE = {"art/fx/move/%s.png" % n: "title/" + fight for fight, sheets in {"ronin_immortal": ("rn", "rn_ash", "rn_beasts", "im_beasts", "im_dust"),
-    "impi_monk": ("ip_beasts", "ip_dust")}.items() for n in sheets}
+    "han_vanguard_chief": ("vg", "vg_beasts", "vg_low"), "impi_monk": ("ip_beasts", "ip_dust")}.items() for n in sheets}
 
 
 def digest(data: bytes) -> str:
