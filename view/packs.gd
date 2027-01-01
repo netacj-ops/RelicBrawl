@@ -47,6 +47,7 @@ static func take(state: Dictionary) -> PackedStringArray:
 				_here[group] = true
 				if group.begins_with("fighter/"):  # the title looks for its fights itself
 					out.append(group.get_slice("/", 1))
+					return out  # one a look: five at once stood still for seconds
 			else:
 				push_error("Packs: %s would not mount" % group)
 				gone = true

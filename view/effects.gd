@@ -575,9 +575,10 @@ static func load_sheets(dir: String) -> Dictionary:
 	if not FileAccess.file_exists(dir + "fx.json"):
 		return out
 	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "fx.json"))
+	var there: PackedStringArray = ResourceLoader.list_directory(dir)  # a file asked for that is not there is slow in the browser
 	for fx_name: String in man.fx:
 		var e: Dictionary = man.fx[fx_name]
-		if not ResourceLoader.exists(dir + String(e.file)):  # no picture yet, or not imported (a fresh clone run headless): it draws nothing
+		if not there.has(String(e.file)) or not ResourceLoader.exists(dir + String(e.file)):  # no picture yet, or not imported (a fresh clone run headless): it draws nothing
 			continue
 		var who := String(e.get("who", ""))  # one fighter's own, large: read with his art, for his matches only (MoveFx.keep)
 		var tex: Texture2D = null
