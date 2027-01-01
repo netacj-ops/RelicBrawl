@@ -64,6 +64,7 @@ const KNOWN: Array[String] = [
 	"music.gd:_add",
 	"music.gd:save",
 	"music.gd:apply_volumes",
+	"player_card.gd:_init",  # the room and the versus screen
 	"player_names.gd:load_file",
 	"player_names.gd:save_file",
 	"records.gd:load_file",

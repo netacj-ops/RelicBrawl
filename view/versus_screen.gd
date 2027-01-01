@@ -31,7 +31,7 @@ var _fighters: Array[FramePlayer] = []
 
 
 ## `seats`: one {fighter, colour, cpu, words, alt} a player, in seat order; `words` is his name or his CPU level,
-## `alt` the second cloth of a fighter picked twice (main.gd, alt_swap).
+## `card` (may be missing) his player card, up to four players' over their fighters, `alt` the second cloth of a fighter picked twice (main.gd, alt_swap).
 func _init(stage_id: String, seats: Array[Dictionary]) -> void:
 	layer = 10
 	_seats = seats
@@ -52,6 +52,12 @@ func _init(stage_id: String, seats: Array[Dictionary]) -> void:
 		var name: Label = CloseView.word(FighterSelect.shown(seats[i].fighter).to_upper(), _size(i), "cream", seats[i].x, _name_y(i), true)
 		CloseView.tint(name, seats[i].colour)
 		add_child(name)
+		if seats.size() <= 4 and not seats[i].get("card", {}).is_empty():
+			var room := Vector2(320, 80) if seats.size() == 2 else Vector2(StageView.SCREEN.x / seats.size() - 14.0, 42)
+			var card := PlayerCard.new(seats[i].card, seats[i].words, room, seats[i].colour, false)
+			card.position = Vector2(roundf(seats[i].x - room.x / 2.0), 82 if seats.size() == 2 else 66)
+			add_child(card)
+			seats[i].words = ""  # it says his name
 	_vs = CloseView.word("VS", 52, "metal", StageView.SCREEN.x / 2.0, NAME_Y + 6.0 if seats.size() == 2 else 146.0 if seats.size() <= CROWD else 112.0, true)
 	_vs.set_meta("top", _vs.position.y)
 	add_child(_vs)
