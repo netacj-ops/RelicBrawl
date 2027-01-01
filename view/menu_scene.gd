@@ -47,13 +47,13 @@ const CAST := {
 	"local": [["impi", 486, [["idle", 1]], false, 0.8, 10], ["han_vanguard", 690, [["idle", 1]], true, 0.8, 30], ["legionary", 892, [["idle", 1]], true, 0.8, 0],
 		["ronin", 592, [["idle", 1]], false, 0.0, 0], ["immortal", 812, [["idle", 1]], true, 0.0, 40]],
 	"solo": [["monk", 908, [["idle", 1]], true, 0.88, 40], ["chief", 806, [["idle", 1]], true, 0.88, 20], ["knight", 696, [["idle", 1]], true, 0.88, 0],
-		["huscarl", 524, [["idle", 1]], false, 0.0, 0]],
-	"training": [["monk", 600, [["taunt", 1], ["idle", 1], ["idle2", 1], ["idle", 1], ["idle2", 1], ["idle", 1]], false, 0.0, 0]],
-	"how": [["knight", 630, [["idle", 1]], false, 0.0, 0]],
-	"online": [["huscarl", 868, [["idle", 1]], true, 0.86, 0], ["chief", 540, [["victory", 1], ["victory", 540, 62]], false, 0.0, 0]],
-	"join": [["huscarl", 868, [["idle", 1]], true, 0.01, 0], ["chief", 540, [["victory", 1], ["victory", 540, 62]], false, 0.0, 0]],
-	"own": [["huscarl", 620, [["idle", 1]], false, 0.0, 0]],
-	"rest": [["huscarl", 620, [["lose", 1, 70]], false, 0.0, 0]]}
+		["legionary", 530, [["idle", 1]], false, 0.0, 0]],
+	"training": [["impi", 620, [["idle", 1]], false, 0.0, 0]],
+	"how": [["ronin", 630, [["idle", 1]], false, 0.0, 0]],
+	"online": [["immortal", 868, [["idle", 1]], true, 0.86, 0], ["jaguar", 560, [["idle", 1]], false, 0.0, 20]],
+	"join": [["immortal", 868, [["idle", 1]], true, 0.01, 0], ["jaguar", 560, [["idle", 1]], false, 0.0, 20]],
+	"own": [["han_vanguard", 640, [["idle", 1]], false, 0.0, 0]],
+	"rest": [["pirate", 640, [["idle", 1]], false, 0.0, 0]]}
 const MIST := Color("2c181b")
 
 static var _cut: Dictionary = {}  # words.json and men.json, read once
@@ -209,7 +209,7 @@ func arrive(title: TitleScreen) -> void:
 	title.remove_from_group(&"cover")
 	title.layer = get_canvas_layer_node().layer - 1
 	for c in title.get_children():
-		if c is TitleRain or c is Control and not c is TextureRect and not c is VideoStreamPlayer:
+		if c is TitleRain or c is Control and not c is TextureRect:
 			c.hide()  # the rain goes on here, the name too
 	for i in _rows.size():
 		_rows[i][3] = 12.0 + 2.4 * i  # the name is out of their way by then

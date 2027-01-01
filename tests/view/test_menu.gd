@@ -404,16 +404,6 @@ func test_the_mark_is_on_the_new_line_in_the_frame_of_the_press() -> void:
 	assert_eq(list._band, list.rect_of(1), "and whole soon after")
 
 
-## The owner: Jarl "sitting down ... he's like rocking up and down". Who has settled holds one drawing.
-func test_who_has_settled_does_not_move() -> void:
-	for pair: Array in [["rest", 0, 0], ["online", 1, 70], ["join", 1, 70]]:
-		var who: Array = MenuScene.CAST[pair[0]][pair[1]]
-		var cells := {}
-		for t in range(pair[2], 1500):
-			cells[MenuScene.Man.cell_at(who[0], who[2], t)] = true
-		assert_eq(cells.size(), 1, "%s, %s" % [pair[0], who[0]])
-
-
 ## Without the relay's counter the server keeps random match closed: the menu says it, before anybody has chosen a fighter.
 func test_a_closed_random_match_says_so_on_its_line() -> void:
 	Menu.online = true

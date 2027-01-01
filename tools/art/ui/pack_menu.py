@@ -16,11 +16,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / "art/ui/menu"
 SHOWN = {  # fighter: {animation: the drawings shown}
-    "chief": {"idle": None, "victory": None},
-    "huscarl": {"idle": None, "lose": None},
-    "knight": {"idle": None},
-    **{who: {"idle": None} for who in ("ronin", "immortal", "legionary", "han_vanguard", "impi", "pirate", "jaguar")},
-    "monk": {"idle": None, "idle2": None, "taunt": None}}
+    who: {"idle": None} for who in ("chief", "knight", "monk", "ronin", "immortal", "legionary", "han_vanguard", "impi", "pirate", "jaguar")}
 GAP = 7  # empty px round each drawing: the light looks 6 px beside it
 SHADOW = 21, 5  # game px round the ground point kept free for the contact shadow
 SHADE = 18, 10, 12
