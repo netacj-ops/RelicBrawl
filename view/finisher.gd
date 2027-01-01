@@ -204,7 +204,7 @@ static func warm_next(who: String) -> bool:
 	if not drawn().has(who):
 		return false
 	var own: Dictionary = drawn()[who]
-	for file: String in [own.file] + own.get("bits", []).map(func(c: Array) -> String: return c[0]) + ["guts.png"]:
+	for file: String in [own.file] + own.get("bits", []).map(func(c: Array) -> String: return c[0]) + ["guts.png", "worn.png"]:
 		if not _art.has(file):
 			if Ahead.come(PATH + file):
 				_art[file] = load(PATH + file)

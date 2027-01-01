@@ -64,6 +64,7 @@ func test_a_strangers_match_and_its_rematch() -> void:
 	_games.pop_back()
 	_run(200)
 	assert_eq(_games[0].over, "Your opponent left", "no lobby under a code nobody knows")
+	assert_eq(RoomScreen.of(_games[0], false).head, "Room closed", "they had fought: not 'Not joined'")
 
 
 func test_another_fight_than_the_agreed_one_is_refused() -> void:

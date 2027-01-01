@@ -68,7 +68,7 @@ static func of(net: NetGame, host: bool, typed := "") -> Dictionary:
 	if net.over != "":
 		out.over = true
 		out.again = net.session == null and not net.over.contains("browser version only")
-		out.head = "No answer" if net.over.begins_with("Could not") else ("Not joined" if not host and not net._host_seen else "Room closed")
+		out.head = "No answer" if net.over.begins_with("Could not") else ("Not joined" if not host and not net._host_seen and net.session == null else "Room closed")
 		out.lines = wrapped(net.over)
 	elif net.net.me < 0:
 		out.code = typed.to_upper()

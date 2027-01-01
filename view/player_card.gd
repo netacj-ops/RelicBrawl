@@ -68,7 +68,7 @@ func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPAREN
 	m.set_shader_parameter("size", room)
 	m.set_shader_parameter("threads", 0.0 if room.y < 70.0 else 1.0)  # a low one has words there
 	if room.x <= LARGE.x:
-		m.set_shader_parameter("veil", 0.58)  # the words reach over all of it
+		m.set_shader_parameter("veil", 0.7)  # the words reach over all of it
 	cloth.material = m
 	cloth.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if dot == 2.0 else CanvasItem.TEXTURE_FILTER_LINEAR
 	cloth.draw.connect(func() -> void:

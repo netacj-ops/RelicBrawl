@@ -51,6 +51,7 @@ const FINISH_FOLLOW := 0.16  # each frame this share of the way to the finishing
 const FINISH_OUT := 0.3  # the same while the finish's look lasts and no close-up was seen, or he bursts
 const CATCH_UP := 12.0  # world px an edge may move in a frame to keep a BODY in view, so never a cut (ours)
 const MOST := 13.0  # world px an edge moves in a frame at all, the finishing blow aside
+const FINISH_MOST := 48.0  # the same once its close-up is over: as fast as that came in. Whoever is faster is over the line at once
 const FINISH_CLOSE_UP := true  # false: no close-up on the finishing blow (the one switch for its sample)
 const FINISH_ZOOM := 8.0 / 3.0  # 240 px wide: the finishing blow's close-up shows FRAME's size / this, round its victim: whole art pixels (ours)
 const AFTER_ZOOM := 20.0 / 11.0  # the finishing blow's pieces landing, until the results
@@ -130,6 +131,7 @@ func follow(sim: Sim) -> void:
 		view = Rect2(_finish_from.position.lerp(to.position, k), _finish_from.size.lerp(to.size, k))
 		_settle()
 		return
+	var was := view
 	var goal := framing(sim)
 	if _opens:  # the slow move in: framing() has it frame by frame
 		_opens = _opening(sim) < 1.0
@@ -140,7 +142,8 @@ func follow(sim: Sim) -> void:
 	if beat:
 		goal = _base  # a BODY that would leave it still moves it
 	var bursts: bool = show != null and (show.middle() != Vector2.INF or show.stays())
-	var eases: bool = not bursts and not beat and _finish_seen >= 0 and _finish_seen == sim.finish_frame and _finish_back < FINISH_BACK
+	var eases: bool = not bursts and not beat and _finish_seen >= 0 and _finish_seen == sim.finish_frame and _finish_back < FINISH_BACK \
+		and _shown(sim, sim.finish_target)  # over the line he is gone: on from where the view is, not back to where the easing would be
 	var shown: bool = look or bursts or eases  # the finishing blow keeps its own motion
 	if eases:
 		if _finish_back == 0:
@@ -170,9 +173,10 @@ func follow(sim: Sim) -> void:
 	if held != view:
 		var to := _fit(held, view.size.x) if eases else _fit(held)  # no wider than he needs, or it jumps
 		var d: Vector2 = (to.position - view.position).abs().max((to.end - view.end).abs())
-		var k: float = 1.0 if look or eases else minf(1.0, CATCH_UP / maxf(d.x, d.y))
+		var k: float = 1.0 if (look and not bursts) or eases else minf(1.0, CATCH_UP / maxf(d.x, d.y))
 		view = Rect2(view.position.lerp(to.position, k), view.size.lerp(to.size, k))
 	if shown:
+		view = _near(was, view, FINISH_MOST)
 		_settle()
 	else:
 		view = _near(before, view)
@@ -184,10 +188,10 @@ func follow(sim: Sim) -> void:
 		_out = view
 
 
-## `to`, or as far on the way there as MOST lets the edges go in a frame.
-static func _near(from: Rect2, to: Rect2) -> Rect2:
+## `to`, or as far on the way there as `most` lets the edges go in a frame.
+static func _near(from: Rect2, to: Rect2, most := MOST) -> Rect2:
 	var step: Vector2 = (to.position - from.position).abs().max((to.end - from.end).abs())
-	var k: float = minf(1.0, MOST / maxf(maxf(step.x, step.y), 0.001))
+	var k: float = minf(1.0, most / maxf(maxf(step.x, step.y), 0.001))
 	return Rect2(from.position.lerp(to.position, k), from.size.lerp(to.size, k))
 
 
