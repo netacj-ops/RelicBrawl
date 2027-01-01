@@ -329,6 +329,11 @@ func test_the_cards_of_a_room() -> void:
 	var first: Node = row.get_child(0)
 	row.put(people.slice(0, 4))
 	assert_eq(row.get_child(0), first)
+	row.put([[0, "WWWWWWWWWW", {"title": "quick", "card": "b_impi", "fighter": "celtic_champion", "wins": 128, "matches": 300, "kos": 900, "mmr": 1482}]])
+	var full: PlayerCard = row.get_child(0)
+	var name: Label = full.find_children("*", "Label", true, false)[0]
+	for end: float in full._words.map(func(w: Array) -> float: return w[0] + PixelLetters.wide(w[2])) + [20.0 + CloseView.wide("WWWWWWWWWW", name.get_theme_font_size("font_size"))]:
+		assert_between(end, 21.0, full._man.position.x - PlayerCard.REACH, "clear of his fighter")
 	row.put(people)
 	assert_eq(row.get_child_count(), 8)
 	var last: PlayerCard = row.get_child(7)
