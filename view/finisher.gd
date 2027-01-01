@@ -199,14 +199,14 @@ static func drawn() -> Dictionary:
 
 
 ## Reads the next of fighter `who`'s pictures not read yet and keeps it, one a call as FramePlayer.warm_next(); false once none is left.
-static func warm_next(who: String) -> bool:
+static func _t_warm_next(who: String) -> bool:
 	if not drawn().has(who):
 		return false
 	var own: Dictionary = drawn()[who]
 	for file: String in [own.file] + own.get("bits", []).map(func(c: Array) -> String: return c[0]) + ["guts.png"]:
 		if not _art.has(file):
 			if Ahead.come(PATH + file):
-				_art[file] = load(PATH + file)
+				_art[file] = preload("res://view/_probe.gd").got(PATH + file)
 				Transition.read(_art[file])
 			return true
 	return false
@@ -273,7 +273,7 @@ static func _lives(e: Dictionary, sim: Sim, state_of: Callable) -> PackedInt32Ar
 ## Frames until fighter t, whose launch has just started in `state`, is over a line and the match with it, or -1 if
 ## anything could still change that: the hitstun ends first, a surface is in the way, a weapon is in the air, somebody
 ## could reach t, the other side could be out before, or the clock runs out. The sim is left as it was.
-static func flight(sim: Sim, state: PackedInt64Array, t: int, most := SURE) -> int:
+static func _t_flight(sim: Sim, state: PackedInt64Array, t: int, most := SURE) -> int:
 	var was: PackedInt64Array = sim.save_state()
 	var events: Array[Dictionary] = sim.events
 	var scratch: Array = []
@@ -288,7 +288,12 @@ static func flight(sim: Sim, state: PackedInt64Array, t: int, most := SURE) -> i
 	return out
 
 
+static var probe_line := false
+
+
 static func _flight(sim: Sim, t: int, most: int) -> int:
+	if probe_line:
+		return -1
 	var f: Fighter = sim.fighters[t]
 	var stage: Stage = sim.stage
 	if sim.finish_hold > 0 or sim.fighters.any(func(g: Fighter) -> bool: return g.shot != 0 and g.shot_left >= 0 and g.lives > 0):
@@ -413,7 +418,7 @@ func _stop() -> void:
 
 ## Once a sim step, before anyone else hears its events. `state_of`(k): the saved state frame k started from, [] if it
 ## is gone; `confirmed`: the last final frame. Online the hits and throws are net/rollback.gd take_blows()'s, so all roll alike. dress(i, node) gives the node fighter i's light and colours.
-func step(events: Array[Dictionary], sim: Sim, confirmed: int, state_of: Callable, dress: Callable) -> void:
+func _t_step(events: Array[Dictionary], sim: Sim, confirmed: int, state_of: Callable, dress: Callable) -> void:
 	if not shows():
 		if not _show.is_empty() or not others.is_empty() or (floor_blood != null and floor_blood._view != null) or _grip >= 0 or not _blow.is_empty():  # switched off in a fight, or in the freeze before the show
 			clear()
@@ -496,7 +501,7 @@ func _whose(t: int, sim: Sim, lives: PackedInt32Array) -> Finisher:
 
 
 ## His last life went over a line, by a blow that was to get it and could not promise it: he bursts there, and back into the view.
-func _crossed(e: Dictionary, sim: Sim, state_of: Callable) -> void:
+func _t__crossed(e: Dictionary, sim: Sim, state_of: Callable) -> void:
 	var t: int = int(e.player)
 	if _due.get(t, {}).is_empty() or not e.line is int or int(e.lives) > 0 or int(e.get("attacker", -1)) < 0 or has(t):
 		return
@@ -552,6 +557,9 @@ func _on(events: Array[Dictionary], sim: Sim, confirmed: int, dress: Callable) -
 		_burst_at = -1
 		_stop()
 		return
+	if _show.sure and not _show.has("told"):
+		_show.told = true
+		print("NET finish blow %d who %d by %d seed %d power %.4f way %.4f across %s torn %s at the line %s" % [_show.f, _show.who, _show.by, _show.seed, _show.power, _show.way.angle(), _show.across, _show.torn, _show.has("line")])
 	_burst_at = int(_show.open) + int(_show.burst)
 	if _show.above and _show.own.has("flat") and _show.flat < 0 and _show.at != Vector2.INF:  # the floor he is crushed on; without one he is cut as by any other blow
 		_show.flat = sim.stage.landing(int(_show.at.x * Fighter.SUB), int(_show.at.y * Fighter.SUB) - 4, int((_show.at.y + DEEP) * Fighter.SUB))
@@ -602,7 +610,7 @@ func dark(sim: Sim) -> float:
 
 
 ## The view's lean, radians: into the blow in the freeze, thrown the other way as it breaks.
-func tilt(sim: Sim) -> float:
+func _t_tilt(sim: Sim) -> float:
 	var one: Dictionary = _show if not _show.is_empty() else _blow
 	if one.is_empty() or not Effects.SHAKE_ON:
 		return 0.0
@@ -614,7 +622,7 @@ func tilt(sim: Sim) -> float:
 
 
 ## The view thrown along the blow, world px.
-func jerk(sim: Sim) -> Vector2:
+func _t_jerk(sim: Sim) -> Vector2:
 	var t: int = sim.frame - int(_show.open) if not _show.is_empty() else -1
 	return -_show.way * JERK * float(_show.power) * pow(0.8, t) if t >= 0 and t < 24 and Effects.SHAKE_ON else Vector2.ZERO
 
@@ -660,7 +668,7 @@ func _spent(sim: Sim, confirmed: int, dress: Callable) -> void:
 
 
 ## Stock: reads the states since the blow until the launch starts, and asks flight() there; again once it is final.
-func _launched(sim: Sim, confirmed: int, state_of: Callable, dress: Callable) -> void:
+func _t__launched(sim: Sim, confirmed: int, state_of: Callable, dress: Callable) -> void:
 	var first: int = Sim.HEADER + _blow.who * Fighter.FIELDS.size()
 	for k in range(int(_blow.next), sim.frame + 1):
 		var state: PackedInt64Array = state_of.call(k)
@@ -694,7 +702,7 @@ func _launched(sim: Sim, confirmed: int, state_of: Callable, dress: Callable) ->
 			_blow.next = k + 1
 
 
-func _begin(sim: Sim, open: int, t: int, dress: Callable) -> void:
+func _t__begin(sim: Sim, open: int, t: int, dress: Callable) -> void:
 	var parts := Node2D.new()  # the halves, then the chunks
 	add_child(parts)
 	var own: Dictionary = drawn()[fx._kind(_blow.who)]
@@ -781,7 +789,7 @@ func winner_x(sim: Sim) -> float:
 
 
 ## The cues, each once, as its frame comes; then the flight, a tick a sim frame.
-func _cues(sim: Sim) -> void:
+func _t__cues(sim: Sim) -> void:
 	var s := _show
 	var part: int = _part_at()
 	var at: Vector2 = middle()
@@ -833,7 +841,7 @@ func _cues(sim: Sim) -> void:
 
 ## Frame t of the tear, `far` of it gone: the part the blow takes along goes off slowly, then fast; between the two the flesh is
 ## drawn long, and it bleeds. By then he hangs on nothing but that.
-func _tear(sim: Sim, t: int, far: float) -> void:
+func _t__tear(sim: Sim, t: int, far: float) -> void:
 	var s := _show
 	if t == 0:
 		var along: Vector2 = Vector2.RIGHT if s.across else Vector2.DOWN  # the wound's length
@@ -903,7 +911,7 @@ func _jolt(size: Array, way: Vector2) -> void:
 
 
 ## Its own sound; the licensed files come in only at an export, without them the ones there are.
-func _sound(slot: String, instead: Dictionary, at: Vector2, who := -1, aside := false) -> void:
+func _t__sound(slot: String, instead: Dictionary, at: Vector2, who := -1, aside := false) -> void:
 	if who < 0:
 		who = _show.who
 	if fx.sound.takes.has(slot):
@@ -914,7 +922,7 @@ func _sound(slot: String, instead: Dictionary, at: Vector2, who := -1, aside := 
 
 
 ## Under the weapon the blood shoots out low to both sides; its pool comes with the burst (_part()).
-func _crushed(sim: Sim) -> void:
+func _t__crushed(sim: Sim) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = _show.seed
 	_spray("gore_crown", _show.at, 0.0, 0.0)
@@ -930,7 +938,7 @@ func _crushed(sim: Sim) -> void:
 
 ## The parting: every chunk goes out from his middle, one of three WAYS, and takes his own launch along. Heavy fighters and
 ## big pieces slower; a hard blow far faster, a soft one lets them drop close by.
-func _part(sim: Sim) -> void:
+func _t__part(sim: Sim) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = _show.seed
 	var kind: String = "crush" if _show.flat >= 0 else "line" if _show.has("line") else "torn" if _show.torn else "across" if _show.across else "down"
@@ -1078,7 +1086,7 @@ static func _gut(k: int) -> Rect2:
 
 
 ## The map's light on what is not drawn as a fighter: its colour a little, and how dark it is there. `pale`: as on a fighter's shaded side.
-func _light(pale := false) -> Color:
+func _t__light(pale := false) -> Color:
 	var light: Dictionary = Lighting.of(fx.ground) if fx.ground != "" else {}  # not read off his material: a chain or stripes on him turn its colours white
 	var c: Color = Color.WHITE.lerp(Color(String(light.get("key", "#ffffff"))), 0.55 if pale else 0.35) * float(light.get("exposure", 1.0))
 	if pale and light.has("ambient"):
@@ -1086,7 +1094,7 @@ func _light(pale := false) -> Color:
 	return Color(c, 1.0)
 
 
-func _spray(sheet: String, at: Vector2, angle: float, late: float, chunk := -1) -> void:
+func _t__spray(sheet: String, at: Vector2, angle: float, late: float, chunk := -1) -> void:
 	_show.sprays.append({sheet = sheet, at = at, angle = angle, since = _show.clock + late, chunk = chunk})
 
 
@@ -1096,7 +1104,7 @@ func _drop(at: Vector2, v: Vector2, k: int) -> void:
 
 
 ## A puddle: on the main floor for good, `off` art px before its line (FloorBlood); on a thin platform a small one, with this show.
-func _mark(sim: Sim, at: Vector2, off: float, big: bool, some: int) -> void:
+func _t__mark(sim: Sim, at: Vector2, off: float, big: bool, some: int) -> void:
 	if _on_floor(sim, at):
 		if floor_blood != null:
 			floor_blood.stain(sim.stage, fx.sheets, at, off, big, some)
@@ -1119,7 +1127,7 @@ func _dust(at: Vector2, side: float, late := 0.0) -> void:
 
 
 ## One frame of the flight, dt of it in the show's time.
-func _fly(sim: Sim, dt: float) -> void:
+func _t__fly(sim: Sim, dt: float) -> void:
 	_show.clock += dt
 	_highest = sim.stage.floor_y / float(Fighter.SUB)
 	for p: Vector3i in sim.stage.platforms:
@@ -1206,7 +1214,7 @@ func _trail() -> void:
 
 
 ## The liquid flies on, and where it comes down it stains, and splashes up and to the sides.
-func _wet(sim: Sim, dt: float) -> void:
+func _t__wet(sim: Sim, dt: float) -> void:
 	var stains: int = 1 if _few() else 4  # a frame, at the most
 	var crowns: int = 1 if _few() else 4
 	for one: Array in _liquid.step(sim.stage, dt):
@@ -1251,7 +1259,7 @@ func _on_brink(sim: Sim, c: Dictionary, near: float) -> bool:
 
 
 ## A chunk or a bit: it flies, comes down hard, hops `hops` times low, and lies. A weapon sticks. One at the camera is GoreRush's.
-func _tumble(sim: Sim, c: Dictionary, dt: float) -> void:
+func _t__tumble(sim: Sim, c: Dictionary, dt: float) -> void:
 	if c.rest or c.near >= 0.0:
 		return
 	if c.get("skids", false):
@@ -1411,7 +1419,7 @@ func _moved(sim: Sim, one: Dictionary, low: float, dt: float, slack := 0.0) -> b
 
 
 ## Every drawn frame: the halves' or the chunks' drawings of this moment, in the fighter's own light.
-func place(sim: Sim, frames: Array = []) -> void:
+func _t_place(sim: Sim, frames: Array = []) -> void:
 	_frames = frames
 	for one: Finisher in others.values():
 		one.place(sim, frames)
@@ -1563,7 +1571,7 @@ func _draw_part(node: FramePlayer, c: Array, hold: Vector2, ground: Vector2, at:
 
 
 ## The puddles on the thin platforms, on the fighters' own pixel size as all the blood.
-func _draw_floor() -> void:
+func _t__draw_floor() -> void:
 	if _show.is_empty():
 		return
 	var s: Dictionary = fx.sheets.gore_puddles
@@ -1573,7 +1581,7 @@ func _draw_floor() -> void:
 
 
 ## The small ones until they come down: behind the fighters, none over the winner's face.
-func _draw_far() -> void:
+func _t__draw_far() -> void:
 	for b: Dictionary in _show.get("bits", []):
 		if b.hit == 0:
 			_piece(b.cell, b.at, b.turn, _pale if b.bone else _rush.tint, _behind)
@@ -1581,7 +1589,7 @@ func _draw_far() -> void:
 
 ## What flies: the small bones and scraps, the strands, the fine drops and the mist, the drops (their cells go from short to
 ## long: the faster the longer) along their flight, and where one lands its splash.
-func _draw_air() -> void:
+func _t__draw_air() -> void:
 	var one: Dictionary = _show if not _show.is_empty() else _blow
 	if _grip >= 0 and not one.is_empty():
 		var s: Dictionary = fx.sheets.gore_streak
@@ -1615,3 +1623,146 @@ func _piece(cell: Rect2, at: Vector2, turn: float, tint: Color, on_to: Node2D = 
 func _blood(s: Dictionary, k: int, at: Vector2, angle: float, flip := 1.0, tint := Color.WHITE) -> void:
 	_top.draw_set_transform((at * 2.0).round(), angle, Vector2(TEXEL * flip, TEXEL))
 	_top.draw_texture_rect_region(s.tex, Rect2(-s.anchor, s.cell), Rect2(Vector2(k * s.cell.x, 0), s.cell), tint)
+
+
+func step(events: Array[Dictionary], sim: Sim, confirmed: int, state_of: Callable, dress: Callable) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_step(events, sim, confirmed, state_of, dress)
+	preload("res://view/_probe.gd").add("finisher.step", Time.get_ticks_usec() - _t0)
+
+
+func place(sim: Sim, frames: Array = []) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_place(sim, frames)
+	preload("res://view/_probe.gd").add("finisher.place", Time.get_ticks_usec() - _t0)
+
+
+func _begin(sim: Sim, open: int, t: int, dress: Callable) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__begin(sim, open, t, dress)
+	preload("res://view/_probe.gd").add("finisher._begin", Time.get_ticks_usec() - _t0)
+
+
+func _part(sim: Sim) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__part(sim)
+	preload("res://view/_probe.gd").add("finisher._part", Time.get_ticks_usec() - _t0)
+
+
+func _tear(sim: Sim, t: int, far: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__tear(sim, t, far)
+	preload("res://view/_probe.gd").add("finisher._tear", Time.get_ticks_usec() - _t0)
+
+
+func _crushed(sim: Sim) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__crushed(sim)
+	preload("res://view/_probe.gd").add("finisher._crushed", Time.get_ticks_usec() - _t0)
+
+
+func _cues(sim: Sim) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__cues(sim)
+	preload("res://view/_probe.gd").add("finisher._cues", Time.get_ticks_usec() - _t0)
+
+
+func _launched(sim: Sim, confirmed: int, state_of: Callable, dress: Callable) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__launched(sim, confirmed, state_of, dress)
+	preload("res://view/_probe.gd").add("finisher._launched", Time.get_ticks_usec() - _t0)
+
+
+func _crossed(e: Dictionary, sim: Sim, state_of: Callable) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__crossed(e, sim, state_of)
+	preload("res://view/_probe.gd").add("finisher._crossed", Time.get_ticks_usec() - _t0)
+
+
+static func flight(sim: Sim, state: PackedInt64Array, t: int, most := SURE) -> int:
+	var _t0 := Time.get_ticks_usec()
+	var _r: int = _t_flight(sim, state, t, most)
+	preload("res://view/_probe.gd").add("finisher.flight", Time.get_ticks_usec() - _t0)
+	return _r
+
+
+func _fly(sim: Sim, dt: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__fly(sim, dt)
+	preload("res://view/_probe.gd").add("finisher._fly", Time.get_ticks_usec() - _t0)
+
+
+func _wet(sim: Sim, dt: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__wet(sim, dt)
+	preload("res://view/_probe.gd").add("finisher._wet", Time.get_ticks_usec() - _t0)
+
+
+func _sound(slot: String, instead: Dictionary, at: Vector2, who := -1, aside := false) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__sound(slot, instead, at, who, aside)
+	preload("res://view/_probe.gd").add("finisher._sound", Time.get_ticks_usec() - _t0)
+
+
+func _spray(sheet: String, at: Vector2, angle: float, late: float, chunk := -1) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__spray(sheet, at, angle, late, chunk)
+	preload("res://view/_probe.gd").add("finisher._spray", Time.get_ticks_usec() - _t0)
+
+
+func _mark(sim: Sim, at: Vector2, off: float, big: bool, some: int) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__mark(sim, at, off, big, some)
+	preload("res://view/_probe.gd").add("finisher._mark", Time.get_ticks_usec() - _t0)
+
+
+func _tumble(sim: Sim, c: Dictionary, dt: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__tumble(sim, c, dt)
+	preload("res://view/_probe.gd").add("finisher._tumble", Time.get_ticks_usec() - _t0)
+
+
+func _draw_air() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__draw_air()
+	preload("res://view/_probe.gd").add("finisher._draw_air", Time.get_ticks_usec() - _t0)
+
+
+func _draw_far() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__draw_far()
+	preload("res://view/_probe.gd").add("finisher._draw_far", Time.get_ticks_usec() - _t0)
+
+
+func _draw_floor() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__draw_floor()
+	preload("res://view/_probe.gd").add("finisher._draw_floor", Time.get_ticks_usec() - _t0)
+
+
+func _light(pale := false) -> Color:
+	var _t0 := Time.get_ticks_usec()
+	var _r: Color = _t__light(pale)
+	preload("res://view/_probe.gd").add("finisher._light", Time.get_ticks_usec() - _t0)
+	return _r
+
+
+func tilt(sim: Sim) -> float:
+	var _t0 := Time.get_ticks_usec()
+	var _r: float = _t_tilt(sim)
+	preload("res://view/_probe.gd").add("finisher.tilt", Time.get_ticks_usec() - _t0)
+	return _r
+
+
+func jerk(sim: Sim) -> Vector2:
+	var _t0 := Time.get_ticks_usec()
+	var _r: Vector2 = _t_jerk(sim)
+	preload("res://view/_probe.gd").add("finisher.jerk", Time.get_ticks_usec() - _t0)
+	return _r
+
+
+static func warm_next(who: String) -> bool:
+	var _t0 := Time.get_ticks_usec()
+	var _r: bool = _t_warm_next(who)
+	preload("res://view/_probe.gd").add("finisher.warm_next", Time.get_ticks_usec() - _t0)
+	return _r

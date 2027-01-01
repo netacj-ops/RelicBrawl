@@ -234,7 +234,7 @@ static func ko() -> void:
 
 
 ## The finishing blow's freeze: quiet at once.
-static func hush() -> void:
+static func _t_hush() -> void:
 	ko()
 	if _player != null and is_instance_valid(_player) and _player._fight:
 		_player.duck_db = float(_player.table.get("duck_db", -12.0))
@@ -253,7 +253,7 @@ static func dip() -> void:
 
 
 ## Nothing at all for `secs`, sinking as fast as under a KO; 0 lets it come back (view/decisive.gd).
-static func silence(secs: float) -> void:
+static func _t_silence(secs: float) -> void:
 	if _player != null and is_instance_valid(_player):
 		_player._mute_left = secs
 
@@ -334,7 +334,7 @@ func _aim_stems(p: Piece) -> void:
 			p.target[k] = db_to_linear(float(v)) if v != null else 0.0
 
 
-func _process(delta: float) -> void:
+func _t__process(delta: float) -> void:
 	intensity = move_toward(intensity, _aim, delta / float(table.get("tension_s", 3.0)))
 	var fade: float = float(table.get("states", {}).get(state, {}).get("fade_s", 2.0))
 	_duck_left = maxf(_duck_left - delta, 0.0)
@@ -431,3 +431,21 @@ static func _apply(bus: String) -> void:
 	if i >= 0:
 		AudioServer.set_bus_volume_db(i, to_db(float(_volumes[bus])))
 		AudioServer.set_bus_mute(i, float(_volumes[bus]) <= 0.0)
+
+
+static func silence(secs: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_silence(secs)
+	preload("res://view/_probe.gd").add("music.silence", Time.get_ticks_usec() - _t0)
+
+
+static func hush() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_hush()
+	preload("res://view/_probe.gd").add("music.hush", Time.get_ticks_usec() - _t0)
+
+
+func _process(delta: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__process(delta)
+	preload("res://view/_probe.gd").add("music._process", Time.get_ticks_usec() - _t0)

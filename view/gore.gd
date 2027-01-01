@@ -126,7 +126,7 @@ static func kind_of(who: String, move: String, blunt: Array) -> String:
 
 
 ## Once a sim step, after Effects.step(). `shown`: each fighter's FramePlayer; `held(i)`: a finishing blow has him.
-func bleed(events: Array[Dictionary], sim: Sim, shown: Array, held: Callable) -> void:
+func _t_bleed(events: Array[Dictionary], sim: Sim, shown: Array, held: Callable) -> void:
 	_stage = sim.stage
 	var n: int = sim.fighters.size()
 	if _red.size() != n:
@@ -367,7 +367,7 @@ func _land(_sim: Sim, d: Dictionary, on: int) -> void:
 	_lay({sheet = "gore_marks", cell = cell, on = on, x = x, off = d.off, flip = flip, fine = false, key = d.get("key")})
 
 
-func _draw_low() -> void:
+func _t__draw_low() -> void:
 	for m: Dictionary in marks:
 		if m.on > _stage.platforms.size() or not _fx.sheets.has(m.sheet):
 			continue
@@ -391,3 +391,15 @@ func _draw_low() -> void:
 		if snow and m.sheet == "gore_marks" and m.cell < TAIL:  # the snow round it soaks slowly
 			_low.draw_texture_rect_region(s.tex, Rect2(-s.anchor, s.cell), Rect2(Vector2(mini(m.cell + 2, TAIL - 1), mini(m.age / 40, 3)) * s.cell, s.cell), Color(2.0, 2.0, 1.6, 0.6 * left))
 		_low.draw_texture_rect_region(s.tex, Rect2(-s.anchor, s.cell), Rect2(Vector2(m.cell, row) * s.cell, s.cell), Color(dry, dry, dry, m.get("faint", 1.0) * left))
+
+
+func bleed(events: Array[Dictionary], sim: Sim, shown: Array, held: Callable) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_bleed(events, sim, shown, held)
+	preload("res://view/_probe.gd").add("gore.bleed", Time.get_ticks_usec() - _t0)
+
+
+func _draw_low() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__draw_low()
+	preload("res://view/_probe.gd").add("gore._draw_low", Time.get_ticks_usec() - _t0)

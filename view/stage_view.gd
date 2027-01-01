@@ -262,7 +262,7 @@ func _own(layer: Layer, l: Dictionary, dir: String) -> ShaderMaterial:
 
 
 ## After main.gd has set the frame's light on the stage's material: the living layers take it over.
-func _process(_delta: float) -> void:
+func _t__process(_delta: float) -> void:
 	if not living:
 		return
 	var own := material as ShaderMaterial
@@ -289,7 +289,7 @@ func _process(_delta: float) -> void:
 
 
 ## Once a sim step: a body falling past the floor may splash (`bits`' "plunge").
-func feel(sim: Sim) -> void:
+func _t_feel(sim: Sim) -> void:
 	for i in sim.fighters.size():
 		var f: Fighter = sim.fighters[i]
 		var at := Vector2(f.x, f.y) * 2.0 / Fighter.SUB
@@ -345,7 +345,7 @@ static func _swell(t: float) -> float:
 
 
 ## Moves and fades the layers to game frame `f`: they follow the sim, so a pause stops them.
-func at_frame(f: int) -> void:
+func _t_at_frame(f: int) -> void:
 	stage.at_frame(maxi(f - 1, 0))  # the sim's last step, the one that made frame f, had the platform there
 	var wind: Vector3 = gust(f)
 	for c in get_children():
@@ -358,7 +358,7 @@ func at_frame(f: int) -> void:
 
 
 ## The loaded Truce's shade behind the two it holds: `tex` centred on `at` (view px), behind the floor and the fighters.
-func darken(tex: Texture2D, at: Vector2, strength: float) -> void:
+func _t_darken(tex: Texture2D, at: Vector2, strength: float) -> void:
 	for k in range(get_child_count() - 1, -1, -1):
 		var layer := get_child(k) as Layer
 		if layer.parallax == 1.0 and layer.pulse.is_empty() and not layer.plate and layer.follow < 0 \
@@ -723,3 +723,27 @@ class Layer extends Node2D:
 			if p <= ks[n].x:
 				return remap(p, ks[n - 1].x, ks[n].x, ks[n - 1].y, ks[n].y)
 		return p + ks[-1].y - ks[-1].x
+
+
+func at_frame(f: int) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_at_frame(f)
+	preload("res://view/_probe.gd").add("stage_view.at_frame", Time.get_ticks_usec() - _t0)
+
+
+func _process(_delta: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__process(_delta)
+	preload("res://view/_probe.gd").add("stage_view._process", Time.get_ticks_usec() - _t0)
+
+
+func darken(tex: Texture2D, at: Vector2, strength: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_darken(tex, at, strength)
+	preload("res://view/_probe.gd").add("stage_view.darken", Time.get_ticks_usec() - _t0)
+
+
+func feel(sim: Sim) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_feel(sim)
+	preload("res://view/_probe.gd").add("stage_view.feel", Time.get_ticks_usec() - _t0)
