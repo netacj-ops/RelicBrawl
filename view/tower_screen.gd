@@ -98,7 +98,7 @@ func _init(stage_id: String, seats: Array[Dictionary], at: int, beaten := "") ->
 		for i in rows.size():
 			var y: float = 272.0 if i == 0 else 292.0 + 22.0 * i
 			CloseView.say(_words, WALL, y, rows[i][0], CloseView.QUIET if i > 0 else Tempest.PLAQUE_INK)
-			CloseView.say(_words, WALL + 110.0, y, rows[i][1], Tempest.CREAM))
+			CloseView.say(_words, WALL + 136.0, y, rows[i][1], Tempest.CREAM))
 	_words.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_words)
 	add_child(_ribbon)
@@ -237,7 +237,7 @@ func _banner(n: Node2D, on: int, ink: Color, down: float) -> void:
 	for r in rows:
 		var x: float = roundf(sin(_clock * 0.045 - r * 0.13 + on * 1.7) * wind * r / CLOTH.y * 1.6) * 2.0
 		var to := Rect2(at + Vector2(x, r * 2), Vector2(CLOTH.x * 2, 2))
-		n.draw_texture_rect_region(BANNER, to, Rect2(0, r, CLOTH.x, 1), ink)
+		n.draw_texture_rect_region(BANNER, to, Rect2(0, r, CLOTH.x, 1), ink.darkened(0.18))
 		n.draw_texture_rect_region(BANNER, to, Rect2(CLOTH.x, r, CLOTH.x, 1), Color(0.8, 0.8, 0.8))
 
 
