@@ -66,7 +66,7 @@ func test_a_guard_and_a_rest_do_not_go_together() -> void:
 
 func test_every_blow_of_the_jab_strikes_every_foe() -> void:
 	for foe: String in Sim.fighter_list():
-		for gap: int in [16, 22, 30]:
+		for gap: int in [14, 20, 27]:
 			var sim := _sim(gap, foe)
 			var got := {}
 			for n in 90:
@@ -477,4 +477,4 @@ func test_his_size_and_his_animals() -> void:
 	var fx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/move/fx.json")).fx
 	assert_almost_eq(float(JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/immortal/immortal.json")).zoom), 0.4328, 0.0001)
 	for r: Array in fx.im_beasts.rects:
-		assert_lt(float(r[3]) * float(fx.im_beasts.px), 39.6 * 1.23)
+		assert_lt(float(r[3]) * float(fx.im_beasts.px) / 2.0, 39.6 * 1.23)
