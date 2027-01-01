@@ -470,7 +470,7 @@ func test_he_and_what_he_calls_are_no_giants() -> void:
 	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/impi/impi.json"))
 	var tall: float = -float(man.anims.idle.rects[0][6]) * float(man.zoom) / 2.0
 	assert_between(tall, 40.0, 45.0, "he himself, as the others")
-	assert_almost_eq(float(man.anims.ghost_stand.rects[0][6]), float(man.anims.idle.rects[0][6]), 2.0, "a ghost is as tall as he, but for his outline")
+	assert_almost_eq(float(man.anims.ghost_stand.rects[0][6]), float(man.anims.idle.rects[0][6]), 1.0, "a ghost is as tall as he, but for his black edge")
 	assert_almost_eq(float(Boxes.from_file(WHO).anims.ledge_hang.corner[1]) / SUB, float(man.anims.ledge_hang.corner[1]) / 2.0, 1.0, "his body hangs where he is drawn")
 	for name: String in spirits:
 		if name.begins_with("ip_"):
