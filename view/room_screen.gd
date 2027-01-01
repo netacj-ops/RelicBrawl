@@ -9,11 +9,13 @@ extends CanvasLayer
 signal begin  # the chosen word: Begin, Try again or To the menu
 signal leave
 signal copy
+signal kind(way: int)  # the host's: what the match is for, so many further
 
 const TEXT := CloseView.X
 const LINE := 22.0  # from one small line to the next
 const TOP := 282.0  # the first of them, or the ticker
 const ACT := 372.0  # the row Begin stands on
+const KIND_Y := 408.0  # what the match is for, under it
 const ROW := 36  # letters in a small line: they stay clear of the fighters
 const LONG := "This can take half a minute"
 
@@ -27,6 +29,7 @@ var pick := 0  # at the end: 0 the first word (Try again), 1 To the menu
 var _words := Control.new()
 var _small := Control.new()
 var _built := []
+var _kinds: Array[Rect2] = []  # where what the match is for can be clicked
 var _acts: Array[Rect2] = []  # where the words to choose can be clicked
 var _blades: Array[Vector2] = []  # [how far, row]
 
@@ -56,7 +59,8 @@ func _init(host := true, code := "") -> void:
 static func of(net: NetGame, host: bool, typed := "") -> Dictionary:
 	var lines := PackedStringArray()
 	var out := {"head": "", "code": net.net.code, "big": false, "wait": "", "lines": lines, "note": "",
-		"cards": [] if net.over != "" else net.room_cards if not net.room_cards.is_empty() else [[maxi(net.net.me, 0), PlayerNames.clean(net.player_name), net.card]],
+		"cards": [] if net.over != "" else net.rated.on(net.room_cards if not net.room_cards.is_empty() else [[maxi(net.net.me, 0), PlayerNames.clean(net.player_name), net.card]]),
+		"kind": -1,
 		"begin": false, "friend": false, "over": false, "again": false}
 	var others: PackedInt32Array = net.net.peers()
 	var coming: PackedInt32Array = net.net.joining()
@@ -82,9 +86,13 @@ static func of(net: NetGame, host: bool, typed := "") -> Dictionary:
 		elif not coming.is_empty():
 			out.wait = "%s connecting" % net.who_is(coming[0], true)
 			out.note = LONG
+		elif net.rated.asking() or net.rated.going != "":
+			out.wait = "Asking what is at stake" if net.rated.asking() else "Getting ready"
 		elif net.can_start():
 			out.begin = true
-			out.note = "%s   Left, right: %s" % [RulesScreen.line(net.rules, net._tuning.lives), delay(NetGame._delay_words(net._delay(Array(others) + [0]), net.delay_choice >= 0))]
+			if net.rated.offered(net.rules, net.people(Array(others))):
+				out.kind = Rated.KINDS.find(net.rated.want)
+			out.note = "%s   Left, right: %s" % ["Three lives, no dangers of the map" if out.kind > 0 else RulesScreen.line(net.rules, net._tuning.lives), delay(NetGame._delay_words(net._delay(Array(others) + [0]), net.delay_choice >= 0))]
 		else:
 			out.wait = _unready(net, others)
 		if net._start_wanted:
@@ -224,6 +232,18 @@ func _write() -> void:
 		return
 	for b in _blades:
 		CloseView.blade(_small, b.x, b.y)
+	_kinds.clear()
+	if shown.get("kind", -1) >= 0:  # friendly or for rating
+		var x: float = TEXT + PixelLetters.wide("↑↓") + 14.0
+		CloseView.say(_small, TEXT, KIND_Y, "↑↓", CloseView.QUIET)
+		for k in Rated.KINDS.size():
+			var word: String = Rated.NAMES[Rated.KINDS[k]]
+			var wide: float = PixelLetters.wide(word)
+			CloseView.say(_small, x, KIND_Y, word, Tempest.PLAQUE_INK if k == shown.kind else CloseView.QUIET)
+			if k == shown.kind:
+				_small.draw_rect(Rect2(x, KIND_Y + 20.0, wide, 1), Tempest.GOLD)
+			_kinds.append(Rect2(x - 8.0, KIND_Y - 10.0, wide + 16.0, 36))
+			x += wide + 26.0
 	if shown.big:
 		CloseView.say(_small, TEXT, 132.0, "Your room code", CloseView.QUIET)
 	elif shown.code != "" and not shown.over:
@@ -253,6 +273,8 @@ func _clicked(event: InputEvent) -> void:
 		return
 	if _acts.any(func(r: Rect2) -> bool: return r.has_point(at)):
 		begin.emit()
+	elif _kinds.any(func(r: Rect2) -> bool: return r.has_point(at)):
+		kind.emit(_kinds.find_custom(func(r: Rect2) -> bool: return r.has_point(at)) - int(shown.kind))
 	elif Rect2(790, 496, 170, 44).has_point(at):
 		leave.emit()
 	elif _linked() and Rect2(TEXT - 13.0, 496, 200, 44).has_point(at):

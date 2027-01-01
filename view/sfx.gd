@@ -472,6 +472,8 @@ static func ui_stream(name: String) -> AudioStream:
 		var path := name if name.begins_with("res://") else UI_DIR + name + ".ogg"
 		if not ResourceLoader.exists(path):
 			path = "res://art/sfx/%s.wav" % name
+		if not ResourceLoader.exists(path):  # one that comes in for an export only (tools/art/sfx/own_sounds.sh)
+			path = OWN_DIR + "ui_%s_0.ogg" % name
 		_ui_streams[name] = load(path) if ResourceLoader.exists(path) else null
 	return _ui_streams[name]
 

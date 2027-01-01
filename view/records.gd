@@ -24,6 +24,7 @@ const TOP := 1 << 30  # no number in the file counts higher
 static var path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://records.json"  # tests point it elsewhere
 static var data: Dictionary = blank()
 static var notes := PackedStringArray()  # lines for the results of the match just over (ResultsScreen.notes)
+static var won := ""  # "title" or "card": what that match gave, until the results have sounded it
 static var _read := false
 static var _feats: Array[Dictionary] = []
 
@@ -256,6 +257,7 @@ static func clock(frames: int) -> String:
 ## results, and the file is saved. `own`: online, this PC's seat, the only one counted; -1 = every seat.
 static func on_match_over(summary: Dictionary, own := -1, people := 1) -> void:
 	notes = PackedStringArray()
+	won = ""
 	if str(summary.get("solo", "")) in ["replay", "training"]:
 		return
 	var d: Dictionary = read()
@@ -287,6 +289,7 @@ static func on_match_over(summary: Dictionary, own := -1, people := 1) -> void:
 	for f in feats():
 		if not f["id"] in d["feats"] and value(f["record"]) >= _num(f["number"]):
 			d["feats"].append(f["id"])
+			won = "card" if f.has("card") or won == "card" else "title"
 			new.append(f["title"] if f.has("title") else Profile.CARDS.get(f.get("card"), [f["words"]])[0])
 	if new.size() == 1:
 		notes.append("Feat: " + new[0])
