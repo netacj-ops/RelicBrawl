@@ -8,7 +8,6 @@ const BODY: Font = preload("res://art/ui/fonts/alegreya/Alegreya.ttf")
 const HEAD: Font = preload("res://art/ui/tempest_head.tres")  # Cinzel at its bold weight
 const CINZEL: FontFile = preload("res://art/ui/fonts/cinzel/Cinzel.ttf")  # the variable font under HEAD
 const MENU_BG: Texture2D = preload("res://art/ui/bg/menu.png")
-const TITLE_BG: Texture2D = preload("res://art/ui/bg/title_plate.png")
 const RAIN: Texture2D = preload("res://art/stages/causeway/rain.png")  # pixelfx weather/rain, as on the causeway
 ## The depth pieces (art/ui/orn/, tools/art/ui/ornament_art.py; frame, stone and divider from Higgsfield art).
 const FRAME_L: Texture2D = preload("res://art/ui/orn/frame_l.png")  # bronze filigree frame, 9-slice margins 24

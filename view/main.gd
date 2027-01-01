@@ -250,6 +250,8 @@ func _process(_delta: float) -> void:
 	var player: bool = Ahead.beside and versus == null and Ahead.player_first()
 	if Packs.on and not player and Engine.get_process_frames() % Packs.EVERY == 0:
 		_packs_in(Packs.poll())
+	elif Packs.on and not player:
+		effects.sound.bring(3)
 	draw_size.busy = not _warming.is_empty()
 	draw_size.covered = _top_screen() != "fight" or (net != null and net.session == null) or Transition.covering()
 	if versus != null:
@@ -1992,7 +1994,7 @@ func _warm_next() -> bool:
 			SwordFire.warm()
 			return SwordFire._tex != null
 		_warmed[fighter] = true
-	if effects.sound.warm_next(_warming):
+	if effects.sound.bring(8) or effects.sound.warm_next(_warming):
 		return true
 	if _read_one(stage_files(stage_id).slice(StageView.layers(stage_id).size()), _ahead):  # the map's birds and the HUD's bursts: small, kept
 		return true  # they were read at the first bird and the first lost stock, in the fight

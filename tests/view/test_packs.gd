@@ -146,3 +146,15 @@ func test_bytes_that_come_in_are_progress_to_the_room() -> void:
 	assert_eq(game.net.progress - before, 30)
 	game.net.leave()
 	await wait_process_frames(1)
+
+
+## A fighter's own sounds come in a few at a time, and only files that are there are asked for: thousands of lookups held the web title for seconds.
+func test_a_fighters_sounds_are_read_a_few_at_a_time() -> void:
+	var sound: Sfx = autofree(Sfx.new())
+	assert_false(sound.bring(5), "nothing asked for")
+	sound.read_own("monk")
+	while sound.bring(5):
+		pass
+	assert_eq(sound._due.size(), 0)
+	for slot: String in Sfx.SLOTS:
+		assert_eq(sound.takes.has(slot), ResourceLoader.exists("%s%s_0.wav" % [Sfx.DIR, slot]) or ResourceLoader.exists("%s%s_0.wav" % [Sfx.OWN_DIR, slot]), slot)
