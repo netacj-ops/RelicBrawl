@@ -11,6 +11,7 @@ extends SceneTree
 ## stretch, unsearched. A new pair: a line in PAIRS here and in view/title_screen.gd.
 ## wake=900 need=bull_charge: every so many frames the first man's spirit animals have come as far as the last of them, as after three hits,
 ## and the stretch shows that move.
+## lives=1 end=1: the stretch is the match's last, in which the first man wins by a finishing blow.
 
 const PAIRS := ["legionary,huscarl", "ronin,immortal", "han_vanguard,chief", "impi,monk"]
 const LEVEL := 9  # both CPUs
@@ -21,6 +22,8 @@ const MATCH := 3 * 60 * 60
 const STEP := 30  # frames between two stretches looked at
 const IDLE := 100  # frames with no move begun and no blow: longer is a lull
 const SIDE := 14.0  # world px both keep from the bridge's ends
+const AFTER := 90  # frames after the win that still show: the pieces come to rest
+const FALL := 170  # and before it, in which the beaten one may be anywhere
 const MIDDLE := 130.0  # world px to each side of the middle: a fight that keeps there is the better one
 const TOP := 100.0  # world y of the highest ground point: over it a head would reach the logo
 const OUT := "res://build/duel_%s.json"
@@ -40,6 +43,7 @@ var sheets := {}  # the fighters' own sheets that the bursts and wakes need: nam
 var chain := ""  # the fighter with a flying chain (ChainView), if one is in it
 var _born := 0
 var wake := int(_arg("wake", "-1"))
+var ending := _arg("end", "") != ""
 var _known: Array = []  # [MoveFx's wake, its number in `wakes`, its last joint]
 
 
@@ -52,6 +56,7 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame  # the game's _ready has run: its sim and tuning exist
 	FighterSelect.levels.fill(LEVEL)
+	Finisher.force = ending
 	if game.cpu_mode != Bot.Mode.FIGHT or not game._is_cpu(0) or not game._is_cpu(1):
 		push_error("both have to be the CPU, fighting: cpu=1,2")
 		quit(1)
@@ -100,11 +105,15 @@ func _record(pair: String, best: Dictionary) -> void:
 		_wake(game.sim, n)
 		_step()
 	var ticks: Array = []
+	var shown := 0
 	for n in best.length:
 		_wake(game.sim, best.from + n)
 		_step()
+		shown += int(not game.finisher._show.is_empty())
 		ticks.append(_seen())
-	if best.sum != _sum(game.sim):  # the match watched is the match found
+	if ending:
+		print("  finishing blow shown for %d ticks, winner %d" % [shown, game.sim.winner()])
+	elif best.sum != _sum(game.sim):  # the match watched is the match found
 		push_error("%s: the match did not play the same twice" % pair)
 		return
 	var file := FileAccess.open(OUT % pair.replace(",", "_"), FileAccess.WRITE)
@@ -156,6 +165,7 @@ func _sum(sim: Sim) -> Array:
 ## The liveliest stretch of `sim`, match `number`: {score, seed, from, length, sum, hits, lull, moves}. Every special each man shows
 ## counts most, then his other moves, the blows, the Shaolin's aura; a lull costs.
 func _look_for(sim: Sim, number: int) -> Dictionary:
+	var best := {score = -1.0, seed = number, longest = 0}
 	var did: Array = []  # per frame: null when it may not be shown, else what began on it
 	var sums: Array = []
 	var last := ["", ""]
@@ -163,6 +173,15 @@ func _look_for(sim: Sim, number: int) -> Dictionary:
 		_wake(sim, n)
 		_think(sim)
 		if sim.winner() != -1:
+			best.won = sim.winner()
+			best.free = did.size() - 1 - did.rfind(null)  # frames from the last one that may not be shown to the KO
+			if ending and sim.winner() == 0:
+				for k in range(maxi(did.size() - FALL, 0), did.size()):
+					if did[k] == null:
+						did[k] = PackedStringArray()
+				for k in AFTER:
+					did.append(PackedStringArray())
+					sums.append([])
 			break
 		var row := PackedStringArray()
 		var fine := true
@@ -186,13 +205,14 @@ func _look_for(sim: Sim, number: int) -> Dictionary:
 		did.append(row if fine else null)
 		sums.append(_sum(sim))
 	var need := "" if _arg("need", "") == "" else "0 " + _arg("need", "")
-	var best := {score = -1.0, seed = number, longest = 0}
 	var run := 0
 	for row: Variant in did:
 		run = run + 1 if row != null else 0
 		best.longest = maxi(best.longest, run)
-	for length: int in LENGTHS if need == "" else NEEDED:
-		for from in range(0, did.size() - length, STEP):
+	for length: int in LENGTHS if need == "" and not ending else NEEDED:
+		for from in range(0, did.size() - length, STEP) if not ending else [did.size() - length]:
+			if from < 0 or (ending and (sums.is_empty() or sums[-1] != [])):
+				continue
 			var part: Array = did.slice(from, from + length)
 			if part.has(null):
 				continue
@@ -256,6 +276,7 @@ func _seen() -> Array:
 		_broken(4 + game.frames.find(n), under)
 		_man(n, under, Kind.LIT, true)
 		_broken(game.frames.find(n), under)
+	_torn(under, over)
 	for i in 2:
 		var p: FighterProps = game.props[i]
 		if p != null:
@@ -301,6 +322,40 @@ func _layers(back: bool, to: Array) -> void:  # as FxLayers._draw_on()
 func _broken(layer: int, to: Array) -> void:  # the floor round a man driven into it, as Buried._draw_on()
 	for p: Array in game.effects.buried.pieces(layer):
 		_piece(to, p[0], p[1], p[2], p[3] * 2.0, Vector2.ONE, p[4], p[5])
+
+
+## The finishing blow's pieces as view/finisher.gd place() and _draw_air() have them. Not its liquid: each drop of it is a drawn one here;
+## not what flies at the camera; for the six frames he hangs in two he is shown whole.
+func _torn(under: Array, over: Array) -> void:
+	var of: Finisher = game.finisher
+	if of._show.is_empty():
+		return
+	var s: Dictionary = of._show
+	if s.has("off") and s.chunks.is_empty():  # torn, and hidden for it
+		var him: FramePlayer = game.frames[s.who]
+		him.visible = true
+		_man(him, over, Kind.LIT, true)
+		him.visible = false
+	for n: Node in s.node.get_children():
+		if n is FramePlayer and n.visible:
+			_man(n, over if n.z_index > Doll.Z_SPAN else under, Kind.LIT)
+	for b: Dictionary in s.bits:
+		_piece(over if b.hit > 0 else under, Finisher._art["guts.png"], b.cell, -(b.cell.size / 2.0).round(), (b.at * 2.0).round(), Vector2.ONE * Finisher.TEXEL,
+				deg_to_rad(snappedf(b.turn, 30.0)), of._pale if b.bone else of._rush.tint)
+	for one: Dictionary in s.sprays:
+		var sheet: Dictionary = game.effects.sheets[one.sheet]
+		var first: int = int(one.get("first", 0))
+		var k: int = first + floori((s.clock - one.since) / sheet.ticks) if one.chunk >= 0 or s.flat < 0 or s.done == 2 else first + of._shown / int(sheet.ticks)
+		if k >= first and k < sheet.frames:
+			var mist: bool = one.sheet == "gore_mist"
+			var at: Vector2 = s.chunks[one.chunk].at if one.chunk >= 0 else one.at + (s.way * (s.clock - one.since) * 1.5 if mist else Vector2.ZERO)
+			_blood(over, sheet, k, 0, at * 2.0, Vector2(signf(s.way.x) if mist and s.way.x != 0.0 else float(one.get("side", 1.0)), 1.0), one.angle, one.get("tint", Color.WHITE))
+	for d: Dictionary in s.drops:
+		var sheet: Dictionary = game.effects.sheets.gore_splash if d.down else game.effects.sheets.gore_drops
+		if d.down:
+			_blood(over, sheet, int(d.some) * 7 % int(sheet.frames), 0, d.at * 2.0 + Vector2(0, d.off))
+		else:
+			_blood(over, sheet, clampi(int(d.v.length() / 9.0 * (sheet.frames - 1)), 0, sheet.frames - 1), 0, d.at * 2.0 + Vector2(0, d.off * minf(d.age / 20.0, 1.0)), Vector2.ONE, snappedf(d.v.angle() + Finisher.LEAN, PI / 12.0))
 
 
 ## The fight's blood as view/run_through.gd _draw() has it in the air ...
