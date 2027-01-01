@@ -339,7 +339,7 @@ static func pick(h: int, n: int, last: int) -> int:
 
 ## The playback a sound panned `pan` takes: on the web, Sample (no mixer delay) unless it is panned off the middle.
 static func playback(pan: float, web: bool) -> AudioServer.PlaybackType:
-	return AudioServer.PLAYBACK_TYPE_SAMPLE if web and absf(pan) < WEB_CENTRE else AudioServer.PLAYBACK_TYPE_STREAM
+	return AudioServer.PLAYBACK_TYPE_STREAM  # crash test: no browser samples
 
 
 ## [slot, x] as the web plays them: SIDED and PROMPT need no panner there.
