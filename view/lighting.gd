@@ -74,6 +74,10 @@ var _glow := Node2D.new()  # a hit's light on the floor, added
 var _shadows: Array[Shade] = []
 var _buf := SubViewport.new()  # the light picture: every light now, drawn small once a frame; the map's layers read it once (stage_grade.gdshader)
 var _lamps := Lamps.new()
+static var rays := false  # a trial, off: the light picture is made with rays, so fighters and the deck throw shadows over the map (art/shaders/light_rays.gdshader)
+var _occ := SubViewport.new()  # what blocks light, as small as the light picture
+var _blocks := Blocks.new()
+var _ray := ColorRect.new()
 const KEPT := 3.0  # the picture holds a third of each light (art/shaders/stage_grade.gdshader reads it times 3): a strong one clipped to yellow-green
 const BUF := Vector2i(240, 135)
 
@@ -182,6 +186,19 @@ func _init() -> void:
 	_buf.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_lamps.material = add
 	_buf.add_child(_lamps)
+	_occ.size = BUF
+	_occ.transparent_bg = true
+	_occ.disable_3d = true
+	_occ.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_occ.add_child(_blocks)
+	add_child(_occ)  # before the light picture: it is drawn first
+	var m := ShaderMaterial.new()
+	m.shader = load("res://art/shaders/light_rays.gdshader")
+	m.set_shader_parameter("occ", _occ.get_texture())
+	_ray.material = m
+	_ray.size = BUF
+	_ray.visible = false
+	_buf.add_child(_ray)
 	add_child(_buf)
 
 
@@ -542,6 +559,19 @@ func follow(frames: Array, sim: Sim) -> void:
 		if not _lights.is_empty():
 			grade.set_shader_parameter("src", t * (_lights[0].at as Vector2) / view)
 			_breathe()
+		if rays and _level == FULL:  # what blocks light now: every fighter's drawing and the deck, where the screen shows them
+			var k2: Vector2 = Vector2(BUF) / view
+			var by: Transform2D = Transform2D(0.0, k2, 0.0, Vector2.ZERO) * t
+			_blocks.pieces = [[null, Rect2(), by * Rect2(_floor.position + Vector2(0.0, 2.0), Vector2(_floor.size.x, 70.0))]]
+			for drawn: FramePlayer in frames:
+				if drawn != null and drawn.visible and drawn.body.texture != null:
+					var r: Rect2 = drawn.body.region_rect
+					var own := Rect2(drawn.body.offset * drawn._zoom, r.size * drawn._zoom)
+					if drawn.scale.x < 0.0:  # mirrored with him
+						own = Rect2(-own.end.x, own.position.y, own.size.x, own.size.y)
+					var on := by * Rect2(drawn.position + own.position, own.size)
+					_blocks.pieces.append([drawn.body.texture, r, Rect2(on.end.x, on.position.y, -on.size.x, on.size.y) if drawn.scale.x < 0.0 else on])
+			_blocks.queue_redraw()
 		if off.has("picture"):
 			grade.set_shader_parameter("any_light", 0.0)
 		else:
@@ -631,6 +661,30 @@ func _picture(t: Transform2D, view: Vector2, lit: float, ticks: int) -> void:
 	var near: Vector2 = back_of(_mood, _id) if moving else Vector2.ONE
 	grade.set_shader_parameter("back", near.x)
 	grade.set_shader_parameter("under", near.y)
+	_ray.visible = rays and _level == FULL
+	_lamps.visible = not _ray.visible
+	if _ray.visible:  # the same lights, each along its rays: the first 8
+		var at := PackedVector4Array()
+		var colours := PackedColorArray()
+		for n in 8:
+			var spot: Array = spots[n] if n < spots.size() else [Vector2.ZERO, 1.0, Color.BLACK]
+			at.append(Vector4(spot[0].x / BUF.x, spot[0].y / BUF.y, float(spot[1]) / BUF.y, 0.0))
+			colours.append(spot[2])
+		var rm := _ray.material as ShaderMaterial
+		rm.set_shader_parameter("count", mini(spots.size(), 8))
+		rm.set_shader_parameter("at", at)
+		rm.set_shader_parameter("colour", colours)
+		rm.set_shader_parameter("wide", view.x / view.y)
+		var far: Dictionary = _lights[0] if not _lights.is_empty() and _lights[0].far else {}
+		var high: Vector2 = t * (far.at as Vector2) / view if not far.is_empty() else Vector2(2.0, 2.0)
+		rm.set_shader_parameter("sun", Vector4(high.x, high.y, 0.0 if far.is_empty() else 0.22 * level_of(far, ticks), 0.0))
+		rm.set_shader_parameter("sun_c", far.colour if not far.is_empty() else Color.WHITE)
+		grade.set_shader_parameter("any_light", 1.0)
+		grade.set_shader_parameter("lit", Vector4(0.0, 0.0, 1.0, 1.0))
+		grade.set_shader_parameter("back", maxf(near.x, 0.6))  # the wall behind takes the shadows
+		_occ.render_target_update_mode = SubViewport.UPDATE_ONCE
+		_buf.render_target_update_mode = SubViewport.UPDATE_ONCE
+		return
 	if spots.is_empty() and _lamps.spots.is_empty():
 		return
 	_lamps.spots = spots
@@ -760,6 +814,18 @@ class Lamps extends Node2D:
 		for s: Array in spots:
 			var r: float = s[1]
 			draw_texture_rect(_pool, Rect2((s[0] as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(s[2].r / Lighting.KEPT, s[2].g / Lighting.KEPT, s[2].b / Lighting.KEPT, 1.0))
+
+
+## What blocks light, for the rays: [texture or null for a plain block, its part, where] each.
+class Blocks extends Node2D:
+	var pieces: Array = []
+
+	func _draw() -> void:
+		for p: Array in pieces:
+			if p[0] == null:
+				draw_rect(p[2], Color.WHITE)
+			else:
+				draw_texture_rect_region(p[0], p[2], p[1])
 
 
 class Shade extends Node2D:
