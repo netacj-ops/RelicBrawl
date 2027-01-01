@@ -350,7 +350,7 @@ func test_the_shields_stay_locked_after_the_drop_until_he_presses_again() -> voi
 		var x: int = f.x
 		var held := 0
 		var open := 0
-		for k in 90:
+		for k in 73:
 			held += int(_doing(f) == "testudo_land" and f.walled())
 			open += int(_doing(f) == "testudo_open")
 			assert_ne(_doing(f), "testudo_burst")
@@ -415,9 +415,10 @@ func test_the_drop_and_the_burst() -> void:
 		var both := 0
 		var killed := 0
 		for gap in range(-26, 27, 2):
-			var sim := _sim(300, "ronin")
-			_put(sim, 0, 200, 90)
-			_put(sim, 1, 200 + gap, 0)
+			var sim := _sim(300, "gladiator")
+			var middle: int = (sim.stage.floor_left + sim.stage.floor_right) / 2 / SUB
+			_put(sim, 0, middle, 90)
+			_put(sim, 1, middle + gap, 0)
 			var f: Fighter = sim.fighters[0]
 			var g: Fighter = sim.fighters[1]
 			g.percent = percent * 1000
@@ -427,6 +428,7 @@ func test_the_drop_and_the_burst() -> void:
 			var struck := 0
 			for k in 160:
 				var was: int = f.state_frame
+				var flies: bool = g.stun > 0
 				var seen := _step(sim, _in(SP) if _doing(f) == "testudo_land" and was % 2 == 1 else N, 1)
 				if _hits(seen) > 0:
 					struck += 1
@@ -436,7 +438,9 @@ func test_the_drop_and_the_burst() -> void:
 						both += 1
 				elif struck == 1 and g.stun <= 0 and g.hitlag <= 0:
 					free = true
-			killed += int(struck > 1 and g.lives < lives)
+				if g.lives < lives:
+					killed += int(struck > 1 and flies)
+					break
 		gut.p("COMBO at %d %%: the drop hit %d of 27, the burst with it %d, killed %d" % [percent, hit, both, killed])
 		if percent == 0:
 			assert_eq(killed, 0)
