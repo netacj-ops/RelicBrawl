@@ -90,6 +90,7 @@ var _links: Dictionary = {}  # the host's lobby: guest seat -> how many players 
 var _picks: Dictionary = {}  # the host's lobby: guest seat -> his fighter
 var _has: Dictionary = {}  # and guest seat -> the fighters he has read
 var room_stage := ""  # the next match's stage as the host last told it, in the lobby and after a match: the view reads its pictures ahead
+var room_platforms := true  # and with its platforms or without: a map picked on the results has its own, which are not in the rules (next_platforms)
 var _drawn := ""  # the host's: the stage the rules' Random drew for the next rematch (_next_stage)
 var room_picks := PackedStringArray()  # everyone's fighters as the host last told, for the view to read; the host's own list
 var has := Sim.fighter_list()  # the fighters this player has read: all, for a game with no view; view/main.gd empties it and fills it
@@ -266,12 +267,11 @@ func _first(seat: int) -> int:
 func _tell_picks(others: PackedInt32Array) -> void:
 	room_picks = PackedStringArray(_picked())
 	room_stage = _next_stage(people(Array(others)))
+	room_platforms = next_platforms(people(Array(others)))
 	if _ticks % 30 == 2:
-		var told: Dictionary = rules.to_dict()
-		told.platforms = next_platforms()  # with the map picked for the next match, whose pictures they read
 		for seat in others:
-			_tell(seat, {"picks": Array(room_picks), "rules": told, "delay": _delay(Array(others) + [net.me]),
-				"set": delay_choice >= 0, "stage": room_stage, "people": people(Array(others))})
+			_tell(seat, {"picks": Array(room_picks), "rules": rules.to_dict(), "delay": _delay(Array(others) + [net.me]),
+				"set": delay_choice >= 0, "stage": room_stage, "platforms": room_platforms, "people": people(Array(others))})
 
 
 ## The stage of the next match, known before it starts so the host can tell it: one picked on the results, his pick, or under the rules' Random
@@ -293,6 +293,7 @@ func set_next_map(id: String, thin: bool) -> void:
 		next_map = id
 		_next_thin = thin
 		room_stage = id  # to read it ahead: once the host is gone nobody tells it (_tell_picks)
+		room_platforms = thin
 
 
 ## The map picked on the results is the next match's: a decider stays where it is, and it must hold everybody.
@@ -1041,6 +1042,7 @@ func _control(seat: int, msg: Dictionary) -> void:
 			room_delay = _delay_words(clampi(int(msg.delay), 0, 4), msg.get("set") is bool and msg.set)
 		if msg.get("stage") is String and msg.stage in StageView.IDS:  # and the next match's stage, to read its pictures ahead
 			room_stage = msg.stage
+			room_platforms = msg.platforms if msg.get("platforms") is bool else rules.platforms
 		room_picks = PackedStringArray((msg.picks as Array).slice(0, 8).filter(func(id: Variant) -> bool: return id is String and id in known))
 		return
 	if session == null:

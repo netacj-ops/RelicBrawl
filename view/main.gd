@@ -1672,7 +1672,7 @@ static func _read_one(paths: PackedStringArray, held: Dictionary) -> bool:
 func _read_stage_ahead() -> bool:
 	var told: String = net.room_stage if net != null else ""
 	var still: bool = told != "" and Packs.coming("map/" + told)
-	var thin: bool = net == null or net.next_platforms()
+	var thin: bool = net == null or net.room_platforms
 	var all: String = told + (" still" if still else "") + ("" if thin else " bare")
 	if all != _stage_told:
 		_stage_told = all
