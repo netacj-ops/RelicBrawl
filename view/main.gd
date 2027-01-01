@@ -2223,6 +2223,7 @@ func _after_step() -> void:
 	decisive.step(events, sim)
 	KoShow.tag(events, sim)
 	effects.stage = sim.stage
+	effects.sim = sim
 	effects.ground = stage_id  # what its floor raises
 	var whose := ResultsScreen.standing(sim)
 	for e in events:

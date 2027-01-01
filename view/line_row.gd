@@ -17,6 +17,16 @@ static func art(who: String) -> Texture2D:
 	return _art[who]
 
 
+## Whose move number `i`'s event e carries: the moves of who he was then. In the step of his fall he already has the next one's.
+static func moves(e: Dictionary, i: int, sim: Sim) -> Moves:
+	return sim._kit(e.names[i]).moves if e.has("names") and e.names[i] != sim.who(i) else sim.fighters[i]._moves
+
+
+## And who that was.
+static func who(e: Dictionary, i: int, sim: Sim) -> String:
+	return e.names[i] if e.has("names") else sim.who(i)
+
+
 ## His head with its top left at `at`: grey for one who has fallen.
 static func head(on: CanvasItem, at: Vector2, who: String, grey := false, tint := Color.WHITE, large := false) -> void:
 	var tex := art(who)

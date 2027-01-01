@@ -52,6 +52,8 @@ func test_the_next_one_is_drawn_and_heard_after_a_fall() -> void:
 	_fall(game, 0)
 	assert_eq(game.frames[0].warrior, "chief", "the next one's drawings at once: he is out of view")
 	assert_eq(game.effects.names[0], "knight", "the sounds of a fall are his who fell")
+	assert_same(LineRow.moves({"names": ["knight", "huscarl"]}, 0, game.sim), game.sim._kit("knight").moves, "a blow's number is the fallen one's move")
+	assert_same(game.sim.fighters[0]._moves, game.sim._kit("chief").moves)
 	var loads: int = FramePlayer.loads
 	_tick(game, Fighter.RESPAWN_GONE + 2)
 	assert_eq(game.effects.names[0], "chief")
@@ -114,7 +116,7 @@ func test_each_picks_his_line_one_after_the_other() -> void:
 	assert_false(s.all_ready(), "one is missing")
 	tap.call(InputFrame.NEUTRAL | InputFrame.SPECIAL)
 	assert_eq(s.lines[0], PackedStringArray(["knight"]), "Special takes the last one back")
-	assert_true(s.foot().any(func(row: Array) -> bool: return row[1] == "take back"), str(s.foot()))
+	assert_true(s.foot().any(func(row: Array) -> bool: return row[1] == "Take Back"), str(s.foot()))
 	s.cursor[0] = s._ids.find(FighterSelect.RANDOM)
 	s._at[0] = FighterSelect.RANDOM_SLOT
 	tap.call(InputFrame.NEUTRAL | InputFrame.ATTACK)

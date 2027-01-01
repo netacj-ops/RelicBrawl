@@ -507,6 +507,7 @@ var names := PackedStringArray():
 		for who: String in v:
 			_read_slashes(who if who != "" else "knight")
 		sound.names = v  # who each player is, set by main.gd: the Gladiator's bronze, the Ronin's steel
+var sim: Sim  # set by main.gd; null in a test that only feeds events
 var _frame := -1  # the sim frame being stepped: it picks each sound's take
 var plays := 0  # sounds started, for the tests
 var _skip := 0.0  # s into the take the next _play() starts
@@ -547,6 +548,11 @@ func _play(slot: String, db := 0.0, who := -1, at := Vector2.INF, pitch := 1.0) 
 func _own(i: int, slot: String) -> String:
 	var own := _kind(i) + "_" + slot
 	return own if sound.takes.has(own) else ""
+
+
+## The moves event e's number is one of: in a line-up match those of who player i was then (LineRow.moves).
+func _moves_of(e: Dictionary, i: int, f: Fighter) -> Moves:
+	return LineRow.moves(e, i, sim) if sim != null else f._moves
 
 
 ## Fighter i's armour, leather or cloth, when it is there.
@@ -920,8 +926,8 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 		var by: Fighter = fighters[who] if who >= 0 and who < fighters.size() else null
 		var slot := _slash_slot(int(e.move))
 		var heavy := slot == "whiff_heavy"
-		var did: String = by._moves.names[int(e.move)] if by != null else ""
-		var mv: Moves.Move = by._moves.get_move(int(e.move)) if by != null else null
+		var did: String = _moves_of(e, who, by).names[int(e.move)] if by != null else ""
+		var mv: Moves.Move = _moves_of(e, who, by).get_move(int(e.move)) if by != null else null
 		bare = BARE.has("%s/%s" % [_kind(who), did])
 		var own := not bare and _own_hit(e, "%s/%s" % [_kind(who), did], heavy, drop, at, (by.charge if mv != null and mv.led else by.state_frame) if by != null else 0)
 		if not own:
@@ -949,8 +955,8 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 		layers._trails.erase(t)  # its own wake follows
 	else:
 		var spray: bool = not layers.hit(e, at, fighters, step, level == 5 or finish_hold > 0)
-		if not e.has("move") or who < 0 or who >= fighters.size() or not (moving.replaces("%s/%s" % [_kind(who), fighters[who]._moves.names[int(e.move)]]) or moving.replaces(_kind(who) + "/hit")):  # his own drawn hit
-			_spark(level, e, at, "dull" if bare or (e.has("move") and who >= 0 and who < fighters.size() and PAWS.has("%s/%s" % [_kind(who), fighters[who]._moves.names[int(e.move)]])) else _metal(who, e), step, spray)
+		if not e.has("move") or who < 0 or who >= fighters.size() or not (moving.replaces("%s/%s" % [_kind(who), _moves_of(e, who, fighters[who]).names[int(e.move)]]) or moving.replaces(_kind(who) + "/hit")):  # his own drawn hit
+			_spark(level, e, at, "dull" if bare or (e.has("move") and who >= 0 and who < fighters.size() and PAWS.has("%s/%s" % [_kind(who), _moves_of(e, who, fighters[who]).names[int(e.move)]])) else _metal(who, e), step, spray)
 	moving.hit(e, at, fighters)
 	var along := Vector2.from_angle(-deg_to_rad(int(e.get("angle", 0)) / 100.0))  # world angles go up, the screen's y down
 	_shake(SHAKE_FINISH if finish_hold > 0 else SHAKES[level - 1], along, t)  # no event says finish: the sim's hold does

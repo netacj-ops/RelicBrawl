@@ -196,7 +196,7 @@ func _struck(e: Dictionary, sim: Sim, held: Callable) -> void:
 	if who < 0 or who >= sim.fighters.size() or t < 0 or t >= sim.fighters.size():
 		return
 	var by: Fighter = sim.fighters[who]
-	var move: String = by._moves.names[int(e.move)] if e.has("move") else ""
+	var move: String = LineRow.moves(e, who, sim).names[int(e.move)] if e.has("move") else ""
 	var kind := kind_of(_fx._kind(who), move, _fx.layers.rules.get("blunt", []))
 	var size: int = Effects.size(int(e.kb), int(e.damage), int(e.get("hitlag", 0)), e.get("tags", PackedStringArray()) as PackedStringArray)
 	if size == 0:
