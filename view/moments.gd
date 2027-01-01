@@ -12,9 +12,8 @@ const DB := {"versus_slam": 9.0, "count_3": 2.5, "count_2": 2.0, "count_1": 3.0,
 		"mood_crowd": -3.0, "mood_wind": -3.0, "mood_storm": -3.0, "first": 2.5, "danger": 8.0, "heart": -3.5, "last_stock": 0.0, "comeback": -3.0,
 		"double": 8.5, "lead": -2.5, "sudden": 3.5, "shield_break": 2.0, "counter": -7.0, "aura": -3.0,
 		"game": 5.5, "results_reveal": 3.0, "tally": -4.5, "record": -10.0, "draw": -5.0, "win": 0.0, "rematch": -1.0, "ready": 3.0, "pick": -0.5, "join": -7.5,
-		"title_unlock": 0.0, "card_unlock": 0.0, "legendary_unlock": 0.0, "line_next": 0.0,
 		"glass": 10.5, "decisive": 4.5}  # the last two: the rare finisher's, the wet blow on the screen, then, after a hush, its words
-const ORDER: PackedStringArray = ["double", "comeback", "last_stock", "lead", "line_next", "shield_break", "danger", "counter", "aura", "first"]
+const ORDER: PackedStringArray = ["double", "comeback", "last_stock", "lead", "shield_break", "danger", "counter", "aura", "first"]
 const DIPS: PackedStringArray = ["double", "comeback", "last_stock", "lead", "shield_break", "danger"]  # the music steps back a little for these
 const VOICES := 6
 const PITCH := 0.01  # ± a play's pitch: some are tuned to the music
@@ -153,6 +152,8 @@ func heard(events: Array[Dictionary], sim: Sim, stage: String, confirmed := Figh
 		elif int(_auras.get(i, -1)) != f.lives and int(_aura_from.get_or_add(i, sim.frame)) <= confirmed:
 			_auras[i] = f.lives
 			found["aura"] = true
+	if found.has("line_next"):
+		Sfx.ui("line_next")  # art/sfx/ui, with its level in the file
 	for name in ORDER:
 		if found.has(name):
 			if sim.frame - int(_at.get(name, -EVERY)) >= EVERY:

@@ -56,17 +56,20 @@ class Won:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
-	## One for all that were won, the rarest's; without its file the low blow or the new best's.
-	static func sound(top: String) -> void:
-		var own: String = "legendary_unlock" if Rarity.of(top) == Rarity.LEGENDARY else "title_unlock" if Records.title_of(top) != "" else "card_unlock"
-		if not Moments.play(own):
-			Moments.play("count_3" if Rarity.of(top) >= Rarity.EPIC else "record")
+	## One for all that were won: a legendary one's, else a card's, else a title's; without its file the low blow or the new best's.
+	static func sound(ids: PackedStringArray) -> void:
+		var most: int = Array(ids).map(Rarity.of).max()
+		var own: String = "legendary_unlock" if most == Rarity.LEGENDARY else "card_unlock" if Array(ids).any(func(id: String) -> bool: return Records.title_of(id) == "") else "title_unlock"
+		if Sfx.ui_stream(own) != null:
+			Sfx.ui(own)
+		else:
+			Moments.play("count_3" if most >= Rarity.EPIC else "record")
 
 	func _process(delta: float) -> void:
 		var was: float = _t
 		_t += delta
 		if was < STRUCK and _t >= STRUCK:
-			sound(_top)
+			sound(_ids)
 		queue_redraw()
 
 	func _draw() -> void:
