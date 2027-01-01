@@ -277,3 +277,27 @@ func test_rows_deeds_and_moves() -> void:
 	assert_eq(Array(s.deeds(0, 2, 3)), ["no_jump", "no_special", "no_shield", "bare", "end_parry", "comeback", "comeback_3"])
 	assert_eq(Array(s.deeds(0, 2, 0))[-1], "end_parry", "with the clock there is no last life")
 	assert_eq(s.fatal[0][7], 3)
+
+
+## The six pages of a career open, empty and full, and the rivals can be forgotten.
+func test_the_career_pages() -> void:
+	var had: String = PlayerNames.list[0]
+	PlayerNames.list[0] = "ACE"
+	for full: bool in [false, true]:
+		if full:
+			for k in 12:
+				_online("FOE%d" % k, k % 2 == 0)
+				Records.rated("ACE", k % 2, 16, 1200 + k * 7, k == 5)
+		var s: CareerScreen = add_child_autofree(CareerScreen.new())
+		for p in CareerScreen.PAGES.size():
+			s.lines[s.pages[p]].grab_focus()
+			await wait_process_frames(3)
+			assert_eq(s.page_of(s.chosen), p)
+		if full:
+			s.lines[-1].grab_focus()
+			s.lines[-1].pressed.emit()
+			assert_false(Records.data["players"]["ACE"]["career"]["rivals"].is_empty(), "asked first")
+			s.lines[-1].pressed.emit()
+			await wait_process_frames(2)
+			assert_eq(Records.data["players"]["ACE"]["career"]["rivals"], {})
+	PlayerNames.list[0] = had

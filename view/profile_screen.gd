@@ -4,8 +4,8 @@ extends Menu.ListScreen
 ## name, title, card, the fighter on it and that fighter's colour; then all titles, all cards, and who may look at his page
 ## (view/page_screen.gd is what they see). His fighter stands beside them in that colour.
 
-const ROWS: PackedStringArray = ["Name", "Title", "Card", "Fighter", "Colour", "Titles", "Cards", "Who may look"]
-const DOORS: PackedStringArray = ["Name", "Titles", "Cards", "Account", "Look up"]  # rows whose button does something
+const ROWS: PackedStringArray = ["Name", "Title", "Card", "Fighter", "Colour", "Titles", "Cards", "Career", "Who may look"]
+const DOORS: PackedStringArray = ["Name", "Titles", "Cards", "Career", "Account", "Look up"]  # rows whose button does something
 const SIZE := 22
 const VALUE_X := 210.0
 const CARD := Rect2(44, 74, 600, 104)
@@ -64,6 +64,8 @@ func _press(of: String) -> void:
 		var list: Menu.ListScreen = RecordsScreen.new(true, "title") if of == "Titles" else CardsScreen.new()
 		list.back.connect(_read)  # he may have put a title on there
 		Menu.over(self, list)
+	elif of == "Career":
+		Menu.over(self, CareerScreen.new())
 	elif of == "Name":
 		_name()
 
@@ -185,6 +187,8 @@ func draw_line(k: int, r: Rect2, on: bool) -> void:
 			draw_door(r, VALUE_X, "%d of %d" % [Profile.titles().size(), Records.feats().filter(func(f: Dictionary) -> bool: return f.has("title")).size()], on, Callable())
 		"Cards":
 			draw_door(r, VALUE_X, "%d of %d" % [Profile.cards().size(), Profile.FREE.size() + Records.feats().filter(func(f: Dictionary) -> bool: return f.has("card")).size()], on, Callable())
+		"Career":
+			draw_door(r, VALUE_X, "%d fights, %s" % [p["matches"], Records.clock(p["frames"])], on, Callable())
 		"Who may look":
 			draw_value(r, VALUE_X, Profile.LOOKS[p["look"]], SIZE, on, _step.bind(k))
 		"Look up":

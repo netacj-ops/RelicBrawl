@@ -75,7 +75,7 @@ func test_the_menu_and_its_lists() -> void:
 			await _walk(m, "menu, Online opened")
 		remove_child(m)
 	for make: Callable in [SoloScreen.new, func() -> CanvasLayer: return (autofree(SoloScreen.new()) as SoloScreen)._trials(), ArchiveScreen.new, ProfileScreen.new,
-			RecordsScreen.new.bind(false), RecordsScreen.new.bind(true), CardsScreen.new, load("res://view/sound_test.gd").new]:
+			RecordsScreen.new.bind(false), RecordsScreen.new.bind(true), CardsScreen.new, CareerScreen.new, load("res://view/sound_test.gd").new]:
 		var screen: CanvasLayer = add_child_autofree(make.call())  # one at a time: each takes the focus as it opens
 		await _walk(screen, str(screen.get_script().resource_path) + " " + str(screen.get("title")))
 		remove_child(screen)
