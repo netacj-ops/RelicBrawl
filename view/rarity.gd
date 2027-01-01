@@ -35,55 +35,117 @@ static func say(on: CanvasItem, x: float, y: float, text: String, r: int, t := 0
 	return end
 
 
-## The title just won, on the results: its name in its colour after a word. An epic or legendary one is struck in like a seal: one low
-## blow, a little dust, no flash.
+## What was just won, small at the results' right edge: one item after the other slides in with its sound, the rarest last; that one stays.
+## A card is its own strip of cloth, a title its name in its colour; under it what it was won for. Any press goes on to the next and does
+## whatever else it does.
 class Won:
 	extends Control
 
-	const STRUCK := 1.5  # seconds after it is there
+	const AT := Vector2(708, 40)
+	const MOST := 3  # shown one by one; the others are a number
+	const EACH := 1.2  # seconds an item stands before the next
+	const SLIDE := 0.2
+	const LANDS := 0.62  # unlock_rare's blow falls so long after its start: the roll leads the item in
 	const DUST := Color("8a7456")
+	const WARM := Color("ffd98a")
 
 	var _ids: PackedStringArray
-	var _top := ""  # the rarest of them
-	var _t := 0.0
+	var _more := 0
+	var _k := -1
+	var _t := 0.0  # seconds since the item began; before the first one: below 0
+	var _item: Control = null
 
-	func _init(ids: PackedStringArray, at: Vector2) -> void:
-		_ids = ids
-		for id in ids:
-			if _top == "" or Rarity.of(id) > Rarity.of(_top):
-				_top = id
-		position = at
+	func _init(ids: PackedStringArray, after: float) -> void:
+		var all: Array = Array(ids)
+		all.sort_custom(func(a: String, b: String) -> bool: return [Rarity.of(b), ids.find(a)] < [Rarity.of(a), ids.find(b)])
+		_more = maxi(all.size() - MOST, 0)
+		all = all.slice(0, MOST)
+		all.reverse()
+		_ids = PackedStringArray(all)
+		_t = -after
+		position = AT
+		size = Vector2(PlayerCard.SMALL.x, 130)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
-	## One for all that were won: a legendary one's, else a card's, else a title's; without its file the low blow or the new best's.
-	static func sound(ids: PackedStringArray) -> void:
-		var most: int = Array(ids).map(Rarity.of).max()
-		var own: String = "legendary_unlock" if most == Rarity.LEGENDARY else "card_unlock" if Array(ids).any(func(id: String) -> bool: return Records.title_of(id) == "") else "title_unlock"
-		if Sfx.ui_stream(own) != null:
-			Sfx.ui(own)
-		else:
-			Moments.play("count_3" if most >= Rarity.EPIC else "record")
+	static func rare(id: String) -> bool:
+		return Rarity.of(id) >= Rarity.EPIC
+
+	static func sound(id: String) -> void:
+		Sfx.ui("unlock_rare" if rare(id) else "unlock_title" if Records.title_of(id) != "" else "unlock_card")
+
+	func lands() -> float:
+		return LANDS if rare(_ids[_k]) else SLIDE
 
 	func _process(delta: float) -> void:
+		if not is_visible_in_tree():
+			return  # the fighter select is up
 		var was: float = _t
 		_t += delta
-		if was < STRUCK and _t >= STRUCK:
-			sound(_ids)
+		if _k < 0 and _t >= 0.0 or _k >= 0 and _k < _ids.size() - 1 and _t >= lands() + EACH:
+			_next()
+		elif _k >= 0 and was < lands() and _t >= lands() and not rare(_ids[_k]):
+			sound(_ids[_k])
+		if _item != null:
+			_item.position.x = 0.0 if Transition.reduced else roundf((DrawSize.VIEW.x - AT.x) * pow(clampf((lands() - _t) / SLIDE, 0.0, 1.0), 2.0))
 		queue_redraw()
 
+	func _next() -> void:
+		_k += 1
+		_t = 0.0
+		if _item != null:
+			_item.queue_free()
+		_item = Control.new()
+		_item.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_item.position.x = DrawSize.VIEW.x - AT.x
+		add_child(_item)
+		var id: String = _ids[_k]
+		var card: String = ""
+		var words := ""
+		for f in Records.feats():
+			if f["id"] == id:
+				card = f.get("card", "")
+				words = f["words"]
+		var title: String = Records.title_of(id)
+		if title == "":
+			PlayerCard.put(_item, {"card": card}, Records.gives(id), Vector2(0, 42))
+		else:
+			var z := 24
+			while z > 14 and CloseView.wide(title.to_upper(), z) > size.x:
+				z -= 1
+			var name := CloseView.word(title.to_upper(), z, "metal", 0.0, 66.0)
+			CloseView.tint(name, Rarity.ink(id))
+			_item.add_child(name)
+		var small := Control.new()
+		small.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		small.draw.connect(func() -> void:
+			var end: float = PixelLetters.say(small, 0.0, 22.0, "New title" if title != "" else "New card", CloseView.QUIET)
+			PixelLetters.say(small, end + 12.0, 22.0, Rarity.NAMES[Rarity.of(id)], Rarity.ink(id))
+			var y: float = 78.0 if title != "" else 86.0
+			for line in PixelLetters.wrap(words, PlayerCard.SMALL.x):
+				PixelLetters.say(small, 0.0, y, line, CloseView.QUIET)
+				y += 20.0)
+		_item.add_child(small)
+		if rare(id):
+			sound(id)
+
+	func _input(event: InputEvent) -> void:
+		if _k >= 0 and _k < _ids.size() - 1 and is_visible_in_tree() and event.is_pressed() and not event.is_echo() \
+				and (event is InputEventKey or event is InputEventJoypadButton or event is InputEventMouseButton):
+			_t = lands() + EACH
+
 	func _draw() -> void:
-		var r: int = Rarity.of(_top)
-		var x: float = PixelLetters.say(self, 0.0, 0.0, "New title" if Records.title_of(_top) != "" else "New card", CloseView.QUIET) + 12.0
-		if r >= Rarity.EPIC and _t < STRUCK:
+		if _k < 0:
 			return
-		var since: float = _t - STRUCK
-		var end: float = Rarity.say(self, x, 1.5 if r >= Rarity.EPIC and since < 0.07 else 0.0, Records.gives(_top), r, _t)
-		if r >= Rarity.EPIC and since < 0.6:
-			for k in 14:  # the dust the blow threw up
-				var way := Vector2(cos(k * 2.4), -absf(sin(k * 1.7)) * 0.6)
-				var from := Vector2(lerpf(x, end, fposmod(k * 0.37, 1.0)), 6.0)
-				draw_rect(Rect2((from + way * 34.0 * sqrt(since) + Vector2(0, 30.0 * since * since)).snapped(Vector2(1.5, 1.5)), Vector2(1.5, 1.5)), Color(DUST, 0.8 - since * 1.3))
-		end = PixelLetters.say(self, end + 12.0, 0.0, Rarity.NAMES[r], CloseView.QUIET)
-		if _ids.size() > 1:
-			PixelLetters.say(self, end + 12.0, 0.0, "and %d more" % (_ids.size() - 1), Tempest.CREAM)
+		PixelLetters.say(self, 0.0, 0.0, "New items", Tempest.GOLD)
+		if _more > 0 and _k == _ids.size() - 1:
+			var more: String = "+%d more" % _more
+			PixelLetters.say(self, size.x - PixelLetters.wide(more), 0.0, more, Tempest.CREAM)
+		var since: float = _t - lands()
+		if since < 0.0 or since > 0.9 or Transition.reduced:
+			return
+		for k in 22:  # a little dust where it lands, and warm grains that rise from it
+			var from := Vector2(fposmod(k * 0.37, 1.0) * size.x, 74.0)
+			var up: bool = k % 2 == 0
+			var way := Vector2(sin(k * 2.4) * 16.0, -26.0 - 14.0 * fposmod(k * 0.61, 1.0)) * (since if up else sqrt(since) * 0.6)
+			draw_rect(Rect2((from + way + Vector2(0.0, 0.0 if up else 30.0 * since * since)).snapped(Vector2(1.5, 1.5)), Vector2(1.5, 1.5)), Color(WARM if up else DUST, 0.75 * (1.0 - since / 0.9)))

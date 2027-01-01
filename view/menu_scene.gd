@@ -364,6 +364,15 @@ func _enter() -> void:
 		_men.add_child(m)
 
 
+## A small gold point with a number on it.
+func _point(x: float, y: float, many: String) -> void:
+	var wide: float = maxf(PixelLetters.ROUND.size() * PixelLetters.DOT, PixelLetters.wide(many) + 12.0)
+	for k in PixelLetters.ROUND.size():
+		var less: float = ceilf((PixelLetters.ROUND.size() - PixelLetters.ROUND[k]) / 2.0) * PixelLetters.DOT
+		_text.draw_rect(Rect2(x + less, y + k * PixelLetters.DOT, wide - 2.0 * less, PixelLetters.DOT), PixelLetters.GOLD_LIT if k < 2 else PixelLetters.GOLD_LOW if k > 11 else PixelLetters.GOLD)
+	PixelLetters.say(_text, x + (wide - PixelLetters.wide(many)) / 2.0, y + 3.0, many, PixelLetters.EDGE, PixelLetters.GOLD)
+
+
 ## The small words, in the pixel letters.
 func _write() -> void:
 	if error != "":
@@ -376,7 +385,7 @@ func _write() -> void:
 		if apart and r[0].text in ["Host", "Join"] and r[0].is_visible_in_tree():
 			CloseView.say(_text, X + cut("words")["HOST+"][6] + 18.0, r[2] - 12.0, "Online" if offline == "" else offline, CloseView.QUIET if offline == "" else DIM)
 		if r[0].text == "Profile" and news > 0 and r[0].is_visible_in_tree():
-			CloseView.say(_text, X + cut("words")["PROFILE+"][6] + 18.0, r[2] - 12.0, "%d new" % news, Tempest.GOLD)
+			_point(X + cut("words")["PROFILE+"][6] + 18.0, r[2] - 15.0, str(news))
 	for b in quiet:
 		if not b.is_visible_in_tree():
 			continue
