@@ -100,6 +100,8 @@ func test_a_fall_is_told_by_name_on_the_results() -> void:
 	_tick(game, 2)
 	assert_eq(game.stats.fell_line(0), "Fell to himself")
 	assert_eq(game.stats.fell_line(1), "")
+	game.stats.fell_to[1] = PackedStringArray(["monk", "", "", "monk"])
+	assert_eq(game.stats.fell_line(1), "Fell to %s, himself x2, %s" % [FighterSelect.shown("monk"), FighterSelect.shown("monk")])
 
 
 func test_each_picks_his_line_one_after_the_other() -> void:
@@ -128,3 +130,45 @@ func test_each_picks_his_line_one_after_the_other() -> void:
 	assert_signal_emitted(s, "chosen")
 	assert_false(FighterSelect.RANDOM in s.lines[0], str(s.lines[0]))
 	assert_eq(s.lines[0][0], "knight")
+
+
+func test_a_guest_is_asked_for_his_line_and_fights_with_it() -> void:
+	var game := _game()
+	game.rules = MatchRules.new()  # he knows nothing of it: the host's rules say so
+	game.lineup.clear()
+	var hub := LoopbackTransport.hub(5, 0, 0, 0)
+	var host := NetGame.new(Tuning.from_file(), Moves.from_file(), LoopbackTransport.new(hub, 0), Bot.think.bind(Bot.Mode.FIGHT))
+	host.rules = MatchRules.from_dict({"mode": MatchRules.Mode.LINEUP, "line_size": 3})
+	host.line = A
+	host.fighter = A[0]
+	host.has.assign(Sim.fighter_list())
+	game._go_online("ABCD", LoopbackTransport.new(hub, 1))
+	var run := func(until: Callable) -> void:
+		for k in 900:
+			LoopbackTransport.step(hub)
+			host.tick(InputFrame.NEUTRAL)
+			_tick(game)
+			if until.call():
+				return
+			if k % 20 == 0:
+				await wait_process_frames(1)  # files are read between pictures
+	await run.call(func() -> bool: return game.chooser != null)
+	assert_not_null(game.chooser, "the fire opens by itself")
+	if game.chooser == null:
+		return
+	assert_eq(game.chooser.line, 3)
+	assert_false(host.can_start(), "not before he has picked")
+	for id in B:
+		game.chooser._point(0, id)
+		game.chooser.drop(0)
+	game.chooser.confirm()
+	await run.call(func() -> bool: return game.chooser == null and host.can_start())
+	assert_true(host.can_start(), "%s %s" % [host.room_lines, host.status])
+	host.confirm()
+	await run.call(func() -> bool: return game.net.session != null and game.sim == game.net.session.sim)
+	assert_eq(game.sim.lines, [A, B] as Array[PackedStringArray])
+	assert_eq(game.frames[1].warrior, B[0])
+	assert_eq(game.rules.mode, MatchRules.Mode.STOCK, "his own rules stay as he left them")
+	host.leave()
+	game.net.leave()
+	await wait_process_frames(1)

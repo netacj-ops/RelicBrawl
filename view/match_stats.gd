@@ -88,10 +88,17 @@ static func percent(thousandths: int) -> int:
 	return (thousandths + 500) / 1000
 
 
-## "Fell to Knight, himself, Ronin": who knocked out each of player i's line, in order; "" if none fell.
+## "Fell to Knight, himself x2, Ronin": who knocked out each of player i's line, in order; "" if none fell.
 func fell_line(i: int) -> String:
-	var who: Array = Array(fell_to[i]).map(func(id: String) -> String: return FighterSelect.shown(id) if id != "" else "himself")
-	return "Fell to " + ", ".join(PackedStringArray(who)) if not who.is_empty() else ""
+	var parts := PackedStringArray()
+	var run := 0  # how often the same one in a row
+	for k in fell_to[i].size():
+		var id: String = fell_to[i][k]
+		run = run + 1 if k > 0 and id == fell_to[i][k - 1] else 1
+		if run > 1:
+			parts.remove_at(parts.size() - 1)
+		parts.append((FighterSelect.shown(id) if id != "" else "himself") + (" x%d" % run if run > 1 else ""))
+	return "Fell to " + ", ".join(parts) if not parts.is_empty() else ""
 
 
 ## "KO'd: Ronin x2, Knight": whom player `i` KO'd, named by `names`; "" if nobody.
