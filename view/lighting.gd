@@ -116,7 +116,24 @@ static func block(id: String) -> Dictionary:
 		return {}
 	var out: Dictionary = BASE.merged(own, true)
 	out.cast = (BASE.cast as Dictionary).merged(own.get("cast", {}), true)
-	return out
+	return _more(out) if more > 0.0 else out
+
+
+## A sample for the owner, not in the game's menus: 0 the light as it is, 1 and 2 two steps more dramatic.
+static var more := 0.0
+
+
+## The same map's mood pushed: deeper darks round the fight, the key's colour against the shade's over the whole picture,
+## firmer form and rim on the bodies, longer shadows, more air. Each value a step from the map's own, so every map keeps its character.
+static func _more(m: Dictionary) -> Dictionary:
+	var s := more
+	for k: Array in [["sink", 0.07], ["contrast", 0.14], ["edges", 0.14], ["front", 0.12], ["sky", 0.1], ["pool", 0.08], ["shade", 0.05], ["lit", 0.05], ["ambient_strength", 0.08], ["outline", 0.08]]:
+		m[k[0]] = float(m[k[0]]) + float(k[1]) * s
+	m.haze = [m.haze[0], float(m.haze[1]) + 0.05 * s]
+	m.cast = (m.cast as Dictionary).merged({"alpha": minf(float(m.cast.alpha) + 0.08 * s, 0.85), "fall": float(m.cast.fall) * (1.0 + 0.35 * s)}, true)
+	m.tone = 0.16 * s  # the colour script (art/shaders/stage_grade.gdshader)
+	m.sides = 0.16 * s
+	return m
 
 
 ## The light on a fighter's drawing on stage `id`, for FramePlayer.set_light().
@@ -132,7 +149,7 @@ static func key_light(m: Dictionary, full: bool) -> Dictionary:
 	return {"strong": 1.0, "reach": 1.0 if full else 0.0, "ambient": m.ambient, "ambient_strength": m.ambient_strength,
 		"exposure": m.exposure, "rim_dir": m.dir, "key": m.key, "key_strength": m.key_strength, "lit": m.lit,
 		"lit_tint": m.lit_tint, "shadow_c": m.shadow, "shade": m.shade, "rim_px": int(m.rim_px),
-		"drama": DRAMA, "outline": m.outline if full else 0.0}
+		"drama": minf(DRAMA + 0.2 * more, 1.0), "outline": m.outline if full else 0.0}
 
 
 func _init() -> void:
@@ -193,8 +210,12 @@ static func dress(material: ShaderMaterial, values: Dictionary, line := Vector2(
 	material.shader = GRADE if on else SHARP
 	if on:
 		var haze: Array = values.get("haze", BASE.haze)
-		material.set_shader_parameter("edges", clampf(float(values.get("edges", 0.0)), 0.0, LIMITS.edges[1]))
-		material.set_shader_parameter("front", clampf(float(values.get("front", 0.0)), 0.0, LIMITS.front[1]))
+		material.set_shader_parameter("edges", clampf(float(values.get("edges", 0.0)), 0.0, LIMITS.edges[1] + 0.12 * more))
+		material.set_shader_parameter("front", clampf(float(values.get("front", 0.0)), 0.0, LIMITS.front[1] + 0.12 * more))
+		material.set_shader_parameter("tone", float(values.get("tone", 0.0)))
+		material.set_shader_parameter("sides", float(values.get("sides", 0.0)))
+		material.set_shader_parameter("tone_lo", Color(String(values.get("ambient", "#808080"))))
+		material.set_shader_parameter("tone_hi", Color(String(values.get("key", "#ffffff"))))
 		material.set_shader_parameter("haze", Color(String(haze[0]), float(haze[1])))
 		material.set_shader_parameter("grade", Vector3(float(values.get("mute", 0.0)), float(values.get("contrast", 0.0)), float(values.get("sink", 0.0))))
 		material.set_shader_parameter("sky", float(values.get("sky", 0.0)))

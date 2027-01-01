@@ -23,6 +23,10 @@ uniform float offing = 0.0;         // on water: this many art px over the floor
 uniform float wide = 1.7778;        // the screen's width over its height
 uniform vec2 line = vec2(2.0, 1.0);  // the floor line on the screen (SCREEN_UV) and how many art px the screen is tall there
 
+uniform float tone = 0.0;            // the map's colour script: its shade's colour in the darks, its key's in the lights, this strong (view/lighting.gd more)
+uniform vec3 tone_lo = vec3(0.5);
+uniform vec3 tone_hi = vec3(1.0);
+uniform float sides = 0.0;           // the far sides sink this much, the deck's middle and the horizon behind it glow a little: light falls where the fight is
 uniform float fade = 1.0;            // a layer coming in or going out (view/stage_view.gd show_stage `soft`): on what is drawn only, not on what it counts as above
 
 varying vec4 tint;
@@ -43,6 +47,15 @@ void fragment() {
 		c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(0.299, 0.587, 0.114))), grade.x);
 		c.rgb = mix(c.rgb, c.rgb * c.rgb * (3.0 - 2.0 * c.rgb), grade.y) * (1.0 - grade.z);
 		float px = (SCREEN_UV.y - line.x) * line.y;  // art px under the floor line
+		if (tone > 0.0) {
+			float b0 = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+			vec3 lo = tone_lo / max(dot(tone_lo, vec3(0.299, 0.587, 0.114)), 0.05);  // colour only: the darks keep their depth
+			vec3 hi = tone_hi / max(dot(tone_hi, vec3(0.299, 0.587, 0.114)), 0.05);
+			c.rgb = mix(c.rgb, c.rgb * mix(lo, hi, b0 * b0 * (3.0 - 2.0 * b0)), tone);
+			float sx = abs(SCREEN_UV.x - 0.5) * 2.0;
+			float mid = (1.0 - sx * sx) * clamp(1.0 - abs(px + 30.0) * 0.011, 0.0, 1.0);  // the deck's middle and the horizon behind it
+			c.rgb *= 1.0 - sides * sx * sx * (3.0 - 2.0 * sx) + sides * 0.9 * mid * mid;
+		}
 		c.rgb = mix(c.rgb, haze.rgb * tint.rgb, haze.a * clamp(1.0 - abs(px + 95.0) * 0.008, 0.0, 1.0) * clamp(-1.0 - px * 0.03846, 0.0, 1.0));
 		c.rgb *= 1.0 - sky * clamp((-60.0 - px) * 0.006, 0.0, 1.0);  // from 60 px over the floor, in over 165 px
 		c.rgb *= 1.0 - front * clamp((px - 14.0) * 0.0125, 0.0, 1.0);  // in over 80 px: flat steps showed as straight lines across the picture
