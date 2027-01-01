@@ -104,7 +104,7 @@ func _settle() -> void:
 ## Once a sim frame: a step toward the framing, widened where a fighter's BODY would leave it, by up to CATCH_UP. A
 ## launch faster than that leaves the view, and his arrow shows (view/hud.gd). After a finish's freeze, while its look
 ## lasts, there is no cap: the doomed fighter's BODY never leaves the view.
-func follow(sim: Sim) -> void:
+func _t_follow(sim: Sim) -> void:
 	if home.has_area():  # the fight runs again: the pause camera's wandering is undone
 		view = home
 		home = Rect2()
@@ -491,3 +491,9 @@ static func _lift(sim: Sim, i: int) -> float:
 func _centre(sim: Sim, i: int) -> Vector2:
 	var f: Fighter = sim.fighters[i]
 	return (Vector2(f.x, f.y - Fighter.HEIGHT / 2) / float(Fighter.SUB)).clamp(span.position, span.end)
+
+
+func follow(sim: Sim) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_follow(sim)
+	preload("res://view/_probe.gd").add("fight_camera.follow", Time.get_ticks_usec() - _t0)
