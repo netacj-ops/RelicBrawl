@@ -257,6 +257,26 @@ func test_the_golden_trail_never_outlasts_the_golden_men() -> void:
 	assert_true(s[1].moving._wakes.is_empty() and s[1].moving._bursts.is_empty(), "and at once when he is hit out of it")
 
 
+## Swung as he moves, a trail goes along with him at first and hangs back after; in the blow's stillness it goes on at half its pace.
+func test_a_trail_let_go_on_the_move_stays_with_his_blade_at_first() -> void:
+	var s := _setup("huscarl", {"huscarl/sspecial": [{"sheet": "storm", "runs": 2, "with": 4, "from": 14, "ticks": [0, 20, 40], "at": [0, 0]}]})
+	var f: Fighter = s[0].fighters[0]
+	var gone: Array[float] = []
+	for k in 8:
+		_do(f, "sspecial", 14 + k)
+		f.x += 4 * SUB
+		s[1].step(NONE, s[0].fighters, k)
+		gone.append(f.x / float(SUB) - s[1].moving._bursts[0].at.x)
+	assert_eq(gone[0], 0.0)
+	assert_almost_eq(gone[1], 1.0, 0.01)
+	assert_almost_eq(gone[7] - gone[6], 4.0, 0.01, "it hangs in the air")
+	var age: int = s[1].moving._bursts[0].age
+	f.hitlag = 9
+	for k in 6:
+		s[1].step(NONE, s[0].fighters, 8 + k)
+	assert_eq(s[1].moving._bursts[0].age, age + 3)
+
+
 func test_a_wake_two_states_share_runs_on() -> void:
 	var e := {"sheet": "storm", "from": 0, "to": 999, "as": "run", "at": [0, -20]}
 	var s := _setup("huscarl", {"huscarl/dash": [e], "huscarl/run": [e]})
