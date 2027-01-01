@@ -651,12 +651,14 @@ func test_the_finishing_blow_is_closed_on_while_the_sim_holds_and_he_is_frozen()
 	assert_eq([sim.finish_hold, v.hitlag], [0, 0])
 	assert_gt(sim.finish_left, 0, "the look's tail is still on, for the dim")
 	assert_false(FightCamera.finishing(sim), "the launch has begun: the close-up is over")
-	var was: float = cam.view.size.x
+	var first: float = cam.view.size.x
 	var goal: float = cam.framing(sim).size.x
-	cam.follow(sim)
-	assert_gt(cam.view.size.x, FRAME.size.x / FightCamera.FINISH_ZOOM + 1.0, "it eases back out")
-	# va review #3: out at FINISH_OUT a frame, not the everyday speed, so the short flight is seen
-	assert_gt(cam.view.size.x - was, (goal - was) * (FightCamera.FINISH_OUT - 0.01), "fast")
+	for k in FightCamera.FINISH_BACK:
+		var was: float = cam.view.size.x
+		cam.follow(sim)  # the sim stands still: only the easing is seen
+		assert_gt(cam.view.size.x, was, "frame %d: out" % k)
+		assert_lt(cam.view.size.x - was, (goal - first) * 0.16, "frame %d: no jump" % k)
+	assert_almost_eq(cam.view.size.x, goal, 0.01, "there after the last, and not past it")
 
 
 ## Decision 27: no close-up on an ordinary kill, however surely it kills.
@@ -794,7 +796,7 @@ func test_after_the_finish_freeze_his_body_never_leaves_the_view() -> void:
 		while sim.finish_left > 0 and sim.winner() == -1:
 			sim.step(none)
 			cam.follow(sim)
-			if sim.finish_left > 0 and not FightCamera.finishing(sim):
+			if sim.finish_left > 0 and not FightCamera.finishing(sim) and FightCamera._shown(sim, 1):  # over the line he is gone
 				tail += 1
 				assert_true(cam.view.grow(0.01).encloses(_body(v)), "%d: frame %d of the tail, %s" % [angle, tail, cam.view])
 		assert_gt(tail, 0, "%d: there was a tail" % angle)
