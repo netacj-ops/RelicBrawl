@@ -492,6 +492,13 @@ check("nobody gives more than he has", mod.gain("duel", 1200, 40) === 0 && mod.g
   check("but may be friends", one.last("befriend").is === "friends" && two.last("befriend").is === "friends" && !one.last("kind"), one.s.out);
 }
 
+{ // random match is closed without the relay's counter, and the menu hears it from the first answer
+  const w = world(), load = () => w.post({ do: "load", key: key(5) });
+  check("closed: said to a newcomer too", (await load()).closed === 1);
+  Object.assign(w.env, { LOBBY: {}, USAGE_TOKEN: "u", ACCOUNT_ID: "a" });
+  check("open: nothing is said", !("closed" in (await load())));
+}
+
 { // friends: what somebody could do on purpose
   const w = world();
   const a = await w.join("new", key(1)), b = await w.join(a.last("you").code, key(2));

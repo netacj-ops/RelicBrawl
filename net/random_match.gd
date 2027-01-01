@@ -21,6 +21,9 @@ const SPY := """(() => { if (window.rbLook) return; window.rbLook = 1; const O =
 				[220, 330].forEach((f, i) => { const s = c.createOscillator(); s.type = 'sawtooth'; s.frequency.value = f; s.connect(g); s.start(c.currentTime + i * 0.35); s.stop(c.currentTime + 0.3 + i * 0.6); });
 				setTimeout(() => c.close(), 2000); } catch {} }); } }; })()"""
 
+const CLOSED := "Random match is closed for now"
+
+static var closed := false  # the server said so at the start (net/account.gd)
 static var path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://random.json"  # "": nothing read or kept
 static var _id := ""
 static var _never := PackedStringArray()

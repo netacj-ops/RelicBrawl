@@ -9,6 +9,7 @@ const EACH := 6  # lines a page
 const CARD := Vector2(392, 50)
 const STATE := {"asks": "wants to be your friend", "asked": "asked", "blocked": "blocked"}
 const NONE := "Nobody yet. After a fight press F on the results to ask the other one, or open a player's page in the room. It counts once both have said yes."
+const LINKED := "A room with a friend links your two computers directly: each could see the other's internet address."
 const NO_ACCOUNT := "Friends need an account, and you have deleted yours. Profile, Account: keep one."
 
 var ids: Array = []  # of the lines after the first
@@ -202,7 +203,9 @@ class One:
 		var had: String = FriendsScreen.had_with(_id)
 		if had != "":
 			_pixels(LABEL_X, 228.0, "You against %s: %s" % [Friends.now.name_of(_id), had], Tempest.PLAQUE_INK)
-		_pixels(LABEL_X, 474.0, Friends.now.said, Tempest.CREAM)
+		if _he().get("is") in ["friends", "asks"]:
+			draw_text(LABEL_X, 420.0, LINKED, CALM, 420.0)
+		_pixels(LABEL_X, 480.0, Friends.now.said, Tempest.CREAM)
 
 	func draw_line(k: int, r: Rect2, on: bool) -> void:
 		draw_label(r, lines[k].text, on, Callable())

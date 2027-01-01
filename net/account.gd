@@ -154,6 +154,8 @@ func _answered(result: int, status: int, _headers: PackedStringArray, body: Pack
 
 ## Another machine's words: every field is checked.
 func _take_answer(what: String, d: Dictionary) -> void:
+	if what == "load" and d.get("error") != AWAY:
+		RandomMatch.closed = d.has("closed")
 	var p: Dictionary = Records.entry(Profile.name_of())
 	var typed: bool = what == "load" and _typed != "" and _key == _typed
 	if typed:

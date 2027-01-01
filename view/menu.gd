@@ -68,7 +68,11 @@ func _init() -> void:
 	_quiet("Archive", func() -> void: over(self, ArchiveScreen.new()))
 	if not web:
 		_quiet("Quit", func() -> void: get_tree().quit())
-	var anybody: Button = _word(_net, "Random match", 168, random.emit)
+	var anybody: Button = _word(_net, "Random match", 168, func() -> void:
+		if RandomMatch.closed:
+			_wrong(RandomMatch.CLOSED)
+		else:
+			random.emit())
 	var hosting: Button = _word(_net, "Host", 236, host.emit)
 	var joining: Button = _word(_net, "Join", 292, func() -> void:
 		if _code.text == "" and on_pad:
@@ -169,7 +173,7 @@ func _quiet(text: String, pressed: Callable) -> void:
 
 
 func _choose(b: Button, text: String) -> void:
-	scene.note = NOTES[text]
+	scene.note = RandomMatch.CLOSED if text == "Random match" and RandomMatch.closed else NOTES[text]
 	scene.choose(b, text)
 
 

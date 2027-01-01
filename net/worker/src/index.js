@@ -165,7 +165,7 @@ async function account(request, env) {
   if (!msg || typeof msg !== "object" || typeof msg.key !== "string" || !KEY.test(msg.key)) return say({ error: "No such account" });
   try {
     const hash = await hashed(msg.key);
-    if (msg.do === "load") return say((await ledger(env).load(hash)) || { error: "No such account" });
+    if (msg.do === "load") return say({ ...((await ledger(env).load(hash)) || { error: "No such account" }), ...(metered(env) ? {} : { closed: 1 }) }); // every game asks this at its start: its menu says that random match is closed
     if (msg.do === "delete") return say(await ledger(env).remove(hash));
     if (msg.do !== "save" || !whole(msg.rev, 0, 2 ** 31) || typeof msg.data !== "string" || new TextEncoder().encode(msg.data).length > MAX_DATA || msg.data.includes(msg.key)) return say({ error: "Not understood" });
     const data = JSON.parse(msg.data);
@@ -955,7 +955,7 @@ export class Lobby extends DurableObject {
     const never = Array.isArray(msg?.never) ? msg.never.slice(0, NEVERS) : [];
     if (typeof msg?.look !== "string" || !msg.look || msg.look.length > 100 || typeof msg.id !== "string" || !KEY.test(msg.id) || !never.every((p) => typeof p === "string" && PAIR.test(p))) return ws.close(1003, "not understood");
     ws.serializeAttachment({ ...me, asked: true });
-    if (!(await this.open("strangers"))) return this.away(ws, "Random match is resting for now");
+    if (!(await this.open("strangers"))) return this.away(ws, "Random match is closed for now");
     const at = this.was.get(msg.back) ?? Date.now();
     ws.serializeAttachment({ ...me, asked: true, build: msg.look, id: msg.id, last: String(msg.last ?? "").slice(0, 16), never, since: Date.now(), at });
     try {

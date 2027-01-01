@@ -196,7 +196,10 @@ func test_an_account_keeps_takes_and_forgets() -> void:
 	p["matches"] = 9
 	p["wins"] = 2
 	a._key = p["key"]
+	a._take_answer("load", {"error": "No such account", "closed": 1.0})
+	assert_true(RandomMatch.closed)
 	a._take_answer("load", {"error": "No such account"})
+	assert_false(RandomMatch.closed)
 	assert_eq([a.there, a._loaded, a.said], [true, p["key"], ""])
 	a._take_answer("save", {"rev": 1.0, "rating": 1200.0})
 	assert_eq([Records.entry("ACE")["account"], Profile.rating], [{"rev": 1, "off": false}, 1200])

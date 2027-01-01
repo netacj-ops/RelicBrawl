@@ -372,3 +372,20 @@ func test_who_has_settled_does_not_move() -> void:
 		for t in range(pair[2], 1500):
 			cells[MenuScene.Man.cell_at(who[0], who[2], t)] = true
 		assert_eq(cells.size(), 1, "%s, %s" % [pair[0], who[0]])
+
+
+## Without the relay's counter the server keeps random match closed: the menu says it, before anybody has chosen a fighter.
+func test_a_closed_random_match_says_so_on_its_line() -> void:
+	Menu.online = true
+	RandomMatch.closed = true
+	var m: Menu = add_child_autofree(Menu.new())
+	watch_signals(m)
+	var b: Button = m.find_children("*", "Button", true, false).filter(func(one: Button) -> bool: return one.text == "Random match")[0]
+	m._choose(b, b.text)
+	assert_eq(m.scene.note, RandomMatch.CLOSED)
+	b.pressed.emit()
+	assert_signal_not_emitted(m, "random")
+	assert_eq(m._why.text, RandomMatch.CLOSED)
+	RandomMatch.closed = false
+	b.pressed.emit()
+	assert_signal_emitted(m, "random")
