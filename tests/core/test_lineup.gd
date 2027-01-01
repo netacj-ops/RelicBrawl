@@ -154,6 +154,7 @@ func test_a_rollback_across_the_change() -> void:
 		var gen = Lib.Gen.new(Lib.Mix.BIASED, 3, sd)
 		var changes := 0
 		var bad := 0
+		var other := 0  # loads that found somebody else in
 		var rows: Array[PackedInt32Array] = []
 		var states: Array[PackedInt64Array] = []
 		var told := PackedStringArray()
@@ -172,7 +173,9 @@ func test_a_rollback_across_the_change() -> void:
 			b.load_state(states[from])
 			for k in n:  # wrong guesses, past the change or not
 				b.step(rows[maxi(from - 1, 0)])
+			var was: PackedStringArray = b._worn.duplicate()
 			b.load_state(states[from])
+			other += int(b._worn != was)
 			for k in n:
 				if (from + k) % 200 == 190 and k > 0:
 					break  # the hand that raised his damage is no input
@@ -188,6 +191,77 @@ func test_a_rollback_across_the_change() -> void:
 					bad += 1
 		assert_eq(bad, 0, "the same states and events")
 		assert_gt(changes, 4, "and there were changes to go back over")
+		assert_gt(other, 0, "and somebody else had come in when one was taken back")
+		var fresh := _sim(JSON.parse_string(JSON.stringify(sim.rules.to_dict())).lines)  # as a saved fight is played again: the rules and the sticks
+		for k in 190:
+			fresh.step(rows[k])
+		assert_eq(fresh.save_state(), states[190], "played again")
+		for from: int in [600, 1000, 1599]:  # a new game put into the middle
+			fresh = _sim(lines)
+			fresh.load_state(states[from])
+			fresh.step(rows[from])
+			assert_eq(fresh.checksum(), _again(sim, states[from], rows[from]), "a new one from frame %d" % from)
+
+
+func _again(sim: Sim, state: PackedInt64Array, row: PackedInt32Array) -> int:
+	sim.load_state(state)
+	sim.step(row)
+	return sim.checksum()
+
+
+## Back before a knock-out with his weapon still in the air: it flies on as it did.
+func test_back_to_a_weapon_in_the_air() -> void:
+	var sim := _sim([["medjay", "knight", "knight"], ["monk", "monk", "monk"]])
+	var f: Fighter = sim.fighters[0]
+	for k in 400:
+		sim.step(PackedInt32Array([InputFrame.pack(InputFrame.SPECIAL if k % 40 < 20 else 0, 0, 0), N]))
+		if f.shot != 0 and f.shot_left > 3:
+			break
+	assert_true(f.shot != 0 and f.shot_left > 3)
+	var state: PackedInt64Array = sim.save_state()
+	var straight: int = _again(sim, state, PackedInt32Array([N, N]))
+	_drop(sim, 0)
+	_rest(sim, 5)
+	assert_eq([sim.who(0), f.shot], ["knight", 0])
+	assert_eq(_again(sim, state, PackedInt32Array([N, N])), straight)
+	assert_eq(sim.who(0), "medjay")
+
+
+## Same pose, same place, another fighter: nothing worked out for the one before is used.
+func test_the_next_one_has_his_own_body() -> void:
+	var sim := _sim([["knight", "jaguar", "monk"], ["knight", "knight", "knight"]])
+	var alone := Sim.new(2, 7, 3, _tuning, _moves, PackedStringArray(["jaguar", "knight"]), "colosseum")
+	for s: Sim in [sim, alone]:
+		s.fighters[0].state = S.IDLE
+		s.fighters[0].state_frame = 0
+	var before: Array = sim.fighters[0].hurtboxes()
+	sim._memo["x"] = 1
+	sim._dress(0, 2)
+	assert_ne(sim.fighters[0].hurtboxes(), before)
+	assert_eq(sim.fighters[0].hurtboxes(), alone.fighters[0].hurtboxes())
+	assert_true(sim._memo.is_empty(), "nor the kill check's verdicts")
+
+
+## A blow and its owner's fall in one step: the blow is still told as his.
+func test_events_name_who_did_them() -> void:
+	var sim := _sim([["medjay", "chief", "pirate"], ["ronin", "knight", "monk"]])
+	sim._hit_now.clear()
+	_drop(sim, 0)
+	_drop(sim, 1)
+	_rest(sim)
+	assert_eq([sim.who(0), sim.who(1)], ["chief", "knight"])
+	assert_eq(sim.events.map(func(e: Dictionary) -> Array: return Array(e.names)), [["medjay", "ronin"], ["medjay", "ronin"]])
+	var plain := Sim.new(2, 7, 3, _tuning, _moves, PackedStringArray(["medjay", "ronin"]), "colosseum")
+	_drop(plain, 0)
+	_rest(plain)
+	assert_false(plain.events[0].has("names"), "nothing new in a usual match")
+
+
+func test_five_players_have_a_usual_match() -> void:
+	var line: Array = ["knight", "monk", "chief"]
+	assert_eq(MatchRules.from_dict({"mode": 3, "lines": [line, line, line, line, line]}).lines.size(), 0)
+	var sim := _sim([line, line, line, line, line])
+	assert_eq([sim.rules.mode, sim.lines.size(), sim.start_lives], [MatchRules.Mode.STOCK, 0, 3])
 
 
 func test_the_clock_counts_who_is_left_then_the_damage() -> void:

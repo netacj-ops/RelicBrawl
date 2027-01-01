@@ -105,7 +105,7 @@ func test_the_rematch_has_the_lines_told_last() -> void:
 	for g in _games:
 		assert_eq([_who(g), g.session.sim.lines.size(), g.session.sim.fighters[0].lives], [["knight", "knight"], 0, 1], "sudden death: who was in the fight")
 	_games[0]._start(PackedInt32Array([1]))
-	_run(30)
+	_run(200)
 	assert_eq(_games[1].session.sim.lines.size(), 2, "and lines again after it")
 	_same(0)
 
@@ -169,3 +169,45 @@ func test_a_start_without_good_lines_is_refused() -> void:
 	assert_not_null(guest.session, "a good one")
 	_games[0]._guest_said(1, {"links": 1.0, "fighter": "ronin", "line": ["ronin", 5.0, "x"]})
 	assert_eq(_games[0]._lines[1].size(), 0, "nor is a bad line taken from a guest")
+
+
+## The session itself (net/rollback.gd) over a bad line: everybody falls at the first good blow, so changes are guessed wrong and taken back.
+func test_changes_across_rollbacks_end_the_same() -> void:
+	var hub: Dictionary = LoopbackTransport.hub(9, 3, 3, 100)
+	var peers: Array[Rollback] = []
+	var nets: Array[LoopbackTransport] = []
+	var full: Array = LINES.slice(0, 2).map(func(l: Array) -> Array: return l + ["chief", "shinobi"])
+	var r := MatchRules.from_dict({"mode": 3, "line_size": 5, "lines": full, "start": [300, 300]})
+	for k in 2:
+		var s := Sim.new(2, 5, 3, Tuning.from_file(), Fixture.moves(), PackedStringArray([full[0][0], full[1][0]]), "", 0, r)
+		peers.append(Rollback.new(s, k, 0))
+		nets.append(LoopbackTransport.new(hub, k))
+	var back := 0  # a player was the next one, and is the one before again
+	var kos: Array = [[], []]
+	for t in 3000:
+		LoopbackTransport.step(hub)
+		for k in 2:
+			var p: Rollback = peers[k]
+			for m: Array in nets[k].poll():
+				p.read_packet(m[0], m[1])
+			var was: Array = [p.sim.place(0), p.sim.place(1)]
+			if t < 2800:
+				p.tick(Bot.think(p.sim, k, Bot.Mode.FIGHT))
+			else:
+				p._resim()
+				p._check()
+			back += int(p.sim.place(0) < was[0]) + int(p.sim.place(1) < was[1])
+			for e in p.take_events():
+				if e.type == "ko":
+					kos[k].append([e.player, e.who, e.lives])
+			nets[k].send(1 - k, p.make_packet(1 - k))
+	var same := 0
+	for f: int in peers[0].sums:
+		if peers[1].sums.has(f):
+			same += 1
+			assert_eq(peers[0].sums[f], peers[1].sums[f], "frame %d" % f)
+	assert_gt(same, 5)
+	assert_true(peers[0].desync.is_empty() and peers[1].desync.is_empty())
+	assert_gt(kos[0].size(), 2, "changes")
+	assert_eq(kos[0], kos[1], "both are told the same falls")
+	gut.p("%d falls, %d taken back" % [kos[0].size(), back])
