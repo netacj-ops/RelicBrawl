@@ -70,6 +70,7 @@ const RINGS := {"fsmash": 0, "usmash": 0, "dsmash": 0, "knight/nspecial": 90, "h
 ## A move with two different blows has a slot for each: {from which frame of it: slot}; the end of a run (Moves.Move.led) by its herd. "/spirit": where
 ## only the animal struck.
 const OWN_HITS := {
+	"monk/sspecial": "brothers_hit",
 	"impi/jab1": "stab", "impi/jab2": "hide_slap", "impi/jab3": "stab", "impi/ftilt": "stab", "impi/utilt": "stick_chin", "impi/dtilt": "stick_shin", "impi/dash_attack": {0: "hide_bash", 11: "stab"}, "impi/fsmash": {0: "stab_deep", 28: "kick_big"}, "impi/fsmash/spirit": "buffalo_ram", "impi/usmash": "club_hit", "impi/usmash/spirit": "leopard_rake", "impi/dsmash": "kick_big", "impi/dsmash/spirit": "elephant_foot", "impi/nair": {0: "slice", 13: "club_hit"}, "impi/fair": "stab_deep", "impi/bair": "club_hit", "impi/uair": {0: "kick", 13: "stab"}, "impi/dair": "spike", "impi/getup_attack": "stick_shin", "impi/ledge_attack": "stab", "impi/isijula": "spear_hit", "impi/isijula_on": "spear_nail", "impi/stampede_ram": {0: "hide_bash", 1: "herd_ram", 4: "herd_ram_full"}, "impi/stampede_leap": "stab_deep", "impi/herd": "buffalo_ram", "impi/sspecial_air": "hide_bash", "impi/uspecial": "toss_horns", "impi/toss_dive": "dive_hit", "impi/horn_run": "ghost_stab", "impi/horn_spear": "spear_hit",
 	"legionary/jab1": "stab", "legionary/jab2": "boss_punch", "legionary/jab3": "stab", "legionary/ftilt": "pilum_hit", "legionary/utilt": "slice", "legionary/dtilt": "stab", "legionary/dash_attack": "shield_bash", "legionary/fsmash": {0: "rim_hook", 31: "stab_deep"},
 	"legionary/usmash": "stab_deep", "legionary/dsmash": {0: "edge_slam", 24: "stab_deep"}, "legionary/nair": "shield_bash", "legionary/fair": "pilum_hit", "legionary/bair": "boss_punch", "legionary/uair": "stab", "legionary/dair": "spike", "legionary/pilum": "pilum_hit",
@@ -90,7 +91,7 @@ const BLUNT: PackedStringArray = ["chief/utilt", "chief/dtilt", "chief/bair", "c
 const BLUNT_PITCH := 0.92
 const HEAVY_DAMAGE := 110  # a heavy swing that deals this much (tenths of a %) lands with hit_heavy at any knockback
 ## A CUES or LOADS sound a fighter has his own for: [his slot, dB added, pitch factor, frames earlier].
-const OWN_CUES := {"monk/sspecial": {"metal_ring": ["chime", 6.0, 0.5, 0], "thump": ["push", 0.0, 1.25, 4]},
+const OWN_CUES := {"monk/sspecial": {"jump": ["brothers_in", 0.0, 1.0, 12], "metal_ring": ["brothers_step", 6.0, 0.5, 0], "thump": ["brothers_push", 0.0, 1.25, 4]},
 	"monk/nspecial": {"metal_ring": ["hum", 12.0, 1.4, 0], "thump": ["push", 0.0, 1.0, 4]},
 	"huscarl/slam": {"thump": ["slam", 0.0, 1.0, 0]}, "chief/bounce": {"thump": ["push", 0.0, 1.0, 0]}, "chief/nspecial": {"throw": ["throw_spin", -1.0, 1.0, 0]},
 	"knight/nspecial": {"whiff_light": ["fire", 4.0, 1.7, 0]}, "knight/crash": {"thump": ["slam", -3.0, 1.1, 0]},
@@ -349,7 +350,7 @@ const CUES := {
 	"huscarl/stone": [[1, "grab", -3.0]], "huscarl/dspecial": [[1, "whiff_light", -8.0], [15, "whiff_light", -2.0]], "huscarl/snatch": [[8, "whiff_light", -2.0]],
 	"huscarl/lift": [[12, "whiff_light", -4.0]], "huscarl/heave": [[12, "whiff_light", -4.0]],  # the grab and throw events sound the rest
 	"monk/sspecial": [[13, "jump", 2.0], [16, "metal_ring", -8.0, 1.8], [19, "metal_ring", -7.0, 2.0],
-		[22, "metal_ring", -6.0, 2.25], [26, "metal_ring", -5.0, 2.6], [26, "thump", 0.0, 0.8]],  # cloth, then a ching a ghost and the shove
+		[22, "metal_ring", -6.0, 2.25], [26, "metal_ring", -5.0, 2.6], [26, "thump", 0.0, 0.8]],  # cloth, then a tap a brother and the shove
 	"monk/nspecial": [[1, "jump", -6.0], [112, "thump", -2.0], [118, "mat_wood", -8.0]], "monk/spent": [[1, "jump", -8.0]],  # cloth; the last blow; his staff on the stone
 	"monk/uspecial": [[8, "jump", -2.0]], "monk/usmash": [[2, "mat_wood", -10.0]],
 	"monk/taunt": [[6, "mat_wood", -10.0], [22, "jump", -4.0], [31, "whiff_light", -10.0], [70, "whiff_light", -8.0], [81, "mat_wood", -16.0, 1.3], [130, "jump", -4.0],
@@ -929,7 +930,7 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 		var did: String = _moves_of(e, who, by).names[int(e.move)] if by != null else ""
 		var mv: Moves.Move = _moves_of(e, who, by).get_move(int(e.move)) if by != null else null
 		bare = BARE.has("%s/%s" % [_kind(who), did])
-		var own := not bare and _own_hit(e, "%s/%s" % [_kind(who), did], heavy, drop, at, (by.charge if mv != null and mv.led else by.state_frame) if by != null else 0)
+		var own := (not bare or OWN_HITS.has("%s/%s" % [_kind(who), did])) and _own_hit(e, "%s/%s" % [_kind(who), did], heavy, drop, at, (by.charge if mv != null and mv.led else by.state_frame) if by != null else 0)
 		if not own:
 			_play(slot, (-8.0 if heavy else -1.0) - drop, who, at)
 			_play("hit_light" if bare else MATTER.get(_kind(who), "mat_steel"), (-4.0 if heavy else -4.5) - drop, who, at)

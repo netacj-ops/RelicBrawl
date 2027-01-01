@@ -17,7 +17,7 @@ const SLOTS := ["whiff_light", "whiff_heavy", "hit_light", "thump", "mat_steel",
 const OWN_ON := true  # the switch: false, and the game sounds as before
 const OWN_DIR := DIR + "own/"
 const OWN := {"swing_light": "whiff_light", "swing_heavy": "whiff_heavy", "swing_big": "whiff_heavy", "hit": "", "hit_heavy": "", "gear": "jump", "step": "jump",
-		"fire": "", "slam": "", "haft": "", "draw": "", "shield": "", "throw_spin": "", "chime": "", "push": "", "hum": "", "voice": "", "hurt": "", "block": "",
+		"fire": "", "slam": "", "haft": "", "draw": "", "shield": "", "throw_spin": "", "chime": "", "push": "", "brothers_in": "jump", "brothers_step": "", "brothers_push": "", "brothers_hit": "", "hum": "", "voice": "", "hurt": "", "block": "",
 		"jump": "jump", "land": "land", "body_fall": "body_fall", "hit_light": "", "grab": "", "throw": "",
 		"chain": "", "chain_long": "", "ball": "", "stick": "", "pull": "", "toss": "whiff_light", "whirl": "", "fuse": "", "bounce": "land", "blast": "", "vanish": "", "appear": "",  # the Shinobi's
 		"ko": "ko", "sand_rise": "", "sand_form": "", "sand_punch": "", "sand_hit": "", "sand_fall": "", "sand_whirl": "", "sand_slice": "", "sand_blast": "", "sand_spout": "", "sand_drill": "", "sand_land": "",  # the Medjay's
