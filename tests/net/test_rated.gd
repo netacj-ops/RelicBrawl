@@ -1,0 +1,191 @@
+extends GutTest
+## Fights for rating (net/rated.gd) on the game's side, with a small room in the server's place (net/worker/test has the server's own tests):
+## nobody is drawn into one, both games play the same fixed rules, and both tell the room the same end. And the account's written code.
+
+const Fixture := preload("res://tests/core/combat_fixture.gd")
+const LEFT := -127  # the stick held to the edge
+
+
+## A wire whose words to the room are kept; say() is the room's answer.
+class RoomWire:
+	extends LoopbackTransport
+	var said: Array = []
+
+	func tell_room(text: String) -> void:
+		said.append(JSON.parse_string(text) if text != "ping" else {"ping": 1})
+
+	func say(msg: Dictionary) -> void:
+		told.append(JSON.parse_string(JSON.stringify(msg)))  # JSON's numbers are floats
+
+	func last(what: String) -> Variant:
+		var all: Array = said.filter(func(m: Dictionary) -> bool: return m.has(what))
+		return all[-1] if not all.is_empty() else null
+
+
+var _hub: Dictionary
+var _games: Array[NetGame] = []
+var _was := -1
+
+
+func before_each() -> void:
+	_was = Profile.rating
+	_hub = LoopbackTransport.hub(7, 2, 2, 20)
+	_games.clear()
+	for seat in 2:
+		var wire := RoomWire.new(_hub, seat)
+		wire.rated = true
+		wire.key = "%032x" % (seat + 1)
+		_games.append(NetGame.new(Tuning.from_file(), Fixture.moves(), wire, Bot.think.bind(Bot.Mode.FIGHT)))
+	_games[0].rules.launch = 200  # the host's own rules, which the fight for rating does not use
+	_games[0].rules.lives = 5
+	_run(70)
+	_say({"mmr": [[0, 1200], [1, 1300]]})
+	_run(2)
+
+
+func after_each() -> void:
+	Profile.rating = _was
+
+
+func _say(msg: Dictionary) -> void:
+	for g in _games:
+		(g.net as RoomWire).say(msg)
+
+
+func _wire(seat: int) -> RoomWire:
+	return _games[seat].net
+
+
+func _run(ticks: int, second := InputFrame.NEUTRAL) -> void:
+	for t in ticks:
+		LoopbackTransport.step(_hub)
+		_games[0].tick(InputFrame.NEUTRAL)
+		_games[1].tick(second)
+
+
+func _offer() -> void:
+	_games[0].rated.turn(-1)
+	assert_eq(_games[0].rated.want, "duel")
+	_games[0].confirm()
+	_wire(0).say({"offer": "a1", "kind": "duel", "me": 1200, "them": 1300, "win": 128, "lose": 72})
+	_wire(1).say({"offer": "a1", "kind": "duel", "me": 1300, "them": 1200, "win": 72, "lose": 128})
+	_run(2)
+
+
+func test_nobody_is_drawn_in() -> void:
+	assert_eq([_wire(0).last("account").account, _wire(1).last("account").account], ["%032x" % 1, "%032x" % 2])
+	assert_true(_games[0].rated.offered(_games[0].rules, 2))
+	assert_false(_games[1].rated.offered(_games[1].rules, 2), "the host alone picks")
+	assert_false(_games[0].rated.offered(_games[0].rules, 3))
+	_offer()
+	assert_eq(_wire(0).last("kind"), {"kind": "duel"})
+	assert_eq(_wire(0).said.any(func(m: Dictionary) -> bool: return m.has("answer")), false, "asking is no yes")
+	_say({"go": "a1", "kind": "duel"})
+	_run(60)
+	assert_null(_games[0].session, "the room's go without a yes of his own begins nothing")
+	_offer()
+	_games[1].rated.answer(false)
+	assert_eq(_wire(1).last("answer"), {"answer": "a1", "yes": false})
+	_say({"kind": "", "why": "The fight for rating was declined"})
+	_run(30)
+	assert_eq([_games[0].rated.offer, _games[0].rated.why, _games[0].session], [{}, "The fight for rating was declined", null])
+	assert_eq(Profile.rating, 1300, "his own rating, the last game told")
+
+
+func test_both_play_by_the_same_rules_and_tell_the_same_end() -> void:
+	_offer()
+	for g in _games:
+		g.rated.answer(true)
+	_say({"go": "a1", "kind": "duel"})
+	_run(60)
+	for seat in 2:
+		var r: MatchRules = _games[seat].session.sim.rules
+		assert_eq([r.lives, r.launch, r.hazards, r.sudden_death, r.time], [3, 100, false, false, 0], "seat %d" % seat)
+		assert_eq(_wire(seat).last("began"), {"began": "a1"})
+	for t in 6000:
+		if _wire(0).last("report") != null and _wire(1).last("report") != null:
+			break
+		_run(1, InputFrame.pack(0, LEFT, 0))
+	var end: Variant = _wire(0).last("report")
+	assert_eq(end, _wire(1).last("report"), "the same winner, frame and checksum")
+	assert_eq(int(end.winner) if end is Dictionary else -9, 0, "who walks off loses")
+	_say({"result": "a1", "winner": 0, "points": 128})
+	_run(2)
+	assert_eq([_games[0].rated.line(), _games[1].rated.line()], ["Honor Duel won: MMR 1328, +128", "Honor Duel lost: MMR 1172, -128"])
+	_games[0].confirm()
+	_games[1].confirm()
+	_run(120)
+	assert_eq([_games[1].session.sim.rules.lives, _games[1].session.sim.rules.launch, _games[1].rated.id], [5, 200, ""], "the rematch is friendly, by the room's own rules")
+
+
+func test_who_is_left_says_so_and_waits_for_the_room() -> void:
+	_offer()
+	for g in _games:
+		g.rated.answer(true)
+	_say({"go": "a1", "kind": "duel"})
+	_run(60)
+	_wire(1).close()
+	_hub.ids.erase(1)
+	for t in 40:
+		LoopbackTransport.step(_hub)
+		_games[0].tick(InputFrame.NEUTRAL)
+	assert_eq(_wire(0).said.filter(func(m: Dictionary) -> bool: return m.has("lost")).size(), 1, "once")
+	_wire(0).say({"result": "a1", "winner": 0, "points": 128})
+	_games[0].tick(InputFrame.NEUTRAL)
+	assert_eq(_games[0].rated.line(), "Honor Duel won: MMR 1328, +128")
+
+
+func test_a_stranger_s_words_break_nothing() -> void:
+	for msg: Dictionary in [{"mmr": "x"}, {"mmr": [[0], ["a", 1], 4]}, {"offer": 5, "kind": "duel"}, {"offer": "b", "kind": "gold"}, {"go": "zz"}, {"result": "zz", "winner": "x"}, {"kind": 9}]:
+		_say(msg)
+	_run(5)
+	assert_eq([_games[0].rated.offer, _games[0].rated.going, _games[0].over], [{}, "", ""])
+
+
+func test_the_written_code() -> void:
+	for hex: String in ["00000000000000000000000000000000", "ffffffffffffffffffffffffffffffff", "0123456789abcdef0123456789abcdef"]:
+		var code: String = Account.code_of(hex)
+		assert_eq([code.replace("-", "").length(), Account.key_of(code), Account.key_of(" " + code.to_lower().replace("-", ""))], [26, hex, hex])
+	for bad: String in ["", "ABCDE", "O0O0O-O0O0O-O0O0O-O0O0O-O0O0O-O", Account.code_of("ff".repeat(16)).left(-1) + "A" + "A"]:
+		assert_eq(Account.key_of(bad), "", bad)
+
+
+func test_a_key_goes_to_our_rooms_only() -> void:
+	assert_eq(["", NetGame.ROOMS, "ws://localhost:8787", "ws://127.0.0.1:8787"].map(Account.trusts), [true, true, true, true])
+	assert_eq(["wss://else.example", "ws://localhost.else.example", "ws://localhost:1" + "@" + "else.example", NetGame.ROOMS + ".else.example"].map(Account.trusts), [false, false, false, false])
+
+
+func test_an_account_keeps_takes_and_forgets() -> void:
+	var real: String = Records.path
+	var names: PackedStringArray = PlayerNames.list.duplicate()
+	Records.path = "user://test_account_%d.json" % OS.get_process_id()
+	Records.load_file()
+	PlayerNames.list[0] = "ACE"
+	var a := Account.new("ws://localhost:1")  # never in the tree: it asks nobody
+	var p: Dictionary = Records.entry("ACE")
+	p["matches"] = 9
+	p["wins"] = 2
+	a._key = p["key"]
+	a._take_answer("load", {"error": "No such account"})
+	assert_eq([a.there, a._loaded, a.said], [true, p["key"], ""])
+	a._take_answer("save", {"rev": 1.0, "rating": 1200.0})
+	assert_eq([Records.entry("ACE")["account"], Profile.rating], [{"rev": 1, "off": false}, 1200])
+	var other := {"profile": {"matches": 4, "wins": 4, "key": "x"}, "feats": [], "ladder": {}}
+	a._take_answer("save", {"rev": 5.0, "newer": 1.0, "data": JSON.stringify(other), "rating": 1250.0})
+	p = Records.entry("ACE")
+	assert_eq([int(p["matches"]), int(p["wins"]), p["account"]["rev"]], [9, 4, 5], "nothing gets lower")
+	a._key = "ab".repeat(16)
+	a._typed = a._key
+	a._take_answer("load", {"error": "No such account"})
+	assert_eq([a.said, Records.entry("ACE")["key"] == a._key], ["No account has that code", false], "a wrong code changes nothing")
+	a._typed = a._key
+	a._take_answer("load", {"rev": 3.0, "rating": 1400.0, "data": "{}"})
+	assert_eq([Records.entry("ACE")["key"], Profile.rating], ["ab".repeat(16), 1400])
+	a._take_answer("delete", {"gone": 1.0})
+	p = Records.entry("ACE")
+	assert_eq([Account.key(), Account.off(p), p["key"] == "ab".repeat(16), Profile.rating, int(p["matches"])], ["", true, false, -1, 9], "off the server, and not made again by itself")
+	a.free()
+	DirAccess.remove_absolute(Records.path)
+	Records.path = real
+	Records.load_file()
+	PlayerNames.list = names
