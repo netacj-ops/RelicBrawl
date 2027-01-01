@@ -213,6 +213,8 @@ func follow(fighters: Array) -> void:
 				continue
 			if r.has("pet") and not f.pet_home():
 				continue
+			if r.has("aim") and not float(f.aim) in r.aim:  # by where the stick sent it
+				continue
 			if r.has("steps") and (f.charge < int(r.steps[0]) or f.charge > int(r.steps[1])):  # by how long he held it
 				continue
 			var id := "%d/%s" % [i, r["as"]] if r.has("as") else "%d/%s/%d" % [i, doing, k]
@@ -254,6 +256,8 @@ func follow(fighters: Array) -> void:
 		_shot(i, f)
 		if f._moves != null and f._moves.horns >= 0:
 			_horns(i, f)
+		if f._moves != null and f._moves.falcon >= 0:
+			_falcon(i, f)
 		if f._moves != null and f._moves.soaks:
 			_wet(i, f, fighters)
 	_burn(fighters)
@@ -501,6 +505,43 @@ func _horns(i: int, f: Fighter) -> void:
 				_bursts.append({rule = r, at = Vector2(h[Horns.X], h[Horns.Y]) / Fighter.SUB + _spot(r.at, 0, h[Horns.DIR]), side = h[Horns.DIR], age = 0, who = -1, id = id, colour = Color.WHITE})
 
 
+const HEAD_DOWN := 41.0  # degrees: how far down her head points in the drawing of her folding
+
+
+## The Immortal's falcon where the sim has her (core/falcon.gd): "falcon" has her pictures in Falcon.Mode order from FLY on, then what she sheds.
+func _falcon(i: int, f: Fighter) -> void:
+	var h: PackedInt32Array = Falcon.read(f)
+	var mode: int = h[Falcon.MODE]
+	var row: PackedInt32Array = Falcon.row(f)
+	var out: bool = mode >= Falcon.Mode.FLY and mode <= Falcon.Mode.STOOP
+	var entries: Array = rules.get("%s/falcon" % _fx._kind(i), [])
+	var id := "falcon/%d/%d" % [i, mode]
+	var her: Dictionary = {}
+	for b in _bursts:
+		if b.id == id:
+			her = b
+		elif String(b.id).begins_with("falcon/%d/" % i) and b.rule.has("spirit"):  # she has turned to the next, or is gone home
+			b.left = float(b.get("left", 1.0)) - 0.2
+	if not out or entries.size() < mode or not sheets.has(entries[mode - 1].sheet):
+		return
+	var at := Vector2(h[Falcon.X], h[Falcon.Y]) / Fighter.SUB
+	if her.is_empty():
+		her = {rule = entries[mode - 1], who = i, id = id, colour = Color.WHITE}
+		_bursts.append(her)
+	her.merge({at = at, side = h[Falcon.DIR], age = [row[Falcon.Row.LIFE], row[Falcon.Row.FOLD], Falcon.FAR][mode - 1] - h[Falcon.LEFT]}, true)
+	her.erase("left")
+	var to := Vector2((h[Falcon.TX] - h[Falcon.X]) * h[Falcon.DIR], h[Falcon.TY] - h[Falcon.Y])
+	if mode == Falcon.Mode.FOLD:  # her head is drawn down already: she turns the rest of the way as her wings close
+		her.turn = (rad_to_deg(to.angle()) - HEAD_DOWN) * her.age / row[Falcon.Row.FOLD]
+	elif mode == Falcon.Mode.STOOP and to.length() > Fighter.SUB:
+		her.turn = rad_to_deg(to.angle())
+	for r: Dictionary in entries.slice(Falcon.Mode.STOOP):
+		if h[Falcon.LEFT] % int(r.every) == 0 and sheets.has(r.sheet):
+			var bit := "falcon/%d/bit/%d" % [i, h[Falcon.LEFT]]
+			_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.id != bit)
+			_bursts.append({rule = r, at = at + _spot(r.at, 0, h[Falcon.DIR]), side = h[Falcon.DIR], age = 0, who = -1, id = bit, colour = Color.WHITE})
+
+
 ## His rum on each foe (Fighter.wet): "soaked", at the foe's feet, bits every so often. One alight burns (view/burning.gd).
 func _wet(i: int, f: Fighter, fighters: Array) -> void:
 	for t in fighters.size():
@@ -552,8 +593,21 @@ func _burst(i: int, f: Fighter, r: Dictionary, id: String, past: bool) -> void:
 	_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, 0, f.facing), side = -f.facing if r.get("back", false) else f.facing, age = f.state_frame - int(r.from), who = i, id = id, move = _was[i][0],
 		big = 1.0 + float(r.get("grow", 0)) / 100.0 * minf(float(f.charge) / f._t.charge_max, 1.0), colour = _floor_colour(r),
 		turn = rad_to_deg(atan2(f.vy, f.vx * f.facing)) if r.get("way", false) else float(r.get("turn", 0.0))})  # `way`: turned along his flight. `grow`: % bigger at a full charge, as its hit area (Moves.Hitbox.grow)
+	if r.get("deck", false):
+		_bursts[-1].deck = _deck(_bursts[-1].at)
 	if r.has("spirit") and (r.get("grips", false) or r.has("after")) and spirits[r.spirit].has("gait"):
 		_take_over(_bursts[-1], f)
+
+
+## Art px from world point `at` down to the nearest floor or platform below it; INF: none.
+func _deck(at: Vector2) -> float:
+	var near := INF
+	if _fx.stage != null:
+		for g in _fx.stage.platforms.size() + 1:
+			var down: float = _fx.stage.surface_y(g) / float(Fighter.SUB) - at.y
+			if down >= 0.0 and _fx.stage.on_surface(g, int(at.x * Fighter.SUB)):
+				near = minf(near, down)
+	return near * 2.0
 
 
 ## One of the sheet's rows by turns, let go at his place of this frame. A rollback lets it go again: the first goes.
@@ -837,6 +891,8 @@ func _grains(canvas: Node2D, b: Dictionary, s: Dictionary) -> void:
 				var hop: float = minf((age - down) / 9.0, 1.0)
 				p = Vector2(_flight(bit[0], bit[1], down, drag, fall).x + bit[1].x * 3.0 * hop, float(g.rest) - 14.0 * hop * (1.0 - hop))
 				lies = hop >= 1.0
+		if p.y > b.get("deck", INF):  # it runs on along the floor
+			p = Vector2(p.x + (p.y - b.deck) * (1.0 if bit[1].x >= 0.0 else -1.0), b.deck)
 		var pic := 0
 		var size: Vector2
 		if g.has("pic"):

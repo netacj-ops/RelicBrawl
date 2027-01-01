@@ -38,6 +38,9 @@ func _special_press(only_up: bool = false, side_too: bool = false) -> bool:
 	if mv != null and (not mv.horns.is_empty() or mv.calls > 0):
 		id = Horns.press(self, id)
 		mv = _moves.get_move(id)
+	if mv != null and id == _moves.falcon:
+		id = Falcon.press(self)
+		mv = _moves.get_move(id)
 	if mv != null and not mv.rungs.is_empty():
 		id = mv.rungs[CHARGES - charges]
 		mv = _moves.get_move(id)
