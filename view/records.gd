@@ -15,7 +15,6 @@ const COUNTS: PackedStringArray = ["matches", "wins", "kos", "falls", "sds", "fr
 const DID: PackedStringArray = ["parry", "tech", "throw", "footstool", "walljump", "clank", "coup", "ko_smash", "ko_air", "ko_special", "ko_throw",
 	"ko_top", "ko_bottom", "flawless", "untouched", "online", "online_wins", "friends", "crowd", "team", "time", "stamina", "oath", "ladder_fast", "streak"]
 const NOBODY := "P1"  # the first player's numbers while he has no name
-const LINEUP := 3  # MatchRules.Mode.LINEUP
 const FAST := 10 * 3600  # frames: a ladder cleared in less counts as fast
 const NAMES_MAX := 64  # players kept
 const RETIRED: PackedStringArray = ["hundred", "three_20", "merciless_10", "trials_4", "trials_all"]  # feats of the hordes and trials, once done
@@ -42,7 +41,7 @@ static func read() -> Dictionary:
 
 ## A player nobody has counted yet.
 static func fresh() -> Dictionary:
-	var p := {"fighters": {}, "maps": {}, "did": {}, "streak": 0, "key": "", "title": "", "card": "", "pin": "", "colours": {}}
+	var p := {"fighters": {}, "maps": {}, "did": {}, "streak": 0, "key": "", "title": "", "card": "", "pin": "", "colours": {}, "account": {}}
 	for k in COUNTS:
 		p[k] = 0
 	return p
@@ -172,6 +171,9 @@ static func _clean_profile(p: Dictionary, got: Dictionary, known: PackedStringAr
 			p[k] = got[k]
 	if typeof(got.get("pin")) == TYPE_STRING and got["pin"] in known:
 		p["pin"] = got["pin"]
+	var account: Variant = got.get("account")  # his copy on our server: how new it is, and whether he wants none
+	if typeof(account) == TYPE_DICTIONARY and not account.is_empty():
+		p["account"] = {"rev": _num(account.get("rev")), "off": typeof(account.get("off")) == TYPE_BOOL and account["off"]}
 	var cloth: Variant = got.get("colours")
 	if typeof(cloth) == TYPE_DICTIONARY:
 		for id in known:
@@ -188,18 +190,14 @@ static func named(name: String) -> bool:
 static func feats() -> Array[Dictionary]:
 	if _feats.is_empty():
 		var json := JSON.new()
+		var lineup: String = (load("res://view/rules_screen.gd") as Script).get_script_constant_map().get("LINEUP_NAME", "Blood Oath")  # what the mode is called on the screen
 		if json.parse(FileAccess.get_file_as_string(FEATS)) == OK and typeof(json.data) == TYPE_ARRAY:
 			for raw: Variant in json.data:
 				if typeof(raw) == TYPE_DICTIONARY and typeof(raw.get("id")) == TYPE_STRING and typeof(raw.get("words")) == TYPE_STRING \
 						and typeof(raw.get("record")) == TYPE_STRING and _num(raw.get("number")) > 0:
-					raw["words"] = raw["words"].format({"lineup": lineup()})
+					raw["words"] = raw["words"].format({"lineup": lineup})
 					_feats.append(raw)
 	return _feats
-
-
-## What the rules screen calls the mode of whole lines of fighters.
-static func lineup() -> String:
-	return (RulesScreen as Script).get_script_constant_map().get("LINEUP_NAME", "Blood Oath")
 
 
 ## The title feat `id` gives, "" if none or no such feat.
@@ -321,7 +319,7 @@ static func _count(p: Dictionary, seat: Dictionary, summary: Dictionary, online:
 		for one: Array in [["flawless", clean_win], ["untouched", clean_win and _num(seat.get("taken")) == 0], ["online_wins", online],
 				["friends", not online and seats.filter(func(s: Dictionary) -> bool: return not s.get("cpu", true)).size() > 1],
 				["crowd", seats.size() >= 4 and not solo], ["team", summary.get("teams") == true], ["time", mode == MatchRules.Mode.TIME and not solo],
-				["stamina", mode == MatchRules.Mode.STAMINA], ["oath", mode == LINEUP],
+				["stamina", mode == MatchRules.Mode.STAMINA], ["oath", mode == MatchRules.Mode.LINEUP],
 				["ladder_fast", SoloScreen.kind() == "ladder" and Ladder.cleared and Ladder.frames < FAST]]:
 			if one[1]:
 				did[one[0]] = 1
