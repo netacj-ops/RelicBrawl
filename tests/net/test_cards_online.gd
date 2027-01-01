@@ -49,6 +49,7 @@ func test_the_match_is_the_same_without_them() -> void:
 	for cards: bool in [true, false]:
 		_open(2, cards)
 		_run(70)
+		seed(5)  # the host draws the match's seed
 		_games[0].confirm()
 		for t in 900:
 			if _games[0].session == null or _games[0].session.sim.frame < 150:
