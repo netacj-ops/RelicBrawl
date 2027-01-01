@@ -59,6 +59,8 @@ static var next_label := "Rematch"  # the first button's word
 static var notes := PackedStringArray()  # lines under the title
 static var more: Array = []  # extra buttons: [label: String, pressed: Callable] each
 
+static var _warm := {}  # the words warm_next() has drawn in this run
+
 var wait: Ticker = null  # beside its second line while a rematch waits for the others
 var line: Label = null  # online: who is choosing a fighter, who has taken another (view/main.gd writes it)
 var men := {}  # player -> his FramePlayer here; view/main.gd gives them the colours they fought in
@@ -159,10 +161,7 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	var title: String = "DRAW" if w < 0 else "%s WINS" % fighter_name(_sim_names, _names, w, _bots).to_upper()
 	if w >= 0 and w < sim.rules.teams.size():
 		title = "TEAM %s WINS" % "AB"[sim.rules.teams[w]]
-	var z := 58
-	var room: float = 780.0 if w < 0 else _middle(sim.fighters.size()) - HEAD - CloseView.X
-	while z > 30 and CloseView.wide(title, z) > room:
-		z -= 2
+	var z: int = _title_size(title, 780.0 if w < 0 else _middle(sim.fighters.size()) - HEAD - CloseView.X)
 	var top: Control = _part(root)
 	_title = CloseView.word(title, z, "metal", CloseView.X, 84)
 	top.add_child(_title)
@@ -213,6 +212,37 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 		create_tween().tween_callback(Moments.play.bind("tally", k)).set_delay(0.35 + (k + 2) * 0.12)  # not the reveal's: the buttons do not wait for it
 	if Array(notes).any(func(n: String) -> bool: return "A new best" in n) and Records.gained.is_empty():  # a title won has a sound of its own
 		create_tween().tween_callback(Moments.play.bind("record")).set_delay(1.6)
+
+
+static func _title_size(title: String, room: float) -> int:
+	var z := 58
+	while z > 30 and CloseView.wide(title, z) > room:
+		z -= 2
+	return z
+
+
+## Draws the next word of these fighters' results once, out of sight on `on`; false when none is left. The letters of a size
+## are made and go to the graphics card at their first use: all of them at once were most of the stall as the first results opened.
+static func warm_next(on: Node, ids: PackedStringArray, n: int) -> bool:
+	var sizes: Array = [28, 22, 20] if n > 4 else [46, 38, 30, 27, 26, 24]  # _table()'s
+	var words: Array = [["REMATCH STAGES CHANGE FIGHTERS MENU", CloseView.Choice.Z]]
+	words.append_array(sizes.map(func(z: int) -> Array: return ["0123456789", z]))
+	for id in ids:
+		var who: String = FighterSelect.shown(id).to_upper()
+		words.append([who + " WINS", 0])
+		for z: int in [20] if n > 4 else [27, 24]:
+			words.append([who, z])
+	for one: Array in words:
+		var key: String = "%s %d %s" % [one[0], one[1], n > 2]
+		if _warm.has(key):
+			continue
+		_warm[key] = true
+		var z: int = one[1] if one[1] > 0 else _title_size(one[0], _middle(n) - HEAD - CloseView.X)
+		var word := CloseView.word(one[0], z, "stone", -4000.0, 0.0)
+		on.add_child(word)
+		RenderingServer.frame_post_draw.connect(word.queue_free, CONNECT_ONE_SHOT)
+		return true
+	return false
 
 
 ## One part of the reveal, over the whole screen.

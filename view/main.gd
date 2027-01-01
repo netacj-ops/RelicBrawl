@@ -1993,7 +1993,7 @@ func _warm_next() -> bool:
 		return true
 	if _read_one(stage_files(stage_id).slice(StageView.layers(stage_id).size()), _ahead):  # the map's birds and the HUD's bursts: small, kept
 		return true  # they were read at the first bird and the first lost stock, in the fight
-	if _read_close():
+	if _read_close() or ResultsScreen.warm_next(hud, _warming, count):
 		return true
 	return _come_alive()
 

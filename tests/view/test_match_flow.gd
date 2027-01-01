@@ -163,6 +163,17 @@ func test_the_results_are_made_ready_before_they_open() -> void:
 	await wait_process_frames(1)
 
 
+func test_the_results_letters_are_drawn_once_before_the_fight() -> void:
+	ResultsScreen._warm.clear()
+	var on: Node = add_child_autofree(Node.new())
+	var n := 0
+	while ResultsScreen.warm_next(on, PackedStringArray(["knight", "huscarl"]), 2) and n < 100:
+		n += 1
+	assert_eq(on.get_child_count(), n, "a word a call")
+	assert_eq(n, 1 + 6 + 2 * 3)
+	assert_false(ResultsScreen.warm_next(on, PackedStringArray(["huscarl"]), 2), "none twice")
+
+
 func test_first_to_two_is_a_set() -> void:
 	var rules := MatchRules.new()
 	rules.first_to = 2
