@@ -2369,6 +2369,8 @@ Changed after, all by script, no pixels drawn by hand: five pieces of the rim cu
 
 ## The loading screen: the Shinobi's chain on the Knight's sword (2026-12-23)
 
+`art/ui/title/*` (legionary_huscarl, ronin_immortal, han_vanguard_chief, impi_monk, each with its `_light` map), `art/ui/menu/men.png` and `men_light.png`: no new drawings. Computer fights recorded with `tools/art/ui/record_duel.gd` and cut out of the fighters' own sheets (their entries above) by `pack_duel.py` and `pack_menu.py`; the loading page's men and scene likewise, lit by `loader_light.py`. 0 credits.
+
 `art/ui/loader/*`: no new drawings. Cut by `D:/RelicBrawl-work/redesigns/loading/work/build.py` from the game's own art: the menu's Causeway (`art/ui/close/causeway.png`), one drawing each of the Shinobi and the Knight, the Shinobi's chain (`art/frames/shinobi/chain.png`), the title's rain and the 5 x 7 letters. The owner's pick. Shown by the web page (`tools/net/web_shell.html`) and in the game (`view/load_screen.gd`). It takes the place of `tools/net/loader/`, which nothing shows any more.
 
 ## The fight display: heads, stock signs, figures (2026-12-23, the owner's pick A)
