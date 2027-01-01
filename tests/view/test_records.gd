@@ -182,6 +182,7 @@ func test_the_feats_board() -> void:
 		assert_true(Records.done(id), id)
 	for id: String in ["win_50", "flawless", "win_huscarl"]:
 		assert_false(Records.done(id), id)
+	assert_eq(RecordsScreen.step_of({"record": "frames", "number": 2160000}, 1301500), "6 h 01 min of 10 h")
 	var page: RecordsScreen = add_child_autofree(RecordsScreen.new(true))
 	assert_eq(page.lines.size(), feats.size(), "every feat is on the board, done or not")
 	for k in range(1, feats.size()):
