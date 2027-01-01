@@ -106,6 +106,12 @@ static func cards() -> PackedStringArray:
 	return out
 
 
+## The feats done since he last looked through the titles ("title") or the cards ("card").
+static func news(part: String) -> Array:
+	var since: Array = Records.read()["feats"].slice(int(look(name_of())["looked"].get(part, 0)))
+	return Records.feats().filter(func(f: Dictionary) -> bool: return f.has(part) and f["id"] in since).map(func(f: Dictionary) -> String: return f["id"])
+
+
 ## The fighter he pinned, else the one with the most wins, then the most matches; "" before his first match.
 static func best(p: Dictionary) -> String:
 	var known: PackedStringArray = Sim.fighter_list()
@@ -149,6 +155,7 @@ static func to_copy(name: String) -> Dictionary:
 	out.erase("account")
 	out.erase("career")  # these two stay on this device, and with them every name of somebody else
 	out.erase("friends")
+	out.erase("looked")
 	return {"profile": out, "ladder": Records.read()["ladder"].duplicate(true), "feats": Records.read()["feats"].duplicate()}
 
 
@@ -164,6 +171,7 @@ static func merge(name: String, raw: Variant) -> bool:
 	got["players"][name].erase("account")
 	got["players"][name].erase("career")
 	got["players"][name].erase("friends")
+	got["players"][name].erase("looked")
 	_higher(p, got["players"][name])
 	for id: String in got["feats"]:
 		if not id in all["feats"]:
@@ -190,10 +198,10 @@ static func _higher(mine: Dictionary, other: Dictionary) -> void:
 
 
 ## The page of the i-th player of this computer as the others may see it (view/page_screen.gd): his card and more numbers; {}: he
-## has none or lets nobody look.
-static func page(i := 0) -> Dictionary:
+## has none or lets nobody look (`own`: he looks himself).
+static func page(i := 0, own := false) -> Dictionary:
 	var p: Dictionary = look(name_of(i))
-	if name_of(i) == "" or int(p["look"]) == LOOKS.size() - 1:
+	if name_of(i) == "" or (not own and int(p["look"]) == LOOKS.size() - 1):
 		return {}
 	var out: Dictionary = card(name_of(i), Ladder.roster()[0])
 	var by: Array = [0, 0, 0, 0, 0]

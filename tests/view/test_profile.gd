@@ -227,17 +227,75 @@ func test_what_the_events_count() -> void:
 func test_the_page() -> void:
 	PlayerNames.list[0] = ""
 	_match("P1")
-	var page: ProfileScreen = add_child_autofree(ProfileScreen.new())
+	var page: ManageScreen = add_child_autofree(ManageScreen.new())
 	assert_eq(page._man.warrior, "huscarl", "his best stands there")
-	assert_true(page.step_line(ProfileScreen.ROWS.find("Title"), 1))
+	assert_true(page.step_line(ManageScreen.LOOK.find("Title"), 1))
 	assert_eq(Profile.look("P1")["title"], Profile.titles()[0])
-	page.step_line(ProfileScreen.ROWS.find("Colour"), 1)
+	page.step_line(ManageScreen.LOOK.find("Colour"), 1)
 	assert_eq(Profile.colour("P1", "huscarl"), 1)
-	page.step_line(ProfileScreen.ROWS.find("Card"), 1)
+	page.step_line(ManageScreen.LOOK.find("Card"), 1)
 	assert_has(Profile.cards(), Profile.look("P1")["card"])
 	page._name()
 	page._edit.text_submitted.emit("Wolf!")
 	assert_eq([page.name_now, PlayerNames.list[0], Records.data["players"].keys()], ["Wolf", "Wolf", ["Wolf"]])
+	await wait_process_frames(2)
+
+
+## The pickers: what he has first, what came since the last look is new once, a rarity alone, and a locked one is not put on.
+func test_the_pickers() -> void:
+	PlayerNames.list[0] = ""
+	var old: Dictionary = Records.clean({"players": {"P1": {"matches": 1}}, "feats": ["play_1"]})
+	assert_eq(old["players"]["P1"]["looked"], {"title": 1, "card": 1}, "in a file from before nothing is new")
+	_match("P1")
+	assert_has(Profile.news("title"), "win_1")
+	assert_false(JSON.stringify(Profile.to_copy("P1")).contains("looked"), "it stays on this device")
+	for part: String in ["title", "card"]:
+		var s: PickScreen = add_child_autofree(PickScreen.new(part))
+		assert_eq(s._all.any(func(one: Dictionary) -> bool: return one.new), part == "title")
+		assert_eq(Profile.news(part), [], "looked at")
+		var owned: Array = s._list.map(func(one: Dictionary) -> bool: return one.own)
+		var first: int = owned.find(false)
+		assert_false(true in owned.slice(first), "his first")
+		var had: String = s._worn()
+		s._wear(first)
+		assert_eq(s._worn(), had)
+		s.lines[1].grab_focus()
+		assert_eq(s._was[1][part], s._list[1].to, "his card shows the one he is on")
+		s._wear(1)
+		assert_eq(Profile.look("P1")[part], s._list[1].to)
+		for n in s._kinds.size() - 1:
+			s._tab()
+			assert_true(s._list.all(func(one: Dictionary) -> bool: return one.rare == s._kind and one.to != ""))
+			assert_true(range(s.lines.size()).all(func(k: int) -> bool: return s.rect_of(k).end.y < 485.0), "clear of the page mark")
+		s._tab()
+		assert_eq(s._kind, PickScreen.ALL)
+	await wait_process_frames(2)
+
+
+## His own page has its doors, and the account's lines follow the account.
+func test_the_profile_s_doors() -> void:
+	PlayerNames.list[0] = ""
+	Profile.put("P1", "look", Profile.LOOKS.size() - 1)
+	var page: ProfileScreen = add_child_autofree(ProfileScreen.new())
+	assert_eq(page.lines.slice(0, 2).map(func(b: Button) -> String: return b.text), ["Manage account", "Career"])
+	assert_false(page._page.is_empty(), "closed to the others, not to him")
+	page.lines[0].pressed.emit()
+	var m: ManageScreen = page.get_child(-1)
+	m._tab()
+	await wait_process_frames(2)
+	assert_eq(m.lines[m.chosen].text, "Name")
+	var account: Account = autofree(Account.new("ws://localhost:1"))
+	ManageScreen.account = account
+	m._read()
+	assert_eq(m.lines[-1].text, "Delete account")
+	m.lines[-1].pressed.emit()
+	var a: AccountScreen = m.get_child(-1)
+	assert_eq(a.lines[a.chosen].text, "Delete account", "it opens on that line")
+	Records.entry("P1")["account"]["off"] = true
+	a.back.emit()
+	assert_true(m.lines.any(func(b: Button) -> bool: return b.text == "Keep an account"))
+	ManageScreen.account = null
+	m._go_back()
 	await wait_process_frames(2)
 
 

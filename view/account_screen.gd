@@ -1,6 +1,6 @@
 class_name AccountScreen
 extends Menu.ListScreen
-## The account (net/account.gd), over the profile: what it is, its written code, another device's code, and the way to have all of it deleted.
+## The account (net/account.gd), over view/manage_screen.gd, on line `at`: what it is, its written code, another device's code, and the way to have all of it deleted.
 
 const VALUE_X := 300.0
 const HIDE := "shown only when asked for"
@@ -13,13 +13,14 @@ var _sure := false  # Delete was pressed once
 var _edit: LineEdit = null
 
 
-func _init(account: Account) -> void:
+func _init(account: Account, at := "") -> void:
 	_account = account
 	super("ACCOUNT", "")
 	top = 250.0
 	pitch = 44.0
 	account.told.connect(_read)
 	_rows()
+	chosen = maxi(lines.find_custom(func(b: Button) -> bool: return b.text == at), 0)
 
 
 func _rows() -> void:
@@ -31,7 +32,7 @@ func _rows() -> void:
 		row("Written code", _code)
 	row("I have a code", _type)
 	if not Account.off(Profile.look(Profile.name_of())):
-		row("Delete it", _delete)
+		row("Delete account", _delete)
 
 
 func _anew() -> void:
@@ -51,7 +52,7 @@ func _read() -> void:
 
 
 func _choose(k: int) -> void:
-	if lines[k].text != "Delete it":
+	if lines[k].text != "Delete account":
 		_sure = false
 	super(k)
 
@@ -133,5 +134,5 @@ func draw_line(k: int, r: Rect2, on: bool) -> void:
 				_carve(VALUE_X, r.get_center().y, _edit.text + "_", 20, Tempest.PLAQUE_INK)
 			else:
 				draw_door(r, VALUE_X, "From another device", on, Callable())
-		"Delete it":
+		"Delete account":
 			draw_door(r, VALUE_X, "Press again: it cannot be undone" if _sure else "Off the server, with the MMR", on, Callable())

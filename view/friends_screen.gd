@@ -10,7 +10,7 @@ const CARD := Vector2(392, 50)
 const STATE := {"asks": "wants to be your friend", "asked": "asked", "blocked": "blocked"}
 const NONE := "Nobody yet. After a fight press F on the results to ask the other one, or open a player's page in the room. It counts once both have said yes."
 const LINKED := "A room with a friend links your two computers directly: each could see the other's internet address."
-const NO_ACCOUNT := "Friends need an account, and you have deleted yours. Profile, Account: keep one."
+const NO_ACCOUNT := "Friends need an account, and you have deleted yours. Profile, Manage account: keep one."
 
 var ids: Array = []  # of the lines after the first
 var _cards: Array[PlayerCard] = []

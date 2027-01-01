@@ -46,7 +46,7 @@ func test_a_match_counts_the_named_humans_only() -> void:
 	assert_eq([made["key"].length(), made["key"].is_valid_hex_number()], [32, true], "a silent key of his own")
 	made.erase("key")
 	assert_eq(made, {"matches": 1, "wins": 1, "kos": 2, "falls": 1, "sds": 0, "frames": 3600, "fighters": {"huscarl": {"matches": 1, "wins": 1, "kos": 2}},
-			"maps": {"castle": 1}, "did": {"friends": 1, "streak": 1}, "streak": 1, "title": "", "card": "", "pin": "", "colours": {}, "account": {}, "shown": [], "look": 1, "unseen": 0, "friends": {},
+			"maps": {"castle": 1}, "did": {"friends": 1, "streak": 1}, "streak": 1, "title": "", "card": "", "pin": "", "colours": {}, "account": {}, "shown": [], "look": 1, "unseen": 0, "friends": {}, "looked": {"title": 0, "card": 0},
 			"career": Records.career().merged({"most": 2, "frames": {"huscarl": 3600}, "last": [{"who": "huscarl", "foes": ["knight", "chief"], "map": "castle", "mode": 0, "won": 1, "frames": 3600}]}, true)})
 	assert_eq(Array(Records.gained), ["play_1", "win_1", "win_huscarl"])
 	Records.gained = PackedStringArray()  # the next match begins
@@ -115,7 +115,7 @@ func test_every_value_of_the_file_is_checked() -> void:
 	assert_eq(got["players"].keys(), ["bACE"])
 	for k: String in Records.fresh():
 		if not k in Records.COUNTS and k != "fighters":
-			assert_eq(got["players"]["bACE"][k], Records.fresh()[k], k + ": a file from before the profiles has none")
+			assert_eq(got["players"]["bACE"][k], Records.fresh()[k] if k != "looked" else {"title": 1, "card": 1}, k + ": a file from before the profiles has none")
 			got["players"]["bACE"].erase(k)
 	assert_eq(got["players"], {"bACE": {"matches": 3, "wins": 0, "kos": Records.TOP, "falls": 0, "sds": 0, "frames": 60,
 			"fighters": {"huscarl": {"matches": 2, "wins": 0, "kos": 0}, "ronin": {"matches": 4, "wins": 1, "kos": 0}}}}, "one off the roster keeps his; a name is cleaned, a wrong value is 0, an unknown fighter is dropped")

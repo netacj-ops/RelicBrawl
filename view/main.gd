@@ -323,7 +323,7 @@ func _exit_tree() -> void:
 	_end_gap()
 	Transition.wait = Callable()
 	Menu.seat = Callable()
-	ProfileScreen.account = Callable()
+	ManageScreen.account = null
 
 
 func _ready() -> void:
@@ -1693,10 +1693,7 @@ func _open_account() -> void:
 func _account_told() -> void:
 	var account: Account = get_tree().root.get_node_or_null("Account")
 	if account != null and account.there:
-		ProfileScreen.account = func(page: ProfileScreen) -> void:
-			var own := AccountScreen.new(account)
-			own.back.connect(page._read)
-			Menu.over(page, own)
+		ManageScreen.account = account
 
 
 ## Try again, after a room that gave no answer: the same code once more, or another new room.
