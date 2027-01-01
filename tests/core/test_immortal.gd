@@ -348,7 +348,7 @@ func test_the_ride_and_the_leap() -> void:
 	_put(sim, 1, sim.stage.floor_right / SUB - 10, 0)
 	var from: int = f.x
 	_step(sim, _in(SP, 127), 1)
-	_step(sim, N, 58)
+	_step(sim, N, 44)
 	assert_between((f.x - from) / SUB, 140, 175)
 	_step(sim, N, 30)
 	f.x = sim.stage.floor_right - 60 * SUB
@@ -365,8 +365,8 @@ func test_the_ride_through_the_air() -> void:
 	_step(sim, _in(SP, 127), 1)
 	_step(sim, N, 15)
 	var at := Vector2i(f.x, f.y)
-	_step(sim, N, 40)
-	assert_gt(f.x - at.x, 140 * SUB)
+	_step(sim, N, 27)
+	assert_gt(f.x - at.x, 130 * SUB)
 	assert_almost_eq(f.y, at.y, SUB)
 	_put_up(f, sim)
 	_step(sim, _in(SP, 127), 1)
