@@ -71,6 +71,16 @@ func answer(yes: bool) -> void:
 			offer = {}
 
 
+## The host's start names the fight it is, "" for none. It comes straight from him and may be here before the room's go.
+func started(fight: String) -> void:
+	if fight != "" and agreed and offer.get("id") == fight:
+		going = fight
+		kind = offer.kind
+		offer = {}
+	elif going != fight:
+		going = ""
+
+
 ## A match of `many` begins; true: it is the one both agreed to. The room took nobody else since, so `many` is 2, or it counts for nothing.
 func begins(many: int) -> bool:
 	var counts: bool = going != "" and many == 2

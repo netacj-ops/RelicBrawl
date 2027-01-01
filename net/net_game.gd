@@ -976,7 +976,7 @@ func _start(others: PackedInt32Array) -> void:
 	rules.alts = worn
 	var start := {"start": (randi() & 0x7FFFFFFF) | 1, "delay": _delay(pages),
 		"match": _match % 255 + 1, "seats": seats, "stage": stage_id, "fighters": Array(picks), "names": Array(called),
-		"rules": rules.to_dict()}
+		"rules": rules.to_dict(), "fight": rated.id}
 	for seat in others:
 		_tell(seat, start)
 	for seat in net.peers():
@@ -1268,6 +1268,7 @@ func _take_start(msg: Dictionary) -> void:
 			or range(seats.size()).any(func(i: int) -> bool: return taken.lines[i][0] != picks[i])):
 		return  # not everybody has a whole line of fighters there are
 	stage_id = stage
+	rated.started(msg.fight if msg.get("fight") is String else "")
 	rules = Rated.fixed(taken) if rated.begins(seats.size()) else taken  # both play it by the same, whatever he sent
 	_begin(int(msg.start) & 0x7FFFFFFF, clampi(int(msg.delay), 0, 4), clampi(int(msg.match), 1, 255), seats, picks, called)
 
