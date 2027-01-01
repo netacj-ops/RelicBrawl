@@ -32,7 +32,7 @@ var _from := 0  # the frame it began on
 ## "record a real cpu fight to use"): real CPU matches recorded by tools/art/ui/record_duel.gd and cut out by pack_duel.py,
 ## played back here on the bridge at the card's size, one pair after the other, fading out and in at the seam. Every pair is
 ## read under the loading page: one read at the seam froze the rain for a third of a second in a browser.
-const PAIRS: PackedStringArray = ["legionary_huscarl", "knight_chief", "shinobi_monk"]
+const PAIRS: PackedStringArray = ["legionary_huscarl", "ronin_immortal", "impi_monk"]
 const DIR := "res://art/ui/title/"
 const MID := Vector2(240, 200)  # the fight's floor centre, in world px (core/stage.gd), set on the bridge's middle
 const SEAM := 24  # frames of fade out and in where one pair makes way for the other
@@ -317,6 +317,8 @@ class Duel:
 			_chain.visible = false
 		_chain = got[6]
 		_floors = got[7]
+		if got[8].keys().any(func(name: String) -> bool: return not _moving.sheets.has(name)):  # they came in with this fight, behind the title
+			_moving.sheets = Effects.load_sheets(MoveFx.DIR)
 		for name: String in got[8]:
 			if _moving.sheets.has(name):
 				_moving.sheets[name].tex = got[8][name]
