@@ -16,14 +16,15 @@ const UNIT := 16  # sub-px: a place is kept in these, 15 bits across from -512 p
 const FROM := Vector2i(8192, 16384)
 const TURN := 1000  # hundredths of a degree: and a spear's way in these
 const SPEAR_LIFE := 31
-const SPEAR_HAND := 26 * SUB  # over the ghost's feet
+const SPEAR_HAND := 22 * SUB  # over the ghost's feet
 const HOME := 12 * SUB  # so near him it is with him again
 const JOIN_UP := 20 * SUB
-const BODY: Array[int] = [34 * SUB, 8 * SUB, 8 * SUB]  # what a foe's blow can meet: from so far up, to so far up, as wide on each side
+const BODY: Array[int] = [29 * SUB, 7 * SUB, 7 * SUB]  # what a foe's blow can meet: from so far up, to so far up, as wide on each side
 const SIDES := 8  # frames between a blow from one side and one from the other
 const REST_STEP := 4  # frames: so finely is it kept how long a foe is left alone
 const SHUT_IN := 4 * SIDES
 const FOE_BITS := 7
+const STRIDE := 24  # frames of his drawn run: a runner's areas lie on his spear as it swings, so "from" and "to" of them count in these
 
 
 ## Ghost k (0 or 1) as the list above, or [] if there is none.
@@ -180,6 +181,11 @@ static func spear_at(f: Fighter, h: PackedInt32Array, age: int) -> Vector2i:
 	return Vector2i(h[X] + by * Fixed.icos(h[WAY] * TURN) / 10000, h[Y] - SPEAR_HAND - by * Fixed.isin(h[WAY] * TURN) / 10000)
 
 
+## How far a runner as read() is in his stride.
+static func stride(f: Fighter, h: PackedInt32Array) -> int:
+	return (_row(f)[Row.RUN] - h[LEFT]) % STRIDE
+
+
 ## The blows of fighter a's ghosts now, for Sim._find_hits_of: the runners' areas, and the small spears swept from where they were.
 static func blows(sim: Sim, a: int) -> Array[Dictionary]:
 	var f: Fighter = sim.fighters[a]
@@ -194,6 +200,8 @@ static func blows(sim: Sim, a: int) -> Array[Dictionary]:
 		if h[RUNS] == 1:
 			for n in mv.hitboxes.size():
 				var b: Moves.Hitbox = mv.hitboxes[n]
+				if stride(f, h) < b.first or stride(f, h) > b.last:
+					continue
 				boxes.append(PackedInt32Array([h[X] + h[DIR] * b.x * SUB, h[Y] + b.y * SUB, h[X] + h[DIR] * b.x2 * SUB, h[Y] + b.y2 * SUB, b.r * SUB, n]))
 		else:
 			var at: Vector2i = spear_at(f, h, h[AGE])
