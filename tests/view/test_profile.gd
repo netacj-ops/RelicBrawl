@@ -106,7 +106,7 @@ func test_a_strangers_card_is_checked() -> void:
 			{"title": "card_fjord"}]:
 		assert_eq(Profile.checked(bad), plain)
 	var got: Dictionary = Profile.checked({"title": "win_1", "card": "ravens", "fighter": "monk", "alt": 99.0, "wins": 1e30, "matches": 3.0, "kos": 4.0, "mmr": 3000.0, "more": "x"})
-	assert_eq([got["title"], got["card"], got["fighter"], got["alt"], got["wins"], got["matches"]], ["win_1", "ravens", "monk", Profile.colours("monk").size() - 1, 999999, 3])
+	assert_eq([got["title"], got["card"], got["fighter"], got["alt"], got["wins"], got["matches"]], ["win_1", "ravens", "monk", MatchRules.SEATS - 1, 999999, 3])
 	assert_eq(got.keys(), plain.keys(), "nothing else comes in, no MMR either")
 	assert_eq(Profile.checked_room("x"), [])
 	assert_eq(Profile.checked_room([[0.0, "<ACE>", {}], [1], "x", [99.0, "B", null]]), [[0, "ACE", plain], [MatchRules.SEATS - 1, "B", plain]])

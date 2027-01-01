@@ -172,6 +172,14 @@ func draw_line(k: int, r: Rect2, on: bool) -> void:
 			draw_door(r, VALUE_X, "On every device" if Profile.rating < 0 else "MMR %d" % Profile.rating, on, Callable())
 
 
+## The foot says too what left and right do.
+func hints() -> Array:
+	var out: Array = super()
+	if not Menu.on_pad:
+		out.insert(1, ["Left, right", "change"])
+	return out
+
+
 func _step(d: int, k: int) -> void:
 	step_line(k, d)
 
