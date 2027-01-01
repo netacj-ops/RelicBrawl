@@ -66,10 +66,10 @@ static func from_dict(d: Dictionary) -> MatchRules:
 	if not r.line_size in LINE_SIZES:
 		r.line_size = 3
 	if d.get("lines") is Array:
-		for v: Variant in d.lines.slice(0, SEATS):
+		for v: Variant in d.lines.slice(0, LINE_MOST):
 			r.lines.append(line(v, r.line_size))
-		if r.lines.any(func(l: PackedStringArray) -> bool: return l.size() != r.line_size) or d.lines.size() > SEATS:
-			r.lines.clear()  # one that is no whole line: none counts
+		if r.lines.any(func(l: PackedStringArray) -> bool: return l.size() != r.line_size) or d.lines.size() > LINE_MOST:
+			r.lines.clear()  # one that is no whole line, or too many: none counts
 	return r
 
 
