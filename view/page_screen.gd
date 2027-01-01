@@ -82,7 +82,7 @@ func draw_head(_p: int) -> void:
 		_number(LABEL_X + 450.0, 212.0, "best row", str(_page["streak"]))
 	if _card.get("mmr") is int:
 		var k: int = Rank.of(_card["mmr"])
-		Rank.draw(_canvas, k, Vector2(LABEL_X + 14.0, 276.0), 2.5)
+		Rank.draw(_canvas, k, Rank.SMALL, Vector2(LABEL_X + 14.0, 276.0))
 		_pixels(_carve(LABEL_X + 42.0, 276.0, Rank.name_of(_card["mmr"]), 26, Tempest.PLAQUE_INK) + 20.0, 277.0, "MMR %d" % _card["mmr"], Tempest.CREAM)
 		if some and _page["duels"] + _page["duels_lost"] > 0:
 			draw_right(VALUE_END, 277.0, "duels %d won, %d lost" % [_page["duels"], _page["duels_lost"]], QUIET)

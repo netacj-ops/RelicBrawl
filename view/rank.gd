@@ -2,22 +2,14 @@ class_name Rank
 extends RefCounted
 ## The ranks by MMR: names, where each begins, and its sign. This is their only place. None of the names is a title (view/profile.gd).
 
-const ALL := [["Footman", 800], ["Spearman", 1000], ["Shield Bearer", 1150], ["Veteran", 1300], ["Champion", 1450], ["Warlord", 1600],
+const ALL := [["Recruit", 800], ["Spearman", 1000], ["Shield Bearer", 1150], ["Veteran", 1300], ["Champion", 1450], ["Warlord", 1600],
 	["King", 1800], ["Immortalized", 2000]]  # [name, the MMR it begins at]; the first takes whoever is lower too
 const TOP := 2400  # where the last one's line ends
-const SIDE := 11  # a sign's dots
-const INKS := {"o": Color("7d5426"), "g": Color("c89548"), "l": Color("f0cf86")}
-const DARK := {"o": Color("33302f"), "g": Color("57514e"), "l": Color("736c67")}  # of a rank lost
-## shortcut: signs in plain dots, upgrade when the emblems are drawn.
-const SIGNS := [
-	["........oo.", ".......oggo", "......ogglo", ".....oggglo", "....ogggo..", "...ogggo...", "...oggo....", "..ogo......", ".ogo.......", "ogo........", "oo........."],
-	["........ool", ".......oglo", "......oglo.", "......ogo..", ".....ogo...", "....ogo....", "...ogo.....", "..ogo......", ".ogo.......", "ogo........", "oo........."],
-	["...ooooo...", "..ogggggo..", ".ogglllggo.", "oggl...lggo", "ogl..o..lgo", "ogl.ogo.lgo", "ogl..o..lgo", "oggl...lggo", ".ogglllggo.", "..ogggggo..", "...ooooo..."],
-	["....olo....", "....olo....", "....ogo....", "....og.....", "....ogo....", ".....go....", "....ogo....", ".oooogoooo.", ".ogggggggo.", "....ogo....", "....olo...."],
-	[".o.......o.", "ogo.....ogo", "oglo...olgo", ".ogo...ogo.", "ogo.....ogo", "oglo...olgo", ".ogo...ogo.", "..ogo.ogo..", "..oglolgo..", "...ogogo...", "....o.o...."],
-	["........ooo", ".......ogll", "......oggll", ".....ogggll", "ol..ogggoll", "oglogggo.oo", "ogggggo....", ".ogggo.....", "..ooo......", "...........", "..........."],
-	["...........", "o....o....o", "lo..olo..ol", "go..ogo..og", "ggoogggoogg", "ogggggggggo", "ogglgggglgo", "ogggggggggo", "ooooooooooo", "oglllllllgo", "ooooooooooo"],
-	["...ooooo...", "..oglllgo..", ".ogllllggo.", ".ogoglogo..", ".ogglllgo..", ".oglollgo..", "..ogooggo..", "..ogllgo...", "...ogggo...", "..oggggo...", ".oggo.oggo."]]
+const SIGN := "res://art/ui/ranks/%d_%d.png"  # a rank's picture, 1 the lowest, a dot a view px: LARGE for the own line, SMALL for cards and the foe's
+const LARGE := 64
+const SMALL := 24
+const DARK := Color(0.42, 0.4, 0.42)  # of a rank not reached, or lost
+const CRACK: Array[int] = [0, 2, 3, 1, -2, -3, -1, 2, 1, -1, -3, 0, 2, 3, 1, 0]  # where a broken sign parts, off its middle, in sixty-fourths
 
 
 static func of(mmr: int) -> int:
@@ -35,11 +27,25 @@ static func begins(k: int) -> int:
 	return ALL[k][1] if k < ALL.size() else TOP
 
 
-## The sign of rank k with its middle at `at`, `dot` view px a dot.
-static func draw(on: CanvasItem, k: int, at: Vector2, dot: float, lost := false) -> void:
-	var from: Vector2 = (at - Vector2.ONE * SIDE * dot / 2.0).round()
-	for y in SIDE:
-		for x in SIDE:
-			var c: String = SIGNS[k][y][x].to_lower()
-			if INKS.has(c):
-				on.draw_rect(Rect2(from + Vector2(x, y) * dot, Vector2.ONE * dot), (DARK if lost else INKS)[c])
+static func picture(k: int, size: int) -> Texture2D:
+	return load(SIGN % [k + 1, size])
+
+
+## The sign of rank k, LARGE or SMALL, with its middle at `at`.
+static func draw(on: CanvasItem, k: int, size: int, at: Vector2, ink := Color.WHITE, times := 1.0) -> void:
+	on.draw_texture_rect(picture(k, size), Rect2((at - Vector2.ONE * size * times / 2.0).round(), Vector2.ONE * size * times), false, ink)
+
+
+## The same sign breaking in two along a jagged line: `u` from 0, whole, to 1, apart and dark.
+static func crack(on: CanvasItem, k: int, size: int, at: Vector2, u: float) -> void:
+	var tex: Texture2D = picture(k, size)
+	var from: Vector2 = (at - Vector2.ONE * size / 2.0).round()
+	var apart: float = roundf(size / 16.0 * u)
+	var ink: Color = Color.WHITE.lerp(DARK, u)
+	var rows: int = CRACK.size()
+	for r in rows:
+		var top: int = size * r / rows
+		var tall: int = size * (r + 1) / rows - top
+		var cut: int = size / 2 + CRACK[r] * size / LARGE
+		on.draw_texture_rect_region(tex, Rect2(from + Vector2(-apart, top + apart), Vector2(cut, tall)), Rect2(0, top, cut, tall), ink)
+		on.draw_texture_rect_region(tex, Rect2(from + Vector2(cut + apart, top), Vector2(size - cut, tall)), Rect2(cut, top, size - cut, tall), ink)

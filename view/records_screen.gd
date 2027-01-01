@@ -122,10 +122,13 @@ func hints() -> Array:
 	return out
 
 
-## How far a feat is: "37 of 100"; time in hours.
+## How far a feat is: "37 of 100"; time as "6 h 01 min of 10 h".
 static func step_of(f: Dictionary, have: int) -> String:
-	var unit: int = 216000 if f["record"] == "frames" else 1
-	return "%d of %d" % [mini(have, int(f["number"])) / unit, int(f["number"]) / unit]
+	var most := int(f["number"])
+	have = mini(have, most)
+	if f["record"] == "frames":
+		return "%d h %02d min of %d h" % [have / 216000, have / 3600 % 60, most / 216000]
+	return "%d of %d" % [have, most]
 
 
 func _columns(p: int) -> Dictionary:

@@ -170,7 +170,7 @@ func draw_head(p: int) -> void:
 			for head: Array in [["won", 400.0], ["lost", 490.0], ["last", VALUE_END]]:
 				draw_right(head[1], 148.0, head[0], QUIET)
 	if p in [SERVICE, DEEDS]:
-		_pixels(LABEL_X, 452.0, "Blows and damage are counted since there is a career", CALM)
+		_pixels(LABEL_X, 452.0, "Counted since the career pages came", CALM)
 
 
 func _draw_fighter(id: String) -> void:
@@ -197,7 +197,7 @@ func _draw_rating() -> void:
 		_pixels(LABEL_X, 120.0, "No rated fight yet", QUIET)
 		return
 	var k: int = Rank.of(now)
-	Rank.draw(_canvas, k, Vector2(LABEL_X + 30.0, 128.0), 5.0)
+	Rank.draw(_canvas, k, Rank.LARGE, Vector2(LABEL_X + 32.0, 134.0))
 	_carve(LABEL_X + 80.0, 116.0, str(now), 48, Tempest.CREAM)
 	_carve(LABEL_X + 80.0, 156.0, Rank.name_of(now), 26, Tempest.PLAQUE_INK)
 	draw_right(VALUE_END, 116.0, "highest %d" % maxi(_c["mmr"], now), Tempest.CREAM)
