@@ -3293,11 +3293,11 @@ const ALTS := {
 	"jaguar": {"base": ["9d7a5e", "3f664c"], "dyes": ["red black", "blue white", "green gold", "white blue", "black gold", "ember black", "ice dark"]},  # his quilted cotton; his belt, its cloth and his feathers
 	"celtic_champion": {"base": ["303c33"], "dyes": ["red", "blue", "gold", "white", "steel", "ember", "ice"]},  # his cloak, dark green
 	"pirate": {"base": ["602d2b"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his waistcoat and scarf, dark red
-	"han_vanguard": {"base": ["582429"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his trousers, sleeves, scarf and plume, dark red
-	"legionary": {"base": ["642420"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his cloak, tunic and crest, dark red; his shield keeps its red
+	"han_vanguard": {"base": ["732a33"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his trousers, sleeves, scarf and plume, dark red
+	"legionary": {"base": ["752823"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his cloak, tunic and crest, dark red; his shield keeps its red
 	"immortal": {"base": ["303c30"], "dyes": ["red", "blue", "gold", "white", "black", "ember", "ice"]},  # his coat and the band in his turban, dark green
-	"impi": {"base": ["35221a", "c4ac84"], "dyes": ["red red", "blue blue", "green green", "gold gold", "black black", "ember ember", "ice ice"]},  # the brown of his shield's hide; his headband, loincloth and tufts
-	"ronin": {"base": ["522b2d", "4a4d51"], "dyes": ["white red", "gold blue", "gold green", "red gold", "red white", "black ember", "white ice"]},  # his sash and the cords of his armour, dark red; his hakama, grey
+	"impi": {"base": ["3b261d", "c9b087"], "dyes": ["red red", "blue blue", "green green", "gold gold", "black black", "ember ember", "ice ice"]},  # the brown of his shield's hide; his headband, loincloth and tufts
+	"ronin": {"base": ["683032", "53565c"], "dyes": ["white red", "gold blue", "gold green", "red gold", "red white", "black ember", "white ice"]},  # his sash and the cords of his armour, dark red; his hakama, grey
 }
 ## The colour of ALTS nearest each seat's own (P3's gold has none: he takes the first one left).
 const ALT_SEATS: PackedInt32Array = [1, 2, 0, 3]
