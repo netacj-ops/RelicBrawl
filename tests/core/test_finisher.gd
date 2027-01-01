@@ -279,6 +279,19 @@ func test_he_is_held_till_he_bursts() -> void:
 		assert_eq(seen.size(), 2, "held, then in pieces")
 
 
+## The nodes of his pieces are made in the freeze of the blow, not in the picture of the burst.
+func test_his_pieces_hang_before_the_burst() -> void:
+	var hung := []
+	var shown := []
+	_play(2, MatchRules.new(), 200, func(_sim: Sim, show: Finisher) -> void:
+		if show._show.is_empty() and not show._made.is_empty() and hung.is_empty():
+			hung.append(show._made.node)
+		elif not show._show.is_empty() and shown.is_empty():
+			shown.append(show._show.node))
+	assert_eq(hung.size(), 1, "made while he is held")
+	assert_eq(shown, hung, "and those are the ones that fly")
+
+
 ## A blow that was to get it and could not promise it: he bursts at the line instead, inside the view, and nobody is bloody.
 ## Without a foe's blow behind it, or after a later one that was not to get it, the KO plays as ever.
 func test_at_the_line() -> void:
