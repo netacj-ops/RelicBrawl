@@ -3,11 +3,9 @@ extends CanvasLayer
 ## Fighter select, before the stage select: a camp in the dark woods, everybody on logs round one fire pit (view/select_scene.gd; the owner,
 ## 2026-12-25: "The second but make the lighting really good and the whole thing feels good and interactive and animated",
 ## "Keep it in the spirit of our other menus too", "a refined good looking character selector").
-## GRID is the roster: two even rows of ten faces in the fire's light, and Random beside them. All are in full colour (the
-## owner: "Put them in full color"); one in content/fighters can be picked, one not in the game yet says "SOON" and refuses
-## the chip; an empty name is a "?". Each player carries his own chip, an old iron coin in his colour: keys step it face to
-## face, a stick or the mouse moves it freely, a finger drags it. Attack drops it on a fighter (never on one not in the game
-## yet), Special lifts it again (or, with nothing picked, goes back). It has weight: it turns as it falls, bounces once,
+## GRID is the roster: the fighters in the game and nobody else, four faces over three on each banner, and Random between
+## them, all in full colour (the owner: "Put them in full color"). Each player carries his own chip, an old iron coin in his colour: keys step it face to
+## face, a stick or the mouse moves it freely, a finger drags it. Attack drops it on a fighter, Special lifts it again (or, with nothing picked, goes back). It has weight: it turns as it falls, bounces once,
 ## and the face under it gives way. The pick counts on the press; nothing that moves is ever waited for.
 ## His fighter sits by the fire, or stands while he has no seated drawings (view/seated.gd): in the dusk until his chip is down, then in its light, his name in
 ## metal over a blade as the menu's chosen word. Only those who joined have a place: another comes in, the rest glide aside.
@@ -31,23 +29,22 @@ signal invite  # the button for a friend online: a room, its link, or a seat eac
 signal seats(n: int)  # the players wanted now: a CPU seat added or taken away; view/main.gd sets its count
 
 const RANDOM := "random"
-## The roster, row by row; "" is a sealed slot, as is any place left over. To grow it: add the id here (and its shown
-## name to NAMES) (both rows are full: then COLS too, and narrower faces). A long name wants short
-## neighbours (tests/view/test_fighter_select.gd checks).
-const GRID: Array[String] = ["gladiator", "ronin", "knight", "huscarl", "shinobi", "medjay", "chief", "celtic_champion", "hoplite", "pirate",
-	"horse_archer", "hussar", "immortal", "impi", "han_vanguard", "bestiarii", "napoleonic", "monk", "jaguar", "legionary"]
+## The roster, the upper row and then the lower one; who is in content/fighters but not here is not offered. A fifteenth goes last:
+## RANDOM_SLOT 15, and the right banner's lower row holds four (_slot, step); his place and thread in camp.json.
+const GRID: Array[String] = ["ronin", "knight", "huscarl", "shinobi", "medjay", "chief", "celtic_champion", "pirate",
+	"immortal", "impi", "han_vanguard", "monk", "jaguar", "legionary"]
 ## The names players see (the owner: "Give them all cool names like that"), on every screen, through shown(). A fighter not
 ## listed shows his id. Change one here and nowhere else.
-const NAMES := {"hoplite": "Spartan", "huscarl": "Jarl", "celtic_champion": "Highlander", "horse_archer": "Khan", "impi": "Impi",
-	"chief": "Warchief", "monk": "Shaolin", "bestiarii": "Beastmaster", "han_vanguard": "Vanguard", "pirate": "Blackbeard",
-	"napoleonic": "Grenadier"}
-const COLS := 10
+const NAMES := {"huscarl": "Jarl", "celtic_champion": "Highlander", "impi": "Impi",
+	"chief": "Warchief", "monk": "Shaolin", "han_vanguard": "Vanguard", "pirate": "Blackbeard"}
+const COLS := 8  # the upper row
+const LOW := 3  # the lower row's faces on the left banner
 const SLOT := SelectScene.FACE_STEP  # a face and the air about it
 const GRID_AT := SelectScene.FACES_AT
 const BESIDE := 36.0  # the flames and his boots: how far from the middle the words of the man behind the fire begin
 const FACE := Vector2(62, 68)  # the most a bust takes up, dot for dot (tools/art/ui/select_pack.py bakes it)
 const TILE := 64.0
-const RANDOM_SLOT := 2 * COLS  # the medallion under the open sky, between the lower row's halves
+const RANDOM_SLOT := 14  # after the last of GRID: the medallion under the open sky, between the lower row's halves
 const WALL := Rect2(8, 28, 944, 180)  # where a free chip may go
 const MOST := 8  # the seats this screen can lay out; how many the game holds is view/main.gd's MAX_PLAYERS (room)
 const SEAT_Y := 252.0
@@ -92,9 +89,6 @@ void fragment() {
 		float line = 1.0 - (come - 1.0) / 63.0 * 1.25;
 		lit = mix(mix(lit, vec3(dot(lit, vec3(0.3, 0.59, 0.11))), 0.65) * vec3(0.46, 0.49, 0.52), lit, smoothstep(line, line + 0.25, here.y));
 	}
-	if (light.a <= 0.001) {
-		lit = c.rgb * vec3(0.30, 0.25, 0.29);  // not in the game yet: no light reaches him
-	}
 	COLOR = vec4(lit, c.a);
 }
 """
@@ -126,7 +120,7 @@ var cursor := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0])  # each player's fighte
 var picked: Array[bool] = [false, false, false, false, false, false, false, false]
 var _picked_at := PackedInt32Array([-1, -1, -1, -1, -1, -1, -1, -1])  # the frame each chip was dropped by hand, -1 = not on this screen
 var _ids := Sim.fighter_list()
-var _grid: Array[String] = []  # GRID, with any fighter it does not name put in a sealed slot
+var _grid: Array[String] = GRID.duplicate()
 var _cpu: Array[bool] = []
 var _focus: Array[int] = [-1, -1, -1, -1, -1, -1, -1, -1]  # the CPU seat each player edits by pad or keys (Shield steps it), -1 none
 var _held: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO]  # the way each player pushes, stick, d-pad or keys
@@ -203,8 +197,6 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	layer = 10
 	players = players_now
 	room = mini(_main().MAX_PLAYERS, MOST)
-	_grid = GRID.duplicate()
-	_grid.resize(RANDOM_SLOT)
 	_in.assign(range(RANDOM_SLOT + 1).map(_fetched))
 	Ahead.beside = false  # all of it now: with a thread reading, this would only turn until it is done
 	while warm_next():
@@ -212,9 +204,7 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	_head.base_font = _crisp
 	_head.variation_opentype = {2003265652: 700}  # "wght"
 	_fx = JSON.parse_string(FileAccess.get_file_as_string("res://art/ui/arena/fx/fx.json")).fx
-	for id in _ids:  # a fighter the table does not name yet still gets a tile
-		if not id in _grid and "" in _grid:
-			_grid[_grid.find("")] = id
+	_ids = PackedStringArray(Array(_ids).filter(func(id: String) -> bool: return id in _grid))
 	_ids.append(RANDOM)
 	for p in room:
 		cursor[p] = maxi(_ids.find(picks[p]), 0) if p < picks.size() else 0
@@ -701,19 +691,26 @@ func hold(p: int, at: Vector2) -> void:
 ## A snapping chip steps one tile: along its row and round its end, between the two rows, and in the lower one over Random in the middle.
 func step(p: int, dx: int, dy: int) -> void:
 	var s: int = _at[p] if _at[p] >= 0 else _slot_of(cursor[p])
+	var right: int = COLS + LOW  # the right banner's first face in the lower row
 	if s == RANDOM_SLOT:
-		s = (COLS if dx != 0 else 0) + COLS / 2 - int(dx <= 0)
-	else:
-		var col: int = s % COLS
-		if s / COLS == 1 and dx != 0 and mini(col, col + dx) == COLS / 2 - 1 and maxi(col, col + dx) == COLS / 2:
+		s = COLS / 2 - 1 if dx == 0 else right - int(dx < 0)
+	elif dx != 0:
+		if s >= COLS and mini(s, s + dx) == right - 1 and maxi(s, s + dx) == right:
 			s = RANDOM_SLOT
 		else:
-			s = posmod(s / COLS + dy, 2) * COLS + posmod(col + dx, COLS)
+			s = posmod(s + dx, COLS) if s < COLS else COLS + posmod(s - COLS + dx, RANDOM_SLOT - COLS)
+	elif dy != 0:  # the face nearest under or over it, by the banner's outer end
+		if s < COLS / 2:
+			s = COLS + mini(s, LOW - 1)
+		elif s < COLS:
+			s = RANDOM_SLOT - 1 - mini(COLS - 1 - s, RANDOM_SLOT - right - 1)
+		else:
+			s = s - COLS if s < right else COLS - (RANDOM_SLOT - s)
 	hold(p, _slot(s).get_center())
 	_glide[p] = true  # a whole tile: the gold frame moves at once, the chip glides after it
 
 
-## Player p's chip drops where it is: on a fighter (or Random) it picks him; on one not in the game yet, or a block, it will not go down.
+## Player p's chip drops where it is: on a fighter (or Random) it picks him; on nobody, or a block, it will not go down.
 func drop(p: int) -> bool:
 	if _id_at(_at[p]) >= 0:
 		Packs.want(_ids[_id_at(_at[p])])  # one still downloading is fetched next
@@ -1157,9 +1154,6 @@ func _any() -> int:
 func _show() -> void:
 	for p in room:
 		var want: String = _ids[cursor[p]] if p < _cpu.size() and _ids[cursor[p]] != RANDOM else ""
-		var gone: bool = p < _cpu.size() and _soon(p) == "SOON"  # nobody to sit there yet: the last man stays, in the dark
-		if gone and want == "":  # he came by the ?, whose seat is empty
-			want = _sat[p]
 		if Packs.missing(want):
 			if _cpu[p] and Array(_ids).any(func(id: String) -> bool: return id != RANDOM and not Packs.missing(id)):  # a packed array has no any()
 				cursor[p] = _any()  # a CPU does not wait: he plays one who is here
@@ -1204,7 +1198,7 @@ func _show() -> void:
 			var since: int = _t - _picked_at[p] if picked[p] and _picked_at[p] >= 0 else -1
 			if not Seated.play(_previews[p], _side(p), SelectScene.cut(p, _cpu.size()), maxi(since, 99) if _cpu[p] and _is_down(p) else since, _t - _swapped[p]):
 				Poses.answer(_previews[p], since, _t)
-			_previews[p].modulate = (Color(0.17, 0.2, 0.25) if gone else Color(0.84, 0.84, 0.87)).lerp(Color.WHITE, 0.0 if gone else clampf(_lit[p] + 0.6 * maxf(_scene.hearth.surge(), 0.0), 0.0, 1.0)) * Color(1, 1, 1, _scene.here[p])  # in the dusk until his chip is down
+			_previews[p].modulate = Color(0.84, 0.84, 0.87).lerp(Color.WHITE, clampf(_lit[p] + 0.6 * maxf(_scene.hearth.surge(), 0.0), 0.0, 1.0)) * Color(1, 1, 1, _scene.here[p])  # in the dusk until his chip is down
 			if sits:
 				Seated.shine(_previews[p].body.material as ShaderMaterial, _scene.hearth.fire() * (0.85 + 0.25 * _lit[p]))
 		_scene.cast(p, _previews[p] if sits else null)
@@ -1216,12 +1210,14 @@ func _show() -> void:
 	_top.queue_redraw()
 
 
-## Slot n: a place in _grid, five on each side of the open sky; RANDOM_SLOT the medallion between them.
+## Slot n: a place in _grid, a row's faces in the middle of their banner; RANDOM_SLOT the medallion between them.
 func _slot(n: int) -> Rect2:
 	if n == RANDOM_SLOT:
 		return Rect2(Vector2(SelectScene.MIDDLE - SLOT.x / 2.0, GRID_AT.y + SLOT.y), SLOT)
-	var col: int = n % COLS
-	return Rect2(GRID_AT + Vector2(col * SLOT.x + (SelectScene.SKY if col >= COLS / 2 else 0.0), n / COLS * SLOT.y), SLOT)
+	var right: bool = _right(n)
+	var first: int = (COLS + LOW if right else COLS) if n >= COLS else (COLS / 2 if right else 0)
+	var many: int = (RANDOM_SLOT - first if right else LOW) if n >= COLS else COLS / 2
+	return Rect2(GRID_AT + Vector2((n - first + (COLS / 2 - many) / 2.0) * SLOT.x + (COLS / 2 * SLOT.x + SelectScene.SKY if right else 0.0), SLOT.y if n >= COLS else 0.0), SLOT)
 
 
 ## Fighter k's tile (k an index into _ids).
@@ -1370,7 +1366,7 @@ func _draw_screen() -> void:
 
 ## True for a slot right of the open sky.
 static func _right(n: int) -> bool:
-	return n % COLS >= COLS / 2
+	return n >= (COLS + LOW if n >= COLS else COLS / 2)
 
 
 ## px the foot of banner k is aside now: the wind, in whole dots, and a chip that landed on it.
@@ -1437,13 +1433,13 @@ func _draw_faces() -> void:
 		var far: float = 0.0 if Transition.reduced else 0.03 * sin(_t * 0.11 + n * 1.3)  # the fires' flicker, a breath apart
 		var near: float = clampf(_warm[n] + 0.10 + far + 0.10 * maxf(_scene.hearth.surge(), 0.0), 0.0, 1.0)
 		var come: float = 1.0 + roundf(_in[n] * (COMING - 1)) if _in[n] < 1.0 else 0.0
-		_faces.draw_texture_rect_region(art, Rect2(at + Vector2(_lean(n, at.y + size.y / 2.0), roundf(_dip[n] - 3.0 * _warm[n])), size), Rect2(Vector2(come * art.get_width(), 0), art.get_size()), Color(_hue[n], near) if _id_at(n) >= 0 else Color(0, 0, 0, 0), false, false)
+		_faces.draw_texture_rect_region(art, Rect2(at + Vector2(_lean(n, at.y + size.y / 2.0), roundf(_dip[n] - 3.0 * _warm[n])), size), Rect2(Vector2(come * art.get_width(), 0), art.get_size()), Color(_hue[n], near), false, false)
 
 
 ## The light over the fighters: a little of his colour at each one's feet, the hands' on the faces, a landing's ring and sparks.
 func _draw_near() -> void:
 	for n in _warm.size():
-		MenuFx.glow(_scene.near, _slot(n).position + Vector2(SLOT.x / 2.0, _slot(n).size.y / 2.0 + 6.0), Vector2(120, 116), _hue[n], (0.12 if _id_at(n) >= 0 else 0.06) * _warm[n])
+		MenuFx.glow(_scene.near, _slot(n).position + Vector2(SLOT.x / 2.0, _slot(n).size.y / 2.0 + 6.0), Vector2(120, 116), _hue[n], 0.12 * _warm[n])
 	for p in _cpu.size():
 		var ink := Color(_light(p), 1.0)
 		var since: int = _t - _dropped[p]
@@ -1489,15 +1485,12 @@ func _draw_shade() -> void:
 func _soon(p: int) -> String:
 	if _cpu[p] or picked[p] or _at[p] < 0:
 		return ""
-	if _at[p] != RANDOM_SLOT and _id_at(_at[p]) < 0:
-		return "SOON"  # not in the game yet
 	return "LOADING" if Packs.missing(_ids[cursor[p]]) else ""
 
 
-## Seat p's big word: the fighter under his chip, one not in the game yet too.
+## Seat p's big word: the fighter under his chip.
 func _word_of(p: int) -> String:
-	var soon: bool = _soon(p) == "SOON" and _grid[_at[p]] != ""
-	return (shown(_grid[_at[p]]) if soon else _name(cursor[p])).to_upper()
+	return _name(cursor[p]).to_upper()
 
 
 ## The names under the fighters, in the menu's letters: stone while he chooses, metal once his chip is down. From five on they would be
@@ -1653,31 +1646,7 @@ func _light(p: int) -> Color:
 	return Tempest.CPU_LIGHT if _cpu[p] else colours[p]
 
 
-## Whether a hand or a chip lies over the small word at the foot of face n.
-func _covered(n: int, over: Array) -> bool:
-	var word := Rect2(_slot(n).get_center().x + _lean(n, _slot(n).end.y) - 16.0, _slot(n).end.y - 20.0, 32, 12)
-	return over.any(func(r: Rect2) -> bool: return r.intersects(word))
-
-
-## What player p's chip lies over, with the glove that holds it.
-func _lies(p: int) -> Rect2:
-	var up: float = clampf(_high[p] / HIGH, 0.0, 1.0)
-	var at: Vector2 = _coins[p] + HAND * up
-	var r := Rect2(at - Vector2(COIN, COIN) / 2.0, Vector2(COIN, COIN))
-	if not _cpu[p] and _cpu.size() <= 4 and up > 0.05:
-		r = r.merge(Rect2(at + Vector2(-35, -19 - _high[p] * 0.3), Vector2(67, 92)))
-	return r.grow(2.0)
-
-
 func _draw_top() -> void:
-	var over: Array = range(_cpu.size()).map(_lies)
-	for n in RANDOM_SLOT:
-		if _covered(n, over):  # no number over another word
-			continue
-		if _grid[n] == "":
-			_carve(_top, _slot(n).position + Vector2(SLOT.x / 2.0, 34), "?", 30, CloseView.QUIET, CloseView.UNDER)
-		elif _id_at(n) < 0:
-			_pixels(_top, Vector2(_slot(n).get_center().x + _lean(n, _slot(n).end.y), _slot(n).end.y - 14.0), "SOON", Color("a88f62"), CloseView.UNDER)
 	_carve(_top, _slot(RANDOM_SLOT).get_center() + Vector2(0, -1 + _dip[RANDOM_SLOT] - 4.0 * _warm[RANDOM_SLOT]), "?", 28, Color("e3d3a0"), Color("1e0a0c"))
 	for p in _cpu.size():
 		_draw_seat(p)

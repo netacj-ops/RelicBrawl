@@ -41,8 +41,8 @@ WORN = {
                    skin=(4, 35, .25, .9, .5, 1.01), skin_least=8, skin_grow=4, skin_body=(-30, 40, .25, 1.01, .12, 1.01)),
     "ronin": dict(seed=(-30, 8, .36, 1.01, .13, .62), body=(-34, 10, .32, 1.01, .09, .66), thick=1, grow=3, least=6,  # his sash and the cords of his armour
                   gold=dict(hakama=True)),  # his hakama
-    "han_vanguard": dict(seed=(-32, 8, .42, 1.01, .13, .8), body=(-40, 10, .36, 1.01, .08, .85), thick=1, grow=4, least=6),  # his trousers, sleeves, scarf, plume and tassel, and the red cords of his armour
-    "legionary": dict(seed=(-14, 9, .55, 1.01, .16, .6), body=(-22, 12, .45, 1.01, .1, .66), thick=1, grow=4, least=12, board=True),  # his cloak, tunic and crest; his shield is as red (board())
+    "han_vanguard": dict(seed=(-32, 8, .42, 1.01, .13, .8), body=(-40, 10, .36, 1.01, .08, .85), thick=1, grow=4, least=30, boots=200),  # his trousers, sleeves, scarf, plume and tassel; less than that is a cord of his armour, an eye, a glint on a boot
+    "legionary": dict(seed=(-14, 9, .55, 1.01, .16, .6), body=(-32, 12, .35, 1.01, .1, .66), thick=1, grow=8, least=30, board=True, folds=(-40, 19, .35, 1.01, .1, .45)),  # his cloak, tunic and crest; his shield is as red (board())
     "immortal": dict(seed=(74, 170, .2, 1.01, .11, .6), body=(56, 204, .12, 1.01, .05, .65), thick=1, grow=8, least=12, hem=17),  # his coat and the green in his turban; his cloak is olive and stays
     "impi": dict(zulu=0, gold=dict(zulu=1)),  # the brown of his shield's hide; his headband, loincloth and tufts
     "monk": dict(seed=(9, 42, .555, .80, .20, .75), body=(-20, 44, .46, .95, .09, .80), skin=(5, 25, .35, .57, .56, .9), skin_body=(-5, 21.5, .35, .61, .3, .9),
@@ -157,6 +157,19 @@ def cloth(drawing, w):
     if "apart" in w:
         m = at_least(m, w["least"])
         m &= ~specks(m, solid, h, s, v, w["apart"])
+    if "boots" in w:  # a red glint set in the brown leather of a boot: in his lowest quarter, so never his plume or tassel
+        lab, n = nd.label(m, BLOCK)
+        ring = nd.grey_dilation(lab, size=(5, 5)) * (lab == 0) * solid
+        brown = np.bincount(ring.ravel(), within(h, s, v, (8, 40, .25, 1.01, .1, .55)).ravel(), n + 1) / np.maximum(np.bincount(ring.ravel(), minlength=n + 1), 1)
+        rows = np.flatnonzero(solid.any(1))
+        for k in np.flatnonzero((np.bincount(lab.ravel(), minlength=n + 1) < w["boots"]) & (brown > .35)):
+            if np.nonzero(lab == k)[0].min() > rows[0] + .78 * (rows[-1] - rows[0]):
+                m &= lab != k
+    if "folds" in w:  # browner glints in the cloak, cloth on nearly all sides
+        lab, n = nd.label(at_least(solid & ~m & within(h, s, v, w["folds"]), 2), BLOCK)
+        ring = nd.grey_dilation(lab, size=(3, 3)) * (lab == 0) * solid
+        share = np.bincount(ring.ravel(), m.ravel(), n + 1) / np.maximum(np.bincount(ring.ravel(), minlength=n + 1), 1)
+        m |= (lab > 0) & ((np.bincount(lab.ravel(), minlength=n + 1) < 45) & (share > .7))[lab]
     if w.get("board"):
         m &= ~board(solid, h, s, v)
     return at_least(m, w["least"])

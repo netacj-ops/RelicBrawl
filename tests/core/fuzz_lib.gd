@@ -670,7 +670,7 @@ class Checker:
 			if f.ground >= 0:
 				if f.ground > st.platforms.size():
 					bad("ground_index", i, "ground = %d with %d thin platforms" % [f.ground, st.platforms.size()])
-				elif f.y != st.surface_y(f.ground) or not st.on_surface(f.ground, f.x):
+				elif f.y + f._lifted() != st.surface_y(f.ground) or not st.on_surface(f.ground, f.x):
 					bad("grounded_off_surface", i, "grounded but not on the surface's top inside its ends")
 				if f.airtime != 0:
 					bad("grounded_airtime", i, "airtime %d on the ground" % f.airtime)

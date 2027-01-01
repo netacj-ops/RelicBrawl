@@ -433,13 +433,11 @@ func seat_colour(i: int) -> Color:
 
 
 func _won_colour(w: int) -> Color:
-	return Tempest.CREAM if w < 0 or Horde.heading(w) != "" else seat_colour(w).lightened(0.45)
+	return Tempest.CREAM if w < 0 else seat_colour(w).lightened(0.45)
 
 
 ## The winner's line, as the results name him: with teams his team.
 func _won(w: int) -> String:
-	if Horde.heading(w) != "":
-		return Horde.heading(w)
 	var teams: Variant = rule(&"teams", null)
 	if teams is PackedInt32Array and w < teams.size():
 		return "TEAM %s WINS" % "AB"[teams[w]]

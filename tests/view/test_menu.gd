@@ -221,23 +221,23 @@ func test_w_a_s_d_move_the_focus_but_not_while_typing() -> void:
 	s.pressed = true
 	m._input(s)
 	var focused := get_viewport().gui_get_focus_owner() as Button
-	assert_true(focused != null and focused.text == "Solo", "S: one down from Local play")
+	assert_true(focused != null and focused.text == "Conquest", "S: one down from Local play")
 	m._online.pressed.emit()
 	m._code.grab_focus()
 	m._input(s)
 	assert_eq(get_viewport().gui_get_focus_owner(), m._code, "in the code field S is a letter")
 
 
-## Smash plan part 7: Solo and Archive are on the menu, two plain lists that open over it; under one the menu is hidden
-## and deaf, and its back gives the menu and its focus back. A pick on the Solo list is the menu's `solo`.
+## Smash plan part 7: Conquest and Archive are on the menu, two plain lists that open over it; under one the menu is hidden
+## and deaf, and its back gives the menu and its focus back. Its Start is the menu's `solo`.
 func test_solo_and_archive_open_over_the_menu() -> void:
 	var m: Menu = add_child_autofree(Menu.new())
 	watch_signals(m)
-	assert_true(_has(m, "Solo") and _has(m, "Archive"))
+	assert_true(_has(m, "Conquest") and _has(m, "Archive"))
 	await wait_process_frames(2)
 	var solo: Button = null
 	for b: Button in m.find_children("*", "Button", true, false):
-		solo = b if b.text == "Solo" else solo
+		solo = b if b.text == "Conquest" else solo
 	solo.grab_focus()
 	solo.pressed.emit()
 	var list: SoloScreen = m.get_child(m.get_child_count() - 1)
@@ -245,10 +245,10 @@ func test_solo_and_archive_open_over_the_menu() -> void:
 	assert_false(solo.is_visible_in_tree(), "the menu's rows are hidden under the list")
 	assert_false(m.is_processing_input(), "and it hears no key")
 	for b: Button in list.find_children("*", "Button", true, false):
-		if b.text == "Endless":
+		if b.text == "Start":
 			b.pressed.emit()
 	assert_signal_emitted(m, "solo")
-	assert_eq(SoloScreen.kind(), "horde")
+	assert_eq(SoloScreen.kind(), "ladder")
 	SoloScreen.leave()
 	get_viewport().gui_release_focus()  # a click on the backdrop
 	var down := InputEventKey.new()
@@ -332,7 +332,7 @@ func test_a_held_direction_repeats_after_14_frames_and_every_4() -> void:
 	Input.flush_buffered_events()
 	var at := PackedInt32Array()
 	var was: Control = get_viewport().gui_get_focus_owner()
-	assert_eq((was as Button).text, "Solo", "the press itself: one step, at once")
+	assert_eq((was as Button).text, "Conquest", "the press itself: one step, at once")
 	for k in 24:
 		held._physics_process(1.0 / 60.0)
 		if get_viewport().gui_get_focus_owner() != was:

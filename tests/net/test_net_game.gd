@@ -1283,7 +1283,7 @@ func test_who_is_in_charge_picks_the_next_map() -> void:
 	host.set_next_map("temple", false)
 	host.choose(false)
 	_run(40)
-	assert_eq([_games[1].room_stage, _games[1].next_platforms(), host.rules.platforms], ["temple", false, true], "told ahead; the host's rules wait for the start")
+	assert_eq([_games[1].room_stage, _games[1].room_platforms, _games[1].rules.platforms, host.rules.platforms], ["temple", false, true, true], "told ahead; the rules wait for the start")
 	host.confirm()
 	_run(200)
 	for g in _games:
@@ -1351,6 +1351,25 @@ func test_the_map_pick_holds_nobody_up() -> void:
 	_run(200)
 	for g in _games:
 		assert_eq([g.stage_id, g.session.sim.rules.platforms], ["temple", false])
+	_assert_same(_games, 5)
+
+
+## The host picks a map without its platforms and leaves: his pick is lost whole, the room's own platforms stay.
+func test_a_gone_hosts_map_takes_its_platforms_along() -> void:
+	_decided(3)
+	var was: String = _games[0].stage_id
+	_games[0].set_next_map("temple", false)
+	_run(40)
+	assert_eq([_games[1].room_stage, _games[1].room_platforms], ["temple", false], "told")
+	_games[0].leave()
+	_run(120)
+	var left: Array[NetGame] = [_games[1], _games[2]]
+	_games = left
+	for g in _games:
+		g.confirm()
+	_run(200)
+	for g in _games:
+		assert_eq([g.stage_id, g.session.sim.rules.platforms, g.session.sim.fighters.size()], [was, true, 2])
 	_assert_same(_games, 5)
 
 

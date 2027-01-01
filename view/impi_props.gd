@@ -58,7 +58,7 @@ func show_for(f: Fighter, _at: Vector2, _anim: String, _t: float, _entry: Dictio
 		var p := Vector2(h[Horns.X], h[Horns.Y]) / Fighter.SUB * 2.0
 		if h[Horns.RUNS] == 1:
 			_there(k, 1.0)
-			_put(_ghosts[k], "ghost_stab" if _struck(f, h) else "ghost_run", frame, p, h[Horns.DIR])
+			_put(_ghosts[k], "ghost_stab" if _struck(f, h) else "ghost_run", Horns.stride(f, h), p, h[Horns.DIR])
 			continue
 		var there: float = minf(minf((life - h[Horns.LEFT] + 1) / COMES, h[Horns.LEFT] / GOES), 1.0)
 		_there(k, there)
