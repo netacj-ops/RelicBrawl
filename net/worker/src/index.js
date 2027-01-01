@@ -29,6 +29,19 @@ const DAY_MS = 86400000;
 const DISPUTES = 3; // fights within a week that the two games told differently: then no rated fight for a week
 const WRITES = 40000; // rows the Ledger writes a day at most: the free plan's 100,000 are shared with the rooms
 
+// A player's page as others may see it: these fields and no others, each what the game may say; the numbers are only his claim.
+const ID = (v) => typeof v === "string" && /^[a-z0-9_]{0,24}$/.test(v);
+const NUMBER = (v) => whole(v, 0, 1e9);
+const PAGE = {
+  name: (v) => typeof v === "string" && /^[A-Z0-9 ]{0,10}$/.test(v), card: ID, title: ID, fighter: ID, alt: (v) => whole(v, 0, 7),
+  wins: NUMBER, matches: NUMBER, kos: NUMBER, streak: NUMBER,
+  marks: (v) => !!v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length <= 24 && Object.entries(v).every(([k, n]) => ID(k) && whole(n, 0, 5)), // fighter: his mastery
+  titles: (v) => Array.isArray(v) && v.length <= 8 && v.every(NUMBER), // how many he has of each rarity
+  show: (v) => Array.isArray(v) && v.length <= 3 && v.every(ID),
+};
+const paged = (v) => !!v && typeof v === "object" && !Array.isArray(v) && Object.entries(v).every(([k, x]) => Object.hasOwn(PAGE, k) && PAGE[k](x));
+const EVERYONE = 0; // who may look at it; 1 only the people in his room, 2 nobody: the room's players ask each other, not here
+
 const hashed = async (key) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key))), (b) => b.toString(16).padStart(2, "0")).join("");
 const ledger = (env) => env.LEDGER.get(env.LEDGER.idFromName("ledger"));
 const whole = (v, low, high) => Number.isInteger(v) && v >= low && v <= high;
@@ -88,15 +101,23 @@ async function account(request, env) {
   try {
     msg = JSON.parse(await request.text());
   } catch {}
+  if (msg?.do === "look") {
+    try {
+      return say((typeof msg.code === "string" && /^[A-Z2-9]{8}$/.test(msg.code) && (await ledger(env).look(msg.code))) || { error: "No page has that code" });
+    } catch {
+      return say({ error: "The accounts cannot be reached now" });
+    }
+  }
   if (!msg || typeof msg !== "object" || typeof msg.key !== "string" || !KEY.test(msg.key)) return say({ error: "No such account" });
   try {
     const hash = await hashed(msg.key);
     if (msg.do === "load") return say((await ledger(env).load(hash)) || { error: "No such account" });
     if (msg.do === "delete") return say(await ledger(env).remove(hash));
     if (msg.do !== "save" || !whole(msg.rev, 0, 2 ** 31) || typeof msg.data !== "string" || msg.data.length > MAX_DATA || msg.data.includes(msg.key)) return say({ error: "Not understood" });
+    if (msg.who !== undefined && (!whole(msg.who, 0, 2) || (msg.who === EVERYONE && !paged(msg.page)))) return say({ error: "Not understood" });
     const data = JSON.parse(msg.data);
     if (data === null || typeof data !== "object" || Array.isArray(data)) return say({ error: "Not understood" });
-    return say(await ledger(env).save(hash, msg.rev, JSON.stringify(data)));
+    return say(await ledger(env).save(hash, msg.rev, JSON.stringify(data), msg.who, msg.who === EVERYONE ? JSON.stringify(msg.page) : ""));
   } catch (e) {
     return say({ error: e instanceof SyntaxError ? "Not understood" : "The accounts cannot be reached now" });
   }
@@ -470,6 +491,7 @@ export class Ledger extends DurableObject {
     this.sql.exec("CREATE INDEX IF NOT EXISTS won ON result (winner, loser, day)");
     this.sql.exec("CREATE INDEX IF NOT EXISTS lost ON result (loser)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS dispute (player INTEGER NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (player, id)) WITHOUT ROWID");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS page (player INTEGER PRIMARY KEY, who INTEGER NOT NULL, code TEXT UNIQUE, data TEXT NOT NULL)");
   }
 
   // shortcut: counted in memory, so it starts again when the object has slept; a table if somebody ever works around it
@@ -486,7 +508,9 @@ export class Ledger extends DurableObject {
 
   load(hash) {
     const p = this.row("hash", hash);
-    return p ? { rev: p.rev, data: p.data, rating: p.rating, best: p.best, won: p.won, lost: p.lost } : null;
+    if (!p) return null;
+    const page = this.page(p.id);
+    return { rev: p.rev, data: p.data, rating: p.rating, best: p.best, won: p.won, lost: p.lost, ...(page ? { who: page.who, code: page.code || "" } : {}) };
   }
 
   make(hash) {
@@ -495,7 +519,7 @@ export class Ledger extends DurableObject {
   }
 
   // `rev`: the last one this device saw. An older one: another device saved since, and its data goes back to be joined.
-  save(hash, rev, data) {
+  save(hash, rev, data, who, shown) {
     const p = this.row("hash", hash);
     if (!p && rev > 0) return { gone: 1 }; // deleted from another device
     if (p && p.rev !== rev) return { ...this.load(hash), newer: 1 };
@@ -504,8 +528,30 @@ export class Ledger extends DurableObject {
       this.spend(1);
       this.sql.exec("UPDATE player SET data = ?, rev = rev + 1, seen = ? WHERE hash = ?", data, Date.now(), hash);
     }
+    if (who !== undefined) this.show(this.row("hash", hash).id, who, shown);
     const { data: _, ...rest } = this.load(hash);
     return rest;
+  }
+
+  page(player) {
+    return this.sql.exec("SELECT * FROM page WHERE player = ?", player).toArray()[0];
+  }
+
+  // The page is kept only while everyone may look, under a code drawn by lot that says nothing of the account. Once he shuts it the
+  // code is gone for good: opened again it has another.
+  show(player, who, data) {
+    const was = this.page(player);
+    if (was?.who === who && was.data === data) return;
+    this.spend(2);
+    const code = who !== EVERYONE ? null : was?.code || Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => LETTERS[b % 32]).join("");
+    this.sql.exec("INSERT INTO page (player, who, code, data) VALUES (?, ?, ?, ?) ON CONFLICT (player) DO UPDATE SET who = excluded.who, code = excluded.code, data = excluded.data", player, who, code, data);
+  }
+
+  look(code) {
+    const page = this.sql.exec("SELECT player, data FROM page WHERE code = ?", code).toArray()[0];
+    if (!page) return null;
+    const duels = (side) => this.sql.exec(`SELECT count(*) AS n FROM result WHERE ${side} = ? AND kind = 'duel'`, page.player).one().n;
+    return { page: JSON.parse(page.data), rating: this.row("id", page.player).rating, duels: [duels("winner"), duels("loser")] };
   }
 
   remove(hash) {
@@ -514,6 +560,7 @@ export class Ledger extends DurableObject {
       this.ctx.storage.transactionSync(() => {
         this.sql.exec("DELETE FROM result WHERE winner = ? OR loser = ?", p.id, p.id);
         this.sql.exec("DELETE FROM dispute WHERE player = ?", p.id);
+        this.sql.exec("DELETE FROM page WHERE player = ?", p.id);
         this.sql.exec("DELETE FROM player WHERE id = ?", p.id);
       });
     }

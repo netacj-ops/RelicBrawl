@@ -180,6 +180,13 @@ func test_the_written_code() -> void:
 		assert_eq(Account.key_of(bad), "", bad)
 
 
+func test_a_strangers_page_is_told_in_fixed_words() -> void:
+	assert_eq(Account._page_of({"page": {"name": "ACE"}, "rating": 1300.0, "duels": [1.0, 0.0], "key": "x"}), {"page": {"name": "ACE"}, "rating": 1300, "duels": [1, 0]})
+	assert_eq(Account._page_of({"error": "No page has that code"}), {"error": "No page has that code"})
+	assert_eq(Account._page_of({"page": 7}), {"error": Account.AWAY})
+	assert_eq(Account._page_of({"page": {}, "rating": "x", "duels": [[], {}]}), {"page": {}, "rating": 0, "duels": [0, 0]})
+
+
 func test_a_key_goes_to_our_rooms_only() -> void:
 	assert_eq(["", NetGame.ROOMS, "ws://localhost:8787", "ws://127.0.0.1:8787"].map(Account.trusts), [true, true, true, true])
 	assert_eq(["wss://else.example", "ws://localhost.else.example", "ws://localhost:1" + "@" + "else.example", NetGame.ROOMS + ".else.example"].map(Account.trusts), [false, false, false, false])

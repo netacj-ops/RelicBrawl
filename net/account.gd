@@ -6,12 +6,17 @@ extends Node
 
 signal told  # something changed: the account's page draws itself anew
 
+signal looked(page: Dictionary)  # look_up()'s answer: {page, rating, duels: [won, lost]} or {error}; `page` is a stranger's claim, to be checked
+
 const LETTERS := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # 5 bits each; none that reads like another
 const CODE := 26
 const EVERY := 60.0  # seconds from one copy to the next at least: the free plan counts every request
 const AGAIN := 120.0  # and after no answer
 const AWAY := "The accounts cannot be reached now"
 
+static var page := Callable()  # says {"who": 0 everyone, 1 his room, 2 nobody; "page": his page's fields (net/worker PAGE)}; unset: none is sent
+
+var page_code := ""  # his own page's public code, "" while not everyone may look. It has nothing to do with the key
 var there := false  # the server has answered as one that keeps accounts
 var said := ""  # the last thing that went wrong, or well, in words
 var _url := ""
@@ -21,6 +26,9 @@ var _key := ""  # the key it is about, and the last one loaded
 var _loaded := ""  # the key whose copy has been read in
 var _sent := ""  # the copy the server has
 var _wait := 0.0
+var _looks := HTTPRequest.new()
+var _who := 1  # who may look, as the server has it
+var _page := ""  # the page it has
 var _fault := ""  # the words of the last thing that went wrong, off the page once it goes again
 var _typed := ""  # a key from a written code: his once the server knows it
 
@@ -31,6 +39,9 @@ func _init(rooms: String) -> void:
 	_http.timeout = 15.0
 	_http.request_completed.connect(_answered)
 	add_child(_http)
+	_looks.timeout = 15.0
+	_looks.request_completed.connect(func(result: int, status: int, _headers: PackedStringArray, body: PackedByteArray) -> void: looked.emit(_page_of(_words(result, status, body))))
+	add_child(_looks)
 
 
 ## A key goes only to our own rooms, or to some on this computer: a link can name others (?rooms=).
@@ -111,6 +122,27 @@ func begin() -> void:
 	_say("")
 
 
+## Somebody's page by its public code: `looked` tells it.
+func look_up(code: String) -> void:
+	_looks.cancel_request()
+	if _looks.request(_url, [], HTTPClient.METHOD_POST, JSON.stringify({"do": "look", "code": code.to_upper().replace("-", "").replace(" ", "")})) != OK:
+		looked.emit.call_deferred({"error": AWAY})
+
+
+static func _page_of(d: Dictionary) -> Dictionary:
+	if d.get("error") is String:
+		return {"error": d.error.left(60)}
+	if not d.get("page") is Dictionary:
+		return {"error": AWAY}
+	var duels: Array = d.duels if d.get("duels") is Array and d.duels.size() == 2 else [0, 0]
+	return {"page": d.page, "rating": MatchRules._int(d.get("rating"), 0, 0, 99999), "duels": duels.map(func(n: Variant) -> int: return MatchRules._int(n, 0, 0, 999999))}
+
+
+## He changed who may look: told at once.
+func tell_page() -> void:
+	_wait = 0.0
+
+
 func busy() -> bool:
 	return _doing != ""
 
@@ -129,18 +161,20 @@ func _process(delta: float) -> void:
 		_ask("load", p["key"])
 	elif not off(p) and (int(p["matches"]) > 0 or int(p["account"].get("rev", 0)) > 0):  # who only looks in leaves nothing there
 		var copy: String = JSON.stringify(Profile.to_copy(Profile.name_of()))
-		if copy != _sent:
-			_ask("save", p["key"], int(p["account"].get("rev", 0)), copy)
+		var own: Dictionary = page.call() if page.is_valid() else {}
+		if copy != _sent or (not own.is_empty() and (own.who != _who or (own.who == 0 and JSON.stringify(own.page) != _page))):
+			_ask("save", p["key"], int(p["account"].get("rev", 0)), copy, own)
 
 
-func _ask(what: String, whose: String, rev := 0, data := "") -> void:
+func _ask(what: String, whose: String, rev := 0, data := "", own := {}) -> void:
 	if _doing != "":
 		_http.cancel_request()  # his own wish goes before a copy, which is made again
 	_doing = what
 	_key = whose
 	if what == "save":
 		_sent = data
-	if _http.request(_url, [], HTTPClient.METHOD_POST, JSON.stringify({"do": what, "key": whose, "rev": rev, "data": data})) != OK:
+		_page = JSON.stringify(own.page) if own.get("who") == 0 else ""
+	if _http.request(_url, [], HTTPClient.METHOD_POST, JSON.stringify({"do": what, "key": whose, "rev": rev, "data": data}.merged(own))) != OK:
 		_answered.call_deferred(HTTPRequest.RESULT_CANT_CONNECT, 0, PackedStringArray(), PackedByteArray())
 	told.emit()
 
@@ -148,8 +182,12 @@ func _ask(what: String, whose: String, rev := 0, data := "") -> void:
 func _answered(result: int, status: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	var what: String = _doing
 	_doing = ""
+	_take_answer(what, _words(result, status, body))
+
+
+static func _words(result: int, status: int, body: PackedByteArray) -> Dictionary:
 	var d: Variant = JSON.parse_string(body.get_string_from_utf8()) if result == HTTPRequest.RESULT_SUCCESS and status == 200 else null
-	_take_answer(what, d if d is Dictionary else {"error": AWAY})
+	return d if d is Dictionary else {"error": AWAY}
 
 
 ## Another machine's words: every field is checked.
@@ -175,6 +213,7 @@ func _take_answer(what: String, d: Dictionary) -> void:
 		return
 	if wrong != "" or not d.get("rev") is float:
 		_sent = ""
+		_page = ""
 		_wait = AGAIN
 		_fault = wrong if wrong != "" else AWAY
 		_say(_fault)
@@ -184,6 +223,8 @@ func _take_answer(what: String, d: Dictionary) -> void:
 	p["account"] = {"rev": int(d.rev), "off": false}
 	if d.get("rating") is float:
 		Profile.rating = int(d.rating)
+	_who = MatchRules._int(d.get("who"), 1, 0, 2)
+	page_code = d.code if d.get("code") is String and d.code.length() == 8 else ""
 	_loaded = _key
 	_wait = EVERY
 	if d.get("data") is String:  # a load, or a save that came after another device's: both together go back
@@ -204,6 +245,9 @@ func _gone(p: Dictionary) -> void:
 	_key = p["key"]
 	_loaded = _key
 	_sent = ""
+	_who = 1
+	_page = ""
+	page_code = ""
 	Profile.rating = -1
 	_say("The account is deleted")
 

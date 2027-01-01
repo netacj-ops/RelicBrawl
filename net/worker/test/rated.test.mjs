@@ -282,7 +282,33 @@ check("nobody gives more than he has", mod.gain("duel", 1200, 40) === 0 && mod.g
   check("another site's page is refused", evil.status === 403);
   const f = await fight(w, "duel", K, key(2)); await f.host.say(end(f.id, 0)); await f.guest.say(end(f.id, 0));
   const g = await fight(w, "ranked", K, key(2)); await g.host.say(end(g.id, 0)); await g.guest.say(end(g.id, 1));
+  // His page: only what may be seen, only while everyone may look, under a code of its own.
+  const page = { name: "ACE", card: "camp", title: "win_1", fighter: "huscarl", alt: 2, wins: 4, matches: 9, kos: 11, streak: 3, marks: { huscarl: 2 }, titles: [3, 1, 0], show: ["win_1"] };
+  const mine = await w.post({ do: "load", key: K });
+  const put = (who, p) => w.post({ do: "save", key: K, rev: mine.rev, data: mine.data, who, page: p });
+  check("no page until he says so", mine.code === undefined);
+  const open = await put(0, page);
+  check("everyone may look: a code of 8 letters", /^[A-Z2-9]{8}$/.test(open.code) && open.who === 0, open);
+  const seen = await w.post({ do: "look", code: open.code });
+  check("the page is what he showed, with the rating and the duels and nothing else", same(seen, { page, rating: 1300, duels: [1, 0] }), seen);
+  check("the code stays when the page changes", (await put(0, { ...page, wins: 5 })).code === open.code && (await w.post({ do: "look", code: open.code })).page.wins === 5);
+  for (const [why, bad] of Object.entries({ "an unknown field": { ...page, mail: "x" }, "a long name": { ...page, name: "ABCDEFGHIJK" }, "signs in the name": { ...page, name: "<b>" }, "a wrong number": { ...page, wins: -1 }, "a mark too high": { ...page, marks: { huscarl: 6 } }, "a list": [], "none": undefined }))
+    check(`page refused: ${why}`, !!(await put(0, bad)).error);
+  check("a strange who is refused", !!(await put(3, page)).error);
+  for (const who of [1, 2]) {
+    check("shut: no code, and nothing of it kept", (await put(who, page)).code === "" && w.db.prepare("SELECT data FROM page").get().data === "");
+    check("the old code opens nothing, in the same words as a wrong one", (await w.post({ do: "look", code: open.code })).error === (await w.post({ do: "look", code: "ABCDEFGH" })).error);
+  }
+  const again = await put(0, page);
+  check("opened again it has another code", again.code !== open.code && !!(await w.post({ do: "look", code: again.code })).page);
+  for (const code of [7, null, "", "abc", "' OR 1=1"]) check(`no such code: ${code}`, !!(await w.post({ do: "look", code })).error);
+  let tried = 0, door = 0;
+  w.env.ACCOUNTS = { limit: async () => ({ success: ++door <= 20 }) };
+  for (let i = 0; i < 30; i++) tried += /Too many/.test((await w.post({ do: "look", code: "ABCDEFGH" }, { "CF-Connecting-IP": "203.0.113.77" })).error);
+  check("codes cannot be tried for long", tried === 10, tried);
+  delete w.env.ACCOUNTS;
   await w.post({ do: "delete", key: K });
+  check("deleted: its page is gone", !!(await w.post({ do: "look", code: again.code })).error && w.db.prepare("SELECT count(*) AS n FROM page").get().n === 0);
   const left = (q) => w.db.prepare(`SELECT count(*) AS n FROM ${q}`).get().n;
   check("delete leaves nothing of him", left("player") === 1 && left("player WHERE id = 1") === 0 && left("result") === 0 && left("dispute WHERE player = 1") === 0);
   check("the other keeps his number", w.db.prepare("SELECT rating FROM player WHERE id = 2").get().rating === 1100);
