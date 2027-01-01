@@ -109,6 +109,11 @@ func done() -> bool:
 	return _won > -2 and _sides.all(func(s: Lane) -> bool: return s.at == s.now and s.halt == 0)
 
 
+## And nothing of it moves any more.
+func rests() -> bool:
+	return done() and not is_processing()
+
+
 ## Both at their new numbers, at once.
 func finish() -> void:
 	var me: Lane = _sides[0]

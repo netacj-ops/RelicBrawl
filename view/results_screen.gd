@@ -69,6 +69,7 @@ var _stage := "causeway"
 var _bare := false  # it was fought without the stage's platforms
 var _stats: MatchStats = null  # the match's numbers (view/match_stats.gd), or null
 var _won: Control  # where it stands
+var _rated := false  # the line of the ratings comes first
 var _shown_won := 0  # how many of Records.gained it has told
 var _lines: Array[PackedStringArray] = []  # a line-up match's
 var _cards: Array = []  # by player: [his card, {} none; his name]
@@ -169,9 +170,10 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	top.draw.connect(func() -> void: CloseView.blade(top, reach, 98.0))
 	top.add_child(_small("      ".join(head), CloseView.QUIET, 108))
 	_won = Control.new()
-	_won.position = Vector2(CloseView.X + (MapScreen._width("      ".join(head)) + 36.0 if not head.is_empty() else 0.0), 115)
 	top.add_child(_won)
-	tell_won()
+	_rated = extra.get("rated", false)
+	if not _rated:
+		tell_won(1.5)
 	if online:
 		line = _small("", Tempest.CREAM, 128)
 		top.add_child(line)
@@ -568,13 +570,13 @@ static func _quiet(text: String, colour: Color) -> Label:
 	return l
 
 
-## The line of what was won, and anew when a rating that the room has just settled gave more: then of that.
-func tell_won() -> void:
+## What was won, from so many seconds on. In a fight for rating once its line has come to rest (view/main.gd).
+func tell_won(after := 0.5) -> void:
 	if Records.gained.size() <= _shown_won:
 		return
 	for old in _won.get_children():
 		old.queue_free()
-	_won.add_child(Rarity.Won.new(Records.gained.slice(_shown_won), Vector2.ZERO))
+	_won.add_child(Rarity.Won.new(Records.gained.slice(_shown_won), after))
 	_shown_won = Records.gained.size()
 
 
@@ -647,6 +649,8 @@ static func fighter_name(sim_names: PackedStringArray, names: PackedStringArray,
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _rated and _t > RatingLine.LATE / 60.0 + 1.0:
+		tell_won()  # no word came from the room
 	var t: int = pose_frame()
 	for f: FramePlayer in men.values():
 		var pose: String = f.get_meta("pose")

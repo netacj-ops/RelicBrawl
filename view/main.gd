@@ -350,7 +350,7 @@ func _ready() -> void:
 	Menu.seat = _pad_join
 	for sound: String in ["menu_move", "menu_confirm", "menu_back", "storm_drift", "storm_pass",
 			"count_3", "count_2", "count_1", "count_go", "stock_pop", "ko_glint", "game", "pause_in", "pause_out", "whiff_light_0",
-			"title_unlock", "card_unlock", "legendary_unlock", "line_next"]:  # and the fight's
+			"unlock_title", "unlock_card", "unlock_rare", "line_next"]:  # and the fight's
 		Sfx.ui_stream(sound)
 		Moments.takes(sound)  # Sfx.ui() asks there first: looked for at the first knockout, that alone was a long picture
 	Transition.wait = func() -> bool: return net == null and (not _warming.is_empty() or not Transition.fresh.is_empty())
@@ -1656,7 +1656,7 @@ func _tick_rated() -> void:
 		var line := RatingLine.new(r.kind, net.name_of(net.me), net.name_of(1 - net.me), r.stake.me, r.stake.them)
 		line.name = "Rating"
 		results.add_child(line)
-	if results != null and results.get_node_or_null("Rating") != null and (results.get_node("Rating") as RatingLine).done():
+	if results != null and results.get_node_or_null("Rating") != null and (results.get_node("Rating") as RatingLine).rests():
 		results.tell_won()  # what the rating gave, after its line
 	if r.result.is_empty():
 		return
