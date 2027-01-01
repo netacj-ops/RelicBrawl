@@ -874,7 +874,7 @@ func test_the_pictures_are_read_ahead() -> void:
 		var n := 0
 		while Finisher.warm_next(who):
 			n += 1
-		assert_between(n, 1, 4, who)  # the Ronin has only his own sheet; the guts are everybody's, read once
+		assert_between(n, 1, 5, who)  # the Ronin has only his own sheet; the guts and the winner's blood are everybody's, read once
 		assert_not_null(Finisher._art.get(Finisher.drawn()[who].file), who)
 	assert_false(Finisher.warm_next("gladiator"))
 
