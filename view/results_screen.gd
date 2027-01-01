@@ -8,6 +8,7 @@ extends CanvasLayer
 signal again
 signal back
 signal fighters  # the fighter select: offline for everyone, with no trip through the stage select; online for this player
+signal maps  # online: the stage select for the next match, for whoever is in charge of the room
 signal menu
 
 const FADE := 0.6  # seconds the screen fades in over the frozen fight
@@ -75,6 +76,7 @@ var _from := 0  # the fight's last frame: the weather goes on from it
 var _buttons: Array[Button] = []  # again, back, change fighters, the extra ones, menu, details: disabled until the reveal ends
 var _menu: Button
 var _details: Button
+var _maps: Button = null  # online only: pick_map()
 var _pages: Array[Control] = [Control.new(), Control.new()]  # the numbers at first, and those behind Details
 var _parts: Array[Control] = []  # what the reveal brings in, one after the other
 var _title: Label
@@ -385,6 +387,10 @@ func _choices(root: Control) -> void:
 	_buttons = [_choice(foot, next_label, again.emit), _choice(foot, "Leave" if _online else "Stages", back.emit),
 		_choice(foot, "Change fighter" if _online else "Change fighters", fighters.emit)]
 	foot.move_child(_buttons[2], 1)  # right beside Again, which stays first: the focus and Enter or Start do not change
+	if _online:
+		_maps = _choice(foot, "Change map", maps.emit)
+		foot.move_child(_maps, 1)
+		_maps.hide()  # until view/main.gd says he is in charge
 	_menu = _choice(foot, "Menu", menu.emit)
 	_details = _choice(foot, "Details", _turn, true)
 	for pair: Array in more:
@@ -392,6 +398,8 @@ func _choices(root: Control) -> void:
 	_menu.visible = not _online  # Leave is the menu
 	_buttons.append(_menu)
 	_buttons.append(_details)
+	if _online:
+		_buttons.append(_maps)
 	_hints.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hints.draw.connect(func() -> void:
 		CloseView.hints(_hints, 920, MapScreen.FOOT.get_center().y - 13.0, _buttons[1].text if _buttons[1].text == "Leave" else "Back"))
@@ -402,6 +410,16 @@ static func _choice(row: Control, words: String, act: Callable, small := false) 
 	var b := CloseView.Choice.new(words, act, small)
 	row.add_child(b)
 	return b
+
+
+## Online: Change map is there for whoever is in charge of the room, and nobody else.
+func pick_map(on: bool) -> void:
+	if on == _maps.visible:
+		return
+	if _maps.has_focus():
+		_buttons[0].grab_focus()
+	_maps.visible = on
+	_neighbours()
 
 
 ## Details: the other page of numbers, and back.
@@ -440,11 +458,16 @@ func _unlock() -> void:
 		return
 	for b: Button in _buttons:
 		b.disabled = false
+	_neighbours()
+	_buttons[0].grab_focus()
+
+
+## Left and right go along the choices that are there.
+func _neighbours() -> void:
 	var on: Array = _details.get_parent().get_children().filter(func(b: Button) -> bool: return b.visible)
 	for k in on.size():
 		on[k].focus_neighbor_left = on[k].get_path_to(on[maxi(k - 1, 0)])
 		on[k].focus_neighbor_right = on[k].get_path_to(on[mini(k + 1, on.size() - 1)])
-	_buttons[0].grab_focus()
 
 
 ## [place, player index, stocks left, falls]: the winner first, then by stocks left, on the clock by damage, then the last one out before the

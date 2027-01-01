@@ -1195,6 +1195,64 @@ func test_the_results_offer_change_fighters_offline() -> void:
 	await wait_process_frames(1)
 
 
+## The owner: "It sucks that there's not a way to change the map after your game is over in the online mode." Whoever is
+## in charge picks another one over the results; the rematch is on it for both, with the same fighters and rules.
+func test_the_host_changes_the_map_after_an_online_match() -> void:
+	var game := _game()
+	var hub := LoopbackTransport.hub(5, 0, 0, 0)
+	game._go_online("", LoopbackTransport.new(hub, 0))
+	game.net.lives = 1
+	var guest := NetGame.new(Tuning.from_file(), Moves.from_file(), LoopbackTransport.new(hub, 1), Bot.think.bind(Bot.Mode.FIGHT))
+	var run := func(until: Callable, most: int) -> void:
+		for t in most:
+			if until.call():
+				return
+			LoopbackTransport.step(hub)
+			game._process(1.0 / 60.0)
+			game._physics_process(1.0 / 60.0)
+			guest.tick(InputFrame.pack(0, 127, 0) if guest.session != null and not guest.session.decided() else InputFrame.NEUTRAL)  # he walks off the edge
+	run.call(game.net.can_start, 3000)
+	game._confirm()
+	run.call(func() -> bool: return game.results != null, 3000)
+	assert_not_null(game.results, "the guest fell")
+	if game.results == null:
+		return
+	run.call(func() -> bool: return false, 5)
+	var old: Rollback = game.net.session
+	var was: String = game.stage_id
+	assert_true(game.results._maps.visible, "he is the host")
+	assert_eq([game.results._maps.text, game.results._maps.get_index()], ["Change map", 1], "beside Rematch")
+	assert_false(guest.in_charge(), "the guest gets no button")
+	game.results._unlock()
+	assert_eq(game.results._buttons[0].get_node(game.results._buttons[0].focus_neighbor_right), game.results._maps, "a pad gets there")
+	game.results.pick_map(false)
+	assert_eq(game.results._buttons[0].get_node(game.results._buttons[0].focus_neighbor_right), game.results._buttons[2], "and past it where it is not")
+	game.results.maps.emit()
+	run.call(func() -> bool: return false, 5)
+	assert_not_null(game.picker)
+	assert_true(game.results != null and not game.results.visible, "the results wait behind it")
+	assert_string_contains(guest.choice_line(), "P1 is picking the map")
+	guest.confirm()
+	run.call(func() -> bool: return false, 40)
+	assert_eq(game.net.session, old, "the rematch waits for him")
+	assert_string_contains(game._hurry.text, "the match starts in")
+	game.picker.back.emit()
+	assert_null(game.picker, "back: the results")
+	game.results.maps.emit()
+	var next: String = "temple" if was != "temple" else "castle"
+	game.picker.cursor = game.picker._ids.find(next)
+	game.picker.toggle_platforms()
+	var thin: bool = game.picker.platforms
+	game.picker.confirm()
+	assert_null(game.picker)
+	run.call(func() -> bool: return game.net.session != old and guest.session != null and guest.session.sim.frame > 5, 3000)
+	assert_eq([game.stage_id, guest.stage_id, game.sim.stage.id, guest.session.sim.stage.id], [next, next, next, next], "both fight on the new map")
+	assert_null(game.results, "the fight is on")
+	assert_eq([game.sim.fighter_names, game.sim.rules.lives], [guest.session.sim.fighter_names, 1], "the same fighters and rules")
+	assert_eq([game.sim.rules.platforms, guest.session.sim.rules.platforms], [thin, thin], "with the platforms picked there")
+	await wait_process_frames(1)
+
+
 ## The owner: "change characters at the end of an online match". Change fighter opens the select for his own seat, over
 ## the results; the friend's rematch waits for him, and starts by itself with what he took.
 func test_a_player_changes_his_fighter_after_an_online_match() -> void:
@@ -1221,7 +1279,7 @@ func test_a_player_changes_his_fighter_after_an_online_match() -> void:
 	var told: Array[int] = [0]
 	game.match_over.connect(func(_s: Dictionary) -> void: told[0] += 1)
 	assert_eq(game.results._buttons[2].text, "Change fighter")
-	assert_eq(game.results._buttons[2].get_index(), 1, "right beside Again")
+	assert_eq(game.results._buttons[2].get_index(), 2, "right beside Again and Change map")
 	game.results._unlock()
 	game.results._buttons[2].grab_focus()
 	_key(game, KEY_ENTER)  # the press; the button itself acts as the key comes up
