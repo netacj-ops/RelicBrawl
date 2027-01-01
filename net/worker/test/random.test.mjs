@@ -81,7 +81,7 @@ const check = (name, ok, detail) => { if (!ok) fails++; console.log(`${ok ? "PAS
   await ga.say({ hello: "b1", seats: 8 });
   check("seats by the pass, whoever comes first", ga.last("you")?.you === 0 && gb.last("you")?.you === 1 && gb.last("joined")?.joined === 0, [ga.msgs, gb.msgs]);
   check("no rating there", !("rated" in ga.last("you")));
-  check("the login is short", cloud.last.ttl === 1800);
+  check("the login is short", cloud.last.ttl === 3600);
   for (const path of [`/room/${fa.found}`, `/room/${fa.found}?pass=${"0".repeat(32)}`, `/room/${fa.found}?pass=${fa.pass}`]) check("nobody else comes in: " + path.slice(14, 24), (await w.open(path)).msgs[0]?.error);
   await ga.say({ to: 1, mid: "0", index: 0, ice: "candidate:1 1 udp 1 192.168.1.5 5000 typ host" });
   await ga.say({ to: 1, mid: "0", index: 0, ice: "candidate:1 1 udp 1 81.2.3.4 5000 typ srflx raddr 192.168.1.5 rport 5000" });
@@ -142,13 +142,13 @@ const check = (name, ok, detail) => { if (!ok) fails++; console.log(`${ok ? "PAS
   const pair = async () => { const a = await w.look(1), b = await w.look(2); return [a.last("found"), b.last("found")]; };
   const enter = async (f) => { const c = await w.open(`/room/${f.found}?pass=${f.pass}`); await c.say({ hello: "b1" }); return c; };
   let got = 0;
-  for (let i = 0; i < 21; i++) for (const f of await pair()) got += (await enter(f)).last("you") ? 1 : 0;
-  check("at most 40 strangers' logins are out", got === 40, got);
+  for (let i = 0; i < 41; i++) for (const f of await pair()) got += (await enter(f)).last("you") ? 1 : 0;
+  check("at most 80 strangers' logins are out", got === 80, got);
   check("without one he is told, never linked directly", (await enter((await pair())[0])).last("error").error.includes("relay"));
   const friend = await w.open("/room/new");
   await friend.say({ hello: "b1" });
   check("friends have logins of their own", JSON.stringify(friend.last("you").ice).includes("turn:"));
-  clock.skip += 1801000;
+  clock.skip += 3601000;
   check("and they come free again", (await enter((await pair())[0])).last("you"));
 
   cloud.revoked = [];
@@ -185,7 +185,7 @@ const check = (name, ok, detail) => { if (!ok) fails++; console.log(`${ok ? "PAS
   w = world();
   cloud.usage = "ok";
   const many = await Promise.all(Array.from({ length: 100 }, () => w.keeper().login("strangers", 1800)));
-  check("all at once do not pass the limit", many.filter(Boolean).length === 40, many.filter(Boolean).length);
+  check("all at once do not pass the limit", many.filter(Boolean).length === 80, many.filter(Boolean).length);
 
   w = world();
   await w.keeper().login("friends", 14400);
@@ -204,13 +204,18 @@ const check = (name, ok, detail) => { if (!ok) fails++; console.log(`${ok ? "PAS
 
   let got = 0;
   for (let i = 0; i < 10; i++) got += await friend(w, `2001:db8:7:${i}::1`);
-  check("2 one address gets 8 friends' logins, a /48 is one", got === 8, got);
+  check("2 ten rooms from one address all have the relay with one login, a /48 is one", got === 10 && w.keeper().out().length === 1, [got, w.keeper().out().length]);
+  clock.skip += 10801000;
+  const before = cloud.logins;
+  check("2 a new one once less than 3 hours are left", await friend(w, "2001:db8:7::1") && cloud.logins === before + 1);
+  const burst = await Promise.all(Array.from({ length: 12 }, () => w.keeper().login("friends", 14400, "z")));
+  check("2 at most 8 made at once for one address", burst.filter(Boolean).length === 8, burst.filter(Boolean).length);
   check("2 the next address gets its own", await friend(w, "2001:db8:8::1"));
   check("2 no address is kept", !JSON.stringify(w.keeper().out()).includes("2001"));
   const four = await Promise.all(Array.from({ length: 9 }, () => w.keeper().login("strangers", 1800, "x")));
   check("2 and 4 strangers', all at once too", four.filter(Boolean).length === 4);
   const all = await Promise.all(Array.from({ length: 250 }, (_, i) => w.keeper().login("friends", 14400, "y" + i)));
-  check("2 friends have 200 in all", all.filter(Boolean).length === 191, all.filter(Boolean).length);
+  check("2 friends have 200 in all", all.filter(Boolean).length === 189, all.filter(Boolean).length);
 
   cloud.gb = 801;
   cloud.revoke = "hang";
@@ -249,12 +254,13 @@ const check = (name, ok, detail) => { if (!ok) fails++; console.log(`${ok ? "PAS
   w = world();
   cloud.revoked = [];
   const users = [];
-  for (const from of ["a", "a", "b"]) users.push((await w.keeper().login("friends", 14400, from)).find((u) => u.username).username);
+  for (const from of ["a", "c", "b"]) users.push((await w.keeper().login("friends", 14400, from)).find((u) => u.username).username);
   cloud.heavy = [[users[0], 2.1], [users[1], 1.9], ["old", 50]];
   clock.skip += 62000;
   await ring(w);
   check("3 a login past 2 GB is taken back, the others stay", cloud.revoked.join() === users[0] && w.keeper().live().length === 2, cloud.revoked);
   check("3 and still counts for its address", w.keeper().out().length === 3);
+  check("3 it is not given out again", (await w.keeper().login("friends", 14400, "a")).find((u) => u.username).username !== users[0]);
   cloud.heavy = [];
 
   w = world();

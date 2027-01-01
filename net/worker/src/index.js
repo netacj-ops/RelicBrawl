@@ -43,9 +43,9 @@ const LOGIN_GB = 2; // a login that used more is taken back: no fight needs so m
 const BLIND_MS = 600000; // this long without a reading: no more logins for strangers. Three times that: theirs are taken back. Friends keep theirs
 const LOOK_MS = 60000; // it is read at most this often, and this often while a login is out
 const AGAIN_MS = 10000; // after a reading that failed the next one may be tried so soon
-const LOGINS = { strangers: { all: 40, one: 4 }, friends: { all: 200, one: 8 } }; // logins out at once, in all and to one address
+const LOGINS = { strangers: { all: 80, one: 4, left: 1800 }, friends: { all: 200, one: 8, left: 10800 } }; // logins out at once, in all and to one address; one that lasts `left` seconds more is given to its address again
 const REVOKES = 40; // logins taken back in one go: the free plan allows a Worker 50 calls
-const STRANGERS_TTL = 1800; // seconds a stranger's login lasts: the game offers no rematch past 18 minutes of it
+const STRANGERS_TTL = 3600; // seconds a stranger's login lasts; he always has 30 minutes of it left, and the game offers no rematch past 18
 const PASS_MS = 60000; // two strangers have this long to come into their room
 const LOOKING_MS = 900000; // nobody looks for longer
 const QUIET_MS = 90000; // one who looks and has not pinged for so long is gone (a hidden tab is slowed to one a minute)
@@ -853,6 +853,9 @@ export class Lobby extends DurableObject {
 
   async login(kind, ttl, from = "") {
     if (!(await this.open(kind))) return null;
+    // Every new room and every page loaded anew asks: an evening of them must not use up what one address may have.
+    const has = from && this.live().find((l) => l.kind === kind && l.from === from && l.until - Date.now() >= LOGINS[kind].left * 1000);
+    if (has) return has.list;
     const same = [...this.out(), ...this.making].filter((l) => l.kind === kind);
     if (same.length >= LOGINS[kind].all || (from && same.filter((l) => l.from === from).length >= LOGINS[kind].one)) return null;
     const one = { kind, from };
@@ -861,7 +864,7 @@ export class Lobby extends DurableObject {
       const list = await turnLogin(this.env, ttl);
       const user = list?.find((s) => s.username)?.username;
       if (!user) return null;
-      this.ctx.storage.kv.put("out", [...this.out(), { ...one, user, until: Date.now() + ttl * 1000 }]);
+      this.ctx.storage.kv.put("out", [...this.out(), { ...one, user, list, until: Date.now() + ttl * 1000 }]);
       await this.wake(LOOK_MS).catch(() => {}); // the next login sets it
       return list;
     } finally {
