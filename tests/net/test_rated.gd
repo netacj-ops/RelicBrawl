@@ -226,6 +226,9 @@ func test_the_ranks() -> void:
 	var titles: Array = Records.feats().map(func(f: Dictionary) -> String: return str(f.get("title", "")).to_lower())
 	for r: Array in Rank.ALL:
 		assert_does_not_have(titles, (r[0] as String).to_lower(), "a rank is no title")
+	for k in Rank.ALL.size():
+		for size: int in [Rank.LARGE, Rank.SMALL]:
+			assert_eq(Rank.picture(k, size).get_size(), Vector2(size, size), "%s's picture" % Rank.ALL[k][0])
 
 
 ## Both markers end on the room's numbers, over as many ranks as lie between, and a press ends it at once.
@@ -254,4 +257,12 @@ func test_the_line_ends_on_the_rooms_numbers() -> void:
 	short.finish()
 	assert_true(short.done())
 	assert_eq(Sfx.last_ui, "rating_up_end", "a skipped one too")
+	var falls: RatingLine = add_child_autofree(RatingLine.new("duel", "ACE", "TEMUR", 1160, 1140))
+	falls.set_process(false)
+	falls.take({"won": 0, "points": 60, "from": 1160, "now": 1100, "foe_from": 1140, "foe_now": 1200})
+	while falls._sides[0].halt == 0 and not falls.done():
+		falls._process(1.0 / 60.0)
+	assert_eq(Sfx.last_ui, "rank_down", "its sign breaks")
+	falls.finish()
+	assert_eq(Sfx.last_ui, "rating_down_end", "skipped there: the breaking is not heard twice")
 	Sfx._ui_streams.clear()

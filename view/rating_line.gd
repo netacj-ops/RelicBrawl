@@ -8,7 +8,7 @@ const LEFT := 108.0
 const RIGHT := 520.0
 const ROWS: Array[float] = [366.0, 419.0]  # the two lines' heights, mine first
 const TALL: Array[float] = [10.0, 3.0]
-const DOT: Array[float] = [4.0, 2.0]  # of their signs
+const SIGNS: Array[int] = [Rank.LARGE, Rank.SMALL]
 const ASIDE: Array[float] = [36.0, 24.0]  # from a line's end to its sign's middle
 const LAND := 5  # ticks a struck sign comes down
 const STRUCK := 35  # till then it stands large over the line
@@ -16,7 +16,9 @@ const SETTLED := 47  # and then it lies at its end
 const HOLD := 25  # ticks the old number stands
 const RUN := {"ranked": 90, "duel": 150}
 const SHORT := 36  # a later ranked fight of the same day
-const HALT := 20  # at the line's end, when a rank is crossed
+const HALT := 20  # at the line's end, when a rank is reached
+const BREAK := 40  # and when one is lost: its sign breaks
+const QUIETLY := 20  # the lower one's sign comes up
 const NOTCH := 10  # MMR from one notch to the next
 const LATE := 2400  # ticks without the room's word
 const BRONZE := Color("7d5426")
@@ -39,8 +41,7 @@ class Lane:
 	var rank := 0
 	var clock := 0.0  # ticks of its run that are done
 	var halt := 0  # ticks it still stands at a line's end
-	var struck := 99  # ticks since a sign was struck
-	var fell := false
+	var struck := 99  # ticks since it took another sign: struck if it rose
 	var notch := 0
 
 	func _init(name: String, old: int, new: int) -> void:
@@ -111,6 +112,10 @@ func done() -> bool:
 ## Both at their new numbers, at once.
 func finish() -> void:
 	var me: Lane = _sides[0]
+	_voice.stop()
+	for v: AudioStreamPlayer in Sfx._ui:  # a skipped one's are cut off, and only how it ended is heard
+		if is_instance_valid(v) and ["duel_stake", "rank_up", "rank_down"].any(func(n: String) -> bool: return v.stream == Sfx.ui_stream(n)):
+			v.stop()
 	if me.at != me.now:
 		_sound_end(me)
 	for s in _sides:
@@ -135,12 +140,12 @@ func _process(delta: float) -> void:
 	for s in _sides:
 		var was: int = s.struck
 		s.struck += int(ceilf(delta * 60.0))
-		if was < LAND and s.struck >= LAND:
+		if s.moved() > 0 and was < LAND and s.struck >= LAND:
 			_land(s)
 	if _won > -2:
 		if _ticks - _told > HOLD * (2 if _kind == "duel" else 1) and not done():
 			if _kind == "duel" and _sides[0].clock == 0.0:
-				Sfx.ui("duel_stake")
+				_ui("duel_stake")
 			for s in _sides:
 				_step(s, delta * 60.0)
 	for b: Array in _bits:
@@ -162,7 +167,7 @@ func _step(s: Lane, ticks: float) -> void:
 			s.rank += signi(s.moved())
 			s.struck = 0
 		return
-	if s.struck < STRUCK and s == _sides[0]:
+	if s.moved() > 0 and s.struck < STRUCK and s == _sides[0]:
 		return  # the large sign first
 	s.clock = minf(s.clock + ticks, _run)
 	var u: float = s.clock / _run
@@ -171,9 +176,9 @@ func _step(s: Lane, ticks: float) -> void:
 	var end: float = Rank.begins(s.rank + 1) if up else Rank.begins(s.rank)
 	if Rank.of(s.now) != s.rank and ((up and to >= end) or (not up and to < end)):
 		s.at = end
-		s.halt = HALT
-		if not up and s == _sides[0]:
-			Sfx.ui("rank_down")
+		s.halt = HALT if up else BREAK
+		if not up:
+			_break(s)
 		return
 	if s.clock >= _run and s.at != s.now and s == _sides[0]:
 		_sound_end(s)
@@ -201,15 +206,23 @@ func _land(s: Lane) -> void:
 		for k in 8:
 			_bit(Vector2(LEFT - ASIDE[1], _y(s)), Vector2(_chance(-0.7, 0.7), _chance(-0.5, 0.1)), 26.0, ASH)
 		return
-	if s.moved() > 0:
-		Sfx.ui("rank_up")
+	_ui("rank_up")
 	for k in 46:
 		var side: float = -1.0 if k % 2 == 0 else 1.0
 		_bit(_middle() + Vector2(side * _chance(20.0, 46.0), _chance(14.0, 40.0)), Vector2(side * _chance(0.3, 1.9), _chance(-0.6, 0.15)), _chance(20.0, 44.0), ASH_LIGHT if k % 3 == 0 else ASH)
 
 
+## A lost rank's sign cracks: a few crumbs fall from it.
+func _break(s: Lane) -> void:
+	var k: int = _sides.find(s)
+	if k == 0:
+		_ui("rank_down")
+	for n in 12 if k == 0 else 4:
+		_bit(Vector2(LEFT - ASIDE[k] + _chance(-4.0, 4.0), _y(s) + _chance(-0.3, 0.3) * SIGNS[k]), Vector2(_chance(-0.3, 0.3), _chance(0.3, 0.9)), _chance(24.0, 44.0), ASH_LIGHT if n % 3 == 0 else ASH)
+
+
 func _middle() -> Vector2:
-	return Vector2(roundf((LEFT + RIGHT) / 2.0), ROWS[0] + TALL[0] / 2.0)
+	return Vector2(roundf((LEFT + RIGHT) / 2.0), 354.0)  # twice as large it ends above the foe's line
 
 
 func _y(s: Lane) -> float:
@@ -228,14 +241,20 @@ func _chance(low: float, high: float) -> float:
 
 ## My number has come to its end: a new rank skipped to is the larger news.
 func _sound_end(s: Lane) -> void:
-	var ranks: int = Rank.of(s.now) - s.rank
+	var ranks: int = 0 if _run == SHORT or (s.halt > 0 and s.moved() < 0) else Rank.of(s.now) - s.rank  # a sign already breaking was heard
 	Sfx.ui("rank_up" if ranks > 0 else "rank_down" if ranks < 0 else "rating_up_end" if s.moved() > 0 else "rating_down_end")
+
+
+## The short version tells only its end.
+func _ui(name: String) -> void:
+	if _run != SHORT:
+		Sfx.ui(name)
 
 
 ## One notch of the running number, higher or lower as it goes: a voice of its own, so that it cuts nothing else off.
 func _count(pitch: float) -> void:
 	var s: AudioStream = Sfx.ui_stream("rating_count")
-	if s == null or not Sfx.UI_SOUNDS or not is_inside_tree() or (_voice.playing and _voice.get_playback_position() < 0.04):
+	if s == null or _run == SHORT or not Sfx.UI_SOUNDS or not is_inside_tree() or (_voice.playing and _voice.get_playback_position() < 0.04):
 		return
 	_voice.stream = s
 	_voice.pitch_scale = pitch
@@ -254,10 +273,9 @@ func _draw() -> void:
 	for b: Array in _bits:
 		draw_rect(Rect2((b[0] as Vector2).round(), Vector2(2, 2)), Color(b[3], clampf(b[2] / 16.0, 0.0, 1.0)))
 	var t: int = _sides[0].struck
-	if t < SETTLED:  # over everything of the line, then small to its end
+	if _sides[0].moved() > 0 and t < SETTLED:  # over everything of the line, then small to its end
 		var u: float = smoothstep(STRUCK, SETTLED, t)
-		var dot: float = 7.0 + maxi(LAND - t, 0) if t <= STRUCK else roundf(lerpf(7.0, DOT[0], u))  # whole dots only
-		Rank.draw(self, _sides[0].rank, _middle().lerp(Vector2(LEFT - ASIDE[0], _middle().y), u), dot)
+		Rank.draw(self, _sides[0].rank, SIGNS[0], _middle().lerp(Vector2(LEFT - ASIDE[0], ROWS[0] + TALL[0] / 2.0), u), Color.WHITE, 2.0 - u + maxi(LAND - t, 0) * 0.25)
 
 
 func _put(l: Label, words: String, x := LEFT) -> void:
@@ -284,7 +302,6 @@ func _draw_line(s: Lane) -> void:
 	var mine: bool = k == 0
 	var y: float = _y(s)
 	var tall: float = TALL[k]
-	var dot: float = DOT[k]
 	var mid: float = y + roundf(tall / 2.0)
 	draw_rect(Rect2(LEFT - 2.0, y - 2.0, RIGHT - LEFT + 4.0, tall + 4.0), Color("140c0c"))
 	draw_rect(Rect2(LEFT - 1.0, y - 1.0, RIGHT - LEFT + 2.0, tall + 2.0), BRONZE)
@@ -303,17 +320,17 @@ func _draw_line(s: Lane) -> void:
 		var deep: float = tall if v % 50 == 0 else roundf(tall * 0.5)
 		draw_rect(Rect2(at, y + tall - deep, 1, deep), Color("140c0c") if at < maxf(x, old) else BRONZE_LOW)
 	var place := Vector2(LEFT - ASIDE[k], mid)
-	if s.halt > 0 and s.moved() < 0:  # the rank that goes cracks and goes dark
-		Rank.draw(self, s.rank, place, dot, true)
-		for n in 9:
-			draw_rect(Rect2(place + Vector2([0, 2, 1, 3, 1, -1, 1, 0, -2][n], n * 2.0 - 9.0) * dot / 2.0, Vector2.ONE * dot), Color("140c0c"))
+	if s.halt > 0 and s.moved() < 0:  # the rank that goes
+		Rank.crack(self, s.rank, SIGNS[k], place, clampf(float(BREAK - s.halt) / (BREAK / 2.0), 0.0, 1.0))
+	elif s.moved() < 0:
+		Rank.draw(self, s.rank, SIGNS[k], place, Color(1.0, 1.0, 1.0, clampf(float(s.struck) / QUIETLY, 0.0, 1.0)))
 	elif not mine:
-		Rank.draw(self, s.rank, place - Vector2(0.0, maxi(LAND - s.struck, 0) * 3.0), dot)
+		Rank.draw(self, s.rank, SIGNS[k], place - Vector2(0.0, maxi(LAND - s.struck, 0) * 3.0))
 	elif s.struck >= SETTLED:
-		Rank.draw(self, s.rank, place, dot)
+		Rank.draw(self, s.rank, SIGNS[k], place)
 	var more: bool = s.rank + 1 < Rank.ALL.size()
 	if more:
-		Rank.draw(self, s.rank + 1, Vector2(RIGHT + ASIDE[k], mid), dot, s.at < high or s.moved() < 0)
+		Rank.draw(self, s.rank + 1, SIGNS[k], Vector2(RIGHT + ASIDE[k], mid), Rank.DARK if s.at < high or s.moved() < 0 else Color.WHITE)
 	if mine:
 		_put(_rank, Rank.ALL[s.rank][0])
 		var next: String = Rank.ALL[s.rank + 1][0] if more else ""
