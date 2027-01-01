@@ -9,6 +9,7 @@ const STAND_IN := Rect2(200, 268, 640, 112)  # of a map's close painting
 const CLOTH := """
 shader_type canvas_item;
 uniform vec2 size;
+uniform float threads = 1.0;
 varying vec2 at;
 float hash(vec2 p) { return fract(sin(p.x * 12.9898 + p.y * 78.233) * 43758.5453); }
 void vertex() { at = VERTEX; }
@@ -25,7 +26,7 @@ void fragment() {
 	c *= 0.9 + 0.1 * sin(d.x * 0.16 + sin(d.y * 0.09) * 1.4) + 0.05 * sin(d.x * 0.41);
 	c = mix(c, vec3(0.09, 0.045, 0.05), 0.86 * (1.0 - smoothstep(0.28, 0.74, d.x / n.x)));
 	float thread = step(mod(d.x, 6.0), 3.5);
-	if ((d.y == hang + 4.0 || d.y == n.y - 9.0 + hang) && thread > 0.5 && d.x > 9.0 && d.x < n.x - 9.0) { c = mix(c, vec3(0.72, 0.52, 0.27), 0.75); }
+	if (threads > 0.5 && (d.y == hang + 4.0 || d.y == n.y - 9.0 + hang) && thread > 0.5 && d.x > 9.0 && d.x < n.x - 9.0) { c = mix(c, vec3(0.72, 0.52, 0.27), 0.75); }
 	if (d.y <= top || d.y >= foot || d.x <= left || d.x >= right) { c *= 0.42; }
 	COLOR = vec4(c, d.y < top || d.y > foot || d.x < left || d.x > right ? 0.0 : 1.0) * COLOR;
 }
@@ -52,6 +53,7 @@ func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPAREN
 	var m := ShaderMaterial.new()
 	m.shader = Transition.shader(CLOTH)
 	m.set_shader_parameter("size", room)
+	m.set_shader_parameter("threads", 0.0 if room.y < 70.0 else 1.0)  # a low one has words there
 	cloth.material = m
 	cloth.draw.connect(func() -> void: cloth.draw_texture_rect_region(tex, Rect2(Vector2.ZERO, room), from))
 	add_child(cloth)
@@ -66,7 +68,11 @@ func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPAREN
 		_man.set_light(MenuStorm.LIGHT)
 		_man.set_alt(FighterSelect._main().alt_look(c["fighter"], c["alt"]))
 		_man.scale = Vector2(-2, 2)
-		_man.position = Vector2(room.x - 92.0, room.y + 44.0)  # to his belt
+		var tall := 88.0  # from his feet to the top of his first drawing, game px
+		var rects: Array = _man.anims.get(Poses.stand(_man), {}).get("rects", [])
+		if not rects.is_empty():
+			tall = -float(rects[0][6]) * _man._zoom
+		_man.position = Vector2(room.x - 92.0, 4.0 + 2.0 * tall)  # his head whole, the rest as far as the cloth goes
 		clip.add_child(_man)
 	var low: bool = room.y < 70.0
 	var title: String = Records.title_of(c["title"])

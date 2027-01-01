@@ -101,6 +101,14 @@ func step_line(k: int, d: int) -> bool:
 	return _feats
 
 
+## The foot says too what left and right do.
+func hints() -> Array:
+	var out: Array = super()
+	if not Menu.on_pad and _feats:
+		out.insert(1, ["Left, right", "page"])
+	return out
+
+
 func _columns(p: int) -> Dictionary:
 	return [PLAYER_COLUMNS, LADDER_COLUMNS, {"": 590.0}][p]
 
