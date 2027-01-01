@@ -117,7 +117,7 @@ func verdict() -> Array[int]:
 ## One 60 Hz tick: fix any wrong guesses, then step one frame with this peer's input. False if it waited instead
 ## (no input was taken): the peers are MAX_ROLLBACK frames apart, or this one is ahead and lets the other catch up.
 ## `more`: the inputs of the other players at this computer, in order.
-func tick(local_input: int, more := PackedInt32Array()) -> bool:
+func _t_tick(local_input: int, more := PackedInt32Array()) -> bool:
 	_ticks += 1
 	for p in _ease.size():
 		_ease[p][2] = maxi(_ease[p][2] - 1, 0)
@@ -266,7 +266,7 @@ func _step() -> void:
 		_who_won = sim.winner()
 
 
-func _resim() -> void:
+func _t__resim() -> void:
 	if _dirty < 0:
 		return
 	var target: int = sim.frame
@@ -411,3 +411,16 @@ static func delay_for(ping_ms: int, players: int) -> int:
 ## The match so far as text, for a desync report: seed + inputs is a full replay (PLAN §12.2).
 func replay() -> Dictionary:
 	return {"frame": sim.frame, "confirmed": confirmed(), "inputs": _inputs}
+
+
+func tick(local_input: int, more := PackedInt32Array()) -> bool:
+	var _t0 := Time.get_ticks_usec()
+	var _r: bool = _t_tick(local_input, more)
+	preload("res://view/_probe.gd").add("rollback.tick", Time.get_ticks_usec() - _t0)
+	return _r
+
+
+func _resim() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__resim()
+	preload("res://view/_probe.gd").add("rollback._resim", Time.get_ticks_usec() - _t0)
