@@ -72,11 +72,12 @@ def main(who: str, root: Path = pack.ROOT) -> None:
 
     boxes: dict[tuple, int] = {}  # (sheet, x, y, w, h) of each stored drawing -> its number
     shown = {name: [boxes.setdefault(tuple(int(v) for v in q[:5]), len(boxes)) for q in e["rects"]] for name, e in man["anims"].items()}
+    lit = {k for name, ks in shown.items() if name.startswith("ghost_") for k in ks}  # his dead have a rim of light instead
     arts, grown = [], []
     for s, x, y, w, h in boxes:
         a = old[s][y:y + h, x:x + w]
         im = Image.fromarray(a)
-        new = bool((a[..., 3] > 127).any()) and not has_edge(im)
+        new = bool((a[..., 3] > 127).any()) and len(arts) not in lit and not has_edge(im)
         arts.append(np.array(edge(im))[1:-1, 1:-1] if new else a)
         grown.append(int(new))
     if not any(grown):
