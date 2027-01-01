@@ -88,7 +88,7 @@ func _process(_delta: float) -> void:
 			if _shown == "":
 				_shown = JSON.stringify(own())
 				_at = t + PING_MS
-				_ws.send_text(JSON.stringify({"hello": _key}.merged(own())))
+				_ws.send_text(JSON.stringify({"hello": _key, "slate": Records.SLATE}.merged(own())))
 			while _ws != null and _ws.get_available_packet_count() > 0:
 				var text: String = _ws.get_packet().get_string_from_utf8()
 				var d: Variant = JSON.parse_string(text) if text != "pong" else null

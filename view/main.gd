@@ -199,7 +199,7 @@ const OWN_FX := {"knight": ["res://art/fx/knight/fire.png", "res://art/fx/knight
 	"legionary": ["res://art/fx/move/lg.png", "res://art/fx/move/lg_beasts.png", "res://art/fx/move/lg_dust.png", "res://art/fx/move/lg_dust2.png", "res://art/fx/move/lg_wheel.png", "res://art/fx/move/lg_fine.png", "res://art/fx/move/lg_fine2.png"],
 	"ronin": ["res://art/fx/move/rn.png", "res://art/fx/move/rn_ash.png", "res://art/fx/move/rn_beasts.png", "res://art/fx/move/rn_serpent.png", "res://art/fx/move/rn_snake.png"],
 	"han_vanguard": ["res://art/fx/move/vg.png", "res://art/fx/move/vg_beasts.png", "res://art/fx/move/vg_fall.png", "res://art/fx/move/vg_low.png", "res://art/fx/move/vg_side.png", "res://art/fx/move/vg_upb.png"],
-	"immortal": ["res://art/fx/move/im_beasts.png", "res://art/fx/move/im_dust.png"],
+	"immortal": ["res://art/fx/move/im_beasts.png", "res://art/fx/move/im_court.png", "res://art/fx/move/im_charger.png", "res://art/fx/move/im_dust.png"],
 	"impi": ["res://art/fx/move/ip_beasts.png", "res://art/fx/move/ip_dust.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
 var _ahead := {}  # path -> picture: a fighter's small pictures, read with his strips and held (_extras): few and small, kept
 var _stage_ahead := {}  # the same for the one stage the host has told (NetGame.room_stage): let go when he tells another
@@ -3364,7 +3364,7 @@ const ALTS := {
 	"pirate": {"base": ["602d2b"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his waistcoat and scarf, dark red
 	"han_vanguard": {"base": ["732a33"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his trousers, sleeves, scarf and plume, dark red
 	"legionary": {"base": ["752823"], "dyes": ["blue", "green", "gold", "white", "black", "ember", "ice"]},  # his cloak, tunic and crest, dark red; his shield keeps its red
-	"immortal": {"base": ["4c604b"], "dyes": ["red", "blue", "gold", "white", "black", "ember", "ice"]},  # his coat and the band in his turban, dark green
+	"immortal": {"base": ["303c30"], "dyes": ["red", "blue", "gold", "white", "black", "ember", "ice"]},  # his coat and the band in his turban, dark green
 	"impi": {"base": ["3b261d", "c9b087"], "dyes": ["red red", "blue blue", "green green", "gold gold", "black black", "ember ember", "ice ice"]},  # the brown of his shield's hide; his headband, loincloth and tufts
 	"ronin": {"base": ["683032", "53565c"], "dyes": ["white red", "gold blue", "gold green", "red gold", "red white", "black ember", "white ice"]},  # his sash and the cords of his armour, dark red; his hakama, grey
 }

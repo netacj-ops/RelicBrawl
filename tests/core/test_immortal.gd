@@ -1,5 +1,5 @@
 extends GutTest
-## The Immortal (content/moves/sabre_shield.json): Unbroken, Damascus, the Royal Hunt, New Moon, the Rim Vault, and that his jab holds.
+## The Immortal (content/moves/sabre_shield.json): Unbroken, the Falcon, the Sultan's Charge, New Moon, the Lion, and that his jab holds.
 
 const N := InputFrame.NEUTRAL
 const S := Fighter.State
@@ -7,6 +7,7 @@ const SUB := Fighter.SUB
 const SP := InputFrame.SPECIAL
 const AT := InputFrame.ATTACK
 const WHO := "immortal"
+const FRESH := 126  # a fresh blow (105 %) with two in the match (120 %)
 
 
 func _in(b: int, x := 0, y := 0) -> int:
@@ -60,7 +61,7 @@ func test_his_file_is_good() -> void:
 ## A guard and a `rest` would count in the same number: the loader says so.
 func test_a_guard_and_a_rest_do_not_go_together() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/moves/sabre_shield.json"))
-	data.specials.nspecial["rest"] = 40
+	data.specials.uspecial["rest"] = 40
 	assert_false(Moves.from_dict(data).errors.is_empty())
 
 
@@ -88,8 +89,9 @@ func test_unbroken() -> void:
 	var sim := _sim(34)
 	var f: Fighter = sim.fighters[0]
 	_step(sim, N, 1, _in(AT))
-	f._start_special(f._moves.names.find("dspecial"))
-	f.state_frame = 3
+	_step(sim, N, 2)
+	f._start_special(f._moves.names.find("uspecial"))
+	f.state_frame = 4
 	var seen: Array[Dictionary] = []
 	for n in 12:
 		seen.append_array(_step(sim, N, 1))
@@ -97,7 +99,7 @@ func test_unbroken() -> void:
 			break
 	assert_true(_had(seen, "unbroken"), "the shield takes the jab")
 	assert_true(_had(seen, "damage") and seen.all(func(e: Dictionary) -> bool: return e.type != "damage" or Sim.striker(e) == 1), "half the jab is the other one's doing")
-	assert_eq(_doing(f), "dspecial", "and he goes on")
+	assert_eq(_doing(f), "uspecial", "and he goes on")
 	assert_between(f.percent, 1, 2500, "for half of it")
 	assert_gt(f.resting, 0)
 	assert_false(f.guarding(), "one blow in each move")
@@ -116,7 +118,7 @@ func test_unbroken_covers_neither_his_back_nor_a_heavy_blow() -> void:
 		var seen: Array[Dictionary] = []
 		for n in 90:
 			if f.state != S.HITSTUN and f.state != S.TUMBLE and f.hitlag == 0:
-				f._start_special(f._moves.names.find("dspecial"))
+				f._start_special(f._moves.names.find("uspecial"))
 				f.state_frame = 5
 			seen.append_array(_step(sim, N, 1))
 			if f.percent > 0:
@@ -135,91 +137,15 @@ func test_the_owed_blow_is_harder_and_only_once() -> void:
 	assert_gt(dealt[1], dealt[0])
 
 
-func test_damascus_is_harder_the_longer_it_is_held() -> void:
-	var dealt: Array[int] = []
-	for held: int in [1, 30, 80]:
-		var sim := _sim(40)
-		var hits := _hits(_step(sim, _in(SP), held) + _step(sim, N, 80))
-		assert_eq(hits.size(), 1, "held %d" % held)
-		dealt.append(0 if hits.is_empty() else int(hits[0].damage))
-	assert_true(dealt[0] < dealt[1] and dealt[1] < dealt[2], str(dealt))
-
-
-## The Warchief's axe comes back to him and hurts him; the Immortal is not touched.
-func test_damascus_turns_a_thrown_axe_round() -> void:
-	var turned := 0
-	for wait in 40:
-		var sim := _sim(110, "chief")
-		var seen: Array[Dictionary] = []
-		for n in 90:
-			seen.append_array(_step(sim, _in(SP) if n == wait else N, 1, _in(SP) if n == 0 else N))
-		if _had(seen, "shot_turned"):
-			turned += 1
-			assert_gt(sim.fighters[1].percent, 0, "it strikes the one who threw it")
-			assert_eq(sim.fighters[0].percent, 0)
-			assert_eq(sim.fighters[1].hit_by, 1, "and it is his blow now")
-	gut.p("turned at %d of 40 moments" % turned)
-	assert_gt(turned, 1)
-
-
-## Turned round, the axe is his in every way: it breaks a shield, ends a life and passes his mate for him.
-func test_a_turned_axe_is_his() -> void:
-	var broken := 0
-	var passed := 0
-	for wait in range(8, 40):
-		for mates: bool in [false, true]:
-			var sim: Sim
-			if mates:
-				var r := MatchRules.new()
-				r.teams = PackedInt32Array([0, 1, 0])
-				sim = Sim.new(3, 1, 9, Tuning.from_file(), null, PackedStringArray([WHO, "chief", "knight"]), "", 0, r)
-				sim.start_left = 0
-			else:
-				sim = _sim(110, "chief")
-			var mid: int = (sim.stage.floor_left + sim.stage.floor_right) / 2 / SUB  # with three the stage is a wider one
-			_put(sim, 0, mid - 55, 0)
-			_put(sim, 1, mid + 55, 0)
-			if mates:
-				_put(sim, 2, mid - 90, 0)
-			sim.fighters[0].facing = 1
-			sim.fighters[1].facing = -1
-			var his := N
-			var seen: Array[Dictionary] = []
-			for n in 90:
-				var play := PackedInt32Array([_in(SP) if n == wait else N, _in(SP) if n == 0 else his])
-				if mates:
-					play.append(N)
-				sim.step(play)
-				seen.append_array(sim.events)
-				if _had(sim.events, "shot_turned"):
-					if mates:
-						_put(sim, 2, mid + 7, 0)
-					else:
-						sim.fighters[1]._enter(S.SHIELD)
-						sim.tuning.shield_damage = 2000  # any blow breaks it; a worn shield would be too small to meet the axe
-						his = _in(InputFrame.SHIELD)
-			if not _had(seen, "shot_turned"):
-				continue
-			if mates:
-				passed += int(sim.fighters[1].percent > 0)
-				assert_eq(sim.fighters[2].percent, 0, "past his mate, %d" % wait)
-				for e: Dictionary in seen.filter(func(e: Dictionary) -> bool: return e.type == "hit"):
-					assert_eq([e.attacker, e.by, e.target], [1, 0, 1], "the axe's own move, his blow")
-			elif _had(seen, "shield_break"):
-				broken += 1
-				assert_eq(sim.fighters[1].hit_by, 1, "the shield's breaker, %d" % wait)
-	assert_gt(broken, 0)
-	assert_gt(passed, 0)
-
-
 ## Nothing touches one fresh from a respawn: his guard costs him nothing and owes him nothing.
 func test_unbroken_while_invincible() -> void:
 	var sim := _sim(34)
 	var f: Fighter = sim.fighters[0]
 	f.invincibility = 60
 	_step(sim, N, 1, _in(AT))
-	f._start_special(f._moves.names.find("dspecial"))
-	f.state_frame = 3
+	_step(sim, N, 2)
+	f._start_special(f._moves.names.find("uspecial"))
+	f.state_frame = 4
 	assert_false(_had(_step(sim, N, 12), "unbroken"))
 	assert_eq([f.percent, f.resting, f.hit_by], [0, 0, 0])
 
@@ -268,7 +194,7 @@ func test_his_animals_strike_once_and_after_the_blade() -> void:
 	var smash := func(c: int) -> int: return InputFrame.pack(InputFrame.SMASH, 0, 0, c)
 	# his move, the press, how high he is, the tick from which the foe hangs at (ahead, up)
 	for row: Array in [["fsmash", smash.call(InputFrame.C_RIGHT), 0, 26, 45, 0], ["usmash", smash.call(InputFrame.C_UP), 0, 0, 20, 68], ["dsmash", smash.call(InputFrame.C_DOWN), 0, 0, 54, 0],
-			["dsmash", smash.call(InputFrame.C_DOWN), 0, 0, -54, 0], ["uair", _in(AT, 0, -127), 90, 13, 13, 61], ["lion", _in(SP, 127), 0, 0, 62, 0]]:
+			["dsmash", smash.call(InputFrame.C_DOWN), 0, 0, -54, 0], ["uair", _in(AT, 0, -127), 90, 13, 13, 61], ["dspecial", _in(SP, 0, 127), 0, 0, 64, 0]]:
 		var seen: Array[Dictionary] = []
 		for lower in range(0, 40 if row[5] > 0 else 1, 2):  # let down on him from above: the animal must reach him first
 			var sim := _sim(300)
@@ -280,7 +206,7 @@ func test_his_animals_strike_once_and_after_the_blade() -> void:
 				if _hits(seen).is_empty():  # held there until he is struck
 					var there: bool = _doing(f) == row[0] and f.state_frame >= row[3]
 					_put(sim, 1, f.x / SUB + (row[4] if there else 230), (sim.stage.floor_y - f.y) / SUB + (row[5] - lower if there else 0))
-				seen.append_array(_step(sim, row[1] if n < 2 or row[0] == "lion" else N, 1))
+				seen.append_array(_step(sim, row[1] if n < 2 else N, 1))
 			if not _hits(seen).is_empty():
 				break
 		assert_eq(_hits(seen).size(), 1, "%s at %d" % [row[0], row[4]])
@@ -292,50 +218,240 @@ func test_his_animals_strike_once_and_after_the_blade() -> void:
 		assert_true(_hits(seen).all(func(e: Dictionary) -> bool: return not e.tags.has("spirit")), "the blade wins")
 
 
-## Let go at once the hound, a little later the falcon, held to the end the lion: each strikes one who stands where it goes.
-func test_the_hunt_by_how_long_it_is_held() -> void:
-	var beasts := {1: ["saluki", 80], 30: ["saker", 62], 80: ["lion", 42]}
-	for held: int in beasts:
-		for up: int in [0, 1]:
-			var sim := _sim(beasts[held][1])
-			if up == 1 and held != 80:
-				_put(sim, 0, 200, 14)
-			var seen := _step(sim, _in(SP, 127), 1) + _step(sim, _in(SP), held - 1) + _step(sim, N, 80)
-			var hits := _hits(seen)
-			assert_eq(hits.size(), 1, "%s, %d" % [beasts[held][0], up])
-			if not hits.is_empty():
-				assert_eq(sim.fighters[0]._moves.names[hits[0].move], beasts[held][0])
-				gut.p("%s: %.1f %%" % [beasts[held][0], hits[0].damage / 1000.0])
+## Thrown, she circles over the foe and hurts nobody; called, she stoops to where he stood, harder after a long hold.
+func test_the_falcon() -> void:
+	var dealt: Array[int] = []
+	for held: int in [1, 80]:
+		var sim := _sim(150)
+		var f: Fighter = sim.fighters[0]
+		var seen := _step(sim, _in(SP), 1) + _step(sim, N, 100)
+		assert_true(_had(seen, "falcon_flies"))
+		assert_eq([Falcon.mode(f), sim.fighters[1].percent], [Falcon.Mode.FLY, 0])
+		var h: PackedInt32Array = Falcon.read(f)
+		assert_lt(absi(h[Falcon.X] - sim.fighters[1].x), 45 * SUB, "over him")
+		assert_between((sim.fighters[1].y - h[Falcon.Y]) / SUB, 55, 85)
+		var hits := _hits(_step(sim, _in(SP), held) + _step(sim, N, 50))
+		assert_eq(hits.size(), 1, "held %d" % held)
+		if not hits.is_empty():
+			dealt.append(int(hits[0].damage))
+			assert_eq(f._moves.names[hits[0].move], "falcon_stoop")
+		assert_eq(Falcon.mode(f), Falcon.Mode.REST)
+		_step(sim, N, 20)
+		_step(sim, _in(SP), 1)
+		assert_ne(f.state, S.SPECIAL, "she rests")
+	gut.p(str(dealt))
+	assert_almost_eq(dealt[0], 130 * FRESH, 300)
+	assert_almost_eq(dealt[1], 200 * FRESH, 300)
 
 
-func test_the_hound_keeps_to_the_floor_and_falls_beyond_its_end() -> void:
-	var sim := _sim(400)
+## She waits for a call he has begun, though her time runs out while he holds it.
+func test_the_falcon_waits_for_a_held_call() -> void:
+	var sim := _sim(150)
 	var f: Fighter = sim.fighters[0]
-	_step(sim, _in(SP, 127), 1)
-	_step(sim, N, 20)
-	assert_ne(f.shot, 0)
-	assert_eq(f.shot_y, sim.stage.floor_y)
-	var from: int = f.shot_x
-	_step(sim, N, 15)
-	assert_gt(f.shot_x - from, 50 * SUB)
-	sim = _sim(-150)
+	_step(sim, _in(SP), 1)
+	_step(sim, N, 60)
+	while Falcon.read(f)[Falcon.LEFT] > 20:
+		_step(sim, N, 1)
+	_step(sim, _in(SP), 36)
+	assert_eq(Falcon.mode(f), Falcon.Mode.FLY)
+	assert_eq(_hits(_step(sim, N, 50)).size(), 1)
+
+
+## A blow through her takes her the long rest, but not once her own stoop is over.
+func test_a_blow_after_her_stoop_costs_nothing() -> void:
+	for left: int in [1, 2]:
+		var longest := 0
+		for n in 14:
+			var sim := _sim(150)
+			var f: Fighter = sim.fighters[0]
+			_step(sim, N, n, _in(AT))
+			var x: int = sim.fighters[1].x - 22 * SUB
+			var y: int = sim.fighters[1].y - 26 * SUB
+			Falcon._keep(f, PackedInt32Array([x, y, Falcon.Mode.STOOP, left, 0, 1, 0, x, y]))
+			while Falcon.mode(f) != Falcon.Mode.REST:
+				_step(sim, N, 1, _in(AT))
+			longest = maxi(longest, Falcon.read(f)[Falcon.LEFT])
+		assert_eq(longest, 90 if left == 1 else 180, "%d left" % left)
+
+
+## She does not follow: one who has walked off is missed. A shield stops her, a blow sends her home, and so does his own death.
+func test_the_falcon_can_be_answered() -> void:
+	for what: String in ["leaves", "shields", "strikes", "his death", "time"]:
+		var sim := _sim(150)
+		var f: Fighter = sim.fighters[0]
+		var g: Fighter = sim.fighters[1]
+		_step(sim, _in(SP), 1)
+		_step(sim, N, 60)
+		var seen: Array[Dictionary] = []
+		match what:
+			"leaves":
+				seen = _step(sim, _in(SP), 1) + _step(sim, N, 50, _in(0, 127))
+			"shields":
+				seen = _step(sim, _in(SP), 1, _in(InputFrame.SHIELD)) + _step(sim, N, 30, _in(InputFrame.SHIELD))
+				assert_true(_had(seen, "shield_hit"))
+			"strikes":
+				for n in 90:
+					var h: PackedInt32Array = Falcon.read(f)
+					if Falcon.mode(f) == Falcon.Mode.FLY:
+						g.x = h[Falcon.X]
+						g.y = h[Falcon.Y] + 45 * SUB
+						g.vy = 0
+						if g.ground >= 0:
+							g.ground = -1
+							g._enter(S.AIR)
+					seen.append_array(_step(sim, N, 1, _in(AT, 0, -127) if n % 2 == 0 else N))
+				assert_true(seen.any(func(e: Dictionary) -> bool: return e.type == "falcon_home" and e.hit))
+			"his death":
+				f._enter(S.AIR)
+				f.ground = -1
+				f.x = sim.stage.blast_left - 10 * SUB
+				_step(sim, N, 2)
+				assert_eq(Falcon.mode(f), Falcon.Mode.HOME)
+				continue
+			"time":
+				seen = _step(sim, N, 200)
+		assert_eq(_hits(seen).size(), 0, what)
+		assert_ne(Falcon.mode(f), Falcon.Mode.FLY, what)
+
+
+## The horse alone pushes, the lance kills, and a foe's shield brings him down off it.
+func test_the_charge() -> void:
+	for foe: String in Sim.fighter_list():
+		var sim := _sim(110, foe)
+		var hits := _hits(_step(sim, _in(SP, 127), 1) + _step(sim, N, 70))
+		assert_eq(hits.map(func(e: Dictionary) -> String: return sim.fighters[0]._moves.names[e.move]), ["sspecial"], foe)
+		sim = _sim(110, foe)
+		_step(sim, N, 20, _in(0, 0, 127))
+		hits = _hits(_step(sim, _in(SP, 127), 1, _in(0, 0, 127)) + _step(sim, N, 70, _in(0, 0, 127)))
+		assert_eq(hits.size(), 1, "%s, crouching" % foe)
+		sim = _sim(110, foe)
+		hits = _hits(_step(sim, _in(SP, 127), 1) + _step(sim, N, 18) + _step(sim, _in(AT), 1) + _step(sim, N, 50))
+		assert_eq(hits.map(func(e: Dictionary) -> String: return sim.fighters[0]._moves.names[e.move]), ["lance"], foe)
+	var sim := _sim(110)
+	_step(sim, _in(SP, 127), 1, _in(InputFrame.SHIELD))
+	_step(sim, N, 40, _in(InputFrame.SHIELD))
+	assert_eq(_doing(sim.fighters[0]), "slide_off")
+	assert_eq(sim.fighters[1].percent, 0)
+
+
+## Jump takes him off, and the horse runs on alone and tramples. Left alone the ride goes some 155 px, and ends where the floor does.
+func test_the_ride_and_the_leap() -> void:
+	var sim := _sim(140)
+	var f: Fighter = sim.fighters[0]
+	var seen := _step(sim, _in(SP, 127), 1) + _step(sim, N, 20) + _step(sim, _in(InputFrame.JUMP), 1)
+	assert_eq(_doing(f), "leap_off")
+	seen += _step(sim, N, 30)
+	assert_eq(_hits(seen).map(func(e: Dictionary) -> String: return f._moves.names[e.move]), ["loose_horse"])
+	sim = _sim(-100)
 	f = sim.fighters[0]
-	f.x = sim.stage.floor_right - 20 * SUB
+	f.x = sim.stage.floor_left + 30 * SUB
+	_put(sim, 1, sim.stage.floor_right / SUB - 10, 0)
+	var from: int = f.x
 	_step(sim, _in(SP, 127), 1)
-	_step(sim, N, 32)
-	assert_gt(f.shot_y, sim.stage.floor_y + 10 * SUB, "past the edge it falls")
+	_step(sim, N, 44)
+	assert_between((f.x - from) / SUB, 140, 175)
+	_step(sim, N, 30)
+	assert_between((f.x - from) / SUB, 165, 180, "no long slide on his feet")
+	f.x = sim.stage.floor_right - 60 * SUB
+	_step(sim, _in(SP, 127), 1)
+	_step(sim, N, 70)
+	assert_eq(f.ground, 0, "he halts at the edge")
 
 
-func test_only_one_beast_at_a_time() -> void:
-	var sim := _sim(400)
+## Through the air it goes level, and once until he lands.
+func test_the_ride_through_the_air() -> void:
+	var sim := _sim(300)
 	var f: Fighter = sim.fighters[0]
+	_put(sim, 0, 200, 100)
 	_step(sim, _in(SP, 127), 1)
-	_step(sim, N, 20)
-	var out: int = f.shot
-	assert_ne(out, 0)
-	f._enter(S.IDLE)
+	_step(sim, N, 15)
+	var at := Vector2i(f.x, f.y)
+	_step(sim, N, 27)
+	assert_gt(f.x - at.x, 130 * SUB)
+	assert_almost_eq(f.y, at.y, SUB)
+	_put_up(f, sim)
 	_step(sim, _in(SP, 127), 1)
 	assert_ne(f.state, S.SPECIAL)
+
+
+## The lion goes where the stick points, harder after a long hold.
+func test_the_lion() -> void:
+	var dealt: Array[int] = []
+	for held: int in [1, 30, 90]:
+		var sim := _sim(70)
+		var hits := _hits(_step(sim, _in(SP, 0, 127), held) + _step(sim, N, 50))
+		assert_eq(hits.size(), 1, "held %d" % held)
+		dealt.append(0 if hits.is_empty() else int(hits[0].damage))
+	gut.p(str(dealt))
+	assert_almost_eq(dealt[0], 120 * FRESH, 300)
+	assert_true(dealt[0] < dealt[1] and dealt[1] < dealt[2], str(dealt))
+	assert_almost_eq(dealt[2], 220 * FRESH, 300)
+	var sim := _sim(-70)
+	assert_eq(_hits(_step(sim, _in(SP, 0, 127), 10) + _step(sim, _in(0, -127), 50)).size(), 1, "behind him")
+	sim = _sim(300)
+	var seen := _step(sim, _in(SP, 0, 127), 10)
+	_put(sim, 1, 235, 40)
+	sim.fighters[1].vy = -250
+	assert_eq(_hits(seen + _step(sim, _in(0, 0, -127), 50)).size(), 1, "up at a slant")
+
+
+## Held, the shield takes one blow of any strength and from any side: he feels it whole, does not flinch, and the lion is harder for it.
+func test_the_planted_shield() -> void:
+	for behind: bool in [false, true]:
+		for smash: bool in [false, true]:
+			var sim := _sim(28)
+			var f: Fighter = sim.fighters[0]
+			if behind:
+				f.facing = -1
+			_step(sim, _in(SP, 0, 127), 12)
+			var seen := _step(sim, _in(SP), 1, _in(InputFrame.SMASH, -127) if smash else _in(AT))
+			for n in 45:
+				if _had(seen, "unbroken"):
+					break
+				seen.append_array(_step(sim, _in(SP), 1))
+			assert_true(_had(seen, "unbroken"), "behind %s, smash %s" % [behind, smash])
+			assert_eq(_doing(f), "dspecial")
+			assert_gt(f.percent, 8000 if smash else 1000)
+			assert_eq(f.resting, 0, "nothing owed to his sabre")
+			var held: int = f.charge
+			var hits := _hits(_step(sim, _in(0, 127 if not behind else 127), 40))
+			if not hits.is_empty():
+				assert_almost_eq(int(hits[0].damage), (180 + 100 * mini(held, 60) / 60) * FRESH, 600, "six more")
+
+
+func test_a_second_blow_breaks_the_planted_shield_and_a_grab_goes_through() -> void:
+	var sim := _sim(28)
+	var f: Fighter = sim.fighters[0]
+	_step(sim, _in(SP, 0, 127), 10)
+	f.hit_mask |= Fighter.GUARDED
+	_step(sim, _in(SP), 12, _in(AT))
+	assert_ne(f.state, S.SPECIAL)
+	sim = _sim(24)
+	f = sim.fighters[0]
+	_step(sim, _in(SP, 0, 127), 10)
+	_step(sim, _in(SP), 14, _in(InputFrame.GRAB))
+	assert_eq(f.state, S.HELD)
+
+
+## In the air light bursts from his shield at one below him, once until he lands: the middle sends down, the rim out to its side.
+func test_the_light_below_him() -> void:
+	for ahead: int in [0, 18, -18]:
+		var sim := _sim(300)
+		_put(sim, 0, 200, 90)
+		_put(sim, 1, 200 + ahead, 45)
+		var f: Fighter = sim.fighters[0]
+		f.facing = 1
+		var hits := _hits(_step(sim, _in(SP, 0, 127), 1) + _step(sim, N, 20))
+		assert_eq(hits.map(func(e: Dictionary) -> Array: return [f._moves.names[e.move], e.damage / 126]), [["dspecial_air", 140]], "%d ahead" % ahead)
+		if ahead != 0:
+			assert_eq(signi(sim.fighters[1].x - 200 * SUB), signi(ahead), "out to his side")
+	var alone := _sim(300)
+	_put(alone, 0, 200, 200)
+	_step(alone, _in(SP, 0, 127), 1)
+	assert_eq(_doing(alone.fighters[0]), "dspecial_air")
+	_step(alone, N, 46)
+	_step(alone, _in(SP, 0, 127), 1)
+	assert_ne(_doing(alone.fighters[0]), "dspecial_air", "once in the air")
 
 
 ## The sabre comes out when Attack is pressed, or at the top; he comes down helpless and can do it again once he has landed.
@@ -377,14 +493,6 @@ func test_new_moon_strikes_one_over_him() -> void:
 		if was != "moon_cut" and _doing(f) == "moon_cut":  # beside his head as the blade comes over
 			_put(sim, 1, f.x / SUB + 24, (sim.stage.floor_y - f.y) / SUB + 24)
 	assert_eq(_hits(seen).size(), 1)
-
-
-func test_the_vault_kicks_every_foe_with_both_boots() -> void:
-	for foe: String in Sim.fighter_list():
-		for gap: int in [24, 45]:
-			var sim := _sim(gap, foe)
-			var hits := _hits(_step(sim, _in(SP, 0, 127), 1) + _step(sim, N, 45))
-			assert_true(hits.any(func(e: Dictionary) -> bool: return e.n == 1), "%s from %d px: %d hits" % [foe, gap, hits.size()])
 
 
 ## No special of his takes a foe of 40 % off a stage's end into his death by carrying him.
@@ -469,6 +577,7 @@ func _put_up(f: Fighter, sim: Sim) -> void:
 	f._enter(S.AIR)
 
 
+## His sabre strikes as far as it is drawn, in the air and on the ground, and no farther.
 func test_the_blade_strikes_to_its_tip() -> void:
 	for row: Array in [["nair", 24, 48], ["ftilt", 42, 60]]:  # px from his feet to the drawn tip, and his step into the blow
 		for foe: String in Sim.fighter_list():

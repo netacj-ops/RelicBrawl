@@ -140,6 +140,25 @@ static func give(player: int) -> bool:
 	return true
 
 
+## The seats lose their names (view/player_names.gd): each keeps what it played with as its own, the first one's rumble is everybody's. The
+## sets stay under their names too, for whoever takes one again.
+static func names_go() -> void:
+	load_file()
+	var moved := false
+	for p in players.size():
+		var own: Dictionary = of_name(p)
+		if own.is_empty():
+			continue
+		moved = true
+		players[p].pad = own.pad.duplicate(true)
+		if p < KEYBOARDS:
+			players[p]["keys"] = own.keyboards[p].duplicate(true)
+		if p == 0:
+			Rumble.set_on(own.rumble)
+	if moved:
+		save_file()
+
+
 ## Whether this seat's pad rumbles: his name's switch, or the one for everybody (view/rumble.gd).
 static func rumble(player: int) -> bool:
 	return of_name(player).get("rumble", Rumble.on)

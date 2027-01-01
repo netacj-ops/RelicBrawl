@@ -16,8 +16,8 @@ from scipy import ndimage as nd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from edge import INK, LUM, ROUND, SCRAP, edge, has_edge, pieces, skin  # noqa: E402
 
-# how much lighter, how much fuller his colours, how much of his small patterns goes
-LOOK = {"ronin": (1.3, 1.3, 0.15), "han_vanguard": (1.37, 1.15, 0.6), "immortal": (1.67, 1.35, 0.6), "legionary": (1.27, 1.1, 0.45), "impi": (1.25, 1.1, 0.3)}
+# how much lighter, how much fuller his colours, how much of his small patterns goes; (1, 1, 0): the outline alone, he stays as drawn
+LOOK = {"ronin": (1.3, 1.3, 0.15), "han_vanguard": (1.37, 1.15, 0.6), "immortal": (1, 1, 0), "legionary": (1.27, 1.1, 0.45), "impi": (1.25, 1.1, 0.3)}
 
 
 def is_clear(im: Image.Image) -> bool:
@@ -85,7 +85,8 @@ def clear(im: Image.Image, who: str) -> Image.Image:
     blade = nd.binary_closing(nd.binary_opening(long[lab], iterations=2), ROUND, iterations=3) & m
     by_blade = nd.binary_dilation(blade, ROUND, iterations=2)
     face = np.clip(nd.uniform_filter((skin(c) & m).astype(float), 9) * 2.2 - 0.5, 0, 1)
-    parts = steps(c, m, blade) * (1 - 0.55 * face)
+    plain = LOOK[who] == (1, 1, 0)
+    parts = np.zeros(m.shape) if plain else steps(c, m, blade) * (1 - 0.55 * face)
 
     # his small patterns: where many thin dark gaps lie close together they fill up toward what is round them
     inner = m & (far > 2) & ~by_blade
@@ -108,7 +109,7 @@ def clear(im: Image.Image, who: str) -> Image.Image:
 
     k = np.maximum(0.8 * parts, 0.3 * nd.maximum_filter(parts, footprint=nd.generate_binary_structure(2, 1)) * (far > 2) * ~blade)[..., None]
     c = c * (1 - k) + INK * k
-    for _ in range(2):  # a dark speck that was none in the drawing: as what is round it
+    for _ in range(0 if plain else 2):  # a dark speck that was none in the drawing: as what is round it
         speck = dots(c, m, far) & (~dots(a[..., :3], m, far) | (calm * close > 0.15))
         c[speck] = np.dstack([nd.median_filter(c[..., i], 3) for i in range(3)])[speck]
     # his outline: its first px is ink already; two more and most of a third, but hardly on a blade, a spear, a finger, a face

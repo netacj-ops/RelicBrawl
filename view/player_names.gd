@@ -94,6 +94,7 @@ static func load_file() -> void:
 	if not FileAccess.file_exists(path) or json.parse(FileAccess.get_file_as_string(path)) != OK:
 		return
 	var data: Variant = json.data
+	var old: bool = not data is Dictionary or Records._num(data.get("slate")) < Records.SLATE
 	if data is Dictionary and data.get("names") is Array:  # version 2: his own list, in his order
 		names = PackedStringArray()
 		for name: Variant in data.names:
@@ -104,6 +105,11 @@ static func load_file() -> void:
 		for i in mini(data.size(), list.size()):
 			list[i] = clean(data[i]) if data[i] is String else ""
 			keep(list[i])
+	if old:  # everybody began anew (Records.SLATE): the names go once, the controls that hung on them stay
+		Bindings.names_go()
+		list = _nobody()
+		names = PRESETS.slice(1)
+		save_file()
 
 
 static func save_file() -> bool:
@@ -112,5 +118,5 @@ static func save_file() -> bool:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		return false
-	file.store_string(JSON.stringify({"version": VERSION, "seats": Array(list), "names": Array(names)}))
+	file.store_string(JSON.stringify({"version": VERSION, "slate": Records.SLATE, "seats": Array(list), "names": Array(names)}))
 	return true

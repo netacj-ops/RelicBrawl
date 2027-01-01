@@ -138,7 +138,7 @@
 	{"id": "deed_pirate", "words": "Set 25 foes alight with Blackbeard", "record": "ignite", "number": 25, "of": "Fighters", "title": "Rum and Fire", "rarity": 2},
 	{"id": "deed_ronin", "words": "Land the Ronin's full draw cut 50 times", "record": "move:ronin:nspecial_full+beam_full", "number": 50, "of": "Fighters", "title": "One Cut", "rarity": 2},
 	{"id": "deed_han_vanguard", "words": "Counter 25 blows with the Vanguard", "record": "move:han_vanguard:counter", "number": 25, "of": "Fighters", "title": "The Tiger Waits", "rarity": 2},
-	{"id": "deed_immortal", "words": "Strike 50 times with the royal lion", "record": "move:immortal:lion", "number": 50, "of": "Fighters", "title": "Lion of Persepolis", "rarity": 2},
+	{"id": "deed_immortal", "words": "Strike 50 times with the royal lion", "record": "move:immortal:dspecial", "number": 50, "of": "Fighters", "title": "Lion of Persepolis", "rarity": 2},
 	{"id": "back_3", "words": "Win from your last life against three", "record": "comeback_3", "number": 1, "of": "Battles", "title": "He Who Remains", "rarity": 2},
 	{"id": "ko_low", "words": "KO 10 foes who have taken under 40%", "record": "ko_low", "number": 10, "of": "Skill", "title": "Widowmaker", "rarity": 2},
 	{"id": "end_stool", "words": "End a match from a foe's head", "record": "end_stool", "number": 1, "of": "Skill", "title": "Trodden Under", "rarity": 2},
