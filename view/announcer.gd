@@ -27,12 +27,12 @@ static func warm() -> void:
 static func has(line: String) -> bool:
 	if not _takes.has(line):
 		var path := "%ssay_%s_0.wav" % [Sfx.OWN_DIR, line]
-		_takes[line] = load(path) if ResourceLoader.exists(path) else null
+		_takes[line] = preload("res://view/_probe.gd").got(path) if ResourceLoader.exists(path) else null
 	return _takes[line] != null
 
 
 ## Says a line, or lets it wait for the end of the one being said. False when there is no such line, or he is off.
-static func say(line: String) -> bool:
+static func _t_say(line: String) -> bool:
 	if not ON or Music.get_volume(BUS) <= 0.0 or not has(line):
 		return false
 	if _speaks():
@@ -81,7 +81,20 @@ static func _next() -> void:
 
 
 ## The winner's lines at the results, as his screen comes up. `spotless`: he lost no life and took no damage.
-static func results(fighter: String, team: int, spotless: bool) -> void:
+static func _t_results(fighter: String, team: int, spotless: bool) -> void:
 	say("win_" + fighter if team < 0 else "team_" + "ab"[team])
 	if spotless:
 		say("perfect")
+
+
+static func results(fighter: String, team: int, spotless: bool) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_results(fighter, team, spotless)
+	preload("res://view/_probe.gd").add("announcer.results", Time.get_ticks_usec() - _t0)
+
+
+static func say(line: String) -> bool:
+	var _t0 := Time.get_ticks_usec()
+	var _r: bool = _t_say(line)
+	preload("res://view/_probe.gd").add("announcer.say", Time.get_ticks_usec() - _t0)
+	return _r

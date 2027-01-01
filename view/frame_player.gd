@@ -112,7 +112,7 @@ func _init(warrior: String, bare := false) -> void:
 		add_child(body)
 		if c.has("stripes"):
 			if not c.has("stripe_tex"):
-				c.stripe_tex = load(PATH % [warrior, "stripes.png"])
+				c.stripe_tex = preload("res://view/_probe.gd").got(PATH % [warrior, "stripes.png"])
 				loads += 1
 			stripes = Stripes.new(c.stripe_tex, c.stripes)
 			body.add_child(stripes)
@@ -161,7 +161,7 @@ static func _read(folder: String, path: String) -> Dictionary:
 		loads += 1
 	var out := {man = man, strips = {}, slashes = slashes, drawings = Drawings.of(folder) if man.has("sheets") else null, worn = {}}
 	if man.has("sheets") and ResourceLoader.exists(PATH % [folder, "blood.png"]):
-		var tex: Texture2D = load(PATH % [folder, "blood.png"])
+		var tex: Texture2D = preload("res://view/_probe.gd").got(PATH % [folder, "blood.png"])
 		out.worn = {tex = tex, tip = _tip(tex.get_image(), man)}
 	if FileAccess.file_exists(PATH % [folder, "stripes.json"]):
 		out.stripes = JSON.parse_string(FileAccess.get_file_as_string(PATH % [folder, "stripes.json"]))
@@ -207,9 +207,9 @@ static func fit(warriors: PackedStringArray) -> bool:
 
 ## A sheet, whole or with `half` at a quarter of its memory. It says its full size all the same, so every place on it
 ## stays as it is. Read from the imported file itself: load() would put all of it on the graphics card first.
-static func _picture(path: String, full := false) -> Texture2D:
+static func _t__picture(path: String, full := false) -> Texture2D:
 	if full or not half:
-		return load(path)
+		return preload("res://view/_probe.gd").got(path)
 	var from := ConfigFile.new()
 	from.load(path + ".import")
 	var bytes := FileAccess.get_file_as_bytes(String(from.get_value("remap", "path", "")))
@@ -218,7 +218,7 @@ static func _picture(path: String, full := false) -> Texture2D:
 	if bytes.size() < 60 or bytes.slice(0, 4).get_string_from_ascii() != "GST2" or bytes.slice(56, 60).get_string_from_ascii() != "RIFF" \
 			or image.load_webp_from_buffer(bytes.slice(56, 56 + bytes.decode_u32(52))) != OK:
 		push_error("FramePlayer: %s cannot be read at half size" % path)
-		return load(path)
+		return preload("res://view/_probe.gd").got(path)
 	image.convert(Image.FORMAT_RGBA8)
 	var whole := Vector2i(image.get_width() + image.get_width() % 2, image.get_height() + image.get_height() % 2)
 	image.crop(whole.x, whole.y)
@@ -258,7 +258,7 @@ static func warm_next(warrior: String) -> bool:
 
 
 ## Unpacks the next of his most used drawings (FIRST) under the versus screen; false once they are in, or he has sheets.
-static func unpack_next(warrior: String) -> bool:
+static func _t_unpack_next(warrior: String) -> bool:
 	var f := FramePlayer.new(warrior)
 	var d: Drawings = f._drawings
 	if d != null and d.todo == null:
@@ -341,10 +341,10 @@ static func pack(who: String) -> void:
 		for n in int(f._slashes[move].frames):
 			_add_part(parts, "fx/" + String(f._slashes[move].file), _slash_part(f._slashes[move], n))
 	var drawn := func(sheet: String) -> Image:
-		return (load(SLASH_PATH % [who, sheet.trim_prefix("fx/")] if sheet.begins_with("fx/") else PATH % [who, sheet]) as Texture2D).get_image()
+		return (preload("res://view/_probe.gd").got(SLASH_PATH % [who, sheet.trim_prefix("fx/")] if sheet.begins_with("fx/") else PATH % [who, sheet]) as Texture2D).get_image()
 	var lights := func(sheet: String, what: String) -> Image:
 		var path: String = PATH % [who, sheet.get_basename() + "_%s.png" % what]
-		return (load(path) as Texture2D).get_image() if not sheet.begins_with("fx/") and ResourceLoader.exists(path) else null
+		return (preload("res://view/_probe.gd").got(path) as Texture2D).get_image() if not sheet.begins_with("fx/") and ResourceLoader.exists(path) else null
 	Drawings.pack(who, parts, drawn, lights)
 	f.free()
 
@@ -396,7 +396,7 @@ func _form(m: ShaderMaterial) -> void:
 
 ## His own copy of the sheets of `anim` at full size, where the match's are at half (fit()): the win screen shows him twice
 ## as large. They go when he does.
-func whole(anim: String) -> void:
+func _t_whole(anim: String) -> void:
 	if not half or _sheets.is_empty() or not anims.has(anim):
 		return
 	_whole = true
@@ -405,15 +405,15 @@ func whole(anim: String) -> void:
 		_sheet(_sheets[int(r[0])])
 
 
-func _sheet(file: String) -> Texture2D:
+func _t__sheet(file: String) -> Texture2D:
 	if not _strips.has(file):
 		_strips[file] = _picture(PATH % [_folder, file], _whole)
 		var map: String = PATH % [_folder, file.get_basename() + "_light.png"]  # read with its sheet, never in the middle of a fight
 		if ResourceLoader.exists(map):
-			_maps[PATH % [_folder, file]] = load(map)
+			_maps[PATH % [_folder, file]] = preload("res://view/_probe.gd").got(map)
 		map = PATH % [_folder, file.get_basename() + "_blood.png"]  # and where each place of his body lies on the picture of his blood (tools/art/atlas/blood_map.py)
 		if ResourceLoader.exists(map):
-			_maps[PATH % [_folder, file] + "blood"] = load(map)
+			_maps[PATH % [_folder, file] + "blood"] = preload("res://view/_probe.gd").got(map)
 		Transition.read(_strips[file])
 		loads += 1
 	return _strips[file]
@@ -439,7 +439,7 @@ static func load_strip(dir: String, man: Dictionary, anim: String) -> Variant:
 	var file: String = dir.path_join(e.png)
 	if not ResourceLoader.exists(file):
 		return "%s: strip %s is missing" % [anim, file]
-	var tex: Texture2D = load(file)
+	var tex: Texture2D = preload("res://view/_probe.gd").got(file)
 	Transition.read(tex)
 	loads += 1
 	var n := int(e.frames)
@@ -465,7 +465,7 @@ static func _undo(v: float) -> float:
 ## The stage's light on these frames (stage.json "light", fable-refine's art/shaders/fighter_light.gdshader): {} is unlit.
 ## For the fight only: the fighter select and the move viewer leave him nearest, with no material.
 ## Keys left out keep the shader's defaults, which light nothing. The slash arcs, a child, stay unlit like the effects.
-func set_light(light: Dictionary) -> void:
+func _t_set_light(light: Dictionary) -> void:
 	bright = smoothstep(0.4, 0.7, Color(String(light.get("ambient", "#000000"))).get_luminance())
 	# The shader also keeps his pixels even under the camera's zoom (it samples sharp bilinear), so he keeps it unlit too,
 	# with its neutral defaults, and is filtered linearly; at 1x it draws exactly as nearest did.
@@ -504,7 +504,7 @@ static func light_material(light: Dictionary) -> ShaderMaterial:
 
 
 ## A mirror match's later player: main.gd alt_swap()'s {from, to} drawn colours swapped by the light shader; {} none.
-func set_alt(swap: Dictionary) -> void:
+func _t_set_alt(swap: Dictionary) -> void:
 	alt = swap
 	if body.material is ShaderMaterial:
 		var m := body.material as ShaderMaterial
@@ -534,16 +534,16 @@ func set_fire(to: Vector2, strong: float) -> void:
 
 
 ## The blood of a finishing blow on his front and his weapon, 0 to 1.
-func set_blood(much: float) -> void:
+func _t_set_blood(much: float) -> void:
 	if WINNER_BLOOD and body.material is ShaderMaterial and (much > 0.0 or _bloody):
 		if _bloody != (much > 0.0):
 			_bloody = much > 0.0
-			(body.material as ShaderMaterial).set_shader_parameter("worn", load("res://art/fx/finish/worn.png") if _bloody else null)
+			(body.material as ShaderMaterial).set_shader_parameter("worn", preload("res://view/_probe.gd").got("res://art/fx/finish/worn.png") if _bloody else null)
 		(body.material as ShaderMaterial).set_shader_parameter("blood", much)
 
 
 ## The blood on his body, 1 as at 100 %, and on his weapon, 0 to 1 (view/gore.gd).
-func set_gore(much: Vector2) -> void:
+func _t_set_gore(much: Vector2) -> void:
 	if body.material is ShaderMaterial and much != _gore:
 		var first: bool = _gore == Vector2.ZERO
 		_gore = much
@@ -612,7 +612,7 @@ static func walk_on(ground: Variant, phase: float, px: float) -> float:
 ## borrow jab1 and the tilts' frames (but "any": a trail made for his own grab, throw or special), and a held smash charge would freeze a cell (attack audit #24, #54).
 ## `slash_t`: the slash's own frame where it runs on while the drawing waits (a second blow held back); -1 = t.
 ## `slash_key`: the slash of this name, if he has it, in place of the animation's own (the Truce's, by how long he leaned).
-func play(anim: String, t: int, charging := false, with_slash := true, clock := -1, slash_t := -1, slash_key := "") -> bool:
+func _t_play(anim: String, t: int, charging := false, with_slash := true, clock := -1, slash_t := -1, slash_key := "") -> bool:
 	if not anims.has(anim) if _drawings != null else strip(anim) == null:
 		return false
 	var entry: Dictionary = anims[anim]
@@ -700,3 +700,61 @@ func _show_slash(node: Sprite2D, s: Dictionary, anim: String, st: int, charging:
 ## The charge tremble: 1 px right for two frames, then left for two. DollPlayer uses the same.
 static func tremble(clock: int) -> float:
 	return 1.0 if (clock / 2) % 2 == 0 else -1.0
+
+
+func set_light(light: Dictionary) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_set_light(light)
+	preload("res://view/_probe.gd").add("frame_player.set_light", Time.get_ticks_usec() - _t0)
+
+
+func set_alt(swap: Dictionary) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_set_alt(swap)
+	preload("res://view/_probe.gd").add("frame_player.set_alt", Time.get_ticks_usec() - _t0)
+
+
+func play(anim: String, t: int, charging := false, with_slash := true, clock := -1, slash_t := -1, slash_key := "") -> bool:
+	var _t0 := Time.get_ticks_usec()
+	var _r: bool = _t_play(anim, t, charging, with_slash, clock, slash_t, slash_key)
+	preload("res://view/_probe.gd").add("frame_player.play", Time.get_ticks_usec() - _t0)
+	return _r
+
+
+func set_gore(much: Vector2) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_set_gore(much)
+	preload("res://view/_probe.gd").add("frame_player.set_gore", Time.get_ticks_usec() - _t0)
+
+
+func set_blood(much: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_set_blood(much)
+	preload("res://view/_probe.gd").add("frame_player.set_blood", Time.get_ticks_usec() - _t0)
+
+
+static func unpack_next(warrior: String) -> bool:
+	var _t0 := Time.get_ticks_usec()
+	var _r: bool = _t_unpack_next(warrior)
+	preload("res://view/_probe.gd").add("frame_player.unpack_next", Time.get_ticks_usec() - _t0)
+	return _r
+
+
+func whole(anim: String) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_whole(anim)
+	preload("res://view/_probe.gd").add("frame_player.whole", Time.get_ticks_usec() - _t0)
+
+
+func _sheet(file: String) -> Texture2D:
+	var _t0 := Time.get_ticks_usec()
+	var _r: Texture2D = _t__sheet(file)
+	preload("res://view/_probe.gd").add("frame_player._sheet", Time.get_ticks_usec() - _t0)
+	return _r
+
+
+static func _picture(path: String, full := false) -> Texture2D:
+	var _t0 := Time.get_ticks_usec()
+	var _r: Texture2D = _t__picture(path, full)
+	preload("res://view/_probe.gd").add("frame_player._picture", Time.get_ticks_usec() - _t0)
+	return _r
