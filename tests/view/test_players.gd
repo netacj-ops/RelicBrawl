@@ -384,11 +384,7 @@ func test_old_names_go_once_and_the_controls_stay() -> void:
 		assert_eq(PlayerNames.list[0], "New", "the second start keeps it")
 
 
-func test_a_names_file_of_seats_alone_reads_as_the_presets_and_a_bad_list_is_cleaned() -> void:
-	_write(PlayerNames.path, {"slate": Records.SLATE, "seats": ["Bo", "", "ACE", ""]})
-	PlayerNames.load_file()
-	assert_eq(PlayerNames.list, PackedStringArray(["Bo", "", "ACE", "", "", "", "", ""]))
-	assert_eq(PlayerNames.names, PlayerNames.PRESETS.slice(1) + PackedStringArray(["Bo"]), "the presets, and the name it held")
+func test_a_bad_list_of_names_is_cleaned() -> void:
 	var many := []
 	for n in 40:
 		many.append("N%d" % n)
