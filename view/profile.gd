@@ -9,7 +9,7 @@ const LOOKS: PackedStringArray = ["Everyone", "My room", "Nobody"]  # who may lo
 const PLAIN := "causeway"  # the card of who has picked none
 const DRAWN := "as drawn"  # a colour's name: none
 const FREE: PackedStringArray = ["longships", "camp", "rain_banners", "causeway"]
-const CARDS := {  # id: [its name, the map whose painting stands in until art/ui/cards/<id>.png is there]; free, or given by a feat (content/feats.json)
+const CARDS := {  # id: [its name, the map its strip is cut from until it has a picture of its own (tools/art/ui/card_strips.py)]; free, or given by a feat (content/feats.json)
 	"longships": ["Longships at Dawn", "fjord"],
 	"camp": ["Camp on the Steppe", "steppe"],
 	"rain_banners": ["Banners in the Rain", "causeway"],
