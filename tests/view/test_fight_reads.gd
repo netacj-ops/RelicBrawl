@@ -60,6 +60,7 @@ const KNOWN: Array[String] = [
 	"menu_scene.gd:cut",
 	"moments.gd:takes",
 	"move_fx.gd:_init",
+	"move_fx.gd:_read_files",  # _init's, as the fight is made
 	"move_fx.gd:keep",
 	"music.gd:_init",
 	"music.gd:_add",
@@ -103,6 +104,7 @@ const KNOWN: Array[String] = [
 	"tempest.gd:play",
 	"tempest.gd:_init",
 	"title_screen.gd:read",
+	"title_screen.gd:words",  # the title's recordings, beside the title
 	"tower_screen.gd:(top)",  # between the fights of Conquest, as it is made
 	"tower_sky.gd:(top)",
 	"training.gd:(top)",

@@ -46,6 +46,9 @@ var _shine: TitleShine
 static var _task := -1  # a fight that arrived behind the title (view/packs.gd) is being read, beside the game
 static var _came: Array = []  # what it read. Both outlive a title left meanwhile; the pictures do not, if no title is up by then
 static var _kept := {}  # a fight's path: its recording, parsed once a run (Duel.words). Nobody changes it
+static var _first: Array = []  # the first fight as read, its pictures too (20 MB): every title opens on it at once
+static var _stop := false  # the title is being left: no more pictures go to the graphics card under the glide
+const LATER := 4.0  # s the first fight runs before the others are read
 static var _up := 0  # how many titles there are
 static var reading := false  # a thread reads a fight now, also when its title has gone: no pack is mounted meanwhile (view/packs.gd)
 var _pressed := -1  # the frame of the press; -1: none yet
@@ -98,9 +101,11 @@ func _init() -> void:
 	_duel.scale = Vector2(SIZE, SIZE)
 	_duel.position = Vector2(480, DECK) - MID * 2.0 * SIZE
 	add_child(_duel)
-	if _kept.is_empty():  # the game starts, under the loading page
-		_duel.take(Duel.read(DIR + PAIRS[0], []))
-		_next()
+	if _first.is_empty():  # the game starts, under the loading page
+		_first = Duel.read(DIR + PAIRS[0], [])
+	_duel.take(_first)
+	_next()
+	_from = -SEAM  # the men stand there in the first picture: no fading in
 	add_child(_rain)  # over the fighters, under the logo and PRESS START
 	_column.position = Vector2(0, 62)
 	_column.size = Vector2(960, 0)
@@ -157,7 +162,7 @@ func _draw_under(on: bool) -> void:
 				RenderingServer.canvas_item_set_visible(n.get_canvas_item(), on and n.visible)
 
 
-## The next pair comes on, of those that are here: none yet when the title has just opened again, for a few pictures.
+## The next pair comes on, of those that are here: the first always is.
 func _next() -> void:
 	for _k in PAIRS.size():
 		_pair = (_pair + 1) % PAIRS.size()
@@ -168,25 +173,26 @@ func _next() -> void:
 
 
 ## Reads the fights, one at a time and beside the game: the rain goes on. One that is read has its turn at the next
-## change-over, the first at once.
+## change-over.
 func _take_in() -> void:
 	if _task < 0:
+		if _t < LATER or _pressed >= 0:
+			return
 		for pair in PAIRS:
 			if not _duel.has(DIR + pair) and not Packs.coming("title/" + pair):
 				reading = true
+				_stop = false
 				_task = WorkerThreadPool.add_task(_read_beside.bind(DIR + pair, _kept.get(DIR + pair, [])))
 				return
 	elif WorkerThreadPool.is_task_completed(_task):
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
-		if _came.is_empty():  # no title was up as it came
+		if _came.is_empty():  # no title was up as it came, or it was being left
 			return
 		_duel.take(_came)
 		for t: Texture2D in [_came[2], _came[4]] + _came[3].values() + _came[1][5].slice(1):  # drawn once now, not first at the change-over
 			Transition.read(t)
 		_came = []
-		if _duel.tex == null:
-			_next()
 
 
 ## Waits for the fight being read: the game must not close under its thread.
@@ -208,12 +214,11 @@ func _process(delta: float) -> void:
 	_t += delta
 	_take_in()
 	var now: int = int(_t * 60.0)
-	if _duel.tex != null:
-		if now - _from >= _duel.ticks.size():
-			_next()
-		var n: int = now - _from
-		_duel.modulate = Color(GRADE, clampf(minf(n, _duel.ticks.size() - 1 - n) / float(SEAM), 0.0, 1.0))
-		_duel.show_tick(n)
+	if now - _from >= _duel.ticks.size():
+		_next()
+	var n: int = now - _from
+	_duel.modulate = Color(GRADE, clampf(minf(n, _duel.ticks.size() - 1 - n) / float(SEAM), 0.0, 1.0))
+	_duel.show_tick(n)
 	_frames += 1
 	if _frames == 2 and under is Menu:  # its words and men take their places now and are drawn once, not first as the title goes
 		(under as Menu).scene._process(0.0)
@@ -247,6 +252,7 @@ func _input(event: InputEvent) -> void:
 			_leave()
 			return
 		_pressed = int(_t * 60.0)
+		_stop = true
 		if ResourceLoader.exists(START):
 			Sfx.ui(START)
 		else:
@@ -256,6 +262,7 @@ func _input(event: InputEvent) -> void:
 func _leave() -> void:
 	if not _gone:
 		_gone = true
+		_stop = true
 		_draw_under(true)
 		start.emit()  # main.gd's transition (a far bolt, the veil draining like rain) takes it to the menu
 
@@ -326,11 +333,15 @@ class Duel:
 		var got: Array = words(path) if kept.is_empty() else kept
 		var of := []
 		for file: String in [path + ".png", path + "_light.png"] + got[7].values():
+			if beside and TitleScreen._stop:
+				return []
 			of.append(load(file) if ResourceLoader.exists(file) else null)
 			if beside:
 				OS.delay_msec(REST)
 		for r: Dictionary in got[4]:  # the animals' grains: made at the first one they stopped the fight
 			var how: Dictionary = MoveFx.told.get("spirits", {}).get(r.get("spirit", ""), {})
+			if beside and TitleScreen._stop:
+				return []
 			if how.has("gait") and not Beast.made(how, MoveFx._rich()):
 				Beast.grains(how, MoveFx._rich())
 				if beside:

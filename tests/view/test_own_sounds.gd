@@ -284,6 +284,19 @@ func test_the_highlanders_wolf_flames_counter_and_ancestor() -> void:
 	assert_eq(Sfx.like("celtic_champion_aura"), "jump", "never cuts a blow short")
 
 
+func test_the_shaolins_brothers_step_out_push_and_hit() -> void:
+	var fx := _effects("monk", ["hit", "hit_light", "swing_heavy", "brothers_in", "brothers_step", "brothers_push", "brothers_hit"])
+	var at := {}
+	var got := _through(fx, "monk", "sspecial")
+	for k: int in got:
+		for h: Array in got[k]:
+			at[h[0]] = at.get(h[0], []) + [k]
+	assert_eq(at, {"monk_brothers_in": [1], "monk_brothers_step": [16, 19, 22, 26], "monk_brothers_push": [22], "monk_swing_heavy": [18]})
+	var hit: Array = _hit(fx, 150, 100, "sspecial").map(func(h: Array) -> String: return h[0])
+	assert_has(hit, "monk_brothers_hit")
+	assert_does_not_have(hit, "hit_light", "not the old slap on top")
+
+
 func test_blackbeards_pistol_monkey_rum_and_ship() -> void:
 	var fx := _effects("pirate", ["hit", "slice", "spike", "monkey_chatter", "monkey_screech", "monkey_catch", "monkey_scratch", "monkey_yelp", "monkey_feet", "pistol_blast", "plank_spring", "ship_crash", "rum_glass", "rum_splash", "rum_catch", "rum_burn"])
 	var said := func(got: Dictionary, slot: String) -> Array: return got.keys().filter(func(k: int) -> bool: return got[k].any(func(h: Array) -> bool: return h[0] == "pirate_" + slot))

@@ -30,6 +30,7 @@ func test_a_fighter_loads_only_the_strips_he_shows() -> void:
 
 ## The title's fights are read beside the game: waits until `many` are there.
 func _fights(title: TitleScreen, many: int) -> void:
+	title._t = maxf(title._t, TitleScreen.LATER)
 	for _n in 4000:
 		title._process(0.0)
 		if title._duel._read.size() >= many:
@@ -62,13 +63,20 @@ func test_the_title_reads_only_its_pairs_and_one_after_the_other() -> void:
 	var kept: Array = TitleScreen._kept[TitleScreen.DIR + TitleScreen.PAIRS[0]]
 	assert_eq(hash(kept.slice(1, 5)), hash(TitleScreen.Duel.words(TitleScreen.DIR + TitleScreen.PAIRS[0]).slice(1, 5)), "played twice, and nothing of what is kept has changed")
 	var again: TitleScreen = autofree(TitleScreen.new())
-	assert_eq(again._duel._read.size(), 0, "it opens before its fight is read")
-	again._process(0.1)
-	_fights(again, 1)
+	assert_eq(again._duel._read.size(), 1, "its fight is there at once, kept")
+	again._process(0.0)
+	assert_eq(again._duel.modulate.a, 1.0, "the men stand there in the first picture")
+	assert_eq(TitleScreen._task, -1, "the others wait")
 	assert_same(again._duel.ticks, kept[1], "the recording is not parsed again")
 	assert_eq(again._pair, 0)
 	again._process(0.1)
 	assert_gt(again._duel._under.get_child_count() + again._duel._over.get_child_count(), 0, "and they fight")
+	again._process(TitleScreen.LATER)
+	assert_gt(TitleScreen._task, -1, "now the next is read")
+	again._leave()
+	WorkerThreadPool.wait_for_task_completion(TitleScreen._task)
+	TitleScreen._task = -1
+	assert_eq(TitleScreen._came, [], "and dropped as the title is left")
 
 
 ## Title first on the web (view/packs.gd): it opens on the first fight and shows it again until another has arrived; that one
