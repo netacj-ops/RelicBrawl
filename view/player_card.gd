@@ -56,7 +56,7 @@ func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPAREN
 	size = room
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var id: String = c["card"]
-	var tex: Texture2D = load(ART % id) if ResourceLoader.exists(ART % id) else null
+	var tex: Texture2D = preload("res://view/_probe.gd").got(ART % id) if ResourceLoader.exists(ART % id) else null
 	var dot: float = 2.0 if man and room.y >= 70.0 else maxf(maxf(room.x / 320.0, room.y / 56.0), 1.0)  # a narrow one shows as much of the picture as it can: what there is to see is on its right
 	var from := Rect2(((PAINTED / 2.0 - room / dot) * Vector2(1.0, 0.25)).round(), room / dot)
 	var cloth := Control.new()
@@ -137,7 +137,7 @@ func _stand(fighter: String, swap: Dictionary) -> void:
 
 
 ## A card beside other things on a screen, at `at`; none (null) for who has none: a CPU, one without a name.
-static func put(on: Node, card: Dictionary, who: String, at: Vector2, ink := Color.TRANSPARENT, room := SMALL) -> PlayerCard:
+static func _t_put(on: Node, card: Dictionary, who: String, at: Vector2, ink := Color.TRANSPARENT, room := SMALL) -> PlayerCard:
 	if card.is_empty():
 		return null
 	var c := PlayerCard.new(card, who, room, ink, false)
@@ -194,3 +194,10 @@ class Row:
 	## Whose card is at `at`, -1: nobody's.
 	func place_at(at: Vector2) -> int:
 		return get_children().find_custom(func(c: Control) -> bool: return Rect2(AT + c.position, c.size).has_point(at))
+
+
+static func put(on: Node, card: Dictionary, who: String, at: Vector2, ink := Color.TRANSPARENT, room := SMALL) -> PlayerCard:
+	var _t0 := Time.get_ticks_usec()
+	var _r: PlayerCard = _t_put(on, card, who, at, ink, room)
+	preload("res://view/_probe.gd").add("player_card.put", Time.get_ticks_usec() - _t0)
+	return _r

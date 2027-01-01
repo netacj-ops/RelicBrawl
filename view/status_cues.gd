@@ -62,7 +62,7 @@ func full_at(i: int, f: Fighter) -> int:
 
 
 ## Once a sim step, after Effects.step().
-func heard(events: Array[Dictionary], sim: Sim) -> void:
+func _t_heard(events: Array[Dictionary], sim: Sim) -> void:
 	var frame: int = sim.frame
 	for e in events:
 		fx._key = e.get("key")
@@ -155,3 +155,9 @@ func withdraw(keys: Array) -> void:
 func clear() -> void:
 	struck.clear()
 	_jumps.clear()
+
+
+func heard(events: Array[Dictionary], sim: Sim) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_heard(events, sim)
+	preload("res://view/_probe.gd").add("status_cues.heard", Time.get_ticks_usec() - _t0)

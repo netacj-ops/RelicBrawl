@@ -225,7 +225,7 @@ func _part(root: Control) -> Control:
 	return c
 
 
-func _small(text: String, ink: Color, y: float) -> Label:
+func _t__small(text: String, ink: Color, y: float) -> Label:
 	return CloseView.Small.new(text, ink, Vector2(CloseView.X, y))
 
 
@@ -236,17 +236,17 @@ static func close_up(id: String, bare: bool) -> String:
 
 
 ## The map from close by.
-func _place(root: Control) -> void:
+func _t__place(root: Control) -> void:
 	var sharp := ShaderMaterial.new()
 	sharp.shader = CloseView.SHARP
 	Lighting.dress(sharp, Lighting.block(_stage))
 	var s := Sprite2D.new()
 	if Packs.coming("map/" + _stage):  # a slow line: his map's far painting till then
-		s.texture = load(StageView.DIR % _stage + "far.png")
+		s.texture = preload("res://view/_probe.gd").got(StageView.DIR % _stage + "far.png")
 		s.scale = Vector2(1.5, 1.5)
 		s.position = _stand_in(_stage, s.texture.get_width())
 	else:
-		s.texture = load(close_up(_stage, _bare))
+		s.texture = preload("res://view/_probe.gd").got(close_up(_stage, _bare))
 	s.centered = false
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	s.material = sharp
@@ -261,7 +261,7 @@ static func _stand_in(id: String, wide: float) -> Vector2:
 
 
 ## The map's weather, what of it is far off or what is near: the moving layers of the fight.
-func _weather_on(root: Control, near: bool) -> void:
+func _t__weather_on(root: Control, near: bool) -> void:
 	var holder := Node2D.new()
 	holder.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	holder.material = ShaderMaterial.new()
@@ -272,7 +272,7 @@ func _weather_on(root: Control, near: bool) -> void:
 				and not String(l.file).begins_with("foot") and not l.has("wrap")
 		if not air or (float(l.get("parallax", 1.0)) >= 0.7) != near:
 			continue
-		var layer := StageView.Layer.new(load(StageView.DIR % _stage + String(l.file)), l, false)
+		var layer := StageView.Layer.new(preload("res://view/_probe.gd").got(StageView.DIR % _stage + String(l.file)), l, false)
 		if layer.at.y > 200.0:
 			layer.at.y += 50.0  # what lies on the floor: it is that much lower here
 		layer.use_parent_material = true
@@ -286,7 +286,7 @@ static func _middle(n: int) -> float:
 
 
 ## The fighters: the winner in front, twice as large as the others behind him, all turned to each other. Every dot of a drawing covers whole view px.
-func _stand(root: Control, sim: Sim, w: int, rows: Array) -> void:
+func _t__stand(root: Control, sim: Sim, w: int, rows: Array) -> void:
 	var light: Dictionary = StageView.info(_stage).get("light", {}).duplicate()
 	var bright: bool = LOOK.get(_stage, LOOK.causeway)[1] >= 0.88
 	var air := Color(LOOK.get(_stage, LOOK.causeway)[0], 0.3)
@@ -304,7 +304,7 @@ func _stand(root: Control, sim: Sim, w: int, rows: Array) -> void:
 		_figure = _man(root, w, light, Vector2(middle - ASIDE.get(_sim_names[w] if w < _sim_names.size() else "", 0.0), STAND), 2.0, true, true)
 
 
-func _man(root: Control, i: int, light: Dictionary, at: Vector2, dot: float, turned: bool, won: bool) -> FramePlayer:
+func _t__man(root: Control, i: int, light: Dictionary, at: Vector2, dot: float, turned: bool, won: bool) -> FramePlayer:
 	var f := FramePlayer.new(_sim_names[i] if i < _sim_names.size() and _sim_names[i] != "" else "knight")
 	f.set_light(light)
 	Lighting.Shade.under(f, _stage)
@@ -325,7 +325,7 @@ func _man(root: Control, i: int, light: Dictionary, at: Vector2, dot: float, tur
 
 
 ## The places: who, and his numbers in three columns. Behind Details: his falls, whom he knocked out.
-func _table(root: Control, rows: Array, colours: Array[Color], score: Variant, low: float, rated := false) -> void:
+func _t__table(root: Control, rows: Array, colours: Array[Color], score: Variant, low: float, rated := false) -> void:
 	var few: bool = rows.size() <= 2
 	var many: bool = rows.size() > 4  # smaller words, closer rows, no line of whom he knocked out
 	if rated:
@@ -434,7 +434,7 @@ func _tag(i: int) -> String:
 
 
 ## The choices in one row over the foot, the small ones last; the hints under them. Again is first, then what the three other screens always were.
-func _choices(root: Control) -> void:
+func _t__choices(root: Control) -> void:
 	var part: Control = _part(root)
 	var foot := HBoxContainer.new()
 	foot.position = Vector2(CloseView.X, 464)
@@ -523,7 +523,7 @@ func only_leave() -> void:
 
 
 ## What the HUD under this screen has to say: its message ("Press Esc or Back again to leave") and its corner (the room's code).
-func tell(message: String, corner: String) -> void:
+func _t_tell(message: String, corner: String) -> void:
 	for pair: Array in [[_told, message], [_corner, corner]]:
 		if pair[0].text != pair[1]:
 			pair[0].text = pair[1]
@@ -539,7 +539,7 @@ static func _quiet(text: String, colour: Color) -> Label:
 
 
 ## The line of what was won, and anew when a rating that the room has just settled gave more: then of that.
-func tell_won() -> void:
+func _t_tell_won() -> void:
 	if Records.gained.size() <= _shown_won:
 		return
 	for old in _won.get_children():
@@ -615,7 +615,7 @@ static func fighter_name(sim_names: PackedStringArray, names: PackedStringArray,
 	return "%s %s" % [tag, f] if sim_names.count(sim_names[i]) > 1 else f
 
 
-func _process(delta: float) -> void:
+func _t__process(delta: float) -> void:
 	_t += delta
 	var t: int = pose_frame()
 	for f: FramePlayer in men.values():
@@ -679,3 +679,65 @@ static func _confirms(event: InputEvent) -> bool:
 		return key.physical_keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
 	var b := event as InputEventJoypadButton
 	return b != null and b.button_index in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_START]
+
+
+func _place(root: Control) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__place(root)
+	preload("res://view/_probe.gd").add("results_screen._place", Time.get_ticks_usec() - _t0)
+
+
+func _weather_on(root: Control, near: bool) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__weather_on(root, near)
+	preload("res://view/_probe.gd").add("results_screen._weather_on", Time.get_ticks_usec() - _t0)
+
+
+func _stand(root: Control, sim: Sim, w: int, rows: Array) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__stand(root, sim, w, rows)
+	preload("res://view/_probe.gd").add("results_screen._stand", Time.get_ticks_usec() - _t0)
+
+
+func _man(root: Control, i: int, light: Dictionary, at: Vector2, dot: float, turned: bool, won: bool) -> FramePlayer:
+	var _t0 := Time.get_ticks_usec()
+	var _r: FramePlayer = _t__man(root, i, light, at, dot, turned, won)
+	preload("res://view/_probe.gd").add("results_screen._man", Time.get_ticks_usec() - _t0)
+	return _r
+
+
+func _table(root: Control, rows: Array, colours: Array[Color], score: Variant, low: float, rated := false) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__table(root, rows, colours, score, low, rated)
+	preload("res://view/_probe.gd").add("results_screen._table", Time.get_ticks_usec() - _t0)
+
+
+func _choices(root: Control) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__choices(root)
+	preload("res://view/_probe.gd").add("results_screen._choices", Time.get_ticks_usec() - _t0)
+
+
+func _process(delta: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__process(delta)
+	preload("res://view/_probe.gd").add("results_screen._process", Time.get_ticks_usec() - _t0)
+
+
+func tell(message: String, corner: String) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_tell(message, corner)
+	preload("res://view/_probe.gd").add("results_screen.tell", Time.get_ticks_usec() - _t0)
+
+
+func tell_won() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_tell_won()
+	preload("res://view/_probe.gd").add("results_screen.tell_won", Time.get_ticks_usec() - _t0)
+
+
+func _small(text: String, ink: Color, y: float) -> Label:
+	var _t0 := Time.get_ticks_usec()
+	var _r: Label = _t__small(text, ink, y)
+	preload("res://view/_probe.gd").add("results_screen._small", Time.get_ticks_usec() - _t0)
+	return _r

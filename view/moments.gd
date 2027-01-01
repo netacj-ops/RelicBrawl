@@ -56,7 +56,7 @@ func _init() -> void:
 
 
 ## Plays a moment's sound; false when it has no files. Any screen can call it, as Sfx.ui().
-static func play(name: String, db := 0.0) -> bool:
+static func _t_play(name: String, db := 0.0) -> bool:
 	if not ON or not Sfx.UI_SOUNDS:
 		return false
 	var a := takes(name)
@@ -93,11 +93,11 @@ static func play(name: String, db := 0.0) -> bool:
 	return true
 
 
-static func takes(name: String) -> Array:
+static func _t_takes(name: String) -> Array:
 	if not _takes.has(name):
 		var file := name.replace("_3", "_three").replace("_2", "_two").replace("_1", "_one")  # tools/art/sfx/own_sounds.sh takes no digit but the take's
 		_takes[name] = range(Sfx.TAKES).map(func(k: int) -> String: return "%sbig_%s_%d.wav" % [Sfx.OWN_DIR, file, k]) \
-				.filter(func(path: String) -> bool: return ResourceLoader.exists(path)).map(func(path: String) -> AudioStream: return load(path))
+				.filter(func(path: String) -> bool: return ResourceLoader.exists(path)).map(func(path: String) -> AudioStream: return preload("res://view/_probe.gd").got(path))
 	return _takes[name]
 
 
@@ -122,7 +122,7 @@ func withdraw(keys: Array) -> void:
 
 
 ## Once a sim step, after Effects.step(): this step's events (online each once) and the sim after it.
-func heard(events: Array[Dictionary], sim: Sim, stage: String, confirmed := FightCamera.OFFLINE) -> void:
+func _t_heard(events: Array[Dictionary], sim: Sim, stage: String, confirmed := FightCamera.OFFLINE) -> void:
 	var now: Array[Dictionary] = []
 	for e in _wait:  # one step after its frame was confirmed: the rollback that confirmed it may have withdrawn it
 		if e.ok:
@@ -222,3 +222,23 @@ static func _beats(sim: Sim) -> bool:
 	var left: Array = sim.fighters.filter(func(f: Fighter) -> bool: return f.lives > 0)
 	return left.size() == 2 and sim.start_lives > 1 and sim.rules.mode != MatchRules.Mode.TIME \
 			and left.any(func(f: Fighter) -> bool: return f.lives == 1 and f.percent >= HEART_PCT)
+
+
+func heard(events: Array[Dictionary], sim: Sim, stage: String, confirmed := FightCamera.OFFLINE) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_heard(events, sim, stage, confirmed)
+	preload("res://view/_probe.gd").add("moments.heard", Time.get_ticks_usec() - _t0)
+
+
+static func play(name: String, db := 0.0) -> bool:
+	var _t0 := Time.get_ticks_usec()
+	var _r: bool = _t_play(name, db)
+	preload("res://view/_probe.gd").add("moments.play", Time.get_ticks_usec() - _t0)
+	return _r
+
+
+static func takes(name: String) -> Array:
+	var _t0 := Time.get_ticks_usec()
+	var _r: Array = _t_takes(name)
+	preload("res://view/_probe.gd").add("moments.takes", Time.get_ticks_usec() - _t0)
+	return _r

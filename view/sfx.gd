@@ -177,7 +177,7 @@ func _load_takes(dir: String, slot: String) -> void:
 		if not ResourceLoader.exists(path):
 			break
 		if not k in HARD.get(slot, []):
-			a.append(load(path))
+			a.append(preload("res://view/_probe.gd").got(path))
 	if not a.is_empty():
 		takes[slot] = a
 
@@ -284,7 +284,7 @@ func warm() -> void:
 
 ## The step's silent moves, heard (MOVE_SOUNDS). events: the sim's, online each once (net/rollback.gd take_events);
 ## the rest is seen in the fighters, as view/effects.gd sees a jump. view: the camera's, in world px, for the pan.
-func moves(events: Array[Dictionary], fighters: Array, frame: int, view: Rect2) -> void:
+func _t_moves(events: Array[Dictionary], fighters: Array, frame: int, view: Rect2) -> void:
 	if not MOVE_SOUNDS:
 		return
 	for e in events:
@@ -376,7 +376,7 @@ func _allowed(slot: String, frame: int, rank: int) -> bool:
 
 
 ## who: the fighter it belongs to (-1: none); frame: the sim frame (-1: any take); x: -1 (left edge) to 1 (right).
-func play(slot: String, who: int, frame: int, x: float, db := 0.0, pitch := 1.0) -> void:
+func _t_play(slot: String, who: int, frame: int, x: float, db := 0.0, pitch := 1.0) -> void:
 	if who >= 0 and who < names.size() and SLOTS.has(slot):
 		var own: String = names[who] + "_" + String(SWISH.get(slot, slot))
 		slot = own if takes.has(own) else slot
@@ -422,7 +422,7 @@ func stop(slot: String) -> void:
 
 
 ## Every other fight sound playing now dips DUCK_DB and comes back over DUCK_BACK, under a KO's impact; KO layers stay.
-func _duck(keep: int) -> void:
+func _t__duck(keep: int) -> void:
 	for k in _voices.size():
 		var q: AudioStreamPlayer = _voices[k]
 		if k != keep and q.playing and _rank[k] < 2:
@@ -474,7 +474,7 @@ static func ui_stream(name: String) -> AudioStream:
 			path = "res://art/sfx/%s.wav" % name
 		if not ResourceLoader.exists(path):  # one that comes in for an export only (tools/art/sfx/own_sounds.sh)
 			path = OWN_DIR + "ui_%s_0.ogg" % name
-		_ui_streams[name] = load(path) if ResourceLoader.exists(path) else null
+		_ui_streams[name] = preload("res://view/_probe.gd").got(path) if ResourceLoader.exists(path) else null
 	return _ui_streams[name]
 
 
@@ -526,3 +526,22 @@ static func ui(name: String, db := 0.0) -> void:
 		p.play()
 	else:
 		p.play.call_deferred()
+
+
+func play(slot: String, who: int, frame: int, x: float, db := 0.0, pitch := 1.0) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_play(slot, who, frame, x, db, pitch)
+	preload("res://view/_probe.gd").add("sfx.play", Time.get_ticks_usec() - _t0)
+	preload("res://view/_probe.gd").add("snd:" + slot, 0)
+
+
+func moves(events: Array[Dictionary], fighters: Array, frame: int, view: Rect2) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_moves(events, fighters, frame, view)
+	preload("res://view/_probe.gd").add("sfx.moves", Time.get_ticks_usec() - _t0)
+
+
+func _duck(keep: int) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__duck(keep)
+	preload("res://view/_probe.gd").add("sfx._duck", Time.get_ticks_usec() - _t0)

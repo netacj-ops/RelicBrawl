@@ -87,7 +87,7 @@ static func tint(l: Label, c: Color) -> void:
 
 
 ## A word on row `base`, from `x` on, or with its middle there.
-static func word(text: String, z: int, state: String, x: float, base: float, centred := false) -> Label:
+static func _t_word(text: String, z: int, state: String, x: float, base: float, centred := false) -> Label:
 	var l := Label.new()
 	var up: float = roundf(face().get_ascent(z))
 	l.text = text
@@ -248,3 +248,10 @@ class Choice:
 		draw_string(CloseView.face(), Vector2(x, foot), t, HORIZONTAL_ALIGNMENT_LEFT, -1, _z, Color.WHITE)
 		if has_focus():
 			CloseView.edge(self, x - 14.0, x + w + 14.0, foot + 10.0)
+
+
+static func word(text: String, z: int, state: String, x: float, base: float, centred := false) -> Label:
+	var _t0 := Time.get_ticks_usec()
+	var _r: Label = _t_word(text, z, state, x, base, centred)
+	preload("res://view/_probe.gd").add("close_view.word", Time.get_ticks_usec() - _t0)
+	return _r
