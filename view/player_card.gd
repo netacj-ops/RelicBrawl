@@ -90,12 +90,12 @@ func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPAREN
 	_words.append([20.0, 31.0 if low else 56.0, title, Tempest.PLAQUE_INK])
 	var won := "%d win%s" % [c["wins"], "" if c["wins"] == 1 else "s"]
 	if card.get("mmr") is int:  # the server's word, put on by the view: checked() lets none in from another player
-		won = "MMR %d   " % card["mmr"] + won
+		won = "%s %d   " % ["MMR" if low else Rank.name_of(card["mmr"]), card["mmr"]] + won
 	if low:
 		if room.x > 300.0:
 			_words.append([room.x - 20.0 - PixelLetters.wide(won), 21.0, won, Tempest.CREAM])
 	else:
-		_words.append([20.0, 56.0 if title == "" else 74.0, won + "   %d KOs" % c["kos"], Tempest.CREAM])
+		_words.append([20.0, 56.0 if title == "" else 74.0, won + ("" if card.get("mmr") is int else "   %d KOs" % c["kos"]), Tempest.CREAM])
 	var small := Control.new()
 	small.size = room
 	small.mouse_filter = Control.MOUSE_FILTER_IGNORE

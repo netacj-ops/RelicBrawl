@@ -167,6 +167,7 @@ var title: TitleScreen = null  # the title, first thing in a run (view/title_scr
 var picker: StageSelect = null
 var versus: VersusScreen = null
 var room: RoomScreen = null  # online without a match: the lobby, or how it ended (view/room_screen.gd)
+var duel: DuelScreen = null  # online, over the room or the results: the stake of a fight for rating, to be accepted or not
 var _asked := ""  # the code this player typed; "": he made the room
 var loader: LoadScreen = null  # after it, while the fighters' art is still being read (view/load_screen.gd)
 static var splash: bool = DisplayServer.get_name() != "headless"  # headless (the tests) goes straight to the fight
@@ -320,6 +321,7 @@ func _exit_tree() -> void:
 	_end_gap()
 	Transition.wait = Callable()
 	Menu.seat = Callable()
+	ProfileScreen.account = Callable()
 
 
 func _ready() -> void:
@@ -354,6 +356,7 @@ func _ready() -> void:
 	moves = Moves.from_file()
 	_set_errors(tuning.errors, moves.errors)
 	PlayerNames.load_file()
+	_open_account()
 	var bad_controls: String = Bindings.load_file()
 	if bad_controls != "":
 		hud.show_message(bad_controls, 300)
@@ -734,7 +737,7 @@ func _solo_back() -> void:
 ## True while a screen is open over the fight: it does not step, and its keys wait.
 func _screen_open() -> bool:
 	return menu != null or picker != null or pause != null or controls != null or chooser != null or versus != null or loader != null \
-			or guide != null or credits != null or ruler != null or is_instance_valid(Replays.screen) or Replays.paused
+			or guide != null or credits != null or ruler != null or duel != null or is_instance_valid(Replays.screen) or Replays.paused
 
 
 ## The stage select: from the menu's Local play or Host online, or Esc after a win. A pick starts a fight there, or
@@ -1204,6 +1207,8 @@ func _open_net(code: String, link: Transport = null) -> void:
 	if link == null:
 		var rooms: String = _param("rooms")
 		var web := WebRtcTransport.new()
+		if Account.trusts(rooms):
+			web.key = Account.key()
 		web.open("%s/room/%s" % [rooms if rooms != "" else NetGame.ROOMS, code if code != "" else "new"], BuildId.value())
 		link = web
 	# The files' values, not the F4 panel's or an older load's: the build id that lets games into one room hashes the files.
@@ -1377,6 +1382,7 @@ func _net_tick() -> void:
 	var stepped: bool = net.tick(mine[0], mine.slice(1))
 	if not stepped:  # the session dropped this read (the lobby, a stall): light attack's memory ages only with the frames the sim gets
 		InputReader._attack = memory
+	_tick_rated()
 	if _camp:
 		_tick_camp()
 		return
@@ -1478,8 +1484,85 @@ func _show_room() -> void:
 		room.begin.connect(_confirm)
 		room.leave.connect(_back)
 		room.copy.connect(_copy_link)
+		room.kind.connect(_turn_room)
 		add_child(room)
 	room.show_state(RoomScreen.of(net, _asked == "", _asked), hud._message if hud._message_left > 0 else "")
+
+
+## Up or down in a room: what the host's match is for, or the other word of a room that ended.
+func _turn_room(way: int) -> void:
+	if room.shown.get("kind", -1) < 0:
+		room.turn()
+	elif way != 0:
+		net.rated.turn(way)
+		Tempest.Sound.play("move")
+
+
+## The fights for rating: the page with the stake while an offer is open, and what came of one.
+func _tick_rated() -> void:
+	var r: Rated = net.rated
+	if r.why != "":
+		hud.show_message(r.why, 240)
+		r.why = ""
+	if duel != null and (r.offer.is_empty() or net.over != ""):
+		duel.queue_free()
+		duel = null
+	elif duel == null and not r.offer.is_empty() and net.over == "" and not _screen_open():
+		var people: Array = r.on(net.room_cards).filter(func(one: Array) -> bool: return r.mmr.has(one[0]))
+		if people.size() != 2:
+			return  # the host tells the cards twice a second
+		var inks: Array[Color] = [PLAYER_COLOURS[0], PLAYER_COLOURS[1]]
+		for i in 2:
+			if people[i][1] == "":
+				people[i][1] = "P%d" % (i + 1)
+		if people[0][0] != net.net.me:
+			people.reverse()
+			inks.reverse()
+		duel = DuelScreen.new(r.offer, people, inks)
+		duel.answered.connect(r.answer)
+		add_child(duel)
+	if room != null:
+		room.visible = duel == null
+	if results != null and results.visible and net.session != null and (r.id != "" or not r.result.is_empty()) and results.get_node_or_null("Rating") == null:
+		var line := RatingLine.new(r.kind, net.name_of(net.me), net.name_of(1 - net.me), r.stake.me, r.stake.them)
+		line.name = "Rating"
+		results.add_child(line)
+	if r.result.is_empty():
+		return
+	if results != null:
+		if results.get_node_or_null("Rating") == null:
+			return  # it opens with them
+		(results.get_node("Rating") as RatingLine).take(r.result)
+	elif net.over != "":
+		net.over += "\n" + r.line()
+	elif net.session == null:
+		hud.show_message(r.line(), 600)
+	else:
+		return  # the results are about to open
+	r.result = {}
+
+
+## The first player's account (net/account.gd), on the web only. It outlives this scene, which is made anew after every room.
+func _open_account() -> void:
+	var rooms: String = _param("rooms")
+	if not OS.has_feature("web") or Records.path == "" or not Account.trusts(rooms):
+		return
+	var account: Account = get_tree().root.get_node_or_null("Account")
+	if account == null:
+		account = Account.new(rooms if rooms != "" else NetGame.ROOMS)
+		account.name = "Account"
+		get_tree().root.add_child.call_deferred(account)
+	account.told.connect(_account_told)
+	_account_told()
+
+
+func _account_told() -> void:
+	var account: Account = get_tree().root.get_node_or_null("Account")
+	if account != null and account.there:
+		ProfileScreen.account = func(page: ProfileScreen) -> void:
+			var own := AccountScreen.new(account)
+			own.back.connect(page._read)
+			Menu.over(page, own)
 
 
 ## Try again, after a room that gave no answer: the same code once more, or another new room.
@@ -1980,7 +2063,7 @@ func _show_results() -> void:
 	var won: bool = sim.winner() != -1 and _won_at >= 0 and (net == null or net.session == null or net.session.decided())
 	hud.results = results != null
 	hud.game_age = (0 if decisive.plays() else maxi(sim.frame - _won_at - finisher.wait(_won_at), 0)) if won else -1
-	var aside: bool = (chooser != null and (net != null or solo != "")) or (picker != null and net != null)  # the fighter or stage select over the results, which wait behind it
+	var aside: bool = (chooser != null and (net != null or solo != "")) or (picker != null and net != null) or duel != null  # the fighter or stage select over the results, which wait behind it
 	var decider: bool = won and _ties()
 	if decider:
 		hud.banner = "SUDDEN DEATH"  # in the GAME beat's place: the HUD shows no beat under a banner
@@ -2097,8 +2180,12 @@ func _open_results() -> void:
 	decisive.clear()
 	var told: Dictionary = _told if not _told.is_empty() else _tell_match()
 	_told = {}
+	if net != null and (net.rated.id != "" or not net.rated.result.is_empty()):
+		told["rated"] = true
 	var colours: Array[Color] = []  # with teams the team's, as on the HUD
 	colours.assign(range(count).map(hud.seat_colour))
+	if net != null and net.rated.offered(net.rules, net.people(Array(net.net.peers()))):
+		ResultsScreen.more = [["Ranked rematch", net.rated.ask.bind("ranked")]]  # its plain Rematch is a friendly one
 	results = ResultsScreen.new(sim, colours, sim.start_lives, net != null, hud.tags, hud.bots, [hud.kos, hud.sds], told)
 	ResultsScreen.more = []  # read; a static must not hold somebody's Callable until the game quits
 	for i: int in results.men:
@@ -3129,7 +3216,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				JOY_BUTTON_A:
 					_back()
 				_:
-					room.turn()
+					_turn_room(1 if button.button_index == JOY_BUTTON_DPAD_DOWN else -1)
 		elif net != null and net.net.me == 0 and net.session == null and controls == null and not _screen_open() and button.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
 			net.delay_choice = clampi(net.delay_choice + (1 if button.button_index == JOY_BUTTON_DPAD_RIGHT else -1), -1, 4)  # the lobby's Left/Right on a pad
 	var key := event as InputEventKey
@@ -3155,7 +3242,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if net.net.me == 0 and net.session == null:
 					net.delay_choice = clampi(net.delay_choice + (1 if key.physical_keycode == KEY_RIGHT else -1), -1, 4)
 			KEY_UP, KEY_DOWN when room != null:
-				room.turn()
+				_turn_room(1 if key.physical_keycode == KEY_DOWN else -1)
 			KEY_C:
 				if net.session != null and not net.session.desync.is_empty():  # the ending's "Press C to copy a report"
 					DisplayServer.clipboard_set(net.desync_report())
@@ -3209,7 +3296,7 @@ func _confirm() -> void:
 	elif sim.winner() != -1 and results == null and _won_at >= 0 and not paused and not _screen_open():
 		_skip = _skip or sim.frame - _won_at >= SKIP_FROM
 	elif net != null:
-		if controls == null and chooser == null and picker == null and not (net.session != null and _ties()):  # F8's screen is open: a pad's Start starts no match under it; nor a plain rematch in place of a decider
+		if controls == null and chooser == null and picker == null and duel == null and not (net.session != null and _ties()):  # F8's screen is open: a pad's Start starts no match under it; nor a plain rematch in place of a decider
 			net.confirm()
 	elif sim.winner() != -1 and not _screen_open():
 		_next_match()

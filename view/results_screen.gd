@@ -94,7 +94,7 @@ var _weather: Array[Node2D] = []
 ## stats (with 2 they only repeat the other's falls); view only: online a late joiner may have heard fewer.
 ## `extra`, all optional: "stage": the map; "stats": MatchStats, every row gets its numbers; "frames": the fight's length, shown as
 ## Time m:ss; "header": a line of the set ("Set 1 - 0"); "rows": the places to show instead of this sim's (a
-## decider: the first match's, its winner first).
+## decider: the first match's, its winner first); "rated": the two rows stand higher, over view/rating_line.gd.
 func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, names := PackedStringArray(), bots: Array[bool] = [],
 		tally: Array = [], extra := {}) -> void:
 	_stage = extra.get("stage", _stage)
@@ -170,7 +170,7 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	var score: Variant = extra.get("score")  # after a decider the first match's, as its rows
 	if score == null and sim.rules.mode == MatchRules.Mode.TIME:
 		score = sim.get("score")  # part 2's, a number a fighter
-	_table(root, rows, colours, score, low)
+	_table(root, rows, colours, score, low, extra.get("rated", false))
 	_choices(root)
 	root.add_child(_told)
 	root.add_child(_corner)
@@ -304,11 +304,13 @@ func _man(root: Control, i: int, light: Dictionary, at: Vector2, dot: float, tur
 
 
 ## The places: who, and his numbers in three columns. Behind Details: his falls, whom he knocked out.
-func _table(root: Control, rows: Array, colours: Array[Color], score: Variant, low: float) -> void:
+func _table(root: Control, rows: Array, colours: Array[Color], score: Variant, low: float, rated := false) -> void:
 	var few: bool = rows.size() <= 2
 	var many: bool = rows.size() > 4  # smaller words, closer rows, no line of whom he knocked out
+	if rated:
+		low = 0.0
 	var y0: float = (222.0 if few else 196.0) + low * (1.0 if few else 0.8)
-	var pitch: float = 88.0 if few else (66.0 if low == 0.0 else 62.0)
+	var pitch: float = 78.0 if rated else 88.0 if few else (66.0 if low == 0.0 else 62.0)
 	if many:
 		y0 = 180.0 + low * 0.8
 		pitch = minf(floorf((434.0 - y0) / (rows.size() - 1)), 50.0)

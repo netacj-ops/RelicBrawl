@@ -1,6 +1,8 @@
 // Relic Brawl rooms: WebRTC signalling only (docs/net/DESIGN.md §6). A host opens /room/new and gets a short
 // code; friends open /room/CODE. The Durable Object checks the build, hands out seats and relays offers, answers
 // and ICE candidates between seats. No game data passes through here.
+// Accounts and the rating (the Ledger at the end): POST /account keeps a player's numbers under a silent key, and two
+// seats of a room may fight for rating, which the room witnesses. Without the LEDGER binding all of it is off.
 import { DurableObject } from "cloudflare:workers";
 
 const SEATS = 8; // the most a room can hold; the host's hello says how many his build plays with (2 if it does not say)
@@ -15,6 +17,29 @@ const ICE = [{ urls: ["stun:stun.cloudflare.com:3478"] }];
 // (env.JOINS, cloudflare.config.ts) slows it, but one TURN login lasts 4 hours, so the paid relay is still open to
 // anyone who scripts it. There is no billing alert (the owner's call).
 const ORIGINS = /^(https:\/\/relic-brawl-(mvp|online)\.scratch-2026-11-27-0a6e7c\.workers\.dev|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
+
+const KEY = /^[0-9a-f]{32}$/; // a player's silent key: 128 random bits made by his game. Only its hash is kept
+const MAX_DATA = 16000; // bytes of a player's numbers, titles, cards and colours
+const KINDS = { ranked: { k: 32, daily: 3 }, duel: { k: 200, daily: 1 } }; // the most points one fight moves (Elo's K); fights a day for one pair
+const FIRST = 1200; // a new player's rating
+const DUE_MS = 15000; // after the first word that a rated fight ended, the other game has this long to say so too
+const ALIVE_MS = 12000; // in a rated fight each game pings every 5 s: one silent this long is gone
+const BEGIN_MS = 60000; // after both said yes, both games have this long to say that they began
+const OFFERS = 20; // offers of a rated fight a host's socket gets: each fight costs the room's storage some writes
+const TRIES = 5; // times a result is taken to the Ledger again when it cannot be reached
+const DAY_MS = 86400000;
+const DISPUTES = 5; // so many different players with whom a fight ended in dispute within a week: then no rated fight for a week
+const NEWCOMERS = 2000; // new accounts a day at most, so that junk ones cannot use up WRITES
+const DAILY_OFFERS = 40; // offers a player gets a day in all rooms: each costs the rooms some writes, and a fight for nobody counts for no pair
+const UNUSED_MS = 180 * DAY_MS; // an account that never fought for rating and was not used for so long is deleted
+const WRITES = 40000; // rows the Ledger writes a day at most: the free plan's 100,000 are shared with the rooms
+
+const hashed = async (key) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key))), (b) => b.toString(16).padStart(2, "0")).join("");
+const ledger = (env) => env.LEDGER.get(env.LEDGER.idFromName("ledger"));
+const whole = (v, low, high) => Number.isInteger(v) && v >= low && v <= high;
+
+// What a fight of `kind` moves if `mine` beats `theirs`: no more than the loser has, so nobody falls below 0.
+const gain = (kind, mine, theirs) => Math.min(Math.round(KINDS[kind].k * (1 - 1 / (1 + 10 ** ((theirs - mine) / 400)))), theirs);
 
 // A refusal is sent as a message and a close: a browser cannot read the status of a failed WebSocket.
 function refused(why) {
@@ -46,18 +71,53 @@ async function iceServers(env) {
   }
 }
 
+// An IPv6 home or server picks its address from a whole /64: count the /64 (the first 4 of its 8 groups).
+function address(request) {
+  const ip = request.headers.get("CF-Connecting-IP") || "";
+  const [h, t = ""] = ip.split("::"), head = h ? h.split(":") : [], tail = t ? t.split(":") : [];
+  return ip.includes(":") ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill("0"), ...tail].slice(0, 4).join(":") : ip;
+}
+
+// POST /account {do: "load" | "save" | "delete", key, rev, data}: always 200 with JSON, {error} if it did not work.
+async function account(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  if (!ORIGINS.test(origin)) return new Response("This page may not use the accounts", { status: 403 });
+  const headers = { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Headers": "Content-Type", Vary: "Origin", "Cache-Control": "no-store", "Content-Type": "application/json" };
+  const say = (o) => new Response(JSON.stringify(o), { headers });
+  if (request.method === "OPTIONS") return say({});
+  if (request.method !== "POST" || !env.LEDGER) return say({ error: "No accounts here" });
+  const from = address(request);
+  if (env.ACCOUNTS && from && !(await env.ACCOUNTS.limit({ key: from })).success) return say({ error: "Too many tries: wait a minute and try again" });
+  const long = Number(request.headers.get("Content-Length")); // without it a body of any size would be read
+  if (!(long > 0 && long <= 4 * MAX_DATA)) return say({ error: "Too much" });
+  let msg;
+  try {
+    msg = JSON.parse(await request.text());
+  } catch {}
+  if (!msg || typeof msg !== "object" || typeof msg.key !== "string" || !KEY.test(msg.key)) return say({ error: "No such account" });
+  try {
+    const hash = await hashed(msg.key);
+    if (msg.do === "load") return say((await ledger(env).load(hash)) || { error: "No such account" });
+    if (msg.do === "delete") return say(await ledger(env).remove(hash));
+    if (msg.do !== "save" || !whole(msg.rev, 0, 2 ** 31) || typeof msg.data !== "string" || new TextEncoder().encode(msg.data).length > MAX_DATA || msg.data.includes(msg.key)) return say({ error: "Not understood" });
+    const data = JSON.parse(msg.data);
+    if (data === null || typeof data !== "object" || Array.isArray(data)) return say({ error: "Not understood" });
+    return say(await ledger(env).save(hash, msg.rev, JSON.stringify(data)));
+  } catch (e) {
+    return say({ error: e instanceof SyntaxError ? "Not understood" : "The accounts cannot be reached now" });
+  }
+}
+
 export default {
   async fetch(request, env) {
+    if (new URL(request.url).pathname === "/account") return account(request, env);
     const m = new URL(request.url).pathname.match(/^\/room\/([A-Za-z0-9]{3,8})$/);
     if (!m) return new Response("Relic Brawl rooms", { status: 404 });
     if (request.headers.get("Upgrade") !== "websocket") return new Response("WebSocket only", { status: 426 });
     if (!ORIGINS.test(request.headers.get("Origin") || "")) return refused("This page may not use the Relic Brawl room server");
     // 20 joins a minute from one address: a few friends behind one router retrying, not a script collecting logins.
     // Cloudflare counts loosely and per location: it brakes bursts (60 at once: 40 seated), it is not an exact cap.
-    const ip = request.headers.get("CF-Connecting-IP") || "";
-    // An IPv6 home or server picks its address from a whole /64: count the /64 (the first 4 of its 8 groups).
-    const [h, t = ""] = ip.split("::"), head = h ? h.split(":") : [], tail = t ? t.split(":") : [];
-    const from = ip.includes(":") ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill("0"), ...tail].slice(0, 4).join(":") : ip;
+    const from = address(request);
     if (env.JOINS && from && !(await env.JOINS.limit({ key: from })).success) return refused("Too many tries: wait a minute and try again");
     const host = m[1] === "new";
     let code = m[1].toUpperCase();
@@ -88,7 +148,7 @@ export class Room extends DurableObject {
     for (const [ws, a] of all) {
       if (a.seat < 0) continue; // closed below, on an earlier join
       const pong = this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() || 0;
-      if (a.build && !locked && Date.now() - Math.max(a.at, pong) > (a.seat === 0 ? HOST_DEAD_MS : DEAD_MS)) {
+      if (a.build && !locked && !a.match && Date.now() - Math.max(a.at, pong) > (a.seat === 0 ? HOST_DEAD_MS : DEAD_MS)) {
         this.free(ws, a, "no ping"); // a closed laptop or a lost network: no close ever comes, so his seat would stay taken
         continue;
       }
@@ -105,7 +165,7 @@ export class Room extends DurableObject {
     let refuse = "";
     if (host && taken.length > 0) refuse = "Could not make a room: try again";
     else if (!host && !taken.includes(0)) refuse = "No room with that code";
-    else if (seated.some((a) => a.locked)) refuse = "That match has already started";
+    else if (seated.some((a) => a.locked || a.match)) refuse = "That match has already started";
     else if (taken.length >= (seated.find((a) => a.seat === 0)?.seats || SEATS)) refuse = "That room is full";
     if (refuse) return refused(refuse);
     const pair = new WebSocketPair();
@@ -158,8 +218,9 @@ export class Room extends DurableObject {
       if (me.seat === 0) me.seats = Math.min(Math.max(msg.seats | 0, 2), SEATS);
       ws.serializeAttachment(me);
       const ready = others.filter(([, a]) => a.build);
-      ws.send(JSON.stringify({ you: me.seat, code: me.code, peers: ready.map(([, a]) => a.seat), ice }));
+      ws.send(JSON.stringify({ you: me.seat, code: me.code, peers: ready.map(([, a]) => a.seat), ice, ...(this.env.LEDGER ? { rated: 1 } : {}) }));
       for (const [o] of ready) o.send(JSON.stringify({ joined: me.seat }));
+      if (ready.length > 1) this.callOff("Only two can fight for rating"); // a third came in over an open offer
       return;
     }
     if (msg.lock === 0 && me.seat === 0) {
@@ -179,9 +240,11 @@ export class Room extends DurableObject {
     if (msg.kick !== undefined && me.seat === 0) {
       // The host gave up connecting to a newcomer (a hidden tab, a blocked network): his seat must not stay taken.
       const him = others.find(([, a]) => a.seat === msg.kick && a.build);
+      if (him?.[1].match) return; // he is in a rated fight: only its end, or he himself, takes him out
       if (him) this.free(him[0], him[1], "kicked", "The host could not connect to you: join again with the same code");
       return;
     }
+    if (this.env.LEDGER && msg.to === undefined) return this.rated(ws, me, msg);
     // After hello: only relays, {"to": seat, "sdp" | "ice": ...}, and only those fields: a player's message must
     // never read as the room's own ({"error"}, {"you"}, {"left"}).
     const to = others.find(([, a]) => a.seat === msg.to && a.build);
@@ -211,13 +274,347 @@ export class Room extends DurableObject {
     }
   }
 
-  webSocketClose(ws) {
+  async webSocketClose(ws) {
     const me = ws.deserializeAttachment();
+    if (me.match && this.ctx.storage.kv.get("match")?.id === me.match) {
+      ws.serializeAttachment({ ...me, seat: -1 }); // a closing socket may still be listed: settle must not take him for seated
+      // The other is told he left once the fight is settled (settle): the players' own link may still carry it on.
+      return this.ended(me, (m, i) => (m.gone[i] = true));
+    }
     if (!me.build || me.seat < 0) return; // never got past hello, or freed above: nobody to tell, or told already
     this.tellLeft(ws, me.seat);
+    if (me.offer) this.callOff("The other player left");
   }
 
   webSocketError(ws) {
-    this.webSocketClose(ws);
+    return this.webSocketClose(ws);
+  }
+
+  // ---- Fights for rating. The host picks the kind, both are shown the stake, both say yes, and the room waits for both
+  // games to tell the same end. Nothing here touches the fight itself. The running one is kept in storage, as {id, kind,
+  // seats, players, gains, began, report, gone, tries}, the lists in the order of the seats.
+
+  // Everybody past hello, lowest seat first: [[socket, attachment], ...].
+  seated() {
+    return this.ctx.getWebSockets().map((ws) => [ws, ws.deserializeAttachment()]).filter(([, a]) => a.build && a.seat >= 0).sort((a, b) => a[1].seat - b[1].seat);
+  }
+
+  tell(msg, to = this.seated()) {
+    for (const [ws] of to) {
+      try {
+        ws.send(JSON.stringify(msg));
+      } catch {} // already closing
+    }
+  }
+
+  tellRatings() {
+    this.tell({ mmr: this.seated().filter(([, a]) => a.player).map(([, a]) => [a.seat, a.mmr]) });
+  }
+
+  async rated(ws, me, msg) {
+    if (msg.account !== undefined) {
+      // One try a socket, so wrong keys are slowed by the limit on joins.
+      if (me.knocked || typeof msg.account !== "string" || !KEY.test(msg.account)) return;
+      ws.serializeAttachment({ ...me, knocked: true });
+      let who = null;
+      try {
+        who = await ledger(this.env).seat(await hashed(msg.account));
+      } catch {}
+      if (!who) return this.callOff("The ratings cannot be reached now");
+      ws.serializeAttachment({ ...ws.deserializeAttachment(), player: who.id, mmr: who.rating });
+      this.tellRatings();
+      return this.offer();
+    }
+    if (msg.kind !== undefined && me.seat === 0 && !me.match) {
+      if (typeof msg.kind !== "string" || (msg.kind !== "" && !Object.hasOwn(KINDS, msg.kind))) return;
+      this.clear({ kind: msg.kind });
+      this.tell({ kind: msg.kind });
+      return this.offer();
+    }
+    if (msg.answer !== undefined && me.offer && msg.answer === me.offer.id) {
+      if (msg.yes !== true) return this.callOff("The fight for rating was declined");
+      ws.serializeAttachment({ ...me, yes: true });
+      const two = this.seated();
+      if (two.length === 2 && two.every(([, a]) => a.yes && a.offer?.id === msg.answer)) await this.go(two, me.offer);
+      return;
+    }
+    if (!me.match) return;
+    if (msg.began === me.match) {
+      const m = this.ctx.storage.kv.get("match");
+      if (!m || m.began[m.seats.indexOf(me.seat)]) return;
+      m.began[m.seats.indexOf(me.seat)] = true;
+      this.ctx.storage.kv.put("match", m);
+    } else if (msg.report === me.match) {
+      // How his game saw it end: {winner: seat or -1, frame, sum}, or {lost} the other, or that he himself {left}.
+      const r = msg.lost === 1 ? { lost: 1 } : msg.left === 1 ? { left: 1 } :
+        whole(msg.winner, -1, SEATS - 1) && whole(msg.frame, 1, 1e8) && whole(msg.sum, 0, 2 ** 32 - 1) ? { winner: msg.winner, frame: msg.frame, sum: msg.sum } : null;
+      if (r) await this.ended(me, (m, i) => (m.report[i] ??= r));
+    }
+  }
+
+  // Every seat forgets the open offer; `host`: what the host's seat remembers from here on.
+  clear(host = {}) {
+    for (const [ws, a] of this.seated()) ws.serializeAttachment({ ...a, kind: "", offer: null, yes: false, ...(a.seat === 0 ? host : {}) });
+  }
+
+  callOff(why) {
+    const host = this.seated().find(([, a]) => a.seat === 0);
+    if (!host || !host[1].kind) return;
+    this.clear();
+    this.tell({ kind: "", why });
+  }
+
+  // Once two players with accounts are here and a kind is picked: what each would win and lose, told to both.
+  async offer() {
+    const two = this.seated();
+    const kind = two[0]?.[1].kind;
+    if (!kind || two.length < 2) return;
+    if (two.length > 2) return this.callOff("Only two can fight for rating");
+    const ids = two.map(([, a]) => a.player);
+    if (!ids[0] || !ids[1] || two[0][1].offer) return;
+    const offers = (two[0][1].offers || 0) + 1;
+    if (offers > OFFERS) return this.callOff("Enough rated fights in this room: make a new one");
+    two[0][0].serializeAttachment({ ...two[0][1], offers });
+    let o = { why: "The ratings cannot be reached now" };
+    try {
+      o = await ledger(this.env).offer(kind, ids[0], ids[1]);
+    } catch {}
+    const now = this.seated(); // somebody may have come, gone or picked during the wait
+    if (now.length !== 2 || now[0][1].kind !== kind || now[0][1].offer || now.some(([, a], i) => a.player !== ids[i])) return;
+    if (o.why) return this.callOff(o.why);
+    const offer = { id: crypto.randomUUID(), kind, gains: o.gains };
+    now.forEach(([ws, a], i) => {
+      ws.serializeAttachment({ ...a, mmr: o.ratings[i], offer, yes: false });
+      this.tell({ offer: offer.id, kind, me: o.ratings[i], them: o.ratings[1 - i], win: o.gains[i], lose: o.gains[1 - i] }, [[ws]]);
+    });
+  }
+
+  // Both said yes: the room is shut and both games begin.
+  go(two, offer) {
+    this.ctx.storage.kv.put("match", { id: offer.id, kind: offer.kind, seats: two.map(([, a]) => a.seat), players: two.map(([, a]) => a.player),
+      gains: offer.gains, began: [false, false], report: [null, null], gone: [false, false], tries: 0 });
+    this.clear();
+    for (const [ws, a] of this.seated()) ws.serializeAttachment({ ...a, match: offer.id, at: Date.now(), locked: a.seat === 0 });
+    this.tell({ go: offer.id, kind: offer.kind });
+    return this.ctx.storage.setAlarm(Date.now() + BEGIN_MS);
+  }
+
+  // `note` writes down what became of `me` in the running fight; once nothing more is to come, or DUE_MS later, it is settled.
+  async ended(me, note) {
+    const m = this.ctx.storage.kv.get("match");
+    if (!m || m.id !== me.match || m.verdict !== undefined) return; // decided already: only the Ledger is waited for
+    const before = JSON.stringify(m);
+    note(m, m.seats.indexOf(me.seat));
+    if (JSON.stringify(m) === before) return; // told again: nothing to write
+    const due = m.began[0] && m.began[1] && !m.due && m.report.some(Boolean);
+    if (due) m.due = true;
+    this.ctx.storage.kv.put("match", m);
+    if (m.began[0] !== m.began[1]) {
+      // Only one said it began. The silent one's going decides nothing: his game may be playing on. The other's word does.
+      const k = m.began.indexOf(true);
+      return m.report[k] || m.gone[k] ? this.settle(m) : undefined;
+    }
+    if (!m.began[0] || [0, 1].every((k) => m.report[k] || m.gone[k])) return this.settle(m);
+    // A closed room socket alone ends nothing: the players' own link may carry the fight on, and the other game will say.
+    if (due) await this.ctx.storage.setAlarm(Date.now() + DUE_MS);
+  }
+
+  async alarm() {
+    const m = this.ctx.storage.kv.get("match");
+    if (!m || (m.verdict === undefined && m.began[0] && m.began[1] && !m.report.some(Boolean))) return; // both began in time: they fight on
+    await this.settle(m);
+  }
+
+  // Whose the fight is: 0 or 1, the place in the match's lists. Both games tell the same end: its winner. Else one of them
+  // alone is gone, or says it stood still: it loses. Nobody's: -1, or -2, which is noted (Ledger.dispute), if they are at odds, if both say
+  // the other is lost, if one says so or tells the end while the other is here and silent (a loser may have cut the players' link), or if one fought it to the end and won while the other never said it began: else silence would save every loser.
+  verdict(m) {
+    if (!m.began[0] || !m.began[1]) {
+      const k = m.began.indexOf(true);
+      return k >= 0 && m.report[k]?.frame && m.report[k].winner === m.seats[k] ? -2 : -1;
+    }
+    const [a, b] = m.report;
+    if (a && b) {
+      if (!a.left !== !b.left) return a.left ? 1 : 0;
+      if (!a.frame && !b.frame) return a.left ? -1 : -2;
+      return a.winner === b.winner && a.frame === b.frame && a.sum === b.sum ? m.seats.indexOf(a.winner) : -2;
+    }
+    const alive = [0, 1].map((i) => {
+      if (m.report[i]) return !m.report[i].left;
+      const his = this.seated().find(([, s]) => s.match === m.id && s.seat === m.seats[i]);
+      return !m.gone[i] && !!his && Date.now() - Math.max(his[1].at, this.ctx.getWebSocketAutoResponseTimestamp(his[0])?.getTime() || 0) <= ALIVE_MS;
+    });
+    if (alive[0] === alive[1]) return alive[0] ? -2 : -1;
+    const here = alive[0] ? 0 : 1;
+    return m.report[here]?.winner === m.seats[1 - here] ? -1 : here; // the other had won and closed his game too soon to say so
+  }
+
+  async settle(m) {
+    const won = m.verdict ?? this.verdict(m);
+    let r = null;
+    if (won !== -1) {
+      if (m.verdict === undefined) {
+        m.verdict = won;
+        this.ctx.storage.kv.put("match", m); // before the wait: a report that comes in during it changes nothing
+      }
+      try {
+        // Against both, but against him alone who never said it began.
+        if (won < 0) await ledger(this.env).dispute([0, 1].filter((i) => !m.began[i] || m.began[1 - i]).map((i) => [m.players[i], m.players[1 - i]]));
+        else r = await ledger(this.env).settle(m.id, m.kind, m.players[won], m.players[1 - won], m.gains[won]);
+      } catch {
+        if (this.ctx.storage.kv.get("match")?.id !== m.id) return;
+        if (m.tries < TRIES) {
+          this.ctx.storage.kv.put("match", { ...m, tries: m.tries + 1 });
+          return this.ctx.storage.setAlarm(Date.now() + DUE_MS * 2 ** m.tries);
+        }
+      }
+    }
+    if (this.ctx.storage.kv.get("match")?.id !== m.id) return; // settled by another message during the wait
+    for (const [ws, a] of this.seated()) {
+      if (a.match !== m.id) continue;
+      ws.serializeAttachment({ ...a, match: "", ...(m.began[0] && m.began[1] ? {} : { locked: false }), ...(r ? { mmr: r.ratings[m.seats.indexOf(a.seat) === won ? 0 : 1] } : {}) });
+    }
+    this.tell({ result: m.id, winner: r ? m.seats[won] : -1, points: r ? r.points : 0 });
+    this.tellRatings();
+    for (const seat of m.seats) if (!this.seated().some(([, a]) => a.seat === seat)) this.tell({ left: seat });
+    await this.ctx.storage.deleteAll(); // an emptied room leaves nothing behind, as before
+  }
+}
+
+// Every account and every rated result, in one object's own SQLite: it does one thing after the other, so a result, its
+// winner and its loser are written together or not at all. Of a key only the hash comes here.
+export class Ledger extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS player (id INTEGER PRIMARY KEY AUTOINCREMENT, hash TEXT NOT NULL UNIQUE, rating INTEGER NOT NULL DEFAULT ${FIRST},
+      best INTEGER NOT NULL DEFAULT ${FIRST}, won INTEGER NOT NULL DEFAULT 0, lost INTEGER NOT NULL DEFAULT 0, rev INTEGER NOT NULL DEFAULT 0, data TEXT NOT NULL DEFAULT '{}', seen INTEGER NOT NULL)`);
+    this.sql.exec("CREATE TABLE IF NOT EXISTS result (id TEXT PRIMARY KEY, day INTEGER NOT NULL, kind TEXT NOT NULL, winner INTEGER NOT NULL, loser INTEGER NOT NULL, points INTEGER NOT NULL) WITHOUT ROWID");
+    this.sql.exec("CREATE INDEX IF NOT EXISTS won ON result (winner, loser, day)");
+    this.sql.exec("CREATE INDEX IF NOT EXISTS lost ON result (loser)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS dispute (player INTEGER NOT NULL, foe INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (player, foe)) WITHOUT ROWID");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS swept (day INTEGER NOT NULL)");
+  }
+
+  // shortcut: counted in memory, so it starts again when the object has slept; a table if somebody ever works around it
+  spend(rows) {
+    const day = Math.floor(Date.now() / DAY_MS);
+    if (day !== this.day) [this.day, this.spent, this.made, this.offered] = [day, 0, 0, new Map()];
+    if (this.spent + rows > WRITES) throw new Error("daily limit");
+    this.spent += rows;
+  }
+
+  row(by, value) {
+    return this.sql.exec(`SELECT * FROM player WHERE ${by} = ?`, value).toArray()[0];
+  }
+
+  load(hash) {
+    const p = this.row("hash", hash);
+    if (p) this.used(p);
+    return p ? { rev: p.rev, data: p.data, rating: p.rating, best: p.best, won: p.won, lost: p.lost } : null;
+  }
+
+  make(hash) {
+    this.spend(0); // a new day first
+    if (this.made >= NEWCOMERS) throw new Error("daily limit"); // before the rows are counted: who is refused writes none
+    this.spend(2);
+    this.made++;
+    this.sweep();
+    this.sql.exec("INSERT INTO player (hash, seen) VALUES (?, ?)", hash, Date.now());
+  }
+
+  // Once a day: accounts nobody uses, without a fight for rating.
+  sweep() {
+    const day = Math.floor(Date.now() / DAY_MS);
+    if (this.sql.exec("SELECT day FROM swept WHERE day = ?", day).toArray().length) return;
+    this.sql.exec("DELETE FROM swept");
+    this.sql.exec("INSERT INTO swept (day) VALUES (?)", day);
+    const old = Date.now() - UNUSED_MS;
+    this.sql.exec("DELETE FROM dispute WHERE player IN (SELECT id FROM player WHERE seen < ? AND won = 0 AND lost = 0)", old);
+    this.sql.exec("DELETE FROM player WHERE seen < ? AND won = 0 AND lost = 0", old);
+  }
+
+  // He is still there: written down once in 30 days.
+  used(p) {
+    if (Date.now() - p.seen > 30 * DAY_MS) this.sql.exec("UPDATE player SET seen = ? WHERE id = ?", Date.now(), p.id);
+  }
+
+  // `rev`: the last one this device saw. An older one: another device saved since, and its data goes back to be joined.
+  save(hash, rev, data) {
+    const p = this.row("hash", hash);
+    if (!p && rev > 0) return { gone: 1 }; // deleted from another device
+    if (p && p.rev !== rev) return { ...this.load(hash), newer: 1 };
+    if (!p) this.make(hash);
+    if (p?.data !== data) {
+      this.spend(1);
+      this.sql.exec("UPDATE player SET data = ?, rev = rev + 1, seen = ? WHERE hash = ?", data, Date.now(), hash);
+    }
+    const { data: _, ...rest } = this.load(hash);
+    return rest;
+  }
+
+  remove(hash) {
+    const p = this.row("hash", hash);
+    if (p) {
+      this.ctx.storage.transactionSync(() => {
+        this.sql.exec("DELETE FROM result WHERE winner = ? OR loser = ?", p.id, p.id);
+        this.sql.exec("DELETE FROM dispute WHERE player = ?", p.id);
+        this.sql.exec("DELETE FROM player WHERE id = ?", p.id);
+      });
+    }
+    return { gone: 1 };
+  }
+
+  // A player sits down in a room: his number here and his rating.
+  seat(hash) {
+    if (!this.row("hash", hash)) this.make(hash);
+    const p = this.row("hash", hash);
+    this.used(p);
+    return { id: p.id, rating: p.rating };
+  }
+
+  fought(kind, a, b) {
+    return this.sql.exec("SELECT count(*) AS n FROM result WHERE ((winner = ? AND loser = ?) OR (winner = ? AND loser = ?)) AND day = ? AND kind = ?",
+      a, b, b, a, Math.floor(Date.now() / DAY_MS), kind).one().n;
+  }
+
+  // His last DISPUTES disputes lie within a week, and the newest is not a week old.
+  barred(player) {
+    const at = this.sql.exec("SELECT at FROM dispute WHERE player = ? ORDER BY at DESC LIMIT ?", player, DISPUTES).toArray().map((d) => d.at);
+    return at.length === DISPUTES && at[0] - at.at(-1) < 7 * DAY_MS && Date.now() - at[0] < 7 * DAY_MS;
+  }
+
+  // A fight ended at odds. Who lied cannot be known, so mostly it is noted for both, [[player, with whom], ...]: the latest one with each
+  // other player, so nobody can shut an honest player out by himself.
+  dispute(notes) {
+    for (const [p, foe] of notes) if (this.row("id", p)) this.sql.exec("INSERT OR REPLACE INTO dispute (player, foe, at) VALUES (?, ?, ?)", p, foe, Date.now());
+  }
+
+  offer(kind, a, b) {
+    if (a === b) return { why: "Both of you are on the same account" };
+    const two = [this.row("id", a), this.row("id", b)];
+    if (!two[0] || !two[1]) return { why: "The ratings cannot be reached now" };
+    if (this.barred(a) || this.barred(b)) return { why: "Too many disputed results: no rated fight this week" };
+    if (this.fought(kind, a, b) >= KINDS[kind].daily) return { why: kind === "duel" ? "You two have fought today's Honor Duel" : "You two have fought today's ranked matches" };
+    this.spend(0);
+    if ([a, b].some((p) => (this.offered.get(p) || 0) >= DAILY_OFFERS)) return { why: "Enough rated fights for today" };
+    for (const p of [a, b]) this.offered.set(p, (this.offered.get(p) || 0) + 1);
+    const r = two.map((p) => p.rating);
+    return { ratings: r, gains: [gain(kind, r[0], r[1]), gain(kind, r[1], r[0])] };
+  }
+
+  // One result, once: told again it only answers again. The winner gets what the loser gives, which both were shown.
+  settle(id, kind, winner, loser, points) {
+    return this.ctx.storage.transactionSync(() => {
+      const done = this.sql.exec("SELECT points FROM result WHERE id = ?", id).toArray()[0];
+      const w = this.row("id", winner), l = this.row("id", loser);
+      if (done) return { points: done.points, ratings: [w?.rating ?? 0, l?.rating ?? 0] };
+      if (!w || !l || this.fought(kind, winner, loser) >= KINDS[kind].daily) return null; // deleted meanwhile, or a second room's fight came first
+      const d = Math.min(points, l.rating);
+      this.sql.exec("INSERT INTO result (id, day, kind, winner, loser, points) VALUES (?, ?, ?, ?, ?, ?)", id, Math.floor(Date.now() / DAY_MS), kind, winner, loser, d);
+      this.sql.exec("UPDATE player SET rating = rating + ?, best = max(best, rating + ?), won = won + 1, seen = ? WHERE id = ?", d, d, Date.now(), winner);
+      this.sql.exec("UPDATE player SET rating = rating - ?, lost = lost + 1, seen = ? WHERE id = ?", d, Date.now(), loser);
+      return { points: d, ratings: [w.rating + d, l.rating - d] };
+    });
   }
 }
