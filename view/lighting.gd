@@ -21,7 +21,6 @@ const DRAMA := 0.6
 const LIMITS := {"exposure": [0.55, 1.0], "shade": [0.0, 0.6], "rim_px": [1, 3], "edges": [0.0, 0.7], "front": [0.0, 0.5], "outline": [0.0, 0.7], "pool": [0.0, 0.4], "sky": [0.0, 0.5], "mute": [0.0, 0.4], "contrast": [0.0, 0.6], "sink": [0.0, 0.35]}
 # The screens outside a fight, one mood each: the painting sinks under the fighters and the words, which stay as they are
 const SCREENS := {
-	"title": {"contrast": 0.4, "sink": 0.12, "edges": 0.55},
 	"menu": {"mute": 0.05, "contrast": 0.4, "sink": 0.18, "edges": 0.55},
 	"storm": {"mute": 0.05, "contrast": 0.4, "sink": 0.22, "edges": 0.6}}  # behind the plain menu pages, the map select and the versus screen
 const VIEW := 2.0  # view px a world px, as main.gd's VIEW_SCALE

@@ -13,8 +13,7 @@ const FROM := 180.0  # view px
 const TO := 850.0
 const LEAN := 0.4  # px the band lies back for each px down
 const CORNERS: Array[Vector2] = [Vector2(203, 80), Vector2(259, 123), Vector2(451, 80), Vector2(610, 80), Vector2(653, 123), Vector2(706, 82), Vector2(757, 82)]
-const TWINKLE := preload("res://art/fx/shield_twinkle.png")
-const TWINKLES := 18
+const TWINKLE := 30  # frames a corner's glint lasts: a small diamond, 2 px to 6 px and back
 const TIP := preload("res://art/fx/move/tip.png")
 const TIP_TICKS: Array[int] = [0, 1, 3, 6, 9, 12]
 const TIPS: Array[Vector2] = [Vector2(203, 80), Vector2(757, 82)]
@@ -89,5 +88,8 @@ func _draw() -> void:
 		var c: Vector2 = CORNERS[(pass_no * 2 + j * 3) % CORNERS.size()]
 		var met: float = (c.x + c.y * LEAN - FROM) / (TO - FROM) * CROSSING  # the band's frame on this corner
 		var age: int = (_f - FIRST) % EVERY - int(met)
-		if age >= 0 and age < TWINKLES * 2:
-			draw_texture_rect_region(TWINKLE, Rect2(c - Vector2(9, 9), Vector2(18, 18)), Rect2(9 * (age / 2), 0, 9, 9))
+		if age >= 0 and age < TWINKLE:
+			var half: int = mini(mini(age, TWINKLE - 1 - age) / 4 + 1, 3)
+			for k in half:
+				for y: int in [k - half, half - 1 - k]:
+					draw_rect(Rect2(c + Vector2(-k - 1, y), Vector2(2 * k + 2, 1)), Color.WHITE)

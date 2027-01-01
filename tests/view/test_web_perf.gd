@@ -33,7 +33,7 @@ func _fights(title: TitleScreen, many: int) -> void:
 	title._t = maxf(title._t, TitleScreen.LATER)
 	for _n in 4000:
 		title._process(0.0)
-		if title._duel._read.size() >= many:
+		if title._duel._read.size() >= many and not title._still:
 			return
 		OS.delay_msec(5)
 
@@ -66,6 +66,13 @@ func test_the_title_reads_only_its_pairs_and_one_after_the_other() -> void:
 	assert_eq(again._duel._read.size(), 1, "its fight is there at once, kept")
 	again._process(0.0)
 	assert_eq(again._duel.modulate.a, 1.0, "the men stand there in the first picture")
+	assert_true(again._still, "the map stands still at first")
+	for _n in 4000:
+		again._process(0.0)
+		if not again._still:
+			break
+		OS.delay_msec(5)
+	assert_false(again._still, "its sea is read beside the game and comes in")
 	assert_eq(TitleScreen._task, -1, "the others wait")
 	assert_same(again._duel.ticks, kept[1], "the recording is not parsed again")
 	assert_eq(again._pair, 0)
@@ -133,14 +140,29 @@ func test_the_titles_press_waits_for_the_clash_and_no_longer() -> void:
 	assert_lte(TitleScreen.LEAVE, 30, "half a second at most")
 
 
-## The title's rain falls over the bridge and the fighters and under the letters, and costs a handful of pictures, not a node a drop.
-func test_the_titles_rain_keeps_its_place() -> void:
+## The title is a fight's own map in its own light, seen whole from a camera that stands still, under the letters.
+func test_the_title_stands_on_the_causeway_as_a_fight_has_it() -> void:
 	var title: TitleScreen = autofree(TitleScreen.new())
-	assert_lt(title._far.get_index(), title._duel.get_index(), "the fine rain far off is behind the fighters")
-	assert_lt(title._duel.get_index(), title._rain.get_index(), "the near rain is before them")
-	assert_lt(title._rain.get_index(), title._press.get_index(), "PRESS START stays easy to read")
-	assert_eq(title._rain.get_index() + 1, title._press.get_index() - 1, "and so does the logo, the one thing between")
-	assert_eq(title._far.get_child_count() + title._rain.get_child_count(), 0)
+	assert_eq(title._place.get_children(), [title._stage, title._lighting, title._duel], "the map, its light and shadows, the men")
+	assert_eq(title._lighting._id, TitleScreen.MAP)
+	assert_lt(title._place.get_index(), title._column.get_index(), "the name is over them")
+	assert_lt(title._place.get_index(), title._press.get_index(), "and PRESS START")
+	var at: Vector2 = title._place.position
+	title._process(3.0)
+	assert_eq(title._place.position, at, "no camera follows")
+	assert_gt(TitleScreen.DOWN + TitleScreen.Duel.FLOOR, 400.0)
+	assert_lt(TitleScreen.DOWN + TitleScreen.Duel.FLOOR, title._press.position.y, "PRESS START is not on their feet")
+
+
+## A blow and a thrown light in the recording light the men as in the fight.
+func test_the_titles_recorded_light_reaches_the_men() -> void:
+	var title: TitleScreen = autofree(TitleScreen.new())
+	var n: int = range(title._duel.ticks.size()).filter(func(k: int) -> bool: return title._duel.ticks[k][2].has("hits"))[0]
+	title._duel.show_tick(n)
+	assert_gt(title._lighting.flash_now(), 0.0)
+	var lit: Array = title._duel._under.get_children().filter(func(s: Sprite2D) -> bool: return s.visible and s.has_meta("kind_1") and s.material == s.get_meta("kind_1"))
+	assert_gt(lit.size(), 0)
+	assert_gt(float((lit[0].material as ShaderMaterial).get_shader_parameter("flash").a), 0.0, "the blow's light is on him")
 
 
 ## #1: 12 s of the web page's boot was the browser compiling the engine's own 3D shader, made however the game is drawn.

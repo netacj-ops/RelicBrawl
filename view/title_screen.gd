@@ -20,6 +20,9 @@ var _warm := Node2D.new()  # the light behind it
 var _place := Node2D.new()
 var _stage := StageView.new()  # the map as a fight shows it: the same picture, sea, rain and light
 var _lighting := Lighting.new()
+var _still := false  # what lives of the map (its sea, its moving clouds: 40 MB) is not here yet: it stands still
+var _alive: Array = []  # it is here, and goes to the graphics card a picture at a time before it is shown
+static var _plates: Array = []  # the map's still pictures, kept: a title opens on them at once
 var _duel: Duel
 var _pair := -1  # which of PAIRS fights now
 var _from := 0  # the frame it began on
@@ -66,7 +69,11 @@ func _init() -> void:
 	_place.add_child(_stage)
 	_lighting.grade = pixels
 	_place.add_child(_lighting)
-	_stage.show_stage(MAP, true, Packs.coming("map/" + MAP))
+	_still = not _first.is_empty() or Packs.coming("map/" + MAP)  # read as the title opens again, the sea alone held it
+	Packs.hurry("map/" + MAP)
+	_stage.show_stage(MAP, true, _still)
+	if _plates.is_empty():
+		_plates = StageView.layers(MAP, StageView.TRIAL_LOOKS, true, true).map(func(l: Dictionary) -> Texture2D: return load(StageView.DIR % MAP + String(l.file)))
 	_stage.look(Rect2(0, -DOWN, 960, 540))
 	_lighting.show_stage(MAP, _stage.stage)
 	_duel = Duel.new()
@@ -135,7 +142,18 @@ func _next() -> void:
 ## Reads the fights, one at a time and beside the game: the rain goes on. One that is read has its turn at the next
 ## change-over.
 func _take_in() -> void:
+	if not _alive.is_empty() and Transition.fresh.is_empty() and _pressed < 0:
+		_still = false
+		_stage.show_stage(MAP, true, false, true)
+		_stage.look(Rect2(0, -DOWN, 960, 540))
+		_stage.at_frame(int(_t * 60.0))
+		_alive = []  # the map holds them now
 	if _task < 0:
+		if _still and _alive.is_empty() and _pressed < 0 and not Packs.coming("map/" + MAP):
+			reading = true
+			_stop = false
+			_task = WorkerThreadPool.add_task(_read_map)
+			return
 		if _t < LATER or _pressed >= 0:
 			return
 		for pair in PAIRS:
@@ -149,6 +167,11 @@ func _take_in() -> void:
 		_task = -1
 		if _came.is_empty():  # no title was up as it came, or it was being left
 			return
+		if _came[0] == MAP:
+			_alive = _came[1]
+			_alive.map(Transition.read)
+			_came = []
+			return
 		_duel.take(_came)
 		for t: Texture2D in [_came[2], _came[4]] + _came[3].values() + _came[1][5].slice(1):  # drawn once now, not first at the change-over
 			Transition.read(t)
@@ -161,6 +184,21 @@ static func settle() -> void:
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
 	_came = []
+
+
+static func _read_map() -> void:
+	var got: Array = []
+	for l: Dictionary in StageView.layers(MAP):
+		if l.has("loop"):
+			got.append(StageView.DIR % MAP + String(l.file))
+	got.append_array(StageView.living_files(MAP, true))
+	for k in got.size():
+		if _stop or _up == 0:
+			break
+		got[k] = load(got[k])
+		OS.delay_msec(Duel.REST)
+	_came = [] if _stop or _up == 0 else [MAP, got]
+	reading = false
 
 
 static func _read_beside(path: String, kept: Array) -> void:
