@@ -7,6 +7,7 @@ extends CanvasLayer
 signal start
 
 const DECK := 437.0  # the causeway's walking line on the plate, in view px (tools/art/stages/build_old3.py title())
+const BLOODY := "han_vanguard_chief"  # ends in a finishing blow: not for who has those or the blood off
 const GRADE := Color(0.92, 0.86, 0.93)  # the fighters, toned into the dusk
 const DUSK := Color(0.9, 0.7, 0.62)  # and their spirit animals, which have no light maps: bronze stays bronze in the red light
 const SIZE := 0.85  # the fighters' size on the card (art/reference/owner_title_target.png): small, far out on the bridge
@@ -138,7 +139,7 @@ func _ready() -> void:
 func _next() -> void:
 	for _k in PAIRS.size():
 		_pair = (_pair + 1) % PAIRS.size()
-		if _duel.has(DIR + PAIRS[_pair]):
+		if _duel.has(DIR + PAIRS[_pair]) and (PAIRS[_pair] != BLOODY or Finisher.shows()):
 			break
 	_from = int(_t * 60.0)
 	_duel.turn(DIR + PAIRS[_pair])

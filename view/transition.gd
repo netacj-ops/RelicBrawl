@@ -91,10 +91,11 @@ void fragment() {
 	vec2 cell = floor((px - vec2(-6.0, 3.0) * n) / vec2(2.0, 1.0));
 	if (fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453) > 1.0 - 0.0016 * motes) c += 0.09;
 	if (wisp) c += 0.05;
+	c = mix(c, lum(c) * mix(vec3(1.12, 0.98, 0.90), key * 1.15, 0.35), 0.8);  // the plates are violet: storm grey in that light
 	float faces = dot(p / max(d, 1.0) * metric, vec2(0.5, -0.87)) * (inside ? 1.0 : -1.0);
-	faces = metric.y > 0.0 ? faces : side * -sign(p.x) * 0.8;  // the upright band has a right side and a left one
+	faces = metric.y > 0.0 ? faces : clamp(p.x / 45.0, -0.8, 0.8);  // the upright band has a right side and a left one
 	float cut = exp(-max(depth, 0.0) / 7.0) * (0.75 + 0.5 * lum(mid));
-	c += key * max(faces, 0.0) * cut * 0.30;  // a bright edge where it faces the light,
+	c += key * max(faces, 0.0) * cut * 0.5;  // a bright edge where it faces the light,
 	c *= 1.0 - 0.45 * max(-faces, 0.0) * exp(-max(depth, 0.0) / 26.0);  // a soft shadow on the other side,
 	c += key * 0.05 * exp(-abs(depth - 30.0) / 30.0) * lum(c);  // and lit air within
 	c = mix(c, mix(vec3(0.09, 0.0, 0.01), vec3(0.46, 0.04, 0.045), clamp(lum(c) * 2.0, 0.0, 1.0)), blood);
