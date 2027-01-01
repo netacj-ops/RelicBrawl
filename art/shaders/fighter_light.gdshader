@@ -196,15 +196,16 @@ void fragment() {
 		col = mix(col, lift, band * own * pale * max(toward * key_strength * mix(0.8, 1.0, drama) * min(key_near, 1.0), 0.3 * outline * (1.0 - toward)));
 		if (bold > 0.0 && zoom > 0.0) {
 			float side = clamp(lp.x * d.x / body_half, -1.0, 1.0);  // his large form: the side away from the source falls into the shade's colour, smoothly across him
-			float away = clamp(0.5 - 0.6 * side, 0.0, 1.0);
-			col = mix(col, max(col * tint * 0.5, c.rgb * 0.38), bold * 0.8 * away * away * (3.0 - 2.0 * away) * (1.0 - 0.6 * calm));
-			float w = 0.0;  // how near the outline toward the source is: full at it, out to nothing 4 game px inside
+			float away = clamp(0.3 - 0.7 * side, 0.0, 1.0);  // from past his middle: his front and his face keep their light
+			col = mix(col, max(col * tint * 0.5, c.rgb * 0.45), bold * 0.55 * away * away * (3.0 - 2.0 * away) * (1.0 - 0.6 * calm));
+			float w = 0.0;  // how near the outline toward the source is: full at it, out to nothing some 5 game px inside
 			for (int k = 4; k >= 1; k--) {
-				w = texture(TEXTURE, tc + d * (float(k) * thick) * px).a < 0.5 ? 1.25 - 0.25 * float(k) : w;
+				w = texture(TEXTURE, tc + d * (float(k) * 1.3 * thick) * px).a < 0.5 ? 1.25 - 0.25 * float(k) : w;
 			}
 			w *= w * (3.0 - 2.0 * w) * clamp((l - 0.06) / 0.1, 0.0, 1.0) * (1.0 - 0.25 * smoothstep(0.6, 0.9, l));  // not on his dark line, a little less on what is pale already
 			col = mix(col, min(col * 1.7 + ktint * 0.5, vec3(1.0)), bold * w * min(key_strength, 1.0) * min(key_near, 1.0));
-			col.r -= max(min(col.r, col.b) - col.g, 0.0) * 0.85 * bold;  // grey steel and lacquer never lean lilac in a tinted light: steel blue
+			float lilac = clamp((min(col.r, col.b) - col.g) * 8.0, 0.0, 1.0) * clamp(1.0 - (max(col.r, col.b) - col.g - 0.12) * 4.0, 0.0, 1.0);  // greyish pink and lilac only: red and blue cloth stay
+			col.r -= max(col.r - col.g, 0.0) * 0.85 * lilac * bold;  // grey steel and lacquer never lean lilac in a tinted light: steel blue
 		}
 		if (flash.a > 0.0 && zoom > 0.0) {  // a hit's light, a glowing move's: the parts that face it, fading with the way to it
 			vec2 to = vec2(flash_at.x * facing, flash_at.y) - lp;

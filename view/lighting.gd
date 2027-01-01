@@ -669,7 +669,7 @@ func _draw_beams() -> void:
 	var own: bool = beams.is_empty() and not _lights.is_empty() and _lights[0].far and _floor.position.y - _lights[0].at.y > 230.0
 	if own:  # a sun or moon high over the deck: four shafts from it down to the deck, none alike, as through broken cloud
 		var at: Vector2 = _lights[0].at
-		beams = {"from": [at.x, at.y], "wide": 60, "alpha": 0.11 * room(_mood), "slope": []}
+		beams = {"from": [at.x, at.y], "wide": 60, "alpha": 0.085 * room(_mood), "slope": []}
 		for n in BROKEN.size():
 			beams.slope.append((_floor.position.x + _floor.size.x * (0.22 + 0.19 * n) - 60.0 * n - at.x) / (_floor.position.y - at.y))
 	if beams.is_empty() or _level != FULL:
