@@ -454,7 +454,7 @@ func _put_up(f: Fighter, sim: Sim) -> void:
 
 
 func test_the_blade_strikes_to_its_tip() -> void:
-	for row: Array in [["nair", 28], ["ftilt", 45]]:  # px from his feet to the drawn tip
+	for row: Array in [["nair", 24], ["ftilt", 32]]:  # px from his feet to the drawn tip
 		for foe: String in Sim.fighter_list():
 			var far := 0
 			for gap in range(20, 80):
@@ -470,6 +470,18 @@ func test_the_blade_strikes_to_its_tip() -> void:
 					far = gap
 			gut.p("%s strikes the %s from %d px" % [row[0], foe, far])
 			assert_between(far, int(row[1]), int(row[1]) + 16, "%s, %s" % [row[0], foe])
+
+
+## The sabre wheel: one before him takes the first and the last cut, one behind him only the cut that passes there.
+func test_the_sabre_wheel() -> void:
+	for foe: String in Sim.fighter_list():
+		for row: Array in [[22, [30, 70]], [-22, [30]]]:
+			var sim := _sim(300, foe)
+			_put(sim, 0, 200, 120)
+			_put(sim, 1, 200 + row[0], 120)
+			sim.fighters[0].facing = 1
+			sim.fighters[0]._start_aerial(Moves.id_of("nair"))
+			assert_eq(_hits(_step(sim, N, 30)).map(func(e: Dictionary) -> int: return e.damage), row[1], "%s at %d" % [foe, row[0]])
 
 
 ## Nine tenths of his first size, and no animal of his stands much over him.
