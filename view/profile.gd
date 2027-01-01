@@ -184,7 +184,7 @@ static func checked(raw: Variant) -> Dictionary:
 		out["card"] = d["card"]
 	if d.get("fighter") is String and d["fighter"] in Sim.fighter_list():
 		out["fighter"] = d["fighter"]
-	out["alt"] = MatchRules._int(d.get("alt"), 0, 0, colours(out["fighter"]).size() - 1)
+	out["alt"] = MatchRules._int(d.get("alt"), 0, 0, MatchRules.SEATS - 1)  # one he has not is drawn as none (alt_look); asking for his read all of main.gd, and a room's first ping waited
 	for k: String in ["wins", "matches", "kos"]:
 		out[k] = MatchRules._int(d.get(k), 0, 0, 999999)
 	return out
