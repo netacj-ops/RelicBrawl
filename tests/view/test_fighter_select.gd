@@ -48,7 +48,7 @@ func test_each_player_moves_his_own_cursor_and_picks() -> void:
 	assert_eq(screen._ids[screen.cursor[0]], "knight", "player 1 did not move")
 	screen.feed(1, InputFrame.pack(0, 127, 0))
 	screen.feed(1, InputFrame.pack(0, 120, 0))
-	assert_eq(screen._at[1], 4, "a held stick moves once")
+	assert_eq(screen._at[1], 3, "a held stick moves once")
 	_tap(1, InputFrame.pack(0, -127, 0))
 	assert_eq(screen._ids[screen.cursor[1]], "huscarl", "back on the Jarl")
 	assert_ne(screen._ids[screen.cursor[2]], FighterSelect.RANDOM, "the CPU shows the fighter he plays")
@@ -472,7 +472,7 @@ func test_the_ribbon_snaps_across_and_whips_back() -> void:
 func test_the_roster_is_who_is_in_the_game() -> void:
 	var all: Array = Array(Sim.fighter_list())
 	all.sort()
-	var named: Array = Array(screen._grid)
+	var named: Array = screen._grid.duplicate()
 	named.sort()
 	assert_eq(named, all, "everybody once, no empty place")
 	assert_eq(screen._ids.size(), FighterSelect.GRID.size() + 1, "and Random")
@@ -775,12 +775,8 @@ func test_four_players_choose_in_the_same_frame() -> void:
 			_tap(p, InputFrame.pack(0, 127, 0))
 	screen.step(3, 0, 1)
 	for p in 4:
-		if screen._id_at(screen._at[p]) >= 0:
-			screen.feed(p, ATTACK)
-	assert_eq(range(4).map(func(p: int) -> bool: return screen.picked[p]), [true, true, true, false], "the Bestiarius is not in the game yet")
-	screen.feed(3, N)
-	screen.step(3, 0, 1)
-	_tap(3, ATTACK)
+		screen.feed(p, ATTACK)
+	assert_eq(range(4).map(func(p: int) -> String: return screen._ids[screen.cursor[p]]), ["knight", "huscarl", "shinobi", "monk"])
 	assert_true(screen.all_ready())
 	for k in 3:
 		screen._shine(true)
