@@ -2,7 +2,7 @@ class_name Beast
 ## A spirit animal (view/spirit.gd) whose entry in content/spirits.json names a "gait": instead of drawn mist and pieces it has
 ## fine grains, a veil and a light that runs through it as it comes and as it goes. Its grains lie in one mesh made before the
 ## match; the shader moves them (art/shaders/beast.gdshader), so hundreds cost no more than a few. View only.
-## Simple light: a third of the grains, no veil, no running light.
+## Simple light: a third of the grains (half for a see-through one), no veil, no running light.
 
 const SHADER := preload("res://art/shaders/beast.gdshader")
 const TICKS := 96  # of its way, as in the shader
@@ -39,6 +39,8 @@ static func draw(item: RID, mat: ShaderMaterial, s: Dictionary, how: Dictionary,
 	mat.set_shader_parameter("deep", Color(String(stuffs[how.stuff][4])))
 	mat.set_shader_parameter("mid", Color(String(stuffs[how.stuff][2])))
 	mat.set_shader_parameter("clear", clear(how, b.age))
+	mat.set_shader_parameter("ghost", float(how.get("ghost", 0.0)))
+	mat.set_shader_parameter("lift", float(how.get("lift", 0.0)))
 	mat.set_shader_parameter("solid", 1.0 if how.get("solid", false) else 0.0)
 	var box: Array = s.rects[Spirit._pose(how, b.age)]
 	mat.set_shader_parameter("broad", maxf(maxf(box[2], box[3]) * s.px / 75.0, 1.0))
@@ -68,10 +70,20 @@ static func mesh(s: Dictionary, how: Dictionary, b: Dictionary, foes: Array, ric
 	var out := [PackedInt32Array(), PackedVector2Array(), PackedColorArray(), PackedVector2Array()]
 	_walk(how, b)
 	var full := _full(how, b)
-	if rich and how.gait != "ranks":  # behind men and shields it looks like cloth
+	if rich and how.gait != "ranks" and not how.has("ghost"):  # behind men and shields it looks like cloth
 		_veil(out, s, how, b, full)
+	if how.has("ghost"):  # drawn mist far behind it in place of the veil and a few drawn pieces that come off it, in words of their own for the shader
+		if not b.has("bits"):
+			b.bits = Spirit._bits(how, hash([b.id, how.sheet]))
+		var from: int = out[2].size()
+		if rich:
+			Spirit._loose(out, s, how, b, foes, full, Spirit.MIST, 1)
+		Spirit._loose(out, s, how, b, foes, full, Spirit.PIECE, 1 if rich else 2)
+		for k in range(from, out[2].size()):
+			out[2][k].b = 0.125
+	var apart := 1.6 if how.has("ghost") else 1.0  # its earlier poses are seen through as well: farther back, or they blur its body
 	for e: Array in Spirit.EARLIER.slice(0 if rich else 1):
-		Spirit._body(out, s, how, b, foes, b.age - e[0], full * e[1], 1.0, false)
+		Spirit._body(out, s, how, b, foes, b.age - e[0] * apart, full * e[1] * (1.1 if how.has("ghost") else 1.0), 1.0, false)
 	var n: int = out[2].size()
 	Spirit._body(out, s, how, b, foes, b.age, full * maxf(Spirit._whole(how, b.age), 0.85 * clear(how, b.age)), 0.0, false)
 	for k in range(n, out[2].size()):
@@ -157,7 +169,7 @@ static func _veil(out: Array, s: Dictionary, how: Dictionary, b: Dictionary, ful
 		out[3].append_array([Vector2(along * 0.999 + more, 0.0), Vector2(along * 0.999 + more, 1.0)])
 
 
-## Its grains, made once: where each is let go, when, how fast. Every third for Simple light.
+## Its grains, made once: where each is let go, when, how fast. Every third for Simple light, every second of a see-through one.
 static func grains(how: Dictionary, rich: bool) -> ArrayMesh:
 	var key := _key(how, rich)
 	if not _made.has(key):
@@ -199,7 +211,7 @@ static func _build(how: Dictionary, rich: bool) -> ArrayMesh:
 	var owns := PackedVector4Array()
 	var says := {}  # kind and size, streak -> its corners' numbers
 	var last := ends(how)
-	for k in range(0, whole, 1 if rich else 3):
+	for k in range(0, whole, 1 if rich else 2 if how.has("ghost") else 3):
 		var born: float
 		var life: float
 		var v: Vector2
@@ -238,6 +250,8 @@ static func _build(how: Dictionary, rich: bool) -> ArrayMesh:
 			v = Vector2(row[3], row[4]) * dice.randf_range(0.4, 1.4) + Vector2.from_angle(dice.randf() * TAU) * dice.randf_range(0.0, row[5])
 		life = minf(life, last - born)
 		var size := 1 + int(dice.randf() < (0.65 if streak < 3 else 0.35)) + int(dice.randf() < 0.25 and streak < 3)
+		if how.has("ghost"):  # fewer, so none of the finest
+			size = maxi(size, 2)
 		var c: Color = cols[dice.randi() % cols.size()]
 		c.a = dice.randf_range(0.8, 1.0)
 		var on := Vector2(spot[0], spot[1])
