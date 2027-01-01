@@ -32,9 +32,11 @@ func _init(offer: Dictionary, people: Array, inks: Array[Color]) -> void:
 	row("No", func() -> void: _go_back())
 	row("I accept", _accept)
 	back.connect(func() -> void: answered.emit(false))
+	Sfx.ui("duel_offer")
 
 
 func _accept() -> void:
+	Sfx.ui("duel_accept")
 	drop()
 	row("Take it back", func() -> void: _go_back())
 	link()

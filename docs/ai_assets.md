@@ -2524,3 +2524,5 @@ His other effect sheets are **not** AI art, each is drawn by our own scripts, no
 `art/fx/finish/impi.png`, his finishing blow: cut by script from his own drawings, the torn ends by `tools/art/fx/arms.py`.
 
 `art/ui/select/sit_impi_*.png` (his seats by the fire): **AI art**, 31 December 2026, drawn with Google's Nano Banana, by Flow; toned to the camp's light, cut and reduced by script.
+
+`art/ui/ranks/<1..8>_{64,24}.png` (the signs of the eight ranks by MMR): **AI art**, 31 December 2026, made with Google's "Nano Banana 2.1" in Google Flow; cut and reduced by script, two of them mended by hand.

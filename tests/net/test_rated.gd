@@ -226,6 +226,9 @@ func test_the_ranks() -> void:
 	var titles: Array = Records.feats().map(func(f: Dictionary) -> String: return str(f.get("title", "")).to_lower())
 	for r: Array in Rank.ALL:
 		assert_does_not_have(titles, (r[0] as String).to_lower(), "a rank is no title")
+	for k in Rank.ALL.size():
+		for size: int in [Rank.LARGE, Rank.SMALL]:
+			assert_eq(Rank.sign(k, size).get_size(), Vector2(size, size), "%s's picture" % Rank.ALL[k][0])
 
 
 ## Both markers end on the room's numbers, over as many ranks as lie between, and a press ends it at once.
