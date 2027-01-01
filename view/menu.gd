@@ -203,7 +203,7 @@ func _profile() -> void:
 func _news() -> void:
 	if _card != null:
 		_card.queue_free()
-	_card = PlayerCard.put(self, Profile.card(Profile.name_of(), Ladder.roster()[0]), PlayerNames.shown(0), CARD_AT)
+	_card = PlayerCard.put(self, Profile.card(Profile.name_of(), Ladder.roster()[0]), PlayerNames.shown(0), CARD_AT, Color.TRANSPARENT, PlayerCard.MIDDLE)
 	_card.mouse_filter = Control.MOUSE_FILTER_STOP
 	_card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_card.gui_input.connect(func(e: InputEvent) -> void:

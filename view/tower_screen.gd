@@ -194,7 +194,7 @@ func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.STA
 	_words.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_words)
 	if kind != Kind.CLIMB:
-		PlayerCard.put(self, seats[0].get("card", {}), seats[0].get("words", ""), CARD_AT)
+		PlayerCard.put(self, seats[0].get("card", {}), seats[0].get("words", ""), CARD_AT, Color.TRANSPARENT, PlayerCard.MIDDLE)
 	add_child(_ribbon)
 	add_child(_struck)
 	var foot := Node2D.new()

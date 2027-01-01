@@ -362,7 +362,7 @@ func _table(root: Control, rows: Array, colours: Array[Color], score: Variant, l
 		part.add_child(CloseView.word(who.to_upper(), z, plain, CloseView.X + 44.0, y - (9.0 if close else 6.0)))
 		var tag := CloseView.Small.new(_tag(i), colours[i].lightened(0.25), Vector2(CloseView.X + 45.0, y + (-5.0 if close else 3.0)))
 		if not many and _lines.is_empty() and _has_card(i) and not (_big and first):  # it says his name; behind Details the words are there again
-			PlayerCard.put(_pages[0], _cards[i][0], _cards[i][1], Vector2(CloseView.X + 26.0, y - 1.0), colours[i])
+			PlayerCard.put(_pages[0], _cards[i][0], _cards[i][1], Vector2(CloseView.X + 26.0, y + 2.0), colours[i])
 			_pages[1].add_child(tag)
 		else:
 			part.add_child(tag)

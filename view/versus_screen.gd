@@ -53,9 +53,9 @@ func _init(stage_id: String, seats: Array[Dictionary]) -> void:
 		CloseView.tint(name, seats[i].colour)
 		add_child(name)
 		if seats.size() <= 4 and not seats[i].get("card", {}).is_empty():
-			var room := Vector2(320, 80) if seats.size() == 2 else Vector2(StageView.SCREEN.x / seats.size() - 14.0, 42)
+			var room := Vector2(320, 80) if seats.size() == 2 else Vector2(StageView.SCREEN.x / seats.size() - 14.0, PlayerCard.SMALL.y)
 			var card := PlayerCard.new(seats[i].card, seats[i].words, room, seats[i].colour, false)
-			card.position = Vector2(roundf(seats[i].x - room.x / 2.0), 82 if seats.size() == 2 else 66)
+			card.position = Vector2(roundf(seats[i].x - room.x / 2.0), 82 if seats.size() == 2 else 70)
 			add_child(card)
 			seats[i].words = ""  # it says his name
 	_vs = CloseView.word("VS", 52, "metal", StageView.SCREEN.x / 2.0, NAME_Y + 6.0 if seats.size() == 2 else 146.0 if seats.size() <= CROWD else 112.0, true)

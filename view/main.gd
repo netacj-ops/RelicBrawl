@@ -1030,7 +1030,7 @@ func _cards_here(pick := -1) -> void:
 		here = range(count).filter(func(i: int) -> bool: return pick < 0 or i == pick).map(func(i: int) -> Array: return [_card_of(i), PlayerNames.shown(i)])
 	here = here.filter(func(one: Array) -> bool: return not one[0].is_empty())
 	for k in here.size() if here.size() <= 2 else 0:
-		PlayerCard.put(picker, here[k][0], here[k][1] if here[k][1] != "" else "P%d" % (k + 1), StageSelect.CARD_AT - Vector2((here.size() - 1 - k) * (PlayerCard.SMALL.x + 8.0), 0))
+		PlayerCard.put(picker, here[k][0], here[k][1] if here[k][1] != "" else "P%d" % (k + 1), StageSelect.CARD_AT - Vector2((here.size() - 1 - k) * (PlayerCard.MIDDLE.x + 8.0), 0), Color.TRANSPARENT, PlayerCard.MIDDLE)
 
 
 ## The splash is over or skipped. What is not read yet is read behind the loading screen, never in one block that looks frozen.

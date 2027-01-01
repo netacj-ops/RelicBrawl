@@ -5,7 +5,8 @@ extends Control
 
 const ART := "res://art/ui/cards/%s.png"  # 320 x 56, two view px a dot; in the first pack: a map's painting comes later
 const PAINTED := Vector2(640, 112)
-const SMALL := Vector2(226, 42)  # his name and title: beside other things; no fighter on it
+const SMALL := Vector2(226, 34)  # his name alone, and the picture
+const MIDDLE := Vector2(226, 56)  # with his title
 const LARGE := Vector2(320, 80)  # with his numbers
 const PLAIN := Color("5a2c27")  # the cloth of a card without a picture
 const CLOTH := """
@@ -86,9 +87,10 @@ func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPAREN
 		Packs.want(c["fighter"])  # one still downloading is fetched next
 		_stand(c["fighter"], FighterSelect._main().alt_look(c["fighter"], c["alt"]))
 	var low: bool = room.y < 70.0
-	var title: String = Records.title_of(c["title"])
+	var line: bool = room.y < 46.0  # his name and nothing else
+	var title: String = "" if line else Records.title_of(c["title"])
 	_rare = Rarity.of(c["title"]) if title != "" else 0
-	var at: Array = [17, 19.0, 30.0] if room.y < 46.0 else [18, 20.0, 33.0] if low else [22, 27.0, 44.0, 63.0] if room.y < 90.0 else [28, 35.0, 55.0, 78.0]  # the name's size and foot, the middle of the title and of the numbers: air between them
+	var at: Array = [17, roundf(room.y / 2.0) + 4.0, 0.0] if line else [17, roundf(room.y * 0.4), roundf(room.y * 0.7)] if low else [22, 27.0, 44.0, 63.0] if room.y < 90.0 else [28, 35.0, 55.0, 78.0]  # the name's size and foot, the middle of the title and of the numbers: air between them
 	var big: int = at[0]
 	while big > 12 and CloseView.wide(who.to_upper(), big) > room.x * 0.62:
 		big -= 1
@@ -103,7 +105,7 @@ func _init(card: Dictionary, who: String, room: Vector2, ink := Color.TRANSPAREN
 		won = ("" if low else Rank.name_of(card["mmr"]) + " ") + "%d   " % card["mmr"] + won
 		rank = Rank.of(card["mmr"])
 	if low:
-		if room.x > 300.0:
+		if room.x > 300.0 and not line:
 			_words.append([room.x - 20.0 - PixelLetters.wide(won), 21.0, won, Tempest.CREAM])
 	else:
 		_words.append([20.0 if rank < 0 else 48.0, at[2] if title == "" else at[3], won + ("" if card.get("mmr") is int else "   %d KOs" % c["kos"]), Tempest.CREAM])
