@@ -71,21 +71,6 @@ for y,r in enumerate(T):
     for x,ch in enumerate(r):
         if P.get(ch): t[y,x]=[*bytes.fromhex(P[ch]),255]
 Image.fromarray(t).save(R+'art/ui/tower/torch.png')
-# a siege tower far off, 26 x 42 dots: planks, a hanging bridge, holes the fire shows through, wheels
-P=np.zeros((42,26,4),'uint8')
-def box(x0,y0,x1,y1,c): P[y0:y1,x0:x1]=[*bytes.fromhex(c),255]
-for y in range(4,37):
-    w=7+int((y-4)*0.16);box(13-w,y,13+w,y+1,'17110f' if y%4 else '261a14')
-for x in (6,10,16,20): box(x,6,x+1,37,'0e0a09')
-box(4,2,8,5,'17110f');box(11,1,15,5,'17110f');box(18,2,22,5,'17110f')   # its broken head
-box(0,9,7,11,'1d1512');box(1,7,3,9,'1d1512')
-for x,y in ((8,10),(15,13),(11,20),(17,24),(8,28)): box(x,y,x+3,y+3,'8a3a14');box(x+1,y+1,x+2,y+3,'e08a34')
-box(1,35,25,37,'120d0b')
-for x in (5,20):
-    for dy in range(-3,4):
-        for dx in range(-3,4):
-            if dx*dx+dy*dy<=10: P[min(38+dy,41),x+dx]=[*bytes.fromhex('0f0b0a' if dx*dx+dy*dy>2 else '2c1f18'),255]
-Image.fromarray(P).save(R+'art/ui/tower/siege.png')
 # the stone heads in the arches, 40 x 44 dots each, feet on the last row: whole, broken, and what glows in them; 2nd argument: their folder
 import os
 WHO=['ronin','knight','huscarl','shinobi','medjay','chief','celtic_champion','pirate','immortal','impi','han_vanguard','monk','jaguar','legionary']   # TowerScreen.WHO

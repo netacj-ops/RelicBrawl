@@ -7,14 +7,13 @@ extends Node2D
 ## cloud before the tower's outer edges. Reduced motion: it stands still. A slow PC: one layer of cloud, fewer of everything.
 
 const FAR: Texture2D = preload("res://art/ui/tower/far.png")  # two view px a dot; its plain begins at PLAIN
-const SIEGE: Texture2D = preload("res://art/ui/tower/siege.png")  # a siege tower, black against the sky
 const RAVEN: Texture2D = preload("res://art/birds/raven_fly.png")
 const TALL := 2544.0  # the tower's painting
 const PLAIN := 1560.0  # the land's horizon, px of FAR
-const ENGINES: Array[Vector2] = [Vector2(38, 1572), Vector2(128, 1562), Vector2(836, 1564), Vector2(918, 1574)]
-const BURNING: Array[Array] = [  # where each of them burns: from its foot, how high, which flame
-	[[Vector2(-10, -20), 0.6, 0], [Vector2(8, -52), 0.95, 1]], [[Vector2(-2, -62), 0.7, 2]],
-	[[Vector2(2, -24), 0.55, 1]], [[Vector2(-12, -58), 0.85, 1], [Vector2(10, -34), 0.6, 0], [Vector2(-2, -12), 0.5, 2]]]
+const ENGINES: Array[Vector2] = [Vector2(104, 1570), Vector2(868, 1570), Vector2(815, 1566), Vector2(34, 1596), Vector2(928, 1600)]  # what burns in FAR: the siege towers, a frame, the palisades
+const BURNING: Array[Array] = [  # where each of them burns: from its foot, how strong, which flame
+	[[Vector2(-5, -62), 0.95, 0], [Vector2(8, -22), 0.6, 1]], [[Vector2(4, -66), 0.95, 1], [Vector2(-8, -34), 0.65, 2]],
+	[[Vector2(-6, -18), 0.6, 0]], [[Vector2(0, -26), 0.7, 2]], [[Vector2(6, -22), 0.6, 1]]]
 const VOLLEY := 430  # ticks from one to the next
 const BOLT := 290
 ## Clouds that flow: noise bent by noise, each part of it drifting its own way, cut to the paintings' dots.
@@ -64,13 +63,13 @@ void fragment() {
 	float high = 1.0 - smoothstep(520.0, 1000.0, row);
 	if (front) {
 		float edge = max(1.0 - smoothstep(110.0, 205.0, p.x), smoothstep(778.0, 850.0, p.x));
-		vec4 c = edge > 0.0 ? bank(p, 1.15, 210.0, 0.16, 31.0, foot, high) : vec4(0.0);
+		vec4 c = edge > 0.0 ? bank(p, 1.15, 300.0, 0.16, 31.0, foot, high) : vec4(0.0);
 		COLOR = vec4(c.rgb, c.a * edge * 0.42);
 	} else {
-		vec4 c = bank(p, 0.68, 260.0, 0.055, 0.0, foot, high);
+		vec4 c = bank(p, 0.68, 400.0, 0.055, 0.0, foot, high);
 		c.a *= 0.86;
 		if (!simple) {
-			vec4 n = bank(p, 0.84, 170.0, 0.10, 17.0, foot, high);
+			vec4 n = bank(p, 0.84, 270.0, 0.10, 17.0, foot, high);
 			n.a *= 0.72;
 			float a = n.a + c.a * (1.0 - n.a);
 			c = vec4((n.rgb * n.a + c.rgb * c.a * (1.0 - n.a)) / max(a, 0.001), a);
@@ -84,7 +83,6 @@ var front := Node2D.new()
 var flash := 0.0  # how strong the light in the clouds is now: the tower's edges take it too
 var _t := 0
 var _calm := Transition.reduced
-var _far := Node2D.new()
 var _fires := Node2D.new()
 var _smoke := Node2D.new()
 var _light := Node2D.new()
@@ -105,14 +103,12 @@ func _init() -> void:
 		m.set_shader_parameter("front", n == front)
 		n.material = m
 		n.draw.connect(func() -> void: n.draw_rect(Rect2(Vector2.ZERO, StageView.SCREEN), Color.WHITE))
-	_far.draw.connect(_draw_far)
 	_fires.draw.connect(_draw_fires)
 	_smoke.draw.connect(_draw_smoke)
 	_light.draw.connect(_draw_light)
 	_near.draw.connect(_draw_near)
-	for n: Node2D in [_clouds, _far, _smoke, _fires, _light, _near]:
-		if n != _far:
-			n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	for n: Node2D in [_clouds, _smoke, _fires, _light, _near]:
+		n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		add_child(n)
 
 
@@ -138,7 +134,7 @@ func show_at(row: float, t: int) -> void:
 		m.set_shader_parameter("bolt", Vector3(70.0 if k % 2 == 0 else 890.0, 130.0 + (k * 97) % 250, flash))
 	front.visible = not DrawSize.low
 	queue_redraw()
-	for n: Node2D in [_far, _fires, _smoke, _light, _near]:
+	for n: Node2D in [_fires, _smoke, _light, _near]:
 		n.queue_redraw()
 
 
@@ -163,15 +159,6 @@ func _engine(k: int) -> Vector2:
 
 func _siege_seen() -> bool:
 	return PLAIN - land() < 640.0
-
-
-## The siege towers on the plain, over the smoke that lies on it, and camp fires between them.
-func _draw_far() -> void:
-	if not _siege_seen():
-		return
-	for k in ENGINES.size():
-		var size: Vector2 = SIEGE.get_size() * 2.0
-		_far.draw_texture_rect(SIEGE, Rect2((_engine(k) - Vector2(size.x / 2.0, size.y - 4.0)).round(), Vector2(size.x * (1.0 if k % 2 == 0 else -1.0), size.y)), false)
 
 
 func _draw_fires() -> void:
@@ -224,8 +211,8 @@ func _draw_light() -> void:
 		_volley(few)
 	var sun: float = clampf((620.0 - cam) / 400.0, 0.0, 1.0)
 	if sun > 0.0:
-		MenuFx.glow(_light, Vector2(925, 470.0 - land()), Vector2(420, 70), Color("c8472a"), 0.34 * sun)
-		MenuFx.glow(_light, Vector2(940, 476.0 - land()), Vector2(240, 22), Color("ff9a5c"), 0.4 * sun)
+		MenuFx.glow(_light, Vector2(842, 490.0 - land()), Vector2(300, 150), Color("c8472a"), 0.34 * sun)
+		MenuFx.glow(_light, Vector2(842, 496.0 - land()), Vector2(130, 70), Color("ff9a5c"), 0.4 * sun)
 
 
 ## A few fire arrows, far off, now from one side of the tower, now from the other.
