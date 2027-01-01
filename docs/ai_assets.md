@@ -2489,6 +2489,12 @@ The Immortal's charge and his warhorse (`art/fx/move/im_charger.png`): AI art, G
 
 The Immortal's shield lion (`art/fx/move/im_court.png`): AI art, Google Flow, Nano Banana 2.1, Thinking High, 1 January 2027. Cut out, sized and toned by script.
 
+The Immortal's falcon throw and call, and his falcon (`art/fx/move/im_court.png`): AI art, Google Flow, Nano Banana 2.1, Thinking High, 1 January 2027. Cut out, sized and toned by script.
+
+The Immortal's charge and his warhorse (`art/fx/move/im_charger.png`): AI art, Google Flow, Nano Banana 2.1, Thinking High, 1 January 2027. Cut out, sized and toned by script.
+
+The Immortal's shield lion (`art/fx/move/im_court.png`): AI art, Google Flow, Nano Banana 2.1, Thinking High, 1 January 2027. Cut out, sized and toned by script.
+
 `art/fx/move/im*.png`, his effects: the beasts of spirit light are **AI drawings** (Google's Nano Banana 2.1), turned into light, grains and their motion by script. His trails are **not** AI art: drawn by our own scripts along his drawn blade.
 
 ## A new sphinx for the Temple, and moving grounds (2026-12-30)
