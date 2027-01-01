@@ -14,6 +14,7 @@ static var foes := PackedStringArray()
 static var stages := PackedStringArray()
 static var index := 0  # the fight he is on
 static var lost := 0  # stocks lost in the whole run, lost fights too
+static var kos := 0  # the foes' stocks, lost fights too
 static var frames := 0
 static var cleared := false
 static var _here := 0  # frames of the fight that runs, 0 once it is over
@@ -62,6 +63,7 @@ static func begin(who: String, seed_value: int) -> void:
 	stages = shuffled(StageView.IDS, rng)
 	index = 0
 	lost = 0
+	kos = 0
 	frames = 0
 	cleared = false
 	_here = 0
@@ -93,6 +95,8 @@ static func heard(sim: Sim, events: Array[Dictionary]) -> void:
 		if e.get("type") == "ko" and e.get("player") == 0:
 			lost += 1
 			_lost_here += 1
+		elif e.get("type") == "ko":
+			kos += 1
 	if sim.winner() == -1:  # the results' frames are not the fight's
 		_here = maxi(sim.frame - (Sim.START_COUNT - Sim.GO_FRAMES), 0)  # without the countdown, as the summary's frames
 
@@ -106,6 +110,11 @@ static func on_match_over(summary: Dictionary) -> void:
 		index += 1
 		cleared = index >= foes.size()
 	_next = won and not cleared
+
+
+## The last fight was won and the next waits a floor higher: the tower climbs to it (view/tower_screen.gd).
+static func climbs() -> bool:
+	return on and _next
 
 
 static func next_label() -> String:

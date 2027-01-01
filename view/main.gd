@@ -165,7 +165,7 @@ var _top := ""  # the screen on top last frame (_process)
 var results: ResultsScreen = null  # after a win (view/results_screen.gd)
 var title: TitleScreen = null  # the title, first thing in a run (view/title_screen.gd)
 var picker: StageSelect = null
-var versus: VersusScreen = null
+var versus: CanvasLayer = null  # a VersusScreen, or Conquest's TowerScreen
 var room: RoomScreen = null  # online without a match: the lobby, or how it ended (view/room_screen.gd)
 var _asked := ""  # the code this player typed; "": he made the room
 var loader: LoadScreen = null  # after it, while the fighters' art is still being read (view/load_screen.gd)
@@ -931,7 +931,11 @@ func _open_versus() -> void:
 			seats[i]["card"] = net.card_of(i)
 		elif not cpu and Records.named(PlayerNames.list[i]):
 			seats[i]["card"] = Profile.card(PlayerNames.list[i], seats[i].fighter)
-	versus = VersusScreen.new(stage_id, seats)
+	if Ladder.on:
+		versus = TowerScreen.new(stage_id, seats, Ladder.index, Ladder.foes[Ladder.index - 1] if Ladder.climbs() else "")
+		versus.back.connect(_solo_back)
+	else:
+		versus = VersusScreen.new(stage_id, seats)
 	versus.done.connect(_end_versus)
 	add_child(versus)
 	hud.muted = true
@@ -2171,7 +2175,9 @@ func _set_won() -> bool:
 ## stage by the rules' stage choice: Players pick keeps this one, as before; the others pick anew.
 func _next_match() -> void:
 	paused = false
-	if rules.stage_pick == MatchRules.StagePick.PLAYERS or Training.on or solo != "":
+	if Ladder.climbs() or (Ladder.on and Ladder.cleared):
+		_solo()  # the tower first, from its foot again once it is cleared
+	elif rules.stage_pick == MatchRules.StagePick.PLAYERS or Training.on or solo != "":
 		_restart()
 	else:
 		_pick_stage()
