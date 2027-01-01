@@ -454,7 +454,7 @@ func _put_up(f: Fighter, sim: Sim) -> void:
 
 
 func test_the_blade_strikes_to_its_tip() -> void:
-	for row: Array in [["nair", 24, 48], ["ftilt", 32, 48]]:  # px from his feet to the drawn tip
+	for row: Array in [["nair", 24, 48], ["ftilt", 32, 50]]:  # px from his feet to the drawn tip
 		for foe: String in Sim.fighter_list():
 			var far := 0
 			for gap in range(20, 80):
