@@ -141,7 +141,7 @@ func test_a_guest_is_asked_for_his_line_and_fights_with_it() -> void:
 	host.rules = MatchRules.from_dict({"mode": MatchRules.Mode.LINEUP, "line_size": 3})
 	host.line = A
 	host.fighter = A[0]
-	host.has.assign(Sim.fighter_list())
+	host.has = Sim.fighter_list()
 	game._go_online("ABCD", LoopbackTransport.new(hub, 1))
 	var run := func(until: Callable) -> void:
 		for k in 900:
