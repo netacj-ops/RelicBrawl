@@ -1,15 +1,22 @@
 class_name Records
 extends RefCounted
 ## What is kept for good (user://records.json): every named player's matches, wins, KOs, falls, falls nobody caused
-## and time, by fighter too; the best ladder (Conquest on the screen) of each fighter; the feats done
-## (content/feats.json: id, words, record, number; a board, nothing is locked). What the hordes and trials of older
+## and time, by fighter and by map, what he did in them (DID), and his profile (view/profile.gd: a silent key, the title,
+## card and colours he wears); the best ladder (Conquest on the screen) of each fighter; the feats done, each of which gives
+## a title or a card (content/feats.json: id, words, record, number, of: its page, title or card). What the hordes and trials of older
 ## versions left in the file ("horde", "trials", RETIRED) stays in it, unshown. on_match_over(summary) counts a match
 ## when its results open (view/main.gd's match_over). Counted: human seats with a name of their own (not "P1" to
-## "P4"), online only this PC's own, never CPUs, never a replay or training. Every value read from the file is checked (clean); nothing is
+## "P4"), and the first player here even without one (NOBODY, until he takes a name), online only this PC's own, never CPUs, never a replay or training. Every value read from the file is checked (clean); nothing is
 ## read or written headless or in a film run (path is "" there).
 
 const FEATS := "res://content/feats.json"
 const COUNTS: PackedStringArray = ["matches", "wins", "kos", "falls", "sds", "frames"]
+## Counted for each player: from the fight's events (view/match_stats.gd), then by on_match_over(). "streak": his longest row of wins.
+const DID: PackedStringArray = ["parry", "tech", "throw", "footstool", "walljump", "clank", "coup", "ko_smash", "ko_air", "ko_special", "ko_throw",
+	"ko_top", "ko_bottom", "flawless", "untouched", "online", "online_wins", "friends", "crowd", "team", "time", "stamina", "oath", "ladder_fast", "streak"]
+const NOBODY := "P1"  # the first player's numbers while he has no name
+const LINEUP := 3  # MatchRules.Mode.LINEUP
+const FAST := 10 * 3600  # frames: a ladder cleared in less counts as fast
 const NAMES_MAX := 64  # players kept
 const RETIRED: PackedStringArray = ["hundred", "three_20", "merciless_10", "trials_4", "trials_all"]  # feats of the hordes and trials, once done
 const HORDES: PackedStringArray = ["hundred", "three", "endless", "merciless"]
@@ -20,7 +27,6 @@ static var data: Dictionary = blank()
 static var notes := PackedStringArray()  # lines for the results of the match just over (ResultsScreen.notes)
 static var _read := false
 static var _feats: Array[Dictionary] = []
-static var _flawless := false  # a named player won the match just over without losing a stock
 
 
 static func blank() -> Dictionary:
@@ -32,6 +38,33 @@ static func read() -> Dictionary:
 	if not _read:
 		load_file()
 	return data
+
+
+## A player nobody has counted yet.
+static func fresh() -> Dictionary:
+	var p := {"fighters": {}, "maps": {}, "did": {}, "streak": 0, "key": "", "title": "", "card": "", "pin": "", "colours": {}}
+	for k in COUNTS:
+		p[k] = 0
+	return p
+
+
+## The player called `name`, made when he is new; {} when the file is full. `mine`: the first player here: the first
+## name he takes keeps what he did before he had one.
+static func entry(name: String, mine := false) -> Dictionary:
+	var all: Dictionary = read()["players"]
+	if not all.has(name):
+		if mine and name != NOBODY and all.has(NOBODY):
+			all[name] = all[NOBODY]
+			all.erase(NOBODY)
+		elif all.size() >= NAMES_MAX:
+			return {}
+		else:
+			all[name] = fresh()
+	var p: Dictionary = all[name]
+	p.merge(fresh())  # one from before the profiles has no such lines
+	if p["key"] == "":
+		p["key"] = Crypto.new().generate_random_bytes(16).hex_encode()
+	return p
 
 
 ## Reads `path`: no file or a bad one = nothing kept yet.
@@ -90,16 +123,17 @@ static func clean(raw: Variant) -> Dictionary:
 		for key: Variant in players:
 			var name: String = PlayerNames.clean(key) if typeof(key) == TYPE_STRING else ""
 			var got: Variant = players[key]
-			if not named(name) or typeof(got) != TYPE_DICTIONARY or out["players"].has(name) or out["players"].size() >= NAMES_MAX:
+			if not (named(name) or name == NOBODY) or typeof(got) != TYPE_DICTIONARY or out["players"].has(name) or out["players"].size() >= NAMES_MAX:
 				continue
-			var p: Dictionary = {"fighters": {}}
+			var p: Dictionary = fresh()
+			_clean_profile(p, got, known)
 			for k in COUNTS:
 				p[k] = _num(got.get(k))
 			var by: Variant = got.get("fighters")
 			if typeof(by) == TYPE_DICTIONARY:
 				for id in known:
 					if typeof(by.get(id)) == TYPE_DICTIONARY:
-						p["fighters"][id] = {"matches": _num(by[id].get("matches")), "wins": _num(by[id].get("wins"))}
+						p["fighters"][id] = {"matches": _num(by[id].get("matches")), "wins": _num(by[id].get("wins")), "kos": _num(by[id].get("kos"))}
 			out["players"][name] = p
 	var ladder: Variant = raw.get("ladder")
 	if typeof(ladder) == TYPE_DICTIONARY:
@@ -122,6 +156,29 @@ static func clean(raw: Variant) -> Dictionary:
 	return out
 
 
+## What a player has beside his numbers by fighter. `known`: every fighter.
+static func _clean_profile(p: Dictionary, got: Dictionary, known: PackedStringArray) -> void:
+	for part: Array in [["maps", StageView.IDS], ["did", DID]]:
+		var from: Variant = got.get(part[0])
+		for k: String in part[1] if typeof(from) == TYPE_DICTIONARY else PackedStringArray():
+			if _num(from.get(k)) > 0:
+				p[part[0]][k] = _num(from[k])
+	p["streak"] = _num(got.get("streak"))
+	var key: Variant = got.get("key")
+	if typeof(key) == TYPE_STRING and key.length() == 32 and key.is_valid_hex_number():
+		p["key"] = key
+	for k: String in ["title", "card"]:
+		if typeof(got.get(k)) == TYPE_STRING and (Profile.CARDS.has(got[k]) if k == "card" else title_of(got[k]) != ""):
+			p[k] = got[k]
+	if typeof(got.get("pin")) == TYPE_STRING and got["pin"] in known:
+		p["pin"] = got["pin"]
+	var cloth: Variant = got.get("colours")
+	if typeof(cloth) == TYPE_DICTIONARY:
+		for id in known:
+			if typeof(cloth.get(id)) == TYPE_STRING and cloth[id].length() <= 24:
+				p["colours"][id] = cloth[id]
+
+
 ## True for a name of a player's own: not empty, not "P1" to "P4".
 static func named(name: String) -> bool:
 	return name != "" and not (name.length() == 2 and name[0] == "P" and name[1] in "1234")
@@ -135,8 +192,22 @@ static func feats() -> Array[Dictionary]:
 			for raw: Variant in json.data:
 				if typeof(raw) == TYPE_DICTIONARY and typeof(raw.get("id")) == TYPE_STRING and typeof(raw.get("words")) == TYPE_STRING \
 						and typeof(raw.get("record")) == TYPE_STRING and _num(raw.get("number")) > 0:
+					raw["words"] = raw["words"].format({"lineup": lineup()})
 					_feats.append(raw)
 	return _feats
+
+
+## What the rules screen calls the mode of whole lines of fighters.
+static func lineup() -> String:
+	return (RulesScreen as Script).get_script_constant_map().get("LINEUP_NAME", "Blood Oath")
+
+
+## The title feat `id` gives, "" if none or no such feat.
+static func title_of(id: String) -> String:
+	for f in feats():
+		if f["id"] == id:
+			return f.get("title", "")
+	return ""
 
 
 ## True once the feat is done.
@@ -144,27 +215,36 @@ static func done(feat: String) -> bool:
 	return feat in read()["feats"]
 
 
-## The number a feat's `record` names: "matches", "wins", "kos" (all named players together), "fighter:<id>" (wins
-## with him), "flawless" (the match just over), "ladder" (fighters it is cleared with), "ladder_clean" (and with no
-## stock lost).
+## The number a feat's `record` names, all players here together: one of COUNTS or DID ("streak": the longest of them), "fighter:<id>"
+## and "kos:<id>" (wins and KOs with him), "map:<id>" (wins there), "fighters_won", "maps_won" (how many different ones), "ladder"
+## (fighters it is cleared with), "ladder_clean" (and with no stock lost).
 static func value(record: String) -> int:
 	var d: Dictionary = read()
+	if record in ["ladder", "ladder_clean"]:
+		return d["ladder"].values().filter(func(run: Dictionary) -> bool: return record == "ladder" or int(run["stocks_lost"]) == 0).size()
 	var sum := 0
-	if record in COUNTS or record.begins_with("fighter:"):
-		for name: String in d["players"]:
-			var p: Dictionary = d["players"][name]
-			sum += int(p[record]) if record in COUNTS else int(p["fighters"].get(record.trim_prefix("fighter:"), {}).get("wins", 0))
-		return sum
-	match record:
-		"flawless":
-			return 1 if _flawless else 0
-		"ladder":
-			return d["ladder"].size()
-		"ladder_clean":
-			for id: String in d["ladder"]:
-				sum += 1 if int(d["ladder"][id]["stocks_lost"]) == 0 else 0
-			return sum
-	return 0
+	var won := {}
+	var of: String = record.get_slice(":", 1)
+	for p: Dictionary in d["players"].values():
+		if record == "streak":
+			sum = maxi(sum, int(p.get("did", {}).get(record, 0)))
+		elif record in DID:
+			sum += int(p.get("did", {}).get(record, 0))
+		elif record in COUNTS:
+			sum += int(p[record])
+		elif record.begins_with("fighter:"):
+			sum += int(p["fighters"].get(of, {}).get("wins", 0))
+		elif record.begins_with("kos:"):
+			sum += int(p["fighters"].get(of, {}).get("kos", 0))
+		elif record.begins_with("map:"):
+			sum += int(p.get("maps", {}).get(of, 0))
+		elif record == "fighters_won":
+			for id: String in p["fighters"]:
+				if int(p["fighters"][id]["wins"]) > 0:
+					won[id] = true
+		elif record == "maps_won":
+			won.merge(p.get("maps", {}))
+	return sum + won.size()
 
 
 ## Frames as a time: "4:12", "1:02:03".
@@ -183,43 +263,75 @@ static func on_match_over(summary: Dictionary, own := -1, people := 1) -> void:
 	var d: Dictionary = read()
 	SoloScreen.on_match_over(summary)
 	notes = SoloScreen.notes(summary)
-	var winner: int = int(summary.get("winner", -1))
-	var seats: Variant = summary.get("seats")
-	_flawless = false
-	for seat: Variant in seats if typeof(seats) == TYPE_ARRAY else []:
-		if typeof(seat) != TYPE_DICTIONARY or seat.get("cpu", true) or (own >= 0 and not _num(seat.get("seat")) in range(own, own + people)):
+	var me: int = maxi(own, 0)  # the first player here
+	var seats: Array = []
+	for seat: Variant in summary["seats"] if typeof(summary.get("seats")) == TYPE_ARRAY else []:
+		if typeof(seat) == TYPE_DICTIONARY:
+			seats.append(seat)
+	var counted := {}
+	for seat: Dictionary in seats:
+		if seat.get("cpu", true) or (own >= 0 and not _num(seat.get("seat")) in range(own, own + people)):
 			continue
 		var name: String = PlayerNames.clean(str(seat.get("name", "")))
-		if not named(name) or (not d["players"].has(name) and d["players"].size() >= NAMES_MAX):
-			continue
-		if not d["players"].has(name):
-			d["players"][name] = {"matches": 0, "wins": 0, "kos": 0, "falls": 0, "sds": 0, "frames": 0, "fighters": {}}
-		var p: Dictionary = d["players"][name]
-		var won: bool = seat["won"] if seat.get("won") is bool else winner >= 0 and _num(seat.get("seat")) == winner  # with teams the winner's whole side
-		var add: Dictionary = {"matches": 1, "wins": 1 if won else 0, "kos": _num(seat.get("kos")), "falls": _num(seat.get("falls")),
-				"sds": _num(seat.get("sds")), "frames": _num(summary.get("frames"))}
-		for k in COUNTS:
-			p[k] = mini(int(p[k]) + int(add[k]), TOP)
-		var id: Variant = seat.get("fighter")
-		if typeof(id) == TYPE_STRING and id in Sim.fighter_list():
-			var f: Dictionary = p["fighters"].get(id, {"matches": 0, "wins": 0})
-			f["matches"] = mini(int(f["matches"]) + 1, TOP)
-			f["wins"] = mini(int(f["wins"]) + int(add["wins"]), TOP)
-			p["fighters"][id] = f
-		_flawless = _flawless or (won and int(add["falls"]) + int(add["sds"]) == 0)
+		if not named(name):
+			if _num(seat.get("seat")) != me:
+				continue
+			name = NOBODY
+		if counted.has(name):
+			continue  # two of one name in a fight: the second is somebody else
+		counted[name] = true
+		var p: Dictionary = entry(name, _num(seat.get("seat")) == me)
+		if not p.is_empty():
+			_count(p, seat, summary, own >= 0, seats)
 	if _best(d):
 		notes[-1] += "   A new best"  # as few lines as can be: with four fighters the plate has room for two
 	var new := PackedStringArray()
 	for f in feats():
 		if not f["id"] in d["feats"] and value(f["record"]) >= _num(f["number"]):
 			d["feats"].append(f["id"])
-			new.append(f["words"])
+			new.append(f["title"] if f.has("title") else Profile.CARDS.get(f.get("card"), [f["words"]])[0])
 	if new.size() == 1:
 		notes.append("Feat: " + new[0])
 	elif new.size() > 1:
 		notes.append("Feats: %s, %s" % [new[0], new[1]] + (" and %d more" % (new.size() - 2) if new.size() > 2 else ""))
-	_flawless = false
 	save_file()
+
+
+## One player's match into his numbers.
+static func _count(p: Dictionary, seat: Dictionary, summary: Dictionary, online: bool, seats: Array) -> void:
+	var winner: int = int(summary.get("winner", -1))
+	var won: bool = seat["won"] if seat.get("won") is bool else winner >= 0 and _num(seat.get("seat")) == winner  # with teams the winner's whole side
+	var add: Dictionary = {"matches": 1, "wins": 1 if won else 0, "kos": _num(seat.get("kos")), "falls": _num(seat.get("falls")),
+			"sds": _num(seat.get("sds")), "frames": _num(summary.get("frames"))}
+	for k in COUNTS:
+		p[k] = mini(int(p[k]) + int(add[k]), TOP)
+	var id: Variant = seat.get("fighter")  # shortcut: in a match of whole lines all goes to the first of his; split it by who stood there if that is missed
+	if typeof(id) == TYPE_STRING and id in Sim.fighter_list():
+		var f: Dictionary = p["fighters"].get_or_add(id, {"matches": 0, "wins": 0, "kos": 0})
+		for k: String in ["matches", "wins", "kos"]:
+			f[k] = mini(int(f.get(k, 0)) + int(add[k]), TOP)
+	var did: Dictionary = (seat["did"] as Dictionary).duplicate() if seat.get("did") is Dictionary else {}
+	if online:
+		did["online"] = 1
+	p["streak"] = int(p["streak"]) + 1 if won else 0
+	if won:
+		var mode: int = _num(summary.get("mode"))
+		var solo: bool = str(summary.get("solo", "")) != ""
+		var clean_win: bool = int(add["falls"]) + int(add["sds"]) == 0
+		for one: Array in [["flawless", clean_win], ["untouched", clean_win and _num(seat.get("taken")) == 0], ["online_wins", online],
+				["friends", not online and seats.filter(func(s: Dictionary) -> bool: return not s.get("cpu", true)).size() > 1],
+				["crowd", seats.size() >= 4 and not solo], ["team", summary.get("teams") == true], ["time", mode == MatchRules.Mode.TIME and not solo],
+				["stamina", mode == MatchRules.Mode.STAMINA], ["oath", mode == LINEUP],
+				["ladder_fast", SoloScreen.kind() == "ladder" and Ladder.cleared and Ladder.frames < FAST]]:
+			if one[1]:
+				did[one[0]] = 1
+		if summary.get("stage") in StageView.IDS:
+			p["maps"][summary["stage"]] = mini(int(p["maps"].get(summary["stage"], 0)) + 1, TOP)
+	for k: String in did:
+		if k in DID and _num(did[k]) > 0:
+			p["did"][k] = mini(int(p["did"].get(k, 0)) + _num(did[k]), TOP)
+	if int(p["streak"]) > int(p["did"].get("streak", 0)):
+		p["did"]["streak"] = p["streak"]
 
 
 ## A cleared ladder against the best one kept with that fighter; true for a new best.
