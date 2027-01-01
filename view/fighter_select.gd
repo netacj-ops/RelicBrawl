@@ -62,6 +62,7 @@ const COIN := 34.0  # a chip, px: its drawing dot for dot, in the hand and down
 const HAND := Vector2(30, 36)  # it hangs down and right of its point: the face it is over stays in view
 const DOCK_Y := 60.0  # where chips lie on a face: across the chest
 const HIGH := 14.0  # px a chip in the hand is over the faces
+const CARDS_Y := 205.0  # the player cards, hung between the trees behind the men, up to four
 const DRAG := 10.0  # px the mouse or a finger moves with the button down before it is a drag
 const LIGHT := {"ambient": "#6f94a0", "ambient_strength": 0.34, "exposure": 0.92, "rim": "#ffb468", "rim_strength": 0.5, "rim_dir": [0.8, -0.6], "shade": 0.22}
 ## The faces: cool in the dusk, warm in a fire's light. The colour they are drawn with is the light on them, its alpha how
@@ -117,6 +118,8 @@ var away: Array[Dictionary] = []  # the friends online: [{"fighter", "name", "al
 var code := ""  # the room's, over the fire
 var wait := ""  # and what it waits for
 var _told := ""  # tell()'s words
+var _cards := Control.new()
+var _hung := []  # whose cards hang there
 var _told_at := -999
 var cursor := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0])  # each player's fighter: an index into _ids
 var picked: Array[bool] = [false, false, false, false, false, false, false, false]
@@ -240,6 +243,8 @@ func _init(picks: PackedStringArray, players_now: Callable, line_size := 0, kept
 	_canvas.mouse_filter = Control.MOUSE_FILTER_STOP  # a full screen: no click reaches the F4 panel under it
 	_canvas.draw.connect(_draw_screen)
 	add_child(_canvas)
+	_cards.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_cards)
 	_holders.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_holders.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var held := ShaderMaterial.new()
@@ -326,6 +331,7 @@ static func warm_next() -> bool:
 func _physics_process(_delta: float) -> void:
 	_t += 1
 	_seat()
+	_hang_cards()
 	for p in room:
 		var to := _coin_at(p)
 		if (to == _free[p] and (p == _mouse_cpu or not _glide[p])) or Transition.reduced:
@@ -1379,6 +1385,24 @@ func _spot(p: int) -> Vector2:
 ## Seat p's share of the ground, as wide as his words may be.
 func _card(p: int) -> Rect2:
 	return Rect2(_words_x(p) - _seat_w() / 2.0, SEAT_Y, _seat_w(), SEAT_H)
+
+
+## The cards of the people at the fire, each behind his own; more than four have no room. Made anew only when somebody comes, goes or is renamed.
+func _hang_cards() -> void:
+	_cards.visible = _ready_at < 0  # the ribbon shoots across there
+	var now: Array = [_cpu, PlayerNames.list, away, code != ""]
+	if now == _hung:
+		return
+	_hung = now.duplicate(true)
+	for c in _cards.get_children():
+		c.queue_free()
+	for p in _cpu.size() if _cpu.size() <= 4 else 0:
+		if _cpu[p] or not _is_away(p) and code == "" and not Records.named(PlayerNames.list[p]):
+			continue
+		var card: Dictionary = away[p - own].get("card", {}) if _is_away(p) else Profile.card(Profile.name_of(p), GRID[0])
+		var name: String = away[p - own].get("name", "") if _is_away(p) else PlayerNames.list[p]
+		var x: float = [122.0, 838.0, 361.0, 599.0][p] if _cpu.size() == 4 else _spot(p).x
+		PlayerCard.put(_cards, card, name if name != "" else "P%d" % (p + 1), Vector2(x - PlayerCard.SMALL.x / 2.0, CARDS_Y), colours[p])
 
 
 ## Where seat p's fighter has his feet.

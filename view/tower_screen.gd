@@ -113,6 +113,9 @@ var _seals: Array[Node2D] = []  # WON
 
 
 ## `seats`: the player's and the foe's, as VersusScreen has them; `at` the fight, from 0.
+const CARD_AT := Vector2(722, 22)  # his own, right of the arches
+
+
 func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.START) -> void:
 	layer = 10
 	_seats = seats
@@ -190,6 +193,8 @@ func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.STA
 			CloseView.say(_words, WALL, ((604.0 if _low else 456.0) if kind == Kind.LOST else 363.0) + 16.0 * i, news[i], Tempest.PLAQUE_INK))
 	_words.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_words)
+	if kind != Kind.CLIMB:
+		PlayerCard.put(self, seats[0].get("card", {}), seats[0].get("words", ""), CARD_AT)
 	add_child(_ribbon)
 	add_child(_struck)
 	var foot := Node2D.new()

@@ -380,3 +380,63 @@ func test_the_career_pages() -> void:
 			await wait_process_frames(2)
 			assert_eq(Records.data["players"]["ACE"]["career"]["rivals"], {})
 	PlayerNames.list[0] = had
+
+
+static func _cards_on(s: Node) -> Array:
+	return s.find_children("*", "Control", true, false).filter(func(c: Node) -> bool: return c is PlayerCard and not c.is_queued_for_deletion())
+
+
+func _apart(cards: Array) -> void:
+	for a: PlayerCard in cards:
+		assert_true(Rect2(Vector2.ZERO, StageView.SCREEN).encloses(a.get_rect()))
+		for b: PlayerCard in cards:
+			assert_true(a == b or not a.get_rect().grow(-2.0).intersects(b.get_rect()), "one on another")
+
+
+## The cards on the other screens: there for who has a name, none over another or off the screen, and not made anew without a cause.
+func test_the_cards_on_the_menus() -> void:
+	PlayerNames.list[0] = "ACE"
+	var m: Menu = add_child_autofree(Menu.new())
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	m._card.gui_input.emit(click)
+	assert_true(m.get_children().any(func(c: Node) -> bool: return c is ProfileScreen), "a press on it opens his page")
+	PlayerNames.list[1] = "BLADE"
+	PlayerNames.list[2] = ""
+	PlayerNames.list[3] = "WOLF"
+	var cpu: Array[bool] = [false, false, false, true]
+	var s: FighterSelect = add_child_autofree(FighterSelect.new(PackedStringArray(["knight", "monk", "chief", "ronin"]), func() -> Array[bool]: return cpu))
+	s._hang_cards()
+	var was: Array = _cards_on(s)
+	assert_eq(was.size(), 2, "the CPU and who has no name have none")
+	s._hang_cards()
+	assert_eq(_cards_on(s), was, "kept")
+	PlayerNames.list[2] = "TEMUR"
+	s._hang_cards()
+	assert_eq(_cards_on(s).size(), 3)
+	_apart(_cards_on(s))
+	cpu.append(false)
+	s._cpu = cpu
+	s._hang_cards()
+	assert_eq(_cards_on(s).size(), 0, "no room from five on")
+
+
+func test_the_cards_on_the_results() -> void:
+	for row: Array in [[2, false, [0, 1], 2, 1], [2, true, [0, 1], 2, 0], [2, false, [], 0, 0], [3, false, [0, 2], 2, 1], [4, false, [0, 1, 3], 3, 0], [8, false, [0, 1, 2, 3, 4, 5, 6, 7], 0, 0]]:
+		var n: int = row[0]
+		var sim := Sim.new(n, 1, 3, null, null, PackedStringArray(["knight", "huscarl", "chief", "monk", "ronin", "jaguar", "pirate", "impi"]).slice(0, n))
+		for i in range(1, n):
+			sim.fighters[i].lives = 0
+			sim.fighters[i].state = Fighter.State.OUT
+			sim.fighters[i].out_frame = i * 100
+		var colours: Array[Color] = []
+		colours.resize(8)
+		colours.fill(Color.RED)
+		var cards: Array = range(n).map(func(i: int) -> Array: return [Profile.card("ACE", "knight") if i in row[2] else {}, "ACE"])
+		var s: ResultsScreen = add_child_autofree(ResultsScreen.new(sim, colours, 3, false, PackedStringArray(), [] as Array[bool], [], {"cards": cards, "rated": row[1]}))
+		var there: Array = _cards_on(s)
+		assert_eq([there.size(), there.filter(func(c: PlayerCard) -> bool: return c.size == PlayerCard.LARGE).size()], [row[3], row[4]], str(row))
+		_apart(there)
+		for c: PlayerCard in there:
+			assert_lt(c.get_rect().end.y, 462.0, "over the choices")

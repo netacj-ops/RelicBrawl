@@ -18,6 +18,7 @@ signal training  # view/training.gd
 signal how  # view/moves_screen.gd: how to play, and every fighter's moves
 signal credits  # view/credits_screen.gd
 const PITCH := 54.0  # from one large word to the next: more air between them than they are high
+const CARD_AT := Vector2(700, 26)
 signal oath(hosting: bool)  # a line-up match (RulesScreen.LINEUP_NAME): at this computer, or in a room he hosts
 signal invite(id: int)  # a friend is called into a new room (view/friends_screen.gd)
 signal random  # online: anybody who looks too
@@ -47,6 +48,7 @@ var _why := Label.new()  # what is wrong with a refused code: carried here, draw
 var _first: Button = null
 var _online: Button = null
 var _oath: Button = null
+var _card: PlayerCard = null  # his own, in the upper corner
 var _sworn := false  # Online's list is open as the line-up match's: with a line for this computer, and only Host and Join
 var _here: Button = null  # that line
 var _others: Array[Button] = []  # the lines it has not
@@ -68,11 +70,7 @@ func _init() -> void:
 		list.play.connect(solo.emit)
 		over(self, list))
 	_word(_main, "Training", 366, training.emit)
-	_word(_main, "Profile", 420, func() -> void:
-		var page := ProfileScreen.new()
-		page.invite.connect(invite.emit)
-		over(self, page)
-		page.back.connect(_news))
+	_word(_main, "Profile", 420, _profile)
 	_news()
 	_quiet("How to play", how.emit)
 	_quiet("Controls and sound", controls.emit)  # the volumes and full screen are on that screen too
@@ -194,8 +192,23 @@ func _line(on: Control, text: String, where: Rect2, pressed: Callable) -> Button
 	return b
 
 
-## Titles and cards won since he last looked through them, beside Profile.
+func _profile() -> void:
+	var page := ProfileScreen.new()
+	page.invite.connect(invite.emit)
+	over(self, page)
+	page.back.connect(_news)
+
+
+## Titles and cards won since he last looked through them, beside Profile; his card, a click on which opens the page too.
 func _news() -> void:
+	if _card != null:
+		_card.queue_free()
+	_card = PlayerCard.put(self, Profile.card(Profile.name_of(), Ladder.roster()[0]), PlayerNames.shown(0), CARD_AT)
+	_card.mouse_filter = Control.MOUSE_FILTER_STOP
+	_card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_card.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			_profile())
 	scene.news = Profile.news("title").size() + Profile.news("card").size()
 
 

@@ -5,6 +5,8 @@ extends Control
 
 const ART := "res://art/ui/cards/%s.png"  # 320 x 56, two view px a dot; in the first pack: a map's painting comes later
 const PAINTED := Vector2(640, 112)
+const SMALL := Vector2(226, 42)  # his name and title: beside other things; no fighter on it
+const LARGE := Vector2(320, 80)  # with his numbers
 const PLAIN := Color("5a2c27")  # the cloth of a card without a picture
 const CLOTH := """
 shader_type canvas_item;
@@ -126,6 +128,14 @@ func _stand(fighter: String, swap: Dictionary) -> void:
 		tall = -float(rects[0][6]) * _man._zoom
 	_man.position = Vector2(size.x - 92.0, 4.0 + 2.0 * tall)  # his head whole, the rest as far as the cloth goes
 	_clip.add_child(_man)
+## A card beside other things on a screen, at `at`; none (null) for who has none: a CPU, one without a name.
+static func put(on: Node, card: Dictionary, who: String, at: Vector2, ink := Color.TRANSPARENT, room := SMALL) -> PlayerCard:
+	if card.is_empty():
+		return null
+	var c := PlayerCard.new(card, who, room, ink, false)
+	c.position = at.round()
+	on.add_child(c)
+	return c
 
 
 func _ready() -> void:
