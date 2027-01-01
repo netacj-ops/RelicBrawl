@@ -214,7 +214,7 @@ func test_the_fullest_results_stay_on_the_screen() -> void:
 		for i in range(1, n):
 			sim.fighters[i].lives = 0
 		ResultsScreen.next_label = "Next match"
-		ResultsScreen.notes = PackedStringArray(["Feat: win without losing a stock"])
+		ResultsScreen.notes = PackedStringArray(["Longest row of wins: 7"])
 		ResultsScreen.more = [["Save replay", func() -> void: pass]]
 		var screen: ResultsScreen = add_child_autofree(ResultsScreen.new(sim, colours, 3, false, PackedStringArray(), [] as Array[bool], [],
 			{"stats": stats, "frames": 60 * 83, "header": "Set 1 - 0"}))

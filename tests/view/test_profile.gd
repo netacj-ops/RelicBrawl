@@ -1,5 +1,5 @@
 extends GutTest
-## The player's profile (view/profile.gd), its card (view/player_card.gd) and page (view/profile_screen.gd), the 100 titles and 24
+## The player's profile (view/profile.gd), its card (view/player_card.gd) and page (view/profile_screen.gd), the 160 titles and 40
 ## cards, and what the fight's events count. The file is this test's own.
 
 var _real := ""
@@ -32,19 +32,97 @@ func test_a_hundred_titles_and_twenty_four_cards() -> void:
 	for f in Records.feats():
 		assert_true(f.has("title") != f.has("card"), f["id"] + " gives one thing")
 		assert_lte(f["words"].length(), 42, f["id"])
+		assert_between(f["rarity"], 0, Rarity.LEGENDARY)
 		var r: String = f["record"]
 		var of: String = r.get_slice(":", 1)
-		assert_true(r in Records.DID or r in Records.COUNTS or r in ["fighters_won", "maps_won", "ladder", "ladder_clean"]
-				or (r.get_slice(":", 0) in ["fighter", "kos"] and of in Sim.fighter_list()) or (r.begins_with("map:") and of in StageView.IDS), r + " is counted")
+		assert_true(r in Records.DID or r in Records.COUNTS or r in Records.SUMS or r in Records.BESTS or r in ["titles", "fighters_150", "one_fighter", "fighters_won", "maps_won", "ladder", "ladder_clean"]
+				or _a_move_of(r) or (r.get_slice(":", 0) in ["fighter", "kos"] and of in Sim.fighter_list()) or (r.begins_with("map:") and of in StageView.IDS), r + " is counted")
 		if f.has("title"):
 			titles[f["title"]] = true
 			assert_lte(f["title"].length(), 20, f["title"])
 		else:
 			cards[f["card"]] = true
 			assert_has(Profile.CARDS, f["card"])
-	assert_eq([titles.size(), cards.size(), Profile.CARDS.size(), Profile.cards().size()], [100, 20, 24, 4], "four cards are free")
+	assert_eq([titles.size(), cards.size(), Profile.CARDS.size(), Profile.cards().size()], [154, 34, 40, 4], "four cards are free, and some wait for their part of the game")
 	for id: String in Profile.CARDS:
 		assert_true(ResourceLoader.exists(CloseView.DIR + Profile.CARDS[id][1] + ".png"), id)
+
+
+## "move:<fighter>:<moves>": his file has each of them, or it is one the events name.
+func _a_move_of(record: String) -> bool:
+	if not record.begins_with("move:"):
+		return false
+	var moves: Moves = Moves.from_file(Sim.MOVES_DIR + String(Sim.fighter_def(record.get_slice(":", 1)).moves) + ".json")
+	for move in record.get_slice(":", 2).split("+"):
+		if not (move in moves.names or move in [MatchStats.COUNTER, MatchStats.CLOSED]):
+			return false
+	return true
+
+
+## What the new fields keep, drop and clamp, written by hand; and a career never goes to a copy.
+func test_a_career_from_a_file() -> void:
+	var file := FileAccess.open(Records.path, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"players": {"ACE": {"matches": 5, "wins": 2, "look": 7, "shown": ["win_1", "nonsense", "play_1", 4], "career": {
+		"dealt": 1e30, "hit": 31, "combo": -4, "mmr": "high", "duels": 2, "hits": {"ronin": {"beam": 9, "no such name!": 4, "fair": "x"}, "nobody": {"jab1": 3}},
+		"frames": {"ronin": 7200}, "last": [{"who": "ronin", "foes": ["knight", 7, "x"], "map": "moon", "won": 9, "frames": 60}, {"who": "x"}, 5],
+		"rated": [[1216, 16, 0], [1113, -103, 1], ["x", 2, 3, 4], 9], "rivals": {"BLADE": {"won": 1, "lost": 4, "last": 0, "at": 3}, "<b>": {}, "P2": {"won": 1}}}}}}))
+	file.close()
+	Records.load_file()
+	var p: Dictionary = Records.data["players"]["ACE"]
+	assert_eq([p["look"], p["shown"]], [Profile.LOOKS.size() - 1, ["win_1", "play_1"]])
+	assert_eq(p["career"], Records.career().merged({"dealt": Records.TOP, "hit": 31, "duels": 2, "hits": {"ronin": {"beam": 9}}, "frames": {"ronin": 7200},
+		"last": [{"who": "ronin", "foes": ["knight"], "map": "", "mode": 0, "won": 1, "frames": 60}], "rated": [[1216, 16, 0], [1113, -103, 1]],
+		"rivals": {"BLADE": {"won": 1, "lost": 4, "last": 0, "at": 3}}}, true))
+	assert_eq([Records.nemesis(p["career"]), Records.nemesis(p["career"], true)], ["BLADE", ""])
+	var copy: Dictionary = Profile.to_copy("ACE")
+	assert_false(copy["profile"].has("career"))
+	assert_true(Profile.merge("ACE", JSON.parse_string(JSON.stringify(copy))))
+	assert_eq(Records.data["players"]["ACE"]["career"]["hit"], 31)
+
+
+## What the rated fights leave, and the rivals: never more than are kept.
+func test_ratings_and_rivals() -> void:
+	for k in 25:
+		Records.rated("ACE", 1, 16, 1200 + k * 16, k == 0, 300 if k == 1 else 0)
+	Records.rated("ACE", 0, 103, 1481, true)
+	var p: Dictionary = Records.data["players"]["ACE"]
+	var c: Dictionary = p["career"]
+	assert_eq([c["rated"].size(), c["rated"][0], c["mmr"], c["duels"], c["duels_lost"], c["took"], p["did"]["above"]], [Records.RATED, [1481, -103, 1], 1584, 1, 1, 16, 1])
+	for k in 30:
+		for again in (4 if k == 0 else 1):
+			_online("FOE%d" % k, false)
+	assert_eq([c["rivals"].size(), c["rivals"]["FOE0"]["lost"], c["rivals"].has("FOE29"), c["last"].size()], [Records.RIVALS, 4, true, Records.LAST])
+	assert_eq(Records.nemesis(c), "FOE0")
+	_online("FOE0", true)
+	assert_eq(p["did"]["nemesis"], 1)
+
+
+func _online(foe: String, won: bool) -> void:
+	Records.on_match_over({"winner": 0 if won else 1, "frames": 600, "stage": "fjord", "mode": 0, "solo": "", "seats": [
+		{"seat": 0, "fighter": "knight", "name": "ACE", "cpu": false, "won": won}, {"seat": 1, "fighter": "monk", "name": foe, "cpu": false, "won": not won}]}, 0)
+
+
+## His page as others get it: through JSON and back the same, a stranger's rubbish nothing, and closed it is empty.
+func test_a_page_for_others() -> void:
+	var had: String = PlayerNames.list[0]
+	PlayerNames.list[0] = "ACE"
+	_match("ACE")
+	Records.data["players"]["ACE"]["fighters"]["huscarl"]["kos"] = 60
+	Records.data["players"]["ACE"]["shown"] = ["play_1", "kos_5000"]
+	var page: Dictionary = Profile.page()
+	assert_eq([page["marks"], page["show"], page["titles"][0] > 0], [{"huscarl": 2}, ["play_1"], true], "only what he has is shown")
+	assert_eq(Profile.checked_page(JSON.parse_string(JSON.stringify(page))), page)
+	assert_eq([Profile.told()["who"], Profile.told()["page"].has("duels"), Profile.told()["page"]["name"]], [1, false, "ACE"])
+	for bad: Variant in [null, "x", 4, [], {}]:
+		assert_eq(Profile.checked_page(bad), {})
+	var odd: Dictionary = Profile.checked_page({"titles": [1e9, -3, "x"], "marks": {"knight": 99, "nobody": 2}, "show": ["win_1", "win_1", "x", "play_1"], "streak": 1.5, "secret": 1})
+	assert_eq([odd["titles"], odd["marks"], odd["show"], odd["streak"], odd.has("secret")], [[Records.feats().size(), 0, 0, 0, 0], {"knight": 5}, ["win_1"], 0, false])
+	var shown: PageScreen = add_child_autofree(PageScreen.new("BLADE", page, func() -> Variant: return page, true))
+	await wait_process_frames(3)
+	assert_eq(shown._page, page)
+	Profile.put("ACE", "look", 2)
+	assert_eq(Profile.page(), {})
+	PlayerNames.list[0] = had
 
 
 ## A file as the game wrote it before the profiles.
@@ -177,3 +255,25 @@ func test_the_cards_of_a_room() -> void:
 	var last: PlayerCard = row.get_child(7)
 	assert_lt(row.position.y + last.position.y + last.size.y, 496.0, "clear of the foot")
 	await wait_process_frames(2)
+
+
+## The facts of a fight that no single event tells.
+func test_rows_deeds_and_moves() -> void:
+	var s := MatchStats.new()
+	var sim := Sim.new(2, 1, 3)
+	var blow := {"type": "hit", "attacker": 0, "target": 1, "move": 7, "damage": 12000}
+	s.heard([blow, blow.merged({"key": "a"}, true), blow] as Array[Dictionary])
+	assert_eq(s.best_row(0), [3, 12])
+	s.withdraw(["a"])
+	assert_eq(s.best_row(0), [2, 12], "one a rollback took back is out of the row")
+	s.watch(sim)
+	s.heard([blow] as Array[Dictionary])
+	assert_eq(s.best_row(0), [2, 12], "he could act in between")
+	assert_eq(MatchStats.by_name(s.struck[0], sim.fighters[0]._moves), {"fsmash": 3})
+	for k in 2:
+		s.heard([{"type": "ko", "player": 0, "target": 0, "attacker": 1}] as Array[Dictionary])
+	for k in 3:
+		s.heard([{"type": "parry", "attacker": 1, "target": 0}, blow, {"type": "ko", "player": 1, "target": 1, "attacker": 0}] as Array[Dictionary])
+	assert_eq(Array(s.deeds(0, 2, 3)), ["no_jump", "no_special", "no_shield", "bare", "end_parry", "comeback", "comeback_3"])
+	assert_eq(Array(s.deeds(0, 2, 0))[-1], "end_parry", "with the clock there is no last life")
+	assert_eq(s.fatal[0][7], 3)

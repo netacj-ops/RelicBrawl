@@ -30,7 +30,7 @@ const NO_ONLINE := "Online play: browser version only"
 const NOTES := {"Local play": "Up to 8 fighters, one screen", "Solo": "Ladder, hordes, trials", "Training": "Try any move, in your own time",
 	"How to play": "The rules, and every move", "Online": "Play a friend far away", "Host": "Get a code and send it to a friend",
 	"Join": "Type the code your friend sent", "Controls and sound": "Buttons, rumble, music, full screen", "Credits": "The people behind the game",
-	"Archive": "Your fights, records and feats", "Quit": "Close the game"}
+	"Profile": "Your card, titles and colours", "Archive": "Your fights, records and feats", "Quit": "Close the game"}
 
 static var last_code := ""  # the last code joined with: back on the menu (refused, dropped) it is in the field again
 static var left := ""  # the line it was last left by: it opens on it again
@@ -62,6 +62,7 @@ func _init() -> void:
 	_quiet("Controls and sound", controls.emit)  # the volumes and full screen are on that screen too
 	if CreditsScreen.SHOWN:
 		_quiet("Credits", credits.emit)
+	_quiet("Profile", func() -> void: over(self, ProfileScreen.new()))
 	_quiet("Archive", func() -> void: over(self, ArchiveScreen.new()))
 	if not web:
 		_quiet("Quit", func() -> void: get_tree().quit())

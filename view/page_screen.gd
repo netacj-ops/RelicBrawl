@@ -1,0 +1,119 @@
+class_name PageScreen
+extends Menu.ListScreen
+## Another player's page, only to be read: his card, his rank, his numbers, his titles by rarity and those he shows off, his best
+## hands and what the two of them have had with each other (from this device). It opens over the online room and the results
+## (view/main.gd _look_at); his game tells it when it is asked for (NetGame.ask_page) and everything is checked (Profile.checked_page).
+
+signal next  # the next one's page is wanted
+
+const WAIT := 360  # ticks for his answer
+
+var _name := ""
+var _card := {}
+var _asked: Callable  # null: no answer yet; {}: he keeps it closed; else the page
+var _page: Variant = null
+var _more := false
+
+
+## `card`: what the room shows of him; `asked`: see _asked; `more`: there are others to look at.
+func _init(name: String, card: Dictionary, asked: Callable, more := false) -> void:
+	super("PLAYER", "")
+	confirms = false
+	_name = name
+	_card = card
+	_asked = asked
+	_more = more
+	var shown := PlayerCard.new(card, name, ProfileScreen.CARD.size)
+	shown.position = ProfileScreen.CARD.position
+	add_child(shown)
+	var c: Dictionary = Profile.checked(card)
+	stand(c["fighter"])
+	if _man != null:
+		_man.set_alt(FighterSelect._main().alt_look(c["fighter"], c["alt"]))
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if _page == null:
+		_page = _asked.call()
+		if _page != null or _t > WAIT:
+			_canvas.queue_redraw()
+
+
+func hints() -> Array:
+	var out: Array = [["Top button" if Menu.on_pad else "Tab", "next player", next.emit]] if _more else []
+	out.append([button(JOY_BUTTON_A) if Menu.on_pad else "Esc", "back", _go_back])
+	return out
+
+
+## It keeps every press to itself: under it Enter would begin the match.
+func _input(event: InputEvent) -> void:
+	if is_queued_for_deletion():
+		return
+	seen(event)
+	clicked(event)
+	var key := event as InputEventKey
+	var pad := event as InputEventJoypadButton
+	if (key == null and pad == null) or (key != null and key.physical_keycode == KEY_F11):
+		return
+	get_viewport().set_input_as_handled()
+	if not event.is_pressed() or event.is_echo():
+		return
+	if (key != null and key.physical_keycode == KEY_ESCAPE) or (pad != null and pad.button_index in [JOY_BUTTON_BACK, JOY_BUTTON_A]):
+		_go_back()
+	elif _more and ((key != null and key.physical_keycode == KEY_TAB) or (pad != null and pad.button_index == JOY_BUTTON_Y)):
+		next.emit()
+
+
+func _number(x: float, y: float, what: String, n: String) -> void:
+	_carve(x, y, n, 32, Tempest.CREAM)
+	_pixels(x, y + 26.0, what, QUIET)
+
+
+func draw_head(_p: int) -> void:
+	var c: Dictionary = Profile.checked(_card)
+	var share := "%d%%" % roundi(100.0 * c["wins"] / c["matches"]) if c["matches"] > 0 else "-"
+	var some: bool = _page is Dictionary and not _page.is_empty()
+	_number(LABEL_X, 212.0, "wins", str(c["wins"]))
+	_number(LABEL_X + 150.0, 212.0, "won of 100", share)
+	_number(LABEL_X + 320.0, 212.0, "KOs", str(c["kos"]))
+	if some:
+		_number(LABEL_X + 450.0, 212.0, "best row", str(_page["streak"]))
+	if _card.get("mmr") is int:
+		var k: int = Rank.of(_card["mmr"])
+		Rank.draw(_canvas, k, Vector2(LABEL_X + 14.0, 276.0), 2.5)
+		_pixels(_carve(LABEL_X + 42.0, 276.0, Rank.name_of(_card["mmr"]), 26, Tempest.PLAQUE_INK) + 20.0, 277.0, "MMR %d" % _card["mmr"], Tempest.CREAM)
+		if some and _page["duels"] + _page["duels_lost"] > 0:
+			draw_right(VALUE_END, 277.0, "duels %d won, %d lost" % [_page["duels"], _page["duels_lost"]], QUIET)
+	if not some:
+		_pixels(LABEL_X, 330.0, "The rest of the page is closed" if _page is Dictionary else "No answer" if _t > WAIT else "Asking for the page", CALM)
+	else:
+		_pixels(LABEL_X, 316.0, "Titles", CALM)
+		for r in Rarity.NAMES.size():
+			_pixels(LABEL_X + 84.0 + r * 96.0, 316.0, str(_page["titles"][r]), Rarity.INKS[r])
+			_pixels(LABEL_X + 84.0 + r * 96.0, 332.0, Rarity.NAMES[r], Color(Rarity.INKS[r], 0.7))
+		var x: float = LABEL_X
+		for id: String in _page["show"]:
+			x = Rarity.say(_canvas, x, 362.0, Records.title_of(id), Rarity.of(id)) + 26.0
+		var best: Array = _page["marks"].keys()
+		best.sort_custom(func(a: String, b: String) -> bool: return _page["marks"][a] > _page["marks"][b])
+		for i in mini(best.size(), 4):
+			var at := Vector2(LABEL_X + (i % 2) * 290.0, 396.0 + (i / 2) * 26.0)
+			_pixels(at.x, at.y, FighterSelect.shown(best[i]), Tempest.CREAM)
+			draw_marks(_canvas, Vector2(at.x + 170.0, at.y), _page["marks"][best[i]])
+	var had: Dictionary = Profile.look(Profile.name_of())["career"]["rivals"].get(_name, {})
+	if not had.is_empty():
+		_pixels(LABEL_X, 458.0, "You against %s: %d won, %d lost" % [_name, had["won"], had["lost"]], Tempest.PLAQUE_INK)
+
+
+## A fighter's mastery: a strap of leather with five places, `n` of them burned in.
+static func draw_marks(on: CanvasItem, at: Vector2, n: int, dot := 1.5) -> void:
+	var from: Vector2 = (at - Vector2(0, 5.0 * dot)).round()
+	on.draw_rect(Rect2(from, Vector2(56, 10) * dot), Color("33211a"))
+	for x in range(1, 55, 4):
+		for y: float in [1.0, 8.0]:
+			on.draw_rect(Rect2(from + Vector2(x, y) * dot, Vector2(2, 1) * dot), Color("6d4a30"))
+	for k in Records.MARKS.size():
+		var mid: Vector2 = from + Vector2(6 + k * 11, 5) * dot
+		for p: Vector2 in [Vector2(0, -3), Vector2(-1, -2), Vector2(1, -2), Vector2(-2, -1), Vector2(2, -1), Vector2(-3, 0), Vector2(3, 0), Vector2(-2, 1), Vector2(2, 1), Vector2(-1, 2), Vector2(1, 2), Vector2(0, 0)]:
+			on.draw_rect(Rect2(mid + p * dot, Vector2.ONE * dot), (Color("f0a04a") if p.y < 0.0 else Color("c8692c")) if k < n else Color("1d1210"))

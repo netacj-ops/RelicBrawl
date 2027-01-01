@@ -37,6 +37,15 @@ func test_everybody_sees_every_card() -> void:
 	for g: NetGame in [_games[0], _games[1]]:
 		assert_eq(g.room_cards[3][2], Profile.checked(null), "a wrong one is the plain one")
 	assert_eq(_games[0].room_cards[2][2], Profile.checked(null))
+	var his := {"wins": 5, "streak": 3, "marks": {"monk": 2}, "titles": [4, 1, 0, 0, 0], "junk": "x"}
+	_games[1].page = func(k: int) -> Dictionary: return his if k == 0 else {}
+	_games[0].ask_page(1)
+	_games[0].ask_page(2)
+	assert_null(_games[0].page_of(1), "asked, no answer yet")
+	_run(10)
+	assert_eq(_games[0].page_of(1), Profile.checked_page(his))
+	assert_null(_games[0].page_of(2), "one that tells none is only waited for")
+	assert_null(_games[2].page_of(1), "nobody else is sent it")
 	_games[0].confirm()
 	_run(60)
 	assert_eq(_games[2].card_of(1)["wins"], 11)

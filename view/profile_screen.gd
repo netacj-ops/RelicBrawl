@@ -1,15 +1,18 @@
 class_name ProfileScreen
 extends Menu.ListScreen
-## The first player's profile (view/profile.gd; the Archive's first row): his card as the others see it, and under it what he can
-## change: name, title, card, the fighter on it and that fighter's colour; then the challenges that give titles and cards, and his
-## numbers. His fighter stands beside them in that colour.
+## The first player's page (view/profile.gd; the menu's Profile): his card as the others see it, and under it what he can change:
+## name, title, card, the fighter on it and that fighter's colour; then all titles, all cards, and who may look at his page
+## (view/page_screen.gd is what they see). His fighter stands beside them in that colour.
 
-const ROWS: PackedStringArray = ["Name", "Title", "Card", "Fighter", "Colour", "Challenges"]
+const ROWS: PackedStringArray = ["Name", "Title", "Card", "Fighter", "Colour", "Titles", "Cards", "Who may look"]
+const DOORS: PackedStringArray = ["Name", "Titles", "Cards", "Account", "Look up"]  # rows whose button does something
+const SIZE := 22
 const VALUE_X := 210.0
 const CARD := Rect2(44, 74, 600, 104)
 const KEPT := "Kept on this device, gone with its browser data"
 const TAKEN := "That name is in use on this device"
 
+static var look_up := Callable()  # opens the place to type a friend's page code, the same way
 static var account := Callable()  # opens the account's page over this one, called with this screen; set where there is a server for it
 
 var name_now := ""  # the profile shown
@@ -21,12 +24,13 @@ var _note := ""
 func _init() -> void:
 	super("PROFILE", "")
 	top = 190.0
-	pitch = 40.0
+	pitch = 27.0
 	for text in ROWS:
-		row(text, _press.bind(text) if text in ["Name", "Challenges"] else Callable())
+		row(text, _press.bind(text) if text in DOORS else Callable())
 	if account.is_valid():
-		pitch = 36.0
 		row("Account", func() -> void: account.call(self))
+	if look_up.is_valid():
+		row("Look up", func() -> void: look_up.call(self))
 	_read()
 
 
@@ -56,8 +60,8 @@ func _who() -> String:
 
 
 func _press(of: String) -> void:
-	if of == "Challenges":
-		var list := RecordsScreen.new(true)
+	if of in ["Titles", "Cards"]:
+		var list: Menu.ListScreen = RecordsScreen.new(true, "title") if of == "Titles" else CardsScreen.new()
 		list.back.connect(_read)  # he may have put a title on there
 		Menu.over(self, list)
 	elif of == "Name":
@@ -78,9 +82,17 @@ func step_line(k: int, d: int) -> bool:
 			Tempest.Sound.play("move")
 			Profile.keep_colour(name_now, who, posmod(Profile.colour(name_now, who) + d, Profile.colours(who).size()))
 			_read()
+		"Who may look":
+			_turn_look(d)
 		_:
 			return false
 	return true
+
+
+func _turn_look(d: int) -> void:
+	Tempest.Sound.play("move")
+	Profile.put(name_now, "look", posmod(int(Profile.look(name_now)["look"]) + d, Profile.LOOKS.size()))
+	_read()
 
 
 func _turn(part: String, of: PackedStringArray, now: String, d: int) -> void:
@@ -148,28 +160,37 @@ func _go_back() -> void:
 func draw_line(k: int, r: Rect2, on: bool) -> void:
 	var p: Dictionary = Profile.look(name_now)
 	var who: String = _who()
-	var opens: bool = lines[k].text in ["Name", "Challenges", "Account"]  # its button does that
+	var opens: bool = lines[k].text in DOORS  # its button does that
 	draw_label(r, lines[k].text, on, Callable() if opens else lines[k].grab_focus.call_deferred)
 	match lines[k].text:
 		"Name":
-			_carve(VALUE_X, r.get_center().y, _edit.text + "_" if _edit != null else name_now, 26, Tempest.PLAQUE_INK if _edit != null else Tempest.CREAM)
+			_carve(VALUE_X, r.get_center().y, _edit.text + "_" if _edit != null else name_now, SIZE, Tempest.PLAQUE_INK if _edit != null else Tempest.CREAM)
 			if _note != "":
 				draw_right(VALUE_END, r.get_center().y, _note, Tempest.GOLD)
 		"Title":
 			var title: String = Records.title_of(p["title"]) if Records.done(p["title"]) else ""
-			draw_value(r, VALUE_X, title if title != "" else "None" if not Profile.titles().is_empty() else "None yet", 26, on, _step.bind(k))
+			draw_value(r, VALUE_X, title if title != "" else "None" if not Profile.titles().is_empty() else "None yet", SIZE, on, _step.bind(k))
+			if title != "":
+				var rare: int = Rarity.of(p["title"])
+				_cut[-1][3] = Rarity.INKS[rare]
+				draw_right(VALUE_END, r.get_center().y, Rarity.NAMES[rare], Rarity.INKS[rare])
 		"Card":
-			draw_value(r, VALUE_X, Profile.CARDS[Profile.card(name_now, who)["card"]][0], 26, on, _step.bind(k))
+			draw_value(r, VALUE_X, Profile.CARDS[Profile.card(name_now, who)["card"]][0], SIZE, on, _step.bind(k))
 		"Fighter":
-			var end: float = draw_value(r, VALUE_X, FighterSelect.shown(who), 26, on, _step.bind(k))
+			var end: float = draw_value(r, VALUE_X, FighterSelect.shown(who), SIZE, on, _step.bind(k))
 			_pixels(maxf(end + 40.0, 440.0), r.get_center().y, "your pick" if p["pin"] != "" else "most wins" if int(p["matches"]) > 0 else "", QUIET)
 		"Colour":
-			draw_value(r, VALUE_X, Profile.colours(who)[Profile.colour(name_now, who)], 26, on, _step.bind(k))
-		"Challenges":
-			var all: Array = Records.feats()
-			draw_door(r, VALUE_X, "%d of %d done" % [all.filter(func(f: Dictionary) -> bool: return Records.done(f["id"])).size(), all.size()], on, Callable())
+			draw_value(r, VALUE_X, Profile.colours(who)[Profile.colour(name_now, who)], SIZE, on, _step.bind(k))
+		"Titles":
+			draw_door(r, VALUE_X, "%d of %d" % [Profile.titles().size(), Records.feats().filter(func(f: Dictionary) -> bool: return f.has("title")).size()], on, Callable())
+		"Cards":
+			draw_door(r, VALUE_X, "%d of %d" % [Profile.cards().size(), Profile.FREE.size() + Records.feats().filter(func(f: Dictionary) -> bool: return f.has("card")).size()], on, Callable())
+		"Who may look":
+			draw_value(r, VALUE_X, Profile.LOOKS[p["look"]], SIZE, on, _step.bind(k))
+		"Look up":
+			draw_door(r, VALUE_X, "A friend's page by its code", on, Callable())
 		"Account":
-			draw_door(r, VALUE_X, "On every device" if Profile.rating < 0 else "MMR %d" % Profile.rating, on, Callable())
+			draw_door(r, VALUE_X, "On every device" if Profile.rating < 0 else "%s, MMR %d" % [Rank.name_of(Profile.rating), Profile.rating], on, Callable())
 
 
 ## The foot says too what left and right do.
@@ -185,7 +206,5 @@ func _step(d: int, k: int) -> void:
 
 
 func draw_head(_p: int) -> void:
-	var p: Dictionary = Profile.look(name_now)
-	_pixels(LABEL_X, 454.0, "%d matches   %d wins   %d KOs   %d falls   %s" % [p["matches"], p["wins"], p["kos"], int(p["falls"]) + int(p["sds"]), Records.clock(p["frames"])], Tempest.CREAM)
 	if not account.is_valid():
 		_pixels(LABEL_X, 474.0, KEPT, CALM)

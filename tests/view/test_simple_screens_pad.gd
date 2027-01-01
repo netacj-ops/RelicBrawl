@@ -73,7 +73,7 @@ func test_solo_and_its_trials() -> void:
 
 func test_the_archive_its_pages_and_the_credits() -> void:
 	var s: ArchiveScreen = _open(ArchiveScreen.new())
-	_press(DOWN, 2)
+	_press(DOWN)
 	_press(OK)
 	var feats: Menu.ListScreen = s.get_child(-1)
 	assert_eq(feats.title, "CHALLENGES")
@@ -81,7 +81,7 @@ func test_the_archive_its_pages_and_the_credits() -> void:
 	assert_eq(feats.page_of(feats.chosen), 1, "down turns the page")
 	_press(BACK)
 	await wait_process_frames(2)
-	assert_eq(get_viewport().gui_get_focus_owner(), s.lines[2], "the archive again, on its line")
+	assert_eq(get_viewport().gui_get_focus_owner(), s.lines[1], "the archive again, on its line")
 	s.free()
 	var c: CreditsScreen = _open(CreditsScreen.new())
 	await wait_process_frames(2)
