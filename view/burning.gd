@@ -5,11 +5,11 @@ extends RefCounted
 ## as he moves. Fine sparks and embers rise off them, a little smoke, and at the end they grow small and go out one by one. View only,
 ## its own dice. MoveFx._wet feeds it once a step and draws it, most of it behind him. World px.
 
-const LAYERS := [[1.0, 1.0, Color(0.72, 0.22, 0.10), 0.55], [0.68, 0.8, Color(0.94, 0.53, 0.16), 0.7], [0.38, 0.55, Color(1.0, 0.87, 0.53), 0.9]]  # how wide, how long, its colour, how strong
+const LAYERS := [[1.0, 1.0, Color(0.74, 0.20, 0.08), 0.68], [0.68, 0.8, Color(0.95, 0.52, 0.14), 0.8], [0.38, 0.55, Color(1.0, 0.87, 0.53), 0.95]]  # how wide, how long, its colour, how strong
 const SPARK := [Color("ffe9a8"), Color("ffb84a"), Color("ef7424"), Color("b03a18")]
 const SMOKE := Color(0.42, 0.38, 0.36)
-const TONGUES := 22
-const SIMPLE := 7  # on the Simple light: no smoke either
+const TONGUES := 27
+const SIMPLE := 9  # on the Simple light: no smoke either
 const JOINTS := 6
 const WAY := 12  # steps a tongue remembers of its foot
 const LAG := 15.0  # its tip hangs back this far at most
@@ -19,15 +19,18 @@ var _tongues: Array[Dictionary] = []  # {row, u, turn, left, age, phase, big, fr
 var _bits: Array[Dictionary] = []  # {at, up, life, age, phase, size, far, smoke}
 var _dice := RandomNumberGenerator.new()
 var _age := 0
+var _was := Vector2.INF  # where he stood a step ago
 
 
 func _init(seed_: int) -> void:
 	_dice.seed = seed_
 
 
-## A step on. `rows`: his body now; `left`: the steps he still burns, 0: what is in the air dies away. False: nothing is left.
-func step(rows: Array[PackedInt32Array], left: int, rich: bool, much := 1.0) -> bool:
+## A step on. `at`: where he stands; `rows`: his body now; `left`: the steps he still burns, 0: what is in the air dies away. False: nothing is left.
+func step(at: Vector2, rows: Array[PackedInt32Array], left: int, rich: bool, much := 1.0) -> bool:
 	_age += 1
+	var went := at - _was if _was != Vector2.INF else Vector2.ZERO
+	_was = at
 	var power: float = minf(left / float(DIES), 1.0) * minf((_age + 3) / 10.0, 1.0) if not rows.is_empty() else 0.0
 	for q in _tongues:
 		q.left -= 1
@@ -38,6 +41,11 @@ func step(rows: Array[PackedInt32Array], left: int, rich: bool, much := 1.0) -> 
 	for q in _tongues:
 		var foot := _on(rows[q.row % rows.size()], q.u, q.turn, 0.8)
 		q.age += 1
+		if not q.way.is_empty():  # another drawing: the limb is elsewhere at once, and the whole tongue with it; only his own way bends it
+			var jump: Vector2 = foot - q.way[0] - went
+			jump -= jump.limit_length(1.5)
+			for k in q.way.size():
+				q.way[k] += jump
 		q.way.push_front(foot)
 		if q.way.size() > WAY:
 			q.way.pop_back()
@@ -68,9 +76,10 @@ func _seat(rows: Array[PackedInt32Array]) -> Dictionary:
 		var over := _on(rows[k], u, turn, 1.0) + Vector2(0, -4.5)
 		if not rows.any(func(r: PackedInt32Array) -> bool: return over.distance_to(Geometry2D.get_closest_point_to_segment(over, Vector2(r[0], r[1]) / Fighter.SUB, Vector2(r[2], r[3]) / Fighter.SUB)) * Fighter.SUB < r[4]):
 			break
-	var head: bool = mini(rows[k][1], rows[k][3]) - rows[k][4] == top
+	var low: int = rows.map(func(r: PackedInt32Array) -> int: return maxi(r[1], r[3]) + r[4]).max()
+	var high: bool = _on(rows[k], u, turn, 1.0).y * Fighter.SUB < lerpf(top, low, 0.35)
 	return {row = k, u = u, turn = turn, left = _dice.randi_range(12, 30), age = 0, phase = _dice.randf() * 9.0, big = _dice.randf_range(0.6, 1.25),
-		front = _dice.randf() < 0.3 and not head, way = [], now = 0.0}  # none before his face
+		front = _dice.randf() < 0.42 and not high, way = [], now = 0.0}  # none before his face
 
 
 static func _on(r: PackedInt32Array, u: float, turn: float, out: float) -> Vector2:

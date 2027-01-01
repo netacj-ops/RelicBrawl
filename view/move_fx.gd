@@ -506,7 +506,7 @@ func _burn(fighters: Array) -> void:
 		var rows: Array[PackedInt32Array] = []
 		if left > 0:
 			rows = fighters[t].hurtboxes()
-		if not _fires[t].step(rows, left, _rich(), CROWD if _fx._alive >= 3 else 1.0):
+		if not _fires[t].step(_men[t] if t < _men.size() else Vector2.ZERO, rows, left, _rich(), CROWD if _fx._alive >= 3 else 1.0):
 			_fires.erase(t)
 
 

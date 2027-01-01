@@ -360,7 +360,7 @@ func attack_lights(frames: Array, sim: Sim) -> Dictionary:
 		# what he may be doing that gives light: [the rule's name, its age in frames, where: his own place or his shot's]
 		var left: int = MoveFx.alight(i, sim.fighters)
 		if left > 0:  # the flames on him (view/burning.gd): on his front, on the floor under him
-			out["%d/burns" % i] = {src = "%d/burns" % i, at = drawn.position + Vector2(18.0 * (-1.0 if drawn.scale.x < 0.0 else 1.0), -62.0), colour = Color("ffa040"), strength = 0.42 * Burning.glow(left, sim.frame), reach = 95.0, own = false, flicker = true}
+			out["%d/burns" % i] = {src = "%d/burns" % i, at = drawn.position + Vector2(26.0 * (-1.0 if drawn.scale.x < 0.0 else 1.0), -58.0), colour = Color("ffa040"), strength = 0.8 * Burning.glow(left, sim.frame), reach = 110.0, own = false, flicker = true}
 		var doing: Array = [["aura", 99, false]] if Combat.aura(f.percent, f._t) else []
 		if busy:
 			doing.append([names[f.move], f.state_frame, false])
