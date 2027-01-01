@@ -101,7 +101,8 @@ var _mute_left := 0.0  # s
 var _fight := false  # a fight is on: a KO ducks
 var _asked := false  # the page was asked once: after that its copy is silent for good
 var _hand_in := 0.0  # s until this player takes the theme over from the page
-var _hand_at := 0.0  # and the place it starts at then
+var _hand_at := 0.0  # the place the page's copy was at when it was asked
+var _hand_ms := 0  # and when that was: the title opens in between, and the page plays on for those seconds
 var _quick := 0.0  # s left of the taken-over piece's fast fade in
 var held := false  # the sound test holds a piece and a row: the screens' rows wait (hold(), release())
 
@@ -198,7 +199,8 @@ func _start(p: Piece) -> void:
 		_asked = true  # whatever piece is first, the page's copy ends here
 		var at: float = page_at.call(HAND_S) if page_at.is_valid() else _ask_page(HAND_S)
 		if at >= 0.0 and piece == PAGE_PIECE and not p.is_playing():
-			_hand_at = at + HAND_S + HAND_LAG_S
+			_hand_at = at
+			_hand_ms = Time.get_ticks_msec()
 			_hand_in = HAND_S
 	if _hand_in <= 0.0:
 		p.sound()
@@ -210,7 +212,7 @@ func _take_over() -> void:
 	if p == null or piece != PAGE_PIECE or p.is_playing():
 		return  # another piece was asked for meanwhile: that one plays, from its own start
 	var kept: float = p.from
-	p.from = fposmod(_hand_at, p.players[0].stream.get_length())
+	p.from = fposmod(_hand_at + maxf(HAND_S, (Time.get_ticks_msec() - _hand_ms) / 1000.0) + HAND_LAG_S, p.players[0].stream.get_length())
 	p.sound()
 	p.from = kept  # a later start is from its start_s again
 	_quick = HAND_S

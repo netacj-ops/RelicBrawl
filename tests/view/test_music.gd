@@ -490,6 +490,12 @@ func test_the_theme_goes_on_where_the_loading_page_left_it() -> void:
 	m.set_state("select")
 	m._process(TICK)
 	assert_eq([asked.size(), p.starts], [1, 1], "the page is asked once, and the theme never restarts")
+	var hung := _music()
+	hung.set_state("menu")
+	hung._process(TICK)
+	OS.delay_msec(900)  # the title opens: no frame is drawn, and the page's copy plays on
+	hung._process(0.9)
+	assert_between(hung.pieces.main_theme.players[0].get_playback_position(), 30.9, 31.5, "the seconds of a hang are not heard twice")
 	Music.page_at = func(_fade: float) -> float: return -1.0
 	var plain := _music()
 	plain.set_state("menu")
