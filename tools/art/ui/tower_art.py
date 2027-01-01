@@ -18,7 +18,8 @@ def side(edge,mirror,dim=0.0):  # edge: HxKx3 outermost sky; mirror: columns out
     out=out*(1-g)+mirror*(1-dim*np.clip(np.arange(E)/20,0,1))[None,:,None]*g
     return out*(1-0.45*(np.arange(E)/E)**1.3)[None,:,None]
 L=side(a[:,:5],a[:,:E][:,:])           # outward = leftwards: index 0 nearest the picture
-Rr=side(a[:,-5:],a[:,-E-44:-44][:,::-1],0.7)   # not the dark beam at its edge twice
+far=np.clip(np.arange(E)/16,0,1)[None,:,None]   # the dark beam at the edge runs out, it does not stand there twice
+Rr=side(a[:,-5:],a[:,::-1][:,:E]*(1-far)*0.6+a[:,-E-44:-44][:,::-1]*far,0.8)
 full=np.concatenate([L[:,::-1],a,Rr],1).clip(0,255).astype('uint8')
 import os;os.makedirs(R+'art/ui/tower',exist_ok=True)
 Image.fromarray(full).save(R+'art/ui/tower/tower.png',optimize=True)
