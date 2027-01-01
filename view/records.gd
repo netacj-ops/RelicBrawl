@@ -1,8 +1,9 @@
 class_name Records
 extends RefCounted
 ## What is kept for good (user://records.json): every named player's matches, wins, KOs, falls, falls nobody caused
-## and time, by fighter too; the best ladder of each fighter; the hordes' bests; the trials cleared; the feats done
-## (content/feats.json: id, words, record, number; a board, nothing is locked). on_match_over(summary) counts a match
+## and time, by fighter too; the best ladder (Conquest on the screen) of each fighter; the feats done
+## (content/feats.json: id, words, record, number; a board, nothing is locked). What the hordes and trials of older
+## versions left in the file ("horde", "trials", RETIRED) stays in it, unshown. on_match_over(summary) counts a match
 ## when its results open (view/main.gd's match_over). Counted: human seats with a name of their own (not "P1" to
 ## "P4"), online only this PC's own, never CPUs, never a replay or training. Every value read from the file is checked (clean); nothing is
 ## read or written headless or in a film run (path is "" there).
@@ -10,6 +11,8 @@ extends RefCounted
 const FEATS := "res://content/feats.json"
 const COUNTS: PackedStringArray = ["matches", "wins", "kos", "falls", "sds", "frames"]
 const NAMES_MAX := 64  # players kept
+const RETIRED: PackedStringArray = ["hundred", "three_20", "merciless_10", "trials_4", "trials_all"]  # feats of the hordes and trials, once done
+const HORDES: PackedStringArray = ["hundred", "three", "endless", "merciless"]
 const TOP := 1 << 30  # no number in the file counts higher
 
 static var path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://records.json"  # tests point it elsewhere
@@ -73,7 +76,7 @@ static func _ids(raw: Variant, known: PackedStringArray) -> Array:
 
 
 ## The file's content with every value checked: names through PlayerNames.clean, numbers through _num, only
-## fighters, hordes, trials and feats the game has. Anything else is dropped.
+## fighters and feats the game has or had. Anything else is dropped.
 static func clean(raw: Variant) -> Dictionary:
 	var out: Dictionary = blank()
 	if typeof(raw) != TYPE_DICTIONARY:
@@ -105,10 +108,14 @@ static func clean(raw: Variant) -> Dictionary:
 				out["ladder"][id] = {"stocks_lost": _num(ladder[id].get("stocks_lost")), "frames": _num(ladder[id].get("frames"))}
 	var horde: Variant = raw.get("horde")
 	if typeof(horde) == TYPE_DICTIONARY:
-		for k in Horde.MODES:
+		for k in HORDES:
 			out["horde"][k] = _num(horde.get(k))
-	out["trials"] = _ids(raw.get("trials"), Trials.ids())
-	var ids := PackedStringArray()
+	var trials: Variant = raw.get("trials")
+	if typeof(trials) == TYPE_ARRAY:
+		for id: Variant in trials.slice(0, 16):
+			if typeof(id) == TYPE_STRING and id.length() <= 24 and id.is_valid_identifier() and not id in out["trials"]:
+				out["trials"].append(id)
+	var ids: PackedStringArray = RETIRED.duplicate()
 	for f in feats():
 		ids.append(f["id"])
 	out["feats"] = _ids(raw.get("feats"), ids)
@@ -139,7 +146,7 @@ static func done(feat: String) -> bool:
 
 ## The number a feat's `record` names: "matches", "wins", "kos" (all named players together), "fighter:<id>" (wins
 ## with him), "flawless" (the match just over), "ladder" (fighters it is cleared with), "ladder_clean" (and with no
-## stock lost), "hundred" (cleared: 1), "three", "endless", "merciless" (best KOs), "trials" (cleared).
+## stock lost).
 static func value(record: String) -> int:
 	var d: Dictionary = read()
 	var sum := 0
@@ -157,11 +164,7 @@ static func value(record: String) -> int:
 			for id: String in d["ladder"]:
 				sum += 1 if int(d["ladder"][id]["stocks_lost"]) == 0 else 0
 			return sum
-		"hundred":
-			return 1 if int(d["horde"]["hundred"]) > 0 else 0
-		"trials":
-			return d["trials"].size()
-	return int(d["horde"].get(record, 0))
+	return 0
 
 
 ## Frames as a time: "4:12", "1:02:03".
@@ -204,7 +207,7 @@ static func on_match_over(summary: Dictionary, own := -1, people := 1) -> void:
 			f["wins"] = mini(int(f["wins"]) + int(add["wins"]), TOP)
 			p["fighters"][id] = f
 		_flawless = _flawless or (won and int(add["falls"]) + int(add["sds"]) == 0)
-	if _best(d, winner, _num(summary.get("frames"))):
+	if _best(d):
 		notes[-1] += "   A new best"  # as few lines as can be: with four fighters the plate has room for two
 	var new := PackedStringArray()
 	for f in feats():
@@ -219,25 +222,12 @@ static func on_match_over(summary: Dictionary, own := -1, people := 1) -> void:
 	save_file()
 
 
-## The solo mode's result against what is kept; true for a new best.
-static func _best(d: Dictionary, winner: int, frames: int) -> bool:
-	match SoloScreen.kind():
-		"ladder":
-			var old: Dictionary = d["ladder"].get(Ladder.fighter, {})
-			if Ladder.cleared and (old.is_empty() or Ladder.lost < int(old["stocks_lost"])
-					or (Ladder.lost == int(old["stocks_lost"]) and Ladder.frames < int(old["frames"]))):
-				d["ladder"][Ladder.fighter] = {"stocks_lost": Ladder.lost, "frames": Ladder.frames}
-				return true
-		"horde":
-			var was: int = int(d["horde"][Horde.mode])
-			if Horde.mode == "hundred":
-				if Horde.kos >= Horde.GOAL and frames > 0 and (was == 0 or frames < was):
-					d["horde"]["hundred"] = frames
-					return true
-			elif Horde.kos > was:
-				d["horde"][Horde.mode] = Horde.kos
-				return true
-		"trial":
-			if winner == 0 and not Trials.id in d["trials"]:
-				d["trials"].append(Trials.id)
-	return false
+## A cleared ladder against the best one kept with that fighter; true for a new best.
+static func _best(d: Dictionary) -> bool:
+	if SoloScreen.kind() != "ladder" or not Ladder.cleared:
+		return false
+	var old: Dictionary = d["ladder"].get(Ladder.fighter, {})
+	if not old.is_empty() and (Ladder.lost > int(old["stocks_lost"]) or (Ladder.lost == int(old["stocks_lost"]) and Ladder.frames >= int(old["frames"]))):
+		return false
+	d["ladder"][Ladder.fighter] = {"stocks_lost": Ladder.lost, "frames": Ladder.frames}
+	return true

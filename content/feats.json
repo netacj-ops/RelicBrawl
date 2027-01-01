@@ -21,11 +21,6 @@
 	{"id": "win_legionary", "words": "Win with the Legionary", "record": "fighter:legionary", "number": 1},
 	{"id": "win_impi", "words": "Win with the Impi", "record": "fighter:impi", "number": 1},
 	{"id": "flawless", "words": "Win without losing a stock", "record": "flawless", "number": 1},
-	{"id": "ladder", "words": "Clear the ladder", "record": "ladder", "number": 1},
-	{"id": "ladder_clean", "words": "Clear the ladder without losing a stock", "record": "ladder_clean", "number": 1},
-	{"id": "hundred", "words": "Score 100 KOs in Hundred", "record": "hundred", "number": 1},
-	{"id": "three_20", "words": "Score 20 KOs in Three minutes", "record": "three", "number": 20},
-	{"id": "merciless_10", "words": "Score 10 KOs in Merciless", "record": "merciless", "number": 10},
-	{"id": "trials_4", "words": "Clear 4 trials", "record": "trials", "number": 4},
-	{"id": "trials_all", "words": "Clear every trial", "record": "trials", "number": 8}
+	{"id": "ladder", "words": "Win Conquest", "record": "ladder", "number": 1},
+	{"id": "ladder_clean", "words": "Win Conquest without losing a stock", "record": "ladder_clean", "number": 1}
 ]
