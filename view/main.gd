@@ -170,6 +170,7 @@ var picker: StageSelect = null
 var versus: CanvasLayer = null  # a VersusScreen, or Conquest's TowerScreen
 var room: RoomScreen = null  # online without a match: the lobby, or how it ended (view/room_screen.gd)
 var duel: DuelScreen = null  # online, over the room or the results: the stake of a fight for rating, to be accepted or not
+var _lined := false  # he came by the link of a line-up room and has picked his line for it
 var _asked := ""  # the code this player typed; "": he made the room
 var loader: LoadScreen = null  # after it, while the fighters' art is still being read (view/load_screen.gd)
 static var splash: bool = DisplayServer.get_name() != "headless"  # headless (the tests) goes straight to the fight
@@ -540,7 +541,7 @@ func _open_menu(line := Menu.left) -> void:
 	menu.local.connect(_pick_rules)
 	menu.host.connect(_pick_rules.bind(true))
 	menu.oath.connect(_swear)
-	menu.join.connect(func(code: String) -> void: _pick_fighters(_go_online.bind(code), true))
+	menu.join.connect(func(code: String) -> void: _guest(code, int(_param("line")) if code == _param("join").to_upper() else 0))
 	menu.invite.connect(func(id: int) -> void:
 		Friends.inviting = id
 		_pick_rules(true))
@@ -877,14 +878,27 @@ func _pick_rules(hosting := false) -> void:
 ## The menu's line-up match: straight to the fighters with that mode set, in the rules he has; back from there, the rules, where he
 ## picks how many fighters each brings. His own rules come back with the menu (_unswear).
 func _swear(hosting: bool) -> void:
+	_lend_line(rules.line_size)
+	_end_set()
+	_pick_fighters(_pick_stage.bind(hosting), hosting, _rules_back(hosting))
+
+
+## Who joins by a code. `line`: how many fighters each brings there, as the host's link says (_copy_link), so that he picks them at once.
+func _guest(code: String, line := 0) -> void:
+	_lined = line in MatchRules.LINE_SIZES
+	if _lined:
+		_lend_line(line)
+	_pick_fighters(_go_online.bind(code), true)
+
+
+func _lend_line(size: int) -> void:
 	var own := MatchRules.from_dict(rules.to_dict())
 	own.lives = lives_arg
 	own.time = MatchClock.minutes * 3600
 	RulesScreen.aside = own
 	rules = MatchRules.from_dict(own.to_dict())
 	rules.mode = MatchRules.Mode.LINEUP
-	_end_set()
-	_pick_fighters(_pick_stage.bind(hosting), hosting, _rules_back(hosting))
+	rules.line_size = size
 
 
 func _unswear() -> void:
@@ -1487,6 +1501,9 @@ func _net_tick() -> void:
 	if _camp:
 		_tick_camp()
 		return
+	if _lined and net.session == null and net.net.me >= 0 and _line_size() > 0:  # the room has told its rules: the line he picked for them
+		_lined = false
+		_take_pick()
 	var short: bool = net.session == null and net.over == "" and net.net.me >= 0 and net.line.size() < _line_size()  # the room asks for a line he has not picked yet
 	if short and chooser == null and menu == null and controls == null:
 		_pick_fighters(_take_pick, true, _leave)
@@ -1748,7 +1765,7 @@ func _retry() -> void:
 
 
 func _copy_link() -> void:
-	DisplayServer.clipboard_set(str(JavaScriptBridge.eval("location.origin + location.pathname")) + "?join=" + net.net.code)
+	DisplayServer.clipboard_set(str(JavaScriptBridge.eval("location.origin + location.pathname")) + "?join=" + net.net.code + ("&line=%d" % _line_size() if _line_size() > 0 else ""))
 	hud.show_message("Link copied: send it to your friend")
 
 

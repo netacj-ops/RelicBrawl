@@ -572,6 +572,26 @@ func test_a_hosted_blood_oath_keeps_the_hosts_line() -> void:
 	await wait_process_frames(1)
 
 
+## The link of a line-up room says how many fighters each brings: its guest picks them at once, and the room does not ask again.
+func test_a_guest_by_link_picks_his_line_once() -> void:
+	for theirs: int in [3, 5]:
+		var game := _game()
+		game._open_menu()
+		game._guest("TEST", 3)
+		assert_eq([game.chooser.line, game.chooser.online], [3, true])
+		var his := PackedStringArray(["monk", "knight", "huscarl"])
+		game.lineup.resize(1)
+		game.lineup[0] = his
+		game._go_online("TEST", LoopbackTransport.new(LoopbackTransport.hub(5, 0, 0, 0), 1))
+		game.net.rules.mode = MatchRules.Mode.LINEUP  # as the host's word brings them
+		game.net.rules.line_size = theirs
+		game._net_tick()
+		assert_eq(game.net.line, his if theirs == 3 else PackedStringArray())
+		assert_eq(game.chooser != null, theirs == 5, "asked only where the room plays another length by now")
+		game.net.leave()
+		await wait_process_frames(1)
+
+
 ## With stage choice Random a match starts without the select, but who asks for it gets it.
 func test_random_still_shows_the_stages_to_who_asks() -> void:
 	var rules := MatchRules.new()
