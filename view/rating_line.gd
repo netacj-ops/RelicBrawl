@@ -183,7 +183,7 @@ func _step(s: Lane, ticks: float) -> void:
 				_bit(here + Vector2(_chance(0.0, 34.0), TALL[_sides.find(s)]), Vector2(_chance(-0.1, 0.3), _chance(0.3, 0.8)), _chance(30.0, 52.0), ASH_LIGHT if _chance(0.0, 1.0) < 0.5 else ASH)
 		if not up and _kind == "duel":  # what one loses flows across to the other
 			var other: Lane = _sides[1] if s == _sides[0] else _sides[0]
-			_bits.append([here, Vector2.ZERO, 46.0, HOT, Vector2(other.x(), _y(other))])
+			_bits.append([here + Vector2(_chance(-10.0, 22.0), _chance(0.0, 16.0)), Vector2.ZERO, _chance(30.0, 50.0), LIGHT if _chance(0.0, 1.0) < 0.3 else HOT, Vector2(other.x() + _chance(-14.0, 6.0), _y(other) + _chance(-7.0, 2.0))])
 
 
 ## A struck sign meets the line: a dull blow, and dust to both sides.
@@ -238,7 +238,7 @@ func _draw() -> void:
 	var t: int = _sides[0].struck
 	if t < SETTLED:  # over everything of the line, then small to its end
 		var u: float = smoothstep(STRUCK, SETTLED, t)
-		var dot: float = 8.0 + maxi(LAND - t, 0) if t <= STRUCK else roundf(lerpf(8.0, DOT[0], u))  # whole dots only
+		var dot: float = 7.0 + maxi(LAND - t, 0) if t <= STRUCK else roundf(lerpf(7.0, DOT[0], u))  # whole dots only
 		Rank.draw(self, _sides[0].rank, _middle().lerp(Vector2(LEFT - ASIDE[0], _middle().y), u), dot)
 
 
@@ -295,7 +295,7 @@ func _draw_line(s: Lane) -> void:
 		Rank.draw(self, s.rank, place, dot)
 	var more: bool = s.rank + 1 < Rank.ALL.size()
 	if more:
-		Rank.draw(self, s.rank + 1, Vector2(RIGHT + ASIDE[k], mid), dot, s.at < high)
+		Rank.draw(self, s.rank + 1, Vector2(RIGHT + ASIDE[k], mid), dot, s.at < high or s.moved() < 0)
 	if mine:
 		_put(_rank, Rank.ALL[s.rank][0])
 		var next: String = Rank.ALL[s.rank + 1][0] if more else ""
