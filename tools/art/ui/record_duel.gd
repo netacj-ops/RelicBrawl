@@ -13,7 +13,7 @@ extends SceneTree
 ## and the stretch shows that move.
 ## lives=1 end=1: the stretch is the match's last, in which the first man wins by a finishing blow.
 
-const PAIRS := ["legionary,huscarl", "ronin,immortal", "han_vanguard,chief", "impi,monk"]
+const PAIRS := ["legionary,huscarl", "ronin,knight", "han_vanguard,chief", "impi,monk"]
 const LEVEL := 9  # both CPUs
 const LENGTHS := [1800, 1500, 1200]  # 30 s if there is one good enough, never under 20: longer ones come out coarse (pack_duel.py)
 const ENDS := [1200, 960, 780, 660, 540]  # with end=: late in a match they are thrown high and far

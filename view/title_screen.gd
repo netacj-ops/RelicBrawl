@@ -32,7 +32,7 @@ var _from := 0  # the frame it began on
 ## "record a real cpu fight to use"): real CPU matches recorded by tools/art/ui/record_duel.gd and cut out by pack_duel.py,
 ## played back here on the bridge at the card's size, one pair after the other, fading out and in at the seam. The first is
 ## read under the loading page, every other beside the game: read as the title opened, all of them held it for 1.5 s in a browser.
-const PAIRS: PackedStringArray = ["legionary_huscarl", "ronin_immortal", "han_vanguard_chief", "impi_monk"]
+const PAIRS: PackedStringArray = ["legionary_huscarl", "ronin_knight", "han_vanguard_chief", "impi_monk"]
 const DIR := "res://art/ui/title/"
 const SEAM := 24  # frames of fade out and in where one pair makes way for the other
 ## The owner on the press: "the sounds of ching of like two swords". The file may not be in git (its licence): without it, the menu's own sound.
