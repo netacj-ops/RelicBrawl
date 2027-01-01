@@ -5,7 +5,7 @@ extends CanvasLayer
 ## catch and the next foe stands in their light, his name on the wall. Any press hurries the climb, one more begins the fight, and
 ## so does WAIT; Esc leaves. A run begins with the eye going down from the roof past all who wait (Kind.START); a lost fight ends
 ## here too, his own banner torn (LOST), and a cleared run, every banner unrolled and the fire on the roof in his colour (WON). It stands in the versus splash's place (view/main.gd): the next map and fighters are read under it.
-## The painting stands still and only the eye travels; on it move torches, banners, sparks and smoke at the burnt ledge, mist, snow and rain.
+## Behind it the land and the sky move (view/tower_sky.gd). The tower itself stands and only the eye travels; on it move torches, banners, sparks and smoke at the burnt ledge, mist, snow and rain.
 
 signal done
 signal back
@@ -13,6 +13,7 @@ signal back
 enum Kind { START, CLIMB, LOST, WON }
 
 const TOWER: Texture2D = preload("res://art/ui/tower/tower.png")  # two view px a dot, as the two below
+const EDGE: Texture2D = preload("res://art/ui/tower/edge.png")  # its outer edges, for the light from behind
 const BANNER: Texture2D = preload("res://art/ui/tower/banner.png")  # the cloth in grey, and beside it its gold seams
 const TORCH: Texture2D = preload("res://art/ui/tower/torch.png")
 const HEADS: Texture2D = preload("res://art/ui/tower/heads.png")  # a stone head of everybody, CARVED dots each, in this order; under it broken, and what glows in it
@@ -89,6 +90,7 @@ var _up := 0  # WON: banners unrolled
 var _own: FramePlayer = null  # at the gate
 var _seats: Array[Dictionary] = []
 var _calm := Transition.reduced
+var _sky := TowerSky.new()
 var _world := Node2D.new()
 var _foe: FramePlayer
 var _beaten: FramePlayer = null
@@ -122,6 +124,7 @@ func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.STA
 	_world.material = sharp
 	_world.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_world.draw.connect(func() -> void: _world.draw_texture_rect(TOWER, Rect2(Vector2.ZERO, TOWER.get_size() * 2.0), false))
+	add_child(_sky)
 	add_child(_world)
 	var lit := MenuFx.additive()
 	_layer(_draw_things, sharp, _world)
@@ -148,8 +151,12 @@ func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.STA
 	_layer(_draw_smoke, null, _world)
 	_layer(_draw_sparks, lit, _world)
 	_world.add_child(_bursts)
+	add_child(_sky.front)
 	_layer(_draw_air, null, self)
 	_layer(_draw_wisps, null, _world, _wisps)
+	var rim := Node2D.new()
+	_layer(_draw_edges.bind(rim), lit, _world, rim)
+	_world.move_child(rim, 0)
 	_world.move_child(_wisps, 0)  # behind the heads
 	add_child(CloseView.word("CONQUEST", 36, "metal", MapScreen.LABEL_X, 61.0))
 	_ribbon = MenuFx.Ribbon.new(Rect2(WALL - 16.0, 452 if kind == Kind.START else 402, 300, 42), "FIGHT" if kind <= Kind.CLIMB else "CONTINUE")
@@ -314,6 +321,7 @@ func _show() -> void:
 		to = minf(to + 26.0 * Transition.smooth(_part(_t, 10, 70)), eye(0))
 	cam = roundf(to)
 	_world.position.y = -cam
+	_sky.show_at(cam, _clock)
 	var seen: float = 1.0 if _kind == Kind.LOST else _part(_t, _come + HEAD.y - 6, _come + HEAD.y + 18)  # out of the dark
 	_foe.modulate = Color(seen, seen, seen, minf(seen * 3.0, 1.0))
 	var proud: int = _t - _come if _kind >= Kind.LOST and _foe.anims.has("victory") else -1
@@ -498,6 +506,19 @@ func _draw_bowl() -> void:
 ## The roof's fire is his: 0 to 1.
 func _won() -> float:
 	return _part(_t, _come, _come + 20) if _kind == Kind.WON else 0.0
+
+
+## What falls on the tower's outer edges from behind it: fire below, the clouds' light in the storm, the cold over them.
+func _draw_edges(n: Node2D) -> void:
+	var fire: float = 0.55 + (0.0 if _calm else 0.1 * sin(_clock * 0.11) + 0.07 * sin(_clock * 0.29))
+	var storm := Color(0.34, 0.38, 0.44).lerp(Color(1.0, 1.1, 1.25), _sky.flash) * 0.7
+	var rows: Array = [[0.0, Color(0.52, 0.64, 0.80)], [600.0, Color(0.44, 0.54, 0.68)], [1000.0, storm], [1500.0, storm], [1900.0, Color(1.0, 0.5, 0.2) * fire], [2544.0, Color(1.0, 0.5, 0.2) * fire]]
+	for i in rows.size() - 1:
+		var y: float = rows[i][0]
+		var to: float = rows[i + 1][0]
+		if to > cam and y < cam + StageView.SCREEN.y:
+			n.draw_polygon([Vector2(0, y), Vector2(960, y), Vector2(960, to), Vector2(0, to)], [Color(rows[i][1], 1.0), Color(rows[i][1], 1.0), Color(rows[i + 1][1], 1.0), Color(rows[i + 1][1], 1.0)],
+					[Vector2(0, y / 2544.0), Vector2(1, y / 2544.0), Vector2(1, to / 2544.0), Vector2(0, to / 2544.0)], EDGE)
 
 
 ## The fires' light on the stones.
