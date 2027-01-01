@@ -41,7 +41,7 @@ static func say(on: CanvasItem, x: float, y: float, text: String, r: int, t := 0
 class Won:
 	extends Control
 
-	const AT := Vector2(708, 40)
+	const AT := Vector2(708, 34)  # between the room's code and the winner's head
 	const MOST := 3  # shown one by one; the others are a number
 	const EACH := 1.2  # seconds an item stands before the next
 	const SLIDE := 0.2
@@ -65,7 +65,7 @@ class Won:
 		_ids = PackedStringArray(all)
 		_t = -after
 		position = AT
-		size = Vector2(PlayerCard.SMALL.x, 130)
+		size = Vector2(PlayerCard.SMALL.x, 90)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
@@ -107,23 +107,21 @@ class Won:
 				words = f["words"]
 		var title: String = Records.title_of(id)
 		if title == "":
-			PlayerCard.put(_item, {"card": card}, Records.gives(id), Vector2(0, 42))
+			PlayerCard.put(_item, {"card": card, "earned": true}, Records.gives(id), Vector2(0, 20))
 		else:
 			var z := 24
 			while z > 14 and CloseView.wide(title.to_upper(), z) > size.x:
 				z -= 1
-			var name := CloseView.word(title.to_upper(), z, "metal", 0.0, 66.0)
+			var name := CloseView.word(title.to_upper(), z, "metal", 0.0, 42.0)
 			CloseView.tint(name, Rarity.ink(id))
 			_item.add_child(name)
 		var small := Control.new()
 		small.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		small.draw.connect(func() -> void:
-			var end: float = PixelLetters.say(small, 0.0, 22.0, "New title" if title != "" else "New card", CloseView.QUIET)
-			PixelLetters.say(small, end + 12.0, 22.0, Rarity.NAMES[Rarity.of(id)], Rarity.ink(id))
-			var y: float = 78.0 if title != "" else 86.0
+			var y: float = 56.0 if title != "" else 63.0
 			for line in PixelLetters.wrap(words, PlayerCard.SMALL.x):
 				PixelLetters.say(small, 0.0, y, line, CloseView.QUIET)
-				y += 20.0)
+				y += 18.0)
 		_item.add_child(small)
 		for v: AudioStreamPlayer in _voices(SOUNDS.keys()):
 			v.stop()  # one at a time
@@ -145,7 +143,7 @@ class Won:
 		if since < 0.0 or since > 0.9 or Transition.reduced:
 			return
 		for k in 22:  # a little dust where it lands, and warm grains that rise from it
-			var from := Vector2(fposmod(k * 0.37, 1.0) * size.x, 74.0)
+			var from := Vector2(fposmod(k * 0.37, 1.0) * size.x, 50.0)
 			var up: bool = k % 2 == 0
 			var way := Vector2(sin(k * 2.4) * 16.0, -26.0 - 14.0 * fposmod(k * 0.61, 1.0)) * (since if up else sqrt(since) * 0.6)
 			draw_rect(Rect2((from + way + Vector2(0.0, 0.0 if up else 30.0 * since * since)).snapped(Vector2(1.5, 1.5)), Vector2(1.5, 1.5)), Color(WARM if up else DUST, 0.75 * (1.0 - since / 0.9)))
