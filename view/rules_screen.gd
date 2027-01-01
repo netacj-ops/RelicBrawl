@@ -97,6 +97,7 @@ static func save_file(last: MatchRules) -> void:
 static func _plain(r: MatchRules) -> MatchRules:
 	r.sudden = false
 	r.seats = PackedInt32Array()
+	r.lines.clear()  # as the picks
 	if r.mode == MatchRules.Mode.TIME and r.time == 0:
 		r.time = Sim.TIME_DEFAULT
 	if not r.teams.is_empty():

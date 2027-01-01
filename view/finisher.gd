@@ -249,7 +249,7 @@ static func _seed(e: Dictionary, sim: Sim) -> int:
 
 
 static func _name(sim: Sim, i: int) -> String:
-	return sim.fighter_names[i] if i < sim.fighter_names.size() else ""
+	return sim.who(i)
 
 
 ## Fighter t's last life is the last of that side, against one other side. `lives`: everybody's (_lives()), else as they are now.

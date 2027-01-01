@@ -107,8 +107,7 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	_bots = bots
 	_online = online
 	_from = sim.frame
-	for n in sim.fighter_names:
-		_sim_names.append(String(n))
+	_sim_names = standing(sim)
 	layer = 8  # over the HUD (5), under the menus (10)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -191,7 +190,7 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	Sfx.ui("results_reveal")
 	_buttons[0].pressed.connect(Moments.play.bind("rematch"))
 	if run == "":  # a lost horde run is nobody's victory
-		Moments.play("draw" if w < 0 else "win_" + (String(sim.fighter_names[w]) if not sim.fighter_names.is_empty() else "gladiator"))
+		Moments.play("draw" if w < 0 else "win_" + (_sim_names[w] if not _sim_names.is_empty() else "gladiator"))
 		if w >= 0 and w < _sim_names.size():
 			var team: int = sim.rules.teams[w] if w < sim.rules.teams.size() else -1
 			var spotless: bool = _stats != null and w < _stats.taken.size() and _stats.taken[w] == 0 and sim.fighters[w].lives == sim.start_lives \
@@ -503,6 +502,11 @@ static func placings(sim: Sim, start_lives: int) -> Array:
 	for r in rows:
 		r.resize(4)
 	return rows
+
+
+## Who each player is now: in a line-up match the one of his line who fights, else whom he picked.
+static func standing(sim: Sim) -> PackedStringArray:
+	return PackedStringArray(range(sim.fighter_names.size()).map(sim.who))
 
 
 ## A fighter's name for any screen; in a mirror match with the HUD's tag first, "CPU Gladiator" or "P1 Gladiator": the HUD's win banner names him the same way. `bots`: who is a CPU.

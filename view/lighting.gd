@@ -354,7 +354,7 @@ func attack_lights(frames: Array, sim: Sim) -> Dictionary:
 		var drawn: FramePlayer = frames[i]
 		if drawn == null or not drawn.visible:
 			continue
-		var who: String = sim.fighter_names[i]
+		var who: String = sim.who(i)
 		var names: PackedStringArray = f._moves.names
 		var busy: bool = f.move >= 0 and f.move < names.size() and f.state in [Fighter.State.ATTACK, Fighter.State.AIR_ATTACK, Fighter.State.SPECIAL]
 		# what he may be doing that gives light: [the rule's name, its age in frames, where: his own place or his shot's]
@@ -485,7 +485,7 @@ func flash_now() -> float:
 func _bear_of(sim: Sim) -> int:
 	for i in sim.fighters.size():
 		var f: Fighter = sim.fighters[i]
-		if f.state == Fighter.State.SPECIAL and f.state_frame >= 9 and f._moves.names[f.move] == "nspecial" and i < sim.fighter_names.size() and sim.fighter_names[i] == "celtic_champion":
+		if f.state == Fighter.State.SPECIAL and f.state_frame >= 9 and f._moves.names[f.move] == "nspecial" and sim.who(i) == "celtic_champion":
 			return i
 	return -1
 

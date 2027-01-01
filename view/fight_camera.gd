@@ -273,7 +273,7 @@ func _great(sim: Sim, i: int) -> bool:
 		return false
 	var by: Fighter = sim.fighters[f.kb_from - 1]
 	var mv: Moves.Move = by._now() if by.state in [Fighter.State.ATTACK, Fighter.State.SPECIAL] else null
-	var who: String = sim.fighter_names[f.kb_from - 1] if f.kb_from <= sim.fighter_names.size() else ""
+	var who: String = sim.who(f.kb_from - 1)
 	var great: String = GREAT.get(who, "fsmash")
 	return mv != null and mv.name == great and by.charge >= int(Effects.RINGS.get(who + "/" + great, by._t.charge_max))
 

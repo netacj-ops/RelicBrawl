@@ -443,7 +443,7 @@ func _won(w: int) -> String:
 	var teams: Variant = rule(&"teams", null)
 	if teams is PackedInt32Array and w < teams.size():
 		return "TEAM %s WINS" % "AB"[teams[w]]
-	return "%s WINS" % ResultsScreen.fighter_name(sim.fighter_names, tags, w, bots).to_upper()
+	return "%s WINS" % ResultsScreen.fighter_name(ResultsScreen.standing(sim), tags, w, bots).to_upper()
 
 
 ## The set's wins of fighter i, or with teams of his team: `wins` as the match flow counts it.
@@ -471,7 +471,7 @@ func _tally() -> void:
 	if _alpha > 0.0:
 		_text_centred(mid + Vector2(0, 6), "-", 17, _a(Tempest.CREAM), true)
 	for i in (2 if _alpha > 0.0 else 0):
-		var face: Texture2D = _heads(String(sim.fighter_names[i]) if i < sim.fighter_names.size() else "")[1]
+		var face: Texture2D = _heads(sim.who(i))[1]
 		var lives: int = sim.fighters[i].lives
 		var n: int = lives if lives <= 5 else 1  # above 5, one sign and "×N", as on the card
 		var step: float = SIGN_STEP if face != null else 12.0
@@ -802,7 +802,7 @@ func _meter(i: int) -> void:
 	var out: bool = f.state == Fighter.State.OUT
 	var hit: float = float(shake_left(i)) / SHAKE_FRAMES  # 1 as a hit lands, then 0
 	var jolt: Vector2 = jiggle(i).round()
-	var art: Array = _heads(String(sim.fighter_names[i]) if i < sim.fighter_names.size() else "")
+	var art: Array = _heads(sim.who(i))
 	if art[0] != null:  # he stands behind the blade: a hit jolts him sideways and down, so his foot never shows
 		var seen := Rect2(Vector2.ZERO, BUST_SIZE - Vector2(0, absf(jolt.y)))
 		for cell: int in ([2] if out else [0, 1] if f.percent >= BLOODY and Gore.mode != Gore.OFF else [0]):

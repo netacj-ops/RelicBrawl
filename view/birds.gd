@@ -63,7 +63,7 @@ func step(sim: Sim, events: Array[Dictionary]) -> Array[Dictionary]:
 ## without an edge knocks it spinning, any other blade cuts it in two.
 static func look(e: Dictionary, sim: Sim) -> Look:
 	var move: Moves.Move = sim.fighters[e.player]._moves.get_move(e.move)
-	var who: String = sim.fighter_names[e.player] if e.player < sim.fighter_names.size() else ""
+	var who: String = sim.who(e.player)
 	if move.kind == Moves.Kind.SPECIAL:
 		return Look.APART
 	if move.kind == Moves.Kind.SMASH or int(e.damage) >= LOUD:
