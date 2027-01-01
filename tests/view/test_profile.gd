@@ -214,7 +214,7 @@ func test_what_the_events_count() -> void:
 	var hit := {"type": "hit", "attacker": 0, "target": 1, "damage": 5000, "move": Moves.NAMES.find("fsmash")}
 	s.heard([hit, {"type": "ko", "player": 1, "target": 1, "attacker": 0, "line": Sim.Line.BOTTOM},
 		{"type": "parry", "attacker": 0, "target": 1, "key": "a"}, {"type": "clank", "attacker": 0, "target": 1}, {"type": "tech", "player": 1}] as Array[Dictionary])
-	assert_eq(s.did[0], {"ko_smash": 1, "ko_bottom": 1, "clank": 1})
+	assert_eq(s.did[0], {"ko_smash": 1, "ko_low": 1, "ko_bottom": 1, "clank": 1})
 	assert_eq(s.did[1], {"parry": 1, "clank": 1, "tech": 1}, "who blocked it, parried it")
 	s.withdraw(PackedStringArray(["a"]))
 	assert_eq(s.did[1]["parry"], 0, "a guess taken back")

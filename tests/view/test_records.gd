@@ -46,8 +46,7 @@ func test_a_match_counts_the_named_humans_only() -> void:
 	made.erase("key")
 	assert_eq(made, {"matches": 1, "wins": 1, "kos": 2, "falls": 1, "sds": 0, "frames": 3600, "fighters": {"huscarl": {"matches": 1, "wins": 1, "kos": 2}},
 			"maps": {"castle": 1}, "did": {"friends": 1, "streak": 1}, "streak": 1, "title": "", "card": "", "pin": "", "colours": {}, "account": {}, "shown": [], "look": 1,
-			"career": Records.career().merged({"most": 2, "frames": {"huscarl": 3600}, "hits": {"huscarl": {}}, "fatal": {"huscarl": {}},
-				"last": [{"who": "huscarl", "foes": ["knight", "chief"], "map": "castle", "mode": 0, "won": 1, "frames": 3600}]}, true)})
+			"career": Records.career().merged({"most": 2, "frames": {"huscarl": 3600}, "last": [{"who": "huscarl", "foes": ["knight", "chief"], "map": "castle", "mode": 0, "won": 1, "frames": 3600}]}, true)})
 	assert_eq(Array(Records.gained), ["play_1", "win_1", "win_huscarl"])
 	Records.on_match_over(_match(1, [_seat(0, "ACE", "knight", false, 0, 3, 1), _seat(1, "BLADE", "huscarl", false, 3)]))
 	assert_eq([players["ACE"]["matches"], players["ACE"]["wins"], players["ACE"]["falls"], players["ACE"]["sds"]], [2, 1, 4, 1])
@@ -91,7 +90,7 @@ func test_the_whole_team_wins() -> void:
 func test_online_only_this_pcs_own_player_counts() -> void:
 	Records.on_match_over(_match(1, [_seat(0, "ACE", "ronin", false, 0, 3), _seat(1, "STRANGER", "knight", false, 3)]), 0)
 	assert_eq(Records.data["players"].keys(), ["ACE"])
-	assert_eq(Array(Records.gained), ["play_1", "online"], "his win lights none of this PC's feats")
+	assert_eq(Array(Records.gained), ["play_1", "online_1"], "his win lights none of this PC's feats")
 
 
 func test_many_new_feats_take_one_line() -> void:
@@ -208,7 +207,7 @@ func test_the_records_page_and_the_archive() -> void:
 	assert_eq(RecordsScreen.entries(Records.blank())[0][0].name, "No matches yet")
 	var a: ArchiveScreen = add_child_autofree(ArchiveScreen.new())
 	var texts: Array = a.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
-	var want: Array = ["Profile", "Records", "Challenges"]
+	var want: Array = ["Records", "Challenges"]
 	for other: Array in ArchiveScreen.OTHERS:
 		if ResourceLoader.exists(other[1]):
 			want.append(other[0])  # another part's screen: a row only when its script is in the build

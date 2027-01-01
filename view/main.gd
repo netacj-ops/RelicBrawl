@@ -1243,7 +1243,7 @@ func _tick_camp() -> void:
 	if chooser == null:
 		return
 	net.card = Profile.card(Profile.name_of(), net.fighter)
-	net.page = Profile.page
+	net.own_page = Profile.page
 	net.more.clear()  # the host counts them, or too many come in; their fighters are told once they are picked (_take_pick)
 	for s in range(1, chooser.own):
 		net.more.append({"fighter": net.fighter, "name": PlayerNames.list[s], "alt": -1, "card": Profile.card(Profile.name_of(s), net.fighter)})

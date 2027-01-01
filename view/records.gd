@@ -480,8 +480,8 @@ static func _collect(p: Dictionary, seat: Dictionary, summary: Dictionary, won: 
 	c["frames"][id] = mini(int(c["frames"].get(id, 0)) + _num(summary.get("frames")), TOP)
 	if _num(summary.get("mode")) != MatchRules.Mode.LINEUP:  # there the moves are of several fighters
 		for part: Array in [["hits", "moves"], ["fatal", "fatal"]]:
-			var by: Dictionary = c[part[0]].get_or_add(id, {})
 			for move: String in seat.get(part[1], {}):
+				var by: Dictionary = c[part[0]].get_or_add(id, {})
 				by[move] = mini(int(by.get(move, 0)) + _num(seat[part[1]][move]), TOP)
 	var kos: int = int(p["fighters"].get(id, {}).get("kos", 0))
 	var mark: int = marks(kos)

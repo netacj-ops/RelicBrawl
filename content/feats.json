@@ -83,7 +83,7 @@
 	{"id": "win15_legionary", "words": "Win 15 matches with the Legionary", "record": "fighter:legionary", "number": 15, "of": "Fighters", "title": "Optio", "rarity": 1},
 	{"id": "win15_impi", "words": "Win 15 matches with the Impi", "record": "fighter:impi", "number": 15, "of": "Fighters", "title": "Chest of the Bull", "rarity": 1},
 	{"id": "deed_knight", "words": "Land the Knight's fourth cut 50 times", "record": "move:knight:slash_4+slash_4_back+slash_4_up+slash_4_down", "number": 50, "of": "Fighters", "title": "Cold Iron", "rarity": 1},
-	{"id": "deed_chief", "words": "Strike 50 times with the Warchief's vulture", "record": "move:chief:uspecial", "number": 50, "of": "Fighters", "title": "Vulture's Shadow", "rarity": 1},
+	{"id": "deed_chief", "words": "Land the Warchief's vulture 50 times", "record": "move:chief:uspecial", "number": 50, "of": "Fighters", "title": "Vulture's Shadow", "rarity": 1},
 	{"id": "deed_huscarl", "words": "Land the Jarl's slam 50 times", "record": "move:huscarl:slam", "number": 50, "of": "Fighters", "title": "Shaker of Halls", "rarity": 1},
 	{"id": "deed_monk", "words": "Land the Shaolin's dive 75 times", "record": "move:monk:dive", "number": 75, "of": "Fighters", "title": "Falling Crane", "rarity": 1},
 	{"id": "deed_shinobi", "words": "Blow up 50 foes with the Shinobi's pot", "record": "move:shinobi:blast", "number": 50, "of": "Fighters", "title": "Black Powder", "rarity": 1},
@@ -181,6 +181,8 @@
 	{"id": "above_300", "words": "Beat one rated 300 MMR above you", "record": "above", "number": 1, "of": "Company", "title": "Slayer of Kings", "rarity": 3, "needs": "res://net/rated.gd"},
 	{"id": "card_ravens", "words": "Score 1000 KOs", "record": "kos", "number": 1000, "of": "Cards", "card": "ravens", "rarity": 3},
 	{"id": "card_labyrinth", "words": "Beat the Minotaur", "record": "minotaur", "number": 1, "of": "Cards", "card": "labyrinth", "rarity": 3, "needs": "res://content/fighters/minotaur.json"},
+	{"id": "card_throne", "words": "Conquest with 3 fighters, no stock lost", "record": "ladder_clean", "number": 3, "of": "Cards", "card": "throne", "rarity": 3},
+	{"id": "card_honor", "words": "Win 5 Honor Duels", "record": "duels", "number": 5, "of": "Cards", "card": "honor", "rarity": 3, "needs": "res://view/duel_screen.gd"},
 	{"id": "play_1000", "words": "Play 1000 matches", "record": "matches", "number": 1000, "of": "Battles", "title": "Old Guard", "rarity": 4},
 	{"id": "ladder_14", "words": "Win Conquest with 14 fighters", "record": "ladder", "number": 14, "of": "Conquest", "title": "Lord of All Lands", "rarity": 4},
 	{"id": "streak_20", "words": "Win 20 matches in a row", "record": "streak", "number": 20, "of": "Battles", "title": "Unbroken Line", "rarity": 4},
@@ -192,7 +194,5 @@
 	{"id": "arms_all", "words": "Score 150 KOs with each of 14 fighters", "record": "fighters_150", "number": 14, "of": "Fighters", "title": "Arms of the World", "rarity": 4},
 	{"id": "one_1000", "words": "Score 1000 KOs with one fighter", "record": "one_fighter", "number": 1000, "of": "Fighters", "title": "One Blade, One Life", "rarity": 4},
 	{"id": "mmr_2000", "words": "Reach an MMR of 2000", "record": "mmr", "number": 2000, "of": "Company", "title": "King Without a Crown", "rarity": 4, "needs": "res://net/rated.gd"},
-	{"id": "tempest", "words": "Earn 140 titles", "record": "titles", "number": 140, "of": "Battles", "title": "The Tempest", "rarity": 4},
-	{"id": "card_throne", "words": "Conquest with 3 fighters, no stock lost", "record": "ladder_clean", "number": 3, "of": "Cards", "card": "throne", "rarity": 3},
-	{"id": "card_honor", "words": "Win 5 Honor Duels", "record": "duels", "number": 5, "of": "Cards", "card": "honor", "rarity": 3, "needs": "res://view/duel_screen.gd"}
+	{"id": "tempest", "words": "Earn 140 titles", "record": "titles", "number": 140, "of": "Battles", "title": "The Tempest", "rarity": 4}
 ]

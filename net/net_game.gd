@@ -63,8 +63,8 @@ var line := PackedStringArray()  ## LINEUP (MatchRules.lines): this player's fig
 var fighters := PackedStringArray()  # the last start's, one per seat in _seats: a rematch keeps them
 var player_name := ""  ## this player's name (view/player_names.gd), "" = "P1"...; carried like his fighter
 var card := {}  ## his player card (Profile.card): only shown, in no start, rule or checksum; each in `more` may have one too
-var page := Callable()  ## page.call(k): the page of the k-th player of this computer as others may see it (Profile.page), {}: closed
-var _pages := {}  # [seat, k] -> the page asked for, checked; null: no answer yet
+var own_page := Callable()  ## own_page.call(k): the page of the k-th player of this computer as others may see it (Profile.page), {}: closed
+var _shown_pages := {}  # [seat, k] -> the page asked for, checked; null: no answer yet
 var _page_told := {}  # seat -> when his last question was answered, ms
 var room_cards: Array = []  # everybody's in the room, as the host last told it: [seat, name, card] each, friends on one computer side by side
 var _cards: Dictionary = {}  # guest seat -> his, checked
@@ -327,15 +327,15 @@ func _told_cards(others: PackedInt32Array) -> Array:
 ## Asks for the page of the k-th player of `seat`'s computer; page_of() has it once it is there. Only somebody in the room is asked.
 func ask_page(seat: int, k := 0) -> void:
 	if seat == net.me:
-		_pages[[seat, k]] = page.call(k) if page.is_valid() else {}
+		_shown_pages[[seat, k]] = own_page.call(k) if own_page.is_valid() else {}
 	else:
-		_pages[[seat, k]] = null
+		_shown_pages[[seat, k]] = null
 		_tell(seat, {"look": k})
 
 
 ## null: no answer yet; {}: closed.
 func page_of(seat: int, k := 0) -> Variant:
-	return _pages.get([seat, k])
+	return _shown_pages.get([seat, k])
 
 
 ## The card of player i of this match, {}: not told.
@@ -1148,15 +1148,15 @@ func _control(seat: int, msg: Dictionary) -> void:
 		_their_pings[seat] = clampi(int(msg.ping), 0, 5000)
 	if msg.get("look") is float:  # he asks for a page: one answer a half second
 		var now: int = Time.get_ticks_msec()
-		if page.is_valid() and now - int(_page_told.get(seat, -PAGE_MS)) >= PAGE_MS:
+		if own_page.is_valid() and now - int(_page_told.get(seat, -PAGE_MS)) >= PAGE_MS:
 			_page_told[seat] = now
 			var k: int = clampi(int(msg.look), 0, MOST - 1)
-			_tell(seat, {"page": page.call(k), "of": k})
+			_tell(seat, {"page": own_page.call(k), "of": k})
 		return
 	if msg.has("page"):
 		var of: Array = [seat, MatchRules._int(msg.get("of"), 0, 0, MOST - 1)]
-		if _pages.has(of) and _pages[of] == null:  # none that was not asked for
-			_pages[of] = Profile.checked_page(msg.page)
+		if _shown_pages.has(of) and _shown_pages[of] == null:  # none that was not asked for
+			_shown_pages[of] = Profile.checked_page(msg.page)
 		return
 	if net.me == 0 and msg.get("part") is float:
 		if (session == null or (_reopened and (not seat in _seats or _gone.has(seat)))) and _parts.get(seat) != msg.part:
