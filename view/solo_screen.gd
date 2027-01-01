@@ -17,6 +17,7 @@ var _roster: PackedStringArray = Ladder.roster()
 
 
 func _init() -> void:
+	Packs.hurry(TowerScreen.PACK)
 	if not fighter in _roster:
 		fighter = _roster[0]
 	super("CONQUEST", fighter)

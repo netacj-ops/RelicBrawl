@@ -12,11 +12,7 @@ signal back
 
 enum Kind { START, CLIMB, LOST, WON }
 
-const TOWER: Texture2D = preload("res://art/ui/tower/tower.png")  # two view px a dot, as the two below
-const EDGE: Texture2D = preload("res://art/ui/tower/edge.png")  # its outer edges, for the light from behind
-const BANNER: Texture2D = preload("res://art/ui/tower/banner.png")  # the cloth in grey, and beside it its gold seams
-const TORCH: Texture2D = preload("res://art/ui/tower/torch.png")
-const HEADS: Texture2D = preload("res://art/ui/tower/heads.png")  # a stone head of everybody, in the order of WHO; under it broken, and two rows of what glows in it (tools/art/ui/tower_art.py)
+const PACK := "ui/tower"  # on the web its pictures are a pack of their own (tools/net/cut_pck.py): none is named before it is here
 const CARVED := Vector2i(96, 104)  # the cell of each, with room for its glow
 const CARVED_FOOT := Vector2(48, 92)
 const WHO: PackedStringArray = ["ronin", "knight", "huscarl", "shinobi", "medjay", "chief", "celtic_champion", "pirate", "immortal", "impi", "han_vanguard", "monk", "jaguar", "legionary"]
@@ -84,6 +80,11 @@ const WORDS := 42  # ticks after the eye has come: the words are there and the r
 const WAIT := 360  # and the fight begins by itself
 
 var wait := Ticker.new(Vector2(StageView.SCREEN.x / 2.0, 488.0))  # while the fighters are still being read (view/main.gd)
+var _paint: Texture2D = load("res://art/ui/tower/tower.png")  # two view px a dot, as the two below
+var _rims: Texture2D = load("res://art/ui/tower/edge.png")  # its outer edges, for the light from behind
+var _cloth: Texture2D = load("res://art/ui/tower/banner.png")  # the cloth in grey, and beside it its gold seams
+var _torches: Texture2D = load("res://art/ui/tower/torch.png")
+var _carved: Texture2D = load("res://art/ui/tower/heads.png")  # a stone head of everybody, in the order of WHO; under it broken, and two rows of what glows in it (tools/art/ui/tower_art.py)
 var cam := 0.0  # the painting's row at the screen's head
 var _floor := 0
 var _from := -1  # the beaten foe's floor; -1: the run begins here
@@ -130,7 +131,7 @@ func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.STA
 	sharp.shader = CloseView.SHARP
 	_world.material = sharp
 	_world.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_world.draw.connect(func() -> void: _world.draw_texture_rect(TOWER, Rect2(Vector2.ZERO, TOWER.get_size() * 2.0), false))
+	_world.draw.connect(func() -> void: _world.draw_texture_rect(_paint, Rect2(Vector2.ZERO, _paint.get_size() * 2.0), false))
 	add_child(_sky)
 	add_child(_world)
 	var lit := MenuFx.additive()
@@ -225,7 +226,7 @@ func _layer(draw: Callable, mat: Material, on: Node, n := Node2D.new()) -> void:
 
 ## Where the eye stands for a floor.
 static func eye(on: int) -> float:
-	return clampf(SILLS[on] - EYE, 0.0, TOWER.get_height() * 2.0 - StageView.SCREEN.y)
+	return clampf(SILLS[on] - EYE, 0.0, TowerSky.TALL - StageView.SCREEN.y)
 
 
 ## How far tick `t` is from a to b, 0 to 1.
@@ -358,11 +359,11 @@ func _on_screen(on: int) -> bool:
 	return SILLS[on] > cam - 20.0 and SILLS[on] < cam + 690.0
 
 
-## `who`'s head of stone in `row` of HEADS, its foot at `at`; nothing where there is none.
+## `who`'s head of stone in `row` of _carved, its foot at `at`; nothing where there is none.
 func _head(n: Node2D, who: String, at: Vector2, row: int, ink: Color) -> void:
 	var k: int = WHO.find(who)
 	if k >= 0:
-		n.draw_texture_rect_region(HEADS, Rect2(at - CARVED_FOOT, CARVED), Rect2(Vector2(k * CARVED.x, row * CARVED.y), CARVED), ink)
+		n.draw_texture_rect_region(_carved, Rect2(at - CARVED_FOOT, CARVED), Rect2(Vector2(k * CARVED.x, row * CARVED.y), CARVED), ink)
 
 
 ## Whose head is in a floor's arch: the foe's; the player's own in the last one he has won, and under the one he lost at.
@@ -440,7 +441,7 @@ func _draw_things() -> void:
 		if not _on_screen(on):
 			continue
 		for k in 2:
-			n.draw_texture_rect(TORCH, Rect2(_torch_at(on, k) - Vector2(9, 0), Vector2(-18 if k == 0 else 18, 40)), false)
+			n.draw_texture_rect(_torches, Rect2(_torch_at(on, k) - Vector2(9, 0), Vector2(-18 if k == 0 else 18, 40)), false)
 		_head(n, _who(on), Vector2(ARCH, SILLS[on]), int(_broken(on)), _stone(on))
 		if _kind == Kind.WON:
 			_banner(n, on, _seats[0].colour, _unrolled(on))
@@ -467,8 +468,8 @@ func _banner(n: Node2D, on: int, ink: Color, down: float) -> void:
 	for r in rows:
 		var x: float = roundf(sin(_clock * 0.045 - r * 0.13 + on * 1.7) * wind * r / CLOTH.y * 1.6) * 2.0
 		var to := Rect2(at + Vector2(x, r * 2), Vector2(CLOTH.x * 2, 2))
-		n.draw_texture_rect_region(BANNER, to, Rect2(0, r, CLOTH.x, 1), ink.darkened(0.18))
-		n.draw_texture_rect_region(BANNER, to, Rect2(CLOTH.x, r, CLOTH.x, 1), Color(0.8, 0.8, 0.8))
+		n.draw_texture_rect_region(_cloth, to, Rect2(0, r, CLOTH.x, 1), ink.darkened(0.18))
+		n.draw_texture_rect_region(_cloth, to, Rect2(CLOTH.x, r, CLOTH.x, 1), Color(0.8, 0.8, 0.8))
 
 
 ## His own banner as it tears: its foot falls, the rest hangs in rags.
@@ -482,9 +483,9 @@ func _torn(n: Node2D, on: int, ink: Color, u: float) -> void:
 	var fell := Vector2(roundf(13.0 * sin(u * 5.0)) * 2.0, roundf(75.0 * u * u) * 2.0)
 	for c in 6:
 		var cut: int = 26 + [5, 1, 7, 3, 9, 2][c]
-		n.draw_texture_rect_region(BANNER, Rect2(at + Vector2(c * 6 + sway, 52), Vector2(6, (cut - 26) * 2)), Rect2(c * 3, 26, 3, cut - 26), ink.darkened(0.18))
+		n.draw_texture_rect_region(_cloth, Rect2(at + Vector2(c * 6 + sway, 52), Vector2(6, (cut - 26) * 2)), Rect2(c * 3, 26, 3, cut - 26), ink.darkened(0.18))
 		if u < 1.0:
-			n.draw_texture_rect_region(BANNER, Rect2(at + Vector2(c * 6, cut * 2) + fell, Vector2(6, (CLOTH.y - cut) * 2)), Rect2(c * 3, cut, 3, CLOTH.y - cut), Color(ink.darkened(0.18), 1.0 - u * u))
+			n.draw_texture_rect_region(_cloth, Rect2(at + Vector2(c * 6, cut * 2) + fell, Vector2(6, (CLOTH.y - cut) * 2)), Rect2(c * 3, cut, 3, CLOTH.y - cut), Color(ink.darkened(0.18), 1.0 - u * u))
 
 
 func _fire(n: Node2D, foot: Vector2, room: Vector2, much: float, id: int, hue := MenuFx.EMBER) -> void:
@@ -529,7 +530,7 @@ func _draw_edges(n: Node2D) -> void:
 		var to: float = rows[i + 1][0]
 		if to > cam and y < cam + StageView.SCREEN.y:
 			n.draw_polygon([Vector2(0, y), Vector2(960, y), Vector2(960, to), Vector2(0, to)], [Color(rows[i][1], 1.0), Color(rows[i][1], 1.0), Color(rows[i + 1][1], 1.0), Color(rows[i + 1][1], 1.0)],
-					[Vector2(0, y / 2544.0), Vector2(1, y / 2544.0), Vector2(1, to / 2544.0), Vector2(0, to / 2544.0)], EDGE)
+					[Vector2(0, y / 2544.0), Vector2(1, y / 2544.0), Vector2(1, to / 2544.0), Vector2(0, to / 2544.0)], _rims)
 
 
 ## The fires' light on the stones.

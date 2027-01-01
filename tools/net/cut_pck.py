@@ -154,13 +154,15 @@ def living(folder: str, stage: dict, names: set) -> set:
 
 
 def group_of(source: str, fighters: set, maps: dict = {}) -> str:
-    """The pack a file of the game goes in: "" the first, "fighter/<id>", "title/<pair>", "song/<map>", "map/<map>" or "air/maps"."""
+    """The pack a file of the game goes in: "" the first, "fighter/<id>", "title/<pair>", "song/<map>", "map/<map>", "air/maps" or "ui/tower"."""
     plain = source.removesuffix(".import")
     if plain in maps:
         return "map/" + maps[plain]
     song = re.fullmatch(r"art/music/([a-z0-9_]+)/song\.ogg", plain)
     if song:
         return "song/" + song.group(1)
+    if plain.startswith("art/ui/tower/"):  # Conquest's (view/tower_screen.gd)
+        return "ui/tower"
     if plain in FIRST_ALSO:
         return ""
     if plain.startswith("art/sfx/own/air_"):  # the maps' own air (view/ambience.gd): a map without it yet is silent
@@ -362,6 +364,7 @@ def self_test() -> None:
 
     who = {"knight", "celtic_champion"}
     assert [group_of("art/sfx/own/%s_hit_1.wav" % n, who) for n in ("celtic_champion", "knight", "finish")] == ["fighter/celtic_champion", "fighter/knight", ""]
+    assert [group_of("art/ui/%s.png.import" % n, who) for n in ("tower/far", "ranks/1_24")] == ["ui/tower", ""]
     assert [group_of("art/music/%s.ogg" % n, who) for n in ("quay/song", "main_theme/full")] == ["song/quay", ""]
     assert [group_of("art/fx/move/%s.png.import" % n, who | {"ronin"}) for n in ("rn", "rn_ash", "hl", "jag", "tip")] == ["fighter/ronin", "fighter/ronin", "fighter/celtic_champion", "", ""]
     files = [content(k, 300 + 7 * k) for k in range(400)] + [content(1000, 300_000), content(1001, 9_000_000)]

@@ -137,7 +137,7 @@ func test_a_cleared_run_shows_every_banner_and_then_the_results() -> void:
 
 
 func test_every_foe_has_his_head_of_stone() -> void:
-	var heads: Image = TowerScreen.HEADS.get_image()
+	var heads: Image = (load("res://art/ui/tower/heads.png") as Texture2D).get_image()
 	if heads.is_compressed():
 		heads.decompress()
 	for id in Ladder.roster():
@@ -177,3 +177,21 @@ func test_every_floor_is_in_view_and_reduced_motion_does_not_travel() -> void:
 		_tick(tower, 1)
 		seen[tower.cam] = true
 	assert_eq(seen.size(), 2, "one floor, then the next")
+
+
+## On a slow line its pictures are not here yet (view/packs.gd): the plain splash, and a lost fight goes straight to the results.
+func test_a_tower_still_on_its_way_is_not_waited_for() -> void:
+	var was := [Packs.on, Packs._looked, Packs._packs]
+	Packs.on = true
+	Packs._looked = true
+	Packs._packs = {TowerScreen.PACK: [1000.0, 0.0, 0.0, ""]}
+	var g: Node2D = _run()
+	assert_true(g.versus is VersusScreen)
+	g._close_versus()
+	_end(g, false)
+	assert_not_null(g.results)
+	Packs.on = was[0]
+	Packs._looked = was[1]
+	Packs._packs = was[2]
+	assert_eq((load("res://art/ui/tower/tower.png") as Texture2D).get_height() * 2.0, TowerSky.TALL)
+	assert_eq((load("res://art/ui/tower/far.png") as Texture2D).get_height() * 2.0, TowerSky.FAR_TALL)

@@ -1007,7 +1007,7 @@ func _open_versus() -> void:
 			seats[i]["card"] = net.card_of(i)
 		elif not cpu and Records.named(PlayerNames.list[i]):
 			seats[i]["card"] = Profile.card(PlayerNames.list[i], seats[i].fighter)
-	if Ladder.on:
+	if Ladder.on and not Packs.coming(TowerScreen.PACK):  # a slow line: the plain splash till the tower is here
 		versus = TowerScreen.new(stage_id, seats, Ladder.index, TowerScreen.Kind.CLIMB) if Ladder.climbs() else TowerScreen.new(stage_id, seats, Ladder.index)
 		versus.back.connect(_solo_back)
 	else:
@@ -2344,7 +2344,7 @@ func _open_results() -> void:
 	decisive.clear()
 	var told: Dictionary = _told if not _told.is_empty() else _tell_match()
 	_told = {}
-	if Ladder.on and not Ladder.climbs() and splash and _param("norender") == "" and not told.has("tower"):
+	if Ladder.on and not Packs.coming(TowerScreen.PACK) and not Ladder.climbs() and splash and _param("norender") == "" and not told.has("tower"):
 		told["tower"] = true
 		_told = told  # kept for the results
 		_open_tower_end()

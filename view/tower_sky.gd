@@ -6,11 +6,11 @@ extends Node2D
 ## Only the two strips beside the tower and the gap in its battlements are seen, so that is where it all happens. `front` holds the thin
 ## cloud before the tower's outer edges. Reduced motion: it stands still. A slow PC: one layer of cloud, fewer of everything.
 
-const FAR: Texture2D = preload("res://art/ui/tower/far.png")  # two view px a dot; its plain begins at PLAIN
+const FAR_TALL := 1750.0  # far.png, two view px a dot; its plain begins at PLAIN
 const RAVEN: Texture2D = preload("res://art/birds/raven_fly.png")
 const TALL := 2544.0  # the tower's painting
-const PLAIN := 1560.0  # the land's horizon, px of FAR
-const ENGINES: Array[Vector2] = [Vector2(104, 1570), Vector2(868, 1570), Vector2(815, 1566), Vector2(34, 1596), Vector2(928, 1600)]  # what burns in FAR: the siege towers, a frame, the palisades
+const PLAIN := 1560.0  # the land's horizon, px of far.png
+const ENGINES: Array[Vector2] = [Vector2(104, 1570), Vector2(868, 1570), Vector2(815, 1566), Vector2(34, 1596), Vector2(928, 1600)]  # what burns in far.png: the siege towers, a frame, the palisades
 const BURNING: Array[Array] = [  # where each of them burns: from its foot, how strong, which flame
 	[[Vector2(-5, -62), 0.95, 0], [Vector2(8, -22), 0.6, 1]], [[Vector2(4, -66), 0.95, 1], [Vector2(-8, -34), 0.65, 2]],
 	[[Vector2(-6, -18), 0.6, 0]], [[Vector2(0, -26), 0.7, 2]], [[Vector2(6, -22), 0.6, 1]]]
@@ -104,6 +104,7 @@ void fragment() {
 	COLOR = vec4(ink.rgb, ink.a * steps(min(a, 1.0), 4.0, p));
 }"""
 
+var _far: Texture2D = load("res://art/ui/tower/far.png")
 var cam := 0.0
 var front := Node2D.new()
 var flash := 0.0  # how strong the light in the clouds is now: the tower's edges take it too
@@ -147,7 +148,7 @@ static func smoke() -> ShaderMaterial:
 
 ## The land's row at the screen's head when the tower's is `cam`.
 func land() -> float:
-	return roundf(cam * (FAR.get_height() * 2.0 - StageView.SCREEN.y) / (TALL - StageView.SCREEN.y))
+	return roundf(cam * (FAR_TALL - StageView.SCREEN.y) / (TALL - StageView.SCREEN.y))
 
 
 ## The eye has moved: a tick of it all.
@@ -179,7 +180,7 @@ func _zone(from: float, to: float) -> float:
 
 
 func _draw() -> void:
-	draw_texture_rect(FAR, Rect2(0, -land(), 960, FAR.get_height() * 2.0), false)
+	draw_texture_rect(_far, Rect2(0, -land(), 960, FAR_TALL), false)
 	var seen: float = clampf((700.0 - cam) / 500.0, 0.0, 1.0)
 	if seen > 0.0:
 		for k in 30 if DrawSize.low else 64:  # cold stars, before the clouds
