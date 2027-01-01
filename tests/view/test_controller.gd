@@ -357,7 +357,7 @@ func test_a_held_direction_walks_the_menus() -> void:
 	assert_ne(second, first, "one step at once")
 	await wait_physics_frames(8)
 	assert_eq(_focus(), second, "then it waits")
-	await wait_physics_frames(24)
+	await wait_physics_frames(14)  # fewer steps than the menu has lines, or he is back where he was
 	assert_ne(_focus(), second, "and goes on")
 	game._close_menu()
 	await wait_physics_frames(3)

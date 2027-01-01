@@ -103,6 +103,8 @@ const KNOWN: Array[String] = [
 	"tempest.gd:play",
 	"tempest.gd:_init",
 	"title_screen.gd:read",
+	"tower_screen.gd:(top)",  # between the fights of Conquest, as it is made
+	"tower_sky.gd:(top)",
 	"training.gd:(top)",
 	"tuning_panel.gd:_entries",
 	"tuning_panel.gd:_save_file",
