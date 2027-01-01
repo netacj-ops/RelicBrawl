@@ -140,6 +140,7 @@ var _pale := Color.WHITE  # the light on bones
 var _rush := GoreRush.new()  # and what comes at the camera
 var _liquid := Liquid.new()  # his blood in the air
 var _frames: Array = []  # the fighters as last drawn
+var _made := {}  # {who, kind, node, halves}: his pieces, hung while the blow still holds him
 var _halves: Array[Polygon2D] = []  # of him as he was struck, while he is torn
 var _shock: ShockWave  # the boss's
 var _bare: Dictionary = {}  # the wave alone, with the blood off: {at, way, f}
@@ -327,6 +328,12 @@ static func _flight(sim: Sim, t: int, most: int) -> int:
 	return way.size() if lives_on else -1
 
 
+## Each one's reach out of all his moves, before the fight: worked out at the first last blow, it made the picture of the burst long.
+static func ahead(sim: Sim) -> void:
+	for i in sim.fighters.size():
+		_limits(sim.fighters[i], _name(sim, i))
+
+
 ## This fighter's own reach (x) and speed (y), sub-px, thrown weapons too: out of all his moves. In the middle of a special, or flung himself, he may be faster.
 static func _limits(g: Fighter, who: String) -> Vector2:
 	if who == "":
@@ -396,6 +403,7 @@ func clear() -> void:
 	_grip = -1
 	_hushed = -1
 	_stop()
+	_unhang()
 	for one: Finisher in others.values():
 		one.queue_free()
 	others = {}
@@ -436,6 +444,9 @@ func step(events: Array[Dictionary], sim: Sim, confirmed: int, state_of: Callabl
 		var to: Finisher = _whose(t, sim, lives)
 		to._struck_down(e, sim)
 		_due[t] = to._blow
+	for one: Finisher in others.values() + [self]:  # the picture after the blow, in its freeze: not with the burst
+		if not one._blow.is_empty() and sim.frame > int(one._blow.f) + 1 and one._show.is_empty():
+			one._hang(int(one._blow.who), dress)
 	for one: Finisher in others.values() + [self]:  # before the KOs: online a blow and its KO may be heard at once
 		if not one._blow.is_empty() and sim.rules.mode != MatchRules.Mode.STAMINA and not one._blow.has("line"):
 			one._launched(sim, confirmed, state_of, dress)
@@ -694,24 +705,43 @@ func _launched(sim: Sim, confirmed: int, state_of: Callable, dress: Callable) ->
 			_blow.next = k + 1
 
 
-func _begin(sim: Sim, open: int, t: int, dress: Callable) -> void:
-	var parts := Node2D.new()  # the halves, then the chunks
+## The nodes of fighter `who`'s pieces, unseen, if they do not hang there yet.
+func _hang(who: int, dress: Callable) -> void:
+	var kind: String = fx._kind(who)
+	if _made.get("who", -1) == who and _made.kind == kind:
+		return
+	_unhang()
+	var parts := Node2D.new()  # the chunks, then the halves
 	add_child(parts)
-	var own: Dictionary = drawn()[fx._kind(_blow.who)]
-	for k in own.chunks.size() + 1:
-		var node := FramePlayer.new(fx._kind(_blow.who))
-		dress.call(_blow.who, node)
+	for k in drawn()[kind].chunks.size() + 1:
+		var node := FramePlayer.new(kind)
+		dress.call(who, node)
 		node.z_index = Doll.Z_SPAN * 5 - 2  # over every fighter: the winner stands in the pieces
 		node.visible = false
 		parts.add_child(node)
-	_halves.clear()
+	var halves: Array[Polygon2D] = []
 	for k in 2:
 		var half := Polygon2D.new()
 		half.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		half.z_index = Doll.Z_SPAN * 5 - 2 if k == 0 else Doll.Z_SPAN - 1  # what the blow leaves swings by behind the winner, not over his face
 		half.visible = false
 		parts.add_child(half)
-		_halves.append(half)
+		halves.append(half)
+	_made = {who = who, kind = kind, node = parts, halves = halves}
+
+
+func _unhang() -> void:
+	if not _made.is_empty():
+		_made.node.queue_free()
+		_made = {}
+
+
+func _begin(sim: Sim, open: int, t: int, dress: Callable) -> void:
+	_hang(_blow.who, dress)
+	var parts: Node2D = _made.node
+	_halves = _made.halves
+	_made = {}
+	var own: Dictionary = drawn()[fx._kind(_blow.who)]
 	while warm_next(fx._kind(_blow.who)):  # read before the countdown (main.gd _warm_next): nothing is left here
 		pass
 	_top.z_index = Doll.Z_SPAN * 5
