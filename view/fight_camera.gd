@@ -48,13 +48,14 @@ const CROWD_SLOWER := 0.08  # share it is slower
 const OPENING := 150  # frames of the countdown in which the view moves in from the whole map
 const KO_BEAT := 24  # frames after a KO, one on one, the view stays; then it goes to the one still there and to the respawn platform
 const FINISH_FOLLOW := 0.16  # each frame this share of the way to the finishing blow's place
-const FINISH_OUT := 0.3  # the same after the finish's close-up, while its look lasts: the launch is seen (ours)
+const FINISH_OUT := 0.3  # the same while the finish's look lasts and no close-up was seen, or he bursts
 const CATCH_UP := 12.0  # world px an edge may move in a frame to keep a BODY in view, so never a cut (ours)
 const MOST := 13.0  # world px an edge moves in a frame at all, the finishing blow aside
 const FINISH_CLOSE_UP := true  # false: no close-up on the finishing blow (the one switch for its sample)
 const FINISH_ZOOM := 8.0 / 3.0  # 240 px wide: the finishing blow's close-up shows FRAME's size / this, round its victim: whole art pixels (ours)
 const AFTER_ZOOM := 20.0 / 11.0  # the finishing blow's pieces landing, until the results
 const FINISH_IN := 8  # frames the close-up takes to come in, eased (VFX_KO_SPEC_v2 §4.2)
+const FINISH_BACK := 10  # frames the close-up takes to go out again, eased: at once it jumped a fifth wider in the first
 const FINISH_DIM := 0.30  # the stage's dim under the finish, Tempest.INK's share; 0.0: no dim (its one switch)
 const DIM_IN := 4  # frames the dim takes to come in, and to go
 const DIM_OUT := 10
@@ -78,6 +79,7 @@ var _hit_at := Vector2.ZERO  # and where it landed
 var _finish_seen := -1  # the finish_frame whose close-up is coming in, and where and when it started
 var _finish_from := FRAME
 var _finish_age := 0
+var _finish_back := 0  # frames since the close-up ended
 
 
 ## Jumps to the framing of sim's fighters: a new match.
@@ -120,6 +122,7 @@ func follow(sim: Sim) -> void:
 			_finish_seen = sim.finish_frame
 			_finish_from = view
 			_finish_age = 0
+			_finish_back = 0
 		_finish_age += 1
 		var size: Vector2 = FRAME.size / FINISH_ZOOM
 		var to := Rect2((_centre(sim, sim.finish_target) - size / 2.0).clamp(span.position, span.end - size), size)
@@ -133,10 +136,19 @@ func follow(sim: Sim) -> void:
 		view = goal
 		_settle()
 		return
-	if _beat(sim):
+	var beat := _beat(sim)
+	if beat:
 		goal = _base  # a BODY that would leave it still moves it
-	var shown: bool = look or (show != null and (show.middle() != Vector2.INF or show.stays()))  # the finishing blow keeps its own motion
-	if shown:
+	var bursts: bool = show != null and (show.middle() != Vector2.INF or show.stays())
+	var eases: bool = not bursts and not beat and _finish_seen >= 0 and _finish_seen == sim.finish_frame and _finish_back < FINISH_BACK
+	var shown: bool = look or bursts or eases  # the finishing blow keeps its own motion
+	if eases:
+		if _finish_back == 0:
+			_finish_from = view
+		_finish_back += 1
+		var k: float = smoothstep(0.0, 1.0, float(_finish_back) / FINISH_BACK)
+		view = Rect2(_finish_from.position.lerp(goal.position, k), _finish_from.size.lerp(goal.size, k))
+	elif shown:
 		var rate: float = FINISH_OUT if look else FINISH_FOLLOW
 		view = Rect2(view.position.lerp(goal.position, rate), view.size.lerp(goal.size, rate))
 	var before := _base
@@ -146,7 +158,7 @@ func follow(sim: Sim) -> void:
 	var glided: float = view.size.x
 	var held := view
 	for i in sim.fighters.size():
-		if _shown(sim, i) and not (show != null and show.has(i)):
+		if _shown(sim, i) and not (show != null and show.has(i)) and not (eases and i != sim.finish_target):  # easing out it holds only him who flies: the other one comes in with it
 			var lift: float = _lift(sim, i)
 			var body := Rect2(_centre(sim, i) - Vector2(0, lift) + BODY.position, BODY.size)
 			if lift > 0.0:  # a respawn platform: his tag and its margin too (the visual audit: the crest was cut)
@@ -156,9 +168,9 @@ func follow(sim: Sim) -> void:
 			if not view.encloses(body):
 				held = held.merge(body)
 	if held != view:
-		var to := _fit(held)
+		var to := _fit(held, view.size.x) if eases else _fit(held)  # no wider than he needs, or it jumps
 		var d: Vector2 = (to.position - view.position).abs().max((to.end - view.end).abs())
-		var k: float = 1.0 if look else minf(1.0, CATCH_UP / maxf(d.x, d.y))
+		var k: float = 1.0 if look or eases else minf(1.0, CATCH_UP / maxf(d.x, d.y))
 		view = Rect2(view.position.lerp(to.position, k), view.size.lerp(to.size, k))
 	if shown:
 		_settle()
