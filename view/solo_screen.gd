@@ -1,15 +1,14 @@
 class_name SoloScreen
 extends Menu.ListScreen
-## Solo (the menu's Solo): things to do alone, a plain list. The fighter to play (left and right change him), then the ladder (view/ladder.gd),
-## the four hordes (view/horde.gd) and the trials (view/trials.gd). A pick readies its mode and emits `play`.
-## Its static half is what view/main.gd asks while a solo match runs: which mode is on (kind), the match to make
+## Conquest (the menu's Conquest): the fighter to play (left and right change him), Start, and his best run. The run is view/ladder.gd's;
+## in the code and in the records it is the ladder. Start readies it and emits `play`.
+## Its static half is what view/main.gd asks while a solo match runs: whether one is on (kind), the match to make
 ## (setup), and the hooks for its start, its events and its end. Offline only.
 
 signal play
 
-const SAID: PackedStringArray = ["Left and right change your fighter", "Every fighter in turn, one after the other", "One stock. Knock out a hundred as fast as you can",
-	"One stock, three minutes. As many knockouts as you can", "One stock against foes who never stop coming", "You begin hurt, they begin fresh. See how long you last",
-	"Set fights, each with rules of its own"]  # a line's note at the foot
+const SAID: PackedStringArray = ["Left and right change your fighter", "Every fighter in turn, one after the other"]  # a line's note at the foot
+const BEST := {"Best time": 250.0, "Stocks lost": 290.0}  # the rows of the chosen fighter's best run
 
 static var fighter := ""  # the fighter last played here
 
@@ -20,16 +19,11 @@ var _roster: PackedStringArray = Ladder.roster()
 func _init() -> void:
 	if not fighter in _roster:
 		fighter = _roster[0]
-	super("SOLO", fighter)
+	super("CONQUEST", fighter)
 	row("Fighter: " + FighterSelect.shown(fighter), _step.bind(1)).mouse_filter = Control.MOUSE_FILTER_IGNORE  # its two arrows take the clicks
-	row("Ladder", func() -> void:
+	row("Start", func() -> void:
 		Ladder.begin(fighter, randi())
 		play.emit())
-	for k in Horde.MODES.size():
-		row(Horde.NAMES[k], func() -> void:
-			Horde.begin(Horde.MODES[k], fighter, randi())
-			play.emit())
-	row("Trials", func() -> void: Menu.over(self, _trials()))
 
 
 ## The fighter d places on in the roster.
@@ -43,6 +37,16 @@ func _step(d: int) -> void:
 
 func draw_head(_p: int) -> void:
 	_pixels(LABEL_X, mark_y, SAID[chosen], Tempest.CREAM)
+	var best: Array = best_of(fighter)
+	for i in BEST.size():
+		_pixels(LABEL_X, BEST.values()[i], BEST.keys()[i], QUIET)
+		_carve(240.0, BEST.values()[i], best[i], 24, Tempest.CREAM)
+
+
+## The best run with `who`, in BEST's order; dashes before he has cleared one.
+static func best_of(who: String) -> Array:
+	var best: Variant = Records.read()["ladder"].get(who)
+	return ["-", "-"] if best == null else [Records.clock(int(best["frames"])), str(int(best["stocks_lost"]))]
 
 
 func draw_line(k: int, r: Rect2, on: bool) -> void:
@@ -60,86 +64,31 @@ func step_line(k: int, d: int) -> bool:
 	return k == 0
 
 
-func _trials() -> Menu.ListScreen:
-	var list := TrialList.new()
-	list.play.connect(play.emit)
-	return list
-
-
-## The trials: a line each, its fighter and its words; a cleared one says so.
-class TrialList extends Menu.ListScreen:
-	signal play
-
-	var _done: Array = Records.read()["trials"]
-
-	func _init() -> void:
-		super("TRIALS", "")
-		pitch = 50.0
-		for t in Trials.list():
-			var id: String = t["id"]
-			row("%s: %s%s" % [FighterSelect.shown(t["fighter"]), t["words"], "   (cleared)" if id in _done else ""], func() -> void:
-				Trials.begin(id)
-				play.emit())
-
-	func who_of(k: int) -> String:
-		return Trials.list()[k]["fighter"]
-
-	func draw_line(k: int, r: Rect2, on: bool) -> void:
-		var t: Dictionary = Trials.list()[k]
-		var cleared: bool = t["id"] in _done
-		_pixels(LABEL_X, r.get_center().y, FighterSelect.shown(t["fighter"]), Tempest.PLAQUE_INK if on else QUIET)
-		draw_word(r, t["words"], 22, Tempest.PLAQUE_INK if on or cleared else Tempest.CREAM, 200.0, 560.0)
-		if cleared:
-			for ink: Array in [[1.5, UNDER], [0.0, Tempest.PLAQUE_INK]]:  # a tick in the small letters' dots
-				for n in 8:
-					var at := Vector2(592.0 + 1.5 * n, roundf(r.get_center().y) + 1.5 * (n if n < 3 else 4 - n))
-					_canvas.draw_rect(Rect2(at, Vector2(1.5, 4.5)).grow(ink[0]), ink[1])
-
-
-## "" | "ladder" | "horde" | "trial": the solo mode that is on (the match summary's "solo").
+## "" or "ladder": the solo mode that is on (the match summary's "solo").
 static func kind() -> String:
-	return "ladder" if Ladder.on else ("horde" if Horde.on else ("trial" if Trials.on else ""))
+	return "ladder" if Ladder.on else ""
 
 
-## May he change his fighter on the results? A horde, and a ladder he has cleared: the next match is a new run. A trial
-## names its fighter, and a ladder half climbed is climbed by one.
+## May he change his fighter on the results? Only once the ladder is cleared: the next match is a new run, and one
+## half climbed is climbed by one.
 static func can_change() -> bool:
-	return Horde.on or (Ladder.on and Ladder.cleared)
+	return Ladder.on and Ladder.cleared
 
 
-## The same mode again from its start, with `who`.
+## A new run with `who`.
 static func change(who: String) -> void:
 	fighter = who
-	if Horde.on:
-		Horde.begin(Horde.mode, who, randi())
-	else:
-		Ladder.begin(who, randi())
+	Ladder.begin(who, randi())
 
 
 static func leave() -> void:
 	Ladder.on = false
-	Horde.on = false
-	Trials.on = false
 
 
-## A solo match: each seat's fighter (the player first, the rest CPUs), the stage, each seat's stocks, and the rules
-## in MatchRules.to_dict()'s spelling (core/match_rules.gd): the most stocks, the time in frames of fighting, the %
-## each seat starts at, the launch rate.
-static func match_of(picks: Array, stage: String, lives: Array, time := 0, start: Array = [], launch := 100) -> Dictionary:
-	return {"picks": PackedStringArray(picks), "stage": stage, "lives": PackedInt32Array(lives),
-			"rules": {"lives": lives.max(), "time": time, "start": start.map(func(v: Variant) -> int: return int(v)), "launch": launch}}
-
-
-## The match to make now, or {} when no solo mode is on.
+## The match to make now, or {} when no solo mode is on: each seat's fighter (the player first, the rest CPUs), the
+## stage and each seat's stocks.
 static func setup() -> Dictionary:
-	match kind():
-		"ladder":
-			return Ladder.setup()
-		"horde":
-			return Horde.setup()
-		"trial":
-			return Trials.setup()
-	return {}
+	return Ladder.setup() if Ladder.on else {}
 
 
 ## A new sim was made for the match: each seat's own stocks (the sim's rules know one number for all).
@@ -150,22 +99,18 @@ static func started(sim: Sim) -> void:
 	var lives: PackedInt32Array = s["lives"]
 	for i in mini(lives.size(), sim.fighters.size()):
 		sim.fighters[i].lives = lives[i]
-	if Ladder.on:
-		Ladder.started()
-	Horde.started()
+	Ladder.started()
 
 
 ## After a step, with its events.
 static func heard(sim: Sim, events: Array[Dictionary]) -> void:
 	if Ladder.on:
 		Ladder.heard(sim, events)
-	elif Horde.on:
-		Horde.heard(sim, events)
 
 
 ## The HUD's top right corner, or "".
 static func corner() -> String:
-	return Ladder.corner() if Ladder.on else (Horde.corner() if Horde.on else "")
+	return Ladder.corner() if Ladder.on else ""
 
 
 ## The match is over (view/records.gd calls this first): the ladder moves on.
@@ -175,15 +120,8 @@ static func on_match_over(summary: Dictionary) -> void:
 
 
 ## Lines for the results of the match just over.
-static func notes(summary: Dictionary) -> PackedStringArray:
-	match kind():
-		"ladder":
-			return Ladder.notes()
-		"horde":
-			return Horde.notes(summary)
-		"trial":
-			return Trials.notes(summary)
-	return PackedStringArray()
+static func notes(_summary: Dictionary) -> PackedStringArray:
+	return Ladder.notes() if Ladder.on else PackedStringArray()
 
 
 ## What the results' first button says: Next between the ladder's fights, else Again.

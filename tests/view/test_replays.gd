@@ -226,7 +226,7 @@ func test_a_solo_match_is_not_recorded_nor_offered() -> void:
 	results.source_code = "extends RefCounted\nstatic var more: Array = []\nstatic var notes := PackedStringArray()\n"
 	results.reload()
 	Replays.results_screen = results
-	for kind: String in ["", "ladder", "horde", "trial"]:
+	for kind: String in ["", "ladder"]:
 		Replays.last = {"frames": 5}  # the match before it
 		var main := _solo_main(Sim.new(2, 1, 3), kind)
 		for n in 3:

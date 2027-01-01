@@ -215,7 +215,7 @@ var rules := MatchRules.new()  # what the rules screen edits (view/rules_screen.
 var ruler: RulesScreen = null
 var stats := MatchStats.new()  # the match's numbers, for the results and match_over
 var wins := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0])  # the set's wins by seat, with teams by team (rules.first_to)
-var solo := ""  # "ladder", "horde", "trial" or "replay" while such a match runs (its own module sets it): no decider, no set
+var solo := ""  # "ladder" or "replay" while such a match runs (its own module sets it): no decider, no set
 var pause_down: Callable = _pause_down  # tests put their own in: no key can be held headless
 var _pausing := {}  # seat, or PausePanel.KEYBOARD -> its bound Pause was held last tick
 var _hold := 0  # the rules' Pause off: counts the presses of Start or Esc, so only the one still held opens the pause
@@ -604,7 +604,7 @@ func _train() -> void:
 	_pick_fighters(_pick_stage)
 
 
-## Solo (view/solo_screen.gd), from the menu: a ladder, a horde or a trial was picked there. What Local play had picked
+## Solo (view/solo_screen.gd), from the menu: Conquest was started there. What Local play had picked
 ## is kept and put back when solo is left (_solo_leave); the match is made as any other, from what _solo_setup sets.
 func _solo() -> void:
 	if _solo_kept.is_empty():
@@ -621,8 +621,8 @@ func _solo() -> void:
 
 
 ## Before a solo match's sim is made (first thing in _restart: the ladder's Next and every Again come through there):
-## its fighters, with every seat but the first a CPU that fights at the game's own level, its stage and its rules: stocks,
-## clock, damage at the start, launch rate; nothing of Local play's rules screen (_match_rules copies `rules`).
+## its fighters, with every seat but the first a CPU that fights at the game's own level, its stage and its stocks;
+## nothing of Local play's rules screen (_match_rules copies `rules`).
 func _solo_setup() -> void:
 	var s: Dictionary = SoloScreen.setup()
 	if s.is_empty():
@@ -635,10 +635,10 @@ func _solo_setup() -> void:
 	cpu_args.assign(range(1, MAX_PLAYERS))
 	cpu_mode = Bot.Mode.FIGHT
 	FighterSelect.levels.fill(9)  # as it is before anybody picks one: a record is worth the same for all
-	rules = MatchRules.from_dict(s["rules"])
+	rules = MatchRules.new()
 	rules.alts = PackedInt32Array([FighterSelect.alts[0], -1, -1, -1])  # his own colour; his foes are dealt theirs
-	lives_arg = s["rules"]["lives"]
-	MatchClock.minutes = int(s["rules"]["time"]) / 3600
+	lives_arg = Array(s["lives"]).max()
+	MatchClock.minutes = 0
 	if s["stage"] != stage_id:
 		_set_stage(s["stage"])
 
@@ -665,7 +665,7 @@ func _solo_leave() -> void:
 	_restart()
 
 
-## After a step (_after_step): the solo mode counts its KOs and lost stocks and ends a horde; its words top right.
+## After a step (_after_step): the solo mode counts its lost stocks; its words top right.
 func _solo_heard(events: Array[Dictionary]) -> void:
 	SoloScreen.heard(sim, events)
 	if SoloScreen.kind() != "":

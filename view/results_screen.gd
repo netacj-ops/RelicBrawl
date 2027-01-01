@@ -123,9 +123,6 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	_weather_on(root, true)
 	var under := PackedStringArray()  # the lines under the title
 	var head := PackedStringArray()
-	var run: String = Horde.heading(w)  # a lost horde run: its KOs, and nobody's victory
-	if run != "":
-		head.append(Horde.NAMES[Horde.MODES.find(Horde.mode)])
 	if extra.has("frames"):
 		head.append("Time %d:%02d" % [int(extra.frames) / 3600, int(extra.frames) / 60 % 60])
 	if str(extra.get("header", "")) != "":
@@ -151,8 +148,6 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	var title: String = "DRAW" if w < 0 else "%s WINS" % fighter_name(_sim_names, _names, w, _bots).to_upper()
 	if w >= 0 and w < sim.rules.teams.size():
 		title = "TEAM %s WINS" % "AB"[sim.rules.teams[w]]
-	if run != "":
-		title = run
 	var z := 58
 	var room: float = 780.0 if w < 0 else _middle(sim.fighters.size()) - HEAD - CloseView.X
 	while z > 30 and CloseView.wide(title, z) > room:
@@ -190,13 +185,12 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 			_buttons[0].grab_focus())
 	Sfx.ui("results_reveal")
 	_buttons[0].pressed.connect(Moments.play.bind("rematch"))
-	if run == "":  # a lost horde run is nobody's victory
-		Moments.play("draw" if w < 0 else "win_" + (String(sim.fighter_names[w]) if not sim.fighter_names.is_empty() else "gladiator"))
-		if w >= 0 and w < _sim_names.size():
-			var team: int = sim.rules.teams[w] if w < sim.rules.teams.size() else -1
-			var spotless: bool = _stats != null and w < _stats.taken.size() and _stats.taken[w] == 0 and sim.fighters[w].lives == sim.start_lives \
-					and sim.rules.mode != MatchRules.Mode.TIME
-			create_tween().tween_callback(Announcer.results.bind(_sim_names[w], team, spotless)).set_delay(0.9)  # after his own tune's first notes
+	Moments.play("draw" if w < 0 else "win_" + (String(sim.fighter_names[w]) if not sim.fighter_names.is_empty() else "gladiator"))
+	if w >= 0 and w < _sim_names.size():
+		var team: int = sim.rules.teams[w] if w < sim.rules.teams.size() else -1
+		var spotless: bool = _stats != null and w < _stats.taken.size() and _stats.taken[w] == 0 and sim.fighters[w].lives == sim.start_lives \
+				and sim.rules.mode != MatchRules.Mode.TIME
+		create_tween().tween_callback(Announcer.results.bind(_sim_names[w], team, spotless)).set_delay(0.9)  # after his own tune's first notes
 	for k in rows.size():  # a small stroke as each place comes up, after the title and the headings
 		create_tween().tween_callback(Moments.play.bind("tally", k)).set_delay(0.35 + (k + 2) * 0.12)  # not the reveal's: the buttons do not wait for it
 	if Array(notes).any(func(n: String) -> bool: return "A new best" in n or n.begins_with("Feat")):
