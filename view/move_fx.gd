@@ -129,12 +129,15 @@ func follow(fighters: Array) -> void:
 		if b.rule.has("charge"):  # drawn to his hand, wherever he drifts
 			b.at = Vector2(fighters[b.who].x, fighters[b.who].y) / Fighter.SUB + _spot(b.rule.at, 0, fighters[b.who].facing)
 		var lands: bool = b.rule.has("spirit") and b.has("move") and _was[b.who] != null and fighters[b.who].state_frame == _was[b.who][1] + 1  # the tick of his blow: the animal is where it strikes, not a tick short of it, all through the stillness
-		if lands or b.rule.has("on") or b.rule.get("runs", false) or not _fx._frozen(b.who, fighters):  # a blow's own glint, a shot's fire and smoke play out in the blow's stillness
+		if lands or b.rule.has("on") or (b.rule.get("runs", false) and _clock % int(b.rule.runs) == 0) or not _fx._frozen(b.who, fighters):  # a blow's own glint, a shot's fire and smoke play out in the blow's stillness
 			b.age += 1
 		elif b.rule.has("spirit") and b.get("rest", Vector2(b.age, 0)).x == b.age:
 			b.rest = Vector2(b.age, b.get("rest", Vector2.ZERO).y + 0.6)  # its loose grains fly on, a little slower
+	var were := _men.duplicate()
 	_men.assign(fighters.map(func(f: Fighter) -> Vector2: return Vector2(f.x, f.y) / Fighter.SUB))
 	for b in _bursts:
+		if b.rule.has("with") and b.who < were.size():  # swung as he moves, it goes along with him, less and less over so many ticks
+			b.at += (_men[b.who] - were[b.who]) * maxf(0.0, 1.0 - float(b.age) / float(b.rule.with))
 		if b.has("target"):
 			b.at = _men[b.target] + _spot(b.rule.stays, 0, b.side)
 		if b.rule.has("spirit"):
