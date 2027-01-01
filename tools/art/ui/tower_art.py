@@ -71,17 +71,29 @@ for y,r in enumerate(T):
     for x,ch in enumerate(r):
         if P.get(ch): t[y,x]=[*bytes.fromhex(P[ch]),255]
 Image.fromarray(t).save(R+'art/ui/tower/torch.png')
-# the stone heads in the arches, 40 x 44 dots each, feet on the last row: whole, broken, and what glows in them; 2nd argument: their folder
+# the stone heads in the arches, as they are drawn, each in a cell of 96 x 104 view px, its foot's middle at (48, 92); 2nd argument: their folder.
+# Rows: whole; broken; what glows, in three layers (red: its lines, the rim a third of them; green, blue: their bleed, wider and wider);
+# red: how far from the eyes, green: the widest bleed, blue: the eyes.
 import os
-WHO=['ronin','knight','huscarl','shinobi','medjay','chief','celtic_champion','pirate','immortal','impi','han_vanguard','monk','jaguar','legionary']   # TowerScreen.WHO
-o=Image.new('RGBA',(40*14,44*3))
-for i,w in enumerate(WHO):
-    for r,kind in enumerate(('','_broken','_glow')):
-        for name in (w,{'impi':'iklwa'}.get(w,w)):
-            f=f'{sys.argv[2]}/{name}{kind}.png'
-            if os.path.exists(f): break
-        else: print('no',f);continue
-        c=Image.open(f).convert('RGBA');c=c.resize((c.width//2,c.height//2),Image.BOX)   # two view px a dot
-        assert c.width<=40 and c.height<=44,(f,c.size)
-        o.paste(c,(i*40+20-c.width//2,r*44+44-c.height))
-o.save('art/ui/tower/heads.png',optimize=True)
+from scipy import ndimage as nd
+EYES=dict(ronin=(34,34),knight=(40,35),huscarl=(36,29),shinobi=(38,34),medjay=(37,32),chief=(45,36),celtic_champion=(37,31),pirate=(39,32),immortal=(39,35),impi=(34,36),han_vanguard=(37,34),monk=(42,32),jaguar=(45,35),legionary=(39,35))   # in the order of TowerScreen.WHO
+W,T=96,104
+o=np.zeros((T*4,W*14,4),'uint8')
+for i,(w,eye) in enumerate(EYES.items()):
+    for name in (w,{'impi':'iklwa'}.get(w,w)):
+        if os.path.exists(f'{sys.argv[2]}/{name}.png'): break
+    cell=[]
+    for kind in ('','_broken','_glow'):
+        c=Image.open(f'{sys.argv[2]}/{name}{kind}.png').convert('RGBA');assert c.size==(60,74),(name,c.size)
+        b=Image.new('RGBA',(W,T));b.paste(c,(18,18));cell.append(np.array(b))
+    o[:T,i*W:i*W+W]=cell[0];o[T:2*T,i*W:i*W+W]=cell[1]
+    yy,xx=np.mgrid[0:T,0:W];d=np.hypot(xx-18-eye[0],(yy-18-eye[1])*1.1)
+    solid=cell[0][...,3]>0;inner=nd.binary_erosion(nd.binary_fill_holes(solid),iterations=3)&(yy<82)
+    line=(cell[2][...,3]/255.)*np.where(inner,0.85,0.3);line=np.where((d<9)&inner&(line>0),1.0,line)
+    def soft(v,r): v=nd.gaussian_filter(v,r);return v/max(v.max(),1e-6)
+    strong=line**1.3*np.clip(1.25-d/60,0.35,1)
+    core=np.clip(line*0.8+0.35*nd.gaussian_filter(line,0.8),0,1)
+    o[2*T:3*T,i*W:i*W+W]=np.dstack([core*255,soft(strong,2.2)*255,soft(strong,5.5)*255,np.full((T,W),255)]).astype('uint8')
+    eyes=nd.gaussian_filter(((d<9)&inner)*line,1.2)
+    o[3*T:,i*W:i*W+W]=np.dstack([np.clip(d/64,0,1)*255,soft(strong,11)*255,eyes/max(eyes.max(),1e-6)*255,np.full((T,W),255)]).astype('uint8')
+Image.fromarray(o).save('art/ui/tower/heads.png',optimize=True)

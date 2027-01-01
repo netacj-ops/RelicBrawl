@@ -16,8 +16,9 @@ const TOWER: Texture2D = preload("res://art/ui/tower/tower.png")  # two view px 
 const EDGE: Texture2D = preload("res://art/ui/tower/edge.png")  # its outer edges, for the light from behind
 const BANNER: Texture2D = preload("res://art/ui/tower/banner.png")  # the cloth in grey, and beside it its gold seams
 const TORCH: Texture2D = preload("res://art/ui/tower/torch.png")
-const HEADS: Texture2D = preload("res://art/ui/tower/heads.png")  # a stone head of everybody, CARVED dots each, in this order; under it broken, and what glows in it
-const CARVED := Vector2i(40, 44)
+const HEADS: Texture2D = preload("res://art/ui/tower/heads.png")  # a stone head of everybody, in the order of WHO; under it broken, and two rows of what glows in it (tools/art/ui/tower_art.py)
+const CARVED := Vector2i(96, 104)  # the cell of each, with room for its glow
+const CARVED_FOOT := Vector2(48, 92)
 const WHO: PackedStringArray = ["ronin", "knight", "huscarl", "shinobi", "medjay", "chief", "celtic_champion", "pirate", "immortal", "impi", "han_vanguard", "monk", "jaguar", "legionary"]
 ## The glow in a stone head, over it: the lines carved in it wake first round the eyes, then the face. COLOR: r the torches' light from
 ## both sides, b how much of it is seen, a the heat.
@@ -34,20 +35,24 @@ float noise(vec2 p) {
 void fragment() {
 	vec2 dots = vec2(textureSize(TEXTURE, 0));
 	vec2 at = floor(UV * dots) + 0.5;
+	vec2 down = vec2(0.0, dots.y / 4.0);
 	vec4 stone = texture(TEXTURE, at / dots);
-	float lum = dot(stone.rgb, vec3(0.4, 0.45, 0.15));
+	float lum = dot(stone.rgb, vec3(0.4, 0.45, 0.15)) * stone.a;
 	float heat = ink.a;
-	vec2 waver = vec2(sin(at.y * 0.7 + t * 7.0) * 0.6 * heat, 0.0);  // the heat's haze in the glow
-	vec4 mark = texture(TEXTURE, (floor(at + waver) + 0.5 + vec2(0.0, dots.y * 2.0 / 3.0)) / dots);
-	float line = mark.a * max(mark.r, max(mark.g, mark.b));
-	vec2 p = vec2(fract(at.x / (dots.x / 14.0)), at.y / (dots.y / 3.0));
-	float far = length((p - vec2(0.5, 0.42)) * vec2(1.0, 1.2)) + 0.16 * (noise(at * 0.3) - 0.5);
-	float woke = smoothstep(far - 0.14, far + 0.14, heat * 0.95);
-	float breath = 0.82 + 0.18 * noise(at * 0.16 - vec2(0.0, t * 2.4));
-	vec3 ember = mix(vec3(0.80, 0.24, 0.06), vec3(1.0, 0.76, 0.40), line * heat);
-	vec3 glow = ember * (line * 1.1 + lum * 1.3 * heat) * woke * breath * (0.4 + 0.6 * heat);
-	vec3 side = vec3(1.0, 0.60, 0.28) * lum * 1.5 * pow(abs(p.x - 0.5) * 2.0, 1.2) * ink.r;
-	COLOR = vec4(glow + side, stone.a * ink.b);
+	vec3 mark = texture(TEXTURE, (at + down * 2.0) / dots).rgb;  // its lines, and their bleed
+	vec2 waver = vec2(sin(at.y * 0.35 + t * 6.0) * 1.5 * heat, 0.0);  // the heat's haze, over the stone only
+	vec3 eye = texture(TEXTURE, (at + waver * (1.0 - stone.a) + down * 3.0) / dots).rgb;  // how far from the eyes, the widest bleed, the eyes
+	float woke = smoothstep(eye.r - 0.16, eye.r + 0.16, heat * 1.36 - 0.16 + 0.14 * (noise(at * 0.12) - 0.5));  // out of the eyes, unevenly
+	float torch = 0.80 + 0.14 * noise(vec2(t * 5.0, 3.0)) + 0.10 * noise(vec2(t * 11.0, 9.0));
+	float live = torch * (0.62 + 0.55 * noise(at * 0.11 + vec2(3.0, -t * 1.5)));  // never the same all over
+	vec3 deep = vec3(0.95, 0.27, 0.05);
+	vec3 warm = vec3(1.0, 0.46, 0.13);
+	vec3 pale = vec3(1.0, 0.84, 0.55);
+	vec3 glow = mix(deep, warm, mark.r) * mark.r * 0.62 + pale * (mark.r * mark.r * 0.16 + eye.b * 0.55);
+	glow += warm * mark.g * (0.10 + lum * 0.75) + deep * mark.b * (0.13 + lum * 0.75) + deep * eye.g * (0.12 + lum * 0.45);
+	float left = clamp((fract(at.x / (dots.x / 14.0)) - 0.5) * 2.6, -1.0, 1.0);
+	vec3 side = vec3(1.0, 0.58, 0.26) * lum * (0.18 + 1.0 * pow(abs(left), 1.3)) * ink.r * torch;
+	COLOR = vec4(glow * woke * live * (0.35 + 0.65 * heat) + side, ink.b);
 }"""
 const SILLS: Array[float] = [2397.0, 2249.0, 2100.0, 1951.0, 1802.0, 1653.0, 1505.0, 1230.0, 1080.0, 931.0, 782.0, 633.0, 484.0, 335.0]  # the floors a foe stands on, the lowest first: px of the painting
 const ARCH := 634.0  # the arches' middle
@@ -372,20 +377,20 @@ func _on_screen(on: int) -> bool:
 func _head(n: Node2D, on: int, row: int, ink: Color) -> void:
 	var who: int = WHO.find(Ladder.foes[on]) if on < Ladder.foes.size() else -1
 	if who >= 0:
-		n.draw_texture_rect_region(HEADS, Rect2(Vector2(ARCH - CARVED.x, SILLS[on] - CARVED.y * 2.0), CARVED * 2.0), Rect2(Vector2(who * CARVED.x, row * CARVED.y), CARVED), ink)
+		n.draw_texture_rect_region(HEADS, Rect2(Vector2(ARCH, SILLS[on]) - CARVED_FOOT, CARVED), Rect2(Vector2(who * CARVED.x, row * CARVED.y), CARVED), ink)
 
 
 ## The stone of a floor's head: cold above; here until he stands there himself; broken, dark, below.
 func _stone(on: int) -> Color:
 	var seen := 1.0
-	var ink := Color(0.78, 0.76, 0.78)
+	var ink := Color(0.66, 0.66, 0.72)
 	if on == _floor:
 		if _kind >= Kind.LOST:
 			return Color.TRANSPARENT
 		seen = 1.0 - _part(_t, _come + HEAD.y - 4, _come + HEAD.y + 12)  # back into the dark
 		ink = ink * seen
 	elif on < _floor:
-		ink = Color(0.5, 0.48, 0.48)
+		ink = Color(0.42, 0.41, 0.43)
 		if on == _from:
 			seen = _part(_t, SINK.y - 14, SINK.y + 12)
 	return Color(ink, seen)
@@ -394,7 +399,7 @@ func _stone(on: int) -> Color:
 ## How hot a floor's head is: the next foe's wakes as the eye comes, the two over him hold an ember.
 func _heat(on: int) -> float:
 	if on == _floor and _kind <= Kind.CLIMB:
-		return _part(_t, _come + HEAD.x + 10, _come + HEAD.y - 4)
+		return _part(_t, _come + HEAD.x + 10, _come + HEAD.x + 34)  # out of the eyes over all of it in 0.4 s; then it burns a while
 	return 0.3 / (on - _floor) * (1.0 if _calm else 0.85 + 0.15 * sin(_clock * 0.05 + on)) if on > _floor and on <= _floor + 2 else 0.0
 
 
