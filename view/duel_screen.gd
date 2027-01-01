@@ -48,9 +48,10 @@ func draw_head(_p: int) -> void:
 	var sides: Array = [[_offer.me, _offer.win, _offer.lose], [_offer.them, _offer.lose, _offer.win]]
 	for i in 2:
 		var x: float = AT[i] + 20.0
-		for of: Array in [["If %s" % ("you win" if i == 0 else "you lose"), WIN_Y, sides[i][1], "+"], ["If %s" % ("you lose" if i == 0 else "you win"), LOSE_Y, -sides[i][2], ""]]:
+		var who: PackedStringArray = ["If you win", "If you lose"] if i == 0 else ["If %s wins" % _foe, "If %s loses" % _foe]
+		for of: Array in [[who[0], WIN_Y, sides[i][1], "+"], [who[1], LOSE_Y, -sides[i][2], ""]]:
 			_pixels(x, of[1], of[0], QUIET)
-			var end: float = _carve(x + 130.0, of[1], str(maxi(sides[i][0] + of[2], 0)), 30, Tempest.PLAQUE_INK if of[2] > 0 else Tempest.CREAM)
+			var end: float = _carve(x + _width(who[1]) + 22.0, of[1], str(maxi(sides[i][0] + of[2], 0)), 30, Tempest.PLAQUE_INK if of[2] > 0 else Tempest.CREAM)
 			_pixels(end + 16.0, of[1], of[3] + str(of[2]), Tempest.CREAM)
 	_pixels(LABEL_X, 312.0, WORDS[_offer.kind], Tempest.CREAM)
 
