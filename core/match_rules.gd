@@ -48,7 +48,7 @@ static func from_dict(d: Dictionary) -> MatchRules:
 	r.mode = _int(d.get("mode"), 0, 0, 3) as Mode
 	r.lives = _int(d.get("lives"), 0, 0, 99)
 	r.time = _int(d.get("time"), 0, 0, 216000)
-	r.hp = _int(d.get("hp"), 150, 100, 300)
+	r.hp = _int(d.get("hp"), 150, 30, 300)
 	r.start = _ints(d.get("start"), 0, 0, 300, 10)
 	r.teams = _ints(d.get("teams"), 0, 0, 1)
 	r.team_attack = _bool(d.get("team_attack"), false)

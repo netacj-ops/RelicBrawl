@@ -532,7 +532,7 @@ func _init() -> void:
 
 
 ## A sound slot for fighter who, panned to world point at; Sfx picks the take from the sim frame.
-func _play(slot: String, db := 0.0, who := -1, at := Vector2.INF, pitch := 1.0) -> void:
+func _t__play(slot: String, db := 0.0, who := -1, at := Vector2.INF, pitch := 1.0) -> void:
 	if not sound.takes.has(slot):
 		return
 	plays += 1
@@ -582,12 +582,12 @@ static func load_sheets(dir: String) -> Dictionary:
 		var tex: Texture2D = null
 		if e.has("part") and ResourceLoader.exists(dir + "gore_all.png"):  # the blood's sheets lie in one picture: whatever is drawn of them in a row is one draw call
 			var part := AtlasTexture.new()
-			part.atlas = load(dir + "gore_all.png")
+			part.atlas = preload("res://view/_probe.gd").got(dir + "gore_all.png")
 			part.region = Rect2(e.part[0], e.part[1], e.part[2], e.part[3])
 			tex = part
 			Transition.read(part.atlas)
 		elif who == "":
-			tex = load(dir + String(e.file))
+			tex = preload("res://view/_probe.gd").got(dir + String(e.file))
 			Transition.read(tex)
 		if tex == null and who == "":
 			continue
@@ -605,7 +605,7 @@ static func load_sheets(dir: String) -> Dictionary:
 
 ## Once per sim step: ages the effects, adds this step's events and the fighters' dust, and returns this frame's
 ## shake, in world px. New effects show from their first frame.
-func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vector2:
+func _t_step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vector2:
 	_frame = frame
 	_alive = fighters.filter(func(f: Fighter) -> bool: return f.lives > 0).size()
 	for fx in _fx:
@@ -1184,7 +1184,7 @@ func _slash_slot(move_id: int) -> String:
 ## The burst every knockout ends with (view/ko_blast.gd), a few of its drops in player `who`'s colour, KoBlast.LIFE frames
 ## long. `at` outside the view, or on its edge: the blast is out there, and its blood sprays in over that edge. Inside
 ## (the finishing blow): the round burst there, along `aim`, or for ZERO on the spot itself.
-func ko_burst(at: Vector2, who: int, aim := Vector2.ZERO) -> void:
+func _t_ko_burst(at: Vector2, who: int, aim := Vector2.ZERO) -> void:
 	var inward := KoBlast.inward(at, view)
 	if not _sheet("ko_burst" if inward == Vector2.ZERO else "ko_edge", at, colours[who]):
 		return
@@ -1789,7 +1789,7 @@ func _play_once(slot: String, db: float, i: int, f: Fighter, frame: int, cue := 
 
 
 ## A shake for the hit on `target`: `spec` is a SHAKES row, `dir` the launch. Its main part waits for his freeze to end.
-func _shake(spec: Array, dir: Vector2, target: int) -> void:
+func _t__shake(spec: Array, dir: Vector2, target: int) -> void:
 	if int(spec[0]) > 0 or int(spec[2]) > 0:
 		_shakes.append({dir = dir, kick = int(spec[0]), px = int(spec[1]), total = int(spec[2]), left = int(spec[2]),
 			target = target, age = 0, key = _key})
@@ -1855,7 +1855,7 @@ func spark_scale(fx: Dictionary) -> float:
 	return 0.5 if finishing and fx.get("finish", false) else 1.0
 
 
-func _draw() -> void:
+func _t__draw() -> void:
 	for fx in _fx:  # one cell of the sheet every `ticks` game frames, drawn at 1 art px a screen px
 		var s: Dictionary = sheets.get(fx.get("sheet", fx.kind), {})
 		if s.is_empty() or fx.kind == "truce_dark" or fx.has("blast"):  # a test took the sheet away; the stage draws the shade, KoBlast the burst
@@ -1870,3 +1870,34 @@ func _draw() -> void:
 				draw_texture_rect_region(s.tex, Rect2(o - s.anchor, cell), src, Color(Tempest.INK, DARK_EDGE))
 		draw_texture_rect_region(s.tex, Rect2(-s.anchor, cell), src, Color(fx.colour, fx.colour.a * float(s.alpha)))
 		draw_set_transform(Vector2.ZERO)
+
+
+func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vector2:
+	var _t0 := Time.get_ticks_usec()
+	var _r: Vector2 = _t_step(events, fighters, frame)
+	preload("res://view/_probe.gd").add("effects.step", Time.get_ticks_usec() - _t0)
+	return _r
+
+
+func _draw() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__draw()
+	preload("res://view/_probe.gd").add("effects._draw", Time.get_ticks_usec() - _t0)
+
+
+func _play(slot: String, db := 0.0, who := -1, at := Vector2.INF, pitch := 1.0) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__play(slot, db, who, at, pitch)
+	preload("res://view/_probe.gd").add("effects._play", Time.get_ticks_usec() - _t0)
+
+
+func _shake(spec: Array, dir: Vector2, target: int) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__shake(spec, dir, target)
+	preload("res://view/_probe.gd").add("effects._shake", Time.get_ticks_usec() - _t0)
+
+
+func ko_burst(at: Vector2, who: int, aim := Vector2.ZERO) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_ko_burst(at, who, aim)
+	preload("res://view/_probe.gd").add("effects.ko_burst", Time.get_ticks_usec() - _t0)

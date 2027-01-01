@@ -630,6 +630,8 @@ func _play(others: PackedInt32Array, local_input: int, others_input := PackedInt
 	_note_slow(session.waits_for)
 	for seat in _live():
 		net.send(seat, session.make_packet(_seats.find(seat)))
+	if stepped and session.sim.frame == 300:
+		_say_cards("later")
 	if stepped and session.sim.frame % 300 == 0:  # a line every 5 s for bug reports: every player's lines must agree
 		var at: int = session.sums.keys().max() if not session.sums.is_empty() else 0
 		print("NET seat %d frame %d  check %d %08x  ping %d  rollbacks %d  slowest tick %d us  cpus %d" % [net.me, session.sim.frame,
@@ -1110,6 +1112,8 @@ func _begin(seed_value: int, delay: int, match_id: int, seats: PackedInt32Array,
 	rated.began()
 	net.lock()  # every player's game: from here its own links say who left, not the room
 	print("NET seat %d stage %s fighters %s" % [net.me, stage_id, ",".join(picks)])
+	_say_cards("start")
+	print("NET lines seat %d %s" % [net.me, JSON.stringify(rules.lines.map(func(l: PackedStringArray) -> Array: return Array(l)))])
 	_setup = {"seed": seed_value, "delay": delay, "seats": Array(seats), "stage": stage_id, "fighters": Array(picks),
 		"rules": rules.to_dict(), "start_left": Sim.START_COUNT}
 	var sim := Sim.new(seats.size(), seed_value, _tuning.lives, _tuning, _moves, picks, stage_id, 0, rules)
@@ -1346,3 +1350,10 @@ static func _stamp(kind: int, msec: int) -> PackedByteArray:
 	var out := PackedByteArray([kind, 0, 0, 0, 0])
 	out.encode_u32(1, msec & 0xFFFFFFFF)
 	return out
+
+
+func _say_cards(when: String) -> void:
+	var all: Array = []
+	for i in _seats.size():
+		all.append([name_of(i), card_of(i)])
+	print("NET cards %s seat %d %s" % [when, net.me, JSON.stringify(all)])

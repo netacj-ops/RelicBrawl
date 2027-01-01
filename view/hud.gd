@@ -176,7 +176,7 @@ func message() -> String:
 
 
 ## Once per physics frame, after the sim stepped (or not, when paused).
-func tick() -> void:
+func _t_tick() -> void:
 	_message_left = maxi(_message_left - 1, 0)
 	_results_for = _results_for + 1 if results else 0
 	var n: int = sim.fighters.size()
@@ -238,7 +238,7 @@ func tick() -> void:
 
 
 ## Painted once a picture, not once a game step: a slow picture takes two steps, and the first painting was thrown away.
-func _process(_delta: float) -> void:
+func _t__process(_delta: float) -> void:
 	if _stale:
 		_stale = false
 		_place_lenses()
@@ -260,7 +260,7 @@ func reset() -> void:
 
 ## Each step's events (main.gd): a KO's scorer glints. Online a "ko" comes only once confirmed (net/rollback.gd
 ## _held), so no rollback takes a glint back. Before the sim sends `attacker`, or for a fall nobody caused (-1), none.
-func heard(events: Array[Dictionary]) -> void:
+func _t_heard(events: Array[Dictionary]) -> void:
 	for e in events:
 		if e.type == "ko":
 			Sfx.ui("stock_pop")  # from the event, not the predicted lives: a rollback cannot take the sound back
@@ -880,7 +880,7 @@ func _dot(at: Vector2) -> void:
 ## kept: a texture loaded in _draw is freed before the frame draws it.
 func _heads(who: String) -> Array:
 	if who != "" and not _faces.has(who):
-		_faces[who] = [load(BUST % who) if ResourceLoader.exists(BUST % who) else null, load(STOCK % who) if ResourceLoader.exists(STOCK % who) else null, FileAccess.file_exists(FramePlayer.PATH % [who, "stripes.json"])]
+		_faces[who] = [preload("res://view/_probe.gd").got(BUST % who) if ResourceLoader.exists(BUST % who) else null, load(STOCK % who) if ResourceLoader.exists(STOCK % who) else null, FileAccess.file_exists(FramePlayer.PATH % [who, "stripes.json"])]
 	return _faces[who] if who != "" else [null, null, false]
 
 
@@ -972,7 +972,7 @@ func _fx(fx_name: String, at: Vector2, age: int, zoom := 1.0) -> void:
 	if not _sheets.has(fx_name):  # kept, as _faces: loaded once
 		var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string(FX % fx_name + ".json"))
 		var ok: bool = meta is Dictionary and ResourceLoader.exists(FX % fx_name + ".png")
-		_sheets[fx_name] = [load(FX % fx_name + ".png"), int(meta.effect.frames), Vector2(meta.effect.frameSize[0], meta.effect.frameSize[1])] if ok else []
+		_sheets[fx_name] = [preload("res://view/_probe.gd").got(FX % fx_name + ".png"), int(meta.effect.frames), Vector2(meta.effect.frameSize[0], meta.effect.frameSize[1])] if ok else []
 	var s: Array = _sheets[fx_name]
 	var cell: int = age / FX_FRAMES
 	if s.is_empty() or age < 0 or cell >= s[1]:
@@ -1161,3 +1161,21 @@ func _text_centred(at: Vector2, s: String, size: int, colour: Color, head := fal
 	var f: Font = _head if head else _font
 	var w: float = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	_text(at - Vector2(w / 2, 0), s, size, colour, Color.BLACK, f)
+
+
+func tick() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_tick()
+	preload("res://view/_probe.gd").add("hud.tick", Time.get_ticks_usec() - _t0)
+
+
+func heard(events: Array[Dictionary]) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_heard(events)
+	preload("res://view/_probe.gd").add("hud.heard", Time.get_ticks_usec() - _t0)
+
+
+func _process(_delta: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__process(_delta)
+	preload("res://view/_probe.gd").add("hud._process", Time.get_ticks_usec() - _t0)

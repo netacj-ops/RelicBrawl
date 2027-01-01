@@ -344,7 +344,7 @@ func _move_platforms() -> void:
 
 
 ## One frame, in the order of MVP §5.
-func step(inputs: PackedInt32Array) -> void:
+func _t_step(inputs: PackedInt32Array) -> void:
 	assert(inputs.size() == fighters.size())
 	_move_platforms()
 	events = []
@@ -745,7 +745,7 @@ func _credit(t: int, a: int) -> void:
 ## The kill check (VFX_KO_SPEC_v2 §4.1), with exactly two fighters alive: a fighter launched this step is `doomed` if
 ## the launch KOs him with no one steering. On his last life, if it also KOs him with the stick held full to either
 ## side of the launch, it is the finishing blow, and the whole sim holds. Never on a trade, nor two close together.
-func _judge() -> void:
+func _t__judge() -> void:
 	var alive := 0
 	var lag := 0
 	for f in fighters:
@@ -2476,7 +2476,7 @@ func _resolve_ledges() -> void:
 				f.trumped(stage)
 
 
-func save_state() -> PackedInt64Array:
+func _t_save_state() -> PackedInt64Array:
 	var size: int = Fighter.FIELDS.size()
 	var out := PackedInt64Array()
 	out.resize(HEADER + fighters.size() * size)
@@ -2493,7 +2493,7 @@ func save_state() -> PackedInt64Array:
 	return out
 
 
-func load_state(src: PackedInt64Array) -> void:
+func _t_load_state(src: PackedInt64Array) -> void:
 	assert(src[2] == fighters.size(), "state is for a different player count")
 	frame = src[0]
 	_place_platforms(maxi(frame - 1, 0))  # where the step that made this state left it: a CPU looks before the next one moves it
@@ -2519,3 +2519,28 @@ func checksum() -> int:
 		h = ((h ^ (v & MASK)) * FNV_PRIME) & MASK
 		h = ((h ^ ((v >> 32) & MASK)) * FNV_PRIME) & MASK
 	return h
+
+
+func step(inputs: PackedInt32Array) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_step(inputs)
+	preload("res://view/_probe.gd").add("sim.step", Time.get_ticks_usec() - _t0)
+
+
+func _judge() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__judge()
+	preload("res://view/_probe.gd").add("sim._judge", Time.get_ticks_usec() - _t0)
+
+
+func save_state() -> PackedInt64Array:
+	var _t0 := Time.get_ticks_usec()
+	var _r: PackedInt64Array = _t_save_state()
+	preload("res://view/_probe.gd").add("sim.save_state", Time.get_ticks_usec() - _t0)
+	return _r
+
+
+func load_state(src: PackedInt64Array) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_load_state(src)
+	preload("res://view/_probe.gd").add("sim.load_state", Time.get_ticks_usec() - _t0)

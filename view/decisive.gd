@@ -102,11 +102,11 @@ func clear() -> void:
 
 
 ## Its pictures and fighter `who`'s, one a call, before the fight; false once all are there.
-static func warm_next(who: String) -> bool:
+static func _t_warm_next(who: String) -> bool:
 	for file: String in FILES.values() + [HIS % who]:
 		if not Finisher._art.has(file) and ResourceLoader.exists(Finisher.PATH + file):
 			if Ahead.come(Finisher.PATH + file):
-				Finisher._art[file] = load(Finisher.PATH + file)
+				Finisher._art[file] = preload("res://view/_probe.gd").got(Finisher.PATH + file)
 				Transition.read(Finisher._art[file])
 			return true
 	return false
@@ -131,7 +131,7 @@ static func at(what: String, t: float) -> float:
 
 
 ## Once a sim step, before anyone else hears its events.
-func step(events: Array[Dictionary], sim: Sim) -> void:
+func _t_step(events: Array[Dictionary], sim: Sim) -> void:
 	for e in events:
 		if e.type == "ko" and _f < 0 and not e.has("cut") and e.line is int and int(e.line) == Sim.Line.TOP and sim.winner() >= 0 and due(sim, int(e.player)):
 			e["cut"] = true  # its sounds and burst come from here
@@ -148,7 +148,7 @@ func step(events: Array[Dictionary], sim: Sim) -> void:
 	_heard = now + 1
 
 
-func _start(e: Dictionary, sim: Sim) -> void:
+func _t__start(e: Dictionary, sim: Sim) -> void:
 	_f = int(e.get("f", sim.frame - 1))
 	_who = Finisher._name(sim, int(e.player))
 	Music.silence(LONG / 60.0)
@@ -160,7 +160,7 @@ func _start(e: Dictionary, sim: Sim) -> void:
 
 
 ## Every drawn frame.
-func place(sim: Sim) -> void:
+func _t_place(sim: Sim) -> void:
 	_layer.visible = _f >= 0
 	if _f < 0:
 		return
@@ -173,7 +173,7 @@ func place(sim: Sim) -> void:
 
 
 ## The camera behind the blood: the winner stands under the words when it runs off.
-func frame(camera: FightCamera, sim: Sim) -> void:
+func _t_frame(camera: FightCamera, sim: Sim) -> void:
 	if _f < 0 or sim.winner() < 0 or sim.frame - _f <= HITS:
 		return
 	var size: Vector2 = FightCamera.FRAME.size * camera.widest() / FightCamera.FRAME.size.x
@@ -182,7 +182,7 @@ func frame(camera: FightCamera, sim: Sim) -> void:
 	_ink.set_shader_parameter("him", (him.x - camera.view.position.x) / size.x * 480.0)
 
 
-func _draw_loose() -> void:
+func _t__draw_loose() -> void:
 	if _f < 0:
 		return
 	var shake := Vector2(roundf(at("shift_x", _t) * S), roundf(at("shift_y", _t) * S))
@@ -218,3 +218,40 @@ func _draw_loose() -> void:
 			_loose.draw_set_transform(to.round(), PI / 2.0 * floorf((a * 90.0 + _t * 22.0) / 90.0))  # by quarters: it stays on the grid
 			_loose.draw_texture_rect_region(Finisher._art[b[0]], Rect2(-(size / 2.0).floor(), size), Rect2(Vector2(b[1], b[2]), size), Color(0.24, 0.12, 0.11))
 	_loose.draw_set_transform(Vector2.ZERO)
+
+
+func step(events: Array[Dictionary], sim: Sim) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_step(events, sim)
+	preload("res://view/_probe.gd").add("decisive.step", Time.get_ticks_usec() - _t0)
+
+
+func place(sim: Sim) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_place(sim)
+	preload("res://view/_probe.gd").add("decisive.place", Time.get_ticks_usec() - _t0)
+
+
+func _start(e: Dictionary, sim: Sim) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__start(e, sim)
+	preload("res://view/_probe.gd").add("decisive._start", Time.get_ticks_usec() - _t0)
+
+
+func frame(camera: FightCamera, sim: Sim) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_frame(camera, sim)
+	preload("res://view/_probe.gd").add("decisive.frame", Time.get_ticks_usec() - _t0)
+
+
+func _draw_loose() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__draw_loose()
+	preload("res://view/_probe.gd").add("decisive._draw_loose", Time.get_ticks_usec() - _t0)
+
+
+static func warm_next(who: String) -> bool:
+	var _t0 := Time.get_ticks_usec()
+	var _r: bool = _t_warm_next(who)
+	preload("res://view/_probe.gd").add("decisive.warm_next", Time.get_ticks_usec() - _t0)
+	return _r
