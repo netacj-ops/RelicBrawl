@@ -370,7 +370,7 @@ func _point(x: float, y: float, many: String) -> void:
 	for k in PixelLetters.ROUND.size():
 		var less: float = ceilf((PixelLetters.ROUND.size() - PixelLetters.ROUND[k]) / 2.0) * PixelLetters.DOT
 		_text.draw_rect(Rect2(x + less, y + k * PixelLetters.DOT, wide - 2.0 * less, PixelLetters.DOT), PixelLetters.GOLD_LIT if k < 2 else PixelLetters.GOLD_LOW if k > 11 else PixelLetters.GOLD)
-	PixelLetters.say(_text, x + (wide - PixelLetters.wide(many)) / 2.0, y + 3.0, many, PixelLetters.EDGE, PixelLetters.GOLD)
+	PixelLetters.say(_text, x + (wide - PixelLetters.wide(many)) / 2.0, y + 9.0, many, PixelLetters.EDGE, PixelLetters.GOLD)
 
 
 ## The small words, in the pixel letters.

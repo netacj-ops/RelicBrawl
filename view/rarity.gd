@@ -41,7 +41,7 @@ static func say(on: CanvasItem, x: float, y: float, text: String, r: int, t := 0
 class Won:
 	extends Control
 
-	const AT := Vector2(708, 34)  # between the room's code and the winner's head
+	const AT := Vector2(708, 30)  # between the room's code and the winner's head
 	const MOST := 3  # shown one by one; the others are a number
 	const EACH := 1.2  # seconds an item stands before the next
 	const SLIDE := 0.2
@@ -107,7 +107,7 @@ class Won:
 				words = f["words"]
 		var title: String = Records.title_of(id)
 		if title == "":
-			PlayerCard.put(_item, {"card": card, "earned": true}, Records.gives(id), Vector2(0, 20))
+			PlayerCard.put(_item, {"card": card, "earned": true}, Records.gives(id), Vector2(0, 17))
 		else:
 			var z := 24
 			while z > 14 and CloseView.wide(title.to_upper(), z) > size.x:
@@ -118,10 +118,10 @@ class Won:
 		var small := Control.new()
 		small.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		small.draw.connect(func() -> void:
-			var y: float = 56.0 if title != "" else 63.0
+			var y: float = 60.0 if title != "" else 59.0
 			for line in PixelLetters.wrap(words, PlayerCard.SMALL.x):
 				PixelLetters.say(small, 0.0, y, line, CloseView.QUIET)
-				y += 18.0)
+				y += 17.0)
 		_item.add_child(small)
 		for v: AudioStreamPlayer in _voices(SOUNDS.keys()):
 			v.stop()  # one at a time
