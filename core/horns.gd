@@ -104,7 +104,7 @@ static func step(sim: Sim) -> void:
 				h[LEFT] = 0
 				f.charge += 1
 				sim.events.append({"type": "horn_joins", "player": i, "x": h[X], "y": h[Y]})
-			elif h[LEFT] > 0 and _scattered(sim, i, h):
+			elif h[LEFT] > 0 and _scattered(sim, i, PackedInt32Array([h[X], h[Y] - BODY[0], h[X], h[Y] - BODY[1], BODY[2], 0, 0])):
 				h[LEFT] = 0
 				sim.events.append({"type": "horn_gone", "player": i, "x": h[X], "y": h[Y], "hit": true})
 			_keep(f, k, h)
@@ -162,8 +162,8 @@ static func _rather(sim: Sim, h: PackedInt32Array, t: int, best: int) -> bool:
 	return a if a != b else sim.frame % 2 == 1
 
 
-static func _scattered(sim: Sim, i: int, h: PackedInt32Array) -> bool:
-	var body := PackedInt32Array([h[X], h[Y] - BODY[0], h[X], h[Y] - BODY[1], BODY[2], 0, 0])
+## A blow or a shot of a foe of i's meets `body`.
+static func _scattered(sim: Sim, i: int, body: PackedInt32Array) -> bool:
 	for t in sim.fighters.size():
 		var g: Fighter = sim.fighters[t]
 		var by: int = g.shot_owner(t)

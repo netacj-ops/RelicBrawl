@@ -136,15 +136,16 @@ const CALTROPS := Vector2i(33, 68)  # px: in the way of one who comes
 const WHEEL := 37  # px
 const TESTUDO := 54  # px: the swords out of it find him here
 const BURST_BEHIND := 38  # and behind him
-const HUNT := Vector2i(45, 150)  # px: the Immortal calls a beast at one in here:
-const HOUND := Vector2i(40, 112)  # the hound runs him down here,
-const FALCON := Vector2i(42, 64)  # the falcon comes down here,
-const FALCON_HOLD := 13  # after so many frames of the hold; longer still, the lion
+const FALCON := 70  # px: the Immortal throws his falcon at one so far off,
+const FALCON_CALLS := 35  # and calls her down on one no nearer than this, unless that one is helpless
+const FALCON_TICKS := 24  # frames from the press till she strikes
+const RIDE := Vector2i(70, 200)  # px: he rides at one in here,
+const RIDE_HOME := Vector2i(50, 60)  # px: so far out at least, and no higher, he rides home through the air
+const LANCE := Vector2i(40, 104)  # and thrusts at one so far ahead: he gallops on under it
+const LION := Vector2i(23, 79)  # px: the lion out of his shield finds one in here,
+const LION_UP := Vector3i(7, 54, 70)  # or up at a slant: px ahead from, to, and over him at the most
 const RAM := Vector2i(38, 75)  # px: out of a run his ram and the lid after it meet one in here,
-const RIM := Vector2i(31, 58)  # px: over his planted shield both boots find one in here,
-const RIM_ROOM := 75  # with so much floor ahead
 const MOON := Vector2i(22, 68)  # px over him: the sabre at the top of his climb
-const WHIP_BACK := 62  # px: so near a thrown weapon he lets the bent blade go
 const GHOST_FAR := 60  # px: the Impi leaves a ghost warrior when the foe is farther off
 const GHOST_LINE := 34  # px up or down: the foe stands in the way of one
 const ISIJULA := Vector2i(100, 230)  # px: his spear
@@ -234,6 +235,9 @@ static func _think(sim: Sim, me: int, mode: int, level: int) -> int:
 				return chain
 		if _aims(f) and (f.jumps_left > 0 or f.has_up_special()):
 			return _blade_home(f, st, home, _dice(sim.frame, me, _salt(sim)), press)
+		if (_falcons(f) and press and (f.state == S.AIR or f.state == S.TUMBLE) and f.air_used >> 1 & 1 == 0 and f.y < st.floor_y - 8 * SUB and f.y > st.floor_y - RIDE_HOME.y * SUB
+				and (st.ledge_x(0 if home > 0 else 1) - f.x) * home >= RIDE_HOME.x * SUB):
+			return InputFrame.pack(InputFrame.SPECIAL, 127 * home, 0)  # level home on his horse, his jump and his climb still left
 		var jump: bool = press and f.vy > 0 and f.jumps_left > 0
 		if (press and f.vy > 0 and f.jumps_left == 0 and (f.state == S.AIR or f.state == S.TUMBLE) and f.y > st.floor_y - DODGE_ABOVE * SUB
 				and f.has_up_special() and not _chains(f)):  # before the air dodge: it goes farther
@@ -436,16 +440,13 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 	if (_horned(f) and (f.state in [S.AIR, S.DASH, S.SKID] or f.state in ACT_STATES) and f.x > st.floor_left and f.x < st.floor_right and not t.intangible()
 			and _between(f, t)):  # before he shields or dodges: his ghosts strike from behind the foe
 		return _tap(press, InputFrame.SPECIAL, 0, 127)
-	var lands: int = _leap_lands(sim, me, level)
+	var lands: int = maxi(_leap_lands(sim, me, level), _falcon_lands(sim, me, (9 - level) * 2))
 	if lands >= 0 and (f.state == S.SHIELD or f.state in ACT_STATES):  # a shield keeps him out of the floor
 		if lands <= 12:
 			return InputFrame.pack(InputFrame.SHIELD, 0, 0)
 		if f.state != S.SHIELD and dice % 3 == 0:
 			return InputFrame.pack(0, -127 * toward, 0)
 	if _shot_comes(sim, me, (9 - level) * 2) and dice < 30 + level * 6:
-		var thrown: Fighter = sim.fighters[_coming(sim, me, (9 - level) * 2)]
-		if _bends(f) and f.state in ACT_STATES and dice % 3 > 0 and Sim._turns_round(thrown._moves.get_move(thrown.shot)):  # the bent blade sends it back
-			return _tap(press, InputFrame.SPECIAL, -40 * thrown.shot_dir if f.facing == thrown.shot_dir else 0, 0)
 		if _slides(f) and f.state in ACT_STATES and dice % 3 > 0:  # under it, at whoever threw it
 			return _tap(press, InputFrame.SPECIAL, 40 * toward, 127)
 		if _walled(f) and ground and (f.state in ACT_STATES or f.state == S.SKID) and dice % 3 > 0:
@@ -456,7 +457,7 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 			return InputFrame.pack(InputFrame.JUMP, 0, 0) if f.state == S.JUMPSQUAT else _tap(press, InputFrame.JUMP, 0, 0)
 	if threat and a.state == S.SPECIAL and a._now().seize_shield and (f.state in ACT_STATES or f.state == S.SHIELD) and dice < 20 + level * 6:
 		return _dodge(st, f, a, dice) if press else N  # it opens a raised shield
-	if f.state in ACT_STATES and threat and dice >= 45 and dice < 45 + level * (6 if _bends(f) else 3) and _counter_fits(f, a):
+	if f.state in ACT_STATES and threat and dice >= 45 and dice < 45 + level * (6 if _falcons(f) else 3) and _counter_fits(f, a):
 		return _tap(press, InputFrame.SPECIAL, 40 * (signi(a.x - f.x) if a.x != f.x else f.facing), 0 if _stabs_back(f) else 127)
 	if f.state in ACT_STATES and threat and dice < 35:
 		return InputFrame.pack(InputFrame.SHIELD, 0, 0)
@@ -500,8 +501,8 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		var line: int = _legion_fight(f, t, st, room, threat, dice, press, sure)
 		if line != -1:
 			return line
-	if _bends(f) and not safe:
-		var hunt: int = _hunt_fight(f, t, st, room, threat, dice, press, sure)
+	if _falcons(f) and not safe:
+		var hunt: int = _hunt_fight(sim, me, t, room, threat, dice, press, sure)
 		if hunt != -1:
 			return hunt
 	if _horned(f) and not safe:
@@ -562,7 +563,7 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 			return InputFrame.pack(InputFrame.ATTACK if swing else 0, (127 if f.state == S.RUN else 60) * toward, 0)
 		if dice >= 85:
 			return N  # the pause a new player needs to get a move in
-		if dice >= (47 if _bends(f) else 35) and dice < 55 and not lying:  # the Immortal's side tilt is slow: more jabs
+		if dice >= (47 if _falcons(f) else 35) and dice < 55 and not lying:  # the Immortal's side tilt is slow: more jabs
 			return _tap(press, InputFrame.ATTACK, 60 * toward, 0)
 		if lying:  # jabs, the side tilt and the side smash pass over him (MVP §12.1)
 			if dice >= 65 and t.percent >= 80000 and not _stabs_back(f):  # the Vanguard's strikes too late: he has rolled away
@@ -993,9 +994,8 @@ static func _counter_fits(f: Fighter, a: Fighter) -> bool:
 		return f.ground >= 0 and hit > mv.wall.x + 1 and not a.charging() and absi(a.x - f.x) <= 60 * SUB
 	if mv != null and mv.answer_stop > 0:
 		return hit > mv.counter.x and hit < mv.counter.y and not a.charging() and absi(a.x - f.x) <= 60 * SUB
-	if mv != null and mv.guard != Moves.NONE:  # the Immortal: his planted shield takes one blow, no strong one
-		return (hit > mv.guard.x + 1 and hit < mv.guard.y and not a.charging() and absi(a.x - f.x) <= 60 * SUB
-				and a._moves.get_move(a.move).hitboxes.all(func(h: Moves.Hitbox) -> bool: return h.damage <= mv.guard_most))
+	if mv != null and mv.guard != Moves.NONE:  # the Immortal: his planted shield takes one blow for as long as he holds it
+		return f.ground >= 0 and hit > mv.guard.x + 1 and not a.charging() and absi(a.x - f.x) <= 60 * SUB
 	return (mv != null and mv.counter.y > 0 and hit > mv.counter.x and hit < mv.counter.y
 			and a._moves.get_move(a.move).hitboxes.any(func(h: Moves.Hitbox) -> bool: return h.damage >= STRONG))
 
@@ -1005,7 +1005,7 @@ static func _counter_fits(f: Fighter, a: Fighter) -> bool:
 ## cloak (0 to 11, on a shield to 39).
 ## -1: none fits.
 static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, dice: int, press: bool, frame: int) -> int:
-	if absi(dy) > 16 or _suns(f) or _chains(f) or _crewed(f) or _aims(f) or _walled(f) or _horned(f):  # _sun_fight, _cat_fight, _crew_fight, _blade_fight, _legion_fight and _horn_fight have had their say
+	if absi(dy) > 16 or _suns(f) or _chains(f) or _crewed(f) or _aims(f) or _walled(f) or _horned(f) or _falcons(f):  # _sun_fight, _cat_fight, _crew_fight, _blade_fight, _legion_fight, _horn_fight and _hunt_fight have had their say
 		return -1
 	var toward: int = signi(dx)
 	var d: int = absi(dx)
@@ -1095,7 +1095,7 @@ static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int)
 		var his: int = _in_legion(f, t, mv, st, dice)
 		if his != -1:
 			return his
-	if _bends(f):
+	if _falcons(f):
 		var his: int = _in_hunt(f, t, mv, home, st, dice)
 		if his != -1:
 			return his
@@ -1683,50 +1683,113 @@ static func _in_legion(f: Fighter, t: Fighter, mv: Moves.Move, st: Stage, dice: 
 	return -1
 
 
-## The Immortal, the only one whose neutral special sends a thrown weapon back.
-static func _bends(f: Fighter) -> bool:
-	var whip: Moves.Move = _special(f, 0)
-	return whip != null and whip.mirror != Moves.NONE
+## The Immortal, the only one with a falcon.
+static func _falcons(f: Fighter) -> bool:
+	return f._moves.falcon >= 0
 
 
-## What he does before the rules all share, on his feet and inside the floor: the climb under one in the air (dice 0 to 9),
-## the hunt (10 to 19), out of a run the ram behind his shield (20 to 79), the vault over it (62 to 77). -1: none. The bent blade is _use_special's lean.
-static func _hunt_fight(f: Fighter, t: Fighter, st: Stage, room: int, threat: bool, dice: int, press: bool, sure: bool) -> int:
+## Frames until somebody's falcon strikes where `me` stands, seen `react` frames late; -1: none does.
+static func _falcon_lands(sim: Sim, me: int, react: int) -> int:
+	var f: Fighter = sim.fighters[me]
+	for i in sim.fighters.size():
+		var g: Fighter = sim.fighters[i]
+		if i == me or sim._mates(i, me) or not Falcon.mode(g) in [Falcon.Mode.FOLD, Falcon.Mode.STOOP]:
+			continue
+		var h: PackedInt32Array = Falcon.read(g)
+		var row: PackedInt32Array = Falcon.row(g)
+		var folds: int = h[Falcon.LEFT] if h[Falcon.MODE] == Falcon.Mode.FOLD else 0
+		if absi(h[Falcon.TX] - f.x) <= 24 * SUB and absi(h[Falcon.TY] - f.y) <= 50 * SUB and folds < row[Falcon.Row.FOLD] - react / 2:
+			return folds + Fixed.isqrt((h[Falcon.TX] - h[Falcon.X]) ** 2 + (h[Falcon.TY] - h[Falcon.Y]) ** 2) / row[Falcon.Row.STOOP]
+	return -1
+
+
+## t cannot leave where he stands before a falcon called now is there.
+static func _stays(t: Fighter) -> bool:
+	return t.state in [S.DIZZY, S.STUCK, S.KNOCKDOWN] or t.charging() or _lag(t) >= FALCON_TICKS or (t.ground >= 0 and t.stun >= FALCON_TICKS)
+
+
+## Where the lion let go of his shield now would find t: 1 ahead or behind, 2 up at a slant, 0 nowhere.
+static func _lion_way(f: Fighter, t: Fighter) -> int:
+	var dx: int = (t.x + t.vx * 8 - f.x) / SUB
+	var up: int = (f.y - t.y) / SUB
+	if absi(up) <= 22 and absi(dx) >= LION.x and absi(dx) <= LION.y:
+		return 1
+	return 2 if up > 22 and up <= LION_UP.z and absi(dx) >= LION_UP.x and absi(dx) <= LION_UP.y else 0
+
+
+## What he does before the rules all share, inside the floor: the falcon called down on one who cannot get away or, now and then, on any,
+## the shield he drops on from over the foe, the climb under one in the air (dice 0 to 9), the falcon thrown (10 to 39), the ride (40 to 53),
+## the lion (60 to 77), out of a run the ram behind his shield (20 to 79). -1: none.
+static func _hunt_fight(sim: Sim, me: int, t: Fighter, room: int, threat: bool, dice: int, press: bool, sure: bool) -> int:
+	var f: Fighter = sim.fighters[me]
+	var st: Stage = sim.stage
 	var dx: int = (t.x - f.x) / SUB
 	var dy: int = (t.y - f.y) / SUB
 	var toward: int = signi(dx) if dx != 0 else f.facing
-	if (threat or not f.state in ACT_STATES or t.x < st.floor_left or t.x > st.floor_right or t.intangible() or t.shielding()
+	if threat or not (f.state in ACT_STATES or f.state == S.AIR) or t.intangible():
+		return -1
+	var falcon: int = Falcon.mode(f)
+	if falcon == Falcon.Mode.FLY and sure and not t.shielding() and Falcon.read(f)[Falcon.LEFT] < Falcon.row(f)[Falcon.Row.LIFE] - Falcon.OUT:
+		if _stays(t) and (absi(dx) > 40 or t.state == S.DIZZY) or (dice < 45 and absi(dx) >= FALCON_CALLS and t.ground >= 0):
+			return _tap(press, InputFrame.SPECIAL, 0, 0)
+	if (t.x < st.floor_left or t.x > st.floor_right or t.shielding()
 			or f.x < maxi(st.floor_left, st.blast_left) + DROP_ROOM * SUB or f.x > st.floor_right - DROP_ROOM * SUB):
 		return -1
+	if f.ground < 0:
+		return _tap(press, InputFrame.SPECIAL, 0, 127) if sure and dice < 25 and absi(dx) <= 14 and dy >= 30 and dy <= 110 and f.y < st.floor_y else -1
+	if dice >= 60 and dice < 78 and _lion_way(f, t) > 0 and (t.ground >= 0 or sure):
+		return _tap(press, InputFrame.SPECIAL, 40 * toward, 127)
+	if falcon == Falcon.Mode.HOME and dice >= 10 and dice < 40 and (absi(dx) >= FALCON or t.state == S.KNOCKDOWN):
+		return _tap(press, InputFrame.SPECIAL, 40 * toward, 0)
 	if t.ground < 0:
 		var up: bool = sure and dice < 10 and absi(t.x + _flight(t).x * 14 - f.x) <= 26 * SUB and -dy >= MOON.x and -dy <= MOON.y
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, -127) if up else -1
 	if absi(dy) > 16 or t.state == S.KNOCKDOWN or t.state == S.DOWN_DAMAGE:
 		return -1
-	if dice >= 10 and dice < 20 and f.shot == 0 and absi(dx) >= HUNT.x and absi(dx) <= HUNT.y:
+	var brink: int = (st.floor_right - f.x if toward > 0 else f.x - _left_end(st)) / SUB
+	if dice >= 40 and dice < 54 and absi(dx) >= RIDE.x and absi(dx) <= RIDE.y and brink >= absi(dx) + 40:
 		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
 	if _stabs_back(t) and dice >= 20:  # he answers a blow that comes from so far
 		return -1
 	if f.state == S.RUN and f.facing == toward and dice >= 20 and dice < 80 and absi(dx) >= RAM.x and absi(dx) <= RAM.y and room >= RAM.y + 20:
 		return _tap(press, InputFrame.ATTACK, 60 * toward, 0)
-	if dice >= 62 and dice < 78 and absi(dx) >= RIM.x and absi(dx) <= RIM.y and room >= RIM_ROOM:
-		return _tap(press, InputFrame.SPECIAL, 40 * toward, 127)
 	return -1
 
 
-## In his specials: which beast he holds for, the blade let go at a thrown weapon, the sabre out of the climb. -1: the shared rules.
+## In his specials: how long he holds the falcon's call and the shield, where the lion goes, the lance, the leap off before a raised shield,
+## the halt before the open floor's end, the sabre out of the climb. -1: the shared rules.
 static func _in_hunt(f: Fighter, t: Fighter, mv: Moves.Move, home: int, st: Stage, dice: int) -> int:
 	var ahead: int = (t.x - f.x) * f.facing / SUB
-	if mv == _special(f, 0) and t.shot != 0 and (f.x - t.shot_x) * t.shot_dir > 0 and (t.shot_x - f.x) * f.facing > 0:
-		return InputFrame.pack(InputFrame.SPECIAL if absi(t.shot_x - f.x) > WHIP_BACK * SUB else 0, 0, 0)
+	var off: bool = f.x < st.floor_left or f.x > st.floor_right
+	if mv.calls > 0:  # held on while that one stays there anyway
+		return InputFrame.pack(InputFrame.SPECIAL if f.state_frame <= mv.hold_at + 1 and _stays(t) and _lag(t) == 0 else 0, 0, 0)
+	if mv == _special(f, 3):
+		if f.state_frame > mv.hold_at + 1:
+			return N
+		var way: int = _lion_way(f, t)
+		var waits: bool = t.attacking() and absi(ahead) <= 70 and f.hit_mask & Fighter.GUARDED == 0  # his blow first
+		if way == 0 or waits or t.intangible() or t.shielding():
+			return InputFrame.pack(InputFrame.SPECIAL, 0, 0)
+		var side: int = signi(t.x - f.x) if t.x != f.x else f.facing
+		return InputFrame.pack(0, 127 * side, 0) if way == 1 else InputFrame.pack(0, 50 * side, -127)
 	if mv == _special(f, 1):
-		var lets: bool = ahead >= HOUND.x and ahead <= HOUND.y and dice < 50
-		if f.charge >= FALCON_HOLD:
-			lets = ahead >= FALCON.x and ahead <= FALCON.y and dice < 70
-		return InputFrame.pack(0 if lets else InputFrame.SPECIAL, 0, 0)
+		if off or f.state_frame < mv.next_from:
+			return InputFrame.pack(0, 127 * home if off else 0, 0)
+		var fresh: bool = f.state_frame % 2 == 0
+		if f.ground >= 0 and f.facing < 0 and Stage.OPEN_LEFT.has(st.id) and f.x - _left_end(st) < 45 * SUB:
+			return InputFrame.pack(InputFrame.SHIELD if fresh else 0, 0, 0)
+		if t.shielding() and ahead >= 15 and ahead <= 70 and dice < 60 and _hunt_room(f, st) > 90:
+			return InputFrame.pack(InputFrame.JUMP if fresh else 0, 0, 0)
+		var on: bool = ahead >= LANCE.x and ahead <= LANCE.y and absi(t.y - f.y) <= 34 * SUB and not t.shielding() and not t.intangible() and (f.ground < 0 or f.facing > 0 or not Stage.OPEN_LEFT.has(st.id) or _hunt_room(f, st) > 95)
+		return InputFrame.pack(InputFrame.ATTACK if on and fresh else 0, 0, 0)
 	if mv == _special(f, 2) and f.state_frame >= 13 and absi(ahead) <= 34 and f.y >= t.y and f.y - t.y < 55 * SUB and not t.intangible():
-		return InputFrame.pack(InputFrame.ATTACK if f.state_frame % 2 == 0 else 0, 127 * home if f.x < st.floor_left or f.x > st.floor_right else 0, 0)
-	return -1
+		return InputFrame.pack(InputFrame.ATTACK if f.state_frame % 2 == 0 else 0, 127 * home if off else 0, 0)
+	return InputFrame.pack(0, 127 * home, 0) if off else -1
+
+
+## Floor ahead of him, px, up to where he may ride.
+static func _hunt_room(f: Fighter, st: Stage) -> int:
+	return (st.floor_right - f.x if f.facing > 0 else f.x - _left_end(st)) / SUB
 
 
 ## The Impi, the only one with ghost warriors.
