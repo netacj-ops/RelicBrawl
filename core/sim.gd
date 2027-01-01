@@ -28,8 +28,8 @@ const SPIKE_FALL := 5 * Fighter.SUB
 const SPIKE_REACH := 18 * Fighter.SUB  # four of them over 24 px, and half a foot
 const TREADS: Array[int] = [Fighter.State.IDLE, Fighter.State.WALK, Fighter.State.DASH, Fighter.State.RUN, Fighter.State.CROUCH, Fighter.State.TURN,
 	Fighter.State.TURN_DASH, Fighter.State.RUN_TURN, Fighter.State.SKID, Fighter.State.TEETER, Fighter.State.LANDING]  # feet down on the floor
-const BURN_EVERY := 12  # one who burns takes BURN_HIT, thousandths of a %, this often
-const BURN_HIT := 1000
+const BURN_EVERY := 10  # one who burns takes BURN_HIT, thousandths of a %, this often
+const BURN_HIT := 1500
 const LIT_MORE := 25  # % more damage of the blow that lights him
 const START_COUNT := 220   # a real match's countdown (decision 45): 3, 2, 1 at 60 frames each, then GO for GO_FRAMES
 const GO_FRAMES := 40      # inputs are locked while start_left is above this
