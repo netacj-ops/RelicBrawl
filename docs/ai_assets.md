@@ -2308,7 +2308,7 @@ His Golden Whirl (three gathering and seven whirling drawings, `redesigns/shaoli
 
 ## The title on the new Causeway (2026-12-22)
 
-(gone since 2027-01-01: the title stands on the live Causeway) `art/ui/bg/title_plate.png` and `title_waves.png`: **AI art**, the Causeway's own pictures (Google's Nano Banana 2.1, the entry above) from further off, the cloud at its top mirrored on; made by `tools/art/stages/build_old3.py <raw folder> title`. `art/ui/title/*.png`: pieces cut unchanged but for their size from the fighters' and effects' sheets already listed here, `tools/art/ui/pack_duel.py`; the fights are recorded by `tools/art/ui/record_duel.gd`.
+`art/ui/bg/title_plate.png` and `title_waves.png`: **AI art**, the Causeway's own pictures (Google's Nano Banana 2.1, the entry above) from further off, the cloud at its top mirrored on; made by `tools/art/stages/build_old3.py <raw folder> title`. `art/ui/title/*.png`: pieces cut unchanged but for their size from the fighters' and effects' sheets already listed here, `tools/art/ui/pack_duel.py`; the fights are recorded by `tools/art/ui/record_duel.gd`.
 
 Its rain (the owner: "Make it raining in the title"): `title_rain.png` and `title_drops.png` are the pixelfx storm, crown and ripple (MIT, `tools/art/stages/pfx_frames.mjs`), recoloured, **not** AI art; `title_lit.png` is **AI art**, the lit clouds and the deck's lightest strokes cut from `title_plate.png`. All three by the same `build_old3.py ... title`.
 
@@ -2369,7 +2369,7 @@ Changed after, all by script, no pixels drawn by hand: five pieces of the rim cu
 
 ## The loading screen: the Shinobi's chain on the Knight's sword (2026-12-23)
 
-`art/ui/title/*` (legionary_huscarl, ronin_knight, han_vanguard_chief, impi_monk, each with its `_light` map), `art/ui/menu/men.png` and `men_light.png`: no new drawings. Computer fights recorded with `tools/art/ui/record_duel.gd` and cut out of the fighters' own sheets (their entries above) by `pack_duel.py` and `pack_menu.py`; the loading page's men and scene likewise, lit by `loader_light.py`. 0 credits.
+`art/ui/title/*` (legionary_huscarl, ronin_immortal, han_vanguard_chief, impi_monk, each with its `_light` map), `art/ui/menu/men.png` and `men_light.png`: no new drawings. Computer fights recorded with `tools/art/ui/record_duel.gd` and cut out of the fighters' own sheets (their entries above) by `pack_duel.py` and `pack_menu.py`; the loading page's men and scene likewise, lit by `loader_light.py`. 0 credits.
 
 `art/ui/loader/*`: no new drawings. Cut by `D:/RelicBrawl-work/redesigns/loading/work/build.py` from the game's own art: the menu's Causeway (`art/ui/close/causeway.png`), one drawing each of the Shinobi and the Knight, the Shinobi's chain (`art/frames/shinobi/chain.png`), the title's rain and the 5 x 7 letters. The owner's pick. Shown by the web page (`tools/net/web_shell.html`) and in the game (`view/load_screen.gd`). It takes the place of `tools/net/loader/`, which nothing shows any more.
 
@@ -2474,6 +2474,12 @@ His other effect sheets are **not** AI art, each is drawn by our own scripts, no
 `art/frames/han_vanguard/sheet_*.png`: **AI art**, 30 December 2026. Drawn in Google Flow with Google's Nano Banana 2.1 after his own main drawing, one drawing or short row at a time; there is no record for each single picture. Cut out, sized and packed by script.
 
 His roll, fall, tumble and air dodge, 13 further pictures: **AI art**, 1 January 2027, Google Flow, Nano Banana 2.1, Thinking High. Cut out, sized and put on his sheets by script.
+
+The same for The Impi's roll, fall, tumble and air dodge, 10 further pictures on `art/frames/impi/sheet_*.png`: **AI art**, 1 January 2027, Google Flow, Nano Banana 2.1, Thinking High, cut out and sized by script.
+
+The same for The Legionary's roll, fall, tumble and air dodge, 13 further pictures on `art/frames/legionary/sheet_*.png`: **AI art**, 1 January 2027, Google Flow, Nano Banana 2.1, Thinking High, cut out and sized by script.
+
+The same for The Immortal's roll, fall, tumble and air dodge, 10 further pictures on `art/frames/immortal/sheet_*.png`: **AI art**, 1 January 2027, Google Flow, Nano Banana 2.1, Thinking High, cut out and sized by script.
 
 `art/ui/select/sit_han_vanguard_*.png` (his seats by the fire): **AI art**, the same way, reduced by `tools/art/ui/select_ring.py`. `art/ui/portraits/hud/han_vanguard_head.png` and `han_vanguard_sign.png` are cut from his portrait by `tools/art/ui/hud_busts.py`.
 

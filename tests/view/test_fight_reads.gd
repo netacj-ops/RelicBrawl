@@ -103,8 +103,6 @@ const KNOWN: Array[String] = [
 	"tempest.gd:box",
 	"tempest.gd:play",
 	"tempest.gd:_init",
-	"title_screen.gd:_init",  # the title's map, still, kept from the first time
-	"title_screen.gd:_read_map",  # what lives of it, beside the title
 	"title_screen.gd:read",
 	"title_screen.gd:words",  # the title's recordings, beside the title
 	"tower_screen.gd:(top)",  # between the fights of Conquest, as it is made

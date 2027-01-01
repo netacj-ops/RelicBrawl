@@ -52,15 +52,6 @@ def light_of(sheets, cell, size):
     return sheets[path].crop(size[2:]).resize(size[:2], Image.BOX)
 
 
-def shed(im, gx, gy):
-    """Where rain lands on a piece: the top of its outline at eight places across it, from its ground point, its px."""
-    a = np.asarray(im)[..., 3] > 128
-    cols = np.flatnonzero(a.any(axis=0))
-    if len(cols) < 16:
-        return []
-    return [v for x in cols[(np.linspace(0.08, 0.92, 8) * (len(cols) - 1)).astype(int)] for v in (int(round(x - gx)), int(round(a[:, x].argmax() - gy)))]
-
-
 def place_all(cuts):
     """Where each piece goes, the tallest first in rows, and how high that makes the picture."""
     at, x, y, row = [None] * len(cuts), GAP, GAP, 0
@@ -97,9 +88,7 @@ def pack(pair):
     cells = [[*p, c[0].width, c[0].height, round(c[1], 1), round(c[2], 1), round(c[3], 4), round(c[3] / was[7], 4)] for c, p, was in zip(cuts, at, new)]
     place = iter(cells)
     cells = [[*c[1:7], 1, 1, c[0]] if LOADED.match(c[0]) else next(place) for c in old]
-    bounce = iter(shed(c[0], c[1], c[2]) if was[8] else [] for c, was in zip(cuts, new))  # a fighter's own
-    sheds = [[] if LOADED.match(c[0]) else next(bounce) for c in old]
-    text = json.dumps(got | {"cells": cells, "shed": sheds}, separators=(",", ":"))
+    text = json.dumps(got | {"cells": cells}, separators=(",", ":"))
     (ROOT / "art/ui/title" / (pair + ".json")).write_text(text, encoding="utf-8", newline="\n")
     print("%s: %d pieces, %d x %d, none finer than %.2f view px, %d kB and %d kB of text" % (pair, len(cells), WIDE, high, texel, (ROOT / "art/ui/title" / (pair + ".png")).stat().st_size // 1024, len(text) // 1024))
 

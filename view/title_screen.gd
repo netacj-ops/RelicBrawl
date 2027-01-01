@@ -1,29 +1,31 @@
 class_name TitleScreen
 extends CanvasLayer
 ## The title (the owner's direction B, made calm: "more subtle"; then "the new Causeway map. The new fighters fighting
-## each other"): the Causeway as in a fight, recorded CPU matches on it, drawn by the
-## fight's own StageView and Lighting, the camera still, the logo with
+## each other"): the causeway at dusk from far off, its sea moving, the fighters on it (recorded CPU matches), driving pixelfx rain (view/title_rain.gd), now and then soft lightning within the far clouds, the logo with
 ## the light running over it (view/title_shine.gd), and a gently pulsing PRESS START. Any key, click or pad button goes on to the menu, on a blade drawn into a clash. view/main.gd opens it first.
 
 signal start
 
-const MAP := "causeway"
-const DOWN := 26.0  # px the map stands lower than in a fight seen whole: more sky for the name, PRESS START just under the deck
+const DECK := 437.0  # the causeway's walking line on the plate, in view px (tools/art/stages/build_old3.py title())
 const BLOODY := "han_vanguard_chief"  # ends in a finishing blow: not for who has those or the blood off
-## The close picture's own light in the clouds (view/menu_scene.gd): the menu's, the map here has its own.
+const GRADE := Color(0.92, 0.86, 0.93)  # the fighters, toned into the dusk
+const DUSK := Color(0.9, 0.7, 0.62)  # and their spirit animals, which have no light maps: bronze stays bronze in the red light
+const SIZE := 0.85  # the fighters' size on the card (art/reference/owner_title_target.png): small, far out on the bridge
+const FOG := Color(0.42, 0.3, 0.29)  # the veil over the sea and the bridge, behind the fighters: the new picture's own mist
+const WAVES: Texture2D = preload("res://art/ui/bg/title_waves.png")  # three drawings, one under the other, shown there and back
+const WAVE_TICKS := 18  # as on the map
 const LIT: Texture2D = preload("res://art/ui/bg/title_lit.png")  # the plate's clouds alight from within, 320 rows, over its wet deck's shine
 const LIT_SKY := 320
+const LIT_DECK := 426.0  # the row the shine lies on
 
 var _t := 0.0
 var _press := CloseView.word("PRESS START", 30, "metal", 480.0, 475.0, true)
 var _warm := Node2D.new()  # the light behind it
-var _place := Node2D.new()
-var _stage := StageView.new()  # the map as a fight shows it: the same picture, sea, rain and light
-var _lighting := Lighting.new()
-var _rain: Array[TitleRain] = [TitleRain.new(), TitleRain.new(), TitleRain.new()]  # behind the bridge, where it lands, before everything; the map has its own between
-var _still := false  # what lives of the map (its sea, its moving clouds: 40 MB) is not here yet: it stands still
-var _alive: Array = []  # it is here, and goes to the graphics card a picture at a time before it is shown
-static var _plates: Array = []  # the map's still pictures, kept: a title opens on them at once
+var _bolt := [Sprite2D.new(), Sprite2D.new()]  # the light in the clouds, left and right
+var _wet := Sprite2D.new()  # the deck's shine
+var _far := TitleRain.new()
+var _rain := TitleRain.new()
+var _sea := AtlasTexture.new()
 var _duel: Duel
 var _pair := -1  # which of PAIRS fights now
 var _from := 0  # the frame it began on
@@ -32,8 +34,9 @@ var _from := 0  # the frame it began on
 ## "record a real cpu fight to use"): real CPU matches recorded by tools/art/ui/record_duel.gd and cut out by pack_duel.py,
 ## played back here on the bridge at the card's size, one pair after the other, fading out and in at the seam. The first is
 ## read under the loading page, every other beside the game: read as the title opened, all of them held it for 1.5 s in a browser.
-const PAIRS: PackedStringArray = ["legionary_huscarl", "ronin_knight", "han_vanguard_chief", "impi_monk"]
+const PAIRS: PackedStringArray = ["legionary_huscarl", "ronin_immortal", "han_vanguard_chief", "impi_monk"]
 const DIR := "res://art/ui/title/"
+const MID := Vector2(240, 200)  # the fight's floor centre, in world px (core/stage.gd), set on the bridge's middle
 const SEAM := 24  # frames of fade out and in where one pair makes way for the other
 ## The owner on the press: "the sounds of ching of like two swords". The file may not be in git (its licence): without it, the menu's own sound.
 const START := "res://art/sfx/own/ui_start_0.wav"
@@ -60,36 +63,50 @@ func _init() -> void:
 	_up += 1
 	layer = 10
 	add_to_group(&"cover")  # the focus sweep stays off the menu waiting under it (Tempest.FocusSweep.covered)
-	_place.position.y = DOWN
-	add_child(_place)
-	var pixels := ShaderMaterial.new()
-	pixels.shader = preload("res://view/sharp_pixels.gdshader")
-	_stage.living = not Lighting.off.has("living")
-	_stage.material = pixels
-	_stage.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_place.add_child(_stage)
-	for k in 3:
-		_rain[k].depth = [TitleRain.Depth.SKY, TitleRain.Depth.LAND, TitleRain.Depth.NEAR][k]
-	_place.add_child(_rain[0])
-	_lighting.grade = pixels
-	_place.add_child(_lighting)
-	_still = not _first.is_empty() or Packs.coming("map/" + MAP)  # read as the title opens again, the sea alone held it
-	Packs.hurry("map/" + MAP)
-	_stage.show_stage(MAP, true, _still)
-	if _plates.is_empty():
-		_plates = StageView.layers(MAP, StageView.TRIAL_LOOKS, true, true).map(func(l: Dictionary) -> Texture2D: return load(StageView.DIR % MAP + String(l.file)))
-	_stage.look(Rect2(0, -DOWN, 960, 540))
-	_lighting.show_stage(MAP, _stage.stage)
+	var bg := TextureRect.new()
+	bg.texture = Tempest.TITLE_BG
+	bg.material = Lighting.picture("title")
+	if bg.material != null:
+		bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # as the shader wants it
+	add_child(bg)
+	_sea.atlas = WAVES
+	_sea.region = Rect2(0, 0, 960, WAVES.get_height() / 3)
+	var sea := TextureRect.new()
+	sea.texture = _sea
+	sea.position = Vector2(0, 540 - _sea.region.size.y)
+	sea.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(sea)
+	for k in 2:
+		_lay(_bolt[k], Rect2(480 * k, 0, 480, LIT_SKY), Vector2(480 * k, 0))
+	_lay(_wet, Rect2(0, LIT_SKY, 960, LIT.get_height() - LIT_SKY), Vector2(0, LIT_DECK))
+	var veil := TextureRect.new()  # the fog: none in the sky, thickening down to the sea
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(FOG, 0.0))
+	ramp.set_color(1, Color(FOG, 0.18))
+	ramp.add_point(0.45, Color(FOG, 0.14))
+	var tex := GradientTexture2D.new()
+	tex.gradient = ramp
+	tex.fill_from = Vector2(0, 0.42)
+	tex.fill_to = Vector2(0, 0.72)
+	tex.width = 4
+	tex.height = 540
+	veil.texture = tex
+	veil.stretch_mode = TextureRect.STRETCH_SCALE
+	veil.size = Vector2(960, 540)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(veil)
+	_far.depth = TitleRain.Depth.FAR
+	add_child(_far)
 	_duel = Duel.new()
-	_duel.lighting = _lighting
-	_place.add_child(_duel)
-	_place.add_child(_rain[1])
-	add_child(_rain[2])
+	_duel.scale = Vector2(SIZE, SIZE)
+	_duel.position = Vector2(480, DECK) - MID * 2.0 * SIZE
+	add_child(_duel)
 	if _first.is_empty():  # the game starts, under the loading page
 		_first = Duel.read(DIR + PAIRS[0], [])
 	_duel.take(_first)
 	_next()
 	_from = -SEAM  # the men stand there in the first picture: no fading in
+	add_child(_rain)  # over the fighters, under the logo and PRESS START
 	_column.position = Vector2(0, 62)
 	_column.size = Vector2(960, 0)
 	add_child(_column)
@@ -112,6 +129,16 @@ func _init() -> void:
 		note.size = Vector2(960, 20)
 		add_child(note)
 	add_child(_press)
+
+
+func _lay(s: Sprite2D, part: Rect2, at: Vector2) -> void:
+	s.texture = LIT
+	s.centered = false
+	s.region_enabled = true
+	s.region_rect = part
+	s.position = at
+	s.modulate.a = 0.0
+	add_child(s)
 
 
 func _ready() -> void:
@@ -148,18 +175,7 @@ func _next() -> void:
 ## Reads the fights, one at a time and beside the game: the rain goes on. One that is read has its turn at the next
 ## change-over.
 func _take_in() -> void:
-	if not _alive.is_empty() and Transition.fresh.is_empty() and _pressed < 0:
-		_still = false
-		_stage.show_stage(MAP, true, false, true)
-		_stage.look(Rect2(0, -DOWN, 960, 540))
-		_stage.at_frame(int(_t * 60.0))
-		_alive = []  # the map holds them now
 	if _task < 0:
-		if _still and _alive.is_empty() and _pressed < 0 and not Packs.coming("map/" + MAP):
-			reading = true
-			_stop = false
-			_task = WorkerThreadPool.add_task(_read_map)
-			return
 		if _t < LATER or _pressed >= 0:
 			return
 		for pair in PAIRS:
@@ -173,11 +189,6 @@ func _take_in() -> void:
 		_task = -1
 		if _came.is_empty():  # no title was up as it came, or it was being left
 			return
-		if _came[0] == MAP:
-			_alive = _came[1]
-			_alive.map(Transition.read)
-			_came = []
-			return
 		_duel.take(_came)
 		for t: Texture2D in [_came[2], _came[4]] + _came[3].values() + _came[1][5].slice(1):  # drawn once now, not first at the change-over
 			Transition.read(t)
@@ -190,21 +201,6 @@ static func settle() -> void:
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
 	_came = []
-
-
-static func _read_map() -> void:
-	var got: Array = []
-	for l: Dictionary in StageView.layers(MAP):
-		if l.has("loop"):
-			got.append(StageView.DIR % MAP + String(l.file))
-	got.append_array(StageView.living_files(MAP, true))
-	for k in got.size():
-		if _stop or _up == 0:
-			break
-		got[k] = load(got[k])
-		OS.delay_msec(Duel.REST)
-	_came = [] if _stop or _up == 0 else [MAP, got]
-	reading = false
 
 
 static func _read_beside(path: String, kept: Array) -> void:
@@ -221,22 +217,28 @@ func _process(delta: float) -> void:
 	if now - _from >= _duel.ticks.size():
 		_next()
 	var n: int = now - _from
-	_duel.modulate = Color(1, 1, 1, clampf(minf(n, _duel.ticks.size() - 1 - n) / float(SEAM), 0.0, 1.0))
+	_duel.modulate = Color(GRADE, clampf(minf(n, _duel.ticks.size() - 1 - n) / float(SEAM), 0.0, 1.0))
 	_duel.show_tick(n)
 	_frames += 1
 	if _frames == 2 and under is Menu:  # its words and men take their places now and are drawn once, not first as the title goes
 		(under as Menu).scene._process(0.0)
 	if _frames == WARM:
 		_draw_under(false)
-	_stage.at_frame(now)
-	_rain[1].men = _duel.shed() if _duel.modulate.a == 1.0 else []
-	for r in _rain:
-		r.at(now)
+	var cell: int = now / WAVE_TICKS % 4
+	_sea.region.position.y = _sea.region.size.y * mini(cell, 4 - cell)
 	_press.modulate.a = 0.88 + 0.12 * cos(_t * TAU / 2.4)  # a slow breath, 2.4 s
 	_warm.queue_redraw()
+	_far.at(now)
+	_rain.at(now)
 	_shine.at(now, _pressed + CLASH if _pressed >= 0 else -1)
 	if _pressed >= 0 and now - _pressed >= LEAVE:
 		_leave()
+	var w := fposmod(_t, 9.0) - 5.0  # every 9 s light swells twice within the clouds far off, left and right in turn
+	var flash: float = (0.5 * exp(-pow((w - 0.25) / 0.12, 2.0)) + exp(-pow((w - 0.75) / 0.22, 2.0))) * 0.5
+	var side: int = int(_t / 9.0) % 2
+	_bolt[side].modulate.a = flash
+	_bolt[1 - side].modulate.a = 0.0
+	_wet.modulate.a = 0.55 + 0.12 * sin(_t * 1.7) + 0.2 * StageView.gust(now).x + 0.3 * flash
 
 
 func _input(event: InputEvent) -> void:
@@ -286,14 +288,11 @@ class Duel:
 	var _tints: Array = []
 	var _wakes: Array = []
 	var _rules: Array = []
-	var _read := {}  # a pair's path: [its cells, ticks, tints, picture, wakes, rules, chain, blood on the floor, sheets, light map, where rain bounces off]
+	var _read := {}  # a pair's path: [its cells, ticks, tints, picture, wakes, rules, chain, blood on the floor, sheets, light map]
 	var _was := {}  # layer: the pieces it shows now, so that only what changed is set
 	var _tick := -1
 	var forms: Texture2D  # the fighters' light maps, a quarter of the picture; null: a fight recorded without
-	var _open: Array = []  # of each cell: [x, y, ...], points of its upper outline from its ground point (tools/art/ui/pack_duel.py)
-	var _light: ShaderMaterial = FramePlayer.light_material(Lighting.of(MAP))
-	var lighting: Lighting
-	const FLOOR := 400.0  # view px: the deck's walking line
+	var _light: ShaderMaterial = FramePlayer.light_material(Lighting.of("dusk"))
 	var _floors: Array = []  # the pieces of blood that lay on the floor, each time it changed
 	var _animals := {}  # the spirit animals under way, by their number: MoveFx keeps their way in them
 	var _shades := Node2D.new()  # the shadows of the fighters' own drawings
@@ -307,6 +306,8 @@ class Duel:
 
 	func _init() -> void:
 		_moving.remove_child(_moving.back)
+		_moving.ghosts.modulate = Color(1.0 / GRADE.r, 1.0 / GRADE.g, 1.0 / GRADE.b)  # their corners' colours are words to the shader, no colours
+		_moving.air = DUSK
 		_world.draw.connect(_ground)
 		for n: Node2D in [_moving.back, _lies, _shades, _under, _world, _over, _moving]:
 			add_child(n)
@@ -362,13 +363,13 @@ class Duel:
 			var at := "res://art/frames/%s/chain." % got.chain
 			chain = [JSON.parse_string(FileAccess.get_file_as_string(at + "json")), load(at + "png")]
 		var lie: Array = got.get("floors", []).map(func(f: Array) -> Array: return f.map(func(k: float) -> Array: return got.stains[int(k)]))
-		return [got.cells, got.ticks, got.tints.map(func(hex: String) -> Color: return Color(hex)), got.wakes, got.rules, chain, lie, got.get("sheets", {}), got.get("shed", [])]
+		return [got.cells, got.ticks, got.tints.map(func(hex: String) -> Color: return Color(hex)), got.wakes, got.rules, chain, lie, got.get("sheets", {})]
 
 	func take(got: Array) -> void:
 		if not has(got[0]):
 			var w: Array = got[1]
 			TitleScreen._kept[got[0]] = w
-			_read[got[0]] = [w[0], w[1], w[2], got[2], w[3], w[4], _hung(w[5]), w[6], got[3], got[4], w[8]]
+			_read[got[0]] = [w[0], w[1], w[2], got[2], w[3], w[4], _hung(w[5]), w[6], got[3], got[4]]
 
 	func _hung(chain: Array) -> Node2D:
 		if chain.is_empty():
@@ -397,24 +398,9 @@ class Duel:
 			if _moving.sheets.has(name):
 				_moving.sheets[name].tex = got[8][name]
 		forms = got[9]
-		_open = got[10]
 		_animals.clear()
 		_was.clear()
 		_tick = -1
-		lighting.forget()
-
-	## Where the rain finds the two now, view px: a list a fighter's piece.
-	func shed() -> Array:
-		var out: Array = []
-		for p: Array in _was.get(_shades, []):
-			var on := PackedVector2Array()
-			if p[0] < _open.size():
-				var by := Transform2D(p[5] / 100.0, Vector2(p[3], p[4]) / 1000.0 * cells[p[0]][7], 0.0, Vector2(p[1], p[2]) / 10.0)
-				var of: Array = _open[p[0]]
-				for k in range(0, of.size(), 2):
-					on.append(by * Vector2(of[k], of[k + 1]))
-			out.append(on)
-		return out
 
 	func show_tick(n: int) -> void:
 		if n == _tick:  # a screen faster than the fight
@@ -471,26 +457,6 @@ class Duel:
 					m.set_shader_parameter(key, b[3][key] if key in ["px", "health"] else int(b[3][key]))
 				m.set_shader_parameter("colour", Vector3(b[4][0], b[4][1], b[4][2]))
 				m.set_shader_parameter("hit_dir", Vector2(b[5][0], b[5][1]))
-		_relit(n, rest)
-
-	## The fight's own light on the two, the deck and the map: what each threw and where a blow landed is in the recording.
-	func _relit(n: int, rest: Dictionary) -> void:
-		var hits: Array[Dictionary] = []
-		for h: Array in rest.get("hits", []):
-			hits.append({type = "hit", x = h[0], y = h[1], damage = h[2], hitlag = h[3]})
-		lighting.heard(hits, n)
-		var thrown := {}
-		for l: Array in rest.get("lights", []):
-			thrown[l[0]] = {src = l[0], at = Vector2(l[1], l[2]) / 10.0, colour = Color(l[3]), strength = l[4], reach = l[5], own = l[6] > 0, flicker = l[7] > 0}
-		var bodies: Array = []
-		for on: Node2D in [_under, _over]:
-			for s: Sprite2D in on.get_children():
-				if s.visible and s.has_meta("kind_%d" % Kind.LIT) and s.material == s.get_meta("kind_%d" % Kind.LIT):
-					bodies.append([s.material, s.position])
-		var leans: Array = lighting.replay(thrown, bodies, n)
-		for k in leans.size():
-			if not is_nan(leans[k]):
-				(_shades.get_child(k).material as ShaderMaterial).set_shader_parameter("lean", leans[k])
 
 	## The shadow of every drawing in the map's light, flat on the bridge.
 	func _cast(pieces: Array) -> void:
@@ -499,7 +465,7 @@ class Duel:
 		_was[_shades] = lit
 		for k in range(_shades.get_child_count(), lit.size()):
 			var made := Lighting.Shade.new()
-			made.tone(MAP, Lighting.level() == Lighting.FULL)
+			made.tone("dusk", false)
 			_shades.add_child(made)
 		for k in _shades.get_child_count():
 			var s: Lighting.Shade = _shades.get_child(k)
@@ -507,7 +473,7 @@ class Duel:
 			if s.visible and (k >= was.size() or was[k] != lit[k]):
 				var p: Array = lit[k]
 				var c: Array = cells[p[0]]
-				s.position = Vector2(p[1] / 10.0, FLOOR).round()
+				s.position = Vector2(p[1] / 10.0, MID.y * 2.0).round()
 				s.show_of(c[8] if c.size() > 8 else tex, Rect2(c[0], c[1], c[2], c[3]), -Vector2(c[4], c[5]), absf(p[3]) / 1000.0 * c[7], p[3] < 0,
 						minf(p[2] / 10.0 - s.position.y, 0.0))
 

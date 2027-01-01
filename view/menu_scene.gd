@@ -45,13 +45,13 @@ const SCENES := {"Local play": "local", "Conquest": "solo", "Training": "trainin
 ## it move his seat or his feet. With any dark on him he stands further back.
 const CAST := {
 	"local": [["impi", 486, [["idle", 1]], false, 0.8, 10], ["han_vanguard", 690, [["idle", 1]], true, 0.8, 30], ["legionary", 892, [["idle", 1]], true, 0.8, 0],
-		["ronin", 592, [["idle", 1]], false, 0.0, 0], ["medjay", 812, [["idle", 1]], true, 0.0, 40]],
+		["ronin", 592, [["idle", 1]], false, 0.0, 0], ["immortal", 812, [["idle", 1]], true, 0.0, 40]],
 	"solo": [["monk", 908, [["idle", 1]], true, 0.88, 40], ["chief", 806, [["idle", 1]], true, 0.88, 20], ["knight", 696, [["idle", 1]], true, 0.88, 0],
 		["legionary", 530, [["idle", 1]], false, 0.0, 0]],
 	"training": [["impi", 620, [["idle", 1]], false, 0.0, 0]],
 	"how": [["ronin", 630, [["idle", 1]], false, 0.0, 0]],
-	"online": [["celtic_champion", 846, [["idle", 1]], true, 0.86, 0], ["jaguar", 560, [["idle", 1]], false, 0.0, 20]],
-	"join": [["celtic_champion", 846, [["idle", 1]], true, 0.01, 0], ["jaguar", 560, [["idle", 1]], false, 0.0, 20]],
+	"online": [["immortal", 868, [["idle", 1]], true, 0.86, 0], ["jaguar", 560, [["idle", 1]], false, 0.0, 20]],
+	"join": [["immortal", 868, [["idle", 1]], true, 0.01, 0], ["jaguar", 560, [["idle", 1]], false, 0.0, 20]],
 	"own": [["han_vanguard", 640, [["idle", 1]], false, 0.0, 0]],
 	"rest": [["pirate", 640, [["idle", 1]], false, 0.0, 0]]}
 const MIST := Color("2c181b")
@@ -257,8 +257,10 @@ func _come(from: float, long: float) -> float:
 
 func _glide() -> void:
 	_place.modulate.a = _come(0, 26)
-	_title._duel._world.hide()  # its shield knows no fading
-	_title._duel.modulate.a = 1.0 - _come(0, 16)
+	for c in _title.get_children():
+		if c is TitleScreen.Duel:
+			c._world.hide()  # its shield knows no fading
+			c.modulate.a = 1.0 - _come(0, 16)
 	_rain[1].lands = _t >= 26
 	_big.modulate.a = 1.0 - _come(0, 12)
 	_name.modulate.a = _come(12, 12)

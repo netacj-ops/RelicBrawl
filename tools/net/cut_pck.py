@@ -32,11 +32,11 @@ FIRST_ALSO = {"art/fx/monk/aura.png", "art/fx/monk/aura.json", "art/frames/husca
 # The title's first fight (PAIRS in view/title_screen.gd) shows the Legionary's beasts and trails: they come with it, not with him.
 FIRST_ALSO |= {"art/fx/move/%s.png" % n for n in ("lg", "lg_beasts", "lg_dust2", "lg_fine", "lg_fine2", "lg_wheel")}
 # The title opens on the first of its recorded fights (PAIRS in view/title_screen.gd); these come behind it, each a pack of its own:
-TITLE_LATER = {"ronin_knight", "han_vanguard_chief", "impi_monk"}
+TITLE_LATER = {"ronin_immortal", "han_vanguard_chief", "impi_monk"}
 # Large sheets of one fighter lie among everybody's in art/fx/move/: by how their names begin (main.gd's _packs_in lists them anew)
 OWN_SHEETS = {"rn": "ronin", "vg": "han_vanguard", "lg": "legionary", "ip": "impi", "im": "immortal", "mdj": "medjay", "bb": "pirate", "jag": "jaguar", "hl": "celtic_champion"}
 # In two packs: a fight above needs them ("sheets" in its .json), and so does the fighter, whichever arrives first. The same bytes are the same piece.
-TWICE = {"art/fx/move/%s.png" % n: "title/" + fight for fight, sheets in {"ronin_knight": ("rn", "rn_ash", "rn_beasts"),
+TWICE = {"art/fx/move/%s.png" % n: "title/" + fight for fight, sheets in {"ronin_immortal": ("rn", "rn_ash", "rn_beasts", "im_beasts", "im_dust"),
     "han_vanguard_chief": ("vg", "vg_beasts", "vg_low"), "impi_monk": ("ip_beasts", "ip_dust")}.items() for n in sheets}
 
 
@@ -390,8 +390,8 @@ def self_test() -> None:
         **{"art/%s.png.import" % n: b'path="res://.godot/imported/%s.png-09.ctex"' % n.split("/")[-1].encode() for n in LIVE}, **{".godot/imported/%s.png-09.ctex" % n.split("/")[-1]: content(9 + k, 800) for k, n in enumerate(LIVE)}, "art/stages/causeway/rain.png.import": b'path="res://.godot/imported/rain.png-02.ctex"',
         ".godot/imported/rain.png-02.ctex": content(5, 100), "art/ui/empty.txt": b"", "art/ui/cards/quay.png.import": b'path="res://.godot/imported/quay.png-0a.ctex"', ".godot/imported/quay.png-0a.ctex": content(20, 300),
         "art/fx/move/rn_ash.png.import": b'path="res://.godot/imported/rn_ash.png-03.ctex"',
-        ".godot/imported/rn_ash.png-03.ctex": content(6, 300000), "art/ui/title/legionary_huscarl.json": b"{}", "art/ui/title/ronin_knight.json": b"{}",
-        "art/ui/title/ronin_knight.png.import": b'path="res://.godot/imported/ronin_knight.png-04.ctex"', ".godot/imported/ronin_knight.png-04.ctex": content(7, 400),
+        ".godot/imported/rn_ash.png-03.ctex": content(6, 300000), "art/ui/title/legionary_huscarl.json": b"{}", "art/ui/title/ronin_immortal.json": b"{}",
+        "art/ui/title/ronin_immortal.png.import": b'path="res://.godot/imported/ronin_immortal.png-04.ctex"', ".godot/imported/ronin_immortal.png-04.ctex": content(7, 400),
         "art/frames/ronin/ronin.json": b"{}", "art/sfx/own/air_quay_0.ogg.import": b'path="res://.godot/imported/air_quay_0.ogg-05.oggvorbisstr"',
         ".godot/imported/air_quay_0.ogg-05.oggvorbisstr": content(8, 600)}
     data = b""
@@ -403,14 +403,14 @@ def self_test() -> None:
     whole = b"GDPC" + struct.pack("<5I", 3, 4, 7, 2, 2) + struct.pack("<QQ", 112, 112 + len(data)) + bytes(72) + data + listing
     packs = split(whole)
     where = {name_of(f[0]): group for group, made in packs.items() for f in entries(made)[2]}
-    assert set(packs) == {"", "fighter/chief", "fighter/monk", "fighter/ronin", "title/ronin_knight", "air/maps", "map/quay"}, set(packs)
+    assert set(packs) == {"", "fighter/chief", "fighter/monk", "fighter/ronin", "title/ronin_immortal", "air/maps", "map/quay"}, set(packs)
     assert {n for n, g in where.items() if g == "map/quay"} == {f % n for k in LIVE for f, n in (("art/%s.png.import", k), (".godot/imported/%s.png-09.ctex", k.split("/")[-1]))}
     assert where[".godot/imported/air_quay_0.ogg-05.oggvorbisstr"] == where["art/sfx/own/air_quay_0.ogg.import"] == "air/maps"
-    fight = {name_of(f[0]) for f in entries(packs["title/ronin_knight"])[2]}
+    fight = {name_of(f[0]) for f in entries(packs["title/ronin_immortal"])[2]}
     sheet_ = {"art/fx/move/rn_ash.png.import", ".godot/imported/rn_ash.png-03.ctex"}
-    assert fight == sheet_ | {n for n in named if "ronin_knight" in n} and where["art/ui/title/legionary_huscarl.json"] == ""
+    assert fight == sheet_ | {n for n in named if "ronin_immortal" in n} and where["art/ui/title/legionary_huscarl.json"] == ""
     assert sheet_ < {name_of(f[0]) for f in entries(packs["fighter/ronin"])[2]}, "the sheet is in both"
-    shared = [{digest(packs[g][a:b]) for a, b in cuts(packs[g])} for g in ("title/ronin_knight", "fighter/ronin")]
+    shared = [{digest(packs[g][a:b]) for a, b in cuts(packs[g])} for g in ("title/ronin_immortal", "fighter/ronin")]
     assert shared[0] & shared[1], "and its picture is one piece, fetched once"
     assert where[".godot/imported/sheet_0.png-ab.ctex"] == where["art/frames/chief/sheet_0.png.import"] == where[".godot/imported/chief_hit_0.wav-cd.sample"] == "fighter/chief"
     assert where[".godot/imported/aura.png-ef.ctex"] == where["art/stages/quay/stage.json"] == where[".godot/imported/rain.png-02.ctex"] == where["view/main.gdc"] == ""
