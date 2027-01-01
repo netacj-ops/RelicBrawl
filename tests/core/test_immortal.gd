@@ -7,6 +7,7 @@ const SUB := Fighter.SUB
 const SP := InputFrame.SPECIAL
 const AT := InputFrame.ATTACK
 const WHO := "immortal"
+const FRESH := 126  # a fresh blow (105 %) with two in the match (120 %)
 
 
 func _in(b: int, x := 0, y := 0) -> int:
@@ -239,8 +240,8 @@ func test_the_falcon() -> void:
 		_step(sim, _in(SP), 1)
 		assert_ne(f.state, S.SPECIAL, "she rests")
 	gut.p(str(dealt))
-	assert_between(dealt[0], 12500, 13500)
-	assert_between(dealt[1], 19500, 20500)
+	assert_almost_eq(dealt[0], 130 * FRESH, 300)
+	assert_almost_eq(dealt[1], 200 * FRESH, 300)
 
 
 ## She does not follow: one who has walked off is missed. A shield stops her, a blow sends her home, and so does his own death.
@@ -261,11 +262,13 @@ func test_the_falcon_can_be_answered() -> void:
 			"strikes":
 				for n in 90:
 					var h: PackedInt32Array = Falcon.read(f)
-					if Falcon.mode(f) == Falcon.Mode.FLY and g.state != S.ATTACK:
+					if Falcon.mode(f) == Falcon.Mode.FLY:
 						g.x = h[Falcon.X]
-						g.y = h[Falcon.Y] + 35 * SUB
-						g.ground = -1
-						g._enter(S.AIR)
+						g.y = h[Falcon.Y] + 45 * SUB
+						g.vy = 0
+						if g.ground >= 0:
+							g.ground = -1
+							g._enter(S.AIR)
 					seen.append_array(_step(sim, N, 1, _in(AT, 0, -127) if n % 2 == 0 else N))
 				assert_true(seen.any(func(e: Dictionary) -> bool: return e.type == "falcon_home" and e.hit))
 			"his death":
@@ -297,7 +300,7 @@ func test_the_charge() -> void:
 
 ## Jump takes him off, and the horse runs on alone and tramples. Left alone the ride goes some 230 px, and ends where the floor does.
 func test_the_ride_and_the_leap() -> void:
-	var sim := _sim(210)
+	var sim := _sim(150)
 	var f: Fighter = sim.fighters[0]
 	var seen := _step(sim, _in(SP, 127), 1) + _step(sim, N, 20) + _step(sim, _in(InputFrame.JUMP), 1)
 	assert_eq(_doing(f), "leap_off")
@@ -343,9 +346,9 @@ func test_the_lion() -> void:
 		assert_eq(hits.size(), 1, "held %d" % held)
 		dealt.append(0 if hits.is_empty() else int(hits[0].damage))
 	gut.p(str(dealt))
-	assert_between(dealt[0], 11500, 12500)
+	assert_almost_eq(dealt[0], 120 * FRESH, 300)
 	assert_true(dealt[0] < dealt[1] and dealt[1] < dealt[2], str(dealt))
-	assert_between(dealt[2], 21500, 22500)
+	assert_almost_eq(dealt[2], 220 * FRESH, 300)
 	var sim := _sim(-70)
 	assert_eq(_hits(_step(sim, _in(SP, 0, 127), 10) + _step(sim, _in(0, -127), 50)).size(), 1, "behind him")
 	sim = _sim(300)
@@ -376,7 +379,7 @@ func test_the_planted_shield() -> void:
 			var held: int = f.charge
 			var hits := _hits(_step(sim, _in(0, 127 if not behind else 127), 40))
 			if not hits.is_empty():
-				assert_between(int(hits[0].damage), 18000 + held * 166 - 700, 18000 + held * 167 + 700, "six more")
+				assert_almost_eq(int(hits[0].damage), (180 + 100 * mini(held, 60) / 60) * FRESH, 600, "six more")
 
 
 func test_a_second_blow_breaks_the_planted_shield_and_a_grab_goes_through() -> void:
@@ -398,9 +401,13 @@ func test_the_lion_from_the_air() -> void:
 	var sim := _sim(300)
 	_put(sim, 0, 200, 90)
 	_put(sim, 1, 200, 0)
-	var hits := _hits(_step(sim, _in(SP, 0, 127), 1) + _step(sim, N, 40))
-	assert_eq(hits.map(func(e: Dictionary) -> String: return sim.fighters[0]._moves.names[e.move]), ["dspecial_air"])
-	assert_eq(sim.fighters[0].state, S.LANDING)
+	var seen := _step(sim, _in(SP, 0, 127), 1)
+	for n in 80:
+		if sim.fighters[0].ground >= 0:
+			break
+		seen += _step(sim, N, 1)
+	assert_eq(_hits(seen).map(func(e: Dictionary) -> String: return sim.fighters[0]._moves.names[e.move]), ["dspecial_air"])
+	assert_eq([sim.fighters[0].state, sim.fighters[0].land_lag], [S.LANDING, 20])
 
 
 ## The sabre comes out when Attack is pressed, or at the top; he comes down helpless and can do it again once he has landed.
