@@ -8,6 +8,7 @@ signal start
 
 const DECK := 437.0  # the causeway's walking line on the plate, in view px (tools/art/stages/build_old3.py title())
 const GRADE := Color(0.92, 0.86, 0.93)  # the fighters, toned into the dusk
+const DUSK := Color(0.9, 0.7, 0.62)  # and their spirit animals, which have no light maps: bronze stays bronze in the red light
 const SIZE := 0.85  # the fighters' size on the card (art/reference/owner_title_target.png): small, far out on the bridge
 const FOG := Color(0.42, 0.3, 0.29)  # the veil over the sea and the bridge, behind the fighters: the new picture's own mist
 const WAVES: Texture2D = preload("res://art/ui/bg/title_waves.png")  # three drawings, one under the other, shown there and back
@@ -254,7 +255,7 @@ class Duel:
 	func _init() -> void:
 		_moving.remove_child(_moving.back)
 		_moving.ghosts.modulate = Color(1.0 / GRADE.r, 1.0 / GRADE.g, 1.0 / GRADE.b)  # their corners' colours are words to the shader, no colours
-		_moving.air = GRADE
+		_moving.air = DUSK
 		_world.draw.connect(_ground)
 		for n: Node2D in [_moving.back, _lies, _shades, _under, _world, _over, _moving]:
 			add_child(n)
