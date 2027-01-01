@@ -54,6 +54,7 @@ void fragment() {
 
 ## Set before the screen is made, by whoever hears view/main.gd's `match_over` (the ladder, a replay): main puts them
 ## back to these values before each match_over.
+const ROW_END := 920.0  # where the row of choices has to end, view px
 static var next_label := "Rematch"  # the first button's word
 static var notes := PackedStringArray()  # lines under the title
 static var more: Array = []  # extra buttons: [label: String, pressed: Callable] each
@@ -413,6 +414,11 @@ func pick_map(on: bool) -> void:
 	if _maps.has_focus():
 		_buttons[0].grab_focus()
 	_maps.visible = on
+	_buttons[2].text = "Fighter" if on else "Change fighter"  # shorter beside Change map, or the row runs off the screen
+	_buttons[2].custom_minimum_size.x = _buttons[2]._wide()
+	var row: Array = _maps.get_parent().get_children().filter(func(b: Button) -> bool: return b.visible)
+	var words: float = row.reduce(func(sum: float, b: Button) -> float: return sum + b.custom_minimum_size.x, 0.0)
+	_maps.get_parent().add_theme_constant_override("separation", int(clampf((ROW_END - CloseView.X - words) / (row.size() - 1), 12.0, 30.0)))
 	_neighbours()
 
 

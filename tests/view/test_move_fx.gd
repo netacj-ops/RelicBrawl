@@ -432,6 +432,67 @@ func test_one_who_burns() -> void:
 	assert_eq(MoveFx.alight(1, s[0].fighters), 0)
 
 
+## One tongue in one layer as it was first written: what Burning.mesh() has to come to.
+func _plain_tongue(age: int, q: Dictionary, l: Array, strong: float, verts: PackedVector2Array, cols: PackedColorArray, idx: PackedInt32Array) -> void:
+	var now: float = q.now
+	var phase: float = q.phase
+	var way: Array = q.way
+	var keep: float = (way.size() - 1) * minf(1.0, Burning.LAG / maxf(way[0].distance_to(way[-1]), 1.0)) * l[1]
+	var high: float = (9.0 + 8.5 * q.big) * (0.45 + 0.55 * now) * l[1] * (0.86 + 0.22 * sin(age * 0.55 + phase * 3.0))
+	var half: float = (2.1 + 1.8 * q.big) * (0.5 + 0.5 * now) * l[0]
+	var pts := PackedVector2Array()
+	for k in Burning.JOINTS + 1:
+		var f: float = float(k) / Burning.JOINTS
+		var back: float = f * keep
+		var was: Vector2 = way[int(back)].lerp(way[mini(int(back) + 1, way.size() - 1)], fmod(back, 1.0))
+		pts.append(was + Vector2((sin(phase + f * 3.4 - age * 0.42) * 2.5 + sin(phase * 2.0 + f * 6.0 - age * 0.7)) * f, -high * f))
+	var c: Color = l[2]
+	var alpha: float = strong * l[3] * pow(now, 0.6)
+	for k in Burning.JOINTS + 1:
+		var f: float = float(k) / Burning.JOINTS
+		var on := (pts[mini(k + 1, Burning.JOINTS)] - pts[maxi(k - 1, 0)]).normalized().orthogonal() * half * minf(1.0, 0.55 + f * 2.2) * pow(1.0 - f, 0.75) * (1.0 + 0.22 * sin(phase * 5.0 + f * 7.0 - age * 0.8))
+		var n := verts.size()
+		verts.append_array([pts[k] - on, pts[k], pts[k] + on])
+		cols.append_array([Color(c, 0.0), Color(c, alpha * minf(1.0, 0.35 + f * 4.0) * (1.0 - 0.7 * pow(f, 2.2))), Color(c, 0.0)])
+		if k > 0:
+			idx.append_array([n - 3, n - 2, n + 1, n - 3, n + 1, n, n - 2, n - 1, n + 2, n - 2, n + 2, n + 1])
+
+
+## The flames are worked out the short way, and look as they did; the time of both is printed.
+func test_the_flames_are_cheap_and_the_same() -> void:
+	var s := _setup("pirate", _all())
+	var foe: Fighter = s[0].fighters[1]
+	var spent := [0, 0]
+	var apart := 0.0
+	var same := true
+	for left in range(120, 0, -1):
+		s[0].fighters[0].set_wet(1, -left)
+		foe.x += 3 * SUB if left > 60 else 0
+		s[1].step(NONE, s[0].fighters, 120 - left)
+		var fire: Burning = s[1].moving._fires[1]
+		for front: bool in [false, true]:
+			var verts := PackedVector2Array()
+			var cols := PackedColorArray()
+			var idx := PackedInt32Array()
+			var from := Time.get_ticks_usec()
+			for l: Array in Burning.LAYERS:
+				for q in fire._tongues:
+					if q.front == front and q.way.size() > 2:
+						_plain_tongue(fire._age, q, l, 0.55 if front else 1.0, verts, cols, idx)
+			var then := Time.get_ticks_usec()
+			var m := fire.mesh(front)
+			spent[0] += then - from
+			spent[1] += Time.get_ticks_usec() - then
+			same = same and m[2] == idx and m[0].size() == verts.size() and m[1].size() == cols.size()
+			for k in mini(verts.size(), m[0].size()):
+				apart = maxf(apart, maxf(verts[k].distance_to(m[0][k]), absf(cols[k].a - m[1][k].a)))
+				same = same and Color(cols[k], 1.0).is_equal_approx(Color(m[1][k], 1.0))
+	assert_true(same, "the same points, colours and triangles")
+	assert_lt(apart, 0.01)
+	gut.p("FLAMES before %d us, now %d us a picture" % [spent[0] / 120, spent[1] / 120])
+	assert_lt(spent[1], spent[0], "and cheaper")
+
+
 func test_his_bottle_breaks_to_be_seen_without_its_sound() -> void:
 	var s := _setup("pirate", _all())
 	var f: Fighter = s[0].fighters[0]
