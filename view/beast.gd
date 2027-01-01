@@ -39,6 +39,7 @@ static func draw(item: RID, mat: ShaderMaterial, s: Dictionary, how: Dictionary,
 	mat.set_shader_parameter("deep", Color(String(stuffs[how.stuff][4])))
 	mat.set_shader_parameter("mid", Color(String(stuffs[how.stuff][2])))
 	mat.set_shader_parameter("clear", clear(how, b.age))
+	mat.set_shader_parameter("ghost", float(how.get("ghost", 0.0)))
 	mat.set_shader_parameter("solid", 1.0 if how.get("solid", false) else 0.0)
 	var box: Array = s.rects[Spirit._pose(how, b.age)]
 	mat.set_shader_parameter("broad", maxf(maxf(box[2], box[3]) * s.px / 75.0, 1.0))
@@ -70,6 +71,15 @@ static func mesh(s: Dictionary, how: Dictionary, b: Dictionary, foes: Array, ric
 	var full := _full(how, b)
 	if rich and how.gait != "ranks":  # behind men and shields it looks like cloth
 		_veil(out, s, how, b, full)
+	if how.has("ghost"):  # drawn mist far behind it and a few drawn pieces that come off it, in words of their own for the shader
+		if not b.has("bits"):
+			b.bits = Spirit._bits(how, hash([b.id, how.sheet]))
+		var from: int = out[2].size()
+		if rich:
+			Spirit._loose(out, s, how, b, foes, full, Spirit.MIST, 1)
+		Spirit._loose(out, s, how, b, foes, full * 0.7, Spirit.PIECE, 1 if rich else 2)
+		for k in range(from, out[2].size()):
+			out[2][k].b = 0.125
 	for e: Array in Spirit.EARLIER.slice(0 if rich else 1):
 		Spirit._body(out, s, how, b, foes, b.age - e[0], full * e[1], 1.0, false)
 	var n: int = out[2].size()
