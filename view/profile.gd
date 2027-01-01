@@ -1,0 +1,156 @@
+class_name Profile
+## A player's profile, kept on this device alone with his numbers (view/records.gd): a name is a profile (view/player_names.gd), the
+## first player's is the one the Archive shows (view/profile_screen.gd). It has a silent key of its own, made when it is
+## first needed and told to nobody, the title and card he wears, his colour for each fighter and, if he pins one, his best fighter.
+## card() is what the others see of it, and all that leaves this device; checked() is the only way one gets in. View only.
+
+const PLAIN := "causeway"  # the card of who has picked none
+const DRAWN := "as drawn"  # a colour's name: none
+const CARDS := {  # id: [its name, the map whose painting stands in until art/ui/cards/<id>.png is there]; free, or given by a feat (content/feats.json)
+	"longships": ["Longships at Dawn", "fjord"],
+	"camp": ["Camp on the Steppe", "steppe"],
+	"rain_banners": ["Banners in the Rain", "causeway"],
+	"causeway": ["The Drowned Causeway", "causeway"],
+	"fjord": ["Under the Ice", "fjord"],
+	"temple": ["Steps of the Sun", "temple"],
+	"castle": ["Blossoms on the Moat", "castle"],
+	"swamp": ["Lights in the Marsh", "swamp"],
+	"citadel": ["City of Lamps", "citadel"],
+	"cloudstep": ["Above the Clouds", "cloudstep"],
+	"oldstones": ["The Old Stones", "oldstones"],
+	"quay": ["Smugglers' Landing", "quay"],
+	"hohenwerfen": ["The Winter Pass", "hohenwerfen"],
+	"malbork": ["The Red Fortress", "malbork"],
+	"harlech": ["The Sea Castle", "harlech"],
+	"triumph": ["The Triumph Road", "colosseum"],
+	"throne": ["The Empty Throne", "temple"],
+	"signal_fires": ["Signal Fires", "harlech"],
+	"shield_wall": ["Shield Wall", "oldstones"],
+	"falcons": ["Falcons over the Field", "steppe"],
+	"hall_of_arms": ["Hall of Arms", "malbork"],
+	"evening_field": ["Evening after Battle", "grove"],
+	"ravens": ["The Ravens' Field", "swamp"],
+	"oath_ring": ["The Oath Ring", "hotgates"],
+}
+
+
+## The profile seat `i` of this computer plays under, "" none: only the first player has one without a name.
+static func name_of(i := 0) -> String:
+	var name: String = PlayerNames.list[i] if i < PlayerNames.list.size() else ""
+	return name if Records.named(name) else (Records.NOBODY if i == 0 else "")
+
+
+## It, to be read only: a new player's if nothing is kept.
+static func look(name: String) -> Dictionary:
+	var p: Dictionary = (Records.read()["players"].get(name, {}) as Dictionary).duplicate()
+	p.merge(Records.fresh())
+	return p
+
+
+## One line of profile `name` written: `part` of Records.fresh() that is the player's own choice.
+static func put(name: String, part: String, to: Variant) -> void:
+	var p: Dictionary = Records.entry(name)
+	if not p.is_empty():
+		p[part] = to
+		Records.save_file()
+
+
+## He is called `to` from now on and keeps all he has. False: somebody on this device is, or it is no name.
+static func rename(from: String, to: String) -> bool:
+	var all: Dictionary = Records.read()["players"]
+	if not Records.named(to) or all.has(to) or Records.entry(from).is_empty():
+		return false
+	all[to] = all[from]
+	all.erase(from)
+	Records.save_file()
+	return true
+
+
+## The titles he may wear, by their feats' ids.
+static func titles() -> PackedStringArray:
+	var out := PackedStringArray()
+	for f in Records.feats():
+		if f.has("title") and Records.done(f["id"]):
+			out.append(f["id"])
+	return out
+
+
+## The cards he may show: the free ones and those of feats done.
+static func cards() -> PackedStringArray:
+	var out := PackedStringArray(CARDS.keys())
+	for f in Records.feats():
+		if f.has("card") and not Records.done(f["id"]):
+			out.remove_at(out.find(f["card"]))
+	return out
+
+
+## The fighter he pinned, else the one with the most wins, then the most matches; "" before his first match.
+static func best(p: Dictionary) -> String:
+	var known: PackedStringArray = Sim.fighter_list()
+	if p["pin"] in known:
+		return p["pin"]
+	var top := ""
+	var most := -1
+	for id in known:
+		var f: Dictionary = p["fighters"].get(id, {})
+		var much: int = int(f.get("wins", 0)) * (Records.TOP + 1) + int(f.get("matches", 0))
+		if much > maxi(most, 0):
+			top = id
+			most = much
+	return top
+
+
+## The names of `fighter`'s colours, by their numbers (FighterSelect.alts): kept by name, so a colour more or less moves nobody's.
+static func colours(fighter: String) -> PackedStringArray:
+	var all: Dictionary = FighterSelect._main().ALTS
+	return PackedStringArray([DRAWN]) + PackedStringArray(all[fighter].dyes if all.has(fighter) else [])
+
+
+## The colour profile `name` keeps for `fighter`, `or_else` if none.
+static func colour(name: String, fighter: String, or_else := 0) -> int:
+	var at: int = colours(fighter).find(look(name)["colours"].get(fighter, ""))
+	return at if at >= 0 else or_else
+
+
+static func keep_colour(name: String, fighter: String, c: int) -> void:
+	if name == "" or c < 0 or c >= colours(fighter).size():
+		return
+	var worn: Dictionary = look(name)["colours"].duplicate()
+	worn[fighter] = colours(fighter)[c]
+	put(name, "colours", worn)
+
+
+## What everybody in a room sees of profile `name`, who plays `fighter` now.
+static func card(name: String, fighter: String) -> Dictionary:
+	var p: Dictionary = look(name)
+	var own: String = best(p)
+	if own == "":
+		own = fighter
+	return {"title": p["title"] if Records.done(p["title"]) else "", "card": p["card"] if p["card"] in cards() else PLAIN, "fighter": own,
+		"alt": colour(name, own), "wins": p["wins"], "matches": p["matches"], "kos": p["kos"]}
+
+
+## A card that came from another player's machine: known ids, whole numbers in their range; anything else is the plain one's.
+## Its numbers are only what he claims.
+static func checked(raw: Variant) -> Dictionary:
+	var d: Dictionary = raw if raw is Dictionary else {}
+	var out := {"title": "", "card": PLAIN, "fighter": "knight"}
+	if d.get("title") is String and Records.title_of(d["title"]) != "":
+		out["title"] = d["title"]
+	if d.get("card") is String and CARDS.has(d["card"]):
+		out["card"] = d["card"]
+	if d.get("fighter") is String and d["fighter"] in Sim.fighter_list():
+		out["fighter"] = d["fighter"]
+	out["alt"] = MatchRules._int(d.get("alt"), 0, 0, colours(out["fighter"]).size() - 1)
+	for k: String in ["wins", "matches", "kos"]:
+		out[k] = MatchRules._int(d.get(k), 0, 0, 999999)
+	return out
+
+
+## Everybody in the room as the host tells it: [seat, name, card] each.
+static func checked_room(raw: Variant) -> Array:
+	var out: Array = []
+	for one: Variant in (raw as Array).slice(0, MatchRules.SEATS) if raw is Array else []:
+		if one is Array and one.size() == 3 and one[1] is String:
+			out.append([MatchRules._int(one[0], 0, 0, MatchRules.SEATS - 1), PlayerNames.clean(one[1]), checked(one[2])])
+	return out
