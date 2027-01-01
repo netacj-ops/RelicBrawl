@@ -198,7 +198,7 @@ func test_an_account_keeps_takes_and_forgets() -> void:
 
 
 func test_the_ranks() -> void:
-	assert_eq([0, 999, 1000, 1149, 1200, 1300, 1999, 2000, 9999].map(Rank.name_of), ["Footman", "Footman", "Spearman", "Spearman", "Shield Bearer", "Veteran", "King", "Immortalized", "Immortalized"])
+	assert_eq([0, 999, 1000, 1149, 1200, 1300, 1999, 2000, 9999].map(Rank.name_of), ["Recruit", "Recruit", "Spearman", "Spearman", "Shield Bearer", "Veteran", "King", "Immortalized", "Immortalized"])
 	var titles: Array = Records.feats().map(func(f: Dictionary) -> String: return str(f.get("title", "")).to_lower())
 	for r: Array in Rank.ALL:
 		assert_does_not_have(titles, (r[0] as String).to_lower(), "a rank is no title")

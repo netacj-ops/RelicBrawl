@@ -2,7 +2,7 @@ class_name Rank
 extends RefCounted
 ## The ranks by MMR: names, where each begins, and its sign. This is their only place. None of the names is a title (view/profile.gd).
 
-const ALL := [["Footman", 800], ["Spearman", 1000], ["Shield Bearer", 1150], ["Veteran", 1300], ["Champion", 1450], ["Warlord", 1600],
+const ALL := [["Recruit", 800], ["Spearman", 1000], ["Shield Bearer", 1150], ["Veteran", 1300], ["Champion", 1450], ["Warlord", 1600],
 	["King", 1800], ["Immortalized", 2000]]  # [name, the MMR it begins at]; the first takes whoever is lower too
 const TOP := 2400  # where the last one's line ends
 const SIDE := 11  # a sign's dots
