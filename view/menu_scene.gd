@@ -37,7 +37,7 @@ const GLINT := 21  # frames the light takes over the chosen word
 const NAME_EVERY := 480  # and the frames from one shimmer over the name to the next
 const NAME_PASS := 60
 
-const SCENES := {"Local play": "local", "Conquest": "solo", "Training": "training", "How to play": "how", "Online": "online", "Random match": "online", "Host": "online", "Join": "join", "Friends": "online"}  # else "rest"
+const SCENES := {"Local play": "local", "Conquest": "solo", "Training": "training", "How to play": "how", "Online": "online", "Random match": "online", "Host": "online", "Join": "join", "Friends": "online", "Profile": "own"}  # else "rest"
 ## Who stands there: [fighter, x, his acts, turned to the left, how much of the mist's dark is on him, ticks he is ahead].
 ## An act: [animation, times, from its tick, how many times slower]. Who has come to rest holds his last drawing: the ones before
 ## it move his seat or his feet. With any dark on him he stands further back.
@@ -49,6 +49,7 @@ const CAST := {
 	"how": [["knight", 630, [["idle", 1]], false, 0.0, 0]],
 	"online": [["huscarl", 868, [["idle", 1]], true, 0.86, 0], ["chief", 540, [["victory", 1], ["victory", 540, 62]], false, 0.0, 0]],
 	"join": [["huscarl", 868, [["idle", 1]], true, 0.01, 0], ["chief", 540, [["victory", 1], ["victory", 540, 62]], false, 0.0, 0]],
+	"own": [["huscarl", 620, [["idle", 1]], false, 0.0, 0]],
 	"rest": [["huscarl", 620, [["lose", 1, 70]], false, 0.0, 0]]}
 const MIST := Color("2c181b")
 
@@ -57,6 +58,10 @@ static var _cut: Dictionary = {}  # words.json and men.json, read once
 var quiet: Array[Button] = []  # the row at the foot
 var note := ""  # the line that explains the choice
 var error := ""  # in its place: what is wrong with a code
+var news := 0:  # how much is new on his profile, beside PROFILE
+	set(n):
+		news = n
+		_stale = true
 var offline := ""  # beside ONLINE where there is none
 var back_word := "Title"
 var go_word := "Confirm"  # "": nothing to confirm (view/room_screen.gd)
@@ -358,8 +363,11 @@ func _write() -> void:
 		CloseView.say(_text, X, NOTE_Y, error, ERROR)
 	else:
 		CloseView.say(_text, X, NOTE_Y, note, CloseView.QUIET)
-	if offline != "":
-		CloseView.say(_text, X + 196.0, 392.0, offline, DIM)
+	for r: Array in _rows:
+		if r[0].text == "Online" and offline != "" and r[0].is_visible_in_tree():
+			CloseView.say(_text, X + 196.0, r[2] - 22.0, offline, DIM)
+		if r[0].text == "Profile" and news > 0 and r[0].is_visible_in_tree():
+			CloseView.say(_text, X + cut("words")["PROFILE+"][6] + 18.0, r[2] - 14.0, "%d new" % news, Tempest.GOLD)
 	for b in quiet:
 		if not b.is_visible_in_tree():
 			continue

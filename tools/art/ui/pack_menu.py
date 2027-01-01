@@ -126,7 +126,7 @@ def words():
         names.append(name)
         cuts.append(im.crop(box))
         cells.append([box[2] - box[0], box[3] - box[1], box[0] - 20, box[1] - 110, wide])
-    for t, z in (("LOCAL PLAY", 42), ("CONQUEST", 42), ("TRAINING", 42), ("HOW TO PLAY", 42), ("HOST", 42), ("JOIN", 42), ("ONLINE", 42), ("RANDOM MATCH", 42), ("FRIENDS", 42)):
+    for t, z in (("LOCAL PLAY", 42), ("CONQUEST", 42), ("TRAINING", 42), ("HOW TO PLAY", 42), ("HOST", 42), ("JOIN", 42), ("ONLINE", 42), ("PROFILE", 42), ("RANDOM MATCH", 42), ("FRIENDS", 42)):
         add(t, word(t, z, "stone"), width(t, z))
         add(t + "+", word(t, z + 4, "metal"), width(t, z + 4))
     add("ONLINE-", word("ONLINE", 42, "dim"), width("ONLINE", 42))

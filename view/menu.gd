@@ -1,6 +1,6 @@
 class_name Menu
 extends CanvasLayer
-## The first screen: Local play, Conquest, Training, How to play and Online as large words, Controls and sound, Credits, Archive
+## The first screen: Local play, Conquest, Training, How to play, Online and Profile as large words, Controls and sound, Credits, Archive
 ## and Quit in a quiet row at the foot (view/menu_scene.gd draws them and what stands beside them). Online opens in the same
 ## place: Host, Join and the friend's code (docs/net/DESIGN.md). Conquest and Archive are two plain lists that open over it.
 ## Every line is a real button that does not draw itself. Keyboard, mouse or gamepad: the pad's right face button confirms
@@ -53,21 +53,23 @@ func _init() -> void:
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(box)
 	_net.hide()
-	_first = _word(_main, "Local play", 190, local.emit)
-	_word(_main, "Conquest", 246, func() -> void:
+	_first = _word(_main, "Local play", 190, local.emit, 47)
+	_word(_main, "Conquest", 237, func() -> void:
 		var list := SoloScreen.new()
 		list.play.connect(solo.emit)
-		over(self, list))
-	_word(_main, "Training", 302, training.emit)
-	_word(_main, "How to play", 358, how.emit)
-	_online = _word(_main, "Online", 414, func() -> void: _show_net(true))
+		over(self, list), 47)
+	_word(_main, "Training", 284, training.emit, 47)
+	_word(_main, "How to play", 331, how.emit, 47)
+	_online = _word(_main, "Online", 378, func() -> void: _show_net(true), 47)
+	_word(_main, "Profile", 425, func() -> void:
+		var page := ProfileScreen.new()
+		page.invite.connect(invite.emit)
+		over(self, page)
+		page.back.connect(_news), 47)
+	_news()
 	_quiet("Controls and sound", controls.emit)  # the volumes and full screen are on that screen too
 	if CreditsScreen.SHOWN:
 		_quiet("Credits", credits.emit)
-	_quiet("Profile", func() -> void:
-		var page := ProfileScreen.new()
-		page.invite.connect(invite.emit)
-		over(self, page))
 	_quiet("Archive", func() -> void: over(self, ArchiveScreen.new()))
 	if not web:
 		_quiet("Quit", func() -> void: get_tree().quit())
@@ -164,8 +166,14 @@ func _line(on: Control, text: String, where: Rect2, pressed: Callable) -> Button
 	return b
 
 
-func _word(on: Control, text: String, base: float, pressed: Callable) -> Button:
-	var b: Button = _line(on, text, Rect2(0, base - 43.0, 430, 56), pressed)
+## Titles and cards won since he last looked through them, beside Profile.
+func _news() -> void:
+	scene.news = Profile.news("title").size() + Profile.news("card").size()
+
+
+## `tall`: the line's height, no more than it is to the next one.
+func _word(on: Control, text: String, base: float, pressed: Callable, tall := 56) -> Button:
+	var b: Button = _line(on, text, Rect2(0, base + 13.0 - tall, 430, tall), pressed)
 	scene.add_word(b, base)
 	return b
 

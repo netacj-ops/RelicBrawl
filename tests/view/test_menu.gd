@@ -234,6 +234,12 @@ func test_solo_and_archive_open_over_the_menu() -> void:
 	var m: Menu = add_child_autofree(Menu.new())
 	watch_signals(m)
 	assert_true(_has(m, "Conquest") and _has(m, "Archive"))
+	var rows: Array = m.scene._rows.filter(func(r: Array) -> bool: return r[0].get_parent() == m._main)
+	assert_eq(rows.map(func(r: Array) -> String: return r[0].text), ["Local play", "Conquest", "Training", "How to play", "Online", "Profile"])
+	assert_false(m.scene.quiet.any(func(b: Button) -> bool: return b.text == "Profile"), "once")
+	for k in range(1, rows.size()):
+		assert_eq(rows[k][0].position.y, rows[k - 1][0].get_rect().end.y, "line on line, none over the next")
+	assert_lt(rows[-1][0].get_rect().end.y, MenuScene.NOTE_Y - 15.0, "clear of the note")
 	await wait_process_frames(2)
 	var solo: Button = null
 	for b: Button in m.find_children("*", "Button", true, false):
