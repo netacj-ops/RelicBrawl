@@ -19,10 +19,11 @@ if len(sys.argv)>3:   # the ground at both sides of its foot, 960 x 180, from ro
     w=np.array(Image.open(sys.argv[3]).convert('RGBA')).astype(float);al=w[...,3:]/255;w=np.concatenate([w[...,:3]*al,al],2).reshape(90,2,480,2,4).mean((1,3))
     f=full[1182:1272]
     free=(f[...,3]==0)&(w[...,3]>0.5);f[free]=np.dstack([w[...,:3]/np.maximum(w[...,3:],1e-3),w[...,3]*0+255])[free]
-    # no step where they meet: the painting goes on mirrored and runs out into them
+    # no step where they meet: left the painting goes on mirrored and runs out; right a beam is cut off there, so right of it the new ground comes in
     k=np.clip(np.arange(E)/20,0,1)[None,:,None];k=k*k*(3-2*k)
-    for out,inn in((slice(47,None,-1),slice(48,96)),(slice(432,480),slice(431,383,-1))):
-        o=f[:,out];m=f[:,inn];both=(o[...,3]>0)&(m[...,3]>0);o[both]=(m*(1-k)+o*k)[both]
+    o=f[:,47::-1];m=f[:,48:96];both=(o[...,3]>0)&(m[...,3]>0);o[both]=(m*(1-k)+o*k)[both]
+    yy,xx=np.mgrid[0:90,400:432];k=np.clip((xx-(435-(yy-20)*0.343))/3,0,1)[...,None]*(yy>19)[...,None]
+    o=f[:,400:432];m=f[:,463:431:-1];both=(o[...,3]>0)&(m[...,3]>0);o[both]=(o*(1-k)+m*k)[both]
 full=full.clip(0,255).astype('uint8')
 # its outer edges alone, for the light that falls on them: three dots deep, what is under the ground row left out
 m=full[...,3]>0;edge=np.zeros((H,480));sh=m.copy()

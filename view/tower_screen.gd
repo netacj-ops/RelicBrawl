@@ -175,8 +175,8 @@ func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.STA
 		rows[0][0] = "%s holds this floor" % FighterSelect.shown(seats[1].fighter)
 	elif kind == Kind.WON:
 		rows = [["Every floor is yours", ""]]
-		_seal("Time", Records.clock(Ladder.frames), 320.0)
-		_seal("Stocks lost", str(Ladder.lost), 352.0)
+		_seal("Time", Records.clock(Ladder.frames), 312.0)
+		_seal("Stocks lost", str(Ladder.lost), 340.0)
 	var news := PackedStringArray()  # what the records say of it
 	for line in Records.notes if kind >= Kind.LOST else PackedStringArray():
 		if line.begins_with("Feat"):
@@ -190,7 +190,7 @@ func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.STA
 			CloseView.say(_words, WALL, y, rows[i][0], CloseView.QUIET if i > 0 else Tempest.PLAQUE_INK)
 			CloseView.say(_words, WALL + 136.0, y, rows[i][1], Tempest.CREAM)
 		for i in news.size():
-			CloseView.say(_words, WALL, (456.0 if kind == Kind.LOST else 366.0) + 16.0 * i, news[i], Tempest.PLAQUE_INK))
+			CloseView.say(_words, WALL, (456.0 if kind == Kind.LOST else 358.0) + 16.0 * i, news[i], Tempest.PLAQUE_INK))
 	_words.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_words)
 	add_child(_ribbon)

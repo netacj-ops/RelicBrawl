@@ -12,6 +12,9 @@ const RAVEN: Texture2D = preload("res://art/birds/raven_fly.png")
 const TALL := 2544.0  # the tower's painting
 const PLAIN := 1560.0  # the land's horizon, px of FAR
 const ENGINES: Array[Vector2] = [Vector2(38, 1572), Vector2(128, 1562), Vector2(836, 1564), Vector2(918, 1574)]
+const BURNING: Array[Array] = [  # where each of them burns: from its foot, how high, which flame
+	[[Vector2(-10, -20), 0.6, 0], [Vector2(8, -52), 0.95, 1]], [[Vector2(-2, -62), 0.7, 2]],
+	[[Vector2(2, -24), 0.55, 1]], [[Vector2(-12, -58), 0.85, 1], [Vector2(10, -34), 0.6, 0], [Vector2(-2, -12), 0.5, 2]]]
 const VOLLEY := 430  # ticks from one to the next
 const BOLT := 290
 ## Clouds that flow: noise bent by noise, each part of it drifting its own way, cut to the paintings' dots.
@@ -28,15 +31,18 @@ float noise(vec2 p) {
 	vec2 i = floor(p); vec2 f = p - i; f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
-float fbm(vec2 p) { return noise(p) * 0.52 + noise(p * 2.03 + 7.1) * 0.27 + noise(p * 4.1 + 3.7) * 0.14 + noise(p * 8.3 + 1.9) * 0.07; }
+float puff(vec2 p) { return abs(noise(p) * 2.0 - 1.0); }  // round heads with creases between them
+float fbm(vec2 p) {
+	return noise(p) * 0.50 + 0.10 + puff(p * 1.9 + 7.1) * 0.24 + puff(p * 3.9 + 3.7 + vec2(0.0, t * 0.03)) * 0.16 + puff(p * 7.9 + 1.9 - vec2(0.0, t * 0.05)) * 0.10;
+}
 // rgb and how much of it, of the clouds at one depth
 vec4 bank(vec2 p, float pace, float size, float wind, float seed, float foot, float high) {
 	vec2 q = vec2(p.x, (p.y + cam * pace) * 1.55) / size + seed;
 	vec2 drift = vec2(-t * wind, 0.0);
 	vec2 bend = vec2(noise(q * 1.3 + drift * 0.6 + t * 0.05), noise(q * 1.3 + 9.0 - drift * 0.4 - t * 0.06)) - 0.5;
-	vec2 r = q + drift + bend * 1.5;
+	vec2 r = q + drift + bend * 0.45;
 	float n = fbm(r);
-	float lit = clamp(0.5 + (n - fbm(r + vec2(0.16, -0.22))) * 3.2, 0.0, 1.0);  // from over them, a little from the right
+	float lit = clamp(0.5 + (n - fbm(r + vec2(0.10, -0.16))) * 2.6, 0.0, 1.0);  // from over them, a little from the right
 	float storm = 1.0 - foot - high;
 	float sea = smoothstep(290.0, 500.0, p.y + (n - 0.5) * 190.0);  // over the clouds: they lie below
 	float cover = foot * 0.46 + storm * 0.66 + high * mix(0.20, 0.95, sea);
@@ -44,7 +50,7 @@ vec4 bank(vec2 p, float pace, float size, float wind, float seed, float foot, fl
 	vec3 deep = vec3(0.085, 0.066, 0.058) * foot + vec3(0.085, 0.095, 0.115) * storm + vec3(0.20, 0.235, 0.285) * high;
 	vec3 top = vec3(0.33, 0.215, 0.155) * foot + vec3(0.33, 0.345, 0.375) * storm + vec3(0.60, 0.635, 0.675) * high;
 	vec3 c = mix(deep, top, lit * lit);
-	c += vec3(0.30, 0.10, 0.045) * high * lit * smoothstep(560.0, 960.0, p.x) * (1.0 - 0.5 * sea);  // the low sun
+	c += vec3(0.20, 0.10, 0.045) * high * lit * smoothstep(560.0, 960.0, p.x) * (1.0 - 0.5 * sea);  // the low sun
 	c += vec3(0.26, 0.10, 0.035) * foot * (1.0 - lit) * smoothstep(120.0, 420.0, p.y);  // the fires under them
 	vec2 d = (p - bolt.xy) / vec2(190.0, 130.0);
 	c += vec3(0.62, 0.70, 0.82) * bolt.z * exp(-dot(d, d)) * (0.35 + 0.65 * n);
@@ -174,7 +180,7 @@ func _draw_fires() -> void:
 	(_fires.material as ShaderMaterial).set_shader_parameter("t", 0.4 if _calm else fmod(_t / 3 / 20.0, 200.0))
 	(_fires.material as ShaderMaterial).set_shader_parameter("bend", 0.0 if _calm else 0.28 + 0.1 * sin(_t * 0.03))
 	for k in ENGINES.size():
-		for part: Array in [[Vector2(-4, -26), 1.0, 0], [Vector2(6, -58), 0.8, 1]]:
+		for part: Array in BURNING[k]:
 			var much: float = part[1] * (0.82 + 0.1 * sin(_t * 0.09 + k * 2.0))
 			var r := Rect2(_engine(k) + part[0] - Vector2(20, 68), Vector2(40, 68))
 			var ink := Color(MenuFx.EMBER, much / 1.6)
@@ -191,9 +197,9 @@ func _draw_smoke() -> void:
 	for k in ENGINES.size():
 		for i in many:
 			var u: float = fposmod(_t / (620.0 + 40.0 * k) + float(i) / many, 1.0)
-			var size: float = 34.0 + 150.0 * u
+			var size: float = 40.0 + 130.0 * u
 			var at := _engine(k) + Vector2(150.0 * pow(u, 1.4) + 14.0 * sin(u * 9.0 + i * 1.7 + _t * 0.008), -60.0 - 330.0 * u + 8.0 * sin(i * 2.3))
-			MenuFx.glow(_smoke, at, Vector2(size * (1.0 + 0.3 * sin(i + _t * 0.011)), size), Color("54392a").lerp(Color("1b1716"), minf(u * 4.0, 1.0)), 0.42 * minf(u * 8.0, 1.0) * (1.0 - u))
+			MenuFx.glow(_smoke, at, Vector2(size * (1.0 + 0.3 * sin(i + _t * 0.011)), size), Color("5a3a28").lerp(Color("0f0d0d"), minf(u * 5.0, 1.0)), 0.75 * minf(u * 8.0, 1.0) * (1.0 - u))
 
 
 ## What shines: the fires' light on the land, the camp fires, the arrows, the low sun.
@@ -251,7 +257,7 @@ func _draw_near() -> void:
 		var at := Vector2(side + cos(turn) * (95.0 + 12.0 * (k % 3)), 110.0 + (k * 67) % 260 + sin(turn) * 26.0 + 5.0 * sin(_t * 0.03 + k))
 		var big: float = 72.0 if k % 3 == 0 else 36.0
 		var way: float = 1.0 if sin(turn) < 0.0 else -1.0  # the far half of its ring one way, the near half the other
-		_near.draw_texture_rect_region(RAVEN, Rect2(at.round(), Vector2(big * way, big)), Rect2(BirdView.wing("raven", _t + k * 31) * 36, 0, 36, 36), Color(0.5, 0.5, 0.55, storm))
+		_near.draw_texture_rect_region(RAVEN, Rect2(at.round(), Vector2(big * way, big)), Rect2(BirdView.wing("raven", _t + k * 31) * 36, 0, 36, 36), Color(0.42, 0.33, 0.26, storm))
 	for k in 46 / few:
 		var a := fposmod(k * 0.618034, 1.0)
 		var b := fposmod(k * 0.754878 + 0.2, 1.0)
