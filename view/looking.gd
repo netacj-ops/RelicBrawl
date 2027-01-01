@@ -154,7 +154,7 @@ func state() -> Dictionary:
 		out.cards = []
 		out.lines = RoomScreen.wrapped(_why)
 		return out
-	out.lines = PackedStringArray(["Nobody is looking right now" if _nobody() else "Anybody who looks too"])
+	out.lines = PackedStringArray(["Nobody is looking right now" if _nobody() else "Anyone else looking for a fight"])
 	out.wait = "Looking for an opponent"
 	out.begin = true
 	out.act = "Fight the computer" if _nobody() else "Train meanwhile"

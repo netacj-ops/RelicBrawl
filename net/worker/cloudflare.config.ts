@@ -21,6 +21,7 @@ export default defineConfig({
       // there too: with them the relay's use is read and stopped before it costs anything. Without them the rooms go on as before.
       LOBBY: bindings.durableObject({ worker: "relic-brawl-rooms", exportName: "Lobby" }),
       ACCOUNTS: bindings.rateLimit({ namespace: "7302", simple: { limit: 20, period: 60 } }),
+      LOOKS: bindings.rateLimit({ namespace: "7303", simple: { limit: 5, period: 60 } }), // searches for a random match
     },
   },
 });

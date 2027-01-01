@@ -29,7 +29,7 @@ const FOOT := 36.0  # px at the screen's foot kept for the hint line (HintBar)
 const NO_ONLINE := "Online play: browser version only"
 
 const NOTES := {"Local play": "Up to 8 fighters, one screen", "Solo": "Ladder, hordes, trials", "Training": "Try any move, in your own time",
-	"How to play": "The rules, and every move", "Online": "Play somebody far away", "Random match": "Anybody who looks too: 3 lives, 1 on 1", "Host": "Get a code and send it to a friend",
+	"How to play": "The rules, and every move", "Online": "Play somebody far away", "Random match": "Anyone else looking for a fight: 3 lives, 1 on 1", "Host": "Get a code and send it to a friend",
 	"Join": "Type the code your friend sent", "Controls and sound": "Buttons, rumble, music, full screen", "Credits": "The people behind the game",
 	"Archive": "Your fights, records and feats", "Quit": "Close the game"}
 

@@ -22,13 +22,15 @@ globalThis.WebSocketRequestResponsePair = class {};
 const clock = { skip: 0 }, realNow = Date.now.bind(Date);
 Date.now = () => realNow() + clock.skip;
 
-const cloud = { gb: 0, usage: "ok", turn: "ok", logins: 0, revoked: [], asked: 0 };
+const cloud = { gb: 0, heavy: [], usage: "ok", fails: 0, revoke: "ok", turn: "ok", logins: 0, revoked: [], asked: 0 };
 globalThis.fetch = async (url, init) => {
   if (url.includes("graphql")) {
     cloud.asked++;
-    if (cloud.usage !== "ok") throw new Error("network");
-    return { ok: true, json: async () => ({ data: { viewer: { accounts: [{ callsTurnUsageAdaptiveGroups: cloud.gb ? [{ sum: { egressBytes: cloud.gb * 1e9 } }] : [] }] } }, errors: null }) };
+    cloud.span = JSON.parse(init.body).variables;
+    if (cloud.usage !== "ok" || cloud.fails-- > 0) throw new Error("network");
+    return { ok: true, json: async () => ({ data: { viewer: { accounts: [{ callsTurnUsageAdaptiveGroups: cloud.gb ? [{ sum: { egressBytes: cloud.gb * 1e9 } }] : [], top: cloud.heavy.map(([username, gb]) => ({ dimensions: { username }, sum: { egressBytes: gb * 1e9 } })) }] } }, errors: null }) };
   }
+  if (url.endsWith("/revoke") && cloud.revoke === "hang") return new Promise(() => {});
   if (url.endsWith("/revoke")) { cloud.revoked.push(url.split("/").at(-2)); return { ok: true }; }
   if (cloud.turn !== "ok") throw new Error("network");
   cloud.last = JSON.parse(init.body);
@@ -50,14 +52,14 @@ function world(metered = true) {
     return made.get(kind + n);
   } });
   const env = { TURN_KEY_ID: "k", TURN_TOKEN: "t", ...(metered ? { USAGE_TOKEN: "u", ACCOUNT_ID: "a" } : {}), ROOM: space("Room"), LOBBY: space("Lobby"), LEDGER: {} };
-  const open = async (path) => {
-    const h = { upgrade: "websocket", origin: "http://localhost" };
+  const open = async (path, ip) => {
+    const h = { upgrade: "websocket", origin: "http://localhost", "cf-connecting-ip": ip };
     const ws = (await mod.default.fetch({ url: "https://rooms.test" + path, headers: { get: (k) => h[k.toLowerCase()] ?? null } }, env)).webSocket.peer;
     const at = [...made.values()].find((o) => o.ctx.socks.includes(ws));
     return { ws, at, get msgs() { return ws.out; }, last: (k) => [...ws.out].reverse().find((m) => k in m), say: (m) => at.webSocketMessage(ws, JSON.stringify(m)), leave: () => { ws.gone = true; return at.webSocketClose(ws); } };
   };
   const look = async (who, more = {}) => { const c = await open("/random"); await c.say({ look: "b1", id: String(who).repeat(32), ...more }); return c; };
-  return { env, open, look, lobby: () => env.LOBBY.get("lobby") };
+  return { env, open, look, lobby: () => env.LOBBY.get("lobby"), keeper: () => env.LOBBY.get("keeper") };
 }
 let fails = 0;
 const check = (name, ok, detail) => { if (!ok) fails++; console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok || detail === undefined ? "" : "\n      " + JSON.stringify(detail)}`); };
@@ -152,7 +154,7 @@ const check = (name, ok, detail) => { if (!ok) fails++; console.log(`${ok ? "PAS
   cloud.revoked = [];
   cloud.gb = 801;
   clock.skip += 61000;
-  await w.lobby().alarm();
+  await w.keeper().alarm();
   check("at 800 GB every login out is taken back", cloud.revoked.length === 2, cloud.revoked);
   check("and random match rests", (await w.look(1)).last("error"));
   const stun = await w.open("/room/new");
@@ -171,25 +173,111 @@ const check = (name, ok, detail) => { if (!ok) fails++; console.log(`${ok ? "PAS
   w = world();
   cloud.usage = "ok";
   cloud.revoked = [];
-  check("a login is out", await w.lobby().login("friends", 14400));
+  check("a login is out", await w.keeper().login("friends", 14400) && await w.keeper().login("strangers", 14400));
   cloud.usage = "down";
   for (let i = 0; i < 32; i++) {
     clock.skip += 60000;
-    await new mod.Lobby(w.lobby().ctx, w.env).alarm();
+    await new mod.Lobby(w.keeper().ctx, w.env).alarm();
   }
-  check("half an hour without a reading takes it back, asleep or not", cloud.revoked.length === 1, cloud.revoked);
+  check("half an hour without a reading takes the strangers' back, asleep or not", w.keeper().live().map((l) => l.kind).join() === "friends", w.keeper().out());
+  check("friends still get one", await w.keeper().login("friends", 14400));
 
   w = world();
   cloud.usage = "ok";
-  const many = await Promise.all(Array.from({ length: 100 }, () => w.lobby().login("strangers", 1800)));
+  const many = await Promise.all(Array.from({ length: 100 }, () => w.keeper().login("strangers", 1800)));
   check("all at once do not pass the limit", many.filter(Boolean).length === 40, many.filter(Boolean).length);
 
   w = world();
-  await w.lobby().login("friends", 14400);
-  const taking = w.lobby().takeBack();
-  w.lobby().ctx.storage.kv.put("out", [...w.lobby().out(), { user: "late", kind: "friends", until: Date.now() + 1e6 }]);
+  await w.keeper().login("friends", 14400);
+  const taking = w.keeper().takeBack(w.keeper().out());
+  w.keeper().ctx.storage.kv.put("out", [...w.keeper().out(), { user: "late", kind: "friends", until: Date.now() + 1e6 }]);
   await taking;
-  check("one given out while the others are taken back is not forgotten", w.lobby().out().map((l) => l.user).join() === "late", w.lobby().out());
+  check("one given out while the others are taken back is not forgotten", w.keeper().live().map((l) => l.user).join() === "late", w.keeper().out());
+}
+{ // the second reader's list, by its numbers
+  const ring = async (w) => { const s = w.keeper().ctx.storage; s.alarm = null; await w.keeper().alarm(); };
+  const friend = async (w, ip) => { const c = await w.open("/room/new", ip); await c.say({ hello: "b1" }); return JSON.stringify(c.last("you")?.ice ?? "").includes("turn:"); };
+  Object.assign(cloud, { gb: 0, usage: "ok", revoked: [] });
+  let w = world();
+  await w.look(1);
+  check("1 no more than 31 days are asked for", Date.parse(cloud.span.to) - Date.parse(cloud.span.from) === 30 * 86400000, cloud.span);
+
+  let got = 0;
+  for (let i = 0; i < 10; i++) got += await friend(w, `2001:db8:7:${i}::1`);
+  check("2 one address gets 8 friends' logins, a /48 is one", got === 8, got);
+  check("2 the next address gets its own", await friend(w, "2001:db8:8::1"));
+  check("2 no address is kept", !JSON.stringify(w.keeper().out()).includes("2001"));
+  const four = await Promise.all(Array.from({ length: 9 }, () => w.keeper().login("strangers", 1800, "x")));
+  check("2 and 4 strangers', all at once too", four.filter(Boolean).length === 4);
+  const all = await Promise.all(Array.from({ length: 250 }, (_, i) => w.keeper().login("friends", 14400, "y" + i)));
+  check("2 friends have 200 in all", all.filter(Boolean).length === 191, all.filter(Boolean).length);
+
+  cloud.gb = 801;
+  cloud.revoke = "hang";
+  clock.skip += 61000;
+  const began = performance.now();
+  check("5 at 800 GB a hello does not wait for the taking back", !(await friend(w, "9.9.9.9")) && performance.now() - began < 1000);
+  check("5 the alarm is called at once", w.keeper().ctx.storage.alarm <= Date.now());
+  cloud.revoke = "ok";
+  await ring(w);
+  check("5 it takes back 40 at a time, and goes on", cloud.revoked.length === 40 && w.keeper().ctx.storage.alarm < Date.now() + 2000, cloud.revoked.length);
+  for (let i = 0; i < 6; i++) await ring(w);
+  check("5 until none is left", w.keeper().live().length === 0 && cloud.revoked.length === 204, cloud.revoked.length);
+
+  w = world();
+  cloud.gb = 0;
+  await w.keeper().login("friends", 14400);
+  const s = w.keeper().ctx.storage, put = s.kv.put;
+  s.kv.put = () => { throw new Error("daily limit"); };
+  clock.skip += 61000;
+  await ring(w);
+  check("4 an alarm that fails is set again", s.alarm > Date.now());
+  s.kv.put = put;
+  s.alarm = null;
+  await w.keeper().open("friends");
+  check("4 a lost one, too", s.alarm > Date.now());
+  const talks = await w.look(1);
+  await talks.say({ look: "b1" });
+  check("4 a second word closes the line's socket", talks.ws.shut);
+  const loud = await w.open("/room/new");
+  await loud.say({ hello: "b1" });
+  for (let i = 0; i < 299; i++) await loud.say({ to: 1, ice: "x" });
+  check("4 300 words a minute are heard", !loud.ws.shut);
+  await loud.say({ to: 1, ice: "x" });
+  check("4 more close the room's socket", loud.ws.shut?.code === 1008);
+
+  w = world();
+  cloud.revoked = [];
+  const users = [];
+  for (const from of ["a", "a", "b"]) users.push((await w.keeper().login("friends", 14400, from)).find((u) => u.username).username);
+  cloud.heavy = [[users[0], 2.1], [users[1], 1.9], ["old", 50]];
+  clock.skip += 62000;
+  await ring(w);
+  check("3 a login past 2 GB is taken back, the others stay", cloud.revoked.join() === users[0] && w.keeper().live().length === 2, cloud.revoked);
+  check("3 and still counts for its address", w.keeper().out().length === 3);
+  cloud.heavy = [];
+
+  w = world();
+  cloud.fails = 1;
+  check("7 one failed reading is tried again", (await w.look(1)).last("looking"));
+  w = world();
+  cloud.usage = "down";
+  check("7 friends have the relay without any reading", await friend(w, "1.1.1.1"));
+  check("7 strangers do not", (await w.look(1)).last("error"));
+  cloud.usage = "ok";
+  clock.skip += 10000;
+  check("7 and are let in 10 seconds after", (await w.look(1)).last("looking"));
+
+  w = world();
+  const used = {};
+  w.env.LOOKS = { limit: async ({ key }) => ({ success: (used[key] = (used[key] || 0) + 1) <= 5 }) };
+  const looks = [];
+  for (let i = 0; i < 6; i++) looks.push((await w.open("/random", "1.1.1.1")).last("error"));
+  check("6 the sixth search in a minute is refused", !looks[4] && looks[5] && await friend(w, "1.1.1.1"), looks);
+
+  w = world();
+  w.lobby().fetch = w.lobby().login = () => { throw new Error("overloaded"); };
+  check("a flooded line takes no relay from friends", await friend(w, "1.1.1.1"));
 }
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);
