@@ -58,7 +58,10 @@ func rect_of(k: int) -> Rect2:
 	if lines[k].text == "":
 		return Rect2()
 	var p: int = page_of(k)
-	return line_rect(k - pages[p], 1, 76.0 if p == FIGHTERS else 104.0 if p == LAST else 160.0, 29.0 if p == FIGHTERS else 34.0 if p == LAST else 28.0)
+	var r: Rect2 = line_rect(k - pages[p], 1, 76.0 if p == FIGHTERS else 104.0 if p == LAST else 160.0, 29.0 if p == FIGHTERS else 34.0 if p == LAST else 28.0)
+	if p == FIGHTERS:
+		r.size.x = 284.0  # the blade ends before his numbers
+	return r
 
 
 ## Each in the colour he keeps for him.
@@ -144,12 +147,12 @@ func draw_head(p: int) -> void:
 		SERVICE:
 			var n: int = _p["matches"]
 			_numbers([["matches", str(n)], ["wins", str(_p["wins"])], ["win share", share(_p["wins"], n)],
-				["time fought", Records.clock(_p["frames"])], ["longest row of wins", str(did.get("streak", 0))], ["row of wins now", str(_p["streak"])],
+				["time fought", Records.clock(_p["frames"])], ["longest streak", str(did.get("streak", 0))], ["streak now", str(_p["streak"])],
 				["damage dealt", "%d%%" % _c["dealt"]], ["damage taken", "%d%%" % _c["taken"]], ["KOs a fight", "%.1f" % (float(_p["kos"]) / n) if n > 0 else "-"]],
 				LABEL_X, 132.0, Vector2(196, 104), 3, 42)
 		DEEDS:
-			_numbers([["hardest blow", "%d%%" % _c["hit"]], ["longest row of blows", str(_c["combo"])], ["most KOs in a fight", str(_c["most"])],
-				["won from the last life", str(did.get("comeback", 0))], ["perfect fights", str(did.get("flawless", 0))], ["parries", str(did.get("parry", 0))],
+			_numbers([["hardest blow", "%d%%" % _c["hit"]], ["longest combo", str(_c["combo"])], ["KOs in one fight", str(_c["most"])],
+				["comebacks", str(did.get("comeback", 0))], ["perfect fights", str(did.get("flawless", 0))], ["parries", str(did.get("parry", 0))],
 				["finishing blows", str(did.get("finish", 0))], ["Decisive Victories", str(did.get("decisive", 0))], ["without a scratch", str(did.get("untouched", 0))]],
 				LABEL_X, 132.0, Vector2(196, 104), 3, 42)
 		LAST:
@@ -240,8 +243,8 @@ func draw_line(k: int, r: Rect2, on: bool) -> void:
 			_pixels(LABEL_X, y, "Won" if m["won"] == 1 else "Lost", Tempest.PLAQUE_INK if m["won"] == 1 else CALM)
 			_pixels(LABEL_X + 52.0, y, lines[k].text, ink)
 			var foes: Array = m["foes"]
-			_pixels(LABEL_X + 196.0, y, "%d others" % foes.size() if foes.size() != 1 else FighterSelect.shown(foes[0]), QUIET)
-			_pixels(LABEL_X + 340.0, y, str(StageView.info(m["map"]).get("name", "")).left(19) if m["map"] != "" else "", QUIET)
+			_pixels(LABEL_X + 180.0, y, "%d others" % foes.size() if foes.size() != 1 else FighterSelect.shown(foes[0]), QUIET)
+			_pixels(LABEL_X + 302.0, y, str(StageView.info(m["map"]).get("name", "")).left(21) if m["map"] != "" else "", QUIET)
 			draw_right(VALUE_END, y, Records.clock(m["frames"]), ink)
 		RIVALS:
 			if at >= _names.size():
