@@ -20,6 +20,7 @@ const BOLT := 290
 const CLOUDS := """shader_type canvas_item;
 uniform float t = 0.0;
 uniform float cam = 0.0;
+uniform float plain = 2000.0;  // the land's horizon on the screen
 uniform vec3 bolt = vec3(0.0);  // a light deep in them: where on the screen, how strong
 uniform bool simple = false;
 uniform bool front = false;  // the thin ones before the tower's outer edges
@@ -44,7 +45,7 @@ vec4 bank(vec2 p, float pace, float size, float wind, float seed, float foot, fl
 	float lit = clamp(0.5 + (n - fbm(r + vec2(0.10, -0.16))) * 2.6, 0.0, 1.0);  // from over them, a little from the right
 	float storm = 1.0 - foot - high;
 	float sea = smoothstep(290.0, 500.0, p.y + (n - 0.5) * 190.0);  // over the clouds: they lie below
-	float cover = foot * 0.46 + storm * 0.66 + high * mix(0.20, 0.95, sea);
+	float cover = foot * 0.46 + storm * 0.66 + high * mix(0.12, 0.95, sea);
 	float much = smoothstep(1.0 - cover - 0.10, 1.0 - cover + 0.20, n + 0.12);
 	vec3 deep = vec3(0.085, 0.066, 0.058) * foot + vec3(0.085, 0.095, 0.115) * storm + vec3(0.20, 0.235, 0.285) * high;
 	vec3 top = vec3(0.33, 0.215, 0.155) * foot + vec3(0.33, 0.345, 0.375) * storm + vec3(0.60, 0.635, 0.675) * high;
@@ -66,6 +67,7 @@ void fragment() {
 		vec4 c = edge > 0.0 ? bank(p, 1.15, 300.0, 0.16, 31.0, foot, high) : vec4(0.0);
 		COLOR = vec4(c.rgb, c.a * edge * 0.42);
 	} else {
+		float open = 1.0 - 0.9 * smoothstep(plain - 210.0, plain - 70.0, p.y);  // over the camps the sky stays clear
 		vec4 c = bank(p, 0.68, 400.0, 0.055, 0.0, foot, high);
 		c.a *= 0.86;
 		if (!simple) {
@@ -74,7 +76,7 @@ void fragment() {
 			float a = n.a + c.a * (1.0 - n.a);
 			c = vec4((n.rgb * n.a + c.rgb * c.a * (1.0 - n.a)) / max(a, 0.001), a);
 		}
-		COLOR = c;
+		COLOR = vec4(c.rgb, c.a * open);
 	}
 }"""
 
@@ -130,6 +132,7 @@ func show_at(row: float, t: int) -> void:
 		var m := n.material as ShaderMaterial
 		m.set_shader_parameter("t", _t / 60.0)
 		m.set_shader_parameter("cam", cam)
+		m.set_shader_parameter("plain", PLAIN - land())
 		m.set_shader_parameter("simple", DrawSize.low)
 		m.set_shader_parameter("bolt", Vector3(70.0 if k % 2 == 0 else 890.0, 130.0 + (k * 97) % 250, flash))
 	front.visible = not DrawSize.low
@@ -211,8 +214,8 @@ func _draw_light() -> void:
 		_volley(few)
 	var sun: float = clampf((620.0 - cam) / 400.0, 0.0, 1.0)
 	if sun > 0.0:
-		MenuFx.glow(_light, Vector2(842, 490.0 - land()), Vector2(300, 150), Color("c8472a"), 0.34 * sun)
-		MenuFx.glow(_light, Vector2(842, 496.0 - land()), Vector2(130, 70), Color("ff9a5c"), 0.4 * sun)
+		MenuFx.glow(_light, Vector2(842, 490.0 - land()), Vector2(300, 150), Color("c8472a"), 0.16 * sun)
+		MenuFx.glow(_light, Vector2(842, 496.0 - land()), Vector2(130, 70), Color("ff9a5c"), 0.18 * sun)
 
 
 ## A few fire arrows, far off, now from one side of the tower, now from the other.

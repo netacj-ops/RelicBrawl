@@ -52,7 +52,7 @@ void fragment() {
 	glow += warm * mark.g * (0.10 + lum * 0.75) + deep * mark.b * (0.13 + lum * 0.75) + deep * eye.g * (0.12 + lum * 0.45);
 	float left = clamp((fract(at.x / (dots.x / 14.0)) - 0.5) * 2.6, -1.0, 1.0);
 	vec3 side = vec3(1.0, 0.58, 0.26) * lum * (0.18 + 1.0 * pow(abs(left), 1.3)) * ink.r * torch;
-	COLOR = vec4(glow * woke * live * (0.35 + 0.65 * heat) + side, ink.b);
+	COLOR = vec4(glow * 0.88 * woke * live * (0.35 + 0.65 * heat) + side, ink.b);
 }"""
 const SILLS: Array[float] = [2397.0, 2249.0, 2100.0, 1951.0, 1802.0, 1653.0, 1505.0, 1230.0, 1080.0, 931.0, 782.0, 633.0, 484.0, 335.0]  # the floors a foe stands on, the lowest first: px of the painting
 const ARCH := 634.0  # the arches' middle

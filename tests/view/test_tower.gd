@@ -146,7 +146,7 @@ func test_a_head_wakes_gives_way_and_lies_broken() -> void:
 	var seats: Array[Dictionary] = [{"fighter": "ronin", "colour": Color.RED}, {"fighter": "knight", "colour": Color.BLUE}]
 	var tower: TowerScreen = add_child_autofree(TowerScreen.new("colosseum", seats, 3, TowerScreen.Kind.CLIMB, "huscarl"))
 	assert_eq([tower._stone(3).a, tower._stone(2).a, tower._heat(3)], [1.0, 0.0, 0.0], "whole, and nobody's ruin where the beaten one stands")
-	_tick(tower, tower._come + TowerScreen.HEAD.y - 5)
+	_tick(tower, tower._come + TowerScreen.HEAD.y - 12)
 	assert_gt(tower._heat(3), 0.9)
 	assert_eq(tower._foe.modulate.a, 0.0, "it glows before he comes")
 	_tick(tower, 30)
