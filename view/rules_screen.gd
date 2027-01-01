@@ -34,6 +34,7 @@ const VALUE_X: Array[float] = [264.0, 300.0]  # where a value starts, on each pa
 ## "" keeps no file: headless (tests) and film runs, as view/main.gd's last picks.
 static var path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://rules.json"
 static var sets: Array = []  # SETS dictionaries (MatchRules.to_dict)
+static var aside: MatchRules = null  # his own rules while the menu's LINEUP_NAME has lent him others (view/main.gd _swear): these stay in the file
 static var shown_set := 0  # 0 = Standard, 1 to SETS: the set the last row shows
 
 var rules: MatchRules  # what the rows show; view/main.gd takes it on `done`
@@ -90,6 +91,8 @@ static func load_file() -> MatchRules:
 static func save_file(last: MatchRules) -> void:
 	if path == "":
 		return
+	if aside != null:
+		last = aside
 	_fill_sets()
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file != null:

@@ -523,6 +523,30 @@ func test_the_set_ends_with_new_fighters_not_with_a_look() -> void:
 	await wait_process_frames(1)
 
 
+## Blood Oath from the menu sets the mode; in the file, and after the menu, everything is as he had it.
+func test_blood_oath_is_lent_and_taken_back() -> void:
+	RulesScreen.path = "user://test_flow_rules_%d.json" % OS.get_process_id()
+	var game := _game()
+	game.rules.launch = 110
+	game.lives_arg = 4
+	MatchClock.minutes = 5
+	for hosting: bool in [false, true]:
+		game._open_menu()
+		game.menu.oath.emit(hosting)
+		assert_not_null(game.chooser, "straight to the fighters")
+		assert_eq([game.chooser.online, game.rules.mode, game._line_size(), game.rules.launch], [hosting, MatchRules.Mode.LINEUP, 3, 110])
+		RulesScreen.save_file(game._match_rules())
+		var kept: MatchRules = RulesScreen.load_file()
+		assert_eq([kept.mode, kept.launch, kept.lives, kept.time], [MatchRules.Mode.STOCK, 110, 4, 5 * 3600], "the file has his own")
+		MatchClock.minutes = 2
+		game._open_menu()
+		assert_eq([game.rules.mode, game._line_size(), game.rules.launch, game.lives_arg, MatchClock.minutes], [MatchRules.Mode.STOCK, 0, 110, 4, 5])
+		assert_null(RulesScreen.aside)
+		game.menu.local.emit()
+		assert_eq(game._line_size(), 0, "Local play is not stuck in it")
+	await wait_process_frames(1)
+
+
 ## With stage choice Random a match starts without the select, but who asks for it gets it.
 func test_random_still_shows_the_stages_to_who_asks() -> void:
 	var rules := MatchRules.new()

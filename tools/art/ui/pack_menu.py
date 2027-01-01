@@ -7,6 +7,7 @@ Usage: python -B tools/art/ui/pack_menu.py   (again after a fighter's drawings c
 """
 import functools
 import json
+import re
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -119,6 +120,7 @@ def word(t, z, state, gap=0):
 
 
 def words():
+    oath = re.search(r'LINEUP_NAME := "(.+?)"', (ROOT / "view/rules_screen.gd").read_text(encoding="utf-8")).group(1).upper()
     names, cuts, cells = [], [], []
 
     def add(name, im, wide):  # wide: how far the letters reach, for the blade under them
@@ -126,10 +128,11 @@ def words():
         names.append(name)
         cuts.append(im.crop(box))
         cells.append([box[2] - box[0], box[3] - box[1], box[0] - 20, box[1] - 110, wide])
-    for t, z in (("LOCAL PLAY", 42), ("CONQUEST", 42), ("TRAINING", 42), ("HOW TO PLAY", 42), ("HOST", 42), ("JOIN", 42), ("ONLINE", 42), ("PROFILE", 42), ("RANDOM MATCH", 42), ("FRIENDS", 42)):
+    for t, z in (("LOCAL PLAY", 42), ("CONQUEST", 42), ("TRAINING", 42), ("HOW TO PLAY", 42), ("HOST", 42), ("JOIN", 42), ("ONLINE", 42), ("PROFILE", 42), (oath, 42), ("ON THIS SCREEN", 42), ("RANDOM MATCH", 42), ("FRIENDS", 42)):
         add(t, word(t, z, "stone"), width(t, z))
         add(t + "+", word(t, z + 4, "metal"), width(t, z + 4))
-    add("ONLINE-", word("ONLINE", 42, "dim"), width("ONLINE", 42))
+    for t in ("ONLINE", "HOST", "JOIN"):
+        add(t + "-", word(t, 42, "dim"), width(t, 42))
     name = word("BLOODLINES", 30, "cream", 6)
     wide = width("BLOODLINES", 30, 6)
     sub = word("THE TEMPEST", 15, "cream", 2)

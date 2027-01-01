@@ -324,6 +324,7 @@ func _exit_tree() -> void:
 	Transition.wait = Callable()
 	Menu.seat = Callable()
 	ManageScreen.account = null
+	RulesScreen.aside = null
 
 
 func _ready() -> void:
@@ -525,6 +526,7 @@ func _open_menu(line := Menu.left) -> void:
 	_together = false
 	_want = 0  # seats picked and then backed out of: not for the next restart
 	_solo_leave()
+	_unswear()
 	if looking != null:
 		looking.stop()
 	Friends.inviting = 0  # backed out of the room he was called into
@@ -537,6 +539,7 @@ func _open_menu(line := Menu.left) -> void:
 	menu = Menu.new()
 	menu.local.connect(_pick_rules)
 	menu.host.connect(_pick_rules.bind(true))
+	menu.oath.connect(_swear)
 	menu.join.connect(func(code: String) -> void: _pick_fighters(_go_online.bind(code), true))
 	menu.invite.connect(func(id: int) -> void:
 		Friends.inviting = id
@@ -867,6 +870,30 @@ func _pick_rules(hosting := false) -> void:
 		_pick_fighters(_pick_stage.bind(hosting), hosting, _rules_back(hosting)))
 	ruler.back.connect(_open_menu)
 	add_child(ruler)
+
+
+## The menu's line-up match: straight to the fighters with that mode set, in the rules he has; back from there, the rules, where he
+## picks how many fighters each brings. His own rules come back with the menu (_unswear).
+func _swear(hosting: bool) -> void:
+	var own := MatchRules.from_dict(rules.to_dict())
+	own.lives = lives_arg
+	own.time = MatchClock.minutes * 3600
+	RulesScreen.aside = own
+	rules = MatchRules.from_dict(own.to_dict())
+	rules.mode = MatchRules.Mode.LINEUP
+	_end_set()
+	_pick_fighters(_pick_stage.bind(hosting), hosting, _rules_back(hosting))
+
+
+func _unswear() -> void:
+	if RulesScreen.aside == null:
+		return
+	rules = RulesScreen.aside
+	RulesScreen.aside = null
+	lives_arg = rules.lives
+	MatchClock.minutes = rules.time / 3600
+	if net == null:
+		_restart()  # as _solo_leave: a fight of his own behind the menu
 
 
 ## Where the fighter select's back goes: the rules screen it came from, or (none) the menu.

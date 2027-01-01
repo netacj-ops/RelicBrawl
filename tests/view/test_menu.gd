@@ -156,7 +156,7 @@ func test_running_down_the_list_shows_only_the_last_choices_fighters() -> void:
 	assert_eq(m.scene._scene, "local", "nobody comes in between")
 	for k in 24:
 		m.scene._process(1.0 / 60.0)
-	assert_eq(m.scene._scene, "how")
+	assert_eq(m.scene._scene, "solo")
 	assert_eq(m.scene._fade, MenuScene.FADE, "all out of the mist")
 
 
@@ -221,7 +221,7 @@ func test_w_a_s_d_move_the_focus_but_not_while_typing() -> void:
 	s.pressed = true
 	m._input(s)
 	var focused := get_viewport().gui_get_focus_owner() as Button
-	assert_true(focused != null and focused.text == "Conquest", "S: one down from Local play")
+	assert_true(focused != null and focused.text == "Online", "S: one down from Local play")
 	m._online.pressed.emit()
 	m._code.grab_focus()
 	m._input(s)
@@ -235,11 +235,16 @@ func test_solo_and_archive_open_over_the_menu() -> void:
 	watch_signals(m)
 	assert_true(_has(m, "Conquest") and _has(m, "Archive"))
 	var rows: Array = m.scene._rows.filter(func(r: Array) -> bool: return r[0].get_parent() == m._main)
-	assert_eq(rows.map(func(r: Array) -> String: return r[0].text), ["Local play", "Conquest", "Training", "How to play", "Online", "Profile"])
+	assert_eq(rows.map(func(r: Array) -> String: return r[0].text), ["Local play", "Online", RulesScreen.LINEUP_NAME, "Conquest", "Training", "Profile"])
 	assert_false(m.scene.quiet.any(func(b: Button) -> bool: return b.text == "Profile"), "once")
 	for k in range(1, rows.size()):
 		assert_eq(rows[k][0].position.y, rows[k - 1][0].get_rect().end.y, "line on line, none over the next")
 	assert_lt(rows[-1][0].get_rect().end.y, MenuScene.NOTE_Y - 15.0, "clear of the note")
+	var row: Button = m.scene.quiet[-1]
+	for pad: bool in [false, true]:
+		Menu.on_pad = pad
+		assert_lt(row.position.x + row.size.x, 920.0 - MapScreen.hints_width([[MapScreen.button(JOY_BUTTON_B) if pad else "Enter", "Confirm"], [MapScreen.button(JOY_BUTTON_A) if pad else "Esc", "Title"]]), "the lower row ends before the foot's hints")
+	Menu.on_pad = false
 	await wait_process_frames(2)
 	var solo: Button = null
 	for b: Button in m.find_children("*", "Button", true, false):
@@ -267,6 +272,35 @@ func test_solo_and_archive_open_over_the_menu() -> void:
 	assert_true(solo.is_visible_in_tree() and m.is_processing_input(), "back: the menu again")
 	assert_eq(m.get_viewport().gui_get_focus_owner(), solo, "with the focus where it was")
 	assert_true(list.is_queued_for_deletion())
+
+
+## The line-up match has its own short list: this computer, or Host and Join under "Online", dim where there is none.
+func test_blood_oath_opens_its_list() -> void:
+	for can: bool in [true, false]:
+		Menu.online = can
+		var m: Menu = add_child_autofree(Menu.new())
+		await wait_process_frames(2)
+		watch_signals(m)
+		m._oath.pressed.emit()
+		var shown := func() -> Array: return m._net.get_children().filter(func(c: Control) -> bool: return c.visible and c is Button).map(func(b: Button) -> String: return b.text)
+		assert_eq(shown.call(), ["On this screen", "Host", "Join"])
+		assert_eq(get_viewport().gui_get_focus_owner(), m._here)
+		assert_eq(m.scene.offline != "", not can)
+		for b: Control in m._net.get_children():
+			if b is Button and b.visible and b.disabled:
+				assert_true(MenuScene.cut("words").has(b.text.to_upper() + "-"), b.text + " dim")
+		m._here.pressed.emit()
+		assert_signal_emitted_with_parameters(m, "oath", [false])
+		assert_eq(Menu.left, RulesScreen.LINEUP_NAME)
+		if can:
+			m._net.get_children().filter(func(c: Control) -> bool: return c is Button and c.text == "Host")[0].pressed.emit()
+			assert_signal_emitted_with_parameters(m, "oath", [true])
+			assert_signal_not_emitted(m, "host")
+		m._go_back()
+		assert_eq(get_viewport().gui_get_focus_owner(), m._oath, "back on its line")
+		if can:
+			m._online.pressed.emit()
+			assert_eq(shown.call(), ["Random match", "Host", "Join", "Friends"], "Online's own list as it was")
 
 
 ## The owner: "nice and crisp". A confirm acts on its press, once, whatever screen its release meets.

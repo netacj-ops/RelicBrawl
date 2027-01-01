@@ -37,7 +37,8 @@ const GLINT := 21  # frames the light takes over the chosen word
 const NAME_EVERY := 480  # and the frames from one shimmer over the name to the next
 const NAME_PASS := 60
 
-const SCENES := {"Local play": "local", "Conquest": "solo", "Training": "training", "How to play": "how", "Online": "online", "Random match": "online", "Host": "online", "Join": "join", "Friends": "online", "Profile": "own"}  # else "rest"
+const SCENES := {"Local play": "local", "Conquest": "solo", "Training": "training", "How to play": "how", "Online": "online", "Random match": "online", "Host": "online", "Join": "join", "Friends": "online", "Profile": "own",
+	RulesScreen.LINEUP_NAME: "local", "On this screen": "local"}  # else "rest"
 ## Who stands there: [fighter, x, his acts, turned to the left, how much of the mist's dark is on him, ticks he is ahead].
 ## An act: [animation, times, from its tick, how many times slower]. Who has come to rest holds his last drawing: the ones before
 ## it move his seat or his feet. With any dark on him he stands further back.
@@ -62,6 +63,7 @@ var news := 0:  # how much is new on his profile, beside PROFILE
 	set(n):
 		news = n
 		_stale = true
+var apart := false  # Host and Join stand under a small "Online"
 var offline := ""  # beside ONLINE where there is none
 var back_word := "Title"
 var go_word := "Confirm"  # "": nothing to confirm (view/room_screen.gd)
@@ -368,6 +370,9 @@ func _write() -> void:
 			CloseView.say(_text, X + 196.0, r[2] - 22.0, offline, DIM)
 		if r[0].text == "Profile" and news > 0 and r[0].is_visible_in_tree():
 			CloseView.say(_text, X + cut("words")["PROFILE+"][6] + 18.0, r[2] - 14.0, "%d new" % news, Tempest.GOLD)
+	if apart:
+		CloseView.say(_text, X, 193.0, "Online", CloseView.QUIET)
+		CloseView.say(_text, X + MapScreen._width("Online") + 16.0, 193.0, offline, DIM)
 	for b in quiet:
 		if not b.is_visible_in_tree():
 			continue
