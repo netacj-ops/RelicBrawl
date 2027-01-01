@@ -48,7 +48,7 @@ func test_a_match_counts_the_named_humans_only() -> void:
 	assert_eq(made, {"matches": 1, "wins": 1, "kos": 2, "falls": 1, "sds": 0, "frames": 3600, "fighters": {"huscarl": {"matches": 1, "wins": 1, "kos": 2}},
 			"maps": {"castle": 1}, "did": {"friends": 1, "streak": 1}, "streak": 1, "title": "", "card": "", "pin": "", "colours": {}, "account": {}, "shown": [], "look": 1, "unseen": 0, "friends": {}, "looked": {"title": 0, "card": 0},
 			"career": Records.career().merged({"most": 2, "frames": {"huscarl": 3600}, "last": [{"who": "huscarl", "foes": ["knight", "chief"], "map": "castle", "mode": 0, "won": 1, "frames": 3600}]}, true)})
-	assert_eq(Array(Records.gained), ["play_1", "win_1", "win_huscarl"])
+	assert_eq(Array(Records.gained), ["play_1", "win_1", "win_huscarl", "card_causeway", "card_camp"])
 	Records.gained = PackedStringArray()  # the next match begins
 	Records.on_match_over(_match(1, [_seat(0, "ACE", "knight", false, 0, 3, 1), _seat(1, "BLADE", "huscarl", false, 3)]))
 	assert_eq([players["ACE"]["matches"], players["ACE"]["wins"], players["ACE"]["falls"], players["ACE"]["sds"]], [2, 1, 4, 1])
@@ -92,14 +92,14 @@ func test_the_whole_team_wins() -> void:
 func test_online_only_this_pcs_own_player_counts() -> void:
 	Records.on_match_over(_match(1, [_seat(0, "ACE", "ronin", false, 0, 3), _seat(1, "STRANGER", "knight", false, 3)]), 0)
 	assert_eq(Records.data["players"].keys(), ["ACE"])
-	assert_eq(Array(Records.gained), ["play_1", "online_1"], "his win lights none of this PC's feats")
+	assert_eq(Array(Records.gained), ["play_1", "online_1", "card_causeway"], "his win lights none of this PC's feats")
 
 
 func test_many_new_feats_take_one_line() -> void:
 	Records.data["players"]["ACE"] = {"matches": 9, "wins": 9, "kos": 99, "falls": 0, "sds": 0, "frames": 0, "fighters": {}}
 	Records.on_match_over(_match(0, [_seat(0, "ACE", "huscarl", false, 1)]))
 	assert_eq(Array(Records.gained).slice(0, 2), ["play_1", "play_10"])
-	assert_eq(Records.data["feats"].size(), 8, "all of them are kept")
+	assert_eq(Records.data["feats"].size(), 12, "all of them are kept")
 
 
 func test_every_value_of_the_file_is_checked() -> void:
@@ -170,7 +170,7 @@ func test_what_is_retired_stays_in_the_file() -> void:
 
 func test_the_feats_board() -> void:
 	var feats: Array[Dictionary] = Records.feats()
-	assert_eq(feats.size(), 196 - 2, "the Minotaur waits")
+	assert_eq(feats.size(), 200 - 2, "the Minotaur waits")
 	var ids: Array = feats.map(func(f: Dictionary) -> String: return f["id"])
 	for f in feats:
 		assert_eq(ids.count(f["id"]), 1, f["id"])

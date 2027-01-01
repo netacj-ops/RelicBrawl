@@ -92,7 +92,7 @@ func step_line(k: int, d: int) -> bool:
 		"Title":
 			_turn("title", PackedStringArray([""]) + Profile.titles(), p["title"], d)
 		"Card":
-			_turn("card", Profile.cards(), Profile.card(name_now, who)["card"], d)
+			_turn("card", PackedStringArray([Profile.PLAIN]) + Profile.cards(), Profile.card(name_now, who)["card"], d)
 		"Fighter":
 			_turn("pin", PackedStringArray([""]) + Sim.fighter_list(), p["pin"], d)
 		"Colour":
@@ -194,9 +194,9 @@ func draw_line(k: int, r: Rect2, on: bool) -> void:
 		"Title", "Card":
 			var part: String = of.to_lower()
 			var id: String = p["title"] if Records.done(p["title"]) else ""
-			var is_now: String = Records.title_of(id) if part == "title" else Profile.CARDS[Profile.card(name_now, who)["card"]][0]
+			var is_now: String = Records.title_of(id) if part == "title" else Profile.CARDS.get(Profile.card(name_now, who)["card"], [""])[0]
 			if is_now == "":
-				is_now = "None" if not Profile.titles().is_empty() else "None yet"
+				is_now = "Plain cloth" if part == "card" else "None" if not Profile.titles().is_empty() else "None yet"
 			var end: float = draw_value(r, VALUE_X, is_now, SIZE, on, _step.bind(k))
 			_spots.append([Rect2(VALUE_X, r.position.y, end - VALUE_X, r.size.y), Callable()])  # on the word itself the line's button opens them all
 			if part == "title" and id != "":
@@ -204,7 +204,7 @@ func draw_line(k: int, r: Rect2, on: bool) -> void:
 				_pixels(VALUE_X, y + 21.0, Rarity.NAMES[Rarity.of(id)], Rarity.INKS[Rarity.of(id)])
 			var news: int = Profile.news(part).size()
 			var own: int = Profile.titles().size() if part == "title" else Profile.cards().size()
-			var all: int = Records.feats().filter(func(f: Dictionary) -> bool: return f.has(part)).size() + (Profile.FREE.size() if part == "card" else 0)
+			var all: int = Records.feats().filter(func(f: Dictionary) -> bool: return f.has(part)).size()
 			draw_right(VALUE_END, y + 21.0, ("%d new   " % news if news > 0 else "") + "%d of %d" % [own, all], Tempest.GOLD if news > 0 else QUIET)
 		"Fighter":
 			draw_value(r, VALUE_X, FighterSelect.shown(who), SIZE, on, _step.bind(k))

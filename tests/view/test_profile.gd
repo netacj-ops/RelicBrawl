@@ -43,7 +43,7 @@ func test_a_hundred_titles_and_twenty_four_cards() -> void:
 		else:
 			cards[f["card"]] = true
 			assert_has(Profile.CARDS, f["card"])
-	assert_eq([titles.size(), cards.size(), Profile.CARDS.size(), Profile.cards().size()], [159, 35, 40, 4], "four cards are free, and two things wait for the Minotaur")
+	assert_eq([titles.size(), cards.size(), Profile.CARDS.size(), Profile.cards().size()], [159, 39, 40, 0], "nothing is free, and two things wait for the Minotaur")
 	for id: String in Profile.CARDS:
 		assert_eq((load(PlayerCard.ART % id) as Texture2D).get_size() * 2.0, PlayerCard.PAINTED, id)
 	assert_false("CloseView.DIR" in FileAccess.get_file_as_string("res://view/player_card.gd"), "a map's painting is in a pack that comes later")
@@ -174,9 +174,25 @@ func test_best_fighter_and_colours() -> void:
 	Records.load_file()
 	var c: Dictionary = Profile.card("ACE", "knight")
 	assert_eq([c["fighter"], c["alt"], c["wins"], c["title"], c["card"]], ["monk", 2, 1, "", Profile.PLAIN])
+	Profile.put("ACE", "card", "longships")
+	assert_eq(Profile.card("ACE", "knight")["card"], Profile.PLAIN, "an unearned one is the plain cloth")
+	Profile.put("ACE", "card", "causeway")
+	assert_eq(Profile.checked(Profile.card("ACE", "knight"))["card"], "causeway", "earned with the first match")
 	assert_false(c.has("key") or c.has("account"), "neither leaves the device with a card")
 	Profile.put("ACE", "title", "win_500")
 	assert_eq(Profile.card("ACE", "knight")["title"], "", "not one he has not earned")
+
+
+## Who reached a challenge before it was there has what it gives as soon as his file is read; nothing is told as won in this match.
+func test_an_old_file_has_the_new_cards_at_once() -> void:
+	assert_eq([Profile.titles().size(), Profile.cards().size(), Profile.news("title"), Profile.news("card")], [0, 0, [], []], "a new player has none")
+	Records.gained = PackedStringArray()
+	var file := FileAccess.open(Records.path, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"players": {"ACE": {"matches": 6, "wins": 2, "card": "camp"}}, "feats": ["play_1", "win_1"]}))
+	file.close()
+	Records.load_file()
+	assert_eq(Array(Profile.cards()), ["causeway", "camp", "rain_banners"])
+	assert_eq([Profile.card("ACE", "knight")["card"], Records.gained.size()], ["camp", 0])
 
 
 func test_a_strangers_card_is_checked() -> void:
@@ -186,6 +202,9 @@ func test_a_strangers_card_is_checked() -> void:
 		assert_eq(Profile.checked(bad), plain)
 	var got: Dictionary = Profile.checked({"title": "win_1", "card": "ravens", "fighter": "monk", "alt": 99.0, "wins": 1e30, "matches": 3.0, "kos": 4.0, "mmr": 3000.0, "more": "x"})
 	assert_eq([got["title"], got["card"], got["fighter"], got["alt"], got["wins"], got["matches"]], ["win_1", "ravens", "monk", MatchRules.SEATS - 1, 999999, 3])
+	for row: Array in [["causeway", 0, 0, false, ""], ["causeway", 1, 0, false, "causeway"], ["camp", 9, 0, false, ""], ["longships", 9, 4, false, ""], ["longships", 9, 4, true, "longships"]]:
+		assert_eq(Profile.checked({"card": row[0], "matches": row[1], "wins": row[2], "earned": row[3]})["card"], row[4], "%s from an older page or a newer one" % [row])
+	add_child_autofree(PlayerCard.new({}, "NOBODY", Vector2(404, 98)))  # the plain one, without an error
 	assert_eq(got.keys(), plain.keys(), "nothing else comes in, no MMR either")
 	assert_eq(Profile.checked_room("x"), [])
 	assert_eq(Profile.checked_room([[0.0, "<ACE>", {}], [1], "x", [99.0, "B", null]]), [[0, "ACE", plain], [MatchRules.SEATS - 1, "B", plain]])
@@ -251,7 +270,8 @@ func test_the_pickers() -> void:
 	assert_false(JSON.stringify(Profile.to_copy("P1")).contains("looked"), "it stays on this device")
 	for part: String in ["title", "card"]:
 		var s: PickScreen = add_child_autofree(PickScreen.new(part))
-		assert_eq(s._all.any(func(one: Dictionary) -> bool: return one.new), part == "title")
+		assert_true(s._all.any(func(one: Dictionary) -> bool: return one.new))
+		assert_eq([s._all[0].to, s._all.filter(func(one: Dictionary) -> bool: return one.own and one.to != "").size()], ["", (Profile.titles() if part == "title" else Profile.cards()).size()], "what he has, and nothing for nothing")
 		assert_eq(Profile.news(part), [], "looked at")
 		var owned: Array = s._list.map(func(one: Dictionary) -> bool: return one.own)
 		var first: int = owned.find(false)
