@@ -11,10 +11,14 @@ const SMOKE := Color(0.42, 0.38, 0.36)
 const TONGUES := 27
 const SIMPLE := 9  # on the Simple light: no smoke either
 const JOINTS := 6
+const ROW := (JOINTS + 1) * 3  # points of a tongue in one layer
 const WAY := 12  # steps a tongue remembers of its foot
 const LAG := 15.0  # its tip hangs back this far at most
 const DIES := 40  # the last steps, in which it burns down
 
+static var _swell := PackedFloat32Array()
+static var _fade := PackedFloat32Array()
+static var _joined := PackedInt32Array()
 var _tongues: Array[Dictionary] = []  # {row, u, turn, left, age, phase, big, front, way, now}
 var _bits: Array[Dictionary] = []  # {at, up, life, age, phase, size, far, smoke}
 var _dice := RandomNumberGenerator.new()
@@ -44,8 +48,9 @@ func step(at: Vector2, rows: Array[PackedInt32Array], left: int, rich: bool, muc
 		if not q.way.is_empty():  # another drawing: the limb is elsewhere at once, and the whole tongue with it; only his own way bends it
 			var jump: Vector2 = foot - q.way[0] - went
 			jump -= jump.limit_length(1.5)
-			for k in q.way.size():
-				q.way[k] += jump
+			if jump != Vector2.ZERO:
+				for k in q.way.size():
+					q.way[k] += jump
 		q.way.push_front(foot)
 		if q.way.size() > WAY:
 			q.way.pop_back()
@@ -59,7 +64,8 @@ func step(at: Vector2, rows: Array[PackedInt32Array], left: int, rich: bool, muc
 		_let(Vector2(r[0] + _dice.randi_range(-4, 4) * Fighter.SUB, mini(r[1], r[3])) / Fighter.SUB + Vector2(0, -10), _dice.randf_range(0.3, 0.5), _dice.randi_range(30, 46), _dice.randf_range(2.5, 4.5), 2.5, true)
 	for b in _bits:
 		b.age += 1
-	_bits = _bits.filter(func(b: Dictionary) -> bool: return b.age < b.life)
+	if _age % 8 == 0 or left <= 0:  # those that are over are not drawn meanwhile
+		_bits = _bits.filter(func(b: Dictionary) -> bool: return b.age < b.life)
 	return left > 0 or not _bits.is_empty()
 
 
@@ -95,58 +101,102 @@ static func glow(left: int, frame: int) -> float:
 	return minf(left / float(DIES), 1.0) * (0.82 + 0.12 * sin(frame * 0.43) * sin(frame * 0.19) + 0.06 * sin(frame * 1.1))
 
 
-## One mesh: the red of every tongue, then the orange, then the pale hearts. `front`: the few before him, and the sparks.
+## The red of every tongue, then the orange, then the pale hearts, as one mesh. `front`: the few before him, and the sparks.
 func draw(canvas: Node2D, front: bool) -> void:
-	var verts := PackedVector2Array()
-	var cols := PackedColorArray()
-	var idx := PackedInt32Array()
+	var on: RID = canvas.get_canvas_item()
 	if not front:
+		var verts := PackedVector2Array()
+		var cols := PackedColorArray()
+		var idx := PackedInt32Array()
 		for b in _bits:
-			if b.smoke:
+			if b.smoke and b.age < b.life:
 				_puff(b, verts, cols, idx)
-	for l: Array in LAYERS:
-		for q in _tongues:
-			if q.front == front and q.way.size() > 2:
-				_tongue(q, l, 0.55 if front else 1.0, verts, cols, idx)
+		if not idx.is_empty():
+			RenderingServer.canvas_item_add_triangle_array(on, idx, verts, cols)
+	var m := mesh(front)
+	if not m[0].is_empty():
+		RenderingServer.canvas_item_add_triangle_array(on, m[2], m[0], m[1])
 	if front:
 		for b in _bits:
-			if not b.smoke:
+			if not b.smoke and b.age < b.life:
 				var u: float = float(b.age) / b.life
-				var c := Color(SPARK[mini(int(u * 4.0), 3)], 1.0 if u < 0.7 else 0.5)
-				var at := (Vector2(b.at.x + sin(b.phase + b.age * 0.17) * b.far * u, b.at.y - b.up * b.age) * 2.0).floor() / 2.0
+				var c: Color = SPARK[mini(int(u * 4.0), 3)]
+				if u >= 0.7:
+					c.a = 0.5
 				var s: float = b.size * Effects.ART
-				var n := verts.size()
-				verts.append_array([at, at + Vector2(s, 0), at + Vector2(s, s), at + Vector2(0, s)])
-				cols.append_array([c, c, c, c])
-				idx.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
-	if not idx.is_empty():
-		RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), idx, verts, cols)
+				RenderingServer.canvas_item_add_rect(on, Rect2((Vector2(b.at.x + sin(b.phase + b.age * 0.17) * b.far * u, b.at.y - b.up * b.age) * 2.0).floor() / 2.0, Vector2(s, s)), c)
 
 
-## A tongue in one layer: strongest along its middle, clear at both edges.
-func _tongue(q: Dictionary, l: Array, strong: float, verts: PackedVector2Array, cols: PackedColorArray, idx: PackedInt32Array) -> void:
-	var now: float = q.now
-	var phase: float = q.phase
-	var way: Array = q.way
-	var keep: float = (way.size() - 1) * minf(1.0, LAG / maxf(way[0].distance_to(way[-1]), 1.0)) * l[1]
-	var high: float = (9.0 + 8.5 * q.big) * (0.45 + 0.55 * now) * l[1] * (0.86 + 0.22 * sin(_age * 0.55 + phase * 3.0))
-	var half: float = (2.1 + 1.8 * q.big) * (0.5 + 0.5 * now) * l[0]
+## The tongues' [points, colours, triangles]: each strongest along its middle, clear at both edges, three points a joint. In the browser
+## this was most of what a burning man cost, so what is the same for all layers is worked out once, and nothing is made anew for a joint.
+func mesh(front: bool) -> Array:
+	var some: Array[Dictionary] = _tongues.filter(func(q: Dictionary) -> bool: return q.front == front and q.way.size() > 2)
+	var many: int = some.size()
+	var verts := PackedVector2Array()
+	var cols := PackedColorArray()
+	verts.resize(many * LAYERS.size() * ROW)
+	cols.resize(many * LAYERS.size() * ROW)
+	if _swell.is_empty():
+		_tables()
+	var strong: float = 0.55 if front else 1.0
+	var sway := PackedVector2Array()
+	var puffed := PackedFloat32Array()
 	var pts := PackedVector2Array()
+	sway.resize(JOINTS + 1)
+	puffed.resize(JOINTS + 1)
+	pts.resize(JOINTS + 1)
+	for t in many:
+		var q: Dictionary = some[t]
+		var now: float = q.now
+		var phase: float = q.phase
+		var big: float = q.big
+		var way := PackedVector2Array(q.way)
+		var last: int = way.size() - 1
+		var hang: float = last * minf(1.0, LAG / maxf(way[0].distance_to(way[last]), 1.0))
+		var tall: float = (9.0 + 8.5 * big) * (0.45 + 0.55 * now) * (0.86 + 0.22 * sin(_age * 0.55 + phase * 3.0))
+		var broad: float = (2.1 + 1.8 * big) * (0.5 + 0.5 * now)
+		var shown: float = strong * pow(now, 0.6)
+		for k in JOINTS + 1:
+			var f: float = float(k) / JOINTS
+			sway[k] = Vector2((sin(phase + f * 3.4 - _age * 0.42) * 2.5 + sin(phase * 2.0 + f * 6.0 - _age * 0.7)) * f, -tall * f)
+			puffed[k] = broad * _swell[k] * (1.0 + 0.22 * sin(phase * 5.0 + f * 7.0 - _age * 0.8))
+		for l in LAYERS.size():
+			var layer: Array = LAYERS[l]
+			var wide: float = layer[0]
+			var long: float = layer[1]
+			var heart: Color = layer[2]
+			var edge := Color(heart, 0.0)
+			var alpha: float = shown * layer[3]
+			var n: int = (l * many + t) * ROW
+			for k in JOINTS + 1:
+				var back: float = hang * long * k / JOINTS
+				var a := int(back)
+				var p: Vector2 = way[a].lerp(way[mini(a + 1, last)], back - a)
+				pts[k] = Vector2(p.x + sway[k].x, p.y + sway[k].y * long)
+			for k in JOINTS + 1:
+				var p: Vector2 = pts[k]
+				var side: Vector2 = (pts[mini(k + 1, JOINTS)] - pts[maxi(k - 1, 0)]).normalized().orthogonal() * (puffed[k] * wide)
+				heart.a = alpha * _fade[k]
+				verts[n] = p - side
+				verts[n + 1] = p
+				verts[n + 2] = p + side
+				cols[n] = edge
+				cols[n + 1] = heart
+				cols[n + 2] = edge
+				n += 3
+	return [verts, cols, _joined.slice(0, many * LAYERS.size() * JOINTS * 12)]
+
+
+## How wide and how strong a tongue is along its length, and the triangles of as many as there can be.
+static func _tables() -> void:
 	for k in JOINTS + 1:
 		var f: float = float(k) / JOINTS
-		var back: float = f * keep
-		var was: Vector2 = way[int(back)].lerp(way[mini(int(back) + 1, way.size() - 1)], fmod(back, 1.0))
-		pts.append(was + Vector2((sin(phase + f * 3.4 - _age * 0.42) * 2.5 + sin(phase * 2.0 + f * 6.0 - _age * 0.7)) * f, -high * f))
-	var c: Color = l[2]
-	var alpha: float = strong * l[3] * pow(now, 0.6)
-	for k in JOINTS + 1:
-		var f: float = float(k) / JOINTS
-		var on := (pts[mini(k + 1, JOINTS)] - pts[maxi(k - 1, 0)]).normalized().orthogonal() * half * minf(1.0, 0.55 + f * 2.2) * pow(1.0 - f, 0.75) * (1.0 + 0.22 * sin(phase * 5.0 + f * 7.0 - _age * 0.8))
-		var n := verts.size()
-		verts.append_array([pts[k] - on, pts[k], pts[k] + on])
-		cols.append_array([Color(c, 0.0), Color(c, alpha * minf(1.0, 0.35 + f * 4.0) * (1.0 - 0.7 * pow(f, 2.2))), Color(c, 0.0)])
-		if k > 0:
-			idx.append_array([n - 3, n - 2, n + 1, n - 3, n + 1, n, n - 2, n - 1, n + 2, n - 2, n + 2, n + 1])
+		_swell.append(minf(1.0, 0.55 + f * 2.2) * pow(1.0 - f, 0.75))
+		_fade.append(minf(1.0, 0.35 + f * 4.0) * (1.0 - 0.7 * pow(f, 2.2)))
+	for t in TONGUES * LAYERS.size():
+		for k in JOINTS:
+			var n: int = t * ROW + k * 3
+			_joined.append_array([n, n + 1, n + 4, n, n + 4, n + 3, n + 1, n + 2, n + 5, n + 1, n + 5, n + 4])
 
 
 static func _puff(b: Dictionary, verts: PackedVector2Array, cols: PackedColorArray, idx: PackedInt32Array) -> void:
