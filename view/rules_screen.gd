@@ -18,6 +18,7 @@ const LINEUP_NAME := "Blood Oath"  # what a line-up match is called on every scr
 const MODES: PackedStringArray = ["Stock", "Time", "Stamina", LINEUP_NAME]
 const LINES: PackedStringArray = ["3 fighters", "5 fighters"]  # MatchRules.LINE_SIZES
 const LINEUP_TIP := "One life each: when one falls, the next comes in"
+const LINEUP_HEAVY := "Five each needs a strong PC for everyone"  # five against five took about 3.5 GB on one PC
 const PICKS: PackedStringArray = ["Players pick", "Take turns", "Loser picks", "Random"]
 const SIDES: PackedStringArray = ["Free for all", "Teams"]
 const SETS := 4
@@ -504,10 +505,17 @@ func _click(d: int, k: int) -> void:
 		change(rows()[k], d)
 
 
+## The words under the title.
+func _hint() -> String:
+	if note != "" or page().x > 0 or rules.mode != MatchRules.Mode.LINEUP:
+		return note
+	return LINEUP_HEAVY if online and rules.line_size == MatchRules.LINE_SIZES[1] else LINEUP_TIP
+
+
 func _draw_screen() -> void:
 	var p: Vector2i = page()
 	var list: PackedStringArray = rows()
-	draw_scene("MATCH RULES" if p.x == 0 else "EACH PLAYER" if p.x > list.find("set") else "MORE RULES", LINEUP_TIP if note == "" and p.x == 0 and rules.mode == MatchRules.Mode.LINEUP else note)
+	draw_scene("MATCH RULES" if p.x == 0 else "EACH PLAYER" if p.x > list.find("set") else "MORE RULES", _hint())
 	for k in range(p.x, p.y):
 		_draw_row(k, list[k], VALUE_X[int(p.x > 0)])
 	var id: String = list[cursor]

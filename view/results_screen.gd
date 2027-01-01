@@ -66,6 +66,8 @@ var _figure: FramePlayer  # the winner's
 var _stage := "causeway"
 var _bare := false  # it was fought without the stage's platforms
 var _stats: MatchStats = null  # the match's numbers (view/match_stats.gd), or null
+var _won: Control  # where it stands
+var _shown_won := 0  # how many of Records.gained it has told
 var _lines: Array[PackedStringArray] = []  # a line-up match's
 var _tally: Array = []  # [KOs scored, falls nobody caused] by player (the HUD's count), or empty
 var _hurt := PackedInt32Array()  # each player's damage when the clock ended the match (it decides between level stocks), or empty
@@ -85,6 +87,8 @@ var _title: Label
 var _told := CloseView.Small.new("", Tempest.GOLD, Vector2(334, 446), 600, HORIZONTAL_ALIGNMENT_RIGHT)  # the HUD's short messages: it lies under this screen
 var _corner := CloseView.Small.new("", CloseView.QUIET, Vector2(334, 12), 600, HORIZONTAL_ALIGNMENT_RIGHT)  # and its corner: the room's code
 var _hints := Control.new()
+var _aside: Button = null  # aside()'s
+var _aside_now := []
 var _weather: Array[Node2D] = []
 
 
@@ -95,7 +99,7 @@ var _weather: Array[Node2D] = []
 ## stats (with 2 they only repeat the other's falls); view only: online a late joiner may have heard fewer.
 ## `extra`, all optional: "stage": the map; "stats": MatchStats, every row gets its numbers; "frames": the fight's length, shown as
 ## Time m:ss; "header": a line of the set ("Set 1 - 0"); "rows": the places to show instead of this sim's (a
-## decider: the first match's, its winner first).
+## decider: the first match's, its winner first); "rated": the two rows stand higher, over view/rating_line.gd.
 func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, names := PackedStringArray(), bots: Array[bool] = [],
 		tally: Array = [], extra := {}) -> void:
 	_stage = extra.get("stage", _stage)
@@ -160,6 +164,10 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	var reach: float = minf(CloseView.X + CloseView.wide(title, z) + 70.0, 960.0)
 	top.draw.connect(func() -> void: CloseView.blade(top, reach, 98.0))
 	top.add_child(_small("      ".join(head), CloseView.QUIET, 108))
+	_won = Control.new()
+	_won.position = Vector2(CloseView.X + (MapScreen._width("      ".join(head)) + 36.0 if not head.is_empty() else 0.0), 115)
+	top.add_child(_won)
+	tell_won()
 	if online:
 		line = _small("", Tempest.CREAM, 128)
 		top.add_child(line)
@@ -171,7 +179,7 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	var score: Variant = extra.get("score")  # after a decider the first match's, as its rows
 	if score == null and sim.rules.mode == MatchRules.Mode.TIME:
 		score = sim.get("score")  # part 2's, a number a fighter
-	_table(root, rows, colours, score, low)
+	_table(root, rows, colours, score, low, extra.get("rated", false))
 	_choices(root)
 	root.add_child(_told)
 	root.add_child(_corner)
@@ -195,7 +203,7 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 		create_tween().tween_callback(Announcer.results.bind(_sim_names[w], team, spotless)).set_delay(0.9)  # after his own tune's first notes
 	for k in rows.size():  # a small stroke as each place comes up, after the title and the headings
 		create_tween().tween_callback(Moments.play.bind("tally", k)).set_delay(0.35 + (k + 2) * 0.12)  # not the reveal's: the buttons do not wait for it
-	if Array(notes).any(func(n: String) -> bool: return "A new best" in n or n.begins_with("Feat")):
+	if Array(notes).any(func(n: String) -> bool: return "A new best" in n) and Records.gained.is_empty():  # a title won has a sound of its own
 		create_tween().tween_callback(Moments.play.bind("record")).set_delay(1.6)
 
 
@@ -305,11 +313,13 @@ func _man(root: Control, i: int, light: Dictionary, at: Vector2, dot: float, tur
 
 
 ## The places: who, and his numbers in three columns. Behind Details: his falls, whom he knocked out.
-func _table(root: Control, rows: Array, colours: Array[Color], score: Variant, low: float) -> void:
+func _table(root: Control, rows: Array, colours: Array[Color], score: Variant, low: float, rated := false) -> void:
 	var few: bool = rows.size() <= 2
 	var many: bool = rows.size() > 4  # smaller words, closer rows, no line of whom he knocked out
+	if rated:
+		low = 0.0
 	var y0: float = (222.0 if few else 196.0) + low * (1.0 if few else 0.8)
-	var pitch: float = 88.0 if few else (66.0 if low == 0.0 else 62.0)
+	var pitch: float = 78.0 if rated else 88.0 if few else (66.0 if low == 0.0 else 62.0)
 	if many:
 		y0 = 180.0 + low * 0.8
 		pitch = minf(floorf((434.0 - y0) / (rows.size() - 1)), 50.0)
@@ -423,7 +433,13 @@ func _choices(root: Control) -> void:
 		_buttons.append(_maps)
 	_hints.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hints.draw.connect(func() -> void:
-		CloseView.hints(_hints, 920, MapScreen.FOOT.get_center().y - 13.0, _buttons[1].text if _buttons[1].text == "Leave" else "Back"))
+		CloseView.hints(_hints, 920, MapScreen.FOOT.get_center().y - 13.0, _buttons[1].text if _buttons[1].text == "Leave" else "Back")
+		if not _aside_now.is_empty():
+			var y: float = MapScreen.FOOT.get_center().y - 6.0
+			var x: float = CloseView.X
+			if _aside_now[1]:
+				x = PixelLetters.sign(_hints, x, y, MapScreen.button(JOY_BUTTON_X) if Menu.on_pad else "F") + 8.0
+			PixelLetters.say(_hints, x, y, _aside_now[0], CloseView.QUIET if _aside_now[1] else Tempest.GOLD))
 	part.add_child(_hints)
 
 
@@ -431,6 +447,25 @@ static func _choice(row: Control, words: String, act: Callable, small := false) 
 	var b := CloseView.Choice.new(words, act, small)
 	row.add_child(b)
 	return b
+
+
+## A hint of its own at the left of the foot, for a key that view/main.gd hears: `words` [what it does, whether it still does], empty: none.
+func aside(words: Array, act: Callable) -> void:
+	if words == _aside_now:
+		return
+	_aside_now = words
+	if _aside == null:
+		_aside = Button.new()
+		_aside.self_modulate.a = 0.0
+		_aside.set_meta(CloseView.OWN_LIGHT, true)
+		_aside.focus_mode = Control.FOCUS_NONE
+		_aside.position = Vector2(CloseView.X - 8.0, MapScreen.FOOT.position.y)
+		_aside.size = Vector2(190, MapScreen.FOOT.size.y)
+		_aside.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		_aside.pressed.connect(act)
+		_hints.add_child(_aside)
+	_aside.visible = not words.is_empty() and words[1]
+	_hints.queue_redraw()
 
 
 ## Online: Change map is there for whoever is in charge of the room, and nobody else.
@@ -476,6 +511,16 @@ static func _quiet(text: String, colour: Color) -> Label:
 	l.add_theme_font_size_override("font_size", 14)
 	l.add_theme_color_override("font_color", colour)
 	return l
+
+
+## The line of what was won, and anew when a rating that the room has just settled gave more: then of that.
+func tell_won() -> void:
+	if Records.gained.size() <= _shown_won:
+		return
+	for old in _won.get_children():
+		old.queue_free()
+	_won.add_child(Rarity.Won.new(Records.gained.slice(_shown_won), Vector2.ZERO))
+	_shown_won = Records.gained.size()
 
 
 ## The reveal is over: the buttons work, Again has the focus.

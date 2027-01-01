@@ -6,6 +6,7 @@ extends Transport
 ## The web export uses the browser's WebRTC. Desktop needs the webrtc-native extension, which is not installed.
 
 var _ws := WebSocketPeer.new()
+var relay_only := false  # a stranger is there: both go through the relay, so that neither learns the other's address
 var _build := ""
 var _hello := false
 var _locked := false  # the match started: the room server is no longer needed, the players' own links say who left
@@ -113,6 +114,18 @@ func reopen(seats: PackedInt32Array) -> bool:
 	return true
 
 
+func befriend(seat: int) -> void:
+	if _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		super(seat)
+	else:
+		take_bond({"befriend": seat, "why": "The room can no longer be reached"})
+
+
+func tell_room(text: String) -> void:
+	if _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		_ws.send_text(text)
+
+
 func send(peer: int, data: PackedByteArray, reliable := false) -> void:
 	var link: Array = _links.get(peer, [])
 	if not link.is_empty() and link[2 if reliable else 1].get_ready_state() == WebRTCDataChannel.STATE_OPEN:
@@ -164,7 +177,7 @@ func _poll_room() -> void:
 	if state == WebSocketPeer.STATE_OPEN and not _hello:
 		_hello = true
 		_ws.send_text(JSON.stringify({"hello": _build, "seats": NetGame.MOST}))
-	if state == WebSocketPeer.STATE_OPEN and me >= 0 and not _locked and now - _pinged >= PING_MS:
+	if state == WebSocketPeer.STATE_OPEN and me >= 0 and (not _locked or (friends and key != "")) and now - _pinged >= PING_MS:  # in a match too: on the results the room is asked to make friends
 		_pinged = now
 		_ws.send_text("ping")
 	if me < 0 and error == "" and (state == WebSocketPeer.STATE_CLOSED or now - _opened > ROOM_MS):
@@ -211,6 +224,11 @@ func _on_room(msg: Dictionary) -> void:
 		me = int(msg.you)
 		code = msg.code
 		_ice = msg.ice
+		if relay_only and not JSON.stringify(_ice).contains("turn"):
+			error = "No relay is free now"
+			return
+		rated = msg.has("rated")
+		friends = msg.has("friends")
 		print("NET ice servers: %d, relay offered: %s" % [_ice.size(), JSON.stringify(_ice).contains("turn:")])
 		if msg.get("peers") is Array:
 			for seat: Variant in msg.peers:
@@ -224,6 +242,7 @@ func _on_room(msg: Dictionary) -> void:
 				_ws.send_text(JSON.stringify({"kick": seat}))
 				lock()
 			return
+		bonds.erase(seat)
 		left.erase(seat)  # a rejoin: the last match's word about this seat is not about him
 		_due[seat] = Time.get_ticks_msec()
 		_link(seat, true)  # the peer already in the room makes the offer
@@ -241,6 +260,10 @@ func _on_room(msg: Dictionary) -> void:
 		drop(seat)
 		if seat == 0 and me > 0 and not _played:
 			error = "The host left the room"  # also before the two were connected: joining never waits for ever
+	elif friends and msg.has("befriend"):
+		take_bond(msg)
+	elif rated and ["mmr", "kind", "go", "result"].any(func(k: String) -> bool: return msg.has(k)):  # an offer has its kind
+		told.append(msg)
 
 
 ## Counts a candidate by its kind: host (same network), srflx (through the router, found by STUN), relay (TURN).
@@ -290,7 +313,7 @@ func _check_links() -> void:
 
 func _link(seat: int, offer: bool) -> Array:
 	var pc := WebRTCPeerConnection.new()
-	if seat < 0 or seat >= NetGame.MOST or pc.initialize({"iceServers": _ice}) != OK:
+	if seat < 0 or seat >= NetGame.MOST or pc.initialize({"iceServers": _ice}.merged({"iceTransportPolicy": "relay"} if relay_only else {})) != OK:
 		error = "Online play works in the browser version only"
 		return []
 	var fast: WebRTCDataChannel = pc.create_data_channel("inputs", {"negotiated": true, "id": 1, "ordered": false, "maxRetransmits": 0})

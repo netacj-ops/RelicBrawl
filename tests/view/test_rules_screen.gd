@@ -308,7 +308,12 @@ func test_a_line_up_match_has_its_length_and_no_stocks_or_sides() -> void:
 	assert_eq(s.rows().slice(0, 4), PackedStringArray(["mode", "line", "time", "more"]))
 	assert_false("team0" in s.rows())
 	assert_eq(s.value("mode"), RulesScreen.LINEUP_NAME)
+	s.online = true
+	assert_eq(s._hint(), RulesScreen.LINEUP_TIP, "three to begin with")
 	s.change("line", 1)
+	assert_eq(s._hint(), RulesScreen.LINEUP_HEAVY)
+	s.online = false
+	assert_eq(s._hint(), RulesScreen.LINEUP_TIP, "on one screen only this PC counts")
 	assert_eq(s.rules.line_size, 5)
 	assert_eq(RulesScreen.line(s.rules), RulesScreen.LINEUP_NAME + ", 5 fighters")
 	s.change("mode", 1)

@@ -7,11 +7,41 @@ var me := -1  # this peer's seat, once the room gave one
 var code := ""  # the room's code
 var error := ""  # set once when the network fails for good
 var route := ""  # "direct", "relay" or "" (not known): how the players' packets travel
+var rated := false  # the room can hold fights for rating (net/rated.gd)
+var key := ""  # this player's account, told to the room then; "": none
+var told: Array[Dictionary] = []  # what the room said about them, for Rated to take
+var friends := false  # the room can make friends of two of its players (net/friends.gd); it needs `key` too
+var bonds := {}  # seat -> [what he is: "asked", "asks" or "friends", his number on the server], or ["", why not]
+var bonded: Array[int] = []  # the seats the room has just said that of, for view/main.gd to take
 var left: Dictionary = {}  # seat -> true: in a match, the room said he left. A hint: it may only be his room socket closing
 
 
 func send(_peer: int, _data: PackedByteArray, _reliable := false) -> void:
 	pass
+
+
+## Words for the room itself.
+func tell_room(_text: String) -> void:
+	pass
+
+
+## Asks the one in `seat` to be a friend, or says yes to him.
+func befriend(seat: int) -> void:
+	tell_room(JSON.stringify({"befriend": seat}))
+
+
+## The room's word on it, every field checked.
+func take_bond(msg: Dictionary) -> void:
+	if not (msg.get("befriend") is float or msg.get("befriend") is int):
+		return
+	var seat := int(msg.befriend)
+	if seat < 0 or seat >= NetGame.MOST or seat == me:
+		return
+	if msg.get("is") is String and msg.get("is") in ["asked", "asks", "friends"]:
+		bonds[seat] = [msg.get("is"), MatchRules._int(msg.get("id"), 0, 0, 1 << 40)]
+	else:
+		bonds[seat] = ["", str(msg.get("why", "")).left(80)]
+	bonded.append(seat)
 
 
 ## Everything received since the last call: [[peer, data, reliable], ...].

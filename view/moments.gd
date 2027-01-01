@@ -152,6 +152,8 @@ func heard(events: Array[Dictionary], sim: Sim, stage: String, confirmed := Figh
 		elif int(_auras.get(i, -1)) != f.lives and int(_aura_from.get_or_add(i, sim.frame)) <= confirmed:
 			_auras[i] = f.lives
 			found["aura"] = true
+	if found.has("line_next"):
+		Sfx.ui("line_next")  # art/sfx/ui, with its level in the file
 	for name in ORDER:
 		if found.has(name):
 			if sim.frame - int(_at.get(name, -EVERY)) >= EVERY:
@@ -175,6 +177,8 @@ func _event(e: Dictionary, sim: Sim, found: Dictionary) -> void:
 				found["danger"] = true
 		"shield_break", "counter":
 			found[e.type] = true
+		"next":  # the next of a Blood Oath line steps in
+			found["line_next"] = true
 		"ko":
 			_ko(e, sim, found)
 

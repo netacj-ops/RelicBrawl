@@ -29,6 +29,7 @@ const KEEP_IN_FRONT := "Keep this window in front: hidden for 5 s, you drop out"
 const ALONE := "The room waits 10 minutes for a friend, even behind another window"  # net/worker HOST_DEAD_MS
 const WAIT_MS := 1000  # a player silent this long: the banner names him and counts down to the CPU (decision 166)
 const GAP_MS := 300  # a player silent this long: a picture in two is left undrawn (needs_gap)
+const PAGE_MS := 500  # between two answers to one who asks for a page
 const GAP_FRESH_MS := 1500  # this long while pictures wait to reach the graphics card: an undrawn one would lose them
 const OPEN_MS := 15000  # after the first Again the others have this long to open the fighter select (the owner), unless all press Again
 const CHOOSE_MS := 20000  # and who has it open has this long to choose
@@ -62,9 +63,16 @@ var line := PackedStringArray()  ## LINEUP (MatchRules.lines): this player's fig
 var fighters := PackedStringArray()  # the last start's, one per seat in _seats: a rematch keeps them
 var player_name := ""  ## this player's name (view/player_names.gd), "" = "P1"...; carried like his fighter
 var card := {}  ## his player card (Profile.card): only shown, in no start, rule or checksum; each in `more` may have one too
+var own_page := Callable()  ## own_page.call(k): the page of the k-th player of this computer as others may see it (Profile.page), {}: closed
+var _shown_pages := {}  # [seat, k] -> the page asked for, checked; null: no answer yet
+var _page_told := {}  # seat -> when his last question was answered, ms
 var room_cards: Array = []  # everybody's in the room, as the host last told it: [seat, name, card] each, friends on one computer side by side
 var _cards: Dictionary = {}  # guest seat -> his, checked
 var names := PackedStringArray()  # the last start's, one per seat, each cleaned ("" = the default)
+var rated: Rated  # the room's fights for rating
+var _own_rules: MatchRules = null  # the host's, while such a fight is played by its own
+var stranger := false  ## the other one was found by random match (net/random_match.gd): two players, its rules and maps, and both must want the rematch
+var _agreed: Dictionary = {}  # then: seat -> he pressed Rematch
 var notice := ""  # a one-off line for the screen ("Player 3 left..."); the view empties it
 var over := ""  # why the session ended (an error, everyone left, a desync); empty while it is alive
 var ping_ms := -1  # the worst round trip among the players
@@ -136,6 +144,8 @@ func _init(tuning: Tuning, moves: Moves, net_: Transport, bot: Callable) -> void
 	_tuning = tuning
 	_moves = moves
 	net = net_
+	rated = Rated.new(net_)
+	rated.go.connect(confirm)
 	_bot = bot
 	if _sessions == 0:
 		_catch_up_before = Engine.max_physics_steps_per_frame
@@ -153,6 +163,9 @@ func _notification(what: int) -> void:
 ## One 60 Hz tick with this player's input, and those of `more` in order. True when the sim stepped a new frame (its events are fresh).
 func tick(local_input: int, others_input := PackedInt32Array()) -> bool:
 	if over != "":
+		if rated.id != "":  # only the room's word on that fight is still to come
+			net.poll()
+			rated.tick()
 		return false
 	var now: int = Time.get_ticks_msec()
 	if _ticked > 0 and now - _ticked > 1000:
@@ -174,6 +187,7 @@ func tick(local_input: int, others_input := PackedInt32Array()) -> bool:
 	if net.me < 0:
 		status = "Connecting to the room..."
 		return false
+	rated.tick()
 	var others: PackedInt32Array = net.peers()
 	_ticks += 1
 	if session == null or _reopened:  # his silence starts when he links: not at the last word of whoever had the seat before
@@ -241,7 +255,7 @@ func _too_many(many: int) -> bool:
 
 ## The players this room's match can have: fewer in a LINEUP match.
 func most() -> int:
-	return MatchRules.LINE_MOST if rules.mode == MatchRules.Mode.LINEUP else MOST
+	return 2 if stranger else MatchRules.LINE_MOST if rules.mode == MatchRules.Mode.LINEUP else MOST
 
 
 ## True when `read` holds every fighter picked in the room.
@@ -314,15 +328,29 @@ func _told_cards(others: PackedInt32Array) -> Array:
 	var all: Array = Array(others) + [net.me]
 	all.sort()
 	for seat: int in all:
-		out.append([seat, PlayerNames.clean(player_name) if seat == net.me else _names.get(seat, ""), card if seat == net.me else _cards.get(seat, {})])
+		out.append([seat, _clean(player_name) if seat == net.me else _names.get(seat, ""), card if seat == net.me else _cards.get(seat, {})])
 		for one in _more_of(seat):
-			out.append([seat, PlayerNames.clean(one.get("name", "")), one.get("card", {})])
+			out.append([seat, _clean(one.get("name", "")), one.get("card", {})])
 	return out
+
+
+## Asks for the page of the k-th player of `seat`'s computer; page_of() has it once it is there. Only somebody in the room is asked.
+func ask_page(seat: int, k := 0) -> void:
+	if seat == net.me:
+		_shown_pages[[seat, k]] = own_page.call(k) if own_page.is_valid() else {}
+	else:
+		_shown_pages[[seat, k]] = null
+		_tell(seat, {"look": k})
+
+
+## null: no answer yet; {}: closed.
+func page_of(seat: int, k := 0) -> Variant:
+	return _shown_pages.get([seat, k])
 
 
 ## The card of player i of this match, {}: not told.
 func card_of(i: int) -> Dictionary:
-	var beside: Array = room_cards.filter(func(one: Array) -> bool: return one[0] == _seats[i]) if i < _seats.size() else []
+	var beside: Array = rated.on(room_cards).filter(func(one: Array) -> bool: return one[0] == _seats[i]) if i < _seats.size() else []
 	var k: int = i - _seats.find(_seats[i]) if not beside.is_empty() else 0
 	return beside[k][2] if k < beside.size() else {}
 
@@ -387,7 +415,10 @@ func confirm() -> void:
 	if over != "":
 		return
 	if session == null:
-		if can_start():
+		if net.me == 0 and rated.want != "" and rated.going == "" and rated.offered(rules, people(Array(net.peers()))):
+			if can_start():
+				rated.ask(rated.want)
+		elif can_start():
 			_start(net.peers())
 		else:
 			_start_wanted = net.me == 0 and not (net.peers().is_empty() and net.joining().is_empty())  # _lobby starts it once all are ready
@@ -408,13 +439,20 @@ func is_bot(player: int) -> bool:
 	return player >= 0 and player < _seats.size() and _gone.has(_seats[player])
 
 
+## A name as it is shown. A stranger's goes through the list of slurs too; "" is "P2".
+func _clean(text: String) -> String:
+	return PlayerNames.decent(text) if stranger else PlayerNames.clean(text)
+
+
 func leave() -> void:
 	net.close()
 
 
 func _end(why: String) -> bool:
 	over = why
-	net.close()
+	rated.broke(_out("") != "")
+	if rated.id == "":
+		net.close()  # else leave() does, or the room, once it has settled the fight
 	return false
 
 
@@ -432,6 +470,8 @@ func _back_in(open: bool, when := "") -> String:
 
 ## Can a friend still join with the room's code? Not once the host is gone: the room server holds the room for him.
 func open_to_join() -> bool:
+	if stranger:
+		return false
 	if net.me == 0:
 		return over == ""  # ended: his room is closed
 	return session == null or (0 in _seats and not _gone.has(0) and not net.left.has(0))
@@ -440,7 +480,12 @@ func open_to_join() -> bool:
 ## The host's, when the last other player has gone: the lobby again under the same code, so a friend's 5 s Wi-Fi gap
 ## does not cost a new room and a new code. Nothing of the match is kept; who is linked says who he is again.
 func _to_lobby() -> void:
+	if stranger:
+		_end(_out("Your opponent left"))
+		return
 	print("NET seat %d is alone: the room is a lobby again" % net.me)
+	rated.broke(_out("") != "")
+	_give_back_rules()
 	session = null
 	me = -1
 	_seats = PackedInt32Array()
@@ -564,6 +609,9 @@ func _play(others: PackedInt32Array, local_input: int, others_input := PackedInt
 		net.close()  # cut off, and they fight on: their seat in the room is free for the others' rematch
 	_say_waiting(others)
 	if not _reopened and session.decided():
+		if rated.running():
+			var end: Array[int] = session.verdict()
+			rated.decided(_seats[end[0]] if end[0] >= 0 else -1, end[1], end[2])
 		_reopen()
 	if _reopened and net.me == 0:
 		_tell_picks(others)
@@ -635,6 +683,7 @@ func _again(from := -1) -> void:
 			_until = _open_until
 		if from >= 0:
 			_done[from] = true
+			_agreed[from] = true
 		for seat: int in _choosing.keys() + ([net.me] if choosing else []):
 			_done[seat] = true
 			if not _given.has(seat) and now < _open_until:
@@ -642,6 +691,8 @@ func _again(from := -1) -> void:
 				_until = now + CHOOSE_MS
 		if first:
 			_tell_myself()
+		if stranger and not (Array(_live()) + [net.me]).all(func(seat: int) -> bool: return _agreed.has(seat)):
+			return
 	var ready: bool = net.joining().is_empty()
 	for seat in net.peers():
 		if _reopened and not seat in _live():
@@ -704,6 +755,8 @@ func hurry() -> int:
 
 ## The results' two lines: who is choosing a fighter or the map and who has taken which one for the next match; what Again waits for.
 func choice_line() -> String:
+	if stranger:
+		return "Rematch: both of you must press it" if hurry() != 0 else ""
 	var busy := PackedStringArray()
 	var mapper := ""
 	var out := PackedStringArray()
@@ -740,6 +793,7 @@ func _forget_choice() -> void:
 	next_map = ""
 	_choosing.clear()
 	_open_until = 0
+	_agreed.clear()
 	_until = 0
 	_done.clear()
 	_given.clear()
@@ -917,6 +971,7 @@ func _start(others: PackedInt32Array) -> void:
 	if rules.sudden and seats != Array(_seats):  # a decider's seats are the last match's fighters: someone came or went, so a plain rematch
 		rules.sudden = false
 		rules.seats = PackedInt32Array()
+	_give_back_rules()
 	var lined: Array[PackedStringArray] = []  # LINEUP: the lines, the same way
 	var picks := PackedStringArray()  # mine, else what he last told, else the last match's; a decider: those who were in the fight
 	var called := PackedStringArray()  # the names, the same way
@@ -931,11 +986,11 @@ func _start(others: PackedInt32Array) -> void:
 		if k > 0 and not rules.sudden:
 			var beside: Dictionary = _more_of(seat)[k - 1]
 			picks.append(beside.get("fighter", fighters[last] if again else "knight"))
-			called.append(PlayerNames.clean(beside.get("name", names[last] if again and last < names.size() else "")))
+			called.append(_clean(beside.get("name", names[last] if again and last < names.size() else "")))
 			worn.append(beside.get("alt", rules.alts[last] if again and last < rules.alts.size() else -1))
 			continue
 		picks.append(session.sim.who(last) if rules.sudden and last < fighters.size() else (fighter if seat == net.me else _picks.get(seat, fighters[last] if again else "knight")))
-		called.append(names[last] if k > 0 and last < names.size() else PlayerNames.clean(player_name) if seat == net.me else _names.get(seat, names[last] if again and last < names.size() else ""))
+		called.append(names[last] if k > 0 and last < names.size() else _clean(player_name) if seat == net.me else _names.get(seat, names[last] if again and last < names.size() else ""))
 		var wore: int = rules.alts[last] if again and last < rules.alts.size() else -1
 		worn.append(wore if rules.sudden else (alt if seat == net.me else _alts.get(seat, wore)))
 	if _seats.is_empty():  # the room's first match
@@ -947,6 +1002,9 @@ func _start(others: PackedInt32Array) -> void:
 	if not lined.is_empty():
 		rules.lines = lined
 		picks = PackedStringArray(lined.map(func(l: PackedStringArray) -> String: return l[0]))
+	if rated.begins(seats.size()):
+		_own_rules = rules
+		rules = Rated.fixed(rules)
 	rules.platforms = next_platforms(seats.size())
 	stage_id = _next_stage(seats.size())  # as told ahead
 	_drawn = ""
@@ -954,7 +1012,7 @@ func _start(others: PackedInt32Array) -> void:
 	rules.alts = worn
 	var start := {"start": (randi() & 0x7FFFFFFF) | 1, "delay": _delay(pages),
 		"match": _match % 255 + 1, "seats": seats, "stage": stage_id, "fighters": Array(picks), "names": Array(called),
-		"rules": rules.to_dict()}
+		"rules": rules.to_dict(), "fight": rated.id}
 	for seat in others:
 		_tell(seat, start)
 	for seat in net.peers():
@@ -976,6 +1034,13 @@ func _whole_line(seat: int, k: int, last: int) -> PackedStringArray:
 	while out.size() < rules.line_size:
 		out.append(out[-1])
 	return out
+
+
+## After a fight for rating the room's own rules hold again.
+func _give_back_rules() -> void:
+	if _own_rules != null:
+		rules = _own_rules
+		_own_rules = null
 
 
 ## The place in the match so far of the k-th player on `seat`'s computer, -1: he was not in it.
@@ -1042,6 +1107,7 @@ func _begin(seed_value: int, delay: int, match_id: int, seats: PackedInt32Array,
 	slow = ""
 	_behind.clear()
 	_began = Time.get_ticks_msec()
+	rated.began()
 	net.lock()  # every player's game: from here its own links say who left, not the room
 	print("NET seat %d stage %s fighters %s" % [net.me, stage_id, ",".join(picks)])
 	_setup = {"seed": seed_value, "delay": delay, "seats": Array(seats), "stage": stage_id, "fighters": Array(picks),
@@ -1094,7 +1160,7 @@ func _guest_said(seat: int, msg: Dictionary) -> void:
 		if one is Dictionary:
 			beside.append({"fighter": one.fighter if one.get("fighter") is String and one.fighter in Sim.fighter_list() else "knight",
 				"line": MatchRules.line(one.get("line"), rules.line_size),
-				"name": PlayerNames.clean(one.name) if one.get("name") is String else "", "alt": MatchRules._int(one.get("alt"), -1, -1, MOST - 1),
+				"name": _clean(one.name) if one.get("name") is String else "", "alt": MatchRules._int(one.get("alt"), -1, -1, MOST - 1),
 				"card": Profile.checked(one.get("card"))})
 	if net.me == 0:
 		var free: int = most() - people(Array(net.peers()).filter(func(s: int) -> bool: return s != seat and (_links.has(s) or s in _live())))
@@ -1113,7 +1179,7 @@ func _guest_said(seat: int, msg: Dictionary) -> void:
 	if msg.get("fighter") is String and msg.fighter in Sim.fighter_list():
 		_picks[seat] = msg.fighter
 	if msg.get("name") is String:
-		_names[seat] = PlayerNames.clean(msg.name)
+		_names[seat] = _clean(msg.name)
 	_cards[seat] = Profile.checked(msg.get("card"))
 	_alts[seat] = MatchRules._int(msg.get("alt"), -1, -1, MOST - 1)
 	if msg.get("choosing") is bool and msg.choosing:
@@ -1128,6 +1194,18 @@ func _guest_said(seat: int, msg: Dictionary) -> void:
 func _control(seat: int, msg: Dictionary) -> void:
 	if msg.get("ping") is float:
 		_their_pings[seat] = clampi(int(msg.ping), 0, 5000)
+	if msg.get("look") is float:  # he asks for a page: one answer a half second
+		var now: int = Time.get_ticks_msec()
+		if own_page.is_valid() and now - int(_page_told.get(seat, -PAGE_MS)) >= PAGE_MS:
+			_page_told[seat] = now
+			var k: int = clampi(int(msg.look), 0, MOST - 1)
+			_tell(seat, {"page": own_page.call(k), "of": k})
+		return
+	if msg.has("page"):
+		var of: Array = [seat, MatchRules._int(msg.get("of"), 0, 0, MOST - 1)]
+		if _shown_pages.has(of) and _shown_pages[of] == null:  # none that was not asked for
+			_shown_pages[of] = Profile.checked_page(msg.page)
+		return
 	if net.me == 0 and msg.get("part") is float:
 		if (session == null or (_reopened and (not seat in _seats or _gone.has(seat)))) and _parts.get(seat) != msg.part:
 			_parts[seat] = msg.part
@@ -1150,6 +1228,8 @@ func _control(seat: int, msg: Dictionary) -> void:
 			room_platforms = msg.platforms if msg.get("platforms") is bool else rules.platforms
 		room_lines = _read_lines(msg.get("lines"))
 		room_cards = Profile.checked_room(msg.get("cards"))
+		for one: Array in room_cards:
+			one[1] = _clean(one[1])
 		room_picks = PackedStringArray((msg.picks as Array).slice(0, 64).filter(func(id: Variant) -> bool: return id is String and id in known))
 		return
 	if session == null:
@@ -1227,7 +1307,7 @@ func _take_start(msg: Dictionary) -> void:
 	var told: Variant = msg.get("names")  # labels only, never in the sim: a bad list means the defaults, not a refusal
 	for i in seats.size():
 		var text: Variant = told[i] if told is Array and told.size() == seats.size() else ""
-		called.append(PlayerNames.clean(text) if text is String else "")
+		called.append(_clean(text) if text is String else "")
 	var stage: Variant = msg.get("stage", StageView.IDS[0])  # none (an older host): the first; one this game lacks: refused
 	if not (stage is String and stage in StageView.IDS):
 		return
@@ -1237,8 +1317,12 @@ func _take_start(msg: Dictionary) -> void:
 	if taken.mode == MatchRules.Mode.LINEUP and not taken.sudden and (seats.size() > MatchRules.LINE_MOST or taken.lines.size() != seats.size()
 			or range(seats.size()).any(func(i: int) -> bool: return taken.lines[i][0] != picks[i])):
 		return  # not everybody has a whole line of fighters there are
+	if stranger and not RandomMatch.fair(taken, stage, seats.size()):
+		_end("Your opponent's game did not keep the rules")
+		return
 	stage_id = stage
-	rules = taken
+	rated.started(msg.fight if msg.get("fight") is String else "")
+	rules = Rated.fixed(taken) if rated.begins(seats.size()) else taken  # both play it by the same, whatever he sent
 	_begin(int(msg.start) & 0x7FFFFFFF, clampi(int(msg.delay), 0, 4), clampi(int(msg.match), 1, 255), seats, picks, called)
 
 

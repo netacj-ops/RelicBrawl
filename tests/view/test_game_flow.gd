@@ -1213,6 +1213,11 @@ func test_the_host_changes_the_map_after_an_online_match() -> void:
 			guest.tick(InputFrame.pack(0, 127, 0) if guest.session != null and not guest.session.decided() else InputFrame.NEUTRAL)  # he walks off the edge
 	run.call(game.net.can_start, 3000)
 	game._confirm()
+	run.call(func() -> bool: return game.net.session != null, 3000)
+	game.net.rated.mmr = {0: 1500, 1: 1500}  # both have an account: Ranked is offered too
+	game.match_over.connect(func(_summary: Dictionary) -> void:
+		if not ResultsScreen.more.any(func(one: Array) -> bool: return one[0] == "Save replay"):  # no file is written in a test
+			ResultsScreen.more.append(["Save replay", func() -> void: pass]))
 	run.call(func() -> bool: return game.results != null, 3000)
 	assert_not_null(game.results, "the guest fell")
 	if game.results == null:
@@ -1223,13 +1228,11 @@ func test_the_host_changes_the_map_after_an_online_match() -> void:
 	assert_true(game.results._maps.visible, "he is the host")
 	assert_eq([game.results._maps.text, game.results._maps.get_index()], ["Change map", 1], "beside Rematch")
 	var row: HBoxContainer = game.results._maps.get_parent()
-	var save := CloseView.Choice.new("Save replay", func() -> void: pass, true)
-	row.add_child(save)
+	var words: Array = row.get_children().map(func(b: Button) -> String: return b.text)
+	assert_true("Ranked" in words and "Save replay" in words and "Players" in words, "one does not push the other out: %s" % [words])
 	game.results.pick_map(false)
 	game.results.pick_map(true)
-	assert_lte(row.position.x + row.get_combined_minimum_size().x, ResultsScreen.ROW_END, "the row ends on the screen, Save replay too")
-	row.remove_child(save)
-	save.free()
+	assert_lte(row.position.x + row.get_combined_minimum_size().x, ResultsScreen.ROW_END, "the row ends on the screen, Save replay, Ranked and Players too")
 	assert_false(guest.in_charge(), "the guest gets no button")
 	game.results._unlock()
 	assert_eq(game.results._buttons[0].get_node(game.results._buttons[0].focus_neighbor_right), game.results._maps, "a pad gets there")
@@ -1243,6 +1246,10 @@ func test_the_host_changes_the_map_after_an_online_match() -> void:
 	guest.confirm()
 	run.call(func() -> bool: return false, 40)
 	assert_eq(game.net.session, old, "the rematch waits for him")
+	var here: NetGame = game.net
+	game.net = null
+	game._look_at(game.results, -1)  # the connection is gone, the button still stands
+	game.net = here
 	assert_string_contains(game._hurry.text, "the match starts in")
 	game.picker.back.emit()
 	assert_null(game.picker, "back: the results")

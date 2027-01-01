@@ -68,6 +68,7 @@ const KNOWN: Array[String] = [
 	"player_card.gd:_init",  # the room and the versus screen
 	"player_names.gd:load_file",
 	"player_names.gd:save_file",
+	"rank.gd:picture",  # the room's cards and the results: never in a fight
 	"records.gd:load_file",
 	"records.gd:save_file",
 	"records.gd:feats",

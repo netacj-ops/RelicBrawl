@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node test/rooms.test.mjs"
+    "test": "node test/rooms.test.mjs && node test/rated.test.mjs && node test/random.test.mjs"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.0.1",

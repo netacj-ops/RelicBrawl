@@ -18,3 +18,28 @@ Made by tools/art/sfx/make_ui_sfx.py: tones synthesised in numpy (drums, gongs, 
 | ui/versus_slam | Kenney Impact Sounds (kenney.nl) | impactMining_003.ogg | CC0 1.0 |
 
 `storm_pass.ogg` and `storm_drift.ogg` (the cloud transitions, view/transition.gd) use no sample: band-passed noise made in numpy by `tools/art/sfx/make_storm_sfx.py`.
+
+## Ranks, duels, titles, cards, Blood Oath, random match
+
+The files (own/ui_<name>_0.ogg) are not in git: tools/art/sfx/own_sounds.sh brings them into an export. Made by tools/art/sfx/make_rank_sfx.py, in the same way. Those not in the table (rating_count, duel_offer, duel_stake) use no sample.
+
+| sound | pack | file | licence |
+|---|---|---|---|
+| ui/card_unlock | Kenney Impact Sounds (kenney.nl) | impactPlate_medium_001.ogg | CC0 1.0 |
+| ui/card_unlock | Kenney RPG Audio (kenney.nl) | metalLatch.ogg | CC0 1.0 |
+| ui/duel_accept | Kenney Impact Sounds (kenney.nl) | impactMetal_light_002.ogg | CC0 1.0 |
+| ui/duel_accept | Kenney Impact Sounds (kenney.nl) | impactMetal_light_004.ogg | CC0 1.0 |
+| ui/duel_accept | Kenney RPG Audio (kenney.nl) | drawKnife1.ogg | CC0 1.0 |
+| ui/legendary_unlock | Kenney Impact Sounds (kenney.nl) | impactBell_heavy_001.ogg | CC0 1.0 |
+| ui/legendary_unlock | Kenney Impact Sounds (kenney.nl) | impactPlate_medium_001.ogg | CC0 1.0 |
+| ui/legendary_unlock | Kenney RPG Audio (kenney.nl) | metalLatch.ogg | CC0 1.0 |
+| ui/line_next | Kenney RPG Audio (kenney.nl) | footstep05.ogg | CC0 1.0 |
+| ui/match_found | Kenney Impact Sounds (kenney.nl) | impactBell_heavy_003.ogg | CC0 1.0 |
+| ui/rank_down | Kenney Impact Sounds (kenney.nl) | impactMining_002.ogg | CC0 1.0 |
+| ui/rank_down | Kenney Impact Sounds (kenney.nl) | impactMining_004.ogg | CC0 1.0 |
+| ui/rank_up | Kenney Impact Sounds (kenney.nl) | impactBell_heavy_001.ogg | CC0 1.0 |
+| ui/rank_up | Kenney Impact Sounds (kenney.nl) | impactMetal_medium_001.ogg | CC0 1.0 |
+| ui/rating_down_end | Kenney Impact Sounds (kenney.nl) | impactMetal_heavy_002.ogg | CC0 1.0 |
+| ui/rating_up_end | Kenney Impact Sounds (kenney.nl) | impactPlate_medium_003.ogg | CC0 1.0 |
+| ui/title_unlock | Kenney Impact Sounds (kenney.nl) | impactPlate_medium_001.ogg | CC0 1.0 |
+| ui/title_unlock | Kenney RPG Audio (kenney.nl) | metalLatch.ogg | CC0 1.0 |

@@ -2525,8 +2525,10 @@ His other effect sheets are **not** AI art, each is drawn by our own scripts, no
 
 `art/ui/select/sit_impi_*.png` (his seats by the fire): **AI art**, 31 December 2026, drawn with Google's Nano Banana, by Flow; toned to the camp's light, cut and reduced by script.
 
-`art/ui/cards/longships.png`, `b_impi.png`, `b_knight.png` (player cards): **AI art**, 31 December 2026, drawn with Google's Nano Banana; cut to a strip, brought down to 320 x 56 and 64 colours by `tools/art/ui/card_strips.py`. The other files of `art/ui/cards/` are strips cut by the same script from the game's own map paintings (`art/ui/close/`, logged above), until each has a picture of its own.
+`art/ui/cards/longships.png`, `b_impi.png`, `b_knight.png` (player cards): **AI art**, 31 December 2026, drawn with Google's Nano Banana 2.1 in Google Flow; cut to a strip, brought down to 320 x 56 and 64 colours by `tools/art/ui/card_strips.py`. The other files of `art/ui/cards/` are strips cut by the same script from the game's own map paintings (`art/ui/close/`, logged above), until each has a picture of its own.
 
 `art/ui/portraits/hud/<fighter>_line.png` (the small heads of a Blood Oath line) and `art/ui/select/hold_title_3.png`, `hold_title_5.png`: cut by `tools/art/ui/line_heads.py` and `tools/art/ui/select_title.py` from pictures listed above; no new image model work.
 
 `art/ui/tower/tower.png`, `heads.png` and `far.png` (Conquest's tower, the stone heads in its arches, the land behind it): **AI art**, 31 December 2026, drawn with Google's Nano Banana 2.1, 0 credits; joined, cut, cleaned and brought down to the game's dots by `tools/art/ui/tower_art.py`, which also bakes `edge.png` from the tower. `banner.png` is cut from the menu's ribbon, `torch.png` is **drawn by that script**; the clouds, fires, smoke, rain and arrows are drawn by code.
+
+`art/ui/ranks/<1..8>_{64,24}.png` (the signs of the eight ranks by MMR): **AI art**, 31 December 2026, made with Google's "Nano Banana 2.1" in Google Flow; cut and reduced by script, two of them mended by hand.

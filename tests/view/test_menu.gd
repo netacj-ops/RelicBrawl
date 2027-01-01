@@ -71,7 +71,7 @@ func test_without_webrtc_host_and_join_are_greyed_out_at_once() -> void:
 	var m: Menu = add_child_autofree(Menu.new())
 	watch_signals(m)
 	for b: Button in m.find_children("*", "Button", true, false):
-		assert_eq(b.disabled, b.text in ["Online", "Host", "Join"], b.text)
+		assert_eq(b.disabled, b.text in ["Online", "Random match", "Host", "Join", "Friends"], b.text)
 	assert_false(m._code.editable, "no code to type")
 	assert_true(m._why.visible and m.scene.offline != "", "the line is shown at once")
 	assert_eq(m._why.text, Menu.NO_ONLINE)
@@ -104,7 +104,7 @@ func test_the_bottom_button_goes_back_and_a_key_brings_the_focus_back() -> void:
 	m._online.grab_focus()
 	_press(JOY_BUTTON_B, m.get_viewport())
 	assert_true(m._net.visible and not m._main.visible, "Online opens in the same place")
-	assert_eq((m.get_viewport().gui_get_focus_owner() as Button).text, "Host")
+	assert_eq((m.get_viewport().gui_get_focus_owner() as Button).text, "Random match")
 	_press(JOY_BUTTON_A, m.get_viewport())
 	assert_true(m._main.visible and not m._net.visible, "back to the first list")
 	assert_eq(m.get_viewport().gui_get_focus_owner(), m._online, "on the line it was left by")
@@ -372,3 +372,20 @@ func test_who_has_settled_does_not_move() -> void:
 		for t in range(pair[2], 1500):
 			cells[MenuScene.Man.cell_at(who[0], who[2], t)] = true
 		assert_eq(cells.size(), 1, "%s, %s" % [pair[0], who[0]])
+
+
+## Without the relay's counter the server keeps random match closed: the menu says it, before anybody has chosen a fighter.
+func test_a_closed_random_match_says_so_on_its_line() -> void:
+	Menu.online = true
+	RandomMatch.closed = true
+	var m: Menu = add_child_autofree(Menu.new())
+	watch_signals(m)
+	var b: Button = m.find_children("*", "Button", true, false).filter(func(one: Button) -> bool: return one.text == "Random match")[0]
+	m._choose(b, b.text)
+	assert_eq(m.scene.note, RandomMatch.CLOSED)
+	b.pressed.emit()
+	assert_signal_not_emitted(m, "random")
+	assert_eq(m._why.text, RandomMatch.CLOSED)
+	RandomMatch.closed = false
+	b.pressed.emit()
+	assert_signal_emitted(m, "random")
