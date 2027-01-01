@@ -529,11 +529,11 @@ func test_the_rum_soaks_and_only_then_the_blast_burns() -> void:
 		seen.append_array(_step(sim, N, 200))
 		assert_eq(_of(seen, "hit").size(), 1)
 		assert_eq(_of(seen, "ignite").size(), soaked)
-		assert_eq(_of(seen, "damage").size(), 10 * soaked if sim.fighters[1].lives == 9 else 0)
+		assert_eq(_of(seen, "damage").size(), 12 * soaked if sim.fighters[1].lives == 9 else 0)
 		assert_true(seen.all(func(e: Dictionary) -> bool: return e.type != "damage" or Sim.striker(e) == 0), "his fire")
 		assert_eq(me.wet(1), 0, "burnt out")
 		hurt.append(sim.fighters[1].percent)
-	assert_gt(hurt[1], hurt[0] + 10000)
+	assert_between(hurt[1] - hurt[0], 21600, 27000, "12 times 1.5 %, x1.2, and the lit blast's quarter more")
 
 
 func test_the_bottle_soaks_whom_it_hits_and_dries() -> void:
@@ -663,7 +663,7 @@ func test_the_rum_among_eight() -> void:
 			assert_eq(me.wet(6), -19)
 			assert_between(me.wet(7), 480 - 101 - Fighter.WET_STEP, 480 - 101 + Fighter.WET_STEP)
 	assert_eq([me.wet(6), me.wet(7), others], [0, 0, []])
-	assert_eq(sim.fighters.map(func(f: Fighter) -> int: return f.percent), [0, 0, 0, 0, 0, 0, 10 * Sim.BURN_HIT, 0])
+	assert_eq(sim.fighters.map(func(f: Fighter) -> int: return f.percent), [0, 0, 0, 0, 0, 0, 12 * Sim.BURN_HIT, 0])
 
 
 # --- the ghost ship, the plank ---
