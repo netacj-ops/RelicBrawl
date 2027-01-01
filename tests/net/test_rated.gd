@@ -218,7 +218,7 @@ func test_the_line_ends_on_the_rooms_numbers() -> void:
 		while not line.done() and took < 900:
 			line._process(1.0 / 60.0)
 			took += 1
-		assert_eq(line._sides.map(func(s: RatingLine.Side) -> Array: return [int(s.at), s.rank]), [[r.now, Rank.of(r.now)], [r.foe_now, Rank.of(r.foe_now)]], "after %d ticks" % took)
+		assert_eq(line._sides.map(func(s: RatingLine.Lane) -> Array: return [int(s.at), s.rank]), [[r.now, Rank.of(r.now)], [r.foe_now, Rank.of(r.foe_now)]], "after %d ticks" % took)
 		assert_true(took > 100 or r.won < 0)
 	var short: RatingLine = add_child_autofree(RatingLine.new("ranked", "ACE", "TEMUR", 1200, 1200))
 	short.take({"won": 1, "points": 16, "from": 1200, "now": 1216, "foe_from": 1200, "foe_now": 1184})

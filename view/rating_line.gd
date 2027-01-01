@@ -22,7 +22,7 @@ static var _day := ""  # of the last ranked one shown, this visit
 
 
 ## One player's line.
-class Side:
+class Lane:
 	var who := ""
 	var from := 0
 	var now := 0
@@ -52,7 +52,7 @@ class Side:
 
 var _kind := ""
 var _won := -2  # -2: the room has not said yet; -1: no contest
-var _sides: Array[Side] = []
+var _sides: Array[Lane] = []
 var _run := 90
 var _ticks := 0.0
 var _told := 0.0
@@ -66,7 +66,7 @@ func _init(kind: String, me: String, foe: String, mine: int, his: int) -> void:
 	size = StageView.SCREEN
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_sides = [Side.new(me, mine, mine), Side.new(foe, his, his)]
+	_sides = [Lane.new(me, mine, mine), Lane.new(foe, his, his)]
 	_voice.bus = &"SFX"
 	_voice.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	add_child(_voice)
@@ -75,7 +75,7 @@ func _init(kind: String, me: String, foe: String, mine: int, his: int) -> void:
 ## The room's word: Rated.result.
 func take(r: Dictionary) -> void:
 	_won = r.won
-	_sides = [Side.new(_sides[0].who, r.from, r.now), Side.new(_sides[1].who, r.foe_from, r.foe_now)]
+	_sides = [Lane.new(_sides[0].who, r.from, r.now), Lane.new(_sides[1].who, r.foe_from, r.foe_now)]
 	_run = RUN[_kind]
 	var today: String = Time.get_date_string_from_system()
 	if _kind == "ranked":
@@ -88,7 +88,7 @@ func take(r: Dictionary) -> void:
 
 
 func done() -> bool:
-	return _won > -2 and _sides.all(func(s: Side) -> bool: return s.at == s.now and s.halt == 0)
+	return _won > -2 and _sides.all(func(s: Lane) -> bool: return s.at == s.now and s.halt == 0)
 
 
 ## Both at their new numbers, at once.
@@ -126,11 +126,11 @@ func _process(delta: float) -> void:
 			b[0] += b[1] * delta * 60.0
 	_bits = _bits.filter(func(b: Array) -> bool: return b[2] > 0.0)
 	queue_redraw()
-	if done() and _bits.is_empty() and _sides.all(func(s: Side) -> bool: return s.struck >= 20):
+	if done() and _bits.is_empty() and _sides.all(func(s: Lane) -> bool: return s.struck >= 20):
 		set_process(false)
 
 
-func _step(s: Side, ticks: float) -> void:
+func _step(s: Lane, ticks: float) -> void:
 	if s.halt > 0:
 		s.halt = maxi(s.halt - int(ceilf(ticks)), 0)
 		if s.halt == 0:  # the line starts anew under the next sign
@@ -162,11 +162,11 @@ func _step(s: Side, ticks: float) -> void:
 		else:
 			_bit(here + Vector2(_chance(0.0, 14.0), 3.0), Vector2(0.0, _chance(0.15, 0.4)), 34.0, ASH)
 			if _kind == "duel":  # what one loses flows across to the other
-				var other: Side = _sides[1] if s == _sides[0] else _sides[0]
+				var other: Lane = _sides[1] if s == _sides[0] else _sides[0]
 				_bits.append([here, Vector2.ZERO, 46.0, HOT, Vector2(other.x(), _y(other))])
 
 
-func _y(s: Side) -> float:
+func _y(s: Lane) -> float:
 	return ROWS[_sides.find(s)]
 
 
@@ -203,7 +203,7 @@ func _draw() -> void:
 
 
 ## The number over the marker and beside it what came or went.
-func _say_number(s: Side, y: float) -> void:
+func _say_number(s: Lane, y: float) -> void:
 	var words: String = str(int(s.at))
 	var more: String = "no contest" if _won < 0 else "%s%d" % ["+" if s.moved() >= 0 else "-", absi(s.moved())]
 	var wide: float = PixelLetters.wide(words)
@@ -212,7 +212,7 @@ func _say_number(s: Side, y: float) -> void:
 	CloseView.say(self, x + wide + 12.0, y, more, Tempest.CREAM if _won < 0 or s.moved() >= 0 else CloseView.QUIET)
 
 
-func _draw_line(s: Side) -> void:
+func _draw_line(s: Lane) -> void:
 	var mine: bool = s == _sides[0]
 	var y: float = _y(s)
 	var tall: float = 5.0 if mine else 3.0
