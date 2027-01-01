@@ -1622,7 +1622,7 @@ static func _walled(f: Fighter) -> bool:
 	return wall != null and wall.wall != Moves.NONE
 
 
-const STANDARDS: Array[Vector2i] = [Vector2i(22, 72), Vector2i(18, 62), Vector2i(38, 165), Vector2i(24, 58)]  # wolf, boar, horse, minotaur
+const STANDARDS: Array[Vector2i] = [Vector2i(22, 72), Vector2i(18, 62), Vector2i(38, 165), Vector2i(24, 71)]  # wolf, boar, horse, minotaur
 
 
 ## What he does before the rules all share, inside the floor: the javelin at one off the stage (dice 0 to 29) or far away (12 to 29),
