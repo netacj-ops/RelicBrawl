@@ -38,6 +38,7 @@ const CLOUD := 0.89  # a cloud before the sun takes the map to 95 % at the deepe
 const BLEND := 5  # frames a body takes from one light to another
 const RISE := 0.26  # of what is missing, each frame
 const FALL := 0.11
+const BROKEN := [[1.0, 1.0], [0.5, 0.6], [0.8, 1.35], [0.4, 0.8]]  # the shafts of a sun or moon: how strong and how wide each is
 const GLOWS := "res://content/attack_lights.json"
 const SHARP := preload("res://view/sharp_pixels.gdshader")
 const GRADE := preload("res://art/shaders/stage_grade.gdshader")
@@ -66,6 +67,7 @@ var _now := 0
 var _bear := -1  # whose ghost bear stands (_bear_of)
 var grade: ShaderMaterial = null  # the stage's layers' material (main.gd): on Full its shader also makes the haze, the darker foreground and corners
 var _pool := Node2D.new()  # the main light's pool on the deck, added
+var _front := Node2D.new()  # the shafts once more, faint, over the fighters
 var _beams := Node2D.new()  # its shafts, added
 var wave := {}  # a finishing blow's shockwave (Finisher.wave())
 var _glow := Node2D.new()  # a hit's light on the floor, added
@@ -116,7 +118,26 @@ static func block(id: String) -> Dictionary:
 		return {}
 	var out: Dictionary = BASE.merged(own, true)
 	out.cast = (BASE.cast as Dictionary).merged(own.get("cast", {}), true)
-	return out
+	return _lift(out)
+
+
+## How much light a map's air and shafts take, 0.25 to 1: a pale day has its light already, a night or a sunset takes all of it.
+static func room(m: Dictionary) -> float:
+	return clampf(1.45 - 1.9 * Color(String(m.ambient)).get_luminance(), 0.25, 1.0)
+
+
+## The map's own mood with its source's light added: a brighter pool on the deck from the source's side, the haze in the
+## key's colour, longer shadows away from it, the key's colour in the lights and the shade's in the darks. Each a step from
+## the map's own values, so every map keeps its character.
+static func _lift(m: Dictionary) -> Dictionary:
+	m.pool = minf(float(m.pool) + 0.16, float(LIMITS.pool[1]))
+	m.shade = minf(float(m.shade) + 0.06, float(LIMITS.shade[1]))
+	m.lit = float(m.lit) + 0.08
+	m.haze = ["#" + Color(String(m.haze[0])).lerp(Color(String(m.key)), 0.5).to_html(false), float(m.haze[1]) + 0.1 * room(m)]
+	m.cast = (m.cast as Dictionary).merged({"alpha": minf(float(m.cast.alpha) + 0.1, 0.85), "fall": float(m.cast.fall) * 1.5,
+		"lean": clampf(float(m.cast.lean) * 1.8, -LEAN, LEAN)}, true)
+	m.tone = 0.14  # the colour script (art/shaders/stage_grade.gdshader)
+	return m
 
 
 ## The light on a fighter's drawing on stage `id`, for FramePlayer.set_light().
@@ -132,7 +153,7 @@ static func key_light(m: Dictionary, full: bool) -> Dictionary:
 	return {"strong": 1.0, "reach": 1.0 if full else 0.0, "ambient": m.ambient, "ambient_strength": m.ambient_strength,
 		"exposure": m.exposure, "rim_dir": m.dir, "key": m.key, "key_strength": m.key_strength, "lit": m.lit,
 		"lit_tint": m.lit_tint, "shadow_c": m.shadow, "shade": m.shade, "rim_px": int(m.rim_px),
-		"drama": DRAMA, "outline": m.outline if full else 0.0}
+		"drama": DRAMA, "bold": 1.0 if full else 0.0, "outline": m.outline if full else 0.0}
 
 
 func _init() -> void:
@@ -144,6 +165,9 @@ func _init() -> void:
 	_beams.material = add
 	_beams.draw.connect(_draw_beams)
 	add_child(_beams)
+	_front.material = add
+	_front.z_index = Doll.Z_SPAN * 5
+	add_child(_front)
 	for i in MatchRules.SEATS:
 		var s := Shade.new()
 		s.visible = false
@@ -195,6 +219,11 @@ static func dress(material: ShaderMaterial, values: Dictionary, line := Vector2(
 		var haze: Array = values.get("haze", BASE.haze)
 		material.set_shader_parameter("edges", clampf(float(values.get("edges", 0.0)), 0.0, LIMITS.edges[1]))
 		material.set_shader_parameter("front", clampf(float(values.get("front", 0.0)), 0.0, LIMITS.front[1]))
+		material.set_shader_parameter("tone", float(values.get("tone", 0.0)))
+		material.set_shader_parameter("bold", 0.45 + 0.55 * room(BASE.merged(values)))
+		material.set_shader_parameter("src_c", Color(String(values.get("key", "#ffffff"))))
+		material.set_shader_parameter("tone_lo", Color(String(values.get("ambient", "#808080"))))
+		material.set_shader_parameter("tone_hi", Color(String(values.get("key", "#ffffff"))))
 		material.set_shader_parameter("haze", Color(String(haze[0]), float(haze[1])))
 		material.set_shader_parameter("grade", Vector3(float(values.get("mute", 0.0)), float(values.get("contrast", 0.0)), float(values.get("sink", 0.0))))
 		material.set_shader_parameter("sky", float(values.get("sky", 0.0)))
@@ -511,6 +540,7 @@ func follow(frames: Array, sim: Sim) -> void:
 						grade.set_shader_parameter("day", 0.55 + 0.45 * now / maxf(float(l.strength), 0.01))
 					break
 		if not _lights.is_empty():
+			grade.set_shader_parameter("src", t * (_lights[0].at as Vector2) / view)
 			_breathe()
 		if off.has("picture"):
 			grade.set_shader_parameter("any_light", 0.0)
@@ -583,6 +613,7 @@ func _picture(t: Transform2D, view: Vector2, lit: float, ticks: int) -> void:
 	for l: Dictionary in _lights:
 		if not l.far:
 			spots.append([t * (l.at as Vector2) * k, float(l.reach) * 0.7 * wide, (l.colour as Color) * (0.6 * level_of(l, ticks))])
+			spots.append([t * (l.at as Vector2) * k, maxf(float(l.reach) * 0.25, 44.0) * wide, (l.colour as Color) * (0.9 * level_of(l, ticks))])  # and its glow close round it: a torch, a fire, a window
 	if not _lights.is_empty():
 		for fire: Dictionary in _fires.values():
 			var burn: float = float(fire.strength) * (0.9 + 0.1 * sin(ticks * 0.7) * sin(ticks * 0.23))  # the flame's own slight flicker, as on the bodies (view/sword_fire.gd)
@@ -634,6 +665,13 @@ func _draw_pool() -> void:
 ## The key light's shafts through the haze: soft-edged, fading in from their start and out over the floor.
 func _draw_beams() -> void:
 	var beams: Dictionary = _mood.get("shafts", {})
+	RenderingServer.canvas_item_clear(_front.get_canvas_item())
+	var own: bool = beams.is_empty() and not _lights.is_empty() and _lights[0].far and _floor.position.y - _lights[0].at.y > 230.0
+	if own:  # a sun or moon high over the deck: four shafts from it down to the deck, none alike, as through broken cloud
+		var at: Vector2 = _lights[0].at
+		beams = {"from": [at.x, at.y], "wide": 60, "alpha": 0.11 * room(_mood), "slope": []}
+		for n in BROKEN.size():
+			beams.slope.append((_floor.position.x + _floor.size.x * (0.22 + 0.19 * n) - 60.0 * n - at.x) / (_floor.position.y - at.y))
 	if beams.is_empty() or _level != FULL:
 		return
 	var y: float = _floor.position.y
@@ -643,7 +681,9 @@ func _draw_beams() -> void:
 	var light := Color(String(_mood.key))
 	var slopes: Array = beams.slope
 	# it fades in from its start and out to the floor line; across, full in its middle half and out to nothing at `wide`
-	var rows: Array = [[from.y + 20.0, 0.0], [from.y + 110.0, 1.0], [y - 50.0, 1.0], [y - 2.0, 0.0]]  # shortcut: it ends at the floor line; in the sample the map's own floor covered its last third
+	var rows: Array = [[from.y + 20.0, 0.0], [from.y + 110.0, 1.0], [y - 50.0, 1.0], [y - 2.0, 0.0]]
+	if own:  # thinner where it passes the clouds, full over the fight
+		rows = [[from.y + 20.0, 0.0], [from.y + 90.0, 0.55], [lerpf(from.y, y, 0.5), 0.35], [y - 90.0, 1.0], [y - 40.0, 0.8], [y - 2.0, 0.0]]  # shortcut: it ends at the floor line; in the sample the map's own floor covered its last third
 	var across: Array = [[-1.0, 0.0], [-0.25, 1.0], [0.25, 1.0], [1.0, 0.0]]
 	for i in slopes.size():
 		for k in rows.size() - 1:
@@ -653,10 +693,19 @@ func _draw_beams() -> void:
 				for c: Array in [[k, j], [k, j + 1], [k + 1, j + 1], [k + 1, j]]:
 					var row: Array = rows[c[0]]
 					var col: Array = across[c[1]]
-					pts.append(Vector2(from.x + float(slopes[i]) * (float(row[0]) - from.y) + 60.0 * i + wide * float(col[0]), row[0]))
-					cols.append(Color(light, float(beams.alpha) * float(row[1]) * float(col[1])))
+					var part: Array = BROKEN[i] if own else [1.0, 1.0]
+					pts.append(Vector2(from.x + float(slopes[i]) * (float(row[0]) - from.y) + 60.0 * i + wide * float(part[1]) * float(col[0]), row[0]))
+					cols.append(Color(light, float(beams.alpha) * float(part[0]) * float(row[1]) * float(col[1])))
 				pieces.append([pts, cols])
 	_lay(_beams, pieces)
+	if own:  # and a breath of them over the fighters
+		var faint: Array = []
+		for piece: Array in pieces:
+			var cols := PackedColorArray()
+			for c: Color in piece[1]:
+				cols.append(Color(c, c.a * 0.3))
+			faint.append([piece[0], cols])
+		_lay(_front, faint)
 
 
 ## Many polygons ([points, colours]) as one drawing, cut into the triangles draw_polygon() cuts them into.
