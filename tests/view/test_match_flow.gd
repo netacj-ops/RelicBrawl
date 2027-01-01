@@ -547,6 +547,15 @@ func test_blood_oath_is_lent_and_taken_back() -> void:
 	await wait_process_frames(1)
 
 
+## Who joins with a code never sits at the camp fire, and still shows his page to who asks.
+func test_a_guest_by_code_shows_his_page() -> void:
+	var game := _game()
+	game._go_online("test", LoopbackTransport.new(LoopbackTransport.hub(5, 0, 0, 0), 1))
+	assert_true(game.net.own_page.is_valid())
+	game.net.leave()
+	await wait_process_frames(1)
+
+
 ## With stage choice Random a match starts without the select, but who asks for it gets it.
 func test_random_still_shows_the_stages_to_who_asks() -> void:
 	var rules := MatchRules.new()

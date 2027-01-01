@@ -90,7 +90,8 @@ func _process(_delta: float) -> void:
 				_at = t + PING_MS
 				_ws.send_text(JSON.stringify({"hello": _key}.merged(own())))
 			while _ws != null and _ws.get_available_packet_count() > 0:
-				var d: Variant = JSON.parse_string(_ws.get_packet().get_string_from_utf8())
+				var text: String = _ws.get_packet().get_string_from_utf8()
+				var d: Variant = JSON.parse_string(text) if text != "pong" else null
 				if d is Dictionary:
 					_take(d)
 			if _ws != null and t >= _at:
