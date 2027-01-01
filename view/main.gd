@@ -325,6 +325,7 @@ func _top_screen() -> String:
 
 ## A lambda left in a static var is freed after the engine's own parts: that broke the memory on closing.
 func _exit_tree() -> void:
+	TitleScreen.settle()
 	_end_gap()
 	_drop_made()
 	Transition.wait = Callable()

@@ -6,6 +6,10 @@ extends GutTest
 const Main := preload("res://view/main.gd")
 
 
+func after_each() -> void:
+	TitleScreen.settle()
+
+
 func _cached(warrior: String) -> int:
 	return (FramePlayer._cache[warrior].strips as Dictionary).size() if FramePlayer._cache.has(warrior) else 0
 

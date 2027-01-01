@@ -189,6 +189,14 @@ func _take_in() -> void:
 			_next()
 
 
+## Waits for the fight being read: the game must not close under its thread.
+static func settle() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+	_came = []
+
+
 static func _read_beside(path: String, kept: Array) -> void:
 	_came = Duel.read(path, kept, true)
 	reading = false
@@ -207,6 +215,8 @@ func _process(delta: float) -> void:
 		_duel.modulate = Color(GRADE, clampf(minf(n, _duel.ticks.size() - 1 - n) / float(SEAM), 0.0, 1.0))
 		_duel.show_tick(n)
 	_frames += 1
+	if _frames == 2 and under is Menu:  # its words and men take their places now and are drawn once, not first as the title goes
+		(under as Menu).scene._process(0.0)
 	if _frames == WARM:
 		_draw_under(false)
 	var cell: int = now / WAVE_TICKS % 4
