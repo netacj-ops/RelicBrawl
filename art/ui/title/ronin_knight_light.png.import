@@ -2,16 +2,15 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bo8ihh2to46km"
-path="res://.godot/imported/title_plate.png-41328e33510daa5917a928887e482387.ctex"
+path="res://.godot/imported/ronin_knight_light.png-626cb624f0cd4fde0685ac38478b20c6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/bg/title_plate.png"
-dest_files=["res://.godot/imported/title_plate.png-41328e33510daa5917a928887e482387.ctex"]
+source_file="res://art/ui/title/ronin_knight_light.png"
+dest_files=["res://.godot/imported/ronin_knight_light.png-626cb624f0cd4fde0685ac38478b20c6.ctex"]
 
 [params]
 

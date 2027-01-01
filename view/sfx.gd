@@ -150,6 +150,9 @@ var skip := 0.0  # seconds into its take the next sound starts (view/effects.gd 
 
 var names := PackedStringArray()  # who each player is, from view/effects.gd: his own takes go before the shared ones
 
+var _due: Array[String] = []  # slots still to be read
+var _there := {}  # a folder: the sounds in it
+
 
 func _init() -> void:
 	for slot: String in SLOTS:
@@ -162,19 +165,40 @@ func _init() -> void:
 			_load_takes(OWN_DIR, who + "_" + slot)
 
 
-## A fighter's own takes, once his pack has arrived (view/packs.gd): at _init they were not there yet.
+## A fighter's own takes, once his pack has arrived (view/packs.gd): at _init they were not there yet. bring() reads them.
 func read_own(who: String) -> void:
 	_ready_for.clear()
 	for slot: String in OWN if OWN_ON else {}:
 		if not takes.has(who + "_" + slot):
-			_load_takes(OWN_DIR, who + "_" + slot)
+			_due.append(who + "_" + slot)
+	_there.erase(OWN_DIR)
+
+
+## Reads what read_own() asked for, about `ms` a call; false: none was left.
+func bring(ms: int) -> bool:
+	if _due.is_empty():
+		return false
+	var until: int = Time.get_ticks_msec() + ms
+	while not _due.is_empty() and Time.get_ticks_msec() < until:
+		_load_takes(OWN_DIR, _due.pop_back())
+	return true
+
+
+## The sounds in `dir`, looked up once: asking for each of the thousands of takes that are not there held the browser for seconds.
+func _list(dir: String) -> Dictionary:
+	if not _there.has(dir):
+		var all := {}
+		for file in ResourceLoader.list_directory(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray():
+			all[file] = true
+		_there[dir] = all
+	return _there[dir]
 
 
 func _load_takes(dir: String, slot: String) -> void:
 	var a: Array = []
 	for k in TAKES:
 		var path := "%s%s_%d.wav" % [dir, slot, k]  # not Ogg: that builds a decoder at each start, 2 ms late in the browser
-		if not ResourceLoader.exists(path):
+		if not _list(dir).has(path.get_file()) or not ResourceLoader.exists(path):
 			break
 		if not k in HARD.get(slot, []):
 			a.append(load(path))
