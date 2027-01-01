@@ -50,8 +50,8 @@ const CAST := {
 		["legionary", 530, [["idle", 1]], false, 0.0, 0]],
 	"training": [["impi", 620, [["idle", 1]], false, 0.0, 0]],
 	"how": [["ronin", 630, [["idle", 1]], false, 0.0, 0]],
-	"online": [["celtic_champion", 868, [["idle", 1]], true, 0.86, 0], ["jaguar", 560, [["idle", 1]], false, 0.0, 20]],
-	"join": [["celtic_champion", 868, [["idle", 1]], true, 0.01, 0], ["jaguar", 560, [["idle", 1]], false, 0.0, 20]],
+	"online": [["celtic_champion", 846, [["idle", 1]], true, 0.86, 0], ["jaguar", 560, [["idle", 1]], false, 0.0, 20]],
+	"join": [["celtic_champion", 846, [["idle", 1]], true, 0.01, 0], ["jaguar", 560, [["idle", 1]], false, 0.0, 20]],
 	"own": [["han_vanguard", 640, [["idle", 1]], false, 0.0, 0]],
 	"rest": [["pirate", 640, [["idle", 1]], false, 0.0, 0]]}
 const MIST := Color("2c181b")
