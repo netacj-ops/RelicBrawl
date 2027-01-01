@@ -274,7 +274,7 @@ func test_solo_and_archive_open_over_the_menu() -> void:
 	assert_true(list.is_queued_for_deletion())
 
 
-## The line-up match has its own short list: this computer, or Host and Join under "Online", dim where there is none.
+## The line-up match has its own short list: this computer, or Host and Join beside a small "Online", dim where there is none.
 func test_blood_oath_opens_its_list() -> void:
 	for can: bool in [true, false]:
 		Menu.online = can
@@ -372,7 +372,7 @@ func test_a_held_direction_repeats_after_14_frames_and_every_4() -> void:
 	Input.flush_buffered_events()
 	var at := PackedInt32Array()
 	var was: Control = get_viewport().gui_get_focus_owner()
-	assert_eq((was as Button).text, RulesScreen.LINEUP_NAME, "the press itself: one step, at once, over Online, which is not here")
+	assert_eq((was as Button).text, RulesScreen.LINEUP_NAME, "the press itself: one step, at once")
 	for k in 24:
 		held._physics_process(1.0 / 60.0)
 		if get_viewport().gui_get_focus_owner() != was:

@@ -63,7 +63,7 @@ var news := 0:  # how much is new on his profile, beside PROFILE
 	set(n):
 		news = n
 		_stale = true
-var apart := false  # Host and Join stand under a small "Online"
+var apart := false  # Host and Join have a small "Online" beside them
 var offline := ""  # beside ONLINE where there is none
 var back_word := "Title"
 var go_word := "Confirm"  # "": nothing to confirm (view/room_screen.gd)
@@ -368,11 +368,10 @@ func _write() -> void:
 	for r: Array in _rows:
 		if r[0].text == "Online" and offline != "" and r[0].is_visible_in_tree():
 			CloseView.say(_text, X + 196.0, r[2] - 22.0, offline, DIM)
+		if apart and r[0].text in ["Host", "Join"] and r[0].is_visible_in_tree():
+			CloseView.say(_text, X + cut("words")["HOST+"][6] + 18.0, r[2] - 14.0, "Online" if offline == "" else offline, CloseView.QUIET if offline == "" else DIM)
 		if r[0].text == "Profile" and news > 0 and r[0].is_visible_in_tree():
 			CloseView.say(_text, X + cut("words")["PROFILE+"][6] + 18.0, r[2] - 14.0, "%d new" % news, Tempest.GOLD)
-	if apart:
-		CloseView.say(_text, X, 193.0, "Online", CloseView.QUIET)
-		CloseView.say(_text, X + MapScreen._width("Online") + 16.0, 193.0, offline, DIM)
 	for b in quiet:
 		if not b.is_visible_in_tree():
 			continue
