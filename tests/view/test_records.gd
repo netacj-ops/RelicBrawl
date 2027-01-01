@@ -76,6 +76,7 @@ func test_the_whole_team_wins() -> void:
 	g._skip = true
 	g._physics_process(1.0 / 60.0)
 	assert_eq(heard[0]["seats"].map(func(s: Dictionary) -> bool: return s["won"]), [true, false, true, false], "he who fell first won with his mate")
+	Records.data = Records.blank()  # the game counted that one itself
 	var seats: Array = [_seat(0, "ACE", "huscarl", false, 1, 2), _seat(1, "BLADE", "knight"), _seat(2, "CLAW", "chief"), _seat(3, "DUSK", "knight")]
 	for i in 4:
 		seats[i]["won"] = i % 2 == 0
