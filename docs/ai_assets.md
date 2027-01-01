@@ -2475,6 +2475,8 @@ His other effect sheets are **not** AI art, each is drawn by our own scripts, no
 
 His roll, fall, tumble and air dodge, 13 further pictures: **AI art**, 1 January 2027, Google Flow, Nano Banana 2.1, Thinking High. Cut out, sized and put on his sheets by script.
 
+The same for The Legionary's roll, fall, tumble and air dodge, 11 further pictures on `art/frames/legionary/sheet_*.png`: **AI art**, 1 January 2027, Google Flow, Nano Banana 2.1, Thinking High, cut out and sized by script.
+
 The same for The Immortal's roll, fall, tumble and air dodge, 10 further pictures on `art/frames/immortal/sheet_*.png`: **AI art**, 1 January 2027, Google Flow, Nano Banana 2.1, Thinking High, cut out and sized by script.
 
 `art/ui/select/sit_han_vanguard_*.png` (his seats by the fire): **AI art**, the same way, reduced by `tools/art/ui/select_ring.py`. `art/ui/portraits/hud/han_vanguard_head.png` and `han_vanguard_sign.png` are cut from his portrait by `tools/art/ui/hud_busts.py`.
