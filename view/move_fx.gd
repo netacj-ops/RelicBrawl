@@ -589,8 +589,14 @@ func _burst(i: int, f: Fighter, r: Dictionary, id: String, past: bool) -> void:
 		return
 	if r.get("floor", false) and not _over_floor(f, r):
 		return
+	var at: Vector2 = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, 0, f.facing)
+	if r.has("below"):  # what the air pressed down blows off a floor no more than so many art px under it
+		var down := _deck(at)
+		if down > float(r.below):
+			return
+		at.y += down * ART
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.id != id or b.age > 8)  # a rollback starts it again: the first goes
-	_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, 0, f.facing), side = -f.facing if r.get("back", false) else f.facing, age = f.state_frame - int(r.from), who = i, id = id, move = _was[i][0],
+	_bursts.append({rule = r, at = at, side = -f.facing if r.get("back", false) else f.facing, age = f.state_frame - int(r.from), who = i, id = id, move = _was[i][0],
 		big = 1.0 + float(r.get("grow", 0)) / 100.0 * minf(float(f.charge) / f._t.charge_max, 1.0), colour = _floor_colour(r),
 		turn = rad_to_deg(atan2(f.vy, f.vx * f.facing)) if r.get("way", false) else float(r.get("turn", 0.0))})  # `way`: turned along his flight. `grow`: % bigger at a full charge, as its hit area (Moves.Hitbox.grow)
 	if r.get("deck", false):
@@ -993,6 +999,9 @@ func _picture(canvas: Node2D, b: Dictionary) -> void:
 		box = [box[0] + size.x - kept, box[1], kept, size.y]
 		anchor.x -= size.x - kept
 		size.x = kept
+	if b.has("deck") and not box.is_empty():  # nothing of it under the floor
+		size.y = clampf(anchor.y + float(b.deck) * ART / big, 0.0, size.y)
+		box = [box[0], box[1], size.x, size.y]
 	for c: Vector2 in [Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]:
 		var p: Vector2 = turn * ((c - anchor) * big * Vector2(1, -1 if b.get("over", false) else 1))
 		verts.append(b.at + Vector2(p.x * b.side, p.y))
