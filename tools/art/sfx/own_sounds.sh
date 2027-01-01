@@ -13,15 +13,18 @@ case "${1:-}" in
 out) rm -rf "$TO" ;;
 in)
 	rm -rf "$TO"
+	mkdir -p "$TO"
 	n=0
+	files=()
 	out=$(grep -lE '"draft": *true' content/fighters/*.json | xargs -r -n1 basename -s .json | paste -sd'|')  # off the roster: theirs stay out
 	for f in "$FROM"/*.wav "$FROM"/air_*.ogg; do  # Ogg: the maps' long loops only
-		[[ "$(basename "$f")" =~ ^[a-z]+(_[a-z0-9]+)*_[0-4]\.(wav|ogg)$ ]] && [ -s "$f" ] || continue
-		[[ -z "$out" || ! "$(basename "$f")" =~ ^($out)_ ]] || continue
-		mkdir -p "$TO"
-		cp "$f" "$TO/"
+		b="${f##*/}"
+		[[ "$b" =~ ^[a-z]+(_[a-z0-9]+)*_[0-4]\.(wav|ogg)$ ]] && [ -s "$f" ] || continue
+		[[ -z "$out" || ! "$b" =~ ^($out)_ ]] || continue
+		files+=("$f")
 		n=$((n + 1))
 	done
+	[ $n -eq 0 ] || printf '%s\0' "${files[@]}" | xargs -0 cp -t "$TO"  # one cp for all: a program a sound took 25 minutes
 	echo "own sounds: $n files from $FROM"
 	[ $n -gt 0 ] || { echo "own sounds: none, the game sounds from its shared ones"; exit 1; }
 	;;
