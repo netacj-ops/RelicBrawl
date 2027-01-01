@@ -1,6 +1,6 @@
 class_name Ladder
 extends RefCounted
-## The solo ladder (the menu's Solo): the player's fighter meets every other fighter once, in the roster's order, then
+## The ladder, Conquest on the screen (the menu's Conquest): the player's fighter meets every other fighter once, in the roster's order, then
 ## his own fighter in another colour. Two stocks each, the last foe three; stages drawn without repeats; the CPU as it
 ## is in any fight. Its state is the fight's index, the stocks lost and the frames fought. A lost fight is fought
 ## again. view/solo_screen.gd hands it the match's start, its events and its end; offline only.
@@ -69,13 +69,13 @@ static func begin(who: String, seed_value: int) -> void:
 	_next = false
 
 
-## The fight he is on (SoloScreen.match_of). After a cleared run: a new one with the same fighter.
+## The fight he is on (SoloScreen.setup). After a cleared run: a new one with the same fighter.
 static func setup() -> Dictionary:
 	if cleared:
 		begin(fighter, _seed + 1)
 	# shortcut: more foes than stages repeats stages from the first, draw again per lap if the roster outgrows the maps
-	return SoloScreen.match_of([fighter, foes[index]], stages[index % stages.size()],
-			[LIVES, LAST if index == foes.size() - 1 else LIVES])
+	return {"picks": PackedStringArray([fighter, foes[index]]), "stage": stages[index % stages.size()],
+			"lives": PackedInt32Array([LIVES, LAST if index == foes.size() - 1 else LIVES])}
 
 
 ## A fight begins. One still running was started again from the pause: its time counts, and it costs a stock at least,
@@ -113,10 +113,10 @@ static func next_label() -> String:
 
 
 static func corner() -> String:
-	return "Ladder %d of %d" % [mini(index + 1, foes.size()), foes.size()]
+	return "Conquest %d of %d" % [mini(index + 1, foes.size()), foes.size()]
 
 
 static func notes() -> PackedStringArray:
 	if cleared:
-		return PackedStringArray(["Ladder cleared", "Fights won %d   Stocks lost %d   Time %s" % [foes.size(), lost, Records.clock(frames)]])
-	return PackedStringArray(["Ladder: %d of %d won" % [index, foes.size()]])
+		return PackedStringArray(["Conquest cleared", "Fights won %d   Stocks lost %d   Time %s" % [foes.size(), lost, Records.clock(frames)]])
+	return PackedStringArray(["Conquest: %d of %d won" % [index, foes.size()]])

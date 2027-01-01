@@ -37,7 +37,7 @@ const GLINT := 21  # frames the light takes over the chosen word
 const NAME_EVERY := 480  # and the frames from one shimmer over the name to the next
 const NAME_PASS := 60
 
-const SCENES := {"Local play": "local", "Solo": "solo", "Training": "training", "How to play": "how", "Online": "online", "Host": "online", "Join": "join"}  # else "rest"
+const SCENES := {"Local play": "local", "Conquest": "solo", "Training": "training", "How to play": "how", "Online": "online", "Host": "online", "Join": "join"}  # else "rest"
 ## Who stands there: [fighter, x, his acts, turned to the left, how much of the mist's dark is on him, ticks he is ahead].
 ## An act: [animation, times, from its tick, how many times slower]. Who has come to rest holds his last drawing: the ones before
 ## it move his seat or his feet. With any dark on him he stands further back.

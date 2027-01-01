@@ -101,7 +101,6 @@ const KNOWN: Array[String] = [
 	"tempest.gd:_init",
 	"title_screen.gd:read",
 	"training.gd:(top)",
-	"trials.gd:list",
 	"tuning_panel.gd:_entries",
 	"tuning_panel.gd:_save_file",
 	"versus_screen.gd:tips",

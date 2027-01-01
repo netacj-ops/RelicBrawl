@@ -47,7 +47,7 @@ func _open(s: CanvasLayer) -> CanvasLayer:
 	return s
 
 
-func test_solo_and_its_trials() -> void:
+func test_the_conquest_page() -> void:
 	var s: SoloScreen = _open(SoloScreen.new())
 	var first: String = SoloScreen.fighter
 	_press(RIGHT)
@@ -57,16 +57,9 @@ func test_solo_and_its_trials() -> void:
 	await wait_process_frames(2)
 	_push(JOY_AXIS_LEFT_Y, 1.0)
 	assert_eq(s.chosen, 1, "the stick down")
-	_press(UP, 2)
-	assert_eq(s.lines[s.chosen].text, "Trials", "up goes round")
 	_press(OK)
-	var trials: Menu.ListScreen = s.get_child(-1)
-	assert_eq(trials.title, "TRIALS")
-	_press(DOWN)
-	assert_eq([trials.chosen, s.chosen], [1, s.lines.size() - 1], "only the one on top hears it")
-	_press(BACK)
-	assert_signal_not_emitted(s, "back", "out of the trials only")
-	await wait_process_frames(2)
+	assert_signal_emitted(s, "play")
+	assert_eq(SoloScreen.kind(), "ladder")
 	_press(BACK)
 	assert_signal_emitted(s, "back")
 

@@ -62,7 +62,7 @@ func _walk(screen: Node, name: String, dirs := DIRS) -> void:
 		return c.is_visible_in_tree() and not c.get("disabled") and c.get("editable") != false and not c in seen \
 				and not (c.focus_mode == Control.FOCUS_NONE and c.get_parent() in seen)).map(_words)
 	assert_eq(missed, [], "%s: %d controls reached" % [name, seen.size()])
-	await wait_process_frames(1)  # a screen may ask for the focus a frame late (Solo's fighter)
+	await wait_process_frames(1)  # a screen may ask for the focus a frame late (Conquest's fighter)
 
 
 func test_the_menu_and_its_lists() -> void:
@@ -74,7 +74,7 @@ func test_the_menu_and_its_lists() -> void:
 			m._online.pressed.emit()
 			await _walk(m, "menu, Online opened")
 		remove_child(m)
-	for make: Callable in [SoloScreen.new, func() -> CanvasLayer: return (autofree(SoloScreen.new()) as SoloScreen)._trials(), ArchiveScreen.new,
+	for make: Callable in [SoloScreen.new, ArchiveScreen.new,
 			RecordsScreen.new.bind(false), RecordsScreen.new.bind(true), load("res://view/sound_test.gd").new]:
 		var screen: CanvasLayer = add_child_autofree(make.call())  # one at a time: each takes the focus as it opens
 		await _walk(screen, str(screen.get_script().resource_path) + " " + str(screen.get("title")))

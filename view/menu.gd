@@ -1,8 +1,8 @@
 class_name Menu
 extends CanvasLayer
-## The first screen: Local play, Solo, Training, How to play and Online as large words, Controls and sound, Credits, Archive
+## The first screen: Local play, Conquest, Training, How to play and Online as large words, Controls and sound, Credits, Archive
 ## and Quit in a quiet row at the foot (view/menu_scene.gd draws them and what stands beside them). Online opens in the same
-## place: Host, Join and the friend's code (docs/net/DESIGN.md). Solo and Archive are two plain lists that open over it.
+## place: Host, Join and the friend's code (docs/net/DESIGN.md). Conquest and Archive are two plain lists that open over it.
 ## Every line is a real button that does not draw itself. Keyboard, mouse or gamepad: the pad's right face button confirms
 ## (Ultimate's A), on its press, like the stage select; the bottom one, Esc and the pad's Back go back, here to the title.
 ## Its helpers below also build the pause panel and the controls screen.
@@ -17,7 +17,7 @@ signal back
 signal training  # view/training.gd
 signal how  # view/moves_screen.gd: how to play, and every fighter's moves
 signal credits  # view/credits_screen.gd
-signal solo  # a ladder, a horde or a trial was picked on the Solo list (view/solo_screen.gd holds which)
+signal solo  # Conquest was started on its page (view/solo_screen.gd)
 
 const HINT_BAR := true  # decision 152's hint bar on every menu (false: none)
 
@@ -27,7 +27,7 @@ static var online := WebRtcTransport.works()  # no WebRTC (desktop): Host and Jo
 const FOOT := 36.0  # px at the screen's foot kept for the hint line (HintBar)
 const NO_ONLINE := "Online play: browser version only"
 
-const NOTES := {"Local play": "Up to 8 fighters, one screen", "Solo": "Ladder, hordes, trials", "Training": "Try any move, in your own time",
+const NOTES := {"Local play": "Up to 8 fighters, one screen", "Conquest": "Beat every fighter, one by one", "Training": "Try any move, in your own time",
 	"How to play": "The rules, and every move", "Online": "Play a friend far away", "Host": "Get a code and send it to a friend",
 	"Join": "Type the code your friend sent", "Controls and sound": "Buttons, rumble, music, full screen", "Credits": "The people behind the game",
 	"Archive": "Your fights, records and feats", "Quit": "Close the game"}
@@ -52,7 +52,7 @@ func _init() -> void:
 		add_child(box)
 	_net.hide()
 	_first = _word(_main, "Local play", 190, local.emit)
-	_word(_main, "Solo", 246, func() -> void:
+	_word(_main, "Conquest", 246, func() -> void:
 		var list := SoloScreen.new()
 		list.play.connect(solo.emit)
 		over(self, list))
@@ -300,7 +300,7 @@ static func words() -> Theme:
 	return _words
 
 
-## A plain list in the match rules' look (view/map_screen.gd): Solo, Trials, Archive, Records and Feats
+## A plain list in the match rules' look (view/map_screen.gd): Conquest, Archive, Records and Feats
 ## (view/solo_screen.gd, archive_screen.gd, records_screen.gd). Each line is a real button that does not draw itself, so
 ## focus, the mouse and the pad work as on any menu; the screen draws its words. Down on a page's last line turns the
 ## page. Esc, the pad's Back or its bottom button: back; its right button confirms.

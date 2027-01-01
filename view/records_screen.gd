@@ -1,7 +1,7 @@
 class_name RecordsScreen
 extends Menu.ListScreen
-## The Archive's two lists of view/records.gd. Records, three pages: a line a named player, most matches first; the
-## ladder's best run with each fighter; the hordes and the trials. Feats: every feat, the done ones lit; nothing is locked.
+## The Archive's two lists of view/records.gd. Records, two pages: a line a named player, most matches first; Conquest's
+## best run with each fighter. Feats: every feat, the done ones lit; nothing is locked.
 
 const ROWS := 6  # shortcut: only the players with the most matches are shown, give them more pages if more are wanted
 const FEATS_A_PAGE := 10
@@ -26,7 +26,7 @@ func _init(feats: bool) -> void:
 	top = 108.0
 	pitch = 27.0  # fourteen fighters clear of the page mark
 	pages.clear()
-	besides = PackedStringArray(["", "ladder", "solo"])
+	besides = PackedStringArray(["", "conquest"])
 	for page: Array in entries(Records.read()):
 		pages.append(_entries.size())
 		for e: Dictionary in page:
@@ -36,7 +36,7 @@ func _init(feats: bool) -> void:
 				b.add_theme_stylebox_override(look, StyleBoxEmpty.new())  # nobody sees it, and its margins are taller than the line
 
 
-## The three pages' lines: {name, cells (a column each), who (the fighter shown with it, "" = any), time}.
+## The two pages' lines: {name, cells (a column each), who (the fighter shown with it, "" = any), time}.
 static func entries(d: Dictionary) -> Array[Array]:
 	var players: Array = []
 	var names: Array = d["players"].keys()
@@ -59,12 +59,7 @@ static func entries(d: Dictionary) -> Array[Array]:
 		var best: Variant = d["ladder"].get(id)
 		ladder.append({name = FighterSelect.shown(id), who = id, time = "",
 				cells = ["-", "-"] if best == null else [str(int(best["stocks_lost"])), Records.clock(best["frames"])]})
-	var h: Dictionary = d["horde"]
-	var solo: Array = [{name = Horde.NAMES[0], cells = [Records.clock(h["hundred"]) if int(h["hundred"]) > 0 else "-"], who = "", time = ""}]
-	for k in range(1, Horde.MODES.size()):
-		solo.append({name = Horde.NAMES[k], cells = ["%d KOs" % h[Horde.MODES[k]]], who = "", time = ""})
-	solo.append({name = "Trials", cells = ["%d of %d" % [d["trials"].size(), Trials.list().size()]], who = "", time = ""})
-	return [players, ladder, solo]
+	return [players, ladder]
 
 
 func who_of(k: int) -> String:
@@ -72,7 +67,7 @@ func who_of(k: int) -> String:
 
 
 func _columns(p: int) -> Dictionary:
-	return [PLAYER_COLUMNS, LADDER_COLUMNS, {"": 590.0}][p]
+	return [PLAYER_COLUMNS, LADDER_COLUMNS][p]
 
 
 ## The columns' names, and under the lines what the chosen player is known by.

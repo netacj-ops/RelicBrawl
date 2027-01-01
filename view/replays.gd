@@ -57,8 +57,8 @@ static func watching(sim: Sim) -> bool:
 	return play_sim != null and sim == play_sim
 
 
-## True in a ladder, a horde or a trial (part 7): there each seat has its own stocks and a horde changes them in
-## mid-match, which seed + inputs cannot play back, so these matches are not kept.
+## True on the ladder (part 7): there each seat has its own stocks, which the file's rules do not hold, so these
+## matches are not kept.
 static func in_solo(main: Node) -> bool:
 	var solo: Variant = main.get("solo")
 	return solo is String and solo != ""
