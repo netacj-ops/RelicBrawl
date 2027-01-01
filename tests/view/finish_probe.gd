@@ -52,6 +52,9 @@ class Eye:
 	var held := 0
 	var saw := -1
 	var base_by := ""
+	var others := {live = load("res://tests/view/probe_cam_live.gd").new(), master = load("res://tests/view/probe_cam_master.gd").new(), uncapped = load("res://tests/view/probe_cam_uncapped.gd").new()}
+	var away := {}
+	var rough := {}
 
 	func _init(test: Node, s: Sim, stage_id: String, says: String) -> void:
 		t = test
@@ -68,6 +71,40 @@ class Eye:
 		camera.show = show
 		camera.span = StageView.span(stage_id)
 		camera.reset(s)
+		for c in others.values():
+			c.show = show
+			c.span = camera.span
+			c.reset(s)
+
+	## The same kill through the live camera, master's, and this one without its cap: steps after the close-up, and frames he flies unseen.
+	func _compare(before: Rect2, confirmed: int) -> void:
+		var near: bool = FightCamera.finishing(sim, confirmed)
+		var now: bool = sim.finish_frame >= 0 and sim.frame - sim.finish_frame < 110 and not near
+		for c: String in ["fixed"] + others.keys():
+			var a: Rect2 = before
+			var b: Rect2 = camera.view
+			if c != "fixed":
+				a = others[c].view
+				others[c].confirmed = confirmed
+				others[c].follow(sim)
+				b = others[c].view
+			if not now:
+				continue
+			var d: Vector2 = (a.position - b.position).abs().max((a.end - b.end).abs())
+			var far: float = maxf(d.x, d.y)
+			t.sums["%s most" % c] = maxi(int(t.sums.get("%s most" % c, 0)), int(far))
+			for over: int in [20, 50, 100]:
+				if far > over:
+					t.add("%s over %d" % [c, over])
+			if far > 50 and rough.get(c, -1) != sim.finish_frame:
+				rough[c] = sim.finish_frame
+				t.add("%s kills with a leap" % c)
+			var v: int = sim.finish_target
+			if FightCamera._shown(sim, v) and not show.has(v) and not b.grow(4).has_point(camera._centre(sim, v)):
+				t.add("%s frames he is unseen" % c)
+				if away.get(c, -1) != sim.finish_frame:
+					away[c] = sim.finish_frame
+					t.add("%s kills he is unseen in" % c)
 
 	func step(events: Array[Dictionary], sure: Array[Dictionary], confirmed: int, state_of: Callable) -> void:
 		for e in sure:
@@ -87,6 +124,7 @@ class Eye:
 		camera.confirmed = confirmed
 		var before: Rect2 = camera.view
 		camera.follow(sim)
+		_compare(before, confirmed)
 		fx.view = camera.view
 		var s: Dictionary = show._show
 		if not s.is_empty() and not had:
@@ -116,7 +154,7 @@ class Eye:
 				t.note("close-up late", "%s %d frames after the blow, %d left of the hold" % [name, sim.frame - sim.finish_frame, sim.finish_hold])
 		# the picture stands: nobody moves
 		var now: Array = sim.fighters.map(func(f: Fighter) -> Array: return [f.x, f.y, f.state, f.state_frame])
-		still = still + 1 if now == was and sim.winner() == -1 and sim.start_left == 0 else 0
+		still = still + 1 if (sim.finish_hold > 0 or sim.fighters.any(func(f: Fighter) -> bool: return f.hitlag > 0)) and now == was and sim.winner() == -1 and sim.start_left == 0 else 0
 		was = now
 		t.sums["longest stand"] = maxi(int(t.sums.get("longest stand", 0)), still)
 		if still == 56:

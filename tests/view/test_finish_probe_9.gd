@@ -33,7 +33,7 @@ func test_part() -> void:
 				var f: Fighter = sim.fighters[i]
 				var drawn: bool = game.frames[i].visible or game.dolls[i].doll.visible
 				var pieces: bool = game.finisher.has(i) and not game.finisher.holds(i, sim)
-				var due: bool = f.state != Fighter.State.OUT and not pieces and not game.decisive.plays()
+				var due: bool = f.state != Fighter.State.OUT and not pieces and not game.finisher._halves.any(func(h: Polygon2D) -> bool: return h.visible) and not game.decisive.plays()
 				bare[i] = bare[i] + 1 if due and not drawn else 0
 				if bare[i] == 3:
 					note("in the fight and not drawn", "%s seat %d f%d state %d winner %d" % [name, i, sim.frame, f.state, sim.winner()])
