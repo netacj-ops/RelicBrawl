@@ -229,20 +229,24 @@ func _small(text: String, ink: Color, y: float) -> Label:
 	return CloseView.Small.new(text, ink, Vector2(CloseView.X, y))
 
 
+## The file of map `id` from close by; `bare`: without its platforms.
+static func close_up(id: String, bare: bool) -> String:
+	var own: String = id + "_bare" if bare and ResourceLoader.exists(CloseView.DIR + id + "_bare.png") else id
+	return CloseView.DIR + (own if ResourceLoader.exists(CloseView.DIR + own + ".png") else "causeway") + ".png"
+
+
 ## The map from close by.
 func _place(root: Control) -> void:
 	var sharp := ShaderMaterial.new()
 	sharp.shader = CloseView.SHARP
 	Lighting.dress(sharp, Lighting.block(_stage))
 	var s := Sprite2D.new()
-	var own: String = _stage + "_bare" if _bare and ResourceLoader.exists(CloseView.DIR + _stage + "_bare.png") else _stage
-	var close: String = CloseView.DIR + (own if ResourceLoader.exists(CloseView.DIR + own + ".png") else "causeway") + ".png"
 	if Packs.coming("map/" + _stage):  # a slow line: his map's far painting till then
 		s.texture = load(StageView.DIR % _stage + "far.png")
 		s.scale = Vector2(1.5, 1.5)
 		s.position = _stand_in(_stage, s.texture.get_width())
 	else:
-		s.texture = load(close)
+		s.texture = load(close_up(_stage, _bare))
 	s.centered = false
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	s.material = sharp

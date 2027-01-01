@@ -137,6 +137,32 @@ func test_match_over_is_sent_once_with_the_numbers() -> void:
 	await wait_process_frames(1)
 
 
+## In one go the results stopped the game for 120 ms: their parts are made in the pictures before, and they open no later.
+func test_the_results_are_made_ready_before_they_open() -> void:
+	var game := _fight()
+	game.sim.fighters[1].lives = 0
+	_tick(game)
+	assert_gt(game._won_at, -1)
+	while game.sim.frame - game._won_at < Main.RESULTS_AT - 1:
+		_tick(game)
+	assert_null(game.results, "not before their time")
+	assert_not_null(game._made, "but made")
+	assert_true(game._close.has(ResultsScreen.close_up(game.stage_id, not game.stage.platforms)), "and the map's picture read")
+	var made: ResultsScreen = game._made
+	_tick(game)
+	assert_same(game.results, made, "on time")
+	assert_null(game._made)
+	game._restart()
+	game.sim.fighters[1].lives = 0
+	_tick(game)
+	while game._made == null and game.sim.frame - game._won_at < Main.RESULTS_AT:
+		_tick(game)
+	assert_not_null(game._made)
+	game._restart()
+	assert_null(game._made, "a new fight: gone")
+	await wait_process_frames(1)
+
+
 func test_first_to_two_is_a_set() -> void:
 	var rules := MatchRules.new()
 	rules.first_to = 2

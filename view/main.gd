@@ -52,6 +52,7 @@ const VERSUS_OFF := 120  # online: the versus splash is gone once the count is t
 const WAIT_FRAMES := 30  # online: a match that stands still this long says why, and how to leave
 const ASK_FRAMES := 120  # online: a second Esc or Back within 2 s leaves
 const RESULTS_AT := 150  # decision 46: the results this many sim frames after the final KO (the GAME beat plays first)
+const READY_FOR := 8  # frames before the results open in which they are made ready, a part a picture: in one go they stopped the game for 120 ms
 const SKIP_FROM := 60  # Enter or Start skips the GAME beat to the results only from here: the last hit is read first
 const WARM_USEC := 4000  # a frame's share of reading the next fight's art (_warm_some): a quarter of it
 const LOAD_USEC := 24000  # and while the loading screen or the shut tempest waits for nothing else
@@ -229,7 +230,9 @@ var _deciders := 0  # sudden deaths played for this match so far
 var _decide := PackedInt32Array()  # the seats of the decider the next _restart makes; empty: a match as picked
 var _first := {}  # the first match's places, stocks at the start and length, shown after its decider
 var _counted := false  # this match's win is in `wins`
-var _told := {}  # online: _tell_match()'s, told before the results opened
+var _told := {}  # _tell_match()'s, told before the results opened
+var _made: ResultsScreen = null  # made by _ready_results(), not yet on screen: its tweens wait until it is
+var _close := {}  # path -> picture: the map's from close by, for the results; one map's
 var _turn := 0  # stage choice "Take turns": how many stages have been picked
 var _room: Array = []  # online: the last match's seats, [] once somebody dropped or the room is a lobby again: the set's wins are theirs only
 var _loser := -1  # stage choice "Loser picks": the lowest-placed person of the last match; -1 = anyone
@@ -322,6 +325,7 @@ func _top_screen() -> String:
 ## A lambda left in a static var is freed after the engine's own parts: that broke the memory on closing.
 func _exit_tree() -> void:
 	_end_gap()
+	_drop_made()
 	Transition.wait = Callable()
 	Menu.seat = Callable()
 	ManageScreen.account = null
@@ -968,6 +972,7 @@ func _new_match() -> void:
 	_counted = false
 	Records.gained = PackedStringArray()
 	_told = {}
+	_drop_made()
 	ResultsScreen.more = []
 	if net != null:  # the wins go by place in the match: when somebody left or came they would be the wrong people's
 		if Array(net._seats) != _room:
@@ -1988,6 +1993,8 @@ func _warm_next() -> bool:
 		return true
 	if _read_one(stage_files(stage_id).slice(StageView.layers(stage_id).size()), _ahead):  # the map's birds and the HUD's bursts: small, kept
 		return true  # they were read at the first bird and the first lost stock, in the fight
+	if _read_close():
+		return true
 	return _come_alive()
 
 
@@ -2034,6 +2041,16 @@ static func stage_files(id: String, thin := true) -> PackedStringArray:
 	for fx: String in ["ember", "glint", "burst"]:
 		out.append(Hud.FX % fx + ".png")
 	return out
+
+
+## Reads the map's picture for the results; false: it is here, or its pack is not.
+func _read_close() -> bool:
+	if Packs.coming("map/" + stage_id):
+		return false
+	var file: String = ResultsScreen.close_up(stage_id, not stage.platforms)
+	if not _close.has(file):
+		_close.clear()
+	return _read_one(PackedStringArray([file]), _close)
 
 
 ## Reads the first of `paths` not in `held` yet and keeps it there (null: no such file), so the load() at its first
@@ -2271,7 +2288,12 @@ func _show_results() -> void:
 					"score": sim.score.duplicate() if sim.rules.mode == MatchRules.Mode.TIME else null}
 	if won and net != null and not _counted and not decider and sim.frame - _won_at >= (RESULTS_AT if sim.winner() == -2 else SKIP_FROM):
 		_told = _tell_match()  # not with the results: under F8's screen they never open, and the host's rematch may come before them
-	if won and results == null and (sim.frame - _won_at >= (Decisive.LONG if decisive.plays() else RESULTS_AT + finisher.wait(_won_at)) or _skip):
+	var left: int = (Decisive.LONG if decisive.plays() else RESULTS_AT + finisher.wait(_won_at)) - (sim.frame - _won_at)
+	if not won:
+		_drop_made()
+	elif results == null and not decider and not _skip and left > 0 and left <= READY_FOR and not _screen_open():
+		_ready_results(left)
+	if won and results == null and (left <= 0 or _skip):
 		if decider and (net != null or not _screen_open()):  # online the match runs on under F8's screen, and the others wait
 			_start_decider()
 		elif not decider and not _screen_open():
@@ -2374,6 +2396,23 @@ func _tell_match() -> Dictionary:
 	return {"stats": stats, "frames": frames, "header": header, "rows": rows, "score": _first.get("score"), "stage": stage_id}
 
 
+## The next part of what the results need, `left` frames before they open: the map's picture, the match told, the screen made.
+## Solo and a replay hang on the moment the match is told: theirs is made as it opens.
+func _ready_results(left: int) -> void:
+	if _read_close() or solo != "" or Ladder.on or Training.on or Replays.play_sim != null:
+		return
+	if _told.is_empty():
+		_told = _tell_match()
+	elif _made == null and left <= 3:  # its first sound starts with it
+		_made = _make_results(_told)
+
+
+func _drop_made() -> void:
+	if _made != null:
+		_made.free()
+		_made = null
+
+
 ## The results (view/results_screen.gd) over the ended match, with its numbers.
 func _open_results() -> void:
 	Transition.bloody = decisive.plays()
@@ -2385,6 +2424,13 @@ func _open_results() -> void:
 		_told = told  # kept for the results
 		_open_tower_end()
 		return
+	results = _made if _made != null else _make_results(told)
+	_made = null
+	add_child(results)
+	_solo_results()
+
+
+func _make_results(told: Dictionary) -> ResultsScreen:
 	if net != null and (net.rated.id != "" or not net.rated.result.is_empty()):
 		told["rated"] = true
 	var colours: Array[Color] = []  # with teams the team's, as on the HUD
@@ -2394,32 +2440,31 @@ func _open_results() -> void:
 	if looking != null and net != null:
 		ResultsScreen.more = looking.choices()  # alone: the row has no room for more
 	told["cards"] = range(count).map(func(i: int) -> Array: return [_card_of(i), net.name_of(i) if net != null else PlayerNames.shown(i)])
-	results = ResultsScreen.new(sim, colours, sim.start_lives, net != null, hud.tags, hud.bots, [hud.kos, hud.sds], told)
+	var made := ResultsScreen.new(sim, colours, sim.start_lives, net != null, hud.tags, hud.bots, [hud.kos, hud.sds], told)
 	ResultsScreen.more = []  # read; a static must not hold somebody's Callable until the game quits
-	for i: int in results.men:
-		results.men[i].set_alt(alt_swap(i))  # everybody in the colours he fought in
-	if results._figure != null:
-		results._figure.set_blood(finisher.stained(sim.winner()))
-	results.menu.connect(_open_menu)
-	results.again.connect(_confirm)
+	for i: int in made.men:
+		made.men[i].set_alt(alt_swap(i))  # everybody in the colours he fought in
+	if made._figure != null:
+		made._figure.set_blood(finisher.stained(sim.winner()))
+	made.menu.connect(_open_menu)
+	made.again.connect(_confirm)
 	if net != null:
-		results.fighters.connect(_change_online)
-		results.maps.connect(_map_online)
+		made.fighters.connect(_change_online)
+		made.maps.connect(_map_online)
 		if looking != null:
-			results._buttons[2].hide()  # Change fighter: with the next opponent
+			made._buttons[2].hide()  # Change fighter: with the next opponent
 	elif solo != "":  # his seat only: the mode picks the foes
-		results.fighters.connect(_pick_fighters.bind(func() -> void:
+		made.fighters.connect(_pick_fighters.bind(func() -> void:
 			SoloScreen.change(picks[0])
 			_solo(), true, _close_menu))
 	else:
-		results.fighters.connect(_pick_fighters.bind(_pick_stage, false, _pick_stage.bind(false, true)))  # its back, the stage select: the set goes on
-	results.back.connect(func() -> void:
+		made.fighters.connect(_pick_fighters.bind(_pick_stage, false, _pick_stage.bind(false, true)))  # its back, the stage select: the set goes on
+	made.back.connect(func() -> void:
 		if net != null:
 			_leave()
 		else:
 			_back())
-	add_child(results)
-	_solo_results()
+	return made
 
 
 ## Conquest's tower after a lost fight, in place of the results: on with this floor, or leave; and after a cleared run, before the results.
