@@ -119,9 +119,7 @@ class Won:
 		small.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		small.draw.connect(func() -> void:
 			var y: float = 60.0 if title != "" else 59.0
-			for line in PixelLetters.wrap(words, PlayerCard.SMALL.x):
-				PixelLetters.say(small, 0.0, y, line, CloseView.QUIET)
-				y += 17.0)
+			PixelLetters.say(small, minf(PlayerCard.SMALL.x - PixelLetters.wide(words), 0.0), y, words, CloseView.QUIET))  # one line, a long one from further left: clear of the winner's head
 		_item.add_child(small)
 		for v: AudioStreamPlayer in _voices(SOUNDS.keys()):
 			v.stop()  # one at a time
