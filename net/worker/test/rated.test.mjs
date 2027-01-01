@@ -39,7 +39,7 @@ function world() {
     db.exec("BEGIN");
     try { const r = f(); db.exec("COMMIT"); return r; } catch (e) { db.exec("ROLLBACK"); throw e; }
   } } }, {});
-  const w = { db, books, down: false, rooms: new Map() };
+  const w = { db, books, down: false, writes: 0, rooms: new Map() };
   const stub = new Proxy({}, { get: (_, f) => async (...a) => { if (w.down) throw new Error("unreachable"); return structuredClone(books[f](...structuredClone(a))); } });
   w.env = {
     LEDGER: { idFromName: (n) => n, get: () => stub },
@@ -48,7 +48,7 @@ function world() {
         const kept = new Map();
         const ctx = { socks: [], acceptWebSocket(s) { this.socks.push(s); }, getWebSockets() { return this.socks.filter((s) => !s.closed && !s.gone); },
           setWebSocketAutoResponse() {}, getWebSocketAutoResponseTimestamp: (s) => s.pong ?? null, alarm: null,
-          storage: { kv: { get: (k) => structuredClone(kept.get(k)), put: (k, v) => kept.set(k, structuredClone(v)) },
+          storage: { kv: { get: (k) => structuredClone(kept.get(k)), put: (k, v) => { w.writes++; kept.set(k, structuredClone(v)); } },
             getAlarm: async () => ctx.alarm, setAlarm: async (t) => { ctx.alarm = t; }, deleteAll: async () => { kept.clear(); ctx.alarm = null; }, kept } };
         w.rooms.set(n, new mod.Room(ctx, w.env));
       }
@@ -70,8 +70,11 @@ function world() {
     skip += ms;
     if (room.ctx.alarm && room.ctx.alarm <= Date.now()) { room.ctx.alarm = null; await room.alarm(); }
   };
-  w.post = async (body, headers = {}) => (await mod.default.fetch({ url: "https://rooms.test/account", method: "POST", headers: new Headers({ Origin: PAGE, ...headers }),
-    text: async () => (typeof body === "string" ? body : JSON.stringify(body)) }, w.env)).json();
+  w.post = async (body, headers = {}) => {
+    const text = typeof body === "string" ? body : JSON.stringify(body);
+    return (await mod.default.fetch({ url: "https://rooms.test/account", method: "POST", headers: new Headers({ Origin: PAGE, "Content-Length": String(Buffer.byteLength(text)), ...headers }), text: async () => text }, w.env)).json();
+  };
+  w.notes = (n) => db.prepare("SELECT count(*) AS n FROM dispute WHERE player = ?").get(n).n;
   w.rating = (n) => db.prepare("SELECT rating FROM player ORDER BY id").all()[n].rating;
   w.set = (n, r) => db.prepare("UPDATE player SET rating = ? WHERE id = ?").run(r, n + 1);
   return w;
@@ -136,7 +139,7 @@ check("nobody gives more than he has", mod.gain("duel", 1200, 40) === 0 && mod.g
   check("another checksum: no contest", same(await settled(f), [-1, 0]));
   f = await fight(w, "duel", key(1), key(3));
   await f.host.say({ report: f.id, lost: 1 }); await f.guest.say({ report: f.id, lost: 1 });
-  check("cut off from each other, both still here: no contest", same(await settled(f), [-1, 0]));
+  check("cut off from each other, both still here: no contest, noted for both", same([...await settled(f), w.notes(3)], [-1, 0, 1]));
   f = await fight(w, "duel", key(1), key(4));
   await f.host.say({ kick: 1 });
   check("a host cannot put the other out of a running fight", !f.guest.s.closed);
@@ -183,31 +186,100 @@ check("nobody gives more than he has", mod.gain("duel", 1200, 40) === 0 && mod.g
     await f.host.say(end(f.id, 0));
     return f;
   };
-  const notes = (n) => w.db.prepare("SELECT count(*) AS n FROM dispute WHERE player = ?").get(n).n;
+  const notes = w.notes;
   let f = await quiet(key(1), key(2), false);
   check("quiet to the end: no contest, noted against him alone", same([f.host.last("result").winner, notes(1), notes(2)], [-1, 0, 1]), f.host.s.out);
   f = await quiet(key(1), key(2), true);
   check("the same with his room socket closed; one player can note him only once", same([f.host.last("result").winner, notes(1), notes(2)], [-1, 0, 1]), f.host.s.out);
-  await quiet(key(3), key(2), true); await quiet(key(4), key(2), false);
-  check("after three players he may not fight for rating", notes(2) === 3 && !(await quiet(key(5), key(2), false)).offer);
+  for (const k of [3, 4, 5]) await quiet(key(k), key(2), k === 3);
+  check("noted by four players he may still fight for rating", notes(2) === 4 && !!(await quiet(key(6), key(2), false)).offer);
+  check("by five he may not", notes(2) === 5 && !(await quiet(key(7), key(2), false)).offer);
   check("the others may", !!(await fight(w, "ranked", key(1), key(3))).offer);
+  const before = w.db.prepare("SELECT count(*) AS n FROM dispute").get().n;
   f = await fight(w, "ranked", key(6), key(7), false);
   await f.host.say({ began: f.id }); await f.host.say(end(f.id, 1));
-  check("one who tells his own loss accuses nobody", same([f.host.last("result").winner, w.db.prepare("SELECT count(*) AS n FROM dispute WHERE id LIKE 'quiet 6'").get().n], [-1, 0]));
+  check("one who tells his own loss accuses nobody", same([f.host.last("result").winner, w.db.prepare("SELECT count(*) AS n FROM dispute").get().n], [-1, before]));
 }
 
-// 4. Three disputed ends in a week.
+// 3c. A loser who would rather have no contest, and a room that may not be held or used up.
 {
   const w = world();
-  for (let i = 0; i < 3; i++) { const f = await fight(w, "ranked", key(1), key(2 + i)); await f.host.say(end(f.id, 0)); await f.guest.say(end(f.id, 1)); }
+  let f = await fight(w, "duel", key(1), key(2));
+  await f.guest.say({ report: f.id, lost: 1 });
+  skip += 15500; f.host.ping(); f.guest.ping();
+  await w.wait(0, f.room);
+  check("he says the other is lost, who is here and fights on: noted", same([f.host.last("result")?.winner, w.notes(1), w.notes(2)], [-1, 1, 1]), f.host.s.out);
+  f = await fight(w, "duel", key(3), key(4));
+  skip += 90000; f.host.ping();
+  await f.host.say({ report: f.id, lost: 1 });
+  skip += 15500; f.guest.ping(); f.host.ping();
+  await w.wait(0, f.room);
+  check("he cuts the players' link and says nothing: noted", same([f.host.last("result")?.winner, w.notes(4)], [-1, 1]), f.host.s.out);
+
+  f = await fight(w, "duel", key(5), key(6), false);
+  await f.host.say({ began: f.id });
+  await w.wait(59000, f.room);
+  check("one game has not begun: a minute's time", !f.host.last("result"));
+  await w.wait(1500, f.room);
+  check("then the fight is off, and nothing is noted", same([f.host.last("result")?.winner, w.notes(5), w.notes(6)], [-1, 0, 0]));
+  await f.guest.say({ began: f.id }); await f.guest.say(end(f.id, 1));
+  check("beginning once he is winning comes too late", w.rating(5) === 1200);
+  await f.host.say({ kind: "ranked" });
+  check("the host may pick again", f.host.last("offer").kind === "ranked");
+
+  f = await fight(w, "duel", key(7), key(8));
+  await w.wait(61000, f.room);
+  check("both began: they fight as long as they like", !f.host.last("result"));
+  f.host.ping();
+  await f.host.say(end(f.id, 0)); await f.guest.say(end(f.id, 0));
+  check("and it counts", f.host.last("result")?.winner === 0);
+  f = await fight(w, "duel", key(9), key(10));
+  await f.host.say({ report: f.id, lost: 1 }); await f.guest.leave();
+  check("a report in the first minute has its own 15 s", f.host.last("result")?.winner === 0);
+  f = await fight(w, "duel", key(11), key(12));
+  await f.host.say({ report: f.id, lost: 1 }); f.host.ping();
+  skip += 15500; f.host.ping(); await w.wait(0, f.room);
+  check("also when the other only falls silent", f.host.last("result")?.winner === 0, f.host.s.out);
+
+  f = await fight(w, "duel", key(13), key(14));
+  await f.guest.leave();
+  check("his room socket drops: the other is not told he left", !f.host.last("left") && !f.host.last("result"));
+  check("and nobody takes his seat", (await w.join(f.host.last("you").code)).s.out[0].error === "That match has already started");
+  await f.host.say(end(f.id, 0));
+  check("the fight goes on to its end, then he is told", same(f.host.s.out.slice(-3).map((m) => Object.keys(m)[0]), ["result", "mmr", "left"]), f.host.s.out);
+
+  f = await fight(w, "duel", key(15), key(16));
+  const was = w.writes;
+  for (let i = 0; i < 50; i++) { await f.host.say({ began: f.id }); await f.host.say(end(f.id, 0)); }
+  check("the same word fifty times is written once", w.writes === was + 1, w.writes - was);
+
+  // A report that comes in while the Ledger is asked.
+  f = await fight(w, "duel", key(17), key(18));
+  await f.host.say({ report: f.id, lost: 1 });
+  skip += 15500; f.host.ping();
+  const asked = f.room.alarm();
+  await Promise.all([asked, f.guest.say(end(f.id, 1))]);
+  check("a word during the settling changes nothing and is noted for nobody", same([f.host.last("result")?.winner, w.notes(17), w.notes(18), w.rating(16)], [0, 0, 0, 1300]), f.host.s.out);
+
+  const host = await w.join("new", key(19)), guest = await w.join(host.last("you").code, key(20));
+  for (let i = 0; i < 30; i++) await host.say({ kind: i % 2 ? "duel" : "ranked" });
+  check("twenty offers a room's host, no more", guest.s.out.filter((m) => m.offer).length === 20 && /new one/.test(host.last("why")?.why));
+  await host.say({ kick: 1 });
+  check("without a fight he may put a guest out", !!guest.s.closed);
+}
+
+// 4. Disputed ends with five players in a week.
+{
+  const w = world();
+  for (let i = 0; i < 6; i++) { const f = await fight(w, "ranked", key(1), key(i < 2 ? 2 : 1 + i)); await f.host.say(end(f.id, 0)); await f.guest.say(end(f.id, 1)); }
   const f = await fight(w, "ranked", key(1), key(9));
-  check("after three no rated fight", !f.offer && /disputed/.test(f.host.last("why")?.why), f.host.s.out);
+  check("after five no rated fight", !f.offer && /disputed/.test(f.host.last("why")?.why), f.host.s.out);
   check("who had one may go on", !!(await fight(w, "ranked", key(2), key(9))).offer);
   skip += 7 * DAY;
   check("a week later he may again", !!(await fight(w, "ranked", key(1), key(9))).offer);
   let g = await fight(w, "ranked", key(1), key(9));
   await g.host.say(end(g.id, 0)); skip += 16000; g.guest.ping(); await g.room.alarm();
-  check("one tells the end, the other is here and says nothing: disputed too", g.host.last("result")?.winner === -1 && w.db.prepare("SELECT count(*) AS n FROM dispute WHERE player = 1").get().n === 4);
+  check("one tells the end, the other is here and says nothing: disputed too", g.host.last("result")?.winner === -1 && w.db.prepare("SELECT count(*) AS n FROM dispute WHERE player = 1").get().n === 6);
 }
 
 // 5. The room itself: consent, who may pick, a third player, an old page, no Ledger.
@@ -287,6 +359,18 @@ check("nobody gives more than he has", mod.gain("duel", 1200, 40) === 0 && mod.g
   check("delete leaves nothing of him", left("player") === 1 && left("player WHERE id = 1") === 0 && left("result") === 0 && left("dispute WHERE player = 1") === 0);
   check("the other keeps his number", w.db.prepare("SELECT rating FROM player WHERE id = 2").get().rating === 1100);
   check("gone for his other device too", (await w.post({ do: "save", key: K, rev: 2, data })).gone === 1 && !!(await w.post({ do: "load", key: K })).error);
+  check("a body of unknown length is not read", (await w.post({ do: "load", key: K }, { "Content-Length": "" })).error === "Too much");
+  check("its size is counted in bytes", !!(await w.post({ do: "save", key: key(70), rev: 0, data: JSON.stringify({ a: "\u00e9".repeat(9000) }) })).error);
+  await w.post({ do: "save", key: key(71), rev: 0, data });
+  await w.post({ do: "save", key: key(72), rev: 0, data });
+  skip += 170 * DAY;
+  await w.post({ do: "load", key: key(72) });
+  skip += 11 * DAY;
+  await w.post({ do: "save", key: key(73), rev: 0, data });
+  check("unused for half a year and never fought: deleted; who came by or has fought stays", !!(await w.post({ do: "load", key: key(71) })).error &&
+    !(await w.post({ do: "load", key: key(72) })).error && !(await w.post({ do: "load", key: key(2) })).error);
+  w.books.made = 2000;
+  check("past the day's new accounts only they are refused", !!(await w.post({ do: "save", key: key(77), rev: 0, data })).error && (await w.post({ do: "save", key: key(73), rev: 1, data: '{"wins":7}' })).rev === 2);
   w.books.spent = 40000;
   check("past the day's writes saves are refused, results still count", !!(await w.post({ do: "save", key: key(77), rev: 0, data })).error && !!w.books.settle("x", "ranked", 2, 2, 0));
   w.down = true;

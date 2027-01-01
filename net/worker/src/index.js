@@ -19,14 +19,18 @@ const ICE = [{ urls: ["stun:stun.cloudflare.com:3478"] }];
 const ORIGINS = /^(https:\/\/relic-brawl-(mvp|online)\.scratch-2026-11-27-0a6e7c\.workers\.dev|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
 
 const KEY = /^[0-9a-f]{32}$/; // a player's silent key: 128 random bits made by his game. Only its hash is kept
-const MAX_DATA = 16000; // letters of a player's numbers, titles, cards and colours
+const MAX_DATA = 16000; // bytes of a player's numbers, titles, cards and colours
 const KINDS = { ranked: { k: 32, daily: 3 }, duel: { k: 200, daily: 1 } }; // the most points one fight moves (Elo's K); fights a day for one pair
 const FIRST = 1200; // a new player's rating
 const DUE_MS = 15000; // after the first word that a rated fight ended, the other game has this long to say so too
 const ALIVE_MS = 12000; // in a rated fight each game pings every 5 s: one silent this long is gone
+const BEGIN_MS = 60000; // after both said yes, both games have this long to say that they began
+const OFFERS = 20; // offers of a rated fight a host's socket gets: each fight costs the room's storage some writes
 const TRIES = 5; // times a result is taken to the Ledger again when it cannot be reached
 const DAY_MS = 86400000;
-const DISPUTES = 3; // fights within a week that the two games told differently: then no rated fight for a week
+const DISPUTES = 5; // so many different players with whom a fight ended in dispute within a week: then no rated fight for a week
+const NEWCOMERS = 2000; // new accounts a day at most, so that junk ones cannot use up WRITES
+const UNUSED_MS = 180 * DAY_MS; // an account that never fought for rating and was not used for so long is deleted
 const WRITES = 40000; // rows the Ledger writes a day at most: the free plan's 100,000 are shared with the rooms
 
 const hashed = async (key) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key))), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -83,7 +87,8 @@ async function account(request, env) {
   if (request.method !== "POST" || !env.LEDGER) return say({ error: "No accounts here" });
   const from = address(request);
   if (env.ACCOUNTS && from && !(await env.ACCOUNTS.limit({ key: from })).success) return say({ error: "Too many tries: wait a minute and try again" });
-  if (Number(request.headers.get("Content-Length")) > 4 * MAX_DATA) return say({ error: "Too much" });
+  const long = Number(request.headers.get("Content-Length")); // without it a body of any size would be read
+  if (!(long > 0 && long <= 4 * MAX_DATA)) return say({ error: "Too much" });
   let msg;
   try {
     msg = JSON.parse(await request.text());
@@ -93,7 +98,7 @@ async function account(request, env) {
     const hash = await hashed(msg.key);
     if (msg.do === "load") return say((await ledger(env).load(hash)) || { error: "No such account" });
     if (msg.do === "delete") return say(await ledger(env).remove(hash));
-    if (msg.do !== "save" || !whole(msg.rev, 0, 2 ** 31) || typeof msg.data !== "string" || msg.data.length > MAX_DATA || msg.data.includes(msg.key)) return say({ error: "Not understood" });
+    if (msg.do !== "save" || !whole(msg.rev, 0, 2 ** 31) || typeof msg.data !== "string" || new TextEncoder().encode(msg.data).length > MAX_DATA || msg.data.includes(msg.key)) return say({ error: "Not understood" });
     const data = JSON.parse(msg.data);
     if (data === null || typeof data !== "object" || Array.isArray(data)) return say({ error: "Not understood" });
     return say(await ledger(env).save(hash, msg.rev, JSON.stringify(data)));
@@ -159,7 +164,7 @@ export class Room extends DurableObject {
     let refuse = "";
     if (host && taken.length > 0) refuse = "Could not make a room: try again";
     else if (!host && !taken.includes(0)) refuse = "No room with that code";
-    else if (seated.some((a) => a.locked)) refuse = "That match has already started";
+    else if (seated.some((a) => a.locked) || (this.env.LEDGER && this.ctx.storage.kv.get("match"))) refuse = "That match has already started";
     else if (taken.length >= (seated.find((a) => a.seat === 0)?.seats || SEATS)) refuse = "That room is full";
     if (refuse) return refused(refuse);
     const pair = new WebSocketPair();
@@ -232,9 +237,9 @@ export class Room extends DurableObject {
       return ws.serializeAttachment(me);
     }
     if (msg.kick !== undefined && me.seat === 0) {
-      if (me.match) return; // a rated fight: only its end, or he himself, takes him out
       // The host gave up connecting to a newcomer (a hidden tab, a blocked network): his seat must not stay taken.
       const him = others.find(([, a]) => a.seat === msg.kick && a.build);
+      if (him?.[1].match) return; // he is in a rated fight: only its end, or he himself, takes him out
       if (him) this.free(him[0], him[1], "kicked", "The host could not connect to you: join again with the same code");
       return;
     }
@@ -270,7 +275,10 @@ export class Room extends DurableObject {
 
   async webSocketClose(ws) {
     const me = ws.deserializeAttachment();
-    if (me.match) await this.ended(me, (m, i) => (m.gone[i] = true));
+    if (me.match && this.ctx.storage.kv.get("match")?.id === me.match) {
+      // The other is told he left once the fight is settled (settle): the players' own link may still carry it on.
+      return this.ended(me, (m, i) => (m.gone[i] = true));
+    }
     if (!me.build || me.seat < 0) return; // never got past hello, or freed above: nobody to tell, or told already
     this.tellLeft(ws, me.seat);
     if (me.offer) this.callOff("The other player left");
@@ -325,13 +333,13 @@ export class Room extends DurableObject {
       if (msg.yes !== true) return this.callOff("The fight for rating was declined");
       ws.serializeAttachment({ ...me, yes: true });
       const two = this.seated();
-      if (two.length === 2 && two.every(([, a]) => a.yes && a.offer?.id === msg.answer)) this.go(two, me.offer);
+      if (two.length === 2 && two.every(([, a]) => a.yes && a.offer?.id === msg.answer)) await this.go(two, me.offer);
       return;
     }
     if (!me.match) return;
     if (msg.began === me.match) {
       const m = this.ctx.storage.kv.get("match");
-      if (!m) return;
+      if (!m || m.began[m.seats.indexOf(me.seat)]) return;
       m.began[m.seats.indexOf(me.seat)] = true;
       this.ctx.storage.kv.put("match", m);
     } else if (msg.report === me.match) {
@@ -362,6 +370,9 @@ export class Room extends DurableObject {
     if (two.length > 2) return this.callOff("Only two can fight for rating");
     const ids = two.map(([, a]) => a.player);
     if (!ids[0] || !ids[1] || two[0][1].offer) return;
+    const offers = (two[0][1].offers || 0) + 1;
+    if (offers > OFFERS) return this.callOff("Enough rated fights in this room: make a new one");
+    two[0][0].serializeAttachment({ ...two[0][1], offers });
     let o = { why: "The ratings cannot be reached now" };
     try {
       o = await ledger(this.env).offer(kind, ids[0], ids[1]);
@@ -383,14 +394,18 @@ export class Room extends DurableObject {
     this.clear();
     for (const [ws, a] of this.seated()) ws.serializeAttachment({ ...a, match: offer.id, at: Date.now(), locked: a.seat === 0 });
     this.tell({ go: offer.id, kind: offer.kind });
+    return this.ctx.storage.setAlarm(Date.now() + BEGIN_MS);
   }
 
   // `note` writes down what became of `me` in the running fight; once nothing more is to come, or DUE_MS later, it is settled.
   async ended(me, note) {
     const m = this.ctx.storage.kv.get("match");
     if (!m || m.id !== me.match || m.verdict !== undefined) return; // decided already: only the Ledger is waited for
-    const i = m.seats.indexOf(me.seat);
-    note(m, i);
+    const before = JSON.stringify(m);
+    note(m, m.seats.indexOf(me.seat));
+    if (JSON.stringify(m) === before) return; // told again: nothing to write
+    const due = m.began[0] && m.began[1] && !m.due && m.report.some(Boolean);
+    if (due) m.due = true;
     this.ctx.storage.kv.put("match", m);
     if (m.began[0] !== m.began[1]) {
       // Only one said it began. The silent one's going decides nothing: his game may be playing on. The other's word does.
@@ -399,17 +414,18 @@ export class Room extends DurableObject {
     }
     if (!m.began[0] || [0, 1].every((k) => m.report[k] || m.gone[k])) return this.settle(m);
     // A closed room socket alone ends nothing: the players' own link may carry the fight on, and the other game will say.
-    if (m.report.some(Boolean) && !(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + DUE_MS);
+    if (due) await this.ctx.storage.setAlarm(Date.now() + DUE_MS);
   }
 
   async alarm() {
     const m = this.ctx.storage.kv.get("match");
-    if (m) await this.settle(m);
+    if (!m || (m.verdict === undefined && m.began[0] && m.began[1] && !m.report.some(Boolean))) return; // both began in time: they fight on
+    await this.settle(m);
   }
 
   // Whose the fight is: 0 or 1, the place in the match's lists. Both games tell the same end: its winner. Else one of them
-  // alone is gone, or says it stood still: it loses. Nobody's: -1 if both were cut off from each other, -2 if they are at odds,
-  // or if one fought it to the end and won while the other never said it began: else silence would save every loser.
+  // alone is gone, or says it stood still: it loses. Nobody's: -1, or -2, which is noted (Ledger.dispute), if they are at odds, if both say
+  // the other is lost, if one says so or tells the end while the other is here and silent (a loser may have cut the players' link), or if one fought it to the end and won while the other never said it began: else silence would save every loser.
   verdict(m) {
     if (!m.began[0] || !m.began[1]) {
       const k = m.began.indexOf(true);
@@ -418,7 +434,7 @@ export class Room extends DurableObject {
     const [a, b] = m.report;
     if (a && b) {
       if (!a.left !== !b.left) return a.left ? 1 : 0;
-      if (!a.frame && !b.frame) return -1;
+      if (!a.frame && !b.frame) return a.left ? -1 : -2;
       return a.winner === b.winner && a.frame === b.frame && a.sum === b.sum ? m.seats.indexOf(a.winner) : -2;
     }
     const alive = [0, 1].map((i) => {
@@ -426,7 +442,7 @@ export class Room extends DurableObject {
       const his = this.seated().find(([, s]) => s.match === m.id && s.seat === m.seats[i]);
       return !m.gone[i] && !!his && Date.now() - Math.max(his[1].at, this.ctx.getWebSocketAutoResponseTimestamp(his[0])?.getTime() || 0) <= ALIVE_MS;
     });
-    if (alive[0] === alive[1]) return alive[0] && (a || b).frame ? -2 : -1; // one told the end, the other is here and says nothing
+    if (alive[0] === alive[1]) return alive[0] ? -2 : -1;
     const here = alive[0] ? 0 : 1;
     return m.report[here]?.winner === m.seats[1 - here] ? -1 : here; // the other had won and closed his game too soon to say so
   }
@@ -435,14 +451,18 @@ export class Room extends DurableObject {
     const won = m.verdict ?? this.verdict(m);
     let r = null;
     if (won !== -1) {
+      if (m.verdict === undefined) {
+        m.verdict = won;
+        this.ctx.storage.kv.put("match", m); // before the wait: a report that comes in during it changes nothing
+      }
       try {
-        const quiet = m.began.indexOf(false); // who never said it began: then it counts against him alone, and once for each player he does it to
-        if (won < 0) await (quiet < 0 ? ledger(this.env).dispute(m.id, m.players) : ledger(this.env).dispute("quiet " + m.players[1 - quiet], [m.players[quiet]]));
+        // Against both, but against him alone who never said it began.
+        if (won < 0) await ledger(this.env).dispute([0, 1].filter((i) => !m.began[i] || m.began[1 - i]).map((i) => [m.players[i], m.players[1 - i]]));
         else r = await ledger(this.env).settle(m.id, m.kind, m.players[won], m.players[1 - won], m.gains[won]);
       } catch {
         if (this.ctx.storage.kv.get("match")?.id !== m.id) return;
         if (m.tries < TRIES) {
-          this.ctx.storage.kv.put("match", { ...m, verdict: won, tries: m.tries + 1 });
+          this.ctx.storage.kv.put("match", { ...m, tries: m.tries + 1 });
           return this.ctx.storage.setAlarm(Date.now() + DUE_MS * 2 ** m.tries);
         }
       }
@@ -454,6 +474,7 @@ export class Room extends DurableObject {
     }
     this.tell({ result: m.id, winner: r ? m.seats[won] : -1, points: r ? r.points : 0 });
     this.tellRatings();
+    for (const seat of m.seats) if (!this.seated().some(([, a]) => a.seat === seat)) this.tell({ left: seat });
     await this.ctx.storage.deleteAll(); // an emptied room leaves nothing behind, as before
   }
 }
@@ -469,13 +490,14 @@ export class Ledger extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS result (id TEXT PRIMARY KEY, day INTEGER NOT NULL, kind TEXT NOT NULL, winner INTEGER NOT NULL, loser INTEGER NOT NULL, points INTEGER NOT NULL) WITHOUT ROWID");
     this.sql.exec("CREATE INDEX IF NOT EXISTS won ON result (winner, loser, day)");
     this.sql.exec("CREATE INDEX IF NOT EXISTS lost ON result (loser)");
-    this.sql.exec("CREATE TABLE IF NOT EXISTS dispute (player INTEGER NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (player, id)) WITHOUT ROWID");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS dispute (player INTEGER NOT NULL, foe INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (player, foe)) WITHOUT ROWID");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS swept (day INTEGER NOT NULL)");
   }
 
   // shortcut: counted in memory, so it starts again when the object has slept; a table if somebody ever works around it
   spend(rows) {
     const day = Math.floor(Date.now() / DAY_MS);
-    if (day !== this.day) [this.day, this.spent] = [day, 0];
+    if (day !== this.day) [this.day, this.spent, this.made] = [day, 0, 0];
     if (this.spent + rows > WRITES) throw new Error("daily limit");
     this.spent += rows;
   }
@@ -486,12 +508,32 @@ export class Ledger extends DurableObject {
 
   load(hash) {
     const p = this.row("hash", hash);
+    if (p) this.used(p);
     return p ? { rev: p.rev, data: p.data, rating: p.rating, best: p.best, won: p.won, lost: p.lost } : null;
   }
 
   make(hash) {
     this.spend(2);
+    if (this.made >= NEWCOMERS) throw new Error("daily limit");
+    this.made++;
+    this.sweep();
     this.sql.exec("INSERT INTO player (hash, seen) VALUES (?, ?)", hash, Date.now());
+  }
+
+  // Once a day: accounts nobody uses, without a fight for rating.
+  sweep() {
+    const day = Math.floor(Date.now() / DAY_MS);
+    if (this.sql.exec("SELECT day FROM swept WHERE day = ?", day).toArray().length) return;
+    this.sql.exec("DELETE FROM swept");
+    this.sql.exec("INSERT INTO swept (day) VALUES (?)", day);
+    const old = Date.now() - UNUSED_MS;
+    this.sql.exec("DELETE FROM dispute WHERE player IN (SELECT id FROM player WHERE seen < ? AND won = 0 AND lost = 0)", old);
+    this.sql.exec("DELETE FROM player WHERE seen < ? AND won = 0 AND lost = 0", old);
+  }
+
+  // He is still there: written down once in 30 days.
+  used(p) {
+    if (Date.now() - p.seen > 30 * DAY_MS) this.sql.exec("UPDATE player SET seen = ? WHERE id = ?", Date.now(), p.id);
   }
 
   // `rev`: the last one this device saw. An older one: another device saved since, and its data goes back to be joined.
@@ -524,6 +566,7 @@ export class Ledger extends DurableObject {
   seat(hash) {
     if (!this.row("hash", hash)) this.make(hash);
     const p = this.row("hash", hash);
+    this.used(p);
     return { id: p.id, rating: p.rating };
   }
 
@@ -538,10 +581,10 @@ export class Ledger extends DurableObject {
     return at.length === DISPUTES && at[0] - at.at(-1) < 7 * DAY_MS && Date.now() - at[0] < 7 * DAY_MS;
   }
 
-  // The two games told different ends. Which of them lied cannot be known, so it is noted for both (`players`). A quiet one is noted by
-  // whom it was with: nobody can shut an honest player out by starting fights that never reach him.
-  dispute(id, players) {
-    for (const p of players) if (this.row("id", p)) this.sql.exec("INSERT OR REPLACE INTO dispute (player, id, at) VALUES (?, ?, ?)", p, id, Date.now());
+  // A fight ended at odds. Who lied cannot be known, so mostly it is noted for both, [[player, with whom], ...]: the latest one with each
+  // other player, so nobody can shut an honest player out by himself.
+  dispute(notes) {
+    for (const [p, foe] of notes) if (this.row("id", p)) this.sql.exec("INSERT OR REPLACE INTO dispute (player, foe, at) VALUES (?, ?, ?)", p, foe, Date.now());
   }
 
   offer(kind, a, b) {
