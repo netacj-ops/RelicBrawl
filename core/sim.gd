@@ -95,15 +95,15 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 	assert(player_count >= 1 and player_count <= MatchRules.SEATS)
 	var r: MatchRules = MatchRules.from_dict(rules.to_dict()) if rules != null else MatchRules.new()  # a copy, clamped: the menus' own may change
 	self.rules = r
-	if r.sudden:  # a decider is one life each and no clock, whatever the match was
+	if r.sudden:  # a decider is one life each and no clock, whatever the match was; after a LINEUP `names` must be who() of it, not its fighter_names
 		r.mode = MatchRules.Mode.STOCK
 		r.time = 0
 		time_limit = 0
 		lives = 1
 	elif r.lives > 0:
 		lives = r.lives
-	if r.mode == MatchRules.Mode.LINEUP and names.is_empty():
-		r.mode = MatchRules.Mode.STOCK  # nobody has a name: no line to make
+	if r.mode == MatchRules.Mode.LINEUP and (names.is_empty() or player_count > MatchRules.LINE_MOST):
+		r.mode = MatchRules.Mode.STOCK  # nobody has a name: no line to make; or too many players for it
 	if r.mode == MatchRules.Mode.LINEUP:
 		r.teams.clear()
 		lines = r.lines.duplicate()
@@ -282,6 +282,7 @@ const FIGHTERS_DIR := "res://content/fighters/"
 const MOVES_DIR := "res://content/moves/"
 
 
+static var _list := PackedStringArray()  # fighter_list(), read from the files once: the lobby asks with every message
 static var _read := {}  # moves file name -> Moves, read before the fight by read_ahead(); a sim never writes to one
 
 
@@ -299,12 +300,15 @@ static func read_ahead(who: String) -> bool:
 ## The fighters there are to pick, by file name, sorted: ["gladiator", "ronin"]. A file marked "draft": true is left
 ## out (a fighter whose drawings are not in yet: the Knight); fighter_def() still reads him, so a sim can name him.
 static func fighter_list() -> PackedStringArray:
+	if not _list.is_empty():
+		return _list.duplicate()  # a packed array is handed on as itself
 	var out := PackedStringArray()
 	for file in DirAccess.get_files_at(FIGHTERS_DIR):
 		if file.ends_with(".json") and not '"draft": true' in FileAccess.get_file_as_string(FIGHTERS_DIR + file):
 			out.append(file.get_basename())
 	out.sort()
-	return out
+	_list = out
+	return out.duplicate()
 
 
 ## content/fighters/<name>.json as {"moves": String, "tuning": Dictionary}, or {} if it is missing or wrong.
@@ -424,6 +428,10 @@ func step(inputs: PackedInt32Array) -> void:
 	_apply_rebounds()
 	_resolve_grabs(catches)
 	_hit_birds()
+	var were := PackedStringArray()  # LINEUP: who did all this: after a knock-out below the next one is there already
+	if not lines.is_empty():
+		for i in fighters.size():
+			were.append(who(i))
 	for i in fighters.size():
 		var f: Fighter = fighters[i]
 		var past: bool = stage.outside_blast_zone(f)
@@ -444,7 +452,7 @@ func step(inputs: PackedInt32Array) -> void:
 			events.append({"type": "ko", "player": i, "target": i, "x": f.x, "y": f.y, "lives": f.lives - 1, "line": line,
 				"dx": f.x - f._x0, "dy": f.y - f._y0, "attacker": by})
 			if not lines.is_empty():
-				events[-1].who = who(i)  # who fell: the next one is there already
+				events[-1].who = were[i]  # who fell
 				_dress(i, f.lives - 1)  # before spawn(), which reads his tuning
 				f.parry_lock = 0  # all that spawn() leaves of the one before him, but for the stick and the buttons
 				f.grab_kind = 0
@@ -461,6 +469,9 @@ func step(inputs: PackedInt32Array) -> void:
 			events.append({"type": "land", "player": i, "x": f.x, "y": f.y, "state": f.state})
 		if not lines.is_empty() and f.state == Fighter.State.RESPAWN and f.state_frame == Fighter.RESPAWN_GONE:  # he comes into view
 			events.append({"type": "next", "player": i, "at": place(i), "x": f.x, "y": f.y})
+	if not lines.is_empty():
+		for e in events:
+			e.names = were  # by player: an event's `move` is a number of that fighter's moves, not of the next one's
 	_judge()
 	frame += 1
 
