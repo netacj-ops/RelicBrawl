@@ -375,15 +375,41 @@ func test_the_pistols_bits_stay_in_the_blast_and_end() -> void:
 	assert_eq(move._bursts.size(), 0)
 
 
-func test_his_rum_drips_and_burns_on_the_foe() -> void:
+func test_his_rum_drips_on_the_foe() -> void:
 	var s := _setup("pirate", _all())
 	var f: Fighter = s[0].fighters[0]
 	var move: MoveFx = s[1].moving
-	for row: Array in [[100, []], [96, ["bb_grain"]], [-40, ["bb_flames"]], [-5, ["bb_flames_end"]]]:
+	for row: Array in [[100, []], [96, ["bb_grain"]]]:
 		move._bursts.clear()
 		f.set_wet(1, row[0])
 		s[1].step(NONE, s[0].fighters, 1)
 		assert_eq(move._bursts.map(func(b: Dictionary) -> String: return b.rule.sheet), row[1], "%d left" % row[0])
+
+
+## The flames sit on his body, stream behind him as he moves, burn down and leave nothing.
+func test_one_who_burns() -> void:
+	var s := _setup("pirate", _all())
+	var foe: Fighter = s[0].fighters[1]
+	var move: MoveFx = s[1].moving
+	var most: Array[int] = []
+	for left in range(120, 0, -1):
+		s[0].fighters[0].set_wet(1, -left)
+		foe.x += 3 * SUB if left > 60 else 0
+		s[1].step(NONE, s[0].fighters, 120 - left)
+		var fire: Burning = move._fires[1]
+		most.append(fire._tongues.size())
+		for q in fire._tongues:
+			assert_between(q.way[0].x, foe.x / float(SUB) - 40.0, foe.x / float(SUB) + 40.0)
+			assert_between(q.way[0].y, foe.y / float(SUB) - 60.0, foe.y / float(SUB) + 4.0)
+		if left == 70:
+			assert_lt(fire._bits.reduce(func(sum: float, b: Dictionary) -> float: return sum + b.at.x, 0.0) / fire._bits.size(), foe.x / float(SUB), "his sparks stay behind")
+	assert_eq(most.max(), Burning.TONGUES)
+	assert_lt(most[-1], Burning.TONGUES / 2, "it burns down")
+	s[0].fighters[0].set_wet(1, 0)
+	for k in 60:
+		s[1].step(NONE, s[0].fighters, 120 + k)
+	assert_false(move._fires.has(1))
+	assert_eq(MoveFx.alight(1, s[0].fighters), 0)
 
 
 func test_his_bottle_breaks_to_be_seen_without_its_sound() -> void:

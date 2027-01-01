@@ -38,6 +38,8 @@ var _men: Array[Vector2] = []  # where each fighter stands, world px
 var _was: Array = []  # each fighter's [move, its frame] a step ago
 var _strewn: Dictionary = {}  # "fighter number/move/entry" -> {last, frame, n}: pieces laid on his way
 var _shots: Array = []  # each fighter's [shot, its age, its height] a step ago
+var _fires: Dictionary = {}  # fighter number -> Burning: who burns, and what of it is still in the air
+var _flames: Array[Node2D] = [Node2D.new(), Node2D.new()]  # behind every fighter, before them
 var _clock := 0
 var _drawn := false
 static var built := 0  # ribbons built in script so far: tests count them
@@ -76,6 +78,11 @@ func _init(fx: Effects) -> void:  # null: the title's, which is told what to dra
 	ghosts.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ghosts.draw.connect(_draw_spirits)
 	back.add_child(ghosts)
+	for k in 2:
+		_flames[k].draw.connect(func() -> void:
+			for fire: Burning in _fires.values():
+				fire.draw(_flames[k], k == 1))
+		[back, self][k].add_child(_flames[k])
 
 
 func _notification(what: int) -> void:
@@ -222,6 +229,7 @@ func follow(fighters: Array) -> void:
 			_horns(i, f)
 		if f._moves != null and f._moves.soaks:
 			_wet(i, f, fighters)
+	_burn(fighters)
 	for c in _chases:
 		_wake(c.target, fighters[c.target], c.rule, c.id, false)
 		if not _fx._frozen(c.target, fighters):
@@ -241,11 +249,13 @@ func follow(fighters: Array) -> void:
 			w.off += float(w.rule.get("fade", FADE))
 			if w.off >= _length(w.rule):
 				_wakes.erase(id)
-	var any: bool = not (_wakes.is_empty() and _bursts.is_empty())
+	var any: bool = not (_wakes.is_empty() and _bursts.is_empty() and _fires.is_empty())
 	if any or _drawn:
 		queue_redraw()
 		back.queue_redraw()
 		ghosts.queue_redraw()
+		for n in _flames:
+			n.queue_redraw()
 	_drawn = any
 
 
@@ -464,30 +474,40 @@ func _horns(i: int, f: Fighter) -> void:
 				_bursts.append({rule = r, at = Vector2(h[Horns.X], h[Horns.Y]) / Fighter.SUB + _spot(r.at, 0, h[Horns.DIR]), side = h[Horns.DIR], age = 0, who = -1, id = id, colour = Color.WHITE})
 
 
-## His rum on each foe (Fighter.wet): "soaked" or "alight", at the foe's feet. `every`: bits so often; `ride`: the `last` frames of it;
-## any other goes round until then.
+## His rum on each foe (Fighter.wet): "soaked", at the foe's feet, bits every so often. One alight burns (view/burning.gd).
 func _wet(i: int, f: Fighter, fighters: Array) -> void:
 	for t in fighters.size():
 		var left: int = f.wet(t)
-		if left == 0:
+		if left < 0 and not _fires.has(t):
+			_fires[t] = Burning.new(t)
+		if left <= 0:
 			continue
 		var g: Fighter = fighters[t]
-		for r: Dictionary in rules.get("%s/%s" % [_fx._kind(i), "soaked" if left > 0 else "alight"], []):
-			var last: int = int(r.get("last", 0))
-			var b := {rule = r, at = Vector2(g.x, g.y) / Fighter.SUB + _spot(r.at, 0, g.facing), side = g.facing, age = 0, who = -1, id = "wet/%d/%d" % [t, absi(left)], colour = Color.WHITE}
-			if r.has("every"):
-				if left % int(r.every) != 0:
-					continue
-				_bursts = _bursts.filter(func(o: Dictionary) -> bool: return o.id != b.id or o.rule != r)  # a rollback lets them go again
-			elif r.get("ride", false):
-				if absi(left) >= last:
-					continue
-				b.age = last - absi(left)
-			elif absi(left) < last:
+		for r: Dictionary in rules.get("%s/soaked" % _fx._kind(i), []):
+			var b := {rule = r, at = Vector2(g.x, g.y) / Fighter.SUB + _spot(r.at, 0, g.facing), side = g.facing, age = 0, who = -1, id = "wet/%d/%d" % [t, left], colour = Color.WHITE}
+			if left % int(r.every) != 0:
 				continue
-			else:
-				b.age = _clock % int(r.ticks[-1])
+			_bursts = _bursts.filter(func(o: Dictionary) -> bool: return o.id != b.id or o.rule != r)  # a rollback lets them go again
 			_bursts.append(b)
+
+
+## How long fighter t still burns, whoever lit him: 0, he does not.
+static func alight(t: int, fighters: Array) -> int:
+	var left := 0
+	if fighters[t].lives > 0 and fighters[t].state != Fighter.State.OUT:
+		for f: Fighter in fighters:
+			left = maxi(left, -f.wet(t)) if f._moves != null and f._moves.soaks else left
+	return left
+
+
+func _burn(fighters: Array) -> void:
+	for t: int in _fires.keys():
+		var left: int = alight(t, fighters) if t < fighters.size() else 0
+		var rows: Array[PackedInt32Array] = []
+		if left > 0:
+			rows = fighters[t].hurtboxes()
+		if not _fires[t].step(_men[t] if t < _men.size() else Vector2.ZERO, rows, left, _rich(), CROWD if _fx._alive >= 3 else 1.0):
+			_fires.erase(t)
 
 
 ## He stands, and there is floor where the rule's dust would lie: none in the air past a ledge.
@@ -935,6 +955,9 @@ func clear() -> void:
 	_was.clear()
 	_strewn.clear()
 	_shots.clear()
+	_fires.clear()
+	for n in _flames:
+		n.queue_redraw()
 	queue_redraw()
 	back.queue_redraw()
 	ghosts.queue_redraw()
