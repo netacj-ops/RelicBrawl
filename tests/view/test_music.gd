@@ -178,11 +178,11 @@ func test_the_state_follows_the_game() -> void:
 func test_the_spec_table_state_to_piece_and_gains() -> void:
 	var m := _music()
 	var want := {  # ADAPTIVE_SPEC.md's table: dB, or off
-		"menu": ["main_theme", [3.2]],  # the owner's pick, whole; 4 dB over the first one: "a little too quiet"
-		"select": ["main_theme", [3.2]],
+		"menu": ["main_theme", [5.2]],  # the owner's pick, whole; 6 dB over the first one: "a little too quiet", then "turn the main theme up slightly"
+		"select": ["main_theme", [5.2]],
 		"fight_start": ["piano_cello_sample", [0.0, 0.0, null, 0.0, null]],
 		"last_stock": ["piano_cello_sample", [-3.0, -10.0, 3.0, null, 6.0]],  # levels_follow (Music.FOLLOW): hushed, not thin
-		"results": ["main_theme", [3.2]],
+		"results": ["main_theme", [5.2]],
 	}
 	for row: String in want:
 		m.set_state(row)

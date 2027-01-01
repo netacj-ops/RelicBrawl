@@ -21,13 +21,13 @@
 	"stages": {"causeway": "main_theme", "castle": "castle", "citadel": "citadel", "cloudstep": "cloudstep", "colosseum": "colosseum", "fjord": "fjord", "hotgates": "hotgates", "oldstones": "oldstones", "pyramid": "pyramid", "quay": "quay", "steppe": "steppe", "swamp": "swamp", "temple": "temple",
 		"harlech": "oldstones", "hohenwerfen": "cloudstep", "malbork": "castle", "grove": "swamp", "fleet": "quay"},
 	"states": {
-		"menu": {"piece": "main_theme", "fade_s": 2.0, "levels": {"full": 3.2}},
-		"select": {"piece": "main_theme", "fade_s": 2.0, "levels": {"full": 3.2}},
+		"menu": {"piece": "main_theme", "fade_s": 2.0, "levels": {"full": 5.2}},
+		"select": {"piece": "main_theme", "fade_s": 2.0, "levels": {"full": 5.2}},
 		"fight_start": {"piece": "piano_cello_sample", "fade_s": 2.0, "levels": {"drone": 0.0, "piano": 0.0, "cello_ostinato": 0.0, "song": 0.0, "full": 0.0}},
 		"close": {"piece": "piano_cello_sample", "fade_s": 3.0, "levels": {"drone": 0.0, "piano": 0.0, "cello_ostinato": 0.0, "tension": "intensity", "song": 0.0, "full": 0.0}},
 		"last_stock": {"piece": "piano_cello_sample", "fade_s": 3.0, "levels": {"drone": -6.0, "piano": -10.0, "cello_lament": 0.0, "tension": 0.0, "song": 1.5, "full": 1.5},
 			"levels_follow": {"drone": -3.0, "piano": -10.0, "cello_lament": 3.0, "tension": 6.0, "song": 1.5, "full": 1.5}},
-		"results": {"piece": "main_theme", "fade_s": 2.0, "levels": {"full": 3.2}}
+		"results": {"piece": "main_theme", "fade_s": 2.0, "levels": {"full": 5.2}}
 	},
 	"tension_db": [-12.0, -3.0],
 	"tension_db_follow": [-6.0, 6.0],

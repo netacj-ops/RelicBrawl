@@ -38,7 +38,7 @@ const tick = (ms = 5) => new Promise((r) => setTimeout(r, ms));
 	await tick();
 	assert.equal(seen.audio.src, "theme.ogg");
 	assert(!seen.audio.paused && seen.audio.loop && seen.audio.currentTime === 98);
-	assert(Math.abs(seen.audio.volume - 0.72 * 0.84 * 0.84) < 1e-9);
+	assert(Math.abs(seen.audio.volume - 0.91 * 0.84 * 0.84) < 1e-9);
 	assert.deepEqual(seen.notes, [""]);
 	seen.audio.currentTime = 12.5;
 	assert.equal(theme.handOver(0.05), 12.5);
@@ -57,7 +57,7 @@ const tick = (ms = 5) => new Promise((r) => setTimeout(r, ms));
 	seen.listeners.get("click")();
 	await tick();
 	assert(!seen.audio.paused && seen.notes.at(-1) === "" && seen.resumed === 1 && engines.state === "running");
-	assert(Math.abs(seen.audio.volume - 0.72 * 0.25) < 1e-9, "the saved volume counts");
+	assert(Math.abs(seen.audio.volume - 0.91 * 0.25) < 1e-9, "the saved volume counts");
 	assert(theme.handOver(0.05) >= 0);
 }
 {  // the game is loaded before any touch: -1, and the page's copy never starts later

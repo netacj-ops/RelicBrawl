@@ -220,7 +220,7 @@ const Loader = (() => {
 // and stops for good, and the game's comes in where this one ended. Any failure here (no Ogg in this browser, the
 // file missing, sound refused) leaves relicTheme answering -1: the game then starts its music as it always did.
 window.relicTheme = (() => {
-	const LEVEL = 0.72;  // shortcut: adaptive.json's level_db -6 with the menu row's +3.2 dB, fixed here; read the table at export if they change
+	const LEVEL = 0.91;  // shortcut: adaptive.json's level_db -6 with the menu row's +5.2 dB, fixed here; read the table at export if they change
 	const BEFORE_END = 2;  // s: the game starts the theme this long before its loop's end (adaptive.json start_s -2)
 	const TOUCH = ['click', 'keydown', 'touchend', 'pointerup'], none = { handOver: () => -1 };
 	const audio = new Audio(), made = [];
