@@ -143,7 +143,7 @@ const RIDE := Vector2i(70, 200)  # px: he rides at one in here,
 const RIDE_HOME := Vector2i(50, 60)  # px: so far out at least, and no higher, he rides home through the air
 const LANCE := Vector2i(40, 104)  # and thrusts at one so far ahead: he gallops on under it
 const LION := Vector2i(23, 79)  # px: the lion out of his shield finds one in here,
-const BLAST := Vector2i(22, 84)  # px: the light out of his shield, in the air, finds one so far to a side and so far below
+const SHIELD_LIGHT := Vector2i(22, 84)  # px: the light out of his shield, in the air, finds one so far to a side and so far below
 const LION_UP := Vector3i(7, 54, 70)  # or up at a slant: px ahead from, to, and over him at the most
 const RAM := Vector2i(38, 75)  # px: out of a run his ram and the lid after it meet one in here,
 const MOON := Vector2i(22, 68)  # px over him: the sabre at the top of his climb
@@ -1737,7 +1737,7 @@ static func _hunt_fight(sim: Sim, me: int, t: Fighter, room: int, threat: bool, 
 			or f.x < maxi(st.floor_left, st.blast_left) + DROP_ROOM * SUB or f.x > st.floor_right - DROP_ROOM * SUB):
 		return -1
 	if f.ground < 0:
-		return _tap(press, InputFrame.SPECIAL, 0, 127) if sure and dice < 25 and absi(dx) <= BLAST.x and dy >= 30 and dy <= BLAST.y and f.y < st.floor_y else -1
+		return _tap(press, InputFrame.SPECIAL, 0, 127) if sure and dice < 25 and absi(dx) <= SHIELD_LIGHT.x and dy >= 30 and dy <= SHIELD_LIGHT.y and f.y < st.floor_y else -1
 	if dice >= 60 and dice < 78 and _lion_way(f, t) > 0 and (t.ground >= 0 or sure):
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 127)
 	if falcon == Falcon.Mode.HOME and dice >= 10 and dice < 40 and (absi(dx) >= FALCON or t.state == S.KNOCKDOWN):
