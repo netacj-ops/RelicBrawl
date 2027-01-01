@@ -824,7 +824,7 @@ func _pick_stage(hosting := false, ask := false, back := Callable()) -> void:
 
 
 ## A stage is picked, on the select or by the rules' Random: the fight there, or the room that fights there.
-func _stage_chosen(id: String, hosting: bool) -> void:
+func _stage_chosen(id: String, hosting: bool, link: Transport = null) -> void:
 	_turn += 1
 	_close_menu()
 	paused = false
@@ -838,8 +838,9 @@ func _stage_chosen(id: String, hosting: bool) -> void:
 		_show_room()  # it says who is still loading, or that nobody has come yet
 		net.confirm()
 	elif hosting:
-		_go_online("")
+		_go_online("", link)
 		net.set("rules", _match_rules())  # the room's rules go out in the host's start message (net/net_game.gd)
+		_take_pick()  # again: only under these rules does his whole line count
 	else:
 		_restart()
 		if not Training.on:
