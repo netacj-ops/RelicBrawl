@@ -60,7 +60,7 @@ func show_map(id: String) -> void:
 
 
 ## Once a fight step. quiet: something covers the fight.
-func step(events: Array[Dictionary], quiet: bool) -> void:
+func _t_step(events: Array[Dictionary], quiet: bool) -> void:
 	if quiet:
 		return
 	_held = HELD_S
@@ -91,3 +91,9 @@ func _process(delta: float) -> void:
 			_last = Sfx.pick(_dice.randi() & 0xffff, _calls.size(), _last)
 			_call.stream = _calls[_last]
 			_call.play()
+
+
+func step(events: Array[Dictionary], quiet: bool) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t_step(events, quiet)
+	preload("res://view/_probe.gd").add("ambience.step", Time.get_ticks_usec() - _t0)

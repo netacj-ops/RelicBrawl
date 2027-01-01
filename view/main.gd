@@ -238,7 +238,7 @@ static var _left := false  # an online session was left in this run; kept across
 
 ## A cloud transition (view/transition.gd) whenever the screen on top changes; checked after input and the step, so
 ## it is there before the new screen is first drawn. The pause panel is part of the fight: none for it.
-func _process(_delta: float) -> void:
+func _t__process(_delta: float) -> void:
 	var drew: bool = not _gap  # never two undrawn in a row
 	_end_gap()
 	# in a menu offline a thread reads, and nothing at all for a moment after a press
@@ -451,11 +451,23 @@ func _ready() -> void:
 		RenderingServer.render_loop_enabled = false  # the headless test runs several games on one PC
 		visible = false  # and nothing is drawn either: the Compatibility renderer builds GL buffers for every circle and
 		hud.visible = false  # polygon as it is drawn, even with the render loop off, and in software GL that ate the frame
+	Finisher.force = _param("duel") != ""
+	if _param("card") != "":
+		var nth: int = int(_param("card"))
+		PlayerNames.list[0] = "CARD%d" % nth
+		var titled: Array = Records.feats().filter(func(f: Dictionary) -> bool: return f.has("title"))
+		Records.read()["feats"].append(titled[nth]["id"])
+		Records.entry("CARD%d" % nth, true).merge({"matches": 20 * nth, "wins": 11 * nth, "kos": 30 * nth, "title": titled[nth]["id"], "card": Profile.cards()[nth]}, true)
 	match _opening(_param("join"), _param("host"), OS.get_cmdline_user_args(), _left):
 		"join":
 			_open_menu()
 			menu.join_code(_param("join"))  # a good code goes online at once; a bad one stays on the menu, which says why
 		"host":
+			if _param("duel") != "":
+				lives_arg = 1
+				rules.hp = 30
+				rules.start = PackedInt32Array([150, 150])
+				rules.mode = MatchRules.Mode.STAMINA if _param("duel") == "stamina" else MatchRules.Mode.LINEUP if _param("duel") == "oath" else MatchRules.Mode.STOCK
 			if _param("stage") in StageView.IDS:
 				_set_stage(_param("stage"))  # a test page hosts on a stage of its choice: ?host=1&stage=temple
 			if _param("fighter") in Sim.fighter_list():
@@ -464,6 +476,8 @@ func _ready() -> void:
 				_party = clampi(int(_param("people")), 1, NetGame.MOST - 1)
 				_together = _party > 1
 			_go_online("")
+			if _param("duel") != "":
+				net.rules = _match_rules()
 		"menu":
 			if _left:
 				_open_menu()
@@ -711,7 +725,7 @@ func _solo_leave() -> void:
 
 
 ## After a step (_after_step): the solo mode counts its lost stocks; its words top right.
-func _solo_heard(events: Array[Dictionary]) -> void:
+func _t__solo_heard(events: Array[Dictionary]) -> void:
 	SoloScreen.heard(sim, events)
 	if SoloScreen.kind() != "":
 		hud.corner = SoloScreen.corner()
@@ -756,7 +770,7 @@ func _solo_over(summary: Dictionary) -> void:
 
 ## The results are open (where they are made): in solo the foes and the stage are set, so its buttons are Again (or
 ## Next) and Leave, which is the menu (_solo_back), and Change fighter where a new run begins (SoloScreen.can_change).
-func _solo_results() -> void:
+func _t__solo_results() -> void:
 	if results == null or SoloScreen.kind() == "":
 		return
 	results.only_leave()
@@ -987,7 +1001,7 @@ func _new_match() -> void:
 
 
 ## A step's events to the match's numbers; a decider's are not counted: the results show the first match's.
-func _heard(events: Array[Dictionary]) -> void:
+func _t__heard(events: Array[Dictionary]) -> void:
 	if not sim.rules.sudden or solo == "replay":
 		stats.heard(events, sim)
 		stats.watch(sim)
@@ -1031,7 +1045,7 @@ func _open_versus() -> void:
 
 
 ## Player i's card: the room's word online, here his own; {} for a CPU and for who has no name.
-func _card_of(i: int) -> Dictionary:
+func _t__card_of(i: int) -> Dictionary:
 	if net != null:
 		return net.card_of(i)
 	return Profile.card(PlayerNames.list[i], _who(i)) if not _is_cpu(i) and Records.named(PlayerNames.list[i]) else {}
@@ -1104,6 +1118,7 @@ func _pick_fighters(then: Callable, online := false, back := Callable()) -> void
 			cpu.append(not online and (_is_cpu(i) or (i in _unplugged and i >= Bindings.KEYBOARDS)))
 		return cpu
 	chooser = FighterSelect.new(_start_picks(), who, _line_size(), lineup)
+	print("NET fire line %d" % _line_size())
 	chooser.colours = PLAYER_COLOURS
 	chooser.together = _together and not (after and _party == 1)
 	chooser.online = online and not chooser.together
@@ -1495,6 +1510,8 @@ func _net_tick() -> void:
 		var frozen: bool = he != null and he.hitlag > 0
 		var in_aerial: bool = he != null and he.state == Fighter.State.AIR_ATTACK
 		mine.append(InputFrame.NEUTRAL if away else (InputReader.read_online(frozen, in_aerial) if net.more.is_empty() else InputReader.read(k, frozen, in_aerial)))
+	if Finisher.force and net.session != null and net.session.sim.winner() == -1:
+		mine[0] = Bot.think(net.session.sim, net.session.local, Bot.Mode.FIGHT)
 	var stepped: bool = net.tick(mine[0], mine.slice(1))
 	if not stepped:  # the session dropped this read (the lobby, a stall): light attack's memory ages only with the frames the sim gets
 		InputReader._attack = memory
@@ -1926,7 +1943,7 @@ func _dress_as(i: int, fighter: String) -> void:
 ## Reads the next of the _warming fighters' files (and the web's Sample copies) for WARM_USEC, at least one. Online the
 ## lobby waits for it (NetGame.loading): read in one block as the match began, the others heard nothing from this game
 ## for seconds and dropped it.
-func _warm_some() -> void:
+func _t__warm_some() -> void:
 	if net != null:
 		net.progress = Packs.came + _reads
 	if _late():
@@ -2003,7 +2020,7 @@ func _spread() -> bool:
 
 ## What lives of the map is here: read, one picture a call, under the splash, the loading screen, the shut tempest or online the count,
 ## then shown. False: nothing to do.
-func _come_alive() -> bool:
+func _t__come_alive() -> bool:
 	var under: bool = versus != null or loader != null or (sim.start_left > 0 and (not _warming.is_empty() and _top_screen() == "fight" if net == null else net.session != null))
 	if not under or not _alive_now():
 		return false
@@ -2191,7 +2208,7 @@ func _pad_hint() -> String:
 	return "Gamepad: " + ("click the game, then " if OS.has_feature("web") else "") + "press any button on it to join"
 
 
-func _physics_process(_delta: float) -> void:
+func _t__physics_process(_delta: float) -> void:
 	Input.flush_buffered_events()  # Godot's web loop reads the pad after emptying its buffer: without this every press waits a page frame
 	InputReader.wake()
 	for by: int in [PausePanel.KEYBOARD] + range(InputReader.seats.size()):  # Pause on an input of the player's own; Start and Esc are _unhandled_input's
@@ -2244,6 +2261,7 @@ func _physics_process(_delta: float) -> void:
 	hud.hint = (paused or _ticks < HINT_FRAMES) and pause == null and menu == null and results == null  # the results' hint bar is at the top
 	hud.online = net != null
 	hud.pad_hint = _pad_hint()
+	_duel_log()
 	hud.debug = overlay_on
 	hud.overlay = _overlay_text() if overlay_on else PackedStringArray()
 	hud.tick()
@@ -2257,7 +2275,7 @@ func _physics_process(_delta: float) -> void:
 ## The results RESULTS_AT frames after the last KO, after the GAME beat (decision 46), or once a confirm skipped it;
 ## online only once the win is decided (no guess: docs/net/DESIGN.md §3); gone if the win is taken back or a new
 ## fight starts. The HUD's GAME beat waits for the same decided win.
-func _show_results() -> void:
+func _t__show_results() -> void:
 	var won: bool = sim.winner() != -1 and _won_at >= 0 and (net == null or net.session == null or net.session.decided())
 	hud.results = results != null
 	hud.game_age = (0 if decisive.plays() else maxi(sim.frame - _won_at - finisher.wait(_won_at), 0)) if won else -1
@@ -2337,7 +2355,7 @@ func _places() -> Array:
 
 
 ## The ended match: the set's score counted once and `match_over` sent. Returns what the results show of it.
-func _tell_match() -> Dictionary:
+func _t__tell_match() -> Dictionary:
 	var w: int = sim.winner()
 	var teams: bool = not sim.rules.teams.is_empty()
 	var rows: Array = _places()
@@ -2375,7 +2393,7 @@ func _tell_match() -> Dictionary:
 
 
 ## The results (view/results_screen.gd) over the ended match, with its numbers.
-func _open_results() -> void:
+func _t__open_results() -> void:
 	Transition.bloody = decisive.plays()
 	decisive.clear()
 	var told: Dictionary = _told if not _told.is_empty() else _tell_match()
@@ -2498,7 +2516,7 @@ func _next_match() -> void:
 ## Training (view/training.gd) may hold the step back (its speed and frame step) and hears it; a watched replay
 ## (view/replays.gd) feeds its recorded inputs in place of the readers and the bots, at its own speed; every other
 ## offline fight's inputs are recorded for "Save replay".
-func _advance() -> void:
+func _t__advance() -> void:
 	if is_instance_valid(Replays.screen):  # the replay list is open over the fight
 		return
 	if Replays.play_sim != null and sim != Replays.play_sim:  # Again or a restart during a replay: it plays from its start
@@ -2528,7 +2546,7 @@ func _advance() -> void:
 
 
 ## After a new frame: the key hint's clock, the win's frame, the step's events to the effects, the camera, the cycles' phases.
-func _after_step() -> void:
+func _t__after_step() -> void:
 	_ticks += 1  # fight frames only: the menu and the stage select cover the hint
 	if sim.winner() == -1:
 		_won_at = -1  # online, a guessed win can be taken back (docs/net/DESIGN.md §3)
@@ -2636,7 +2654,7 @@ func _pads_of(i: int) -> Array:
 ## Shows the camera's view: this node (the world) moves and zooms, the stage's layers by their parallax; the HUD's
 ## arrows and the KO bursts take its edges. `shake` is the screen shake in view px. Not rounded, and the project does
 ## not snap 2D to whole px: either would make the layers judder a px against the zoomed world as the view pans.
-func _look(shake := Vector2.ZERO) -> void:
+func _t__look(shake := Vector2.ZERO) -> void:
 	var t: Transform2D = camera.transform()
 	var lean: float = finisher.tilt(sim)
 	var fill: float = 1.0 + absf(lean) * 1.9  # the leaning picture still covers the screen's corners
@@ -3176,7 +3194,7 @@ func _touch(f: Fighter) -> float:
 
 
 ## Shows fighter i with drawn frames when they have the animation, else with the paper doll.
-func _place(i: int) -> void:
+func _t__place(i: int) -> void:
 	var drawn: FramePlayer = frames[i]
 	var doll: Doll = dolls[i].doll
 	if finisher.holds(i, sim):
@@ -3622,7 +3640,7 @@ func _leave() -> void:
 	get_tree().reload_current_scene()
 
 
-func _draw() -> void:
+func _t__draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(VIEW_SCALE, VIEW_SCALE))  # everything below in world pixels
 	var st: Stage = sim.stage
 	var sub := float(Fighter.SUB)
@@ -3792,3 +3810,130 @@ func _overlay_text() -> PackedStringArray:
 			lines.append("      drawing %s  baked: %s" % ["-" if shown.is_empty() else "%s f%02d" % shown,
 				"no boxes file" if baked == null else ("no, fixed boxes" if not on else ("steady set" if baked.anims[shown[0]].steady else "this drawing"))])
 	return lines
+
+
+func _physics_process(_delta: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__physics_process(_delta)
+	preload("res://view/_probe.gd").add("main._physics_process", Time.get_ticks_usec() - _t0)
+
+
+func _process(_delta: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__process(_delta)
+	preload("res://view/_probe.gd").add("main._process", Time.get_ticks_usec() - _t0)
+
+
+func _draw() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__draw()
+	preload("res://view/_probe.gd").add("main._draw", Time.get_ticks_usec() - _t0)
+
+
+func _advance() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__advance()
+	preload("res://view/_probe.gd").add("main._advance", Time.get_ticks_usec() - _t0)
+
+
+func _after_step() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__after_step()
+	preload("res://view/_probe.gd").add("main._after_step", Time.get_ticks_usec() - _t0)
+
+
+func _place(i: int) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__place(i)
+	preload("res://view/_probe.gd").add("main._place", Time.get_ticks_usec() - _t0)
+
+
+func _look(shake := Vector2.ZERO) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__look(shake)
+	preload("res://view/_probe.gd").add("main._look", Time.get_ticks_usec() - _t0)
+
+
+func _heard(events: Array[Dictionary]) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__heard(events)
+	preload("res://view/_probe.gd").add("main._heard", Time.get_ticks_usec() - _t0)
+
+
+func _solo_heard(events: Array[Dictionary]) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__solo_heard(events)
+	preload("res://view/_probe.gd").add("main._solo_heard", Time.get_ticks_usec() - _t0)
+
+
+func _warm_some() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__warm_some()
+	preload("res://view/_probe.gd").add("main._warm_some", Time.get_ticks_usec() - _t0)
+
+
+func _come_alive() -> bool:
+	var _t0 := Time.get_ticks_usec()
+	var _r: bool = _t__come_alive()
+	preload("res://view/_probe.gd").add("main._come_alive", Time.get_ticks_usec() - _t0)
+	return _r
+
+
+func _open_results() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__open_results()
+	preload("res://view/_probe.gd").add("main._open_results", Time.get_ticks_usec() - _t0)
+
+
+func _tell_match() -> Dictionary:
+	var _t0 := Time.get_ticks_usec()
+	var _r: Dictionary = _t__tell_match()
+	preload("res://view/_probe.gd").add("main._tell_match", Time.get_ticks_usec() - _t0)
+	return _r
+
+
+func _card_of(i: int) -> Dictionary:
+	var _t0 := Time.get_ticks_usec()
+	var _r: Dictionary = _t__card_of(i)
+	preload("res://view/_probe.gd").add("main._card_of", Time.get_ticks_usec() - _t0)
+	return _r
+
+
+func _solo_results() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__solo_results()
+	preload("res://view/_probe.gd").add("main._solo_results", Time.get_ticks_usec() - _t0)
+
+
+func _show_results() -> void:
+	var _t0 := Time.get_ticks_usec()
+	_t__show_results()
+	preload("res://view/_probe.gd").add("main._show_results", Time.get_ticks_usec() - _t0)
+
+
+var _duel_before := ""
+var _duel_held := false
+var _duel_over := false
+
+
+func _duel_log() -> void:
+	if net == null or net.session == null or not Finisher.force:
+		return
+	var now := ""
+	for i in count:
+		now += "%d %s %s; " % [i, frames[i].visible, frames[i].shown]
+	if sim.winner() == -1:
+		_duel_before = now
+		_duel_held = false
+		_duel_over = false
+		return
+	if _unsure:
+		var free: bool = range(count).any(func(i: int) -> bool: return finisher.holds(i, sim))  # the blow's own freeze has him: struck, as meant
+		if not free and now != _duel_before:
+			print("NET last MOVED frame %d: %s was %s" % [sim.frame, now, _duel_before])
+		elif not _duel_held:
+			print("NET last held frame %d, winner %d: %s" % [sim.frame, sim.winner(), now])
+		_duel_held = true
+	elif net.session.decided() and not _duel_over:
+		_duel_over = true
+		print("NET over %s, damage %s, frame %d winner %d: %s" % [MatchRules.Mode.keys()[sim.rules.mode], sim.fighters.map(func(f: Fighter) -> int: return f.percent / 1000), sim.frame, sim.winner(), now])
