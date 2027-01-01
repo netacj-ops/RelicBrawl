@@ -251,7 +251,7 @@ func _draw_near() -> void:
 		var at := Vector2(side + cos(turn) * (95.0 + 12.0 * (k % 3)), 110.0 + (k * 67) % 260 + sin(turn) * 26.0 + 5.0 * sin(_t * 0.03 + k))
 		var big: float = 72.0 if k % 3 == 0 else 36.0
 		var way: float = 1.0 if sin(turn) < 0.0 else -1.0  # the far half of its ring one way, the near half the other
-		_near.draw_texture_rect_region(RAVEN, Rect2(at.round(), Vector2(big * way, big)), Rect2(Birds.wing("raven", _t + k * 31) * 36, 0, 36, 36), Color(0.5, 0.5, 0.55, storm))
+		_near.draw_texture_rect_region(RAVEN, Rect2(at.round(), Vector2(big * way, big)), Rect2(BirdView.wing("raven", _t + k * 31) * 36, 0, 36, 36), Color(0.5, 0.5, 0.55, storm))
 	for k in 46 / few:
 		var a := fposmod(k * 0.618034, 1.0)
 		var b := fposmod(k * 0.754878 + 0.2, 1.0)

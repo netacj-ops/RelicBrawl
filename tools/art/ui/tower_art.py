@@ -1,4 +1,4 @@
-# The Conquest tower (view/tower_screen.gd): python tower_art.py <the tower, 768 x 2544, its sky cut out> <the heads' folder>, from the repo's root.
+# The Conquest tower (view/tower_screen.gd): python tower_art.py <the tower, 768 x 2544, its sky cut out> <the heads' folder> <the ground beside its foot>, from the repo's root.
 # Half size, its ground going on to both sides; its edges for the light; the hanging banner from the menu's ribbon; a torch.
 import sys
 import numpy as np
@@ -8,20 +8,28 @@ im=Image.open(sys.argv[1]).convert('RGBA').crop((0,0,768,2544))
 q=np.array(im).astype(float);H=1272;E=48
 al=q[...,3:]/255;q=np.concatenate([q[...,:3]*al,al],2).reshape(H,2,384,2,4).mean((1,3))   # two px a dot, nothing of the clear ground's colour
 on=q[...,3]>0.5;a=np.where(on[...,None],q[...,:3]/np.maximum(q[...,3:],1e-3),0)
-on[1206:]=True   # the ground
-def side(near,far,dim):   # its ground goes on outward: first mirrored at the edge, then from further in
-    k=np.clip(np.arange(E)/16,0,1)[None,:,None]
-    return (near*(1-k)*0.6+far*k)*(1-dim*np.clip(np.arange(E)/20,0,1))[None,:,None]
-L=side(a[:,:E],a[:,44:44+E],0.55)[:,::-1];Rr=side(a[:,::-1][:,:E],a[:,-E-44:-44][:,::-1],0.8)
-top=1206+(np.arange(E)*0.35+2*np.sin(np.arange(E)*0.5)).astype(int)   # it falls away to the sides
-g=np.arange(H)[:,None]>=top[None]
-full=np.concatenate([np.concatenate([L,a,Rr],1),np.concatenate([g[:,::-1],on,g],1)[...,None]*255],2).clip(0,255).astype('uint8')
+for _ in range(2):   # the old red sky on its outermost dots: they take the stone's tone beside them
+    rim=on[:1206]&~(np.roll(on,1,1)&np.roll(on,-1,1))[:1206]
+    for y,x in zip(*np.nonzero(rim)):
+        step=1 if x+4<384 and on[y,x+3] and not on[y,x-1] else -1
+        b=a[y,np.clip(x+3*step,0,383)];c=a[y,x]
+        if (c[0]-c[2])-(b[0]-b[2])>7: a[y,x]=b*min(1.0,c.mean()/max(b.mean(),1))
+full=np.zeros((H,480,4));full[:,E:-E]=np.dstack([a,on*255])
+if len(sys.argv)>3:   # the ground at both sides of its foot, 960 x 180, from row 2364 on
+    w=np.array(Image.open(sys.argv[3]).convert('RGBA')).astype(float);al=w[...,3:]/255;w=np.concatenate([w[...,:3]*al,al],2).reshape(90,2,480,2,4).mean((1,3))
+    f=full[1182:1272]
+    free=(f[...,3]==0)&(w[...,3]>0.5);f[free]=np.dstack([w[...,:3]/np.maximum(w[...,3:],1e-3),w[...,3]*0+255])[free]
+    # no step where they meet: the painting goes on mirrored and runs out into them
+    k=np.clip(np.arange(E)/20,0,1)[None,:,None];k=k*k*(3-2*k)
+    for out,inn in((slice(47,None,-1),slice(48,96)),(slice(432,480),slice(431,383,-1))):
+        o=f[:,out];m=f[:,inn];both=(o[...,3]>0)&(m[...,3]>0);o[both]=(m*(1-k)+o*k)[both]
+full=full.clip(0,255).astype('uint8')
 # its outer edges alone, for the light that falls on them: three dots deep, what is under the ground row left out
 m=full[...,3]>0;edge=np.zeros((H,480));sh=m.copy()
 for d,w in enumerate((1.0,0.55,0.25)):
     inner=sh&np.roll(sh,1,1)&np.roll(sh,-1,1)&np.roll(sh,1,0);edge[sh&~inner]=w;sh=inner
 edge[1200:]=0
-e=np.zeros((H,480,4),'uint8');e[...,:3]=(full[...,:3].astype(float)*1.5+46).clip(0,255);e[...,3]=edge*255
+e=np.zeros((H,480,4),'uint8');e[...,:3]=(full[...,:3].astype(float)*1.5+46).clip(0,255);e[...,3]=edge*255;e[edge==0]=0
 import os;os.makedirs(R+'art/ui/tower',exist_ok=True)
 Image.fromarray(full).save(R+'art/ui/tower/tower.png',optimize=True)
 Image.fromarray(e).save(R+'art/ui/tower/edge.png',optimize=True)
