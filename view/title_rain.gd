@@ -90,7 +90,7 @@ func _falls() -> void:
 	var m := material as ShaderMaterial
 	m.set_shader_parameter("fallen", fposmod((3.6 if far else 5.5) * (_f + 0.5 * _wind.y), 320.0 * 500.0))
 	m.set_shader_parameter("lean", 0.1 - 0.3 * _wind.x)
-	m.set_shader_parameter("strength", (0.34 if far else 0.3) * (0.6 if few and not far else 1.0) * (1.0 + 0.6 * _wind.x))
+	m.set_shader_parameter("strength", (0.3 if far else 0.32) * (0.6 if few and not far else 1.0) * (1.0 + 0.6 * _wind.x))
 	m.set_shader_parameter("veil", 0.055 * (1.0 + 0.8 * _wind.x) if far else 0.0)
 	m.set_shader_parameter("drift", _f * 0.5 + 2.0 * _wind.y)
 

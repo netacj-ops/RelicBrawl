@@ -33,8 +33,9 @@ void fragment() {
 		a = max(a, 0.6 * fall(TEXTURE, at + vec2(211.0, 97.0), size * 0.75, fallen * 0.8));
 	}
 	if (soft) {
-		vec2 way = vec2(lean - SLANT, 1.0) * size.y * 1.5;
-		a = (a + fall(TEXTURE, at - way, size, fallen) + fall(TEXTURE, at + way, size, fallen)) / 3.0;
+		vec2 way = vec2(lean * size.y - SLANT * size.x, size.y) * 1.2;  // half a step of the drawing: its steps run into one line
+		a = (a + fall(TEXTURE, at - way, size, fallen) + fall(TEXTURE, at + way, size, fallen)) / 3.0
+				+ (fall(TEXTURE, at - 2.0 * way, size, fallen) + fall(TEXTURE, at + 2.0 * way, size, fallen)) / 6.0;
 	}
 	a = a * strength * mix(0.35, 1.0, wave) + veil * wave * wave;
 	a *= 1.0 - smoothstep(ends.x, ends.y, at.y);
