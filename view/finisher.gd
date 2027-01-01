@@ -428,7 +428,7 @@ func _stop() -> void:
 ## is gone; `confirmed`: the last final frame. Online the hits and throws are net/rollback.gd take_blows()'s, so all roll alike. dress(i, node) gives the node fighter i's light and colours.
 func step(events: Array[Dictionary], sim: Sim, confirmed: int, state_of: Callable, dress: Callable) -> void:
 	if not shows():
-		if not _show.is_empty() or not others.is_empty() or (floor_blood != null and floor_blood._view != null) or _grip >= 0 or not _blow.is_empty():  # switched off in a fight, or in the freeze before the show
+		if not _show.is_empty() or not others.is_empty() or (floor_blood != null and floor_blood._view != null) or _grip >= 0 or _lean != Vector3.ZERO or not _blow.is_empty():  # switched off in a fight, or in the freeze before the show
 			clear()
 		if on:
 			_blast(events, sim, state_of)
