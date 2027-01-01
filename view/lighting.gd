@@ -562,7 +562,7 @@ func follow(frames: Array, sim: Sim) -> void:
 		if rays and _level == FULL:  # what blocks light now: every fighter's drawing and the deck, where the screen shows them
 			var k2: Vector2 = Vector2(BUF) / view
 			var by: Transform2D = Transform2D(0.0, k2, 0.0, Vector2.ZERO) * t
-			_blocks.pieces = [[null, Rect2(), by * Rect2(_floor.position + Vector2(0.0, 2.0), Vector2(_floor.size.x, 70.0))]]
+			_blocks.pieces = []  # shortcut: the deck blocks nothing, its own top would lie in its shadow; its side and foot when the look is kept
 			for drawn: FramePlayer in frames:
 				if drawn != null and drawn.visible and drawn.body.texture != null:
 					var r: Rect2 = drawn.body.region_rect
@@ -661,6 +661,7 @@ func _picture(t: Transform2D, view: Vector2, lit: float, ticks: int) -> void:
 	var near: Vector2 = back_of(_mood, _id) if moving else Vector2.ONE
 	grade.set_shader_parameter("back", near.x)
 	grade.set_shader_parameter("under", near.y)
+	grade.set_shader_parameter("shadows", 0.0)
 	_ray.visible = rays and _level == FULL
 	_lamps.visible = not _ray.visible
 	if _ray.visible:  # the same lights, each along its rays: the first 8
@@ -677,9 +678,10 @@ func _picture(t: Transform2D, view: Vector2, lit: float, ticks: int) -> void:
 		rm.set_shader_parameter("wide", view.x / view.y)
 		var far: Dictionary = _lights[0] if not _lights.is_empty() and _lights[0].far else {}
 		var high: Vector2 = t * (far.at as Vector2) / view if not far.is_empty() else Vector2(2.0, 2.0)
-		rm.set_shader_parameter("sun", Vector4(high.x, high.y, 0.0 if far.is_empty() else 0.22 * level_of(far, ticks), 0.0))
+		rm.set_shader_parameter("sun", Vector4(high.x, high.y, 0.0 if far.is_empty() else 0.12 * level_of(far, ticks), 0.0))
 		rm.set_shader_parameter("sun_c", far.colour if not far.is_empty() else Color.WHITE)
 		grade.set_shader_parameter("any_light", 1.0)
+		grade.set_shader_parameter("shadows", 0.4)
 		grade.set_shader_parameter("lit", Vector4(0.0, 0.0, 1.0, 1.0))
 		grade.set_shader_parameter("back", maxf(near.x, 0.6))  # the wall behind takes the shadows
 		_occ.render_target_update_mode = SubViewport.UPDATE_ONCE

@@ -13,6 +13,7 @@ uniform vec4 glow = vec4(0.0);      // an attack's light: where (SCREEN_UV), 1 /
 uniform vec3 glow_c = vec3(0.0);
 uniform sampler2D lights : filter_linear, hint_default_black, repeat_disable;  // every light on the map now, one small picture of the screen (view/lighting.gd Lamps): colour times strength
 uniform vec4 lit = vec4(0.0, 0.0, 1.0, 1.0);  // the part of the screen (SCREEN_UV) those lights reach, its first and last corner
+uniform float shadows = 0.0;        // the rays' trial (view/lighting.gd rays): how dark a cast shadow in the light picture's alpha makes the map
 uniform float any_light = 0.0;      // 1 while the light picture holds a light (view/lighting.gd _picture)
 uniform float day = 1.0;            // the sun or moon behind a passing cloud: the whole map this bright
 uniform float back = 1.0;           // how much of a fighter's or a hit's light the far painting takes: 1 a wall close behind, 0 open sky and far land (view/lighting.gd)
@@ -80,7 +81,9 @@ void fragment() {
 		}
 		if (any_light * takes > 0.0 && all(greaterThanEqual(SCREEN_UV, lit.xy)) && all(lessThanEqual(SCREEN_UV, lit.zw + vec2(0.0, 0.28 * step(0.001, water))))) {  // nothing lit on the map, or this pixel beyond every light's reach: no read
 			float bright = dot(c.rgb, vec3(0.299, 0.587, 0.114));
-			vec3 by = texture(lights, SCREEN_UV).rgb * (3.0 * takes);  // read once: no loop over lights here; kept at a third (Lighting.KEPT), so a strong light keeps its colour
+			vec4 both = texture(lights, SCREEN_UV);
+			c.rgb *= 1.0 - shadows * both.a * max(takes, 0.5);  // the rays' trial: where a fighter stands between this place and the sun
+			vec3 by = both.rgb * (3.0 * takes);  // read once: no loop over lights here; kept at a third (Lighting.KEPT), so a strong light keeps its colour
 			if (water > 0.0) {  // no round patch and no film on water: the light above runs down it on the waves' own bright crests only, the dark water between takes next to none
 				float crest = clamp((bright - 0.2) * 4.0, 0.0, 1.0);  // shortcut: crests by brightness, the wave's own facing when the sea hands its facing picture over
 				by *= 0.2;

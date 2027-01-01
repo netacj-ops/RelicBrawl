@@ -1,5 +1,5 @@
 shader_type canvas_item;
-render_mode blend_add;
+render_mode blend_premul_alpha;
 // A trial (view/lighting.gd `rays`): the light picture with rays. Each pixel looks along a straight ray toward every light
 // and toward the sun; what stands in the way (the fighters, the deck: `occ`) takes the light, so they throw shadows over
 // the map behind them. A dozen reads a ray on the small picture (240 x 135); read smoothly, so every edge is soft.
@@ -28,7 +28,8 @@ float seen(vec2 from, vec2 to, float far) {
 }
 
 void fragment() {
-	vec3 sum = sun_c.rgb * sun.z * seen(UV, sun.xy, 0.45);
+	float open = seen(UV, sun.xy, 0.45);
+	vec3 sum = sun_c.rgb * sun.z * open;
 	for (int k = 0; k < count; k++) {
 		float d = length((UV - at[k].xy) * vec2(wide, 1.0)) / at[k].z;
 		if (d < 1.0) {
@@ -36,5 +37,5 @@ void fragment() {
 			sum += colour[k].rgb * (f * f * (0.6 + 0.4 * f) * seen(UV, at[k].xy, at[k].z));
 		}
 	}
-	COLOR = vec4(sum / 3.0, 1.0);  // a third, as the picture is kept (Lighting.KEPT)
+	COLOR = vec4(sum / 3.0, sun.z > 0.0 ? 1.0 - open : 0.0);  // a third, as the picture is kept (Lighting.KEPT); alpha: how far the sun is shut off here, the map goes darker by it
 }
