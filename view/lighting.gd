@@ -422,11 +422,10 @@ func attack_lights(frames: Array, sim: Sim) -> Dictionary:
 
 ## The lights the fighters throw, a frame on: each eased by itself (_fires), and the one the floor and the map show (_fire). Apart
 ## from follow(), which hands them out: three names of its own were declared a second time there.
-func _throw(frames: Array, sim: Sim) -> void:
+func _throw(thrown: Dictionary) -> void:
 	_ticks += 1
-	var throws: bool = _level == FULL and not _mood.is_empty()
-	var thrown: Dictionary = attack_lights(frames, sim) if throws else {}
-	if not throws:
+	var was: bool = not _fire.is_empty()
+	if not _throws():
 		_fires = {}
 	for src: String in thrown:
 		if not _fires.has(src):
@@ -438,6 +437,12 @@ func _throw(frames: Array, sim: Sim) -> void:
 	var top: Dictionary = _strongest(_fires)  # the floor under it, and the map where it has no lights of its own, have room for one
 	_one = _over(_one, String(top.get("src", "")), top)  # which goes over to the next as on the bodies: the strongest taken afresh each frame jumped across the map
 	_fire = _one if float(_one.strength) >= 0.01 else {}
+	if was or not _fire.is_empty():
+		_glow.queue_redraw()
+
+
+func _throws() -> bool:
+	return _level == FULL and not _mood.is_empty()
 
 
 ## The one light fighter `i`'s body shows now, his chest at `chest` (view px): of the hit's and of all the fighters throw, the one that
@@ -523,35 +528,8 @@ func _bear_of(sim: Sim) -> int:
 func follow(frames: Array, sim: Sim) -> void:
 	var lit: float = flash_now()
 	_bear = _bear_of(sim)
-	var was: bool = not _fire.is_empty()
-	_throw(frames, sim)
-	if was or not _fire.is_empty():
-		_glow.queue_redraw()
-	if grade != null and grade.shader == GRADE:  # where the floor line is on the screen now, for the haze and the foreground
-		var t: Transform2D = get_global_transform()
-		var view: Vector2 = get_viewport_rect().size
-		grade.set_shader_parameter("line", Vector2((t * Vector2(0.0, _floor.position.y)).y / view.y, view.y / t.get_scale().y))
-		grade.set_shader_parameter("wide", view.x / view.y)
-		for far: bool in [true, false] if not _lights.is_empty() else []:  # the first sun or moon dims the whole map behind a cloud, the first fire lights the painting round it
-			for l: Dictionary in _lights:
-				if l.far == far:
-					var now: float = level_of(l, sim.frame)
-					if far:
-						grade.set_shader_parameter("day", 0.55 + 0.45 * now / maxf(float(l.strength), 0.01))
-					break
-		if not _lights.is_empty():
-			grade.set_shader_parameter("src", t * (_lights[0].at as Vector2) / view)
-			_breathe()
-		if off.has("picture"):
-			grade.set_shader_parameter("any_light", 0.0)
-		else:
-			_picture(t, view, lit, sim.frame)
-		if _fire.is_empty() or not _lights.is_empty():  # with the map's own lights the attack's is in the picture
-			grade.set_shader_parameter("glow", Vector4.ZERO)
-		else:
-			var on: Vector2 = t * (_fire.at as Vector2) / view
-			grade.set_shader_parameter("glow", Vector4(on.x, on.y, 1.0 / (float(_fire.reach) * float(_fire.reach) * 4.0), 0.55 * float(_fire.strength)))
-			grade.set_shader_parameter("glow_c", Vector3(_fire.colour.r, _fire.colour.g, _fire.colour.b))
+	_throw(attack_lights(frames, sim) if _throws() else {})
+	_on_map(lit, sim.frame)
 	for i in _shadows.size():
 		var s: Shade = _shadows[i]
 		s.visible = false
@@ -559,30 +537,7 @@ func follow(frames: Array, sim: Sim) -> void:
 		if drawn == null:
 			continue
 		var m: ShaderMaterial = null if off.has("fighters") else drawn.body.material as ShaderMaterial
-		var mine: Dictionary = _lit_by(i, drawn.position + Vector2(0.0, -45.0), lit)  # one light a fighter: the one that reaches him most
-		if m != null and not _mood.is_empty():
-			m.set_shader_parameter("flash", Color(mine.colour, float(mine.strength)))
-			m.set_shader_parameter("flash_at", Vector3(mine.at.x - drawn.position.x, mine.at.y - drawn.position.y, float(mine.reach)) if float(mine.strength) > 0.0 else Vector3.ZERO)
-		var lean := NAN
-		if m != null and not _lights.is_empty():  # the map's sources on him: from their side, as strong as they reach him now
-			var want: Dictionary = light_at(drawn.position + Vector2(0.0, -45.0), sim.frame)
-			if float(mine.strength) > 0.0:  # the light on him pushes his shadow away from it too
-				var by: Vector2 = (mine.at as Vector2) - drawn.position
-				var pull: float = float(mine.strength) * clampf(1.0 - by.length() / (float(mine.reach) * 2.0), 0.0, 1.0)
-				want.lean = lerpf(want.lean, clampf(-by.x / 40.0, -LEAN, LEAN), 0.7 * pull)
-			while _seen.size() <= i:
-				_seen.append({})
-			var have: Dictionary = _seen[i]
-			if not have.is_empty() and drawn.visible:
-				want = {dir = (have.dir as Vector2).lerp(want.dir, 0.2).normalized(), near = lerpf(have.near, want.near, 0.2),
-					key = (have.key as Vector3).lerp(want.key, 0.2), lean = lerpf(have.lean, want.lean, 0.2), wash = lerpf(have.wash, want.wash, 0.2)}
-			_seen[i] = want
-			m.set_shader_parameter("rim_dir", want.dir)
-			m.set_shader_parameter("key_near", maxf(want.near, 0.7))  # his form stays, also far from every light
-			m.set_shader_parameter("key", want.key)
-			m.set_shader_parameter("key_wash", want.wash)
-			m.set_shader_parameter("exposure", clampf(float(_mood.exposure) * (0.85 + 0.3 * minf(want.near, 1.0)), 0.55, 1.0))  # dimmer far from every light, never unreadable
-			lean = want.lean
+		var lean: float = _on_body(i, m, drawn.position, drawn.visible, lit, sim.frame)
 		if not drawn.visible or i >= sim.fighters.size() or drawn.body.texture == null or off.has("shadows"):
 			continue
 		var f: Fighter = sim.fighters[i]
@@ -602,6 +557,73 @@ func follow(frames: Array, sim: Sim) -> void:
 			sm.set_shader_parameter("dark", float(sm.get_shader_parameter("dark")) * (0.45 + 0.55 * minf(float(_seen[i].near), 1.0)))
 		sm.set_shader_parameter("deep", THIN if on > 0 else QUAD.y - 3.0)
 		sm.set_shader_parameter("span", Vector2(sim.stage.surface_end(on, -1), sim.stage.surface_end(on, 1)) * k - Vector2.ONE * s.position.x)
+
+
+## The fight the title plays back (TitleScreen.Duel): what its two threw on frame `frame` and where its bodies are,
+## [material, his ground point] each. Gives back how each one's shadow leans, NAN: as the map has it.
+func replay(thrown: Dictionary, bodies: Array, frame: int) -> Array:
+	var lit: float = flash_now()
+	_throw(thrown if _throws() else {})
+	_on_map(lit, frame)
+	return range(bodies.size()).map(func(i: int) -> float: return _on_body(i, bodies[i][0], bodies[i][1], true, lit, frame))
+
+
+## The frame's light on the map itself.
+func _on_map(lit: float, frame: int) -> void:
+	if grade != null and grade.shader == GRADE:  # where the floor line is on the screen now, for the haze and the foreground
+		var t: Transform2D = get_global_transform()
+		var view: Vector2 = get_viewport_rect().size
+		grade.set_shader_parameter("line", Vector2((t * Vector2(0.0, _floor.position.y)).y / view.y, view.y / t.get_scale().y))
+		grade.set_shader_parameter("wide", view.x / view.y)
+		for far: bool in [true, false] if not _lights.is_empty() else []:  # the first sun or moon dims the whole map behind a cloud, the first fire lights the painting round it
+			for l: Dictionary in _lights:
+				if l.far == far:
+					var now: float = level_of(l, frame)
+					if far:
+						grade.set_shader_parameter("day", 0.55 + 0.45 * now / maxf(float(l.strength), 0.01))
+					break
+		if not _lights.is_empty():
+			grade.set_shader_parameter("src", t * (_lights[0].at as Vector2) / view)
+			_breathe()
+		if off.has("picture"):
+			grade.set_shader_parameter("any_light", 0.0)
+		else:
+			_picture(t, view, lit, frame)
+		if _fire.is_empty() or not _lights.is_empty():  # with the map's own lights the attack's is in the picture
+			grade.set_shader_parameter("glow", Vector4.ZERO)
+		else:
+			var on: Vector2 = t * (_fire.at as Vector2) / view
+			grade.set_shader_parameter("glow", Vector4(on.x, on.y, 1.0 / (float(_fire.reach) * float(_fire.reach) * 4.0), 0.55 * float(_fire.strength)))
+			grade.set_shader_parameter("glow_c", Vector3(_fire.colour.r, _fire.colour.g, _fire.colour.b))
+
+
+## The light on body `i`, who stands at `at` in material `m`. Gives back how his shadow leans.
+func _on_body(i: int, m: ShaderMaterial, at: Vector2, seen: bool, lit: float, frame: int) -> float:
+	var mine: Dictionary = _lit_by(i, at + Vector2(0.0, -45.0), lit)  # one light a fighter: the one that reaches him most
+	if m != null and not _mood.is_empty():
+		m.set_shader_parameter("flash", Color(mine.colour, float(mine.strength)))
+		m.set_shader_parameter("flash_at", Vector3(mine.at.x - at.x, mine.at.y - at.y, float(mine.reach)) if float(mine.strength) > 0.0 else Vector3.ZERO)
+	var lean := NAN
+	if m != null and not _lights.is_empty():  # the map's sources on him: from their side, as strong as they reach him now
+		var want: Dictionary = light_at(at + Vector2(0.0, -45.0), frame)
+		if float(mine.strength) > 0.0:  # the light on him pushes his shadow away from it too
+			var by: Vector2 = (mine.at as Vector2) - at
+			var pull: float = float(mine.strength) * clampf(1.0 - by.length() / (float(mine.reach) * 2.0), 0.0, 1.0)
+			want.lean = lerpf(want.lean, clampf(-by.x / 40.0, -LEAN, LEAN), 0.7 * pull)
+		while _seen.size() <= i:
+			_seen.append({})
+		var have: Dictionary = _seen[i]
+		if not have.is_empty() and seen:
+			want = {dir = (have.dir as Vector2).lerp(want.dir, 0.2).normalized(), near = lerpf(have.near, want.near, 0.2),
+				key = (have.key as Vector3).lerp(want.key, 0.2), lean = lerpf(have.lean, want.lean, 0.2), wash = lerpf(have.wash, want.wash, 0.2)}
+		_seen[i] = want
+		m.set_shader_parameter("rim_dir", want.dir)
+		m.set_shader_parameter("key_near", maxf(want.near, 0.7))  # his form stays, also far from every light
+		m.set_shader_parameter("key", want.key)
+		m.set_shader_parameter("key_wash", want.wash)
+		m.set_shader_parameter("exposure", clampf(float(_mood.exposure) * (0.85 + 0.3 * minf(want.near, 1.0)), 0.55, 1.0))  # dimmer far from every light, never unreadable
+		lean = want.lean
+	return lean
 
 
 ## The light picture for this frame: the map's fires and lamps, an attack's light and a hit's, each a soft pool of its colour

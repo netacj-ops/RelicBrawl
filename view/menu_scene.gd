@@ -257,10 +257,8 @@ func _come(from: float, long: float) -> float:
 
 func _glide() -> void:
 	_place.modulate.a = _come(0, 26)
-	for c in _title.get_children():
-		if c is TitleScreen.Duel:
-			c._world.hide()  # its shield knows no fading
-			c.modulate.a = 1.0 - _come(0, 16)
+	_title._duel._world.hide()  # its shield knows no fading
+	_title._duel.modulate.a = 1.0 - _come(0, 16)
 	_rain[1].lands = _t >= 26
 	_big.modulate.a = 1.0 - _come(0, 12)
 	_name.modulate.a = _come(12, 12)
