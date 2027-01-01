@@ -103,18 +103,7 @@ func test_both_play_by_the_same_rules_and_tell_the_same_end() -> void:
 		var r: MatchRules = _games[seat].session.sim.rules
 		assert_eq([r.lives, r.launch, r.hazards, r.sudden_death, r.time], [3, 100, false, false, 0], "seat %d" % seat)
 		assert_eq(_wire(seat).last("began"), {"began": "a1"})
-	for t in 12000:
-		if _wire(0).last("report") != null and _wire(1).last("report") != null:
-			break
-		LoopbackTransport.step(_hub)
-		_games[0].tick(Bot.think(_games[0].session.sim, 0, Bot.Mode.FIGHT))
-		_games[1].tick(InputFrame.pack(0, LEFT, 0))
-	var sim: Sim = _games[0].session.sim
-	gut.p("frame %d, %s, lives %s, x %s, decided %s, over '%s'" % [sim.frame, sim.stage, sim.fighters.map(func(f: Fighter) -> int: return f.lives),
-		sim.fighters.map(func(f: Fighter) -> int: return f.x / Fighter.SUB), _games[0].session.decided(), _games[0].over])
-	var end: Variant = _wire(0).last("report")
-	assert_eq(end, _wire(1).last("report"), "the same winner, frame and checksum")
-	assert_eq(int(end.winner) if end is Dictionary else -9, 0, "who never fights back loses")
+	_fight_it_out()
 	_say({"result": "a1", "winner": 0, "points": 128})
 	_run(2)
 	assert_eq([_games[0].rated.line(), _games[1].rated.line()], ["Honor Duel won: MMR 1328, +128", "Honor Duel lost: MMR 1172, -128"])
@@ -122,6 +111,41 @@ func test_both_play_by_the_same_rules_and_tell_the_same_end() -> void:
 	_games[1].confirm()
 	_run(120)
 	assert_eq([_games[1].session.sim.rules.lives, _games[1].session.sim.rules.launch, _games[1].rated.id], [5, 200, ""], "the rematch is friendly, by the room's own rules")
+
+
+## One fights, the other only walks: to the end, which both tell the room.
+func _fight_it_out() -> void:
+	for t in 12000:
+		if _wire(0).last("report") != null and _wire(1).last("report") != null:
+			break
+		LoopbackTransport.step(_hub)
+		_games[0].tick(Bot.think(_games[0].session.sim, 0, Bot.Mode.FIGHT))
+		_games[1].tick(InputFrame.pack(0, LEFT, 0))
+	var end: Variant = _wire(0).last("report")
+	assert_eq(end, _wire(1).last("report"), "the same winner, frame and checksum")
+	assert_eq(int(end.winner) if end is Dictionary else -9, 0, "who never fights back loses")
+
+
+## The host's start goes straight to the guest and may overtake the room's go.
+func test_the_start_before_the_rooms_go_counts_too() -> void:
+	_offer()
+	for g in _games:
+		g.rated.answer(true)
+	_wire(0).say({"go": "a1", "kind": "duel"})
+	_run(40)
+	assert_eq(_wire(1).last("began"), {"began": "a1"}, "known by the start")
+	assert_eq(_games[1].session.sim.rules.launch, 100)
+	_wire(1).say({"go": "a1", "kind": "duel"})
+	_fight_it_out()
+
+
+func test_a_start_names_only_a_fight_he_agreed_to() -> void:
+	_offer()
+	_games[1].rated.started("a1")
+	assert_eq(_games[1].rated.going, "", "no yes of his")
+	_games[1].rated.answer(true)
+	_games[1].rated.started("b2")
+	assert_eq(_games[1].rated.going, "", "another one")
 
 
 func test_who_is_left_says_so_and_waits_for_the_room() -> void:

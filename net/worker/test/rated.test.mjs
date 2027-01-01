@@ -160,6 +160,8 @@ check("nobody gives more than he has", mod.gain("duel", 1200, 40) === 0 && mod.g
   check("the winner closed his game too soon: no contest, not a loss", same(await settled(f), [-1, 0]));
   f = await fight(w, "duel", key(11), key(12), false);
   await f.host.say({ began: f.id }); await f.guest.leave();
+  check("his going alone says nothing yet", !f.host.last("result"));
+  await f.host.say({ report: f.id, lost: 1 });
   check("left before both games had begun: nothing is lost", same(await settled(f), [-1, 0]) && !f.host.s.attachment.locked);
   f = await fight(w, "duel", key(13), key(14));
   w.down = true;
@@ -168,6 +170,30 @@ check("nobody gives more than he has", mod.gain("duel", 1200, 40) === 0 && mod.g
   w.down = false;
   await w.wait(16000, f.room);
   check("the Ledger away at the end: the result is taken there again, though both have gone", w.db.prepare("SELECT count(*) AS n FROM result WHERE id = ?").get(f.id).n === 1);
+}
+
+// 3b. A game that never says it began, and so would never lose.
+{
+  const w = world();
+  const quiet = async (a, b, leaves) => {
+    const f = await fight(w, "ranked", a, b, false);
+    if (!f.offer) return f;
+    await f.host.say({ began: f.id });
+    if (leaves) await f.guest.leave(); else await f.guest.say(end(f.id, 0));
+    await f.host.say(end(f.id, 0));
+    return f;
+  };
+  const notes = (n) => w.db.prepare("SELECT count(*) AS n FROM dispute WHERE player = ?").get(n).n;
+  let f = await quiet(key(1), key(2), false);
+  check("quiet to the end: no contest, noted against him alone", same([f.host.last("result").winner, notes(1), notes(2)], [-1, 0, 1]), f.host.s.out);
+  f = await quiet(key(1), key(2), true);
+  check("the same with his room socket closed; one player can note him only once", same([f.host.last("result").winner, notes(1), notes(2)], [-1, 0, 1]), f.host.s.out);
+  await quiet(key(3), key(2), true); await quiet(key(4), key(2), false);
+  check("after three players he may not fight for rating", notes(2) === 3 && !(await quiet(key(5), key(2), false)).offer);
+  check("the others may", !!(await fight(w, "ranked", key(1), key(3))).offer);
+  f = await fight(w, "ranked", key(6), key(7), false);
+  await f.host.say({ began: f.id }); await f.host.say(end(f.id, 1));
+  check("one who tells his own loss accuses nobody", same([f.host.last("result").winner, w.db.prepare("SELECT count(*) AS n FROM dispute WHERE id LIKE 'quiet 6'").get().n], [-1, 0]));
 }
 
 // 4. Three disputed ends in a week.
@@ -202,7 +228,7 @@ check("nobody gives more than he has", mod.gain("duel", 1200, 40) === 0 && mod.g
   await host.say({ kind: "ranked" });
   const third = await w.join(host.last("you").code, key(3));
   check("a third player calls it off", /Only two/.test(host.last("why")?.why) && third.last("you").you === 2);
-  for (const bad of [{ kind: "constructor" }, { kind: 5 }, { kind: null }, { answer: {} }, { report: "", winner: 0 }, { began: "" }, { account: 7 }]) await host.say(bad);
+  for (const bad of [{ kind: "constructor" }, { kind: 5 }, { kind: ["duel"] }, { kind: null }, { answer: {} }, { report: "", winner: 0 }, { began: "" }, { account: 7 }]) await host.say(bad);
   check("nonsense does nothing", !host.s.closed && !host.last("go"));
   host = await w.join("new", key(1)); guest = await w.join(host.last("you").code, key(1));
   await host.say({ kind: "duel" });

@@ -316,7 +316,7 @@ export class Room extends DurableObject {
       return this.offer();
     }
     if (msg.kind !== undefined && me.seat === 0 && !me.match) {
-      if (msg.kind !== "" && !Object.hasOwn(KINDS, msg.kind)) return;
+      if (typeof msg.kind !== "string" || (msg.kind !== "" && !Object.hasOwn(KINDS, msg.kind))) return;
       this.clear({ kind: msg.kind });
       this.tell({ kind: msg.kind });
       return this.offer();
@@ -392,7 +392,12 @@ export class Room extends DurableObject {
     const i = m.seats.indexOf(me.seat);
     note(m, i);
     this.ctx.storage.kv.put("match", m);
-    if (!(m.began[0] && m.began[1]) || [0, 1].every((k) => m.report[k] || m.gone[k])) return this.settle(m);
+    if (m.began[0] !== m.began[1]) {
+      // Only one said it began. The silent one's going decides nothing: his game may be playing on. The other's word does.
+      const k = m.began.indexOf(true);
+      return m.report[k] || m.gone[k] ? this.settle(m) : undefined;
+    }
+    if (!m.began[0] || [0, 1].every((k) => m.report[k] || m.gone[k])) return this.settle(m);
     // A closed room socket alone ends nothing: the players' own link may carry the fight on, and the other game will say.
     if (m.report.some(Boolean) && !(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + DUE_MS);
   }
@@ -403,9 +408,13 @@ export class Room extends DurableObject {
   }
 
   // Whose the fight is: 0 or 1, the place in the match's lists. Both games tell the same end: its winner. Else one of them
-  // alone is gone, or says it stood still: it loses. Nobody's: -1 if both were cut off from each other, -2 if they are at odds.
+  // alone is gone, or says it stood still: it loses. Nobody's: -1 if both were cut off from each other, -2 if they are at odds,
+  // or if one fought it to the end and won while the other never said it began: else silence would save every loser.
   verdict(m) {
-    if (!m.began[0] || !m.began[1]) return -1;
+    if (!m.began[0] || !m.began[1]) {
+      const k = m.began.indexOf(true);
+      return k >= 0 && m.report[k]?.frame && m.report[k].winner === m.seats[k] ? -2 : -1;
+    }
     const [a, b] = m.report;
     if (a && b) {
       if (!a.left !== !b.left) return a.left ? 1 : 0;
@@ -427,7 +436,8 @@ export class Room extends DurableObject {
     let r = null;
     if (won !== -1) {
       try {
-        if (won < 0) await ledger(this.env).dispute(m.id, m.players);
+        const quiet = m.began.indexOf(false); // who never said it began: then it counts against him alone, and once for each player he does it to
+        if (won < 0) await (quiet < 0 ? ledger(this.env).dispute(m.id, m.players) : ledger(this.env).dispute("quiet " + m.players[1 - quiet], [m.players[quiet]]));
         else r = await ledger(this.env).settle(m.id, m.kind, m.players[won], m.players[1 - won], m.gains[won]);
       } catch {
         if (this.ctx.storage.kv.get("match")?.id !== m.id) return;
@@ -528,9 +538,10 @@ export class Ledger extends DurableObject {
     return at.length === DISPUTES && at[0] - at.at(-1) < 7 * DAY_MS && Date.now() - at[0] < 7 * DAY_MS;
   }
 
-  // The two games told different ends. Which of them lied cannot be known, so it is noted for both.
+  // The two games told different ends. Which of them lied cannot be known, so it is noted for both (`players`). A quiet one is noted by
+  // whom it was with: nobody can shut an honest player out by starting fights that never reach him.
   dispute(id, players) {
-    for (const p of players) if (this.row("id", p)) this.sql.exec("INSERT OR IGNORE INTO dispute (player, id, at) VALUES (?, ?, ?)", p, id, Date.now());
+    for (const p of players) if (this.row("id", p)) this.sql.exec("INSERT OR REPLACE INTO dispute (player, id, at) VALUES (?, ?, ?)", p, id, Date.now());
   }
 
   offer(kind, a, b) {
