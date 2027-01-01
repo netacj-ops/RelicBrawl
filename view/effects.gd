@@ -371,7 +371,7 @@ const SWINGS := {"impi/jab1": ["thrust", 2.0], "impi/jab2": ["hide_swing", 2.0],
 	"huscarl/nspecial": ["whiff_heavy", 4.0], "huscarl/sspecial": ["whiff_heavy", 4.0], "huscarl/airleap": ["whiff_heavy", 4.0], "huscarl/uspecial": ["whiff_heavy", 2.0],
 	"monk/nspecial": ["whiff_light", -6.0], "monk/sspecial": ["whiff_heavy", 2.0], "monk/dspecial": ["whiff_light", -2.0], "monk/slide_kick": ["whiff_light", 0.0], "monk/dive": ["whiff_light", 0.0]}
 ## Where a charged smash gleams, two places on his steel by turns: view px from his ground point.
-const GLEAMS := {"immortal/fsmash": [Vector2(-20, -66), Vector2(-32, -72)], "immortal/usmash": [Vector2(-50, -34), Vector2(-60, -20)], "immortal/dsmash": [Vector2(-2, -64), Vector2(-6, -80)],
+const GLEAMS := {"immortal/fsmash": [Vector2(-18, -59), Vector2(-29, -65)], "immortal/usmash": [Vector2(-45, -31), Vector2(-54, -18)], "immortal/dsmash": [Vector2(-2, -58), Vector2(-5, -72)],
 	"chief/fsmash": [Vector2(-33, -78), Vector2(-10, -94)], "chief/usmash": [Vector2(-34, -38), Vector2(-15, -29)],
 	"chief/dsmash": [Vector2(-34, -79), Vector2(-5, -93)],
 	"huscarl/fsmash": [Vector2(-8, -38), Vector2(-6, -67)], "huscarl/usmash": [Vector2(-8, -34), Vector2(-10, -67)],
@@ -410,7 +410,7 @@ const SPRAYS: PackedInt32Array = [-1, 0, 1, 1, 2, 3]  # the spray sheet of a siz
 const CROWD_SPRAY := 1  # with 3 or more alive no spray is bigger than this, and nothing outlives CROWD_DYN_TAIL
 const CROWD_DYN_TAIL := 8
 ## His blade gleams quietly while he owes a harder blow (Fighter.resting), standing: view px from his ground point.
-const OWED := {"immortal": [Vector2(-20, -37), Vector2(-4, -33)]}
+const OWED := {"immortal": [Vector2(-18, -33), Vector2(-4, -30)]}
 ## What each fighter's weapon is made of: the mark's sheet and the colour of what it knocks loose.
 const METALS := {"gladiator": "bronze", "ronin": "steel", "knight": "silver", "chief": "flint", "huscarl": "iron", "monk": "wood", "medjay": "bronze", "jaguar": "wood", "han_vanguard": "iron", "celtic_champion": "steel", "legionary": "iron", "immortal": "steel", "impi": "iron"}
 const SPRAY_TINTS := {"bronze": Color("ffd88c"), "steel": Color("cfe2ff"), "silver": Color("f0f0f4"), "flint": Color("f2d6b8"),

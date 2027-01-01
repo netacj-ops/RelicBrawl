@@ -67,7 +67,7 @@ func test_a_guard_and_a_rest_do_not_go_together() -> void:
 
 func test_every_blow_of_the_jab_strikes_every_foe() -> void:
 	for foe: String in Sim.fighter_list():
-		for gap: int in [16, 22, 30]:
+		for gap: int in [14, 20, 27]:
 			var sim := _sim(gap, foe)
 			var got := {}
 			for n in 90:
@@ -193,8 +193,8 @@ func test_struck_or_caught_at_the_top_of_his_lift() -> void:
 func test_his_animals_strike_once_and_after_the_blade() -> void:
 	var smash := func(c: int) -> int: return InputFrame.pack(InputFrame.SMASH, 0, 0, c)
 	# his move, the press, how high he is, the tick from which the foe hangs at (ahead, up)
-	for row: Array in [["fsmash", smash.call(InputFrame.C_RIGHT), 0, 26, 45, 0], ["usmash", smash.call(InputFrame.C_UP), 0, 0, 22, 76], ["dsmash", smash.call(InputFrame.C_DOWN), 0, 0, 58, 0],
-			["dsmash", smash.call(InputFrame.C_DOWN), 0, 0, -58, 0], ["uair", _in(AT, 0, -127), 90, 13, 14, 68], ["dspecial", _in(SP, 0, 127), 0, 0, 70, 0]]:
+	for row: Array in [["fsmash", smash.call(InputFrame.C_RIGHT), 0, 26, 45, 0], ["usmash", smash.call(InputFrame.C_UP), 0, 0, 20, 68], ["dsmash", smash.call(InputFrame.C_DOWN), 0, 0, 54, 0],
+			["dsmash", smash.call(InputFrame.C_DOWN), 0, 0, -54, 0], ["uair", _in(AT, 0, -127), 90, 13, 13, 61], ["dspecial", _in(SP, 0, 127), 0, 0, 64, 0]]:
 		var seen: Array[Dictionary] = []
 		for lower in range(0, 40 if row[5] > 0 else 1, 2):  # let down on him from above: the animal must reach him first
 			var sim := _sim(300)
@@ -492,7 +492,7 @@ func test_his_blows_carry_him() -> void:
 	for n in 40:
 		_step(sim, N, 1)
 		top = maxi(top, sim.stage.floor_y - f.y)
-	assert_eq(top, 8 * SUB)
+	assert_eq(top, 7 * SUB)
 	assert_eq(f.y, sim.stage.floor_y)
 	assert_eq(f.ground, 0)
 
@@ -521,7 +521,7 @@ func _put_up(f: Fighter, sim: Sim) -> void:
 
 ## His sabre strikes as far as it is drawn, in the air and on the ground, and no farther.
 func test_the_blade_strikes_to_its_tip() -> void:
-	for row: Array in [["nair", 31], ["ftilt", 50]]:  # px from his feet to the drawn tip
+	for row: Array in [["nair", 28], ["ftilt", 45]]:  # px from his feet to the drawn tip
 		for foe: String in Sim.fighter_list():
 			var far := 0
 			for gap in range(20, 80):
@@ -537,3 +537,11 @@ func test_the_blade_strikes_to_its_tip() -> void:
 					far = gap
 			gut.p("%s strikes the %s from %d px" % [row[0], foe, far])
 			assert_between(far, int(row[1]), int(row[1]) + 16, "%s, %s" % [row[0], foe])
+
+
+## Nine tenths of his first size, and no animal of his stands much over him.
+func test_his_size_and_his_animals() -> void:
+	var fx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/move/fx.json")).fx
+	assert_almost_eq(float(JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/immortal/immortal.json")).zoom), 0.4328, 0.0001)
+	for r: Array in fx.im_beasts.rects:
+		assert_lt(float(r[3]) * float(fx.im_beasts.px) / 2.0, 39.6 * 1.23)
