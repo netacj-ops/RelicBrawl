@@ -9,12 +9,13 @@ extends SceneTree
 ##   python -B tools/art/ui/pack_duel.py          cuts the pieces it names into art/ui/title/<pair>.png and .json
 ## Both again whenever a fighter's drawings or moves change. pair=monk,knight: only that one; seed=7 from=600 length=1500: that
 ## stretch, unsearched. A new pair: a line in PAIRS here and in view/title_screen.gd.
-## wake=600 need=bull_charge: the first man's spirit animals have come as far as the last of them by that frame, as after three hits,
+## wake=900 need=bull_charge: every so many frames the first man's spirit animals have come as far as the last of them, as after three hits,
 ## and the stretch shows that move.
 
 const PAIRS := ["legionary,huscarl", "knight,chief", "shinobi,monk"]
 const LEVEL := 9  # both CPUs
 const LENGTHS := [1800, 1500, 1200]  # 30 s if there is one good enough, never under 20: longer ones come out coarse (pack_duel.py)
+const NEEDED := [1200, 960, 780]  # with need=: a rare move is worth a shorter fight
 static var AT_ONCE := clampi(OS.get_processor_count(), 1, 3)  # matches searched side by side
 const MATCH := 3 * 60 * 60
 const STEP := 30  # frames between two stretches looked at
@@ -143,7 +144,7 @@ func _think(sim: Sim) -> void:
 
 
 func _wake(sim: Sim, n: int) -> void:
-	if n == wake:
+	if wake > 0 and n % wake == 0:
 		sim.fighters[0].charges = Fighter.CHARGES - 3
 
 
@@ -187,7 +188,7 @@ func _look_for(sim: Sim, number: int) -> Dictionary:
 	for row: Variant in did:
 		run = run + 1 if row != null else 0
 		best.longest = maxi(best.longest, run)
-	for length: int in LENGTHS:
+	for length: int in LENGTHS if need == "" else NEEDED:
 		for from in range(0, did.size() - length, STEP):
 			var part: Array = did.slice(from, from + length)
 			if part.has(null):
@@ -449,9 +450,10 @@ func _strips(a: Aura, n: FramePlayer, behind: bool, to: Array) -> void:  # as Au
 ## One piece: [cell, x, y (view px x10), scale x, scale y (x1000), turn (x100), tint], then `says`: its Kind and that one's two numbers
 ## (LIT: on the ground, stuck so deep; GLOW: its line, its shine; SPENT: its age).
 func _piece(to: Array, tex: Texture2D, src: Rect2, off: Vector2, at: Vector2, size: Vector2, turn: float, tint: Color, zoom := 1.0, room := false, says: Array = []) -> void:
+	if tex is AtlasTexture:  # the blood's sheets lie in one picture
+		src.position += tex.region.position
+		tex = tex.atlas
 	var cell := [tex.resource_path, int(src.position.x), int(src.position.y), int(src.size.x), int(src.size.y), -off.x, -off.y, zoom, int(room)]
-	if tex.resource_path == "":
-		push_error("a picture without a file")
 	var key := str(cell)
 	if not _cell_at.has(key):
 		_cell_at[key] = cells.size()

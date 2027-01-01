@@ -29,6 +29,8 @@ LATER = re.compile(r"LATER = JSON\.parse\('(\[.*?\])'\)")
 # sounds (art/sfx/own/<id>_*): nine tenths of a fighter's weight. The still maps and the shared music stay
 # in the first pack; each map's song (art/music/<map>/song.ogg) is a pack of its own, and what lives of a map with its win screen (living()) another. These few files of a fighter's folders are read as the game starts and stay in it too:
 FIRST_ALSO = {"art/fx/monk/aura.png", "art/fx/monk/aura.json", "art/frames/huscarl/carry.json"}
+# The title's first fight (PAIRS in view/title_screen.gd) shows the Legionary's beasts and trails: they come with it, not with him.
+FIRST_ALSO |= {"art/fx/move/%s.png" % n for n in ("lg", "lg_beasts", "lg_dust2", "lg_fine", "lg_fine2", "lg_wheel")}
 # The title opens on the first of its recorded fights (PAIRS in view/title_screen.gd); these come behind it, each a pack of its own:
 TITLE_LATER = {"knight_chief", "shinobi_monk"}
 # Large sheets of one fighter lie among everybody's in art/fx/move/: by how their names begin (main.gd's _packs_in lists them anew)
