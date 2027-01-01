@@ -122,7 +122,7 @@ func _report(end: Dictionary) -> void:
 
 func tick() -> void:
 	var now: int = Time.get_ticks_msec()
-	if _net.rated and not _knocked and _net.me >= 0:
+	if (_net.rated or _net.friends) and not _knocked and _net.me >= 0:
 		_knocked = true
 		if _net.key != "":
 			_tell({"account": _net.key})
