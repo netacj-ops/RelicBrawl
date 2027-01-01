@@ -79,6 +79,7 @@ var _hit_at := Vector2.ZERO  # and where it landed
 var _finish_seen := -1  # the finish_frame whose close-up is coming in, and where and when it started
 var _finish_from := FRAME
 var _finish_age := 0
+static var old := false
 var _finish_back := 0  # frames since the close-up ended
 
 
@@ -140,7 +141,7 @@ func follow(sim: Sim) -> void:
 	if beat:
 		goal = _base  # a BODY that would leave it still moves it
 	var bursts: bool = show != null and (show.middle() != Vector2.INF or show.stays())
-	var eases: bool = not bursts and not beat and _finish_seen >= 0 and _finish_seen == sim.finish_frame and _finish_back < FINISH_BACK
+	var eases: bool = not old and not bursts and not beat and _finish_seen >= 0 and _finish_seen == sim.finish_frame and _finish_back < FINISH_BACK
 	var shown: bool = look or bursts or eases  # the finishing blow keeps its own motion
 	if eases:
 		if _finish_back == 0:
