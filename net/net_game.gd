@@ -1198,6 +1198,8 @@ func _control(seat: int, msg: Dictionary) -> void:
 			room_platforms = msg.platforms if msg.get("platforms") is bool else rules.platforms
 		room_lines = _read_lines(msg.get("lines"))
 		room_cards = Profile.checked_room(msg.get("cards"))
+		for one: Array in room_cards:
+			one[1] = _clean(one[1])
 		room_picks = PackedStringArray((msg.picks as Array).slice(0, 64).filter(func(id: Variant) -> bool: return id is String and id in known))
 		return
 	if session == null:

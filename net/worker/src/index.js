@@ -240,6 +240,7 @@ export class Room extends DurableObject {
     let seat = 0;
     while (taken.includes(seat)) seat++;
     if (pass) seat = place;
+    if (pass) this.ctx.storage.kv.put("strangers", { ...two, passes: two.passes.map((p) => (p === pass ? "" : p)) }); // good once: each hello costs a login
     this.ctx.acceptWebSocket(pair[1]);
     pair[1].serializeAttachment({ seat, code: url.pathname.slice(1), build: "", at: Date.now(), ...(pass ? { strangers: true } : {}) });
     return new Response(null, { status: 101, webSocket: pair[0] });
@@ -701,6 +702,7 @@ export class Lobby extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+    this.making = { strangers: 0, friends: 0 }; // logins being made now: they count too
     this.was = new Map(); // pass -> since when he had looked: whose opponent left before the fight is first in line again
   }
 
@@ -755,7 +757,7 @@ export class Lobby extends DurableObject {
     const now = Date.now();
     for (const [pass, at] of this.was) if (now - at > LOOKING_MS) this.was.delete(pass);
     let line = [];
-    const all = this.ctx.getWebSockets().map((ws) => [ws, ws.deserializeAttachment()]).filter(([, a]) => a.build).sort((a, b) => b[1].since - a[1].since);
+    const all = this.ctx.getWebSockets().map((ws) => [ws, ws.deserializeAttachment()]).filter(([, a]) => a.build).reverse().sort((a, b) => b[1].since - a[1].since);
     for (const [ws, a] of all) {
       const pong = this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() || 0;
       if (now - a.since > LOOKING_MS) this.away(ws, "Nobody came in 15 minutes");
@@ -763,7 +765,7 @@ export class Lobby extends DurableObject {
       else if (line.some(([, b]) => b.id === a.id)) this.away(ws, "You look for an opponent in another window");
       else line.push([ws, a]);
     }
-    line.sort((a, b) => a[1].at - b[1].at);
+    line.reverse().sort((a, b) => a[1].at - b[1].at);
     while (line.length > 1) {
       const [ws, a] = line.shift();
       let found = null;
@@ -800,19 +802,20 @@ export class Lobby extends DurableObject {
   // May anybody have a login now? Reads the use, at most once in LOOK_MS.
   async open() {
     if (!metered(this.env)) return false; // nobody counts: strangers, who use nothing but the relay, could cost money
-    const now = Date.now();
-    this.first ??= now;
+    const now = Date.now(), kv = this.ctx.storage.kv;
     if (!this.asked || now - this.asked >= LOOK_MS) {
       this.asked = now;
-      this.reading = relayUsed(this.env).then((gb) => gb !== null && (this.read = { gb, at: now }));
+      this.reading = relayUsed(this.env).then((gb) => gb !== null && kv.put("read", { gb, at: now })); // kept: this object is put to sleep between two alarms
     }
     await this.reading; // one reading for all who ask meanwhile
-    const blind = now - (this.read?.at ?? this.first);
-    if (this.read?.gb >= RELAY_GB || blind > 3 * BLIND_MS) {
+    const read = kv.get("read");
+    if (!read) return false; // never read: no login was given out either
+    const blind = now - read.at;
+    if (read.gb >= RELAY_GB || blind > 3 * BLIND_MS) {
       await this.takeBack();
       return false;
     }
-    return Boolean(this.read) && blind <= BLIND_MS;
+    return blind <= BLIND_MS;
   }
 
   out() {
@@ -820,8 +823,9 @@ export class Lobby extends DurableObject {
   }
 
   async login(kind, ttl) {
-    if (!(await this.open()) || this.out().filter((l) => l.kind === kind).length >= LOGINS[kind]) return null;
-    const list = await turnLogin(this.env, ttl);
+    if (!(await this.open()) || this.out().filter((l) => l.kind === kind).length + this.making[kind] >= LOGINS[kind]) return null;
+    this.making[kind]++;
+    const list = await turnLogin(this.env, ttl).finally(() => this.making[kind]--);
     const user = list?.find((s) => s.username)?.username;
     if (!user) return null;
     this.ctx.storage.kv.put("out", [...this.out(), { user, kind, until: Date.now() + ttl * 1000 }]);
@@ -830,12 +834,12 @@ export class Lobby extends DurableObject {
   }
 
   async takeBack() {
-    const left = [];
+    const gone = new Set();
     for (const l of this.out()) {
       const r = await turnApi(this.env, `${encodeURIComponent(l.user)}/revoke`, {}).catch(() => null);
-      if (!r?.ok) left.push(l); // the next alarm tries again
+      if (r?.ok) gone.add(l.user); // else the next alarm tries again
     }
-    this.ctx.storage.kv.put("out", left);
+    if (gone.size) this.ctx.storage.kv.put("out", this.out().filter((l) => !gone.has(l.user))); // read anew: one may have been given out meanwhile
   }
 
   async alarm() {

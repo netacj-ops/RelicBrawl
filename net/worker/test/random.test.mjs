@@ -66,7 +66,7 @@ const check = (name, ok, detail) => { if (!ok) fails++; console.log(`${ok ? "PAS
   const w = world();
   const a = await w.look(1);
   check("the first one waits", a.last("looking") && !a.last("found"));
-  check("nothing is stored for who waits", w.lobby().ctx.storage.writes === 0);
+  check("nothing is stored for who waits", w.lobby().ctx.storage.writes === 1 && w.lobby().ctx.storage.kv.get("read"), w.lobby().ctx.storage.writes);
   const other = await w.look(2, { look: "b2" });
   check("another version is not paired", !other.last("found") && !a.last("found"));
   const b = await w.look(3);
@@ -88,6 +88,8 @@ const check = (name, ok, detail) => { if (!ok) fails++; console.log(`${ok ? "PAS
   await ga.say({ to: 1, type: "offer", sdp: "v=0\r\nc=IN IP4 81.2.3.4\r\na=candidate:1 1 udp 1 81.2.3.4 5 typ host\r\na=candidate:2 1 udp 1 162.159.207.1 5 typ relay raddr 81.2.3.4 rport 6\r\na=mid:0\r\n" });
   const said = JSON.stringify(gb.msgs);
   check("the relay's is, without his own beside it", said.includes("162.159.207.1") && !said.includes("81.2.3.4") && said.includes("a=mid:0"), said);
+  await gb.leave();
+  check("a pass is good once", (await w.open(`/room/${fb.found}?pass=${fb.pass}`)).msgs[0]?.error);
   const room = w.env.ROOM.get(fa.found);
   await room.alarm();
   check("the room's note is gone after a minute", room.ctx.storage.kv.get("strangers") === undefined);
@@ -164,6 +166,30 @@ const check = (name, ok, detail) => { if (!ok) fails++; console.log(`${ok ? "PAS
   check("a short gap in the reading is no matter", (await w.look(1)).last("looking"));
   clock.skip += 120000;
   check("a long one closes it", (await w.look(1)).last("error"));
+
+  // Asleep between two alarms, the Lobby forgets all but its storage.
+  w = world();
+  cloud.usage = "ok";
+  cloud.revoked = [];
+  check("a login is out", await w.lobby().login("friends", 14400));
+  cloud.usage = "down";
+  for (let i = 0; i < 32; i++) {
+    clock.skip += 60000;
+    await new mod.Lobby(w.lobby().ctx, w.env).alarm();
+  }
+  check("half an hour without a reading takes it back, asleep or not", cloud.revoked.length === 1, cloud.revoked);
+
+  w = world();
+  cloud.usage = "ok";
+  const many = await Promise.all(Array.from({ length: 100 }, () => w.lobby().login("strangers", 1800)));
+  check("all at once do not pass the limit", many.filter(Boolean).length === 40, many.filter(Boolean).length);
+
+  w = world();
+  await w.lobby().login("friends", 14400);
+  const taking = w.lobby().takeBack();
+  w.lobby().ctx.storage.kv.put("out", [...w.lobby().out(), { user: "late", kind: "friends", until: Date.now() + 1e6 }]);
+  await taking;
+  check("one given out while the others are taken back is not forgotten", w.lobby().out().map((l) => l.user).join() === "late", w.lobby().out());
 }
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);
