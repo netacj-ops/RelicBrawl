@@ -172,8 +172,8 @@ func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.STA
 		rows[0][0] = "%s holds this floor" % FighterSelect.shown(seats[1].fighter)
 	elif kind == Kind.WON:
 		rows = [["Every floor is yours", ""]]
-		_seal("Time", Records.clock(Ladder.frames), 312.0)
-		_seal("Stocks lost", str(Ladder.lost), 340.0)
+		_seal("Time", Records.clock(Ladder.frames), 322.0)
+		_seal("Stocks lost", str(Ladder.lost), 350.0)
 	var news := PackedStringArray()  # what the records say of it
 	for line in Records.notes if kind >= Kind.LOST else PackedStringArray():
 		if line.begins_with("Feat"):
@@ -187,7 +187,7 @@ func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.STA
 			CloseView.say(_words, WALL, y, rows[i][0], CloseView.QUIET if i > 0 else Tempest.PLAQUE_INK)
 			CloseView.say(_words, WALL + 136.0, y, rows[i][1], Tempest.CREAM)
 		for i in news.size():
-			CloseView.say(_words, WALL, ((604.0 if _low else 456.0) if kind == Kind.LOST else 358.0) + 16.0 * i, news[i], Tempest.PLAQUE_INK))
+			CloseView.say(_words, WALL, ((604.0 if _low else 456.0) if kind == Kind.LOST else 363.0) + 16.0 * i, news[i], Tempest.PLAQUE_INK))
 	_words.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_words)
 	add_child(_ribbon)
@@ -290,7 +290,7 @@ func _step() -> void:
 				_seals[i].show()
 				Sfx.ui("stock_pop")
 				Sfx.ui("thump_0", -4.0)
-				_struck.add("snap", Vector2(WALL + 180.0, 310.0 + 32.0 * i), MenuFx.EMBER)
+				_struck.add("snap", Vector2(WALL + 180.0, 312.0 + 28.0 * i), MenuFx.EMBER)
 	elif _t == _come + WAKES.x:
 		Sfx.ui("line_next")
 	if _t == _come + LIGHTS or _t == _come + LIGHTS + 8:
@@ -378,7 +378,7 @@ func _broken(on: int) -> bool:
 
 ## The stone of a floor's head: cold above, darker as it dies, dark below.
 func _stone(on: int) -> Color:
-	var dark: float = float(on < _floor)
+	var dark: float = float(_broken(on))
 	if on == _from:
 		dark = _part(_t, DIE.x, DIE.y + 6)
 	return Color(0.66, 0.66, 0.72).lerp(Color(0.42, 0.41, 0.43), dark)
