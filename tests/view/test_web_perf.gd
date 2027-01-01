@@ -156,6 +156,29 @@ func test_the_title_stands_on_the_causeway_as_a_fight_has_it() -> void:
 	assert_lt(TitleScreen.DOWN + TitleScreen.Duel.FLOOR, title._press.position.y, "PRESS START is not on their feet")
 
 
+## The name's golden gleam comes at no fixed beat, is over within a second and never comes twice at once.
+func test_the_names_gleam_comes_by_chance() -> void:
+	var title: TitleScreen = autofree(TitleScreen.new())
+	var shine: TitleShine = title._shine
+	var begun: Array[int] = []
+	var lit := 0
+	for f in 12000:
+		shine.at(f, -1)
+		lit = lit + 1 if shine._gold() > 0.0 else 0
+		if lit >= 60:
+			fail_test("over a second")
+			return
+		if lit == 1:
+			begun.append(f)
+	var pauses := {}
+	for k in range(1, begun.size()):
+		pauses[begun[k] - begun[k - 1]] = true
+		assert_between(begun[k] - begun[k - 1], TitleShine.PAUSE[0], TitleShine.PAUSE[1] + TitleShine.GLEAM)
+	assert_gt(pauses.size(), 5, "no beat")
+	shine.at(12000, 12000)
+	assert_eq(shine._gold(), 0.0, "on the press only the blade's light")
+
+
 ## A blow and a thrown light in the recording light the men as in the fight.
 func test_the_titles_recorded_light_reaches_the_men() -> void:
 	var title: TitleScreen = autofree(TitleScreen.new())

@@ -569,7 +569,7 @@ func replay(thrown: Dictionary, bodies: Array, frame: int) -> Array:
 
 ## The frame's light on the map itself.
 func _on_map(lit: float, frame: int) -> void:
-	if grade != null and grade.shader == GRADE:  # where the floor line is on the screen now, for the haze and the foreground
+	if grade != null and grade.shader == GRADE and is_inside_tree():  # where the floor line is on the screen now, for the haze and the foreground
 		var t: Transform2D = get_global_transform()
 		var view: Vector2 = get_viewport_rect().size
 		grade.set_shader_parameter("line", Vector2((t * Vector2(0.0, _floor.position.y)).y / view.y, view.y / t.get_scale().y))
