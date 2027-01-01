@@ -415,7 +415,7 @@ func test_the_drop_and_the_burst() -> void:
 		var both := 0
 		var killed := 0
 		for gap in range(-26, 27, 2):
-			var sim := _sim(300)
+			var sim := _sim(300, "ronin")
 			_put(sim, 0, 200, 90)
 			_put(sim, 1, 200 + gap, 0)
 			var f: Fighter = sim.fighters[0]
