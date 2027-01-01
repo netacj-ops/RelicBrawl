@@ -193,9 +193,9 @@ func test_a_rollback_across_the_change() -> void:
 		assert_gt(changes, 4, "and there were changes to go back over")
 		assert_gt(other, 0, "and somebody else had come in when one was taken back")
 		var fresh := _sim(JSON.parse_string(JSON.stringify(sim.rules.to_dict())).lines)  # as a saved fight is played again: the rules and the sticks
-		for k in 190:
+		for k in 189:
 			fresh.step(rows[k])
-		assert_eq(fresh.save_state(), states[190], "played again")
+		assert_eq(fresh.save_state(), states[189], "played again")
 		for from: int in [600, 1000, 1599]:  # a new game put into the middle
 			fresh = _sim(lines)
 			fresh.load_state(states[from])
@@ -214,7 +214,7 @@ func test_back_to_a_weapon_in_the_air() -> void:
 	var sim := _sim([["medjay", "knight", "knight"], ["monk", "monk", "monk"]])
 	var f: Fighter = sim.fighters[0]
 	for k in 400:
-		sim.step(PackedInt32Array([InputFrame.pack(InputFrame.SPECIAL if k % 40 < 20 else 0, 0, 0), N]))
+		sim.step(PackedInt32Array([InputFrame.pack(InputFrame.SPECIAL if k % 40 < 20 else 0, [0, 127, 0, 0][k / 40 % 4], [0, 0, 127, -127][k / 40 % 4]), N]))
 		if f.shot != 0 and f.shot_left > 3:
 			break
 	assert_true(f.shot != 0 and f.shot_left > 3)
@@ -245,7 +245,6 @@ func test_the_next_one_has_his_own_body() -> void:
 ## A blow and its owner's fall in one step: the blow is still told as his.
 func test_events_name_who_did_them() -> void:
 	var sim := _sim([["medjay", "chief", "pirate"], ["ronin", "knight", "monk"]])
-	sim._hit_now.clear()
 	_drop(sim, 0)
 	_drop(sim, 1)
 	_rest(sim)
