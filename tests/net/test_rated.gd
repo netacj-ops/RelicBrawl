@@ -266,3 +266,31 @@ func test_the_line_ends_on_the_rooms_numbers() -> void:
 	falls.finish()
 	assert_eq(Sfx.last_ui, "rating_down_end", "skipped there: the breaking is not heard twice")
 	Sfx._ui_streams.clear()
+
+
+## A settled fight is in the career once: told twice, settled only after the rematch began, or told to a page that was loaded anew.
+func test_a_settled_fight_counts_once() -> void:
+	var real: String = Records.path
+	Records.path = "user://test_rated_%d.json" % OS.get_process_id()
+	Records.load_file()
+	var r := Rated.new(_games[0].net)
+	for id: String in ["a1", "a2", "a3", "a4"]:
+		r._read({"offer": id, "kind": "duel" if id == "a1" else "ranked", "me": 1200.0, "them": 1600.0, "win": 30.0, "lose": 9.0})
+		r.agreed = true
+		r._read({"go": id})
+		assert_true(r.begins(2))
+		if id == "a2":
+			assert_false(r.begins(2), "a friendly rematch, before the room has settled it")
+		var end := {"result": id, "winner": {"a1": 0.0, "a2": 1.0, "a3": -1.0, "a4": 0.0}[id], "points": 30.0 if id != "a2" else 9.0}
+		if id == "a4":
+			Rated.new(_games[0].net)._read(end)  # the page was loaded anew: it owes nothing
+			continue
+		r._read(end)
+		r._read(end)
+	var p: Dictionary = Records.entry(Profile.name_of())
+	assert_eq(p["career"]["rated"], [[1191, -9, 0], [1230, 30, 1]], "the third was no contest")
+	assert_eq([p["career"]["duels"], p["did"].get("above", 0)], [1, 1])
+	if FileAccess.file_exists(Records.path):
+		DirAccess.remove_absolute(Records.path)
+	Records.path = real
+	Records.load_file()

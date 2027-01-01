@@ -66,6 +66,8 @@ var _figure: FramePlayer  # the winner's
 var _stage := "causeway"
 var _bare := false  # it was fought without the stage's platforms
 var _stats: MatchStats = null  # the match's numbers (view/match_stats.gd), or null
+var _won: Control  # where it stands
+var _shown_won := 0  # how many of Records.gained it has told
 var _lines: Array[PackedStringArray] = []  # a line-up match's
 var _tally: Array = []  # [KOs scored, falls nobody caused] by player (the HUD's count), or empty
 var _hurt := PackedInt32Array()  # each player's damage when the clock ended the match (it decides between level stocks), or empty
@@ -160,6 +162,10 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	var reach: float = minf(CloseView.X + CloseView.wide(title, z) + 70.0, 960.0)
 	top.draw.connect(func() -> void: CloseView.blade(top, reach, 98.0))
 	top.add_child(_small("      ".join(head), CloseView.QUIET, 108))
+	_won = Control.new()
+	_won.position = Vector2(CloseView.X + (MapScreen._width("      ".join(head)) + 36.0 if not head.is_empty() else 0.0), 115)
+	top.add_child(_won)
+	tell_won()
 	if online:
 		line = _small("", Tempest.CREAM, 128)
 		top.add_child(line)
@@ -195,7 +201,7 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 		create_tween().tween_callback(Announcer.results.bind(_sim_names[w], team, spotless)).set_delay(0.9)  # after his own tune's first notes
 	for k in rows.size():  # a small stroke as each place comes up, after the title and the headings
 		create_tween().tween_callback(Moments.play.bind("tally", k)).set_delay(0.35 + (k + 2) * 0.12)  # not the reveal's: the buttons do not wait for it
-	if Array(notes).any(func(n: String) -> bool: return "A new best" in n or n.begins_with("Feat")):
+	if Array(notes).any(func(n: String) -> bool: return "A new best" in n) and Records.gained.is_empty():  # a title won has a sound of its own
 		create_tween().tween_callback(Moments.play.bind("record")).set_delay(1.6)
 
 
@@ -480,6 +486,16 @@ static func _quiet(text: String, colour: Color) -> Label:
 	return l
 
 
+## The line of what was won, and anew when a rating that the room has just settled gave more: then of that.
+func tell_won() -> void:
+	if Records.gained.size() <= _shown_won:
+		return
+	for old in _won.get_children():
+		old.queue_free()
+	_won.add_child(Rarity.Won.new(Records.gained.slice(_shown_won), Vector2.ZERO))
+	_shown_won = Records.gained.size()
+
+
 ## The reveal is over: the buttons work, Again has the focus.
 func _unlock() -> void:
 	if not _buttons[0].disabled:
@@ -488,9 +504,6 @@ func _unlock() -> void:
 		b.disabled = false
 	_neighbours()
 	_buttons[0].grab_focus()
-	if Records.won != "":
-		Sfx.ui(Records.won + "_unlock")
-		Records.won = ""
 
 
 ## Left and right go along the choices that are there.

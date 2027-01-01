@@ -10,6 +10,7 @@ signal begin  # the chosen word: Begin, Try again or To the menu
 signal leave
 signal copy
 signal kind(way: int)  # the host's: what the match is for, so many further
+signal look(k: int)  # the page of the k-th of `cards` is wanted
 
 const TEXT := CloseView.X
 const LINE := 22.0  # from one small line to the next
@@ -253,7 +254,21 @@ func _write() -> void:
 		CloseView.say(_small, TEXT, y, row, MenuScene.ERROR if shown.over else Tempest.CREAM)
 		y += LINE
 	if not shown.over:
-		CloseView.say(_small, TEXT, MenuScene.FOOT_Y, ("C: copy a link   " if _linked() else "") + "F8: sound", CloseView.QUIET)
+		CloseView.say(_small, TEXT, MenuScene.FOOT_Y, ("C: copy a link   " if _linked() else "") + "F8: sound" + ("   %s: players" % ("Top button" if Menu.on_pad else "Tab") if _others() else ""), CloseView.QUIET)
+
+
+## Tab or the pad's top button looks at the first other player.
+func _input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	var pad := event as InputEventJoypadButton
+	if event.is_pressed() and not event.is_echo() and _others() \
+			and ((key != null and key.physical_keycode == KEY_TAB) or (pad != null and pad.button_index == JOY_BUTTON_Y)):
+		get_viewport().set_input_as_handled()
+		look.emit(-1)
+
+
+func _others() -> bool:
+	return shown.get("cards", []).size() > 1
 
 
 ## There is a page address to send, and a code to put in it.
@@ -275,6 +290,8 @@ func _clicked(event: InputEvent) -> void:
 		begin.emit()
 	elif _kinds.any(func(r: Rect2) -> bool: return r.has_point(at)):
 		kind.emit(_kinds.find_custom(func(r: Rect2) -> bool: return r.has_point(at)) - int(shown.kind))
+	elif _others() and cards.place_at(at) >= 0:
+		look.emit(cards.place_at(at))
 	elif Rect2(790, 496, 170, 44).has_point(at):
 		leave.emit()
 	elif _linked() and Rect2(TEXT - 13.0, 496, 200, 44).has_point(at):
