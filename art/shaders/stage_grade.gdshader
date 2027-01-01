@@ -23,6 +23,12 @@ uniform float offing = 0.0;         // on water: this many art px over the floor
 uniform float wide = 1.7778;        // the screen's width over its height
 uniform vec2 line = vec2(2.0, 1.0);  // the floor line on the screen (SCREEN_UV) and how many art px the screen is tall there
 
+uniform float tone = 0.0;            // the map's colour script: its shade's colour in the darks, its key's in the lights, this strong (view/lighting.gd _lift)
+uniform vec3 tone_lo = vec3(0.5);
+uniform vec3 tone_hi = vec3(1.0);
+uniform float bold = 0.0;            // the source glows, and lights the air behind the fight: how much of it this map takes (view/lighting.gd room)
+uniform vec2 src = vec2(2.0);        // where the map's main source is (SCREEN_UV)
+uniform vec3 src_c = vec3(1.0);
 uniform float fade = 1.0;            // a layer coming in or going out (view/stage_view.gd show_stage `soft`): on what is drawn only, not on what it counts as above
 
 varying vec4 tint;
@@ -43,6 +49,19 @@ void fragment() {
 		c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(0.299, 0.587, 0.114))), grade.x);
 		c.rgb = mix(c.rgb, c.rgb * c.rgb * (3.0 - 2.0 * c.rgb), grade.y) * (1.0 - grade.z);
 		float px = (SCREEN_UV.y - line.x) * line.y;  // art px under the floor line
+		if (tone > 0.0) {
+			float b0 = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+			vec3 lo = tone_lo / max(dot(tone_lo, vec3(0.299, 0.587, 0.114)), 0.05);  // colour only: the darks keep their depth
+			vec3 hi = tone_hi / max(dot(tone_hi, vec3(0.299, 0.587, 0.114)), 0.05);
+			c.rgb = mix(c.rgb, c.rgb * mix(lo, hi, b0 * b0 * (3.0 - 2.0 * b0)), tone);
+		}
+		if (bold > 0.0) {
+			vec2 g = (SCREEN_UV - src) * vec2(wide, 1.0);
+			float near_src = 1.0 / (1.0 + dot(g, g) * 7.0);
+			float room = 1.0 - dot(c.rgb, vec3(0.299, 0.587, 0.114));  // what is bright already takes less: nothing burns out
+			float air = clamp(-px * 0.1, 0.0, 1.0) * clamp(1.0 - abs(px + 55.0) * 0.009, 0.0, 1.0);  // the air behind the fight, from the deck's top up: the fighters stand before its light
+			c.rgb += src_c * (bold * room * (0.34 * near_src * near_src + 0.2 * air * (0.3 + 0.7 * near_src)));
+		}
 		c.rgb = mix(c.rgb, haze.rgb * tint.rgb, haze.a * clamp(1.0 - abs(px + 95.0) * 0.008, 0.0, 1.0) * clamp(-1.0 - px * 0.03846, 0.0, 1.0));
 		c.rgb *= 1.0 - sky * clamp((-60.0 - px) * 0.006, 0.0, 1.0);  // from 60 px over the floor, in over 165 px
 		c.rgb *= 1.0 - front * clamp((px - 14.0) * 0.0125, 0.0, 1.0);  // in over 80 px: flat steps showed as straight lines across the picture
