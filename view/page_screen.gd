@@ -76,47 +76,57 @@ func _input(event: InputEvent) -> void:
 		befriend.emit()
 
 
-func _number(x: float, y: float, what: String, n: String) -> void:
-	_carve(x, y, n, 32, Tempest.CREAM)
-	_pixels(x, y + 26.0, what, QUIET)
+static func _number(on: Menu.ListScreen, x: float, y: float, what: String, n: String) -> void:
+	on._carve(x, y, n, 32, Tempest.CREAM)
+	on._pixels(x, y + 26.0, what, QUIET)
 
 
 func draw_head(_p: int) -> void:
-	var c: Dictionary = Profile.checked(_card)
-	var share := "%d%%" % roundi(100.0 * c["wins"] / c["matches"]) if c["matches"] > 0 else "-"
-	var some: bool = _page is Dictionary and not _page.is_empty()
-	_number(LABEL_X, 212.0, "wins", str(c["wins"]))
-	_number(LABEL_X + 150.0, 212.0, "win share", share)
-	_number(LABEL_X + 320.0, 212.0, "KOs", str(c["kos"]))
-	if some:
-		_number(LABEL_X + 450.0, 212.0, "best streak", str(_page["streak"]))
-	if _card.get("mmr") is int:
-		var k: int = Rank.of(_card["mmr"])
-		Rank.draw(_canvas, k, Rank.SMALL, Vector2(LABEL_X + 14.0, 276.0))
-		_pixels(_carve(LABEL_X + 42.0, 276.0, Rank.name_of(_card["mmr"]), 26, Tempest.PLAQUE_INK) + 20.0, 277.0, "MMR %d" % _card["mmr"], Tempest.CREAM)
-		if some and _page["duels"] + _page["duels_lost"] > 0:
-			draw_right(VALUE_END, 277.0, "duels %d won, %d lost" % [_page["duels"], _page["duels_lost"]], QUIET)
-	if not some:
+	draw_record(self, _card, _page if _page is Dictionary else {})
+	if not _page is Dictionary or _page.is_empty():
 		_pixels(LABEL_X, 330.0, "The rest of the page is closed" if _page is Dictionary else "No answer" if _t > WAIT else "Asking for the page", CALM)
 	else:
-		_pixels(LABEL_X, 314.0, "Titles", CALM)
-		for r in Rarity.NAMES.size():
-			_pixels(LABEL_X + RARE_X[r], 314.0, str(_page["titles"][r]), Rarity.INKS[r])
-			_pixels(LABEL_X + RARE_X[r], 332.0, Rarity.NAMES[r], Color(Rarity.INKS[r], 0.7))
-		var x: float = LABEL_X
-		for id: String in _page["show"]:
-			x = Rarity.say(_canvas, x, 362.0, Records.title_of(id), Rarity.of(id)) + 26.0
-		var best: Array = _page["marks"].keys()
-		best.sort_custom(func(a: String, b: String) -> bool: return _page["marks"][a] > _page["marks"][b])
-		for i in mini(best.size(), 4):
-			var at := Vector2(LABEL_X + (i % 2) * 290.0, 396.0 + (i / 2) * 26.0)
-			_pixels(at.x, at.y, FighterSelect.shown(best[i]), Tempest.CREAM)
-			draw_marks(_canvas, Vector2(at.x + 170.0, at.y), _page["marks"][best[i]])
+		_hands()
 	if not _bond.is_empty() and not _bond[1]:
 		draw_right(VALUE_END, 458.0, _bond[0], Tempest.GOLD)
 	var had: Dictionary = Profile.look(Profile.name_of())["career"]["rivals"].get(_name, {})
 	if not had.is_empty():
 		_pixels(LABEL_X, 458.0, "You against %s: %d won, %d lost" % [_name, had["won"], had["lost"]], Tempest.PLAQUE_INK)
+
+
+## The numbers under a card, on `on`: his own page (view/profile_screen.gd) has the same. `page`: Profile.page's, {}: closed.
+static func draw_record(on: Menu.ListScreen, card: Dictionary, page: Dictionary) -> void:
+	var c: Dictionary = Profile.checked(card)
+	var share := "%d%%" % roundi(100.0 * c["wins"] / c["matches"]) if c["matches"] > 0 else "-"
+	_number(on, LABEL_X, 212.0, "wins", str(c["wins"]))
+	_number(on, LABEL_X + 150.0, 212.0, "win share", share)
+	_number(on, LABEL_X + 320.0, 212.0, "KOs", str(c["kos"]))
+	if not page.is_empty():
+		_number(on, LABEL_X + 450.0, 212.0, "best streak", str(page["streak"]))
+	if card.get("mmr") is int:
+		Rank.draw(on._canvas, Rank.of(card["mmr"]), Rank.SMALL, Vector2(LABEL_X + 14.0, 276.0))
+		on._pixels(on._carve(LABEL_X + 42.0, 276.0, Rank.name_of(card["mmr"]), 26, Tempest.PLAQUE_INK) + 20.0, 277.0, "MMR %d" % card["mmr"], Tempest.CREAM)
+		if not page.is_empty() and page["duels"] + page["duels_lost"] > 0:
+			on.draw_right(VALUE_END, 277.0, "duels %d won, %d lost" % [page["duels"], page["duels_lost"]], QUIET)
+	if page.is_empty():
+		return
+	on._pixels(LABEL_X, 314.0, "Titles", CALM)
+	for r in Rarity.NAMES.size():
+		on._pixels(LABEL_X + RARE_X[r], 314.0, str(page["titles"][r]), Rarity.INKS[r])
+		on._pixels(LABEL_X + RARE_X[r], 332.0, Rarity.NAMES[r], Color(Rarity.INKS[r], 0.7))
+	var x: float = LABEL_X
+	for id: String in page["show"]:
+		x = Rarity.say(on._canvas, x, 362.0, Records.title_of(id), Rarity.of(id)) + 26.0
+
+
+## The four fighters he is best with.
+func _hands() -> void:
+	var best: Array = _page["marks"].keys()
+	best.sort_custom(func(a: String, b: String) -> bool: return _page["marks"][a] > _page["marks"][b])
+	for i in mini(best.size(), 4):
+		var at := Vector2(LABEL_X + (i % 2) * 290.0, 396.0 + (i / 2) * 26.0)
+		_pixels(at.x, at.y, FighterSelect.shown(best[i]), Tempest.CREAM)
+		draw_marks(_canvas, Vector2(at.x + 170.0, at.y), _page["marks"][best[i]])
 
 
 ## A fighter's mastery: a strap of leather with five places, `n` of them burned in.
