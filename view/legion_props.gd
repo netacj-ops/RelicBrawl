@@ -3,7 +3,7 @@ extends FighterProps
 ## What leaves the Legionary's hand: his javelin, and the caltrops that lie where he threw them. From the sim's state alone.
 
 const FLIES := 6.0  # ticks from his hand to the floor
-const HAND := Vector2(26, 30)  # view px: his open hand is so far behind the place they come down on, and over it
+const HAND := Vector2(23, 26)  # view px: his open hand is so far behind the place they come down on, and over it
 const DROPS := 12  # ticks a spent javelin takes to fall away
 const FADES := 24.0  # the caltrops' last ticks
 var _pilum: FramePlayer

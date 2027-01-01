@@ -257,6 +257,26 @@ func test_the_golden_trail_never_outlasts_the_golden_men() -> void:
 	assert_true(s[1].moving._wakes.is_empty() and s[1].moving._bursts.is_empty(), "and at once when he is hit out of it")
 
 
+## Swung as he moves, a trail goes along with him at first and hangs back after; in the blow's stillness it goes on at half its pace.
+func test_a_trail_let_go_on_the_move_stays_with_his_blade_at_first() -> void:
+	var s := _setup("huscarl", {"huscarl/sspecial": [{"sheet": "storm", "runs": 2, "with": 4, "from": 14, "ticks": [0, 20, 40], "at": [0, 0]}]})
+	var f: Fighter = s[0].fighters[0]
+	var gone: Array[float] = []
+	for k in 8:
+		_do(f, "sspecial", 14 + k)
+		f.x += 4 * SUB
+		s[1].step(NONE, s[0].fighters, k)
+		gone.append(f.x / float(SUB) - s[1].moving._bursts[0].at.x)
+	assert_eq(gone[0], 0.0)
+	assert_almost_eq(gone[1], 1.0, 0.01)
+	assert_almost_eq(gone[7] - gone[6], 4.0, 0.01, "it hangs in the air")
+	var age: int = s[1].moving._bursts[0].age
+	f.hitlag = 9
+	for k in 6:
+		s[1].step(NONE, s[0].fighters, 8 + k)
+	assert_eq(s[1].moving._bursts[0].age, age + 3)
+
+
 func test_a_wake_two_states_share_runs_on() -> void:
 	var e := {"sheet": "storm", "from": 0, "to": 999, "as": "run", "at": [0, -20]}
 	var s := _setup("huscarl", {"huscarl/dash": [e], "huscarl/run": [e]})
@@ -375,15 +395,41 @@ func test_the_pistols_bits_stay_in_the_blast_and_end() -> void:
 	assert_eq(move._bursts.size(), 0)
 
 
-func test_his_rum_drips_and_burns_on_the_foe() -> void:
+func test_his_rum_drips_on_the_foe() -> void:
 	var s := _setup("pirate", _all())
 	var f: Fighter = s[0].fighters[0]
 	var move: MoveFx = s[1].moving
-	for row: Array in [[100, []], [96, ["bb_grain"]], [-40, ["bb_flames"]], [-5, ["bb_flames_end"]]]:
+	for row: Array in [[100, []], [96, ["bb_grain"]]]:
 		move._bursts.clear()
 		f.set_wet(1, row[0])
 		s[1].step(NONE, s[0].fighters, 1)
 		assert_eq(move._bursts.map(func(b: Dictionary) -> String: return b.rule.sheet), row[1], "%d left" % row[0])
+
+
+## The flames sit on his body, stream behind him as he moves, burn down and leave nothing.
+func test_one_who_burns() -> void:
+	var s := _setup("pirate", _all())
+	var foe: Fighter = s[0].fighters[1]
+	var move: MoveFx = s[1].moving
+	var most: Array[int] = []
+	for left in range(120, 0, -1):
+		s[0].fighters[0].set_wet(1, -left)
+		foe.x += 3 * SUB if left > 60 else 0
+		s[1].step(NONE, s[0].fighters, 120 - left)
+		var fire: Burning = move._fires[1]
+		most.append(fire._tongues.size())
+		for q in fire._tongues:
+			assert_between(q.way[0].x, foe.x / float(SUB) - 40.0, foe.x / float(SUB) + 40.0)
+			assert_between(q.way[0].y, foe.y / float(SUB) - 60.0, foe.y / float(SUB) + 4.0)
+		if left == 70:
+			assert_lt(fire._bits.reduce(func(sum: float, b: Dictionary) -> float: return sum + b.at.x, 0.0) / fire._bits.size(), foe.x / float(SUB), "his sparks stay behind")
+	assert_eq(most.max(), Burning.TONGUES)
+	assert_lt(most[-1], Burning.TONGUES / 2, "it burns down")
+	s[0].fighters[0].set_wet(1, 0)
+	for k in 60:
+		s[1].step(NONE, s[0].fighters, 120 + k)
+	assert_false(move._fires.has(1))
+	assert_eq(MoveFx.alight(1, s[0].fighters), 0)
 
 
 func test_his_bottle_breaks_to_be_seen_without_its_sound() -> void:

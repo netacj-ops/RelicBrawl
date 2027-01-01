@@ -28,8 +28,8 @@ const SPIKE_FALL := 5 * Fighter.SUB
 const SPIKE_REACH := 18 * Fighter.SUB  # four of them over 24 px, and half a foot
 const TREADS: Array[int] = [Fighter.State.IDLE, Fighter.State.WALK, Fighter.State.DASH, Fighter.State.RUN, Fighter.State.CROUCH, Fighter.State.TURN,
 	Fighter.State.TURN_DASH, Fighter.State.RUN_TURN, Fighter.State.SKID, Fighter.State.TEETER, Fighter.State.LANDING]  # feet down on the floor
-const BURN_EVERY := 12  # one who burns takes BURN_HIT, thousandths of a %, this often
-const BURN_HIT := 1000
+const BURN_EVERY := 10  # one who burns takes BURN_HIT, thousandths of a %, this often
+const BURN_HIT := 1500
 const LIT_MORE := 25  # % more damage of the blow that lights him
 const START_COUNT := 220   # a real match's countdown (decision 45): 3, 2, 1 at 60 frames each, then GO for GO_FRAMES
 const GO_FRAMES := 40      # inputs are locked while start_left is above this
@@ -757,7 +757,8 @@ func _flies_out(f: Fighter, input: int) -> bool:
 ## Damage outside a hit, pummel or throw (the grab's 1 % and 3 %), with a "damage" event so the % always adds up; `by`: whose doing it is, if anybody's.
 func _extra(t: int, d: int, by := -1) -> void:
 	var dealt: int = _hurt(t, d)
-	events.append({"type": "damage", "target": t, "damage": dealt, "x": fighters[t].x, "y": fighters[t].y})
+	var before: int = events.filter(func(e: Dictionary) -> bool: return e.type == "damage" and e.target == t).size()  # a burn and a scratch at once: two (Rollback.event_key)
+	events.append({"type": "damage", "target": t, "n": before, "damage": dealt, "x": fighters[t].x, "y": fighters[t].y})
 	if by >= 0:
 		events[-1].by = by
 
@@ -1372,7 +1373,7 @@ func _hit_birds() -> void:
 				var body: PackedInt32Array = Birds.body(stage.id, b)
 				for box in boxes:
 					var h: Moves.Hitbox = mv.hitboxes[box[5]]
-					if h.on != 0 and Combat.touches(box, body):  # on 0: only against one on the ground
+					if h.on != 0 and not h.marked and Combat.touches(box, body):  # on 0: only against one on the ground; marked: only whom he has cut
 						events.append({"type": "bird", "player": a, "n": b[0], "x": b[1], "y": b[2], "move": mv.id, "damage": h.damage,
 							"angle": Combat.world_angle(Combat.launch_angle(h.angle, 0, false), h.flip, f.shot_dir if thrown else f.facing, signi(b[1] - f.x))})
 						break
@@ -2070,9 +2071,16 @@ func _carry(a: int, t: int) -> void:
 		g.y += f.y - f._y0
 		var late: int = f.charge if mv.wait >= 0 else 0  # frames he will stand still yet
 		var ahead: int = -f.facing if mv.turn >= 0 and f.state_frame >= mv.turn else f.facing  # the way he faced at its start
+		var short := 0  # what the floor lacks for the farthest point; off its ends there is none to keep to
+		if mv.carry_inside and f.x >= stage.floor_left and f.x <= stage.floor_right:
+			var room: int = stage.floor_right - f.x if ahead > 0 else f.x - stage.floor_left
+			for p in mv.carry_at:
+				short = mini(short, room - p.y * Fighter.SUB)
 		for p in mv.carry_at:
 			if f.state_frame <= p.x:
-				g.x += (f.x + ahead * p.y * Fighter.SUB - g.x) / (p.x - f.state_frame + 1 + late)
+				var first: bool = p == mv.carry_at[0]
+				var on_by: int = (f.x + ahead * (p.y * Fighter.SUB + (0 if first else short)) - g.x) / (p.x - f.state_frame + 1 + late)
+				g.x += ahead * maxi(on_by * ahead, mv.carry_step * Fighter.SUB) if first and mv.carry_step > 0 else on_by
 				g.y += (f.y + p.z * Fighter.SUB - g.y) / (p.x - f.state_frame + 1 + late)
 				break
 	if py <= stage.floor_y and px >= stage.floor_left and px <= stage.floor_right and f.y > stage.floor_y:

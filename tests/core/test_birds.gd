@@ -102,6 +102,26 @@ func test_a_blow_strikes_a_bird_and_the_match_is_the_same_without() -> void:
 	assert_eq(with.checksum(), none.checksum())
 
 
+## The Ronin's thin cut strikes a bird; the opening, far wider, finds only whom he has cut.
+func test_the_ronins_opening_leaves_the_birds_alone() -> void:
+	var id := "montsaintmichel"
+	var sim := Sim.new(2, 7, 3, Tuning.new(), null, PackedStringArray(["ronin", "knight"]), id)
+	var f: Fighter = sim.fighters[0]
+	while Birds.flying(id, sim.rng.state, sim.frame + 1).is_empty() and sim.frame < 10800:
+		sim.frame += 1
+	var bird: PackedInt32Array = Birds.flying(id, sim.rng.state, sim.frame + 1)[0]
+	f._start_special(f._moves.names.find("sspecial_full"))
+	f.facing = 1
+	f.ground = -1
+	for c: Array in [[5, 17, 1], [34, -100, 0]]:  # his frame, the bird so far ahead of him, struck
+		f.state_frame = c[0]
+		f.x = bird[1] - c[1] * Fighter.SUB
+		f.y = bird[2] + 22 * Fighter.SUB
+		sim.events.clear()
+		sim._hit_birds()
+		assert_eq(sim.events.size(), c[2], "frame %d" % c[0])
+
+
 func _sim(id: String) -> Sim:
 	var sim := Sim.new(2, 7, 3, Tuning.new(), Fixture.moves(), PackedStringArray(), id)
 	sim.fighters[0].ground = -1

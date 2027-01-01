@@ -132,9 +132,9 @@ const SWORD_UP := Vector2i(25, 85)  # px over him: his thrown sword takes one ou
 const PILUM := Vector2i(105, 240)  # px: the Legionary throws his javelin at one so far off, gathered till he is
 const PILUM_NEAR := 55  # so near
 const PILUM_LINE := 26  # and flies in its way, px up or down
-const CALTROPS := Vector2i(38, 76)  # px: in the way of one who comes
-const WHEEL := 42  # px
-const TESTUDO := 62  # px: the swords out of it find him here
+const CALTROPS := Vector2i(33, 68)  # px: in the way of one who comes
+const WHEEL := 37  # px
+const TESTUDO := 54  # px: the swords out of it find him here
 const HUNT := Vector2i(45, 150)  # px: the Immortal calls a beast at one in here:
 const HOUND := Vector2i(40, 112)  # the hound runs him down here,
 const FALCON := Vector2i(42, 64)  # the falcon comes down here,
@@ -1622,7 +1622,7 @@ static func _walled(f: Fighter) -> bool:
 	return wall != null and wall.wall != Moves.NONE
 
 
-const STANDARDS: Array[Vector2i] = [Vector2i(24, 84), Vector2i(20, 74), Vector2i(40, 170), Vector2i(26, 72)]  # wolf, boar, horse, minotaur
+const STANDARDS: Array[Vector2i] = [Vector2i(22, 72), Vector2i(18, 62), Vector2i(38, 165), Vector2i(24, 58)]  # wolf, boar, horse, minotaur
 
 
 ## What he does before the rules all share, inside the floor: the javelin at one off the stage (dice 0 to 29) or far away (12 to 29),

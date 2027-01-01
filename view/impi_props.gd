@@ -42,7 +42,6 @@ func set_light(light: Dictionary) -> void:
 		var m := ShaderMaterial.new()
 		m.shader = GHOST
 		n.body.material = m
-		n.body.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
 func in_hand(_f: Fighter, anim: String, t: int) -> Array:
