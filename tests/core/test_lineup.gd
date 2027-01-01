@@ -21,10 +21,16 @@ func _sim(lines: Array, d := {}) -> Sim:
 
 func _drop(sim: Sim, i: int) -> void:
 	var f: Fighter = sim.fighters[i]
-	f.y = sim.stage.blast_bottom + SUB
+	f.y = sim.stage.blast_bottom + 100 * SUB  # no move brings him back over it in one step
 	f.ground = -1
 	f.state = S.AIR
 	f.hitlag = 0
+	f.partner = 0
+	for g in sim.fighters:
+		if g.partner == i + 1:  # nobody holds him
+			g.partner = 0
+			g.state = S.AIR
+	sim.finish_hold = 0
 
 
 func _rest(sim: Sim, times := 1) -> void:
