@@ -7,6 +7,7 @@ const A := Squire.Act
 const SUB := Fighter.SUB
 
 static var _some: Squire = null
+var _habit := false  # _player() did as he is used to, not as the CPU
 
 
 ## One who has watched a minute and fought another.
@@ -147,6 +148,7 @@ func _player(sim: Sim, me: int) -> int:
 	var f: Fighter = sim.fighters[me]
 	var t: Fighter = sim.fighters[1 - me]
 	var st: Stage = sim.stage
+	_habit = false
 	if not Squire.can_choose(f) or Squire.foe_does(sim, t) == Squire.Foe.OFF or Squire.foe_does(sim, f) == Squire.Foe.OFF or t.invincible():
 		return Bot.think(sim, me, Bot.Mode.FIGHT)
 	var toward: int = signi(t.x - f.x) if t.x != f.x else f.facing
@@ -166,7 +168,8 @@ func _player(sim: Sim, me: int) -> int:
 		act = A.DTILT if dice < 65 else A.GRAB
 	elif d <= 90:
 		act = A.DASH_ATTACK if dice < 60 else (A.JUMP if dice < 75 else A.WALK)
-	return Squire._press(sim, f, t, act, toward, ahead, behind) if act in can else Bot.think(sim, me, Bot.Mode.FIGHT)
+	_habit = act in can
+	return Squire._press(sim, f, t, act, toward, ahead, behind) if _habit else Bot.think(sim, me, Bot.Mode.FIGHT)
 
 
 ## The choice an input of the CPU's begins.
@@ -218,6 +221,7 @@ func _watch_player(q: Squire, seed_value: int, learns: bool) -> Vector3i:
 	var seat: int = seed_value % 2
 	var cpu := -1
 	var last := -1
+	var was := false
 	for n in 5 * 60 * 60:
 		if sim.winner() != -1:
 			break
@@ -230,7 +234,7 @@ func _watch_player(q: Squire, seed_value: int, learns: bool) -> Vector3i:
 			var s: Squire.Seen = q._seen[seat]
 			if s.began >= 0:
 				var air: bool = s.from / 60 % 4 != Squire.Me.GROUND
-				if cpu >= 0:
+				if cpu >= 0 and was:  # where he chose by habit
 					var his: int = q.choose(s.from, Squire.IN_AIR if air else Squire.ON_FLOOR, (sim.frame * 7919 + seed_value * 31) % 10000, last)
 					out += Vector3i(1, int((his if his >= 0 else cpu) == s.began), int(cpu == s.began))
 				last = s.began
@@ -242,6 +246,7 @@ func _watch_player(q: Squire, seed_value: int, learns: bool) -> Vector3i:
 				sim.frame += odd
 		var inputs := PackedInt32Array([0, 0])
 		inputs[seat] = _player(sim, seat)
+		was = _habit
 		inputs[1 - seat] = Bot.think(sim, 1 - seat, Bot.Mode.FIGHT)
 		sim.step(inputs)
 	return out

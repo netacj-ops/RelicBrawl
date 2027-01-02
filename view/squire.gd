@@ -286,7 +286,7 @@ func choose(sit: int, acts: Array[int], dice: int, after := -1, habit := -1) -> 
 	var all: int = 1500 * 24 / (24 + tried) + 60  # the CPU's share: it shrinks as he knows more
 	var cpu: int = all
 	for a in acts:
-		var w: int = 1000 * style[a] / maxi(seen, 1) + 10 + MAX_LEVEL - lv  # a little for what his player never does
+		var w: int = 1000 * style[a] / maxi(seen, 1) + 5 + (MAX_LEVEL - lv) / 6  # a little for what his player never does, less as he rises
 		if after >= 0 and seen > 0:
 			w += 20 * mini(_pairs[after * ACTS + a], 10)
 		var better: int = (score[a] - mean * tries[a]) / (tries[a] + 16) * lv / MAX_LEVEL  # tenths of a %, drawn to none while seldom tried
@@ -439,16 +439,32 @@ func to_data() -> Dictionary:
 		if _pairs[i] >= 4 and pairs.size() < 100:
 			pairs.append(i << 8 | _pairs[i])
 	var out := {"v": VERSION, "fighter": fighter, "exp": learned, "react": react, "charge": charge.duplicate(), "pairs": pairs, "cells": []}
-	for least in range(1, FULL * 3 + 2):
-		var cells: Array = []
-		var before := -1
-		for i in _style.size():
-			if _style[i] * 2 + _tries[i] >= least:
-				cells.append((i - before) << 20 | (clampi(_score[i] / FINE, -LIMIT, LIMIT) + 512) << 10 | _tries[i] << 5 | _style[i])
-				before = i
-		out.cells = cells
-		if cells.size() <= MAX_CELLS and JSON.stringify(out).length() <= MAX_BYTES:
-			break
+	var known := PackedInt64Array()  # the best known first
+	for i in _style.size():
+		if _style[i] + _tries[i] > 0:
+			known.append((FULL * 3 - _style[i] * 2 - _tries[i]) << 20 | i)
+	known.sort()
+	var fits := 0
+	var most: int = mini(known.size(), MAX_CELLS)
+	while fits < most:
+		var n: int = (fits + most + 1) / 2
+		out.cells = _cells(known.slice(0, n))
+		if JSON.stringify(out).length() <= MAX_BYTES:
+			fits = n
+		else:
+			most = n - 1
+	out.cells = _cells(known.slice(0, fits))
+	return out
+
+
+func _cells(known: PackedInt64Array) -> Array:
+	var at: Array = Array(known).map(func(k: int) -> int: return k & 0xFFFFF)
+	at.sort()
+	var out: Array = []
+	var before := -1
+	for i: int in at:
+		out.append((i - before) << 20 | (clampi(_score[i] / FINE, -LIMIT, LIMIT) + 512) << 10 | _tries[i] << 5 | _style[i])
+		before = i
 	return out
 
 

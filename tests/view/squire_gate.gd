@@ -7,7 +7,7 @@ const FIGHT := Bot.Mode.FIGHT
 const MATCHES := 36
 const NEEDED := 22
 const SHOWN := 10    # fights of his player's, here the level 9 CPU,
-const SPARRED := 44  # and his own against it
+const SPARRED := 220  # and his own against it, at most: he is trained at level 50
 
 
 static func fight(who: String, seed_value: int) -> Sim:
@@ -39,9 +39,11 @@ static func trained(who: String, shown := SHOWN, sparred := SPARRED) -> Squire:
 		play(q, 5001 + n, false, true)
 	var won := 0
 	for n in sparred:
+		if q.level() == Squire.MAX_LEVEL:
+			break
 		won += int(play(q, 6001 + n, true, true) == 1)
-		if n % 11 == 10:
-			print("  %s, sparring to %d: %d of the last 11 won, level %d" % [who, n + 1, won, q.level()])
+		if n % 20 == 19:
+			print("  %s, sparring to %d: %d of the last 20 won, level %d" % [who, n + 1, won, q.level()])
 			won = 0
 	return q
 
