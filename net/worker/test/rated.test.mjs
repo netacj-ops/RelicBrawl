@@ -1,12 +1,12 @@
 // Tests for the accounts and the fights for rating in net/worker/src/index.js. Run:  node test/rated.test.mjs
 // As rooms.test.mjs it runs the Worker's real source against a small stand-in for the runtime, here with node's own
 // SQLite under the Ledger. No network, no Cloudflare. Any FAIL exits 1.
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
 const src = readFileSync(new URL("../src/index.js", import.meta.url), "utf8")
   .replace(/^import \{ DurableObject \} from "cloudflare:workers";/m, "class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }")
-  + "\nexport { gain };";
+  + "\nexport { gain, FIGHTERS };";
 class Sock {
   out = [];
   accept() {}
@@ -567,6 +567,74 @@ check("nobody gives more than he has", mod.gain("duel", 1200, 40) === 0 && mod.g
   check("a restart or another deploy empties nothing", same(count(), now) && now[0] === 2 && now[1] === 1, count());
   check("the new account is as it was", same(await w.post({ do: "load", key: key(8) }), mine) && mine.data === '{"wins":1}' && mine.rating === 1300, mine);
   check("nothing asks for it from outside", !/empty\(/.test(src.replace("const emptied = this.empty();", "").replace("\n  empty() {", "")) && /const emptied = this\.empty\(\);/.test(src));
+}
+
+// Squire Conquest.
+{
+  const fighters = readdirSync(new URL("../../../content/fighters/", import.meta.url)).filter((f) => f.endsWith(".json") && !readFileSync(new URL("../../../content/fighters/" + f, import.meta.url), "utf8").includes('"draft": true')).map((f) => f.slice(0, -5)).sort();
+  check("the server knows the game's fighters", same(mod.FIGHTERS, fighters), fighters);
+  const cell = 5 * 2 ** 22 + 612 * 4096 + 3 * 32 + 2;
+  const good = { v: 2, fighter: "knight", exp: 500, react: 14, charge: [0, 9, 0], pairs: [5 * 256 + 4], cells: [cell, 2 ** 22 + 4096 + 1], fights: 4, won: 3, beaten: { ronin: 3 } };
+  const squire = (more = {}, rev = 0, as = {}) => ({ data: JSON.stringify({ ...good, ...more }), rev, name: "ANNA", card: { card: "fjord" }, alt: 2, open: true, ...as });
+  let w = world();
+  const climb = (n, what, more = {}) => w.post({ do: "climb", key: key(n), what, ...more });
+  const join = (n) => w.post({ do: "save", key: key(n), rev: 0, data: "{}" });
+  check("without an account there is no tower", (await climb(1, "page")).error === "No such account");
+  for (const n of [1, 2, 3]) await join(n);
+  const first = await climb(1, "page");
+  check("every account is in it, and the tower's own", first.all === 17 && first.me.rating === 800 && first.me.rev === 0 && first.floors.filter((f) => f.id > 0 && !f.name).length === 3, first);
+  check("no fight before his own is there", (await climb(1, "start")).error);
+  for (const bad of [{ v: 1 }, { fighter: "gladiator" }, { exp: -1 }, { exp: 1.5 }, { react: 11 }, { charge: [0, 0, 61] }, { pairs: [3] }, { pairs: [5, 5] }, { cells: [1] }, { cells: [(1440 * 27 + 1) * 2 ** 22 + 4097] }, { cells: [2 ** 22] },
+    { cells: Array(1201).fill(2 ** 22 + 4097) }, { cells: Array(900).fill(cell) }, { won: 5 }, { beaten: { nobody: 1 } }, { beaten: [] }, { more: 1 }])
+    check("a bad table is refused: " + JSON.stringify(bad).slice(0, 50), (await climb(1, "page", { squire: squire(bad) })).error === "Not understood");
+  for (const as of [{ name: 4 }, { card: null }, { card: { x: "y".repeat(900) } }, { alt: 9 }, { open: 1 }, { rev: -1 }, { data: good }]) check("and bad words about him: " + Object.keys(as), (await climb(1, "page", { squire: squire({}, 0, as) })).error === "Not understood");
+  const sent = await climb(1, "page", { squire: squire() });
+  check("he enters at his player's rating", sent.me.rating === 1200 && sent.me.rev === 1 && sent.me.level === 11 && sent.me.name === "ANNA" && !sent.newer, sent.me);
+  const rows = w.books.used_up.rows;
+  check("sent again as he was, nothing is written", (await climb(1, "page", { squire: squire({}, 1) })).me.rev === 1 && w.books.used_up.rows === rows);
+  const late = await climb(1, "page", { squire: squire({ exp: 1 }) });
+  check("an older device gets the newer one", late.newer === JSON.stringify(good) && late.me.level === 11, late);
+  await climb(2, "page", { squire: squire({ fighter: "monk" }, 0, { name: "BO" }) });
+  w.db.prepare("UPDATE squire SET rating = 1230 WHERE player = 2").run();
+  w.books.tower = null;
+  // The climb.
+  let on = await climb(1, "start");
+  check("the next above is his foe, with his table", on.foe.id === 2 && on.foe.name === "BO" && JSON.parse(on.foe.data).fighter === "monk" && on.next === 2 && !on.foe.hash, on.foe);
+  check("nobody wins in a moment", (await climb(1, "result", { ticket: on.ticket, won: true })).error);
+  skip += 30000;
+  check("a made-up ticket moves nobody", !(await climb(1, "result", { ticket: "x", won: true })).moved);
+  let end = await climb(1, "result", { ticket: on.ticket, won: true });
+  check("he goes up over whom he beat, who goes down", end.moved.to === end.moved.from - 1 && end.me.rating === 1217 && w.db.prepare("SELECT rating, fell FROM squire WHERE player = 2").get().rating === 1213 && end.me.won === 1, [end.moved, end.me]);
+  check("the same result counts once", !(await climb(1, "result", { ticket: on.ticket, won: true })).moved);
+  check("the players' own ratings stay", w.rating(0) === 1200 && w.rating(1) === 1200);
+  on = await climb(1, "start");
+  check("not the same Squire again that day", on.foe.id < 0 && on.foe.rating === 1250, on.foe);
+  end = await climb(1, "result", { ticket: on.ticket, won: false });
+  check("a loss takes him down a floor at least", end.moved.to > end.moved.from && end.me.rating < 1213, [end.moved, end.me]);
+  on = await climb(1, "start");
+  const left = await climb(1, "start");
+  check("a fight he left is lost", left.me.lost === 2 && left.ticket !== on.ticket, left.me);
+  check("he who was away sees what happened", (await climb(2, "page")).me.fell === 1);
+  await climb(2, "page", { squire: squire({ fighter: "monk" }, 1, { name: "BO", open: false }) });
+  check("who wants no fights is out of the others' tower, not of his own", (await climb(1, "page")).floors.every((f) => f.id !== 2) && (await climb(2, "page")).floors.some((f) => f.id === 2));
+  const top = await climb(1, "page", { from: 0, count: 100 });
+  check("the whole list, by rating", top.floors.length === top.all && top.floors.every((f, k) => !k || top.floors[k - 1].rating >= f.rating) && top.floors[top.me.place - 1].id === 1);
+  const same2 = (await climb(1, "page")).me;
+  w = world(w.db);
+  check("the object may sleep", same((await climb(1, "page")).me, same2));
+  // At the top there is still a fight.
+  w.db.prepare("UPDATE squire SET rating = 3000, ticket = '' WHERE player = 1").run();
+  w.books.tower = null;
+  on = await climb(1, "start");
+  check("from the top he meets the next below", on.me.place === 1 && on.foe.id === -14, on.foe);
+  end = await climb(1, "result", { ticket: on.ticket, won: false });
+  check("and falls under him", end.me.place > 1, end.moved);
+  for (let n = 0; n < 40; n++) on = await climb(1, "start");
+  check("there is an end to a day's climbs", on.why && !on.ticket, on.why);
+  w.books.used_up.rows = 15000;
+  check("and to what the tower may cost a day, the accounts go on", /rests/.test((await climb(1, "page")).error) && (await w.post({ do: "load", key: key(1) })).rev === 1);
+  await w.post({ do: "delete", key: key(1) });
+  check("with the account he is gone", w.db.prepare("SELECT (SELECT count(*) FROM squire WHERE player = 1) + (SELECT count(*) FROM squire_result WHERE player = 1 OR foe = 1) AS n").get().n === 0);
 }
 
 console.log(fails === 0 ? "\nall checks passed" : `\n${fails} check(s) FAILED`);

@@ -302,3 +302,13 @@ To move online to the main link later: `NetGame.ROOMS` stays, and the main build
 - Hit effects are not rolled back (§3). The online match uses the host's and guest's own `content/` data,
   which the build check proves equal; the tuning panel is off online.
 - Never tried: two different networks, a real gamepad, Firefox or Safari (tested in headless Edge/Chromium only).
+
+## Squire Conquest on the server (net/worker, the Ledger)
+
+`POST /account {do: "climb"}`: one call gives the floors around a player (`page`), draws his foe (`start`) or takes the result (`result`); his
+Squire travels with any of them, only when he changed. The order is the ratings sorted, never stored. The fight is the climber's word alone, so
+it never touches the MMR, the server picks the foe, and one foe counts once a day, 30 fights a day.
+
+Cost: a visit is 1 request and no written row; a fight is 2 requests and at most 6 rows (Squire sent 1, ticket 1, result 3, learned 1); two rows an
+account are read each time the object wakes. A day's stop of its own (`TOWER`): 20,000 requests, 1,000,000 rows read and 15,000 written, of the free
+plan's 100,000, 5,000,000 and 100,000; its written rows also count in the Ledger's own 40,000. At the stop only the tower rests.

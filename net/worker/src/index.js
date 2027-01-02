@@ -42,6 +42,16 @@ const CARD = 800; // letters a card may have on the friends' line: what a socket
 const WORDS = 20; // words a game may say in a minute on the friends' line
 const SLATE = 1; // the same number as the game's (view/records.gd): all accounts began anew with it. One more, in both, and they do again
 const OLD = { error: "There is a new version: load the page again" }; // to a page of an older slate: what it holds must not come back
+const SQUIRE = 8192; // bytes of a Squire's table: this and what fits() asks are the game's own limits (view/squire.gd from_data)
+const FIGHTERS = ["celtic_champion", "chief", "han_vanguard", "huscarl", "immortal", "impi", "jaguar", "knight", "legionary", "medjay", "monk", "pirate", "ronin", "shinobi"];
+const BEGINNER = 400; // so far under his player's rating stands a Squire nobody has sent yet
+const CLIMBS = 30; // fights a day for one climber
+const SHORT_MS = 20000; // nobody wins sooner
+const TOWER = { calls: 20000, reads: 1000000, rows: 15000 }; // what all of Squire Conquest may use a day; its rows are also part of WRITES
+const RESTS = { error: "Squire Conquest rests until tomorrow" };
+// The tower's own fighters, a floor each hundred points: always there, never moved, no account (ids below 0).
+const HOUSE = ["jaguar", "monk", "impi", "legionary", "chief", "pirate", "shinobi", "medjay", "huscarl", "han_vanguard", "celtic_champion", "immortal", "ronin", "knight"]
+  .map((fighter, k) => ({ id: -1 - k, fighter, level: Math.min(50, 1 + 4 * k), rating: 750 + 100 * k, open: true, won: 0, lost: 0, name: "", card: {}, alt: 0 }));
 const WRITES = 40000; // rows the Ledger writes a day at most: the free plan's 100,000 are shared with the rooms
 
 // The relay costs money past 1000 GB a month, for the whole account, and Cloudflare has no cap on it. So the Lobby reads what
@@ -68,6 +78,34 @@ const whole = (v, low, high) => Number.isInteger(v) && v >= low && v <= high;
 
 // What a fight of `kind` moves if `mine` beats `theirs`: no more than the loser has, so nobody falls below 0.
 const gain = (kind, mine, theirs) => Math.min(Math.round(KINDS[kind].k * (1 - 1 / (1 + 10 ** ((theirs - mine) / 400)))), theirs);
+
+// A Squire's table as his game writes it, or null. It goes to other players' games, which check it again.
+function fits(text) {
+  if (typeof text !== "string" || text.length > SQUIRE) return null;
+  let d;
+  try {
+    d = JSON.parse(text);
+  } catch {}
+  const acts = 27, cells = 1440 * acts, most = 99999;
+  const keys = ["v", "fighter", "exp", "react", "charge", "pairs", "cells", "fights", "won", "beaten"];
+  if (d === null || typeof d !== "object" || Object.keys(d).length !== keys.length || !keys.every((k) => Object.hasOwn(d, k))) return null;
+  if (d.v !== 2 || !FIGHTERS.includes(d.fighter) || !whole(d.exp, 0, 1000000) || !whole(d.react, 12, 24) || !whole(d.fights, 0, most) || !whole(d.won, 0, d.fights)) return null;
+  if (![d.charge, d.pairs, d.cells].every(Array.isArray) || d.charge.length !== 3 || !d.charge.every((n) => whole(n, 0, 60)) || d.pairs.length > 100 || d.cells.length > 1200) return null;
+  if (d.beaten === null || typeof d.beaten !== "object" || Array.isArray(d.beaten) || !Object.entries(d.beaten).every(([who, n]) => FIGHTERS.includes(who) && whole(n, 1, most))) return null;
+  let at = -1;
+  for (const v of d.pairs) {
+    if (!whole(v, 0, acts * acts * 256 - 1) || v >> 8 <= at || (v & 255) < 4) return null;
+    at = v >> 8;
+  }
+  at = -1;
+  for (const v of d.cells) { // more than 32 bits: no shifts
+    if (!whole(v, 2 ** 22, (cells + 1) * 2 ** 22)) return null;
+    at += Math.floor(v / 2 ** 22);
+    const low = v % 2 ** 22;
+    if (at >= cells || low >> 12 === 0 || low % 4096 === 0) return null;
+  }
+  return { fighter: d.fighter, level: Math.min(50, 1 + Math.floor(Math.sqrt(Math.floor(d.exp / 5)))), data: JSON.stringify(d) };
+}
 
 // A refusal is sent as a message and a close: a browser cannot read the status of a failed WebSocket.
 function refused(why) {
@@ -148,11 +186,11 @@ function address(request, groups = 4) {
   return ip.includes(":") ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill("0"), ...tail].slice(0, groups).join(":") : ip;
 }
 
-// POST /account {do: "load" | "save" | "delete", key, rev, data, slate}: always 200 with JSON, {error} if it did not work.
+// POST /account {do: "load" | "save" | "delete" | "climb", key, rev, data, slate}: always 200 with JSON, {error} if it did not work.
 async function account(request, env) {
   const origin = request.headers.get("Origin") || "";
   if (!ORIGINS.test(origin)) return new Response("This page may not use the accounts", { status: 403 });
-  const headers = { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Headers": "Content-Type", Vary: "Origin", "Cache-Control": "no-store", "Content-Type": "application/json" };
+  const headers = { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "7200", Vary: "Origin", "Cache-Control": "no-store", "Content-Type": "application/json" };
   const say = (o) => new Response(JSON.stringify(o), { headers });
   if (request.method === "OPTIONS") return say({});
   if (request.method !== "POST" || !env.LEDGER) return say({ error: "No accounts here" });
@@ -169,6 +207,7 @@ async function account(request, env) {
     const hash = await hashed(msg.key);
     if (msg.do === "load") return say({ ...((await ledger(env).load(hash, msg.slate)) || { error: "No such account" }), ...(metered(env) ? {} : { closed: 1 }) }); // every game asks this at its start: its menu says that random match is closed
     if (msg.do === "delete") return say(await ledger(env).remove(hash, msg.slate));
+    if (msg.do === "climb") return say(await ledger(env).climb(hash, msg.slate, { what: msg.what, from: msg.from, count: msg.count, ticket: msg.ticket, won: msg.won, squire: msg.squire }));
     if (msg.do !== "save" || !whole(msg.rev, 0, 2 ** 31) || typeof msg.data !== "string" || new TextEncoder().encode(msg.data).length > MAX_DATA || msg.data.includes(msg.key)) return say({ error: "Not understood" });
     const data = JSON.parse(msg.data);
     if (data === null || typeof data !== "object" || Array.isArray(data)) return say({ error: "Not understood" });
@@ -622,6 +661,10 @@ export class Ledger extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS swept (day INTEGER NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS friend (player INTEGER NOT NULL, other INTEGER NOT NULL, blocked INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (player, other)) WITHOUT ROWID");
     this.sql.exec("CREATE INDEX IF NOT EXISTS friend_of ON friend (other)");
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS squire (player INTEGER PRIMARY KEY, fighter TEXT NOT NULL, level INTEGER NOT NULL DEFAULT 1, rating INTEGER NOT NULL, won INTEGER NOT NULL DEFAULT 0,
+      lost INTEGER NOT NULL DEFAULT 0, held INTEGER NOT NULL DEFAULT 0, fell INTEGER NOT NULL DEFAULT 0, open INTEGER NOT NULL DEFAULT 1, name TEXT NOT NULL DEFAULT '', card TEXT NOT NULL DEFAULT '{}',
+      alt INTEGER NOT NULL DEFAULT 0, rev INTEGER NOT NULL DEFAULT 0, ticket TEXT NOT NULL DEFAULT '', against INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0, data TEXT NOT NULL DEFAULT '')`);
+    this.sql.exec("CREATE TABLE IF NOT EXISTS squire_result (player INTEGER NOT NULL, foe INTEGER NOT NULL, day INTEGER NOT NULL, won INTEGER NOT NULL, PRIMARY KEY (player, foe)) WITHOUT ROWID");
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
     this.here = new Map(); // player -> his games' sockets
     this.said = new Map(); // player -> {at, n}: their words in this minute
@@ -635,7 +678,7 @@ export class Ledger extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS slate (n INTEGER NOT NULL)");
     if ((this.sql.exec("SELECT max(n) AS n FROM slate").one().n ?? 0) >= SLATE) return false;
     this.ctx.storage.transactionSync(() => {
-      for (const table of ["player", "result", "dispute", "swept", "friend", "slate"]) this.sql.exec(`DELETE FROM ${table}`);
+      for (const table of ["player", "result", "dispute", "swept", "friend", "squire", "squire_result", "slate"]) this.sql.exec(`DELETE FROM ${table}`);
       this.sql.exec("INSERT INTO slate (n) VALUES (?)", SLATE);
     });
     return true;
@@ -644,7 +687,10 @@ export class Ledger extends DurableObject {
   // shortcut: counted in memory, so it starts again when the object has slept; a table if somebody ever works around it
   spend(rows) {
     const day = Math.floor(Date.now() / DAY_MS);
-    if (day !== this.day) [this.day, this.spent, this.made, this.offered, this.asks] = [day, 0, 0, new Map(), new Map()];
+    if (day !== this.day) {
+      [this.day, this.spent, this.made, this.offered, this.asks] = [day, 0, 0, new Map(), new Map()];
+      [this.used_up, this.climbed, this.tower] = [{ calls: 0, reads: 0, rows: 0 }, new Map(), null];
+    }
     if (this.spent + rows > WRITES) throw new Error("daily limit");
     this.spent += rows;
   }
@@ -679,6 +725,7 @@ export class Ledger extends DurableObject {
     const old = Date.now() - UNUSED_MS;
     this.sql.exec("DELETE FROM dispute WHERE player IN (SELECT id FROM player WHERE seen < ? AND won = 0 AND lost = 0)", old);
     for (const side of ["player", "other"]) this.sql.exec(`DELETE FROM friend WHERE ${side} IN (SELECT id FROM player WHERE seen < ? AND won = 0 AND lost = 0)`, old);
+    for (const [table, side] of [["squire", "player"], ["squire_result", "player"], ["squire_result", "foe"]]) this.sql.exec(`DELETE FROM ${table} WHERE ${side} IN (SELECT id FROM player WHERE seen < ? AND won = 0 AND lost = 0)`, old);
     this.sql.exec("DELETE FROM player WHERE seen < ? AND won = 0 AND lost = 0", old);
   }
 
@@ -711,8 +758,11 @@ export class Ledger extends DurableObject {
         this.sql.exec("DELETE FROM friend WHERE player = ? OR other = ?", p.id, p.id);
         this.sql.exec("DELETE FROM result WHERE winner = ? OR loser = ?", p.id, p.id);
         this.sql.exec("DELETE FROM dispute WHERE player = ?", p.id);
+        this.sql.exec("DELETE FROM squire WHERE player = ?", p.id);
+        this.sql.exec("DELETE FROM squire_result WHERE player = ? OR foe = ?", p.id, p.id);
         this.sql.exec("DELETE FROM player WHERE id = ?", p.id);
       });
+      this.tower?.delete(p.id);
       for (const ws of [...(this.here.get(p.id) || [])]) this.part(ws, "deleted");
       for (const id of ties) this.news(id, p.id);
     }
@@ -771,6 +821,155 @@ export class Ledger extends DurableObject {
       this.sql.exec("UPDATE player SET rating = rating - ?, lost = lost + 1, seen = ? WHERE id = ?", d, Date.now(), loser);
       return { points: d, ratings: [w.rating + d, l.rating - d] };
     });
+  }
+
+  // ---- Squire Conquest: a tower of every account's Squire, a floor each, by their ratings; none of it touches the players' own. A fight runs
+  // on the climber's device alone, so its result is only his word: the server picks the foe and gives a ticket for him, each Squire can be
+  // met once a day, and the steps are small. The order is never stored.
+
+  charge(rows) {
+    this.spend(rows);
+    this.used_up.rows += rows;
+  }
+
+  // Every Squire without his table, read once while this object is awake (two rows an account) and kept right by what is written below.
+  // shortcut: all accounts in memory, and read again after each sleep; from about 10,000 on keep the order in one row
+  squires() {
+    if (!this.tower) {
+      const rows = this.sql.exec(`SELECT p.id, p.rating AS mmr, s.fighter, s.level, s.rating, s.won, s.lost, s.held, s.fell, s.open, s.name, s.card, s.alt, s.rev FROM player p LEFT JOIN squire s ON s.player = p.id`).toArray();
+      this.used_up.reads += 2 * rows.length;
+      this.tower = new Map(rows.map((r) => [r.id, r.fighter === null ? this.beginner(r.id, r.mmr) : { ...r, open: r.open === 1, card: JSON.parse(r.card) }]));
+    }
+    return this.tower;
+  }
+
+  // Of an account whose game has sent none yet: no name, and a fighter by its number.
+  beginner(id, mmr) {
+    return { id, mmr, fighter: FIGHTERS[id % FIGHTERS.length], level: 1, rating: Math.max(0, mmr - BEGINNER), won: 0, lost: 0, held: 0, fell: 0, open: true, name: "", card: {}, alt: 0, rev: 0 };
+  }
+
+  order(me) {
+    return [...this.squires().values()].filter((s) => s.open || s.id === me).concat(HOUSE).sort((a, b) => b.rating - a.rating || a.id - b.id);
+  }
+
+  // `s` as it is in memory goes into its row; `more`: what only the row has.
+  keep(s, more = {}) {
+    this.charge(1);
+    const row = { fighter: s.fighter, level: s.level, rating: s.rating, won: s.won, lost: s.lost, held: s.held, fell: s.fell, open: s.open ? 1 : 0, name: s.name, card: JSON.stringify(s.card), alt: s.alt, rev: s.rev, ...more };
+    const names = Object.keys(row);
+    this.sql.exec(`INSERT INTO squire (player, ${names.join(", ")}) VALUES (?${", ?".repeat(names.length)}) ON CONFLICT (player) DO UPDATE SET ${names.map((n) => `${n} = excluded.${n}`).join(", ")}`, s.id, ...Object.values(row));
+  }
+
+  // {what: "page" | "start" | "result", from, count, ticket, won, squire: {data, rev, name, card, alt, open}}: the Squire is sent with any of them
+  // when he has changed. The answer is always the floors around him, or `count` from `from` on.
+  climb(hash, slate, m) {
+    if (slate !== SLATE) return OLD;
+    if (!["page", "start", "result"].includes(m.what)) return { error: "Not understood" };
+    this.spend(0);
+    const u = this.used_up;
+    if (++u.calls > TOWER.calls || u.reads >= TOWER.reads || u.rows + 6 > TOWER.rows || this.spent + 6 > WRITES) return RESTS;
+    const p = this.row("hash", hash);
+    if (!p) return { error: "No such account" };
+    this.used(p);
+    const all = this.squires();
+    if (!all.has(p.id)) all.set(p.id, this.beginner(p.id, p.rating));
+    const me = all.get(p.id);
+    me.mmr = p.rating;
+    const out = {};
+    try {
+      return this.ctx.storage.transactionSync(() => {
+        if (m.squire !== undefined) {
+          const wrong = this.bring(me, m.squire, out);
+          if (wrong) return wrong;
+        }
+        if (m.what !== "page") {
+          const mine = this.sql.exec("SELECT rev, ticket, against, at FROM squire WHERE player = ?", me.id).toArray()[0];
+          if (!mine?.rev) return { error: "Your Squire is not there yet" };
+          if (m.what === "result" && mine.ticket && mine.ticket === m.ticket && typeof m.won === "boolean") {
+            if (m.won && Date.now() - mine.at < SHORT_MS) return { error: "Not understood" };
+            out.moved = this.judge(me, mine.against, m.won);
+          }
+          if (m.what === "start") {
+            if (mine.ticket) this.judge(me, mine.against, false); // he left that fight
+            Object.assign(out, this.challenge(me));
+          }
+        }
+        return { ...out, ...this.floors(me, m.from, m.count) };
+      });
+    } catch (e) {
+      this.tower = null; // it may be ahead of what is written
+      throw e;
+    }
+  }
+
+  // His player's Squire, if it is newer than the one here; else the one here goes back as `newer`.
+  bring(me, squire, out) {
+    const got = squire !== null && typeof squire === "object" ? fits(squire.data) : null;
+    if (!got || !whole(squire.rev, 0, 2 ** 31) || typeof squire.open !== "boolean" || !whole(squire.alt, 0, 7) || typeof squire.name !== "string"
+      || squire.card === null || typeof squire.card !== "object" || Array.isArray(squire.card) || JSON.stringify(squire.card).length > CARD) return { error: "Not understood" };
+    const had = this.sql.exec("SELECT data FROM squire WHERE player = ?", me.id).toArray()[0]?.data || "";
+    if (squire.rev !== me.rev) {
+      out.newer = had;
+      return;
+    }
+    const now = { fighter: got.fighter, level: got.level, open: squire.open, name: squire.name.slice(0, 10), card: squire.card, alt: squire.alt };
+    if (got.data === had && Object.keys(now).every((k) => JSON.stringify(now[k]) === JSON.stringify(me[k]))) return;
+    Object.assign(me, now, me.rev ? {} : { rating: me.mmr }, { rev: me.rev + 1 }); // he enters at the height of his player's rating
+    this.keep(me, { data: got.data });
+  }
+
+  // Who comes next: the first above whom he has not met today, at the top the first below. The tower's own can be met again and again.
+  foe(me, list) {
+    const day = Math.floor(Date.now() / DAY_MS);
+    const rows = this.sql.exec("SELECT foe, day FROM squire_result WHERE player = ?", me.id).toArray();
+    this.used_up.reads += rows.length;
+    const met = new Set(rows.filter((r) => r.day === day).map((r) => r.foe));
+    const at = list.indexOf(me), free = (s) => !met.has(s.id);
+    return list.slice(0, at).findLast(free) || list.slice(at + 1).find(free);
+  }
+
+  challenge(me) {
+    if ((this.climbed.get(me.id) || 0) >= CLIMBS) return { why: "Enough climbs for today" };
+    const foe = this.foe(me, this.order(me.id));
+    if (!foe) return { why: "Nobody is left to meet today" };
+    this.climbed.set(me.id, (this.climbed.get(me.id) || 0) + 1);
+    const ticket = crypto.randomUUID();
+    this.charge(1);
+    this.sql.exec("UPDATE squire SET ticket = ?, against = ?, at = ? WHERE player = ?", ticket, foe.id, Date.now(), me.id);
+    return { ticket, foe: { ...this.shown(foe), data: this.sql.exec("SELECT data FROM squire WHERE player = ?", foe.id).toArray()[0]?.data || "" } };
+  }
+
+  // Both move as by Elo, and he at least a floor: over whom he beat, or under the next below.
+  judge(me, against, won) {
+    const before = this.order(me.id), at = before.indexOf(me), was = me.rating;
+    const foe = before.find((s) => s.id === against) || this.squires().get(against);
+    if (foe) {
+      const points = won ? gain("ranked", me.rating, foe.rating) : gain("ranked", foe.rating, me.rating);
+      const house = foe.id < 0, above = before.indexOf(foe) < at;
+      if (!house) foe.rating += won ? -points : points;
+      if (won) me.rating = Math.max(me.rating + Math.max(points, 1), above ? foe.rating + 1 : 0);
+      else me.rating = Math.max(0, Math.min(me.rating - points, (before[at + 1]?.rating ?? 1) - 1));
+      me[won ? "won" : "lost"]++;
+      if (!house) {
+        foe[won ? "fell" : "held"]++;
+        this.keep(foe);
+        this.charge(1);
+        this.sql.exec("INSERT OR REPLACE INTO squire_result (player, foe, day, won) VALUES (?, ?, ?, ?)", me.id, foe.id, Math.floor(Date.now() / DAY_MS), won ? 1 : 0);
+      }
+    }
+    this.keep(me, { ticket: "", against: 0 });
+    return { from: at + 1, to: this.order(me.id).indexOf(me) + 1, points: me.rating - was };
+  }
+
+  shown(s) {
+    return { id: s.id, fighter: s.fighter, level: s.level, rating: s.rating, name: s.name, card: s.card, alt: s.alt, won: s.won + (s.held || 0), lost: s.lost + (s.fell || 0) };
+  }
+
+  floors(me, from, count) {
+    const list = this.order(me.id), at = list.indexOf(me);
+    const first = whole(from, 0, list.length) ? from : Math.max(0, at - 14);
+    return { me: { ...this.shown(me), place: at + 1, rev: me.rev, open: me.open, held: me.held, fell: me.fell }, all: list.length, next: this.foe(me, list)?.id ?? 0,
+      from: first, floors: list.slice(first, first + (whole(count, 1, 100) ? count : 20)).map((s) => this.shown(s)) };
   }
 
   // ---- Friends. A row says that `player` asked `other`, or blocked him; two that ask each other are friends. Nothing else is kept: a
