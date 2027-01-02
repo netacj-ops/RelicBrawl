@@ -6,7 +6,7 @@
   "tuning": {
     "weight": 110,
     "size": 105,
-    "walk_speed": 260,
+    "walk_speed": 395,
     "dash_speed": 930,
     "run_speed": 794,
     "air_speed": 538,

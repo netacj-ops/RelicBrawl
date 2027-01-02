@@ -37,7 +37,7 @@ func test_each_fighter_has_his_own_moves_and_tuning() -> void:
 	var r: Fighter = sim.fighters[1]
 	assert_eq(g._t.walk_speed, 264, "only his walk is his own")
 	assert_eq([g._t.weight, g._t.run_speed], [sim.tuning.weight, sim.tuning.run_speed], "the rest is the sim's")
-	assert_eq([r._t.weight, r._t.walk_speed, r._t.dash_speed, r._t.run_speed, r._t.air_speed], [90, 352, 1205, 1125, 650])
+	assert_eq([r._t.weight, r._t.walk_speed, r._t.dash_speed, r._t.run_speed, r._t.air_speed], [90, 520, 1205, 1125, 650])
 	assert_eq(r._t.gravity, sim.tuning.gravity, "the rest is the sim's")
 	var jab := Moves.id_of("jab1")
 	assert_ne(g._moves, r._moves)
@@ -58,7 +58,7 @@ func test_a_tuning_change_reaches_the_overridden_fighter_but_keeps_his_values() 
 	sim.apply_tuning()  # what the F4 panel and F5 do
 	var r: Fighter = sim.fighters[1]
 	assert_eq(r._t.gravity, sim.tuning.gravity)
-	assert_eq(r._t.walk_speed, 352, "his own walk stays on top")
+	assert_eq(r._t.walk_speed, 520, "his own walk stays on top")
 	assert_eq([sim.fighters[0]._t.walk_speed, sim.fighters[0]._t.run_speed], [264, 900], "the Gladiator: his walk his own, the run the sim's")
 
 
@@ -172,15 +172,25 @@ func test_the_knights_data() -> void:
 func test_the_knight_is_a_heavyweight_by_his_own_data() -> void:
 	var sim := _sim(["gladiator", "knight"])
 	var k: Fighter = sim.fighters[1]
-	var want := {"weight": 130, "walk_speed": 280, "dash_speed": 990, "run_speed": 777, "air_speed": 536, "gravity": 63,
+	var want := {"weight": 130, "walk_speed": 420, "dash_speed": 990, "run_speed": 777, "air_speed": 536, "gravity": 63,
 		"fall_max": 1010, "fast_fall": 1615, "short_hop": 943, "full_hop_boost": 1830, "full_hop_rise": 911,
-		"air_jump": 1373, "landing_frames": 2, "heavy_landing_frames": 5, "turn_frames": 3, "traction": 48,
-		"walk_accel_base": 40, "walk_accel_add": 60, "run_accel_base": 40, "run_accel_add": 80, "air_accel_add": 36,
-		"dash_first": 60, "stop_brake": 200, "run_turn_brake": 400, "skid_dash_frame": 4}
+		"air_jump": 1373, "landing_frames": 2, "heavy_landing_frames": 5, "traction": 48,
+		"walk_accel_base": 75, "walk_accel_add": 60, "air_accel_add": 44}
 	for key: String in want:
 		assert_eq(k._t.get(key), want[key], key)
 	assert_eq(k._t.errors, PackedStringArray(), "every value is inside content/tuning.json's limits")
 	assert_eq(k._moves.get_move(Moves.id_of("fsmash")).charge, 9, "longsword.json: the Zornhau's guard")
+
+
+## In the game everybody starts, stops and turns as quickly as he did alone; the Immortal a little slower.
+func test_everybody_starts_and_stops_quickly() -> void:
+	var usual := Tuning.from_file()
+	assert_eq(usual.errors, PackedStringArray())
+	for who in Sim.fighter_list():
+		var sim := Sim.new(2, 1, 3, usual, null, PackedStringArray([who, who]))
+		var t: Tuning = sim.fighters[0]._t
+		assert_eq([t.dash_first, t.stop_brake, t.run_turn_brake, t.skid_dash_frame, t.run_accel_base, t.run_accel_add, t.turn_frames],
+			[60, 170 if who == "immortal" else 200, 400, 4, 40, 80, 4 if who == "immortal" else 3], who)
 
 
 func test_nobody_is_as_heavy_as_the_knight() -> void:
