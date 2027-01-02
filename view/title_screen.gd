@@ -54,6 +54,8 @@ var _column := VBoxContainer.new()  # the name
 var under: CanvasLayer = null  # the menu that waits under it: not drawn while the title covers it, but for its first pictures
 const WARM := 10
 var _frames := 0
+var level := Lighting.level()  # the light it was built for
+var _less := false  # let_go: what only a title on the screen needs is given back
 var _shown := -1  # the frame that is drawn now: a screen faster than the fight draws none twice
 
 
@@ -113,6 +115,57 @@ func _init() -> void:
 		note.size = Vector2(960, 20)
 		add_child(note)
 	add_child(_press)
+
+
+## The menu has come in: it waits under it as it is, hidden and still. Built anew, each way back to it stopped the picture.
+func away() -> void:
+	hide()
+	set_process(false)
+	set_process_input(false)
+	if is_in_group(&"cover"):
+		remove_from_group(&"cover")
+	if _column.get_parent() != self:  # view/menu_scene.gd arrive() took it
+		_column.reparent(self, false)
+		move_child(_column, 2)
+
+
+## And it is the title again, over the menu `under`.
+func back() -> void:
+	add_to_group(&"cover")
+	_column.modulate.a = 1.0
+	_shine.show()
+	_duel._world.show()
+	for c in get_children():
+		if c is CanvasItem:
+			c.show()
+	_pressed = -1
+	_gone = false
+	_stop = false
+	_less = false
+	_frames = 0
+	_shown = -1
+	if PAIRS[_pair] == BLOODY and not Finisher.shows():
+		_next()
+	show()
+	set_process(true)
+	set_process_input(true)
+	_ready()
+
+
+## A fight or a select is up: the sea and every fight but the first go (over 200 MB); they are read again behind the title.
+func let_go() -> void:
+	if _less or reading:
+		return
+	_less = true
+	settle()
+	_alive = []
+	_still = true
+	_stage.show_stage(MAP, true, true)
+	_stage.look(Rect2(0, -DOWN, 960, 540))
+	_duel.forget(DIR + PAIRS[0])
+	_pair = -1
+	_next()
+	_from -= SEAM
 
 
 func _ready() -> void:
@@ -408,6 +461,23 @@ class Duel:
 		_was.clear()
 		_tick = -1
 		lighting.forget()
+
+	## Every fight but `first` goes, with the sprites that hold its pictures.
+	func forget(first: String) -> void:
+		turn(first)
+		if _chain != null:
+			_chain.reparent(self, false)
+		for on: Node2D in [_under, _over, _shades]:
+			for c in on.get_children():
+				c.free()
+		for path: String in _read.keys():
+			if path != first:
+				for name: String in _read[path][8]:
+					if _moving.sheets.has(name) and not _read[first][8].has(name):
+						_moving.sheets[name].tex = null
+				if is_instance_valid(_read[path][6]):
+					_read[path][6].queue_free()
+				_read.erase(path)
 
 	## Where the rain finds the two now, view px: a list a fighter's piece.
 	func shed() -> Array:

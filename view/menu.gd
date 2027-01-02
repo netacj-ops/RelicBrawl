@@ -204,6 +204,13 @@ func _moved(now: Vector2) -> bool:
 	return _awake
 
 
+## The title is over it again.
+func rest() -> void:
+	_rest = Vector2.INF
+	_awake = false
+	scene.rest()
+
+
 func _profile() -> void:
 	var page := ProfileScreen.new()
 	page.invite.connect(invite.emit)

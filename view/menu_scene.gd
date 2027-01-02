@@ -191,13 +191,13 @@ func choose(b: Button, of: String) -> void:
 
 
 ## The title gives way: its picture fades into this one, its fighters go into the mist, its name goes,
-## and the words come in. The title is ours from here on. With reduced motion it is only gone.
+## and the words come in. The title waits under this menu from then on. With reduced motion it is only gone.
 func arrive(title: TitleScreen) -> void:
 	_clock = title._t
 	set_process(true)
 	title.set_process_input(false)  # the next press is the menu's
 	if Transition.reduced:
-		title.queue_free()
+		title.away()
 		return
 	_title = title
 	_t = 0.0
@@ -222,6 +222,14 @@ func arrive(title: TitleScreen) -> void:
 	for i in _rows.size():
 		_rows[i][3] = 12.0 + 2.4 * i  # the name is out of their way by then
 	_process(0.0)
+
+
+## It stands still under the title, arrived: one still gliding away is the next one too.
+func rest() -> void:
+	if _title != null:
+		_t = GLIDE + 4
+		_glide()
+	set_process(false)
 
 
 func _exit_tree() -> void:
@@ -265,9 +273,8 @@ func _glide() -> void:
 	_dark.modulate.a = _come(6, 24)
 	_text.modulate.a = _come(24, 12)
 	if _t >= GLIDE + 4:
-		_title.queue_free()
+		_title.away()
 		_title = null
-		_big.queue_free()
 
 
 ## The light in the clouds and the wet stones, as on the title.
