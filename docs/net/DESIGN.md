@@ -312,3 +312,5 @@ it never touches the MMR, the server picks the foe, and one foe counts once a da
 Cost: a visit is 1 request and no written row; a fight is 2 requests and at most 6 rows (Squire sent 1, ticket 1, result 3, learned 1); two rows an
 account are read each time the object wakes. A day's stop of its own (`TOWER`): 20,000 requests, 1,000,000 rows read and 15,000 written, of the free
 plan's 100,000, 5,000,000 and 100,000; its written rows also count in the Ledger's own 40,000. At the stop only the tower rests.
+The day's count is one row (`tower_use`), written ahead of its use (`hold()`), so it outlives the object's sleep and never forgets any: one row a
+waking, about one every 100 rows or calls when busy. A climber's 30 are in his own row, which every start writes anyway.

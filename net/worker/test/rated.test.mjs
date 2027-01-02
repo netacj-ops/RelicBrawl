@@ -31,7 +31,7 @@ const key = (n) => n.toString(16).padStart(32, "0");
 
 function world(db = new DatabaseSync(":memory:"), line = [], mark = { slate: 1 }) { // `mark`: what its pages tell of their slate
   const run = (q, ...v) => {
-    const rows = v.length || /^\s*SELECT/i.test(q) ? db.prepare(q).all(...v) : (db.exec(q), []);
+    const rows = v.length || /^\s*(SELECT|PRAGMA)/i.test(q) ? db.prepare(q).all(...v) : (db.exec(q), []);
     return { toArray: () => rows, one: () => rows[0] };
   };
   const books = new mod.Ledger({ acceptWebSocket: (s) => line.push(s), getWebSockets: () => line.filter((s) => !s.closed && !s.gone), setWebSocketAutoResponse() {},
@@ -591,7 +591,7 @@ check("nobody gives more than he has", mod.gain("duel", 1200, 40) === 0 && mod.g
   const sent = await climb(1, "page", { squire: squire() });
   check("he enters at his player's rating", sent.me.rating === 1200 && sent.me.rev === 1 && sent.me.level === 11 && sent.me.name === "ANNA" && !sent.newer, sent.me);
   const rows = w.books.used_up.rows;
-  check("sent again as he was, nothing is written", (await climb(1, "page", { squire: squire({}, 1) })).me.rev === 1 && w.books.used_up.rows === rows);
+  check("sent again as he was, nothing but the count is written", (await climb(1, "page", { squire: squire({}, 1) })).me.rev === 1 && w.books.used_up.rows <= rows + 1);
   const late = await climb(1, "page", { squire: squire({ exp: 1 }) });
   check("an older device gets the newer one", late.newer === JSON.stringify(good) && late.me.level === 11, late);
   await climb(2, "page", { squire: squire({ fighter: "monk" }, 0, { name: "BO" }) });
@@ -624,6 +624,10 @@ check("nobody gives more than he has", mod.gain("duel", 1200, 40) === 0 && mod.g
   const same2 = (await climb(1, "page")).me;
   w = world(w.db);
   check("the object may sleep", same((await climb(1, "page")).me, same2));
+  for (const gone of ["climbs", "day"]) w.db.exec(`ALTER TABLE squire DROP COLUMN ${gone}`);
+  w.db.exec("DROP TABLE tower_use");
+  w = world(w.db);
+  check("a tower from before the counts were kept goes on", same((await climb(1, "page")).me, same2));
   // At the top there is still a fight.
   w.db.prepare("UPDATE squire SET rating = 3000, ticket = '' WHERE player = 1").run();
   w.books.tower = null;
@@ -633,7 +637,32 @@ check("nobody gives more than he has", mod.gain("duel", 1200, 40) === 0 && mod.g
   check("and falls under him", end.me.place > 1, end.moved);
   for (let n = 0; n < 40; n++) on = await climb(1, "start");
   check("there is an end to a day's climbs", on.why && !on.ticket, on.why);
-  w.books.used_up.rows = 15000;
+  w = world(w.db);
+  on = await climb(1, "start");
+  check("a sleep gives him no new ones", on.why && !on.ticket, on);
+  skip += 86400000;
+  check("the next day does", (await climb(1, "start")).ticket && w.books.used_up.rows < 20);
+  // The day's count outlives a sleep: never less than was used, at most twice what a waking used, and few rows for it.
+  const kept = () => w.db.prepare("SELECT calls, reads, rows FROM tower_use").get();
+  let over = 0;
+  for (let n = 0; n < 60; n++) {
+    w = world(w.db);
+    for (let k = 0; k <= n % 3; k++) {
+      await climb(1, k % 2 ? "page" : "start", { from: 0 });
+      const u = w.books.used_up, h = kept();
+      if (h.calls < u.calls || h.rows < u.rows || h.reads + 10000 < u.reads) over++;
+    }
+  }
+  check("after every call the row holds what was used", over === 0, [over, kept()]);
+  w = world(w.db);
+  await climb(1, "page");
+  let writes = 0;
+  const own = w.books.hold, before = { ...w.books.used_up };
+  w.books.hold = function () { const was = this.held; own.call(this); writes += this.held !== was ? 1 : 0; };
+  for (let n = 0; n < 1000; n++) await climb(1, "page");
+  check("a thousand calls in one waking write it about ten times", writes <= 20 && w.books.used_up.calls === before.calls + 1000, writes);
+  w.db.prepare("UPDATE tower_use SET rows = 15000").run();
+  w = world(w.db);
   check("and to what the tower may cost a day, the accounts go on", /rests/.test((await climb(1, "page")).error) && (await w.post({ do: "load", key: key(1) })).rev === 1);
   await w.post({ do: "delete", key: key(1) });
   check("with the account he is gone", w.db.prepare("SELECT (SELECT count(*) FROM squire WHERE player = 1) + (SELECT count(*) FROM squire_result WHERE player = 1 OR foe = 1) AS n").get().n === 0);

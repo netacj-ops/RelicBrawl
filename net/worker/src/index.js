@@ -52,6 +52,7 @@ const RESTS = { error: "Squire Conquest rests until tomorrow" };
 // The tower's own fighters, a floor each hundred points: always there, never moved, no account (ids below 0).
 const HOUSE = ["jaguar", "monk", "impi", "legionary", "chief", "pirate", "shinobi", "medjay", "huscarl", "han_vanguard", "celtic_champion", "immortal", "ronin", "knight"]
   .map((fighter, k) => ({ id: -1 - k, fighter, level: Math.min(50, 1 + 4 * k), rating: 750 + 100 * k, open: true, won: 0, lost: 0, name: "", card: {}, alt: 0 }));
+const HOLD = 100; // rows, and calls, the tower's count is written ahead of their use at most
 const WRITES = 40000; // rows the Ledger writes a day at most: the free plan's 100,000 are shared with the rooms
 
 // The relay costs money past 1000 GB a month, for the whole account, and Cloudflare has no cap on it. So the Lobby reads what
@@ -664,6 +665,11 @@ export class Ledger extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS squire (player INTEGER PRIMARY KEY, fighter TEXT NOT NULL, level INTEGER NOT NULL DEFAULT 1, rating INTEGER NOT NULL, won INTEGER NOT NULL DEFAULT 0,
       lost INTEGER NOT NULL DEFAULT 0, held INTEGER NOT NULL DEFAULT 0, fell INTEGER NOT NULL DEFAULT 0, open INTEGER NOT NULL DEFAULT 1, name TEXT NOT NULL DEFAULT '', card TEXT NOT NULL DEFAULT '{}',
       alt INTEGER NOT NULL DEFAULT 0, rev INTEGER NOT NULL DEFAULT 0, ticket TEXT NOT NULL DEFAULT '', against INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0, data TEXT NOT NULL DEFAULT '')`);
+    if (!this.sql.exec("PRAGMA table_info(squire)").toArray().some((c) => c.name === "climbs")) { // the first ones had none
+      this.sql.exec("ALTER TABLE squire ADD COLUMN climbs INTEGER NOT NULL DEFAULT 0"); // his fights begun on
+      this.sql.exec("ALTER TABLE squire ADD COLUMN day INTEGER NOT NULL DEFAULT 0");
+    }
+    this.sql.exec("CREATE TABLE IF NOT EXISTS tower_use (one INTEGER PRIMARY KEY, day INTEGER NOT NULL, calls INTEGER NOT NULL, reads INTEGER NOT NULL, rows INTEGER NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS squire_result (player INTEGER NOT NULL, foe INTEGER NOT NULL, day INTEGER NOT NULL, won INTEGER NOT NULL, PRIMARY KEY (player, foe)) WITHOUT ROWID");
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
     this.here = new Map(); // player -> his games' sockets
@@ -684,12 +690,13 @@ export class Ledger extends DurableObject {
     return true;
   }
 
-  // shortcut: counted in memory, so it starts again when the object has slept; a table if somebody ever works around it
+  // shortcut: counted in memory, so it starts again when the object has slept (only the tower's is kept, by hold()); a table if somebody ever works around it
   spend(rows) {
     const day = Math.floor(Date.now() / DAY_MS);
     if (day !== this.day) {
       [this.day, this.spent, this.made, this.offered, this.asks] = [day, 0, 0, new Map(), new Map()];
-      [this.used_up, this.climbed, this.tower] = [{ calls: 0, reads: 0, rows: 0 }, new Map(), null];
+      this.used_up = this.sql.exec("SELECT calls, reads, rows FROM tower_use WHERE day = ?", day).toArray()[0] ?? { calls: 0, reads: 0, rows: 0 };
+      [this.woke, this.held, this.tower] = [{ ...this.used_up }, null, null];
     }
     if (this.spent + rows > WRITES) throw new Error("daily limit");
     this.spent += rows;
@@ -832,6 +839,16 @@ export class Ledger extends DurableObject {
     this.used_up.rows += rows;
   }
 
+  // The day's use goes into its one row before it is used, so that a sleep never forgets any: as much ahead as since the object woke,
+  // at most HOLD. That is a written row on waking, a few more in a busy hour and then one every HOLD rows; what was held and not used is lost.
+  hold() {
+    const u = this.used_up, h = this.held;
+    if (h && u.calls <= h.calls && u.rows + 6 <= h.rows && u.reads < h.reads + HOLD * 100) return;
+    this.charge(1);
+    this.held = { calls: u.calls + Math.min(HOLD, u.calls - this.woke.calls - 1), reads: u.reads, rows: u.rows + Math.max(6, Math.min(HOLD, u.rows - this.woke.rows)) };
+    this.sql.exec("INSERT OR REPLACE INTO tower_use (one, day, calls, reads, rows) VALUES (1, ?, ?, ?, ?)", this.day, this.held.calls, this.held.reads, this.held.rows);
+  }
+
   // Every Squire without his table, read once while this object is awake (two rows an account) and kept right by what is written below.
   // shortcut: all accounts in memory, and read again after each sleep; from about 10,000 on keep the order in one row
   squires() {
@@ -867,11 +884,12 @@ export class Ledger extends DurableObject {
     if (!["page", "start", "result"].includes(m.what)) return { error: "Not understood" };
     this.spend(0);
     const u = this.used_up;
-    if (++u.calls > TOWER.calls || u.reads >= TOWER.reads || u.rows + 6 > TOWER.rows || this.spent + 6 > WRITES) return RESTS;
+    if (++u.calls > TOWER.calls || u.reads >= TOWER.reads || u.rows + 7 > TOWER.rows || this.spent + 7 > WRITES) return RESTS;
     const p = this.row("hash", hash);
     if (!p) return { error: "No such account" };
     this.used(p);
     const all = this.squires();
+    this.hold();
     if (!all.has(p.id)) all.set(p.id, this.beginner(p.id, p.rating));
     const me = all.get(p.id);
     me.mmr = p.rating;
@@ -883,7 +901,7 @@ export class Ledger extends DurableObject {
           if (wrong) return wrong;
         }
         if (m.what !== "page") {
-          const mine = this.sql.exec("SELECT rev, ticket, against, at FROM squire WHERE player = ?", me.id).toArray()[0];
+          const mine = this.sql.exec("SELECT rev, ticket, against, at, climbs, day FROM squire WHERE player = ?", me.id).toArray()[0];
           if (!mine?.rev) return { error: "Your Squire is not there yet" };
           if (m.what === "result" && mine.ticket && mine.ticket === m.ticket && typeof m.won === "boolean") {
             if (m.won && Date.now() - mine.at < SHORT_MS) return { error: "Not understood" };
@@ -891,7 +909,7 @@ export class Ledger extends DurableObject {
           }
           if (m.what === "start") {
             if (mine.ticket) this.judge(me, mine.against, false); // he left that fight
-            Object.assign(out, this.challenge(me));
+            Object.assign(out, this.challenge(me, mine.day === this.day ? mine.climbs : 0));
           }
         }
         return { ...out, ...this.floors(me, m.from, m.count) };
@@ -928,14 +946,13 @@ export class Ledger extends DurableObject {
     return list.slice(0, at).findLast(free) || list.slice(at + 1).find(free);
   }
 
-  challenge(me) {
-    if ((this.climbed.get(me.id) || 0) >= CLIMBS) return { why: "Enough climbs for today" };
+  challenge(me, climbs) {
+    if (climbs >= CLIMBS) return { why: "Enough climbs for today" };
     const foe = this.foe(me, this.order(me.id));
     if (!foe) return { why: "Nobody is left to meet today" };
-    this.climbed.set(me.id, (this.climbed.get(me.id) || 0) + 1);
     const ticket = crypto.randomUUID();
     this.charge(1);
-    this.sql.exec("UPDATE squire SET ticket = ?, against = ?, at = ? WHERE player = ?", ticket, foe.id, Date.now(), me.id);
+    this.sql.exec("UPDATE squire SET ticket = ?, against = ?, at = ?, climbs = ?, day = ? WHERE player = ?", ticket, foe.id, Date.now(), climbs + 1, this.day, me.id);
     return { ticket, foe: { ...this.shown(foe), data: this.sql.exec("SELECT data FROM squire WHERE player = ?", foe.id).toArray()[0]?.data || "" } };
   }
 
