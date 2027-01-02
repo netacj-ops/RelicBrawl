@@ -8,7 +8,7 @@ const N := InputFrame.NEUTRAL
 const SUB := Fighter.SUB
 
 # "The fight script" (MVP §10). The seed and the rates were picked so that it fights: hits, shield hits and KOs.
-const FIGHT_SEED := 8
+const FIGHT_SEED := 6
 const FIGHT_FRAMES := 1800
 const CHANGE := 125  # per mille a frame: a player picks a new input, else he holds the one he has
 const PRESS: Array[int] = [400, 50, 150, 250, 50, 30, 150, 50]  # per mille, button bits 0 to 7: Attack to JUMP_BOTH

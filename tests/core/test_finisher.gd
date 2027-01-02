@@ -115,7 +115,7 @@ func test_both_screens_roll_the_same_online() -> void:
 	var split := 0  # blows whose first guess would have rolled the other way
 	const FIGHTS := 16
 	for k in FIGHTS:
-		var press := func(i: int, f: int) -> int: return (smash if f >= 12 and f < 15 else InputFrame.NEUTRAL) if i == 0 else InputFrame.pack(0, -50 if ((f + k) / 3) % 2 == 0 else 0, 0)  # he walks up to him, on and off
+		var press := func(i: int, f: int) -> int: return (smash if f >= 12 and f < 15 else InputFrame.NEUTRAL) if i == 0 else InputFrame.pack(0, -30 if ((f + k) / 3) % 2 == 0 else 0, 0)  # he walks up to him, on and off
 		var got: Array = [[], []]
 		for me in 2:
 			var sim := Sim.new(2, 5, 1, Tuning.new(), null, PackedStringArray(["knight", "huscarl"]), "")
