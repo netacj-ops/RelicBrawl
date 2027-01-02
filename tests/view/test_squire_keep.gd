@@ -53,6 +53,35 @@ func test_he_is_kept_and_another_fighter_is_asked_for_first() -> void:
 	await wait_process_frames(2)
 
 
+## The first name he takes, and a new one later: his Squire stays with him, in the file too.
+func test_he_follows_his_player_to_a_new_name() -> void:
+	SquireKeep.choose("monk")
+	SquireKeep.mine().learned = 500
+	PlayerNames.list[0] = "Bo"
+	assert_eq(SquireKeep.mine().learned, 500, "the first name")
+	Records.entry("Bo", true)
+	assert_true(Profile.rename("Bo", "Al"))
+	PlayerNames.list[0] = "Al"
+	assert_eq(SquireKeep.mine().learned, 500, "another name")
+	SquireKeep.load_file()
+	assert_eq(SquireKeep.mine().learned, 500, "saved")
+	assert_eq(SquireKeep._all.size(), 1)
+
+
+## Saving waits for the end of a fight; a full table must not hold the results up.
+func test_a_full_one_is_saved_quickly() -> void:
+	SquireKeep.choose("monk")
+	var q: Squire = SquireKeep.mine()
+	for i in range(0, q._style.size(), 7):
+		q._style[i] = 1 + i % 31
+		q._tries[i] = 1 + i % 127
+	var from: int = Time.get_ticks_usec()
+	SquireKeep.save_file()
+	var took: int = Time.get_ticks_usec() - from
+	print("- information: a full Squire saved in %d us" % took)
+	assert_lt(took, 500000)
+
+
 func test_a_broken_file_is_put_aside() -> void:
 	for text: String in ["{", "[]", '{"P1": {"squire": {"v": 1}}}', '{"P1": 4}']:
 		var file := FileAccess.open(FILE, FileAccess.WRITE)

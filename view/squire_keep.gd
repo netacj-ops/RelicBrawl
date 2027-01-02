@@ -22,7 +22,20 @@ static var _foe: Squire = null    # the one on the other side: as he was when th
 static func mine() -> Squire:
 	if not _read:
 		load_file()
-	return _all.get(Profile.name_of())
+	var name: String = Profile.name_of()
+	if name != Records.NOBODY and not _all.has(name) and _all.has(Records.NOBODY):
+		moved(Records.NOBODY, name)  # the first name he takes keeps what he had before, as Records.entry does
+	return _all.get(name)
+
+
+## The player `from` is called `to` from now on (Profile.rename), and keeps his Squire.
+static func moved(from: String, to: String) -> void:
+	if not _read:
+		load_file()
+	if _all.has(from):
+		_all[to] = _all[from]
+		_all.erase(from)
+		save_file()
 
 
 ## A new one, from level 1: whoever he had is gone.
