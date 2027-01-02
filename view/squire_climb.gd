@@ -194,7 +194,7 @@ static func _checked(raw: Variant, place: int) -> Dictionary:
 	if not raw is Dictionary or not raw.get("fighter") is String or not raw["fighter"] in Sim.fighter_list():
 		return {}
 	return {"id": _n(raw.get("id"), -1000), "place": place, "fighter": raw["fighter"], "level": MatchRules._int(raw.get("level"), 1, 1, Squire.MAX_LEVEL), "rating": _n(raw.get("rating")),
-		"name": PlayerNames.clean(raw["name"]) if raw.get("name") is String else "", "card": Profile.checked(raw.get("card")), "alt": MatchRules._int(raw.get("alt"), 0, 0, MatchRules.SEATS - 1),
+		"name": PlayerNames.decent(raw["name"]) if raw.get("name") is String else "", "card": Profile.checked(raw.get("card")), "alt": MatchRules._int(raw.get("alt"), 0, 0, MatchRules.SEATS - 1),
 		"won": _n(raw.get("won"), 0, Squire.MAX_FIGHTS), "lost": _n(raw.get("lost"), 0, Squire.MAX_FIGHTS)}
 
 

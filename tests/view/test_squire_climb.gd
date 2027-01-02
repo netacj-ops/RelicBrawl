@@ -72,6 +72,11 @@ func test_a_won_fight_from_the_page_to_the_next_floor() -> void:
 	assert_true(line.painted() >= SquireClimb.LOW)
 
 
+func test_a_strangers_bad_name_is_not_shown() -> void:
+	assert_eq(SquireClimb._checked(floor_of(5, "H1tler"), 1)["name"], "")
+	assert_eq(SquireClimb._checked(floor_of(5, "Raccoon"), 1)["name"], "Raccoon")
+
+
 func test_leaving_is_losing_but_only_from_the_cards_on() -> void:
 	line.look()
 	line._take_answer(answer(12))
