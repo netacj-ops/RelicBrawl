@@ -2060,7 +2060,7 @@ func _packs_in(ids: PackedStringArray) -> void:
 		effects.sound.read_own(id)
 	if Array(ids).any(func(id: String) -> bool: return OWN_FX.has(id)):  # his sheets of art/fx/move come with him: unknown until now (tools/net/cut_pck.py)
 		effects.moving.sheets = Effects.load_sheets(MoveFx.DIR)
-	if not ids.is_empty() and sim != null:
+	if not ids.is_empty() and ids[0] != "finish" and sim != null:  # one a look
 		_show_fighters()
 
 

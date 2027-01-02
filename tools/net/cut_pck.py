@@ -157,7 +157,7 @@ def living(folder: str, stage: dict, names: set) -> set:
 
 
 def group_of(source: str, fighters: set, maps: dict = {}) -> str:
-    """The pack a file of the game goes in: "" the first, "fighter/<id>", "title/<pair>", "song/<map>", "map/<map>", "air/maps" or "ui/tower"."""
+    """The pack a file of the game goes in: "" the first, "fighter/<id>", "title/<pair>", "song/<map>", "map/<map>", "air/maps", "sound/..." or "ui/tower"."""
     plain = source.removesuffix(".import")
     if plain in maps:
         return "map/" + maps[plain]
@@ -170,6 +170,9 @@ def group_of(source: str, fighters: set, maps: dict = {}) -> str:
         return ""
     if plain.startswith("art/sfx/own/air_"):  # the maps' own air (view/ambience.gd): a map without it yet is silent
         return "air/maps"
+    early = re.match(r"art/sfx/own/(camp|finish)_", plain)  # the select's night and the finishing blow: till then quiet, or the shared blows
+    if early:
+        return "sound/" + early.group(1)
     fight = re.fullmatch(r"art/ui/title/([a-z0-9_]+?)(?:_light)?\.(?:png|json)", plain)
     if fight:
         return "title/" + fight.group(1) if fight.group(1) in TITLE_LATER else ""
@@ -366,7 +369,7 @@ def self_test() -> None:
         return (block * (size // 32 + 1))[:size]
 
     who = {"knight", "celtic_champion"}
-    assert [group_of("art/sfx/own/%s_hit_1.wav" % n, who) for n in ("celtic_champion", "knight", "finish")] == ["fighter/celtic_champion", "fighter/knight", ""]
+    assert [group_of("art/sfx/own/%s_hit_1.wav" % n, who) for n in ("celtic_champion", "knight", "finish", "camp", "show")] == ["fighter/celtic_champion", "fighter/knight", "sound/finish", "sound/camp", ""]
     assert [group_of("art/ui/%s.png.import" % n, who) for n in ("tower/far", "ranks/1_24")] == ["ui/tower", ""]
     assert [group_of("art/music/%s.ogg" % n, who) for n in ("quay/song", "main_theme/full")] == ["song/quay", ""]
     assert [group_of("art/fx/move/%s.png.import" % n, who | {"ronin"}) for n in ("rn", "rn_ash", "hl", "jag", "tip")] == ["fighter/ronin", "fighter/ronin", "fighter/celtic_champion", "", ""]

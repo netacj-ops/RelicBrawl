@@ -17,7 +17,7 @@ static var _tried: Dictionary = {}  # each pack is mounted once
 static var _looked := false
 
 
-## Looks at the page; the fighters whose packs came in whole since the last look, mounted now.
+## Looks at the page; the fighters whose packs came in whole since the last look, mounted now; "finish": the finishing blow's sounds.
 static func poll() -> PackedStringArray:
 	_looked = true
 	if not OS.has_feature("web"):
@@ -45,7 +45,7 @@ static func take(state: Dictionary) -> PackedStringArray:
 			_tried[group] = true
 			if ProjectSettings.load_resource_pack(String(_packs[group][3]), false):
 				_here[group] = true
-				if group.begins_with("fighter/"):  # the title looks for its fights itself
+				if group.begins_with("fighter/") or group == "sound/finish":  # the title looks for its fights itself
 					out.append(group.get_slice("/", 1))
 					return out  # one a look: five at once stood still for seconds
 			else:
