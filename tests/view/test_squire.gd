@@ -7,6 +7,7 @@ const A := Squire.Act
 const SUB := Fighter.SUB
 
 static var _some: Squire = null
+var _pairs := {}
 var _habit := false  # _player() did as he is used to, not as the CPU
 
 
@@ -38,7 +39,7 @@ func test_a_full_head_still_fits() -> void:
 	var q := Squire.new("knight")
 	for i in q._style.size():
 		q._style[i] = (i * 7919) % 32
-		q._tries[i] = (i * 104729) % 32
+		q._tries[i] = (i * 104729) % 128
 		q._score[i] = ((i * 1299709) % 1000 - 500) * Squire.FINE
 	q._pairs.fill(255)
 	var d: Dictionary = q.to_data()
@@ -54,10 +55,10 @@ func test_a_bad_file_is_refused() -> void:
 		assert_null(Squire.from_data(bad), str(bad))
 	var many: Array = []
 	many.resize(5000)
-	many.fill(1 << 20 | 1)
+	many.fill(1 << 22 | 1 << 12 | 1)
 	var wrong := {"v": [0, 2, "1", null], "fighter": ["nobody", 3, "../knight"], "exp": [-1, 1.5, INF, NAN, Squire.MAX_EXP + 1, "9"], "react": [0, 11, 25, null],
 		"charge": [[], [0, 0], [0, 0, 61], [0, 0, -1], [0, 0, "a"], 5], "pairs": [[5, 5], [-1], [1 << 40], [3], [null], "x", many],
-		"cells": [[1], [-5], [1 << 20], [1.5], [INF], ["a"], [[]], [(Squire.SITS * Squire.ACTS + 1) << 20 | 1], [(Squire.SITS * Squire.ACTS) << 20 | 1 << 10 | 1, 1 << 20 | 1 << 10 | 1], many, {}]}
+		"cells": [[1], [-5], [1 << 22], [1.5], [INF], ["a"], [[]], [(Squire.SITS * Squire.ACTS + 1) << 22 | 1 << 12 | 1], [(Squire.SITS * Squire.ACTS) << 22 | 1 << 12 | 1, 1 << 22 | 1 << 12 | 1], many, {}]}
 	for key: String in wrong:
 		for v: Variant in wrong[key]:
 			var d: Dictionary = good.duplicate(true)
@@ -211,6 +212,10 @@ func test_he_plays_like_his_player() -> void:
 		got += _watch_player(q, 8001 + n, false)
 	print("LIKENESS: %d choices; the Squire makes the same one in %d (%d %%), the CPU in %d (%d %%); level %d" % [got.x, got.y, got.y * 100 / got.x, got.z, got.z * 100 / got.x, q.level()])
 	assert_gt(got.x, 300)
+	var often: Array = _pairs.keys()
+	often.sort_custom(func(a: String, b: String) -> bool: return _pairs[a] > _pairs[b])
+	for one: String in often.slice(0, 20):
+		print("PROBE player>squire %s: %d" % [one, _pairs[one]])
 	assert_gt(got.y, got.z * 3 / 2)
 
 
@@ -236,6 +241,8 @@ func _watch_player(q: Squire, seed_value: int, learns: bool) -> Vector3i:
 				var air: bool = s.from / 60 % 4 != Squire.Me.GROUND
 				if cpu >= 0 and was:  # where he chose by habit
 					var his: int = q.choose(s.from, Squire.IN_AIR if air else Squire.ON_FLOOR, (sim.frame * 7919 + seed_value * 31) % 10000, last)
+					var key := "%s>%s" % [A.find_key(s.began), A.find_key(his) if his >= 0 else "CPU"]
+					_pairs[key] = _pairs.get(key, 0) + 1
 					out += Vector3i(1, int((his if his >= 0 else cpu) == s.began), int(cpu == s.began))
 				last = s.began
 			cpu = -1
