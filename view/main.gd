@@ -793,8 +793,8 @@ func _solo_results() -> void:
 		var news := CloseView.Small.new("", Tempest.CREAM, Vector2(CloseView.X, 134))
 		results.add_child(news)
 		var own: Squire = SquireKeep.mine()
-		var card := SquireCard.new(own, PlayerNames.shown(0), alt_look(own.fighter, Profile.colour(Profile.name_of(), own.fighter)), 200.0)
-		card.position = Vector2(510, 262)
+		var card := SquireCard.new(own, PlayerNames.shown(0), alt_look(own.fighter, Profile.colour(Profile.name_of(), own.fighter)), 190.0)
+		card.position = Vector2(502, 272)
 		results._pages[0].add_child(card)
 		news.create_tween().set_loops().tween_callback(func() -> void: news.text = SquireClimb.now.news() if SquireClimb.on else "").set_delay(0.1)
 
@@ -2342,12 +2342,12 @@ func _physics_process(_delta: float) -> void:
 	for i in count:
 		cpus += 1 if bots[i] else 0
 		var cpu: String = "CPU %d" % cpus if bots.count(true) > 1 else "CPU"  # two CPUs: numbered in seat order (123, QA style #10)
+		if SquireClimb.on:
+			cpu = SquireClimb.now.foe.name if SquireClimb.now.foe.name != "" else "Squire"
 		tags.append(cpu if bots[i] else (net.name_of(i) if net != null else (Replays.play.names[i] if Replays.watching(sim) else PlayerNames.shown(i))))
 		var who: String = FighterSelect.shown(sim.who(i)).to_upper() if i < sim.fighter_names.size() else ""
 		labels.append("%s  %s" % [who, tags[i]])  # as on Ultimate: the fighter, then who plays him
 	hud.labels = labels
-	if SquireClimb.on and tags.size() > 1:
-		tags[1] = SquireClimb.now.foe.name if SquireClimb.now.foe.name != "" else "Squire"
 	hud.tags = tags
 	hud.bots = bots
 	hud.hint = (paused or _ticks < HINT_FRAMES) and pause == null and menu == null and results == null  # the results' hint bar is at the top
