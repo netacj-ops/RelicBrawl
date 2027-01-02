@@ -47,6 +47,38 @@ func test_a_full_head_still_fits() -> void:
 	assert_not_null(Squire.from_data(d))
 
 
+func test_a_file_from_before_the_fights_were_counted() -> void:
+	var d: Dictionary = _learned().to_data()
+	for key: String in ["fights", "won", "beaten"]:
+		d.erase(key)
+	d.v = 1
+	var q: Squire = Squire.from_data(d)
+	assert_not_null(q)
+	if q != null:
+		assert_eq([q.fights, q.won, q.beaten, q.to_data().cells], [0, 0, {}, d.cells])
+
+
+## The card says what the table holds, and that he is still learning where it holds too little.
+func test_what_his_card_says() -> void:
+	var q := Squire.new("knight")
+	assert_eq(SquireCard.lines(q), [["Still learning", "0 fights so far"]])
+	for win: bool in [true, false, true, true]:
+		q.count_fight(win, ["ronin"] if win else ["monk"])
+	assert_eq(SquireCard.lines(q), [["Still learning", "4 fights so far"]], "fights, but nothing seen")
+	var free: int = (Squire.Foe.FREE * 3 + 1) * 4 * Squire.ACTS
+	var hit_at: int = (Squire.Foe.ATTACKING * 3 + 1) * 4 * Squire.ACTS
+	q._style[free + Squire.Act.SSPECIAL] = 30
+	q._style[hit_at + Squire.Act.SHIELD] = 8
+	assert_eq(SquireCard.lines(q)[1], ["Habit", "Still learning"])
+	q._style[hit_at + Squire.Act.ROLL_OUT] = 20
+	assert_eq(SquireCard.lines(q), [["Favorite move", "Side special"], ["Habit", "Roll away when attacked"], ["Best against", "Ronin"], ["Learning", "4 fights so far"]])
+	assert_eq([q.fights, q.won, q.beaten], [4, 3, {"ronin": 3}])
+	assert_eq(SquireCard.ACTS.size(), Squire.ACTS)
+	assert_eq([1, 9, 10, 24, 25, 40, 49, 50].map(SquireCard.metal), [0, 0, 1, 1, 2, 3, 3, 4])
+	for who: String in Ladder.roster():
+		assert_true(ResourceLoader.exists(StageView.DIR % SquireCard.PLACES[who] + "far.png"), who)
+
+
 func test_a_bad_file_is_refused() -> void:
 	var good: Dictionary = _learned().to_data()
 	assert_not_null(Squire.from_data(good))
@@ -55,7 +87,7 @@ func test_a_bad_file_is_refused() -> void:
 	var many: Array = []
 	many.resize(5000)
 	many.fill(1 << 22 | 1 << 12 | 1)
-	var wrong := {"v": [0, 2, "1", null], "fighter": ["nobody", 3, "../knight"], "exp": [-1, 1.5, INF, NAN, Squire.MAX_EXP + 1, "9"], "react": [0, 11, 25, null],
+	var wrong := {"v": [0, 1, 3, "1", null], "fights": [-1, 1.5, "a"], "won": [-1, 5], "beaten": [[], {"nobody": 1}, {"knight": 0}, {"knight": "a"}, {"knight": 1.5}], "fighter": ["nobody", 3, "../knight"], "exp": [-1, 1.5, INF, NAN, Squire.MAX_EXP + 1, "9"], "react": [0, 11, 25, null],
 		"charge": [[], [0, 0], [0, 0, 61], [0, 0, -1], [0, 0, "a"], 5], "pairs": [[5, 5], [-1], [1 << 40], [3], [null], "x", many],
 		"cells": [[1], [-5], [1 << 22], [1.5], [INF], ["a"], [[]], [(Squire.SITS * Squire.ACTS + 1) << 22 | 1 << 12 | 1], [(Squire.SITS * Squire.ACTS) << 22 | 1 << 12 | 1, 1 << 22 | 1 << 12 | 1], many, {}]}
 	for key: String in wrong:

@@ -12,7 +12,7 @@ enum Me { GROUND, AIR, LEDGE, OFF }
 
 const S := Fighter.State
 const SUB := Fighter.SUB
-const VERSION := 1
+const VERSION := 2      # 1 had no fights, won and beaten
 const ACTS := 27
 const SITS := 4 * 3 * 5 * 4 * 3 * 2
 const MAX_BYTES := 8192
@@ -32,6 +32,7 @@ const REACT_SLOW := 24  # and the slowest no later
 const MOVE_TIME := 16   # frames a walk, a step back or a wait lasts before the next choice
 const TRY_TIME := 10    # frames an attack is pressed for
 const MAX_EXP := 1000000
+const MAX_FIGHTS := 99999
 const HURT := Vector2i(40000, 90000)  # thousandths of a %
 const ON_FLOOR: Array[int] = [Act.JAB, Act.FTILT, Act.UTILT, Act.DTILT, Act.DASH_ATTACK, Act.FSMASH, Act.USMASH, Act.DSMASH, Act.NSPECIAL,
 	Act.SSPECIAL, Act.USPECIAL, Act.DSPECIAL, Act.GRAB, Act.JUMP, Act.SHIELD, Act.SPOT, Act.ROLL_IN, Act.ROLL_OUT, Act.WALK, Act.BACK, Act.WAIT]
@@ -67,6 +68,10 @@ var learned := 0         # choices he has learned from
 var react := REACT       # frames his player takes to answer an attack
 var charge: Array[int] = [0, 0, 0]  # frames he holds his side, up and down smash
 var paused := false
+var fights := 0          # finished with him by his player, and how many of them won,
+var won := 0
+var beaten: Dictionary = {}  # and over whom: fighter -> times
+var told := 1            # the level he was last told to have: a new metal is news once (view/squire_keep.gd), never saved
 var _style := PackedInt32Array()
 var _tries := PackedInt32Array()
 var _score := PackedInt32Array()
@@ -101,6 +106,69 @@ func level() -> int:
 ## The frames he sees the foe's moves late: his player's own, never under REACT, more at a low level.
 func reaction() -> int:
 	return clampi(maxi(react, REACT + (MAX_LEVEL - level()) / 4), REACT, REACT_SLOW)
+
+
+## A finished fight of his player's, against fighters `over` if it was won.
+func count_fight(win: bool, over: Array) -> void:
+	if fights >= MAX_FIGHTS:
+		return
+	fights += 1
+	won += int(win)
+	for who: String in over:
+		if win and who in Sim.fighter_list():
+			beaten[who] = mini(beaten.get(who, 0) + 1, MAX_FIGHTS)
+
+
+## The attack his player chooses most (Act), -1: too few seen.
+func favorite() -> int:
+	var n := PackedInt32Array()
+	n.resize(ACTS)
+	for i in _style.size():
+		n[i % ACTS] += _style[i]
+	var top := 0
+	for a in range(1, Act.GRAB + 1):
+		if n[a] > n[top]:
+			top = a
+	return top if n[top] >= 10 else -1
+
+
+## What his player does on the ground far more often than else while the foe does something: (Act, Foe); (-1, -1): nothing clear yet.
+func habit() -> Vector2i:
+	var n := PackedInt32Array()  # Foe x Act
+	n.resize(5 * ACTS)
+	for i in _style.size():
+		if i / ACTS / 60 % 4 == Me.GROUND:
+			n[i / ACTS / 12 % 5 * ACTS + i % ACTS] += _style[i]
+	var sums := PackedInt32Array()
+	for foe in 5:
+		sums.append(0)
+		for a in ACTS:
+			sums[foe] += n[foe * ACTS + a]
+	var all: int = sums[0] + sums[1] + sums[2] + sums[3] + sums[4]
+	var out := Vector2i(-1, -1)
+	var clearest := 10  # more of a hundred
+	for foe in range(1, 5):
+		for a in ACTS:
+			var here: int = n[foe * ACTS + a]
+			if a in [Act.WALK, Act.WAIT] or here < 6 or sums[foe] < 15:
+				continue
+			var ever := 0
+			for other in 5:
+				ever += n[other * ACTS + a]
+			var more: int = here * 100 / sums[foe] - ever * 100 / all
+			if more > clearest:
+				clearest = more
+				out = Vector2i(a, foe)
+	return out
+
+
+## The fighter his player has beaten most, "" none.
+func best_against() -> String:
+	var out := ""
+	for who: String in Sim.fighter_list():
+		if beaten.get(who, 0) > beaten.get(out, 0):
+			out = who
+	return out
 
 
 static func foe_does(sim: Sim, t: Fighter) -> int:
@@ -481,7 +549,8 @@ func to_data() -> Dictionary:
 	for i in _pairs.size():
 		if _pairs[i] >= 4 and pairs.size() < 100:
 			pairs.append(i << 8 | _pairs[i])
-	var out := {"v": VERSION, "fighter": fighter, "exp": learned, "react": react, "charge": charge.duplicate(), "pairs": pairs, "cells": []}
+	var out := {"v": VERSION, "fighter": fighter, "exp": learned, "react": react, "charge": charge.duplicate(), "pairs": pairs, "cells": [],
+		"fights": fights, "won": won, "beaten": beaten.duplicate()}
 	var known := PackedInt64Array()  # the best known first
 	for i in _style.size():
 		if _style[i] + _tries[i] > 0:
@@ -517,9 +586,12 @@ static func _whole(v: Variant, lo: int, hi: int) -> bool:
 
 ## The Squire kept in `d`, or null if anything in it is not as to_data() writes it: it may come from another player.
 static func from_data(d: Variant) -> Squire:
-	if not d is Dictionary or d.size() != 7 or not d.has_all(["v", "fighter", "exp", "react", "charge", "pairs", "cells"]):
+	if not d is Dictionary or not d.has_all(["v", "fighter", "exp", "react", "charge", "pairs", "cells"]) or not _whole(d.v, 1, VERSION):
 		return null
-	if not _whole(d.v, VERSION, VERSION) or not d.fighter is String or not d.fighter in Sim.fighter_list():
+	var old: bool = d.v == 1
+	if d.size() != (7 if old else 10) or not old and not d.has_all(["fights", "won", "beaten"]):
+		return null
+	if not d.fighter is String or not d.fighter in Sim.fighter_list():
 		return null
 	if not _whole(d.exp, 0, MAX_EXP) or not _whole(d.react, REACT, REACT_SLOW) or not (d.charge is Array and d.pairs is Array and d.cells is Array):
 		return null
@@ -528,6 +600,16 @@ static func from_data(d: Variant) -> Squire:
 	var out := Squire.new(d.fighter)
 	out.learned = int(d.exp)
 	out.react = int(d.react)
+	out.told = out.level()
+	if not old:
+		if not _whole(d.fights, 0, MAX_FIGHTS) or not _whole(d.won, 0, int(d.fights)) or not d.beaten is Dictionary:
+			return null
+		out.fights = int(d.fights)
+		out.won = int(d.won)
+		for who: Variant in d.beaten:
+			if not who is String or not who in Sim.fighter_list() or not _whole(d.beaten[who], 1, MAX_FIGHTS):
+				return null
+			out.beaten[who] = int(d.beaten[who])
 	for i in 3:
 		if not _whole(d.charge[i], 0, 60):
 			return null
@@ -549,4 +631,4 @@ static func from_data(d: Variant) -> Squire:
 		out._score[at] = score * FINE
 		out._tries[at] = int(v) >> 5 & 127
 		out._style[at] = int(v) & 31
-	return out if out.to_data().cells.size() == d.cells.size() else null  # too big: to_data() would have left some out
+	return out if old or out.to_data().cells.size() == d.cells.size() else null  # too big: to_data() would have left some out

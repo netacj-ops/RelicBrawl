@@ -6,6 +6,7 @@ extends RefCounted
 ## is left. Online he looks at the confirmed frames alone, on a sim of his own.
 
 const LIVES := 3
+const NEWS := "squire_"  # and which of SquireCard.METALS: a new metal, among what was just won (Rarity.Won)
 
 static var path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://squire.json"  # tests point it elsewhere
 static var spar := false
@@ -15,6 +16,7 @@ static var _new: Squire = null    # of a player who has none, until his first fi
 static var _news := false         # he has learned since he was saved
 static var _shadow: Sim = null    # the online fight as it is certain
 static var _online: Rollback = null
+static var _seat := -1             # whose fight he watches now
 static var _foe: Squire = null    # the one on the other side: as he was when the fight began
 
 
@@ -78,6 +80,7 @@ static func watch(sim: Sim, seat := 0) -> void:
 		q = _new
 	if sim.who(seat) == q.fighter and not q.paused:
 		q.learn(sim, seat)
+		_seat = seat
 		_news = _news or q != _new
 
 
@@ -99,6 +102,7 @@ static func watch_online(s: Rollback) -> void:
 static func leave() -> void:
 	_online = null
 	_shadow = null
+	_seat = -1
 	if _news:
 		save_file()
 
@@ -115,6 +119,15 @@ static func on_match_over(summary: Dictionary) -> void:
 		_all[Profile.name_of()] = _new
 		_news = true
 	_new = null
+	var q: Squire = mine()
+	var seats: Array = summary.get("seats", [])
+	if q != null and _seat >= 0 and _seat < seats.size() and seats[_seat]["fighter"] == q.fighter and str(summary.get("solo", "")) != "training":
+		q.count_fight(seats[_seat]["won"], seats.filter(func(s: Dictionary) -> bool: return not s["won"]).map(func(s: Dictionary) -> String: return s["fighter"]))
+		_news = true
+		if SquireCard.metal(q.level()) > SquireCard.metal(q.told):
+			Records.gained.append(NEWS + str(SquireCard.metal(q.level())))
+		q.told = q.level()
+	_seat = -1
 	if _news:
 		save_file()
 

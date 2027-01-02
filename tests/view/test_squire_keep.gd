@@ -53,6 +53,28 @@ func test_he_is_kept_and_another_fighter_is_asked_for_first() -> void:
 	await wait_process_frames(2)
 
 
+func test_a_fight_is_counted_and_a_new_metal_is_news() -> void:
+	SquireKeep.choose("knight")
+	var seats := [{"fighter": "knight", "won": true}, {"fighter": "ronin", "won": false}]
+	SquireKeep.on_match_over({"seats": seats})
+	assert_eq(SquireKeep.mine().fights, 0, "he did not watch it")
+	SquireKeep._seat = 0
+	SquireKeep.mine().learned = 500  # level 11
+	SquireKeep.on_match_over({"seats": seats})
+	SquireKeep.on_match_over({"seats": seats})
+	SquireKeep.load_file()
+	assert_eq([SquireKeep.mine().fights, SquireKeep.mine().won, SquireKeep.mine().beaten], [1, 1, {"ronin": 1}])
+	assert_eq(Array(Records.gained), ["squire_1"])
+	assert_eq(Rarity.Won._title("squire_1"), "Bronze card")
+	assert_eq(Rarity.Won.sound("squire_1"), "unlock_title")
+	var shown: Rarity.Won = add_child_autofree(Rarity.Won.new(Records.gained, 0.0))
+	shown._next()
+	Records.gained = PackedStringArray()
+	SquireKeep._seat = 0
+	SquireKeep.on_match_over({"seats": seats})
+	assert_eq(Array(Records.gained), [], "told once")
+
+
 func test_a_broken_file_is_put_aside() -> void:
 	for text: String in ["{", "[]", '{"P1": {"squire": {"v": 1}}}', '{"P1": 4}']:
 		var file := FileAccess.open(FILE, FileAccess.WRITE)

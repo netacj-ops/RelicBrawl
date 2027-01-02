@@ -9,6 +9,7 @@ const ASK := "Start again at level 1"
 
 var _roster: PackedStringArray = Ladder.roster()
 var _who := ""  # the fighter on show
+var _card: SquireCard = null
 
 
 func _init() -> void:
@@ -16,10 +17,23 @@ func _init() -> void:
 	_who = q.fighter if q != null else Profile.best(Profile.look(Profile.name_of()))
 	if not _who in _roster:
 		_who = _roster[0]
-	super("SQUIRE", _who)
+	super("SQUIRE", "", true, 0.0)
 	top = 226.0
 	pitch = 50.0
 	_rows()
+	_deal()
+
+
+## His card, or the one he would begin with.
+func _deal() -> void:
+	if _card != null:
+		_card.queue_free()
+	var q: Squire = SquireKeep.mine()
+	var me: String = Profile.name_of()
+	_card = SquireCard.new(q if q != null and q.fighter == _who else Squire.new(_who), me if me != "" else "P1",
+			FighterSelect._main().alt_look(_who, Profile.colour(me, _who)))
+	_card.position = Vector2(StageView.SCREEN.x - _card.size.x - 14.0, 14.0)
+	add_child(_card)
 
 
 func _rows() -> void:
@@ -47,6 +61,7 @@ func _again(at: int) -> void:
 
 func _take() -> void:
 	SquireKeep.choose(_who)
+	_deal()
 	_again(1)
 
 
@@ -58,7 +73,7 @@ func _pause() -> void:
 
 func _step(d: int) -> void:
 	_who = _roster[posmod(_roster.find(_who) + d, _roster.size())]
-	stand(_who)
+	_deal()
 	_again.call_deferred(0)  # not while the line's own press is still being told
 
 
