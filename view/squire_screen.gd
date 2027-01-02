@@ -18,8 +18,8 @@ func _init() -> void:
 	if not _who in _roster:
 		_who = _roster[0]
 	super("SQUIRE", "", true, 0.0)
-	top = 226.0
-	pitch = 50.0
+	top = 190.0
+	pitch = 44.0
 	_rows()
 	_deal()
 
@@ -49,6 +49,12 @@ func _rows() -> void:
 			SquireKeep.spar = true
 			play.emit())
 		row("Learning", _pause)
+		row("Others", _shut)
+		if SquireClimb.now != null:
+			row("Squire Conquest", func() -> void:
+				var tower := ClimbScreen.new()
+				tower.play.connect(play.emit)
+				Menu.over(self, tower))
 
 
 func _again(at: int) -> void:
@@ -71,6 +77,12 @@ func _pause() -> void:
 	_canvas.queue_redraw()
 
 
+func _shut() -> void:
+	SquireKeep.mine().open = not SquireKeep.mine().open
+	SquireKeep.save_file()
+	_canvas.queue_redraw()
+
+
 func _step(d: int) -> void:
 	_who = _roster[posmod(_roster.find(_who) + d, _roster.size())]
 	_deal()
@@ -78,11 +90,13 @@ func _step(d: int) -> void:
 
 
 func step_line(k: int, d: int) -> bool:
-	if k != 0 and lines[k].text != "Learning":
+	if k != 0 and not lines[k].text in ["Learning", "Others"]:
 		return false
 	Tempest.Sound.play("move")
 	if k == 0:
 		_step(d)
+	elif lines[k].text == "Others":
+		_shut()
 	else:
 		_pause()
 	return true
@@ -98,7 +112,7 @@ func draw_head(_p: int) -> void:
 		_pixels(LABEL_X, 142.0, "With another fighter he forgets all he has learned", Tempest.GOLD)
 	else:
 		_carve(LABEL_X, 112.0, "Level %d" % q.level(), 40, Tempest.GOLD)
-		_pixels(LABEL_X, 160.0, "He learns whenever you play %s" % FighterSelect.shown(_who), QUIET)
+		_pixels(LABEL_X, 156.0, "He learns whenever you play %s" % FighterSelect.shown(_who), QUIET)
 
 
 func draw_line(k: int, r: Rect2, on: bool) -> void:
@@ -109,5 +123,10 @@ func draw_line(k: int, r: Rect2, on: bool) -> void:
 		"Learning":
 			draw_label(r, "Learning", on, Callable())
 			_pixels(240.0, r.get_center().y, "paused" if SquireKeep.mine().paused else "on", Tempest.CREAM)
+		"Others":
+			var open: bool = SquireKeep.mine().open
+			draw_label(r, "Others", on, Callable())
+			_pixels(240.0, r.get_center().y, "may fight him in Squire Conquest" if open else "may not fight him", Tempest.CREAM)
+			_pixels(LABEL_X, 470.0, "Others see him, your name and your card" if open else "He is out of the tower, your name and card are off our server", CALM)
 		_:
 			super(k, r, on)

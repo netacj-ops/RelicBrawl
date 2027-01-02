@@ -111,23 +111,30 @@ var _heads := Node2D.new()
 var _wisps := Node2D.new()
 var _layers: Array[Node2D] = []
 var _seals: Array[Node2D] = []  # WON
+var _climb := {}  # SquireClimb.tower(): Squire Conquest's floors in place of a run's
+var _top := 0.0  # START: where the eye sets off
+var _left: Label = null  # how many are above him
 
 
 ## `seats`: the player's and the foe's, as VersusScreen has them; `at` the fight, from 0.
 const CARD_AT := Vector2(730, 22)  # his own, right of the arches
 
 
-func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.START) -> void:
+func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.START, climb := {}) -> void:
 	layer = 10
 	_seats = seats
 	_floor = mini(at, SILLS.size() - 1)  # shortcut: a foe too many stands on the last floor, paint another when the roster has one
 	_kind = kind
-	_low = kind == Kind.START or (kind == Kind.LOST and _floor == 0)
+	_climb = climb
+	_low = climb.is_empty() and (kind == Kind.START or (kind == Kind.LOST and _floor == 0))
 	if kind == Kind.CLIMB:
-		_from = _floor - 1
-		_come = CLIMB + (PAST_LEDGE if SILLS[_from] - SILLS[_floor] > 200.0 else FLOOR)
+		_from = _floor - maxi(climb.get("by", 1), 1)
+		_come = CLIMB + FLOOR * (_floor - _from) + (PAST_LEDGE - FLOOR if SILLS[_from] > LEDGE and SILLS[_floor] < LEDGE else 0)
 	elif kind == Kind.START:
 		_come = 36 if _calm else DOWN.y
+		if climb.get("by", 0) < 0:  # he fell: only from the floor he lost
+			_top = eye(mini(_floor - climb.by, SILLS.size() - 1))
+			_come = mini(_come, DOWN.x + FLOOR * (1 - climb.by))
 	elif kind == Kind.WON and not _calm:
 		_come = UP.y
 	var sharp := ShaderMaterial.new()
@@ -159,17 +166,22 @@ func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.STA
 	_layer(_draw_edges.bind(rim), lit, _world, rim)
 	_world.move_child(rim, 0)
 	_world.move_child(_wisps, 0)  # behind the heads
-	add_child(CloseView.word("CONQUEST", 36, "metal", MapScreen.LABEL_X, 61.0))
+	add_child(CloseView.word("CONQUEST" if climb.is_empty() else "SQUIRE CONQUEST", 36, "metal", MapScreen.LABEL_X, 61.0))
+	if not climb.is_empty():
+		_left = CloseView.word(SquireClimb.heading(climb.was).to_upper(), 26, "cream", MapScreen.LABEL_X, 98.0)
+		add_child(_left)
 	_ribbon = MenuFx.Ribbon.new(Rect2(WALL - 16.0, 452 if _low else 402, 300, 42), "FIGHT" if kind <= Kind.CLIMB else "CONTINUE")
 	var name: String = "CONQUERED" if kind == Kind.WON else FighterSelect.shown(seats[1].fighter).to_upper()
 	var size := 46
 	while CloseView.wide(name, size) > 350.0:
 		size -= 1
 	_words.position.y = -100.0 if _low else 0.0  # over the head at the gate
-	_words.add_child(CloseView.word("%d OF %d" % [at + 1, maxi(Ladder.foes.size(), at + 1)], 24, "metal", WALL, 196.0))
+	_words.add_child(CloseView.word("%d OF %d" % ([at + 1, maxi(Ladder.foes.size(), at + 1)] if climb.is_empty() else [climb.place, climb.all]), 24, "metal", WALL, 196.0))
 	_words.add_child(CloseView.word(name, size, "cream", WALL, 246.0))
 	var rows: Array = [[String(StageView.info(stage_id).get("name", stage_id)), ""], ["Time", Records.clock(Ladder.frames)], ["Stocks lost", str(Ladder.lost)], ["KOs", str(Ladder.kos)]]
-	if kind == Kind.START:
+	if not climb.is_empty():
+		rows = [["%s, level %d" % [climb.whose, climb.level], ""], ["Rating", str(climb.rating)], ["Won, lost", "%d, %d" % [climb.won, climb.lost]]]
+	elif kind == Kind.START:
 		var best: Array = SoloScreen.best_of(seats[0].fighter)
 		rows = [rows[0], ["Best time", best[0]], ["Stocks lost", best[1]]]
 	elif kind == Kind.LOST:
@@ -194,7 +206,9 @@ func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.STA
 			CloseView.say(_words, WALL, ((604.0 if _low else 456.0) if kind == Kind.LOST else 363.0) + 16.0 * i, news[i], Tempest.PLAQUE_INK))
 	_words.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_words)
-	if kind != Kind.CLIMB:
+	if not climb.is_empty():
+		PlayerCard.put(self, seats[1].get("card", {}), seats[1].get("words", ""), CARD_AT, Color.TRANSPARENT, PlayerCard.MIDDLE)
+	elif kind != Kind.CLIMB:
 		PlayerCard.put(self, seats[0].get("card", {}), seats[0].get("words", ""), CARD_AT, Color.TRANSPARENT, PlayerCard.MIDDLE)
 	add_child(_ribbon)
 	add_child(_struck)
@@ -204,7 +218,7 @@ func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.STA
 	add_child(foot)
 	_layers.append(foot)
 	wait.centred = true
-	if kind == Kind.START:
+	if _low and kind == Kind.START:
 		wait.position.x += 240.0  # beside the ribbon
 	add_child(wait)
 	_show()
@@ -259,6 +273,10 @@ func _go() -> void:
 
 func _step() -> void:
 	_t += 1
+	if _left != null and _t >= _come and _t % 6 == 0 and _climb.was != _climb.above:  # one after the other
+		_climb.was += signi(_climb.above - _climb.was) * maxi(absi(_climb.above - _climb.was) / 8, 1)
+		_left.text = SquireClimb.heading(_climb.was).to_upper()
+		Sfx.ui("stock_pop", -6.0)
 	_gust += 3.4 * _storm()
 	if _from >= 0:
 		match _t:
@@ -314,7 +332,7 @@ func _show() -> void:
 			_world.modulate = Color(dim, dim, dim)
 		to = lerpf(eye(_from), to, u)
 	elif _kind == Kind.START:
-		to = to if _calm else lerpf(0.0, to, Transition.smooth(_part(_t, DOWN.x, DOWN.y)))
+		to = to if _calm else lerpf(_top, to, Transition.smooth(_part(_t, DOWN.x, _come)))
 	elif _kind == Kind.WON and not _calm:
 		to = lerpf(eye(0), to, Transition.smooth(_part(_t, UP.x, UP.y)))
 	elif _kind == Kind.LOST and not _calm:  # it sinks a little
@@ -375,7 +393,8 @@ func _head(n: Node2D, who: String, at: Vector2, row: int, ink: Color) -> void:
 func _who(on: int) -> String:
 	if (_kind == Kind.WON and on == _floor) or (_kind == Kind.LOST and on == _floor - 1):
 		return _seats[0].fighter
-	return Ladder.foes[on] if on < Ladder.foes.size() else ""
+	var foes: PackedStringArray = Ladder.foes if _climb.is_empty() else _climb.heads
+	return foes[on] if on < foes.size() else ""
 
 
 func _broken(on: int) -> bool:
@@ -407,7 +426,7 @@ func _lit() -> Array[Array]:
 	for on in range(_floor if _from < 0 else _from, mini(_floor + 3, SILLS.size())):
 		if _heat(on) > 0.0 and _on_screen(on):
 			all.append([_who(on), Vector2(ARCH, SILLS[on]), _heat(on), minf(_torch(on, 0), 1.0) if on <= _floor else 0.0])
-	if _kind == Kind.START:
+	if _low and _kind == Kind.START:
 		all.append([_seats[0].fighter, GATE, _heat(_floor), 0.3 * _heat(_floor)])
 	return all
 

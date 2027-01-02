@@ -256,7 +256,7 @@ func _process(_delta: float) -> void:
 	draw_size.busy = not _warming.is_empty()
 	draw_size.covered = _top_screen() != "fight" or (net != null and net.session == null) or Transition.covering()
 	if versus != null:
-		versus.wait.say("Loading the fighters" if draw_size.busy else "")
+		versus.wait.say("Loading the fighters" if draw_size.busy else "Calling him" if SquireClimb.on and SquireClimb.now.busy() else "")
 	if not draw_size.busy:
 		Packs.waits = ""  # nothing is read, so nothing is waited for
 	var said: String = Packs.waits if not Transition.covering() and chooser == null and title == null and menu == null else ""
@@ -707,6 +707,8 @@ func _solo_setup() -> void:
 	FighterSelect.levels.fill(9)  # as it is before anybody picks one: a record is worth the same for all
 	rules = MatchRules.new()
 	rules.alts = PackedInt32Array([FighterSelect.alts[0], -1, -1, -1])  # his own colour; his foes are dealt theirs
+	if SquireClimb.on:
+		rules.alts = PackedInt32Array([Profile.colour(Profile.name_of(), picks[0]), SquireClimb.now.foe.alt, -1, -1])
 	lives_arg = Array(s["lives"]).max()
 	MatchClock.minutes = 0
 	if s["stage"] != stage_id:
@@ -787,16 +789,19 @@ func _solo_results() -> void:
 	results.only_leave()
 	results._buttons[2].text = "Change fighter"
 	results._buttons[2].visible = SoloScreen.can_change()
+	if SquireClimb.on:
+		var news := CloseView.Small.new("", Tempest.CREAM, Vector2(CloseView.X, 128))
+		results.add_child(news)
+		news.create_tween().set_loops().tween_callback(func() -> void: news.text = SquireClimb.now.news() if SquireClimb.on else "").set_delay(0.1)
 
 
 ## The pause panel is open (_open_pause): no Change fighters in solo, for the same reason.
 func _solo_pause() -> void:
 	if SoloScreen.kind() == "":
 		return
-	for b in pause.lines:
-		if b.text == "Change fighters":
+	for b in pause.lines.duplicate():
+		if b.text == "Change fighters" or (SquireClimb.on and b.text == "Restart"):
 			pause.drop(b)
-			return
 
 
 ## Esc after a win (_back): the stage select, or in solo the menu.
@@ -1045,7 +1050,12 @@ func _open_versus() -> void:
 		var cpu: bool = net == null and _is_cpu(i)
 		seats.append({"fighter": _who(i), "colour": PLAYER_COLOURS[i], "cpu": cpu, "alt": alt_swap(i), "words": "LV %d" % FighterSelect.levels[i] if cpu
 			else (net.name_of(i) if net != null else PlayerNames.shown(i))})
+		if SquireClimb.on and i == 1:
+			seats[i].words = SquireClimb.now.foe.name
 		seats[i]["card"] = _card_of(i)
+	if SquireClimb.on:
+		_open_climb(seats)
+		return
 	if Ladder.on and not Packs.coming(TowerScreen.PACK):  # a slow line: the plain splash till the tower is here
 		versus = TowerScreen.new(stage_id, seats, Ladder.index, TowerScreen.Kind.CLIMB) if Ladder.climbs() else TowerScreen.new(stage_id, seats, Ladder.index)
 		versus.back.connect(_solo_back)
@@ -1056,10 +1066,61 @@ func _open_versus() -> void:
 	hud.muted = true
 
 
+## Squire Conquest: first the tower, and its Fight asks for the ticket; with it, the two cards.
+func _open_climb(seats: Array[Dictionary]) -> void:
+	var c: SquireClimb = SquireClimb.now
+	hud.muted = true
+	if c.called():
+		c.started()
+		var me: String = PlayerNames.shown(0)
+		var own: Squire = SquireKeep.mine()
+		versus = SquireVersus.new(stage_id, [{"squire": own, "name": me, "look": seats[0].alt, "colour": PLAYER_COLOURS[0], "card": seats[0].card,
+				"whose": me, "record": Vector2i(-1, 0)},
+			{"squire": c.table, "name": c.foe.name, "look": seats[1].alt, "colour": PLAYER_COLOURS[1], "card": seats[1].card, "whose": SquireClimb.whose(c.foe), "record": Vector2i(c.foe.won, c.foe.lost)}])
+		versus.done.connect(_end_versus)
+	elif Packs.coming(TowerScreen.PACK):
+		versus = VersusScreen.new(stage_id, seats)
+		_climb_on()
+	else:
+		var tower: Dictionary = c.tower()
+		versus = TowerScreen.new(stage_id, seats, c.painted(), TowerScreen.Kind.CLIMB if tower.by > 0 else TowerScreen.Kind.START, tower)
+		versus.back.connect(_solo_back)
+		versus.done.connect(_climb_on, CONNECT_ONE_SHOT)
+	add_child(versus)
+
+
+func _climb_on() -> void:
+	if not SquireClimb.now.told.is_connected(_climb_told):
+		SquireClimb.now.told.connect(_climb_told, CONNECT_ONE_SHOT)
+	SquireClimb.now.start()
+
+
+func _climb_next() -> void:
+	if SquireClimb.on and results != null:
+		_solo()
+
+
+func _climb_told() -> void:
+	var c: SquireClimb = SquireClimb.now
+	if not SquireClimb.on or versus == null:
+		return  # he has left: the ticket waits for him
+	if c.ticket == "":
+		_open_menu()
+		hud.show_message(c.said)
+	elif c.other:
+		_solo()  # somebody else stands there now
+	else:
+		versus.queue_free()
+		versus = null  # not _close_versus: the fighters are still being read
+		_open_versus()
+
+
 ## Player i's card: the room's word online, here his own; {} for a CPU and for who has no name.
 func _card_of(i: int) -> Dictionary:
 	if net != null:
 		return net.card_of(i)
+	if SquireClimb.on and i == 1:
+		return SquireClimb.now.foe.card if SquireClimb.now.foe.name != "" else {}
 	return Profile.card(PlayerNames.list[i], _who(i)) if not _is_cpu(i) and Records.named(PlayerNames.list[i]) else {}
 
 
@@ -1776,6 +1837,9 @@ func _open_account() -> void:
 		Friends.now = Friends.new(rooms if rooms != "" else NetGame.ROOMS)  # it outlives the scene too
 		Friends.now.name = "Friends"
 		get_tree().root.add_child.call_deferred(Friends.now)
+		SquireClimb.now = SquireClimb.new(rooms if rooms != "" else NetGame.ROOMS)
+		SquireClimb.now.name = "SquireClimb"
+		get_tree().root.add_child.call_deferred(SquireClimb.now)
 	account.told.connect(_account_told)
 	_account_told()
 
@@ -2461,7 +2525,7 @@ func _make_results(told: Dictionary) -> ResultsScreen:
 		ResultsScreen.more.push_front(["Ranked", net.rated.ask.bind("ranked")])  # its plain Rematch is a friendly one
 	if looking != null and net != null:
 		ResultsScreen.more = looking.choices()  # alone: the row has no room for more
-	told["cards"] = range(count).map(func(i: int) -> Array: return [_card_of(i), net.name_of(i) if net != null else PlayerNames.shown(i)])
+	told["cards"] = range(count).map(func(i: int) -> Array: return [_card_of(i), net.name_of(i) if net != null else SquireClimb.now.foe.name if SquireClimb.on and i == 1 else PlayerNames.shown(i)])
 	var made := ResultsScreen.new(sim, colours, sim.start_lives, net != null, hud.tags, hud.bots, [hud.kos, hud.sds], told)
 	ResultsScreen.more = []  # read; a static must not hold somebody's Callable until the game quits
 	for i: int in made.men:
@@ -2553,7 +2617,13 @@ func _set_won() -> bool:
 ## stage by the rules' stage choice: Players pick keeps this one, as before; the others pick anew.
 func _next_match() -> void:
 	paused = false
-	if Ladder.climbs() or (Ladder.on and Ladder.cleared):
+	if SquireClimb.on:
+		if SquireClimb.now.busy():  # where he stands now comes first
+			if not SquireClimb.now.told.is_connected(_climb_next):
+				SquireClimb.now.told.connect(_climb_next, CONNECT_ONE_SHOT)
+		else:
+			_solo()
+	elif Ladder.climbs() or (Ladder.on and Ladder.cleared):
 		_solo()  # the tower first, from its foot again once it is cleared
 	elif rules.stage_pick == MatchRules.StagePick.PLAYERS or Training.on or solo != "":
 		_restart()
@@ -2581,7 +2651,7 @@ func _advance() -> void:
 			for i in count:
 				if ended or i in _unplugged:
 					inputs[i] = InputFrame.NEUTRAL  # the fight has stopped (MVP §5 step 1), or his pad is out (audit #34)
-				elif i == 1 and SquireKeep.spar:
+				elif i == 1 and (SquireKeep.spar or (SquireClimb.on and SquireClimb.now.table != null)):
 					inputs[i] = SquireKeep.think(sim, i)
 				elif _is_cpu(i):
 					inputs[i] = Bot.think(sim, i, cpu_mode, FighterSelect.levels[i])

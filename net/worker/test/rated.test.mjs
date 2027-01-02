@@ -617,6 +617,8 @@ check("nobody gives more than he has", mod.gain("duel", 1200, 40) === 0 && mod.g
   check("he who was away sees what happened", (await climb(2, "page")).me.fell === 1);
   await climb(2, "page", { squire: squire({ fighter: "monk" }, 1, { name: "BO", open: false }) });
   check("who wants no fights is out of the others' tower, not of his own", (await climb(1, "page")).floors.every((f) => f.id !== 2) && (await climb(2, "page")).floors.some((f) => f.id === 2));
+  const shut = w.db.prepare("SELECT name, card FROM squire WHERE player = 2").get();
+  check("and his name and card are off the server", shut.name === "" && shut.card === "{}", shut);
   const top = await climb(1, "page", { from: 0, count: 100 });
   check("the whole list, by rating", top.floors.length === top.all && top.floors.every((f, k) => !k || top.floors[k - 1].rating >= f.rating) && top.floors[top.me.place - 1].id === 1);
   const same2 = (await climb(1, "page")).me;

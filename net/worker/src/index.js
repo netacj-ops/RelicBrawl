@@ -912,7 +912,7 @@ export class Ledger extends DurableObject {
       out.newer = had;
       return;
     }
-    const now = { fighter: got.fighter, level: got.level, open: squire.open, name: squire.name.slice(0, 10), card: squire.card, alt: squire.alt };
+    const now = { fighter: got.fighter, level: got.level, open: squire.open, name: squire.open ? squire.name.slice(0, 10) : "", card: squire.open ? squire.card : {}, alt: squire.alt };
     if (got.data === had && Object.keys(now).every((k) => JSON.stringify(now[k]) === JSON.stringify(me[k]))) return;
     Object.assign(me, now, me.rev ? {} : { rating: me.mmr }, { rev: me.rev + 1 }); // he enters at the height of his player's rating
     this.keep(me, { data: got.data });

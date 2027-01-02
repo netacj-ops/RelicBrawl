@@ -46,6 +46,7 @@ void fragment() {
 
 var _q: Squire
 var _who := ""
+var _record := Vector2i.ZERO
 var _k := 1.0
 var _man: FramePlayer = null
 var _look := {}
@@ -55,9 +56,10 @@ var _t := 0.0
 var _drawn := -1
 
 
-## Squire `q`'s card, his player's name `who` at its foot, in that one's colour `look` (view/main.gd alt_look), `tall` px high.
-func _init(q: Squire, who: String, look: Dictionary, tall := 483.0) -> void:
+## Squire `q`'s card, his player's name `who` at its foot, in that one's colour `look` (view/main.gd alt_look), `tall` px high. `record`: won and lost, if not his table's own.
+func _init(q: Squire, who: String, look: Dictionary, tall := 483.0, record := Vector2i(-1, 0)) -> void:
 	_q = q
+	_record = record if record.x >= 0 else Vector2i(q.won, q.fights - q.won)
 	_who = who
 	_look = look
 	_k = tall / ART.get_height()
@@ -173,4 +175,4 @@ func _say(on: Control) -> void:
 		_cut(on, r.position.x + 10.0 * _k, y + pitch * 0.83, l[1], 14.0 * _k, r.size.x - 18.0 * _k, INK)
 		y += pitch
 	r = Rect2(FOOT.position * _k, FOOT.size * _k)
-	_cut(on, r.get_center().x, r.end.y - 2.5 * _k, _who + ("    %d W  %d L" % [_q.won, _q.fights - _q.won] if _q.fights > 0 else ""), 12.0 * _k, r.size.x - 8.0 * _k, INK, 0.5)
+	_cut(on, r.get_center().x, r.end.y - 2.5 * _k, _who + ("    %d W  %d L" % [_record.x, _record.y] if _record != Vector2i.ZERO else ""), 12.0 * _k, r.size.x - 8.0 * _k, INK, 0.5)
