@@ -18,6 +18,7 @@ const SITS := 4 * 3 * 5 * 4 * 3 * 2
 const MAX_BYTES := 8192
 const MAX_CELLS := 1200
 const MAX_LEVEL := 50
+const HALF := MAX_LEVEL / 2
 const FULL := 31        # his player's count of a cell goes to here and then halves in that whole situation, so old habits fade
 const TRIES := 127      # and a score's to here: then the new ones slowly push the old out
 const FINE := 32        # the running score is kept this much finer than the saved one
@@ -369,14 +370,18 @@ func choose(sit: int, acts: Array[int], dice: int, after := -1, habit := -1) -> 
 	var mean: int = sum / tried
 	var lv: int = level()
 	var weight := PackedInt32Array()
-	var all: int = 600 * ENOUGH / (ENOUGH + tried) + 6 * lv  # the CPU's share: it shrinks as he knows more
+	var all: int = 600 * ENOUGH / (ENOUGH + tried) + 2 * lv + 8 * maxi(lv - HALF, 0)  # the CPU's share: it shrinks as he knows more
 	var cpu: int = all
 	var follow := 0  # how often anything came after his last choice
 	if after >= 0:
 		for a in acts:
 			follow += _pairs[after * ACTS + a]
+	var squares := 0
 	for a in acts:
-		var w: int = 1000 * style[a] / maxi(seen, 1) + 4  # a little for what his player never does
+		squares += style[a] * style[a]
+	var like: int = mini(MAX_LEVEL - lv, HALF)  # to level HALF his player's favorites weigh by their square: nearer to him, but easier to read, so it ends at the last level
+	for a in acts:
+		var w: int = (1000 * style[a] * style[a] / maxi(squares, 1) * like + 1000 * style[a] / maxi(seen, 1) * (HALF - like)) / HALF + 4  # a little for what his player never does
 		if follow > 0 and style[a] > 0:
 			w += 300 * _pairs[after * ACTS + a] / follow
 		w = _by_score(w, score[a] - mean * tries[a], tries[a])
