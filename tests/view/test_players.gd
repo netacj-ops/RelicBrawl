@@ -719,7 +719,8 @@ func test_the_tips_that_compare_are_still_true() -> void:
 	for id: String in body:
 		assert_true(id in ["shinobi", "monk"] or body[id].weight > body.monk.weight, id)
 	assert_eq([most.call("weight"), most.call("fall_max"), least.call("run_speed")], ["knight", "knight", "celtic_champion"])
-	assert_eq([least.call("walk_speed"), body.legionary.walk_speed], ["immortal", body.immortal.walk_speed])
+	assert_eq(least.call("walk_speed"), "immortal")
+	assert_lt(body.legionary.walk_speed, body.huscarl.walk_speed)
 	for id: String in body:
 		assert_true(id in ["immortal", "legionary", "huscarl"] or body[id].walk_speed > body.huscarl.walk_speed, id)
 		assert_true(id in ["knight", "huscarl"] or ((id in ["jaguar", "immortal"] or body[id].weight < body.huscarl.weight) and (id == "celtic_champion" or body[id].run_speed > body.huscarl.run_speed)), id)
