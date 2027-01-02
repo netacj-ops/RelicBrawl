@@ -5,7 +5,6 @@ extends Menu.ListScreen
 
 signal play
 
-const VALUE_X := 330.0
 const ASK := "Start again at level 1"
 
 var _roster: PackedStringArray = Ladder.roster()
@@ -80,11 +79,11 @@ func draw_head(_p: int) -> void:
 		_pixels(LABEL_X, 104.0, "He learns from you, and fights more and more like you", Tempest.CREAM)
 		_pixels(LABEL_X, 142.0, "The fighter of your first fight becomes yours. Or choose now", QUIET)
 	elif q.fighter != _who:
-		_pixels(LABEL_X, 104.0, "Your Squire is %s, level %d" % [FighterSelect.shown(q.fighter), q.level()], Tempest.CREAM)
+		_pixels(LABEL_X, 104.0, "Your Squire: %s, level %d" % [FighterSelect.shown(q.fighter), q.level()], Tempest.CREAM)
 		_pixels(LABEL_X, 142.0, "With another fighter he forgets all he has learned", Tempest.GOLD)
 	else:
 		_carve(LABEL_X, 112.0, "Level %d" % q.level(), 40, Tempest.GOLD)
-		_pixels(LABEL_X, 160.0, "He learns when you play %s on this device" % FighterSelect.shown(_who), QUIET)
+		_pixels(LABEL_X, 160.0, "He learns whenever you play %s" % FighterSelect.shown(_who), QUIET)
 
 
 func draw_line(k: int, r: Rect2, on: bool) -> void:
@@ -94,6 +93,6 @@ func draw_line(k: int, r: Rect2, on: bool) -> void:
 			draw_value(r, 240.0, FighterSelect.shown(_who), 28, on, _step)
 		"Learning":
 			draw_label(r, "Learning", on, Callable())
-			draw_right(VALUE_END, r.get_center().y, "paused" if SquireKeep.mine().paused else "on", Tempest.CREAM)
+			_pixels(240.0, r.get_center().y, "paused" if SquireKeep.mine().paused else "on", Tempest.CREAM)
 		_:
 			super(k, r, on)

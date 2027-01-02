@@ -303,10 +303,14 @@ func choose(sit: int, acts: Array[int], dice: int, after := -1, habit := -1) -> 
 	var weight := PackedInt32Array()
 	var all: int = 600 * ENOUGH / (ENOUGH + tried) + 6 * lv  # the CPU's share: it shrinks as he knows more
 	var cpu: int = all
+	var follow := 0  # how often anything came after his last choice
+	if after >= 0:
+		for a in acts:
+			follow += _pairs[after * ACTS + a]
 	for a in acts:
 		var w: int = 1000 * style[a] / maxi(seen, 1) + 4  # a little for what his player never does
-		if after >= 0 and seen > 0:
-			w += 20 * mini(_pairs[after * ACTS + a], 10)
+		if follow > 0 and style[a] > 0:
+			w += 300 * _pairs[after * ACTS + a] / follow
 		w = _by_score(w, score[a] - mean * tries[a], tries[a])
 		if habit >= 0 and ANSWERS.has(habit) and a in ANSWERS[habit]:
 			w *= 2

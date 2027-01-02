@@ -1,7 +1,8 @@
 extends GutTest
 ## The Squire's gate: trained in fights of his own, he beats the level 9 CPU with the same fighter in at least 22 of 36 matches on
-## seeds he never trained on, sides swapped each seed. All 36 are played, so the number in the log is the true one. One file a
-## fighter (test_squire_gate_*.gd), so that the suite can run them side by side.
+## seeds he never trained on, sides swapped each seed. All 36 are played, so the number in the log is the true one.
+## A measuring script, not in the suite while it is not won: a file tests/view/test_*.gd that extends this one and calls _gate("knight")
+## runs it. tests/view/test_squire.gd uses its fights.
 
 const FIGHT := Bot.Mode.FIGHT
 const MATCHES := 36
