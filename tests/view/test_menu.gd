@@ -219,6 +219,7 @@ func test_the_way_back_to_the_title_builds_nothing() -> void:
 		menu.scene._process(1.0 / 60.0)
 	title._duel._read["another"] = title._duel._read[TitleScreen.DIR + TitleScreen.PAIRS[0]].duplicate()
 	title._duel._read["another"][6] = null
+	TitleScreen.settle()  # main.gd asks again each picture until the thread is done
 	title.let_go()
 	assert_eq(title._duel._read.keys(), [TitleScreen.DIR + TitleScreen.PAIRS[0]], "a fight: only the first is kept")
 	menu.back.emit()
