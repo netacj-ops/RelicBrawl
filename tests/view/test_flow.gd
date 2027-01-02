@@ -88,6 +88,41 @@ func test_both_brakes_are_seen_in_a_match() -> void:
 	assert_eq(seen.size(), 2, "of %s" % [seen.keys()])
 
 
+## Let go in a run, or the stick thrown round: everybody's strip is shown to its last drawing as he stands, however quick he is.
+func test_a_stop_and_a_turned_run_are_shown_to_their_end() -> void:
+	for id in Sim.fighter_list():
+		for back: int in [0, -127]:
+			var game := _game(id)
+			game.set_physics_process(false)
+			var f: Fighter = game.sim.fighters[0]
+			f.spawn(0, 0)
+			f.x = 180 * Fighter.SUB
+			game.sim.fighters[1].x = 470 * Fighter.SUB
+			f.y = game.sim.stage.floor_y
+			f.ground = 0
+			f.state = S.IDLE
+			f.facing = 1
+			var want: int = S.SKID if back == 0 else S.RUN_TURN
+			var drawings: Array[int] = []
+			var strip := ""
+			for k in 70:
+				game.sim.step(PackedInt32Array([InputFrame.pack(0, 127 if k < 30 else back, 0), InputFrame.NEUTRAL]))
+				var a: Array = game._anim(0, f)
+				if f.state == want:
+					if a[0] != "skid2":
+						strip = a[0]
+						drawings.append(FramePlayer.frame_at(game.frames[0].anims[strip], int(a[1])))
+				elif not drawings.is_empty():
+					break
+			assert_gt(drawings.size(), 2, "%s %d: he brakes" % [id, back])
+			if drawings.is_empty():
+				continue
+			assert_eq(drawings[-1], int(game.frames[0].anims[strip].frames) - 1, "%s %s: %s" % [id, strip, drawings])
+			var sorted := drawings.duplicate()
+			sorted.sort()
+			assert_eq(drawings, sorted, "%s %s goes on, never back" % [id, strip])
+
+
 func test_a_stand_of_one_tick_does_not_flash_up() -> void:
 	var game := _game("jaguar")
 	var f: Fighter = game.sim.fighters[0]

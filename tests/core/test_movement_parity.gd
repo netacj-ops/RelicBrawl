@@ -240,14 +240,14 @@ func test_a_dash_that_starts_at_once_and_a_stop_with_twice_the_grip() -> void:
 	assert_eq([f.state, f.vx], [S.IDLE, 0])
 
 
-## A dash flick waits DASH_BUFFER (6) frames, 7 if the stick is still past 108 on its second frame, and holding
-## keeps it no longer (Ultimate's dash buffer, MVP §4.5). Each flick here comes k steps before a long landing ends.
-func test_a_dash_flick_waits_6_frames_7_when_held() -> void:
-	assert_eq(_flick_before_landing_ends(5, false), S.DASH, "tapped 5 steps before the landing ends")
+## A dash flick waits DASH_BUFFER (9) frames, 10 if the stick is still past 108 on its second frame, and holding
+## keeps it no longer (Ultimate's dash buffer, made 3 longer by the owner on 2027-01-01, MVP §4.5). Each flick here comes k steps before a long landing ends.
+func test_a_dash_flick_waits_9_frames_10_when_held() -> void:
+	assert_eq(_flick_before_landing_ends(8, false), S.DASH, "tapped 8 steps before the landing ends")
 	assert_eq(f.state_frame, Fighter.LANDING_DASH, "a dash out of a landing")
-	assert_eq(_flick_before_landing_ends(6, false), S.IDLE, "tapped 6 steps before: it has run out")
-	assert_eq(_flick_before_landing_ends(6, true), S.DASH, "pushed 6 steps before and held")
-	assert_eq(_flick_before_landing_ends(7, true), S.WALK, "pushed 7 steps before and held: a held stick walks")
+	assert_eq(_flick_before_landing_ends(9, false), S.IDLE, "tapped 9 steps before: it has run out")
+	assert_eq(_flick_before_landing_ends(9, true), S.DASH, "pushed 9 steps before and held")
+	assert_eq(_flick_before_landing_ends(10, true), S.WALK, "pushed 10 steps before and held: a held stick walks")
 
 
 ## A landing made 20 frames long. The stick goes to (127, 0) k steps before the step the landing ends on, then is
