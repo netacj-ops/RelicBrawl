@@ -35,7 +35,7 @@ func test_he_is_kept_and_another_fighter_is_asked_for_first() -> void:
 	assert_eq(_texts(s), ["Fighter", "Take as Squire"])
 	assert_null(SquireKeep.mine())
 	s.lines[1].pressed.emit()
-	assert_eq(_texts(s), ["Fighter", "Spar", "Learning"])
+	assert_eq(_texts(s), ["Fighter", "Spar", "Learning", "Others"])
 	var who: String = SquireKeep.mine().fighter
 	SquireKeep.mine().learned = 500
 	s.lines[2].pressed.emit()  # paused, and saved
