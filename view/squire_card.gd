@@ -1,9 +1,10 @@
 class_name SquireCard
 extends Control
-## A Squire's collector's card: his fighter in his player's colour before a map, his level, and what his table (view/squire.gd) knows of
+## A Squire's collector's card: his fighter in his player's colour before a painting, his level, and what his table (view/squire.gd) knows of
 ## his player. Nothing on it is made up: where he knows too little it says so. The metal of its border is his level's. View only.
 
 const ART: Texture2D = preload("res://art/ui/squire_card.png")
+const BEHIND := "res://art/ui/squire/%s.png"  # WINDOW's size
 const NAME := Rect2(38, 29, 235, 18)  # px of the picture
 const WINDOW := Rect2(42, 67, 227, 160)
 const FIELD := Rect2(43, 256, 226, 117)
@@ -14,16 +15,11 @@ const RED := Color("6e1815")
 const METALS: Array[Array] = [[1, "Iron", Color(0.72, 0.75, 0.8)], [10, "Bronze", Color(1.35, 0.82, 0.55)], [25, "Silver", Color(1.45, 1.5, 1.62)],
 	[40, "Gold", Color(-1, 0, 0)], [50, "Gleaming gold", Color(-1, 0, 0)]]
 const FEW := 3  # fights, or he is still learning
-const FLOOR := 0.93  # of the window's height: where he stands
+const FLOOR := 0.97  # of the window's height: where he stands
 const ACTS: PackedStringArray = ["Jab", "Side attack", "Up attack", "Down attack", "Dash attack", "Side smash", "Up smash", "Down smash", "Neutral air",
 	"Forward air", "Back air", "Up air", "Down air", "Special", "Side special", "Up special", "Down special", "Grab", "Jump", "Shield", "Dodge",
 	"Roll in", "Roll away", "Air dodge", "Walk", "Step back", "Wait"]  # Squire.Act
 const WHEN: PackedStringArray = ["", "when attacked", "against shields", "at an opening", "at the edge"]  # Squire.Foe
-## The map he is painted before.
-const PLACES := {"ronin": "castle", "knight": "montsaintmichel", "huscarl": "fjord", "shinobi": "castle",
-	"medjay": "pyramid", "chief": "steppe", "celtic_champion": "oldstones", "pirate": "fleet", "immortal": "citadel",
-	"impi": "steppe", "han_vanguard": "hotgates", "monk": "temple", "jaguar": "swamp", "legionary": "colosseum"}
-const NEAR := 0.6  # view px one of the map's takes on a card of 1:1
 const FRAME := """
 shader_type canvas_item;
 uniform vec3 metal = vec3(-1.0, 0.0, 0.0);  // below 0: the gold as it is painted
@@ -53,7 +49,6 @@ var _who := ""
 var _k := 1.0
 var _man: FramePlayer = null
 var _look := {}
-var _light := {}
 var _clip := Control.new()
 var _mat := ShaderMaterial.new()
 var _t := 0.0
@@ -111,35 +106,31 @@ static func lines(q: Squire) -> Array:
 		["Best against", "Still learning" if beaten == "" else FighterSelect.shown(beaten)], ["Learning", so_far]]
 
 
-## The map as the fight paints it, standing still: the far picture, and the deck he stands on.
+## The painting he stands before, out of his fighter's player card.
 func _paint() -> void:
-	var place: String = PLACES.get(_q.fighter, "colosseum")
-	_light = Lighting.of(place)
-	var on := Control.new()
+	var file: String = BEHIND % _q.fighter
+	var on := TextureRect.new()
+	on.texture = load(file) if ResourceLoader.exists(file) else null
+	on.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	on.size = _clip.size
 	on.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	on.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	var z: float = NEAR * _k
-	var drawn: Array = StageView.layers(place, StageView.TRIAL_LOOKS, false, true).filter(func(l: Dictionary) -> bool: return l.file in ["far.png", "bare.png", "main.png", "main_bare.png"])
-	var mid := Vector2(StageView.SCREEN.x / 2.0, 2.0 * Stage.new().floor_y / Fighter.SUB)
-	for l: Dictionary in drawn:
-		var tex: Texture2D = load(StageView.DIR % place + l.file)
-		if tex != null:
-			var at := Rect2((Vector2(l.at[0], l.at[1]) - mid) * z + _clip.size * Vector2(0.5, FLOOR), tex.get_size() * z)
-			on.draw.connect(func() -> void: on.draw_texture_rect(tex, at, false))
-	on.size = _clip.size
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://view/sharp_pixels.gdshader")
+	on.material = m
 	_clip.add_child(on)
 
 
 func _stand() -> void:
 	_man = FramePlayer.new(_q.fighter)
-	_man.set_light(_light)
+	_man.set_light(MenuStorm.light())
 	_man.set_alt(_look)
 	var s: float = 2.0 * _k
 	var x := 0.0
 	var rects: Array = _man.anims.get(Poses.stand(_man), {}).get("rects", [])
 	if not rects.is_empty():
 		var r: Array = rects[0]  # sheet, its place there, its size, where that lies from his feet
-		s = minf(s, _clip.size.y * 0.86 / (-float(r[6]) * _man._zoom))
+		s = minf(s, _clip.size.y * 0.9 / (-float(r[6]) * _man._zoom))
 		x = clampf(-(float(r[5]) + float(r[3]) / 2.0) * _man._zoom * s, -_clip.size.x * 0.12, _clip.size.x * 0.12)  # his drawing in the middle, not only his feet
 	_man.scale = Vector2(s, s)
 	_man.position = (_clip.size * Vector2(0.5, FLOOR) + Vector2(x, 0.0)).round()

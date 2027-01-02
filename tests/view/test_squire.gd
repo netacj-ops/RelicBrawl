@@ -76,7 +76,7 @@ func test_what_his_card_says() -> void:
 	assert_eq(SquireCard.ACTS.size(), Squire.ACTS)
 	assert_eq([1, 9, 10, 24, 25, 40, 49, 50].map(SquireCard.metal), [0, 0, 1, 1, 2, 3, 3, 4])
 	for who: String in Ladder.roster():
-		assert_true(ResourceLoader.exists(StageView.DIR % SquireCard.PLACES[who] + "far.png"), who)
+		assert_true(ResourceLoader.exists(SquireCard.BEHIND % who), who)
 
 
 func test_a_bad_file_is_refused() -> void:
