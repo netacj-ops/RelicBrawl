@@ -65,9 +65,9 @@ func step_line(k: int, d: int) -> bool:
 	return k == 0
 
 
-## "", "ladder" or "spar" (view/squire_keep.gd): the solo mode that is on (the match summary's "solo").
+## "", "ladder", "spar" (view/squire_keep.gd) or "climb" (view/squire_climb.gd): the solo mode that is on (the match summary's "solo").
 static func kind() -> String:
-	return "ladder" if Ladder.on else ("spar" if SquireKeep.spar else "")
+	return "ladder" if Ladder.on else ("spar" if SquireKeep.spar else ("climb" if SquireClimb.on else ""))
 
 
 ## May he change his fighter on the results? Only once the ladder is cleared: the next match is a new run, and one
@@ -85,12 +85,14 @@ static func change(who: String) -> void:
 static func leave() -> void:
 	Ladder.on = false
 	SquireKeep.spar = false
+	if SquireClimb.on:
+		SquireClimb.now.leave()
 
 
 ## The match to make now, or {} when no solo mode is on: each seat's fighter (the player first, the rest CPUs), the
 ## stage and each seat's stocks.
 static func setup() -> Dictionary:
-	return Ladder.setup() if Ladder.on else (SquireKeep.setup() if SquireKeep.spar else {})
+	return Ladder.setup() if Ladder.on else (SquireKeep.setup() if SquireKeep.spar else (SquireClimb.now.setup() if SquireClimb.on else {}))
 
 
 ## A new sim was made for the match: each seat's own stocks (the sim's rules know one number for all).
@@ -113,6 +115,8 @@ static func heard(sim: Sim, events: Array[Dictionary]) -> void:
 
 ## The HUD's top right corner, or "".
 static func corner() -> String:
+	if SquireClimb.on:
+		return "%s, level %d" % [SquireClimb.whose(SquireClimb.now.foe), SquireClimb.now.foe.level]
 	return Ladder.corner() if Ladder.on else ("Your Squire, level %d" % SquireKeep.mine().level() if SquireKeep.spar else "")
 
 
@@ -120,13 +124,15 @@ static func corner() -> String:
 static func on_match_over(summary: Dictionary) -> void:
 	if Ladder.on:
 		Ladder.on_match_over(summary)
+	elif SquireClimb.on:
+		SquireClimb.now.finish(int(summary.get("winner", -1)) == 0)
 
 
 ## Lines for the results of the match just over.
 static func notes(_summary: Dictionary) -> PackedStringArray:
-	return Ladder.notes() if Ladder.on else PackedStringArray()
+	return Ladder.notes() if Ladder.on else PackedStringArray([" "] if SquireClimb.on else [])  # the climb's comes with the server's answer (main.gd _solo_results)
 
 
 ## What the results' first button says: Next between the ladder's fights, else Again.
 static func next_label() -> String:
-	return Ladder.next_label() if Ladder.on else "Again"
+	return Ladder.next_label() if Ladder.on else ("Next" if SquireClimb.on else "Again")

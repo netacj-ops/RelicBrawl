@@ -44,8 +44,25 @@ static func moved(from: String, to: String) -> void:
 static func choose(who: String) -> void:
 	mine()
 	if _all.has(Profile.name_of()) or _all.size() < Records.NAMES_MAX:
-		_all[Profile.name_of()] = Squire.new(who)
+		var new := Squire.new(who)
+		var old: Squire = _all.get(Profile.name_of())
+		if old != null:  # his place among the others stays his player's
+			new.open = old.open
+			new.rev = old.rev
+			new.stood = old.stood
+			new.seen = old.seen
+		_all[Profile.name_of()] = new
 		save_file()
+
+
+## `q` from his player's other device takes this one's place; who calls it saves.
+static func take(q: Squire) -> void:
+	_all[Profile.name_of()] = q
+
+
+## A fight is watched now.
+static func busy() -> bool:
+	return _seat >= 0
 
 
 static func load_file() -> void:
@@ -66,6 +83,16 @@ static func load_file() -> void:
 			DirAccess.copy_absolute(path, path + ".bad")
 		elif name is String and _all.size() < Records.NAMES_MAX:
 			q.paused = one.get("paused") is bool and one["paused"]
+			q.open = not (one.get("open") is bool) or one["open"]
+			q.rev = MatchRules._int(one.get("rev"), 0, 0, 1 << 31)
+			q.sent = MatchRules._int(one.get("sent"), 0, 0, 1 << 32)
+			var seen: Variant = one.get("seen")
+			for id: Variant in seen.keys().slice(0, 100) if seen is Dictionary else []:
+				if str(id).is_valid_int():
+					q.seen[int(id)] = MatchRules._int(seen[id], 1, 1, 1 << 30)
+			var stood: Variant = one.get("stood")
+			if stood is Array and stood.size() == 3:
+				q.stood = Vector3i(MatchRules._int(stood[0], 0, 0, 1 << 30), MatchRules._int(stood[1], 0, 0, 1 << 30), MatchRules._int(stood[2], 0, 0, 1 << 30))
 			_all[name] = q
 
 
@@ -75,7 +102,8 @@ static func save_file() -> bool:
 		return false
 	var out := {}
 	for name: String in _all:
-		out[name] = {"paused": _all[name].paused, "squire": _all[name].to_data()}
+		var q: Squire = _all[name]
+		out[name] = {"paused": q.paused, "squire": q.to_data(), "open": q.open, "rev": q.rev, "sent": q.sent, "stood": [q.stood.x, q.stood.y, q.stood.z], "seen": q.seen}
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)  # whole first, then in the old one's place
 	if file == null:
 		return false
@@ -122,7 +150,7 @@ static func leave() -> void:
 
 ## The Squire's input in a fight against him.
 static func think(sim: Sim, seat: int) -> int:
-	return _foe.think(sim, seat)
+	return (SquireClimb.now.table if SquireClimb.on else _foe).think(sim, seat)
 
 
 static func on_match_over(summary: Dictionary) -> void:

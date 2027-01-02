@@ -273,7 +273,7 @@ func test_solo_and_archive_open_over_the_menu() -> void:
 	watch_signals(m)
 	assert_true(_has(m, "Conquest") and _has(m, "Archive"))
 	var rows: Array = m.scene._rows.filter(func(r: Array) -> bool: return r[0].get_parent() == m._main)
-	assert_eq(rows.map(func(r: Array) -> String: return r[0].text), ["Local play", "Online", RulesScreen.LINEUP_NAME, "Conquest", "Training", "Profile"])
+	assert_eq(rows.map(func(r: Array) -> String: return r[0].text), ["Local play", "Online", RulesScreen.LINEUP_NAME, "Conquest", "Squire Conquest", "Training", "Profile"])
 	assert_false(m.scene.quiet.any(func(b: Button) -> bool: return b.text == "Profile"), "once")
 	for k in range(1, rows.size()):
 		assert_eq(rows[k][0].position.y, rows[k - 1][0].get_rect().end.y, "line on line, none over the next")

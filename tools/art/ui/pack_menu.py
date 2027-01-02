@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / "art/ui/menu"
 SHOWN = {  # fighter: {animation: the drawings shown}
-    who: {"idle": None} for who in ("chief", "knight", "monk", "ronin", "medjay", "celtic_champion", "legionary", "han_vanguard", "impi", "pirate", "jaguar")}
+    who: {"idle": None} for who in ("chief", "knight", "monk", "ronin", "medjay", "celtic_champion", "legionary", "han_vanguard", "impi", "pirate", "jaguar", "huscarl")}
 GAP = 7  # empty px round each drawing: the light looks 6 px beside it
 SHADOW = 21, 5  # game px round the ground point kept free for the contact shadow
 SHADE = 18, 10, 12
@@ -139,7 +139,7 @@ def words():
         cuts.append(im.crop(box))
         cells.append([box[2] - box[0], box[3] - box[1], box[0] - 20, box[1] - 110, wide])
     z, gap = 36, 2  # air between the letters and, at the menu's 54 px a line, more than a letter's height between the lines
-    for t in ("LOCAL PLAY", "CONQUEST", "TRAINING", "HOST", "JOIN", "ONLINE", "PROFILE", oath, "ON THIS SCREEN", "RANDOM MATCH", "FRIENDS"):
+    for t in ("LOCAL PLAY", "CONQUEST", "SQUIRE CONQUEST", "TRAINING", "HOST", "JOIN", "ONLINE", "PROFILE", oath, "ON THIS SCREEN", "RANDOM MATCH", "FRIENDS"):
         add(t, word(t, z, "stone", gap), width(t, z, gap))
         add(t + "+", word(t, z + 4, "metal", gap), width(t, z + 4, gap))
     for t in ("ONLINE", "HOST", "JOIN"):
