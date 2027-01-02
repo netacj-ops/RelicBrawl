@@ -379,7 +379,8 @@ func test_every_sim_variable_is_saved_or_a_named_setting() -> void:
 		assert_eq(fresh.get(Sim.STATE[i]), 11 + i, String(Sim.STATE[i]))
 
 
-## The check as plain stepping: his whole step, input read every frame, no buffer wiped. The sim's lean one must agree.
+## The check as plain stepping: his whole step, input read every frame. Only the presses that wait are wiped, as the sim's lean one does:
+## an attack pressed before the blow can end the tumble on its last frame, and the check does not judge that. The two must agree.
 func _plain(sim: Sim, t: int, input: int) -> bool:
 	var f: Fighter = sim.fighters[t]
 	var buf := PackedInt64Array()
@@ -390,6 +391,7 @@ func _plain(sim: Sim, t: int, input: int) -> bool:
 		scratch.append(f.get(key))
 	f.hitlag = mini(f.hitlag, 1)
 	f.sdi_wait = -1
+	f.buffer = Fighter.BUFFER_EMPTY
 	f._stool = -1
 	var out := false
 	for k in Sim.CHECK_MAX:

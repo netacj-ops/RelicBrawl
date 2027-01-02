@@ -714,14 +714,14 @@ func test_the_leaping_cut_keeps_its_own_drawings_off_the_ground() -> void:
 	assert_eq(seen.keys(), ["dspecial"], "not the plunge's of the same button in the air")
 
 
-func test_a_back_air_that_lands_early_costs_him_fourteen_ticks() -> void:
+func test_a_back_air_that_lands_early_costs_him_eleven_ticks() -> void:
 	var sim := _sim()
 	_put(sim, 0, 300, 30)
 	var still := 0
 	for k in 70:
 		_step(sim, _in(InputFrame.ATTACK, -127) if k < 2 else N, 1)
 		still += int(sim.fighters[0].state == S.LANDING)
-	assert_between(still, 13, 15)
+	assert_between(still, 10, 12)
 
 
 func test_the_up_smash_is_hardest_at_its_tip() -> void:

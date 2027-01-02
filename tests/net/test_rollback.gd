@@ -134,7 +134,7 @@ func test_four_peers_stay_identical() -> void:
 ## each correction, and every peer has it as a plain Sim does.
 func test_eight_peers_have_the_same_rum() -> void:
 	var fresh := func() -> Sim:
-		var sim := Sim.new(8, 5, 9, Tuning.from_file(), null, PackedStringArray(["pirate", "knight", "shinobi", "medjay", "jaguar", "monk", "chief", "pirate"]), "causeway")
+		var sim := Sim.new(8, 2, 9, Tuning.from_file(), null, PackedStringArray(["pirate", "knight", "shinobi", "medjay", "jaguar", "monk", "chief", "pirate"]), "causeway")
 		sim.start_left = 0
 		for t in 8:
 			for i: int in [0, 7]:

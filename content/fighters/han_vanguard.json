@@ -3,5 +3,5 @@
   "_note": "See gladiator.json. The Vanguard, a Han foot soldier: medium, weight 106, fast on his feet, run 4.3, air 2.4 px a frame.",
   "moves": "ring_dao",
   "frames": "art/frames/han_vanguard/han_vanguard.json",
-  "tuning": {"weight": 106, "size": 103, "push_weight": 57, "walk_speed": 320, "dash_speed": 1190, "run_speed": 1100, "air_speed": 614, "fall_max": 954, "fast_fall": 1526}
+  "tuning": {"weight": 106, "size": 103, "push_weight": 57, "walk_speed": 480, "dash_speed": 1190, "run_speed": 1100, "air_speed": 614, "fall_max": 954, "fast_fall": 1526}
 }

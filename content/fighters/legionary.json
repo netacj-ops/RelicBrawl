@@ -3,5 +3,5 @@
   "_note": "See gladiator.json. The Legionary: medium, weight 105, run 3.8, air 2.0 px a frame.",
   "moves": "pilum_scutum",
   "frames": "art/frames/legionary/legionary.json",
-  "tuning": {"weight": 105, "push_weight": 58, "walk_speed": 256, "dash_speed": 1070, "run_speed": 973, "air_speed": 512, "fall_max": 972, "fast_fall": 1555, "short_hop": 937, "full_hop_boost": 2380, "full_hop_rise": 906, "air_jump": 1340}
+  "tuning": {"weight": 105, "push_weight": 58, "walk_speed": 390, "dash_speed": 1070, "run_speed": 973, "air_speed": 512, "fall_max": 972, "fast_fall": 1555, "short_hop": 937, "full_hop_boost": 2380, "full_hop_rise": 906, "air_jump": 1340}
 }
