@@ -14,7 +14,7 @@ const FRAMES := 2400
 const MATCHES := [
 	{"name": "ronin_ronin", "fighters": ["ronin", "ronin"], "stage": "colosseum", "seed": 3},
 	{"name": "ronin_gladiator", "fighters": ["ronin", "gladiator"], "stage": "causeway", "seed": 4},
-	{"name": "gladiator_gladiator", "fighters": ["gladiator", "gladiator"], "stage": "swamp", "seed": 5},
+	{"name": "gladiator_gladiator", "fighters": ["gladiator", "gladiator"], "stage": "swamp", "seed": 3},
 ]
 const LIVES := 3
 
