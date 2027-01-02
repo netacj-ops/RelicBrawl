@@ -16,9 +16,11 @@ const HOT_DB := 9.0
 const GAP := Vector2(6.0, 21.0)  # seconds from one to the next
 const EASE := 0.012  # a tick, in and out: 1.4 s
 const FILE := Sfx.OWN_DIR + "%s_0.wav"
+const PACK := "sound/camp"  # in the browser they come behind the title (tools/net/cut_pck.py); till then the camp is still
 
 static var _streams: Dictionary = {}
 
+var _late := false  # the pack is still on its way
 var _of: WeakRef  # the FighterSelect
 var _much := 0.0
 var _gust := 0.0
@@ -30,6 +32,8 @@ var _wait := 0.0
 
 ## Reads the next of its sounds not read yet; false once all are.
 static func warm_next() -> bool:
+	if Packs.coming(PACK):
+		return false
 	for name: String in LOOPS + RARE.keys():
 		if not _streams.has(name):
 			var file: String = FILE % name
@@ -58,8 +62,10 @@ func _init(select: FighterSelect) -> void:
 	Ahead.beside = false
 	while warm_next():
 		pass
+	_late = Packs.coming(PACK)
+	Packs.hurry(PACK)
 	for name: String in LOOPS:
-		_beds.append(_player(_streams[name]))
+		_beds.append(_player(_streams.get(name)))
 	_one = _player(null)
 	_wait = randf_range(2.0, GAP.y / 2.0)
 
@@ -79,7 +85,20 @@ func _ready() -> void:
 		p.play(randf() * p.stream.get_length())  # never the same night twice
 
 
+## The pack is in: the files are read one a tick, then the night fades in as if the select had just opened.
+func _come_in() -> void:
+	if Packs.coming(PACK) or warm_next():
+		return
+	_late = false
+	for k in LOOPS.size():
+		_beds[k].stream = _streams[LOOPS[k]]
+	_much = 0.0
+	_ready()
+
+
 func _physics_process(delta: float) -> void:
+	if _late:
+		_come_in()
 	var select := _of.get_ref() as FighterSelect
 	var on: bool = select != null and select.is_inside_tree() and not select.is_queued_for_deletion()
 	_much = move_toward(_much, float(on), EASE)
@@ -96,7 +115,7 @@ func _physics_process(delta: float) -> void:
 		_beds[LOOPS.find(name)].volume_db = lerpf(WIND[name].x, WIND[name].y, _gust) + there
 	_wait -= delta
 	if on and _wait <= 0.0 and not _one.playing:
-		var left: Array = RARE.keys().filter(func(n: String) -> bool: return _streams[n] != null)
+		var left: Array = RARE.keys().filter(func(n: String) -> bool: return _streams.get(n) != null)
 		if left.is_empty():
 			return
 		_last = left.pick_random()

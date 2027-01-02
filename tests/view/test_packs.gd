@@ -130,6 +130,29 @@ func test_no_thread_reads_while_a_pack_is_mounted() -> void:
 	DirAccess.remove_absolute(file)
 
 
+## The select's night comes behind the title: still till then, in its place as it arrives.
+func test_the_camp_is_still_until_its_sounds_are_here() -> void:
+	Packs._looked = true
+	Packs.take({"packs": {CampSound.PACK: [1000.0, 250.0, 0.0, "/tmp/none.pck"]}})
+	var had: Dictionary = CampSound._streams.duplicate()
+	CampSound._streams.clear()
+	var select := FighterSelect.new(PackedStringArray(["monk", "chief"]), func() -> Array[bool]: return [false, true])
+	add_child_autofree(select)
+	assert_false(CampSound.warm_next(), "nothing to read yet, and nothing taken for missing")
+	assert_eq(CampSound._streams, {})
+	var night := CampSound.new(select)
+	add_child_autofree(night)
+	for k in 3:
+		night._physics_process(0.02)
+	assert_true(night._beds.all(func(p: AudioStreamPlayer) -> bool: return p.stream == null))
+	Packs._here[CampSound.PACK] = true
+	for k in 12:
+		night._physics_process(0.02)
+	assert_false(night._late)
+	assert_eq(CampSound._streams.size(), CampSound.LOOPS.size() + CampSound.RARE.size(), "all looked for now")
+	CampSound._streams = had
+
+
 ## A room's host is told how far a loading friend is (NetGame.progress): the page's count of bytes reaches it, no whole pack needed.
 func test_bytes_that_come_in_are_progress_to_the_room() -> void:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
