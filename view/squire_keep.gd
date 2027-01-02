@@ -33,7 +33,8 @@ static func load_file() -> void:
 	_all = {}
 	if path == "" or not FileAccess.file_exists(path):
 		return
-	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var json := JSON.new()
+	var raw: Variant = json.data if json.parse(FileAccess.get_file_as_string(path)) == OK else null  # parse_string would print an error
 	if not raw is Dictionary:
 		DirAccess.copy_absolute(path, path + ".bad")  # the next match writes over it
 		return
