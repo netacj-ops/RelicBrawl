@@ -63,6 +63,14 @@ class Seen:
 	var foe := PackedInt32Array()  # what his foe was doing, newest last
 
 
+static var k_score := true
+static var k_sharp := false
+static var k_half := false
+static var k_cpu := true
+static var k_own := false
+static var k_pairs := true
+static var out_w := PackedInt32Array()
+static var out_all := 0
 var fighter := ""
 var learned := 0         # choices he has learned from
 var react := REACT       # frames his player takes to answer an attack
@@ -362,28 +370,36 @@ func choose(sit: int, acts: Array[int], dice: int, after := -1, habit := -1) -> 
 				seen += _style[c] * k
 				tried += _tries[c] * k
 				sum += _score[c] / FINE * _tries[c] * k
-		if tried >= ENOUGH:
+		if tried >= ENOUGH or k_own:
 			break
 	if tried < ENOUGH:
 		return -1
 	var mean: int = sum / tried
 	var lv: int = level()
 	var weight := PackedInt32Array()
-	var all: int = 600 * ENOUGH / (ENOUGH + tried) + 6 * lv  # the CPU's share: it shrinks as he knows more
+	var all: int = 600 * ENOUGH / (ENOUGH + tried) + (2 if k_half else 6) * lv  # the CPU's share: it shrinks as he knows more
+	if not k_cpu:
+		all = 0
 	var cpu: int = all
 	var follow := 0  # how often anything came after his last choice
 	if after >= 0:
 		for a in acts:
 			follow += _pairs[after * ACTS + a]
+	var squares := 0
 	for a in acts:
-		var w: int = 1000 * style[a] / maxi(seen, 1) + 4  # a little for what his player never does
-		if follow > 0 and style[a] > 0:
+		squares += style[a] * style[a]
+	for a in acts:
+		var w: int = (1000 * style[a] * style[a] / maxi(squares, 1) if k_sharp else 1000 * style[a] / maxi(seen, 1)) + 4  # a little for what his player never does
+		if k_pairs and follow > 0 and style[a] > 0:
 			w += 300 * _pairs[after * ACTS + a] / follow
-		w = _by_score(w, score[a] - mean * tries[a], tries[a])
+		if k_score:
+			w = _by_score(w, score[a] - mean * tries[a], tries[a])
 		if habit >= 0 and ANSWERS.has(habit) and a in ANSWERS[habit]:
 			w *= 2
 		weight.append(w)
 		all += w
+	out_w = weight
+	out_all = all
 	var at: int = dice * all / 10000 - cpu
 	for i in weight.size():
 		if at < 0:
