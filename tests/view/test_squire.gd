@@ -38,7 +38,7 @@ func test_a_full_head_still_fits() -> void:
 	var q := Squire.new("knight")
 	for i in q._style.size():
 		q._style[i] = (i * 7919) % 32
-		q._tries[i] = (i * 104729) % 32
+		q._tries[i] = (i * 104729) % 128
 		q._score[i] = ((i * 1299709) % 1000 - 500) * Squire.FINE
 	q._pairs.fill(255)
 	var d: Dictionary = q.to_data()
@@ -54,10 +54,10 @@ func test_a_bad_file_is_refused() -> void:
 		assert_null(Squire.from_data(bad), str(bad))
 	var many: Array = []
 	many.resize(5000)
-	many.fill(1 << 20 | 1)
+	many.fill(1 << 22 | 1 << 12 | 1)
 	var wrong := {"v": [0, 2, "1", null], "fighter": ["nobody", 3, "../knight"], "exp": [-1, 1.5, INF, NAN, Squire.MAX_EXP + 1, "9"], "react": [0, 11, 25, null],
 		"charge": [[], [0, 0], [0, 0, 61], [0, 0, -1], [0, 0, "a"], 5], "pairs": [[5, 5], [-1], [1 << 40], [3], [null], "x", many],
-		"cells": [[1], [-5], [1 << 20], [1.5], [INF], ["a"], [[]], [(Squire.SITS * Squire.ACTS + 1) << 20 | 1], [(Squire.SITS * Squire.ACTS) << 20 | 1 << 10 | 1, 1 << 20 | 1 << 10 | 1], many, {}]}
+		"cells": [[1], [-5], [1 << 22], [1.5], [INF], ["a"], [[]], [(Squire.SITS * Squire.ACTS + 1) << 22 | 1 << 12 | 1], [(Squire.SITS * Squire.ACTS) << 22 | 1 << 12 | 1, 1 << 22 | 1 << 12 | 1], many, {}]}
 	for key: String in wrong:
 		for v: Variant in wrong[key]:
 			var d: Dictionary = good.duplicate(true)
@@ -149,6 +149,8 @@ func _player(sim: Sim, me: int) -> int:
 	var t: Fighter = sim.fighters[1 - me]
 	var st: Stage = sim.stage
 	_habit = false
+	if Squire.foe_does(sim, f) != Squire.Foe.OFF and f.state in [Fighter.State.LANDING, Fighter.State.ATTACK, Fighter.State.AIR_ATTACK, Fighter.State.SKID, Fighter.State.JUMPSQUAT, Fighter.State.SHIELD]:
+		return InputFrame.NEUTRAL  # else the CPU's presses wait in the buffer and come out as his
 	if not Squire.can_choose(f) or Squire.foe_does(sim, t) == Squire.Foe.OFF or Squire.foe_does(sim, f) == Squire.Foe.OFF or t.invincible():
 		return Bot.think(sim, me, Bot.Mode.FIGHT)
 	var toward: int = signi(t.x - f.x) if t.x != f.x else f.facing
@@ -202,16 +204,41 @@ func _means(input: int, f: Fighter, toward: int) -> int:
 	return A.WAIT if absi(x) < 30 else (A.WALK if x * toward > 0 else A.BACK)
 
 
-func test_he_plays_like_his_player() -> void:
+func test_he_plays_like_his_player_soon_and_later() -> void:
 	var q := Squire.new("knight")
-	for n in 16:
-		_watch_player(q, 7001 + n, true)
-	var got := Vector3i.ZERO
-	for n in 6:
-		got += _watch_player(q, 8001 + n, false)
-	print("LIKENESS: %d choices; the Squire makes the same one in %d (%d %%), the CPU in %d (%d %%); level %d" % [got.x, got.y, got.y * 100 / got.x, got.z, got.z * 100 / got.x, q.level()])
-	assert_gt(got.x, 300)
-	assert_gt(got.y, got.z * 3 / 2)
+	var fights := 0
+	for after: int in [3, 10, 30]:
+		while fights < after:
+			_watch_player(q, 7001 + fights, true)
+			fights += 1
+		var got := Vector3i.ZERO
+		for n in 10:
+			got += _watch_player(q, 8001 + n, false)
+		print("LIKENESS after %d fights, level %d: of %d choices the Squire makes the same in %d (%d %%), the CPU in %d (%d %%)" % [after, q.level(), got.x, got.y, got.y * 100 / got.x, got.z, got.z * 100 / got.x])
+		assert_gt(got.x, 150)
+		assert_gt(got.y, got.z * 3 / 2, "after %d fights" % after)
+
+
+## The fight must not feel him: the time is printed, and only far too much of it is red.
+func test_what_it_costs() -> void:
+	var q: Squire = Squire.from_data(_learned().to_data())
+	var sim := Gate.fight("knight", 4)
+	var spent := 0
+	var ticks := 0
+	for n in 2000:
+		if sim.winner() != -1:
+			break
+		var from: int = Time.get_ticks_usec()
+		q.learn(sim, 0)
+		spent += Time.get_ticks_usec() - from
+		ticks += 1
+		sim.step(PackedInt32Array([Bot.think(sim, 0, Bot.Mode.FIGHT), Bot.think(sim, 1, Bot.Mode.FIGHT)]))
+	for i in range(0, q._style.size(), 20):  # a full head
+		q._style[i] = 1 + i % 9
+	var at: int = Time.get_ticks_usec()
+	q.to_data()
+	print("COST learn %d us a tick, a full table to its file %d ms" % [spent / ticks, (Time.get_ticks_usec() - at) / 1000])
+	assert_lt(spent / ticks, 1000)
 
 
 ## A fight of the player's. Learned from, or else: his choices, how many of them the Squire and the CPU make too.
@@ -220,7 +247,6 @@ func _watch_player(q: Squire, seed_value: int, learns: bool) -> Vector3i:
 	var sim := Gate.fight("knight", seed_value)
 	var seat: int = seed_value % 2
 	var cpu := -1
-	var last := -1
 	var was := false
 	for n in 5 * 60 * 60:
 		if sim.winner() != -1:
@@ -235,9 +261,8 @@ func _watch_player(q: Squire, seed_value: int, learns: bool) -> Vector3i:
 			if s.began >= 0:
 				var air: bool = s.from / 60 % 4 != Squire.Me.GROUND
 				if cpu >= 0 and was:  # where he chose by habit
-					var his: int = q.choose(s.from, Squire.IN_AIR if air else Squire.ON_FLOOR, (sim.frame * 7919 + seed_value * 31) % 10000, last)
+					var his: int = q.choose(s.from, Squire.IN_AIR if air else Squire.ON_FLOOR, (sim.frame * 7919 + seed_value * 31) % 10000, s.before)
 					out += Vector3i(1, int((his if his >= 0 else cpu) == s.began), int(cpu == s.began))
-				last = s.began
 			cpu = -1
 			if Squire.can_choose(f):  # the CPU presses on even frames only
 				var odd: int = sim.frame % 2

@@ -125,7 +125,7 @@ func draw_line(k: int, r: Rect2, on: bool) -> void:
 			words = "%d fights, %s" % [p["matches"], Records.clock(p["frames"])]
 		"Squire":
 			var q: Squire = SquireKeep.mine()
-			words = "%s, level %d" % [FighterSelect.shown(q.fighter), q.level()] if q != null else "A fighter who learns from you"
+			words = "%s, level %d" % [FighterSelect.shown(q.fighter), q.level()] if q != null else "He comes with your first fight"
 		"Friends":
 			words = "Who is there, and call them to a fight"
 		"Look up":

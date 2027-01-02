@@ -6,7 +6,7 @@ extends RefCounted
 ## For fights on one device only: he remembers, so a rollback match never asks him. Nothing here touches the sim or its rng.
 
 enum Act { JAB, FTILT, UTILT, DTILT, DASH_ATTACK, FSMASH, USMASH, DSMASH, NAIR, FAIR, BAIR, UAIR, DAIR, NSPECIAL, SSPECIAL, USPECIAL,
-	DSPECIAL, GRAB, JUMP, SHIELD, SPOT, ROLL_IN, ROLL_OUT, AIR_DODGE, WALK, BACK, WAIT }
+	DSPECIAL, GRAB, JUMP, SHIELD, SPOT, ROLL_IN, ROLL_OUT, AIR_DODGE, WALK, BACK, WAIT }  # new ones at the end, with a new VERSION: a cell's number in the file is situation * ACTS + Act
 enum Foe { FREE, ATTACKING, SHIELDING, OPEN, OFF }
 enum Me { GROUND, AIR, LEDGE, OFF }
 
@@ -18,11 +18,14 @@ const SITS := 4 * 3 * 5 * 4 * 3 * 2
 const MAX_BYTES := 8192
 const MAX_CELLS := 1200
 const MAX_LEVEL := 50
-const FULL := 31        # a cell's counts go to here; his player's then halve in that whole situation, so old habits fade
+const FULL := 31        # his player's count of a cell goes to here and then halves in that whole situation, so old habits fade
+const TRIES := 127      # and a score's to here: then the new ones slowly push the old out
 const FINE := 32        # the running score is kept this much finer than the saved one
 const LIMIT := 511      # tenths of a %: a choice's best and worst score
 const LATER := 90       # frames a choice is judged by
-const KO := 400         # tenths of a % a Life is worth
+const STEP := 4         # tenths of a %: so much more brought, and a choice weighs twice as much
+const ENOUGH := 6       # choices seen, or he looks wider
+const KO := 250         # tenths of a % a Life is worth
 const EDGE := 50        # and being over the stage with the foe off it
 const REACT := 12       # frames: no Squire sees what the foe began sooner than this,
 const REACT_SLOW := 24  # and the slowest no later
@@ -53,7 +56,8 @@ class Seen:
 	var sit := 0            # his situation when he last could choose,
 	var start := 0          # as he began to do nothing but move,
 	var from := 0           # and as he began what he began in this frame
-	var last := -1          # his last choice
+	var last := -1          # his last choice,
+	var before := -1        # and the one before it
 	var began := -1         # the choice he began in this frame, or -1
 	var foe := PackedInt32Array()  # what his foe was doing, newest last
 
@@ -76,6 +80,7 @@ var _waiting: Array[PackedInt32Array] = []  # choices still to be judged: cell, 
 var _pick := -1               # -1: as the CPU
 var _until := 0
 var _did := false
+var _saw := -1                # what he last took the foe to be doing
 var _kept := InputFrame.NEUTRAL
 
 
@@ -113,8 +118,10 @@ static func situation(sim: Sim, me: int, doing := -1) -> int:
 	var f: Fighter = sim.fighters[me]
 	var foe: int = Bot._target(sim, me)
 	var t: Fighter = sim.fighters[foe if foe >= 0 else me]
-	var d: int = absi(t.x - f.x) / SUB - Bot._reach(f)
-	var dist: int = 0 if d <= 0 else (1 if d <= 30 else (2 if d <= 90 else 3))
+	var d: int = absi(t.x - f.x) / SUB
+	var near: int = Bot._reach(f)
+	var far: int = maxi(Bot._far(f._moves.get_move(Act.FSMASH + 2)), near + 10)  # where only his longest blows land
+	var dist: int = 0 if d <= near else (1 if d <= far else (2 if d <= far + 60 else 3))
 	var dy: int = (t.y - f.y) / SUB
 	var high: int = 1 if absi(dy) <= 25 else (0 if dy < 0 else 2)
 	var place: int = Me.GROUND if f.ground >= 0 else Me.AIR
@@ -188,6 +195,8 @@ func _watch(sim: Sim, me: int) -> void:
 		var t: int = foe if i == me else me
 		s.began = action(sim, i, s)
 		if s.began >= 0:
+			s.before = s.last
+			s.last = s.began
 			s.from = s.start if s.began >= Act.WALK else s.sit
 			if i == foe:
 				_habits[_face(s.from) * ACTS + s.began] += 1
@@ -225,11 +234,10 @@ func learn(sim: Sim, seat: int, own := false) -> void:
 		learned = mini(learned + 1, MAX_EXP)
 		if not own:
 			_count(cell)
-			if s.last >= 0:
-				_pairs[s.last * ACTS + s.began] = mini(_pairs[s.last * ACTS + s.began] + 1, 255)
+			if s.before >= 0:
+				_pairs[s.before * ACTS + s.began] = mini(_pairs[s.before * ACTS + s.began] + 1, 255)
 			if (s.began == Act.SHIELD or s.began == Act.SPOT or s.began == Act.ROLL_OUT) and t.attacking() and t.state_frame <= 40:
 				react = (react * 7 + clampi(t.state_frame, REACT, REACT_SLOW) + 4) / 8
-		s.last = s.began
 		_waiting.append(PackedInt32Array([cell, sim.frame, f.percent, t.percent, f.lives, t.lives, foe]))
 	if not own and f.state == S.ATTACK and f.move >= 7 and f.move <= 9 and f.state_frame == f._now().charge + 1 and f.hitlag == 0:
 		charge[f.move - 7] = (charge[f.move - 7] * 3 + mini(f.charge, 60) + 2) / 4
@@ -251,7 +259,7 @@ func _judge(sim: Sim, seat: int, w: PackedInt32Array) -> void:
 	var got: int = (t.percent - w[3]) / 100 if t.lives >= w[5] else KO
 	got -= (f.percent - w[2]) / 100 if f.lives >= w[4] else KO
 	got += EDGE * (int(foe_does(sim, t) == Foe.OFF) - int(foe_does(sim, f) == Foe.OFF))
-	var n: int = mini(_tries[w[0]] + 1, FULL)
+	var n: int = mini(_tries[w[0]] + 1, TRIES)
 	_tries[w[0]] = n
 	_score[w[0]] += (clampi(got, -LIMIT, LIMIT) * FINE - _score[w[0]]) / n
 
@@ -261,37 +269,45 @@ func choose(sit: int, acts: Array[int], dice: int, after := -1, habit := -1) -> 
 	var style := PackedInt32Array()
 	var tries := PackedInt32Array()
 	var score := PackedInt32Array()
-	style.resize(ACTS)
-	tries.resize(ACTS)
-	score.resize(ACTS)
 	var seen := 0
 	var sum := 0
 	var tried := 0
-	var hurt: int = sit / 240 % 3
-	for h in 3:  # the same moment at another damage of his tells him something too; his own counts four times
-		for a in acts:
-			var c: int = (sit + (h - hurt) * 240) * ACTS + a
-			var k: int = 4 if h == hurt else 1
-			style[a] += _style[c] * k
-			tries[a] += _tries[c] * k
-			score[a] += _score[c] / FINE * _tries[c] * k
-			seen += _style[c] * k
-			tried += _tries[c] * k
-			sum += _score[c] / FINE * _tries[c] * k
-	if tried < 24:
+	for wide in 3:  # the moment itself; knowing little of it, those like it at any height; then whatever the foe does
+		style.resize(0)
+		style.resize(ACTS)
+		tries.resize(0)
+		tries.resize(ACTS)
+		score.resize(0)
+		score.resize(ACTS)
+		seen = 0
+		sum = 0
+		tried = 0
+		for near in _like(sit, wide):
+			var k: int = 2 if near == sit else 1
+			for a in acts:
+				var c: int = near * ACTS + a
+				if _tries[c] + _style[c] == 0:
+					continue
+				style[a] += _style[c] * k
+				tries[a] += _tries[c] * k
+				score[a] += _score[c] / FINE * _tries[c] * k
+				seen += _style[c] * k
+				tried += _tries[c] * k
+				sum += _score[c] / FINE * _tries[c] * k
+		if tried >= ENOUGH:
+			break
+	if tried < ENOUGH:
 		return -1
 	var mean: int = sum / tried
 	var lv: int = level()
 	var weight := PackedInt32Array()
-	var all: int = 1500 * 24 / (24 + tried) + 60  # the CPU's share: it shrinks as he knows more
+	var all: int = 600 * ENOUGH / (ENOUGH + tried) + 6 * lv  # the CPU's share: it shrinks as he knows more
 	var cpu: int = all
 	for a in acts:
-		var w: int = 1000 * style[a] / maxi(seen, 1) + 5 + (MAX_LEVEL - lv) / 6  # a little for what his player never does, less as he rises
+		var w: int = 1000 * style[a] / maxi(seen, 1) + 4  # a little for what his player never does
 		if after >= 0 and seen > 0:
 			w += 20 * mini(_pairs[after * ACTS + a], 10)
-		var better: int = (score[a] - mean * tries[a]) / (tries[a] + 16) * lv / MAX_LEVEL  # tenths of a %, drawn to none while seldom tried
-		var step: int = clampi(better / 8, -6, 6)
-		w = w << step if step >= 0 else w >> -step
+		w = _by_score(w, score[a] - mean * tries[a], tries[a])
 		if habit >= 0 and ANSWERS.has(habit) and a in ANSWERS[habit]:
 			w *= 2
 		weight.append(w)
@@ -304,6 +320,25 @@ func choose(sit: int, acts: Array[int], dice: int, after := -1, habit := -1) -> 
 		if at < 0:
 			return acts[i]
 	return -1
+
+
+## `weight` times two for so many tenths of a % that it brings more than the rest, half for so many less. Drawn to none while seldom tried, and at
+## a low level: first he plays as his player does, then better.
+func _by_score(weight: int, sum: int, tries: int) -> int:
+	var step: int = clampi(sum / (tries + 16) * level() * level() / (MAX_LEVEL * MAX_LEVEL * STEP), -6, 6)
+	return weight << step if step >= 0 else weight >> -step
+
+
+## `sit` and the situations like it: at another damage of his; `wide` 1: and of the foe's, and at any height; 2: and whatever the foe does.
+static func _like(sit: int, wide: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for damage in 6 if wide > 0 else 3:
+		var d: int = damage if wide > 0 else sit / 720 * 3 + damage
+		for foe in Foe.OFF if wide > 1 else 1:
+			var e: int = foe if wide > 1 else sit / 12 % 5
+			for high in 3 if wide > 0 else 1:
+				out.append(((d * 4 + sit / 60 % 4) * 5 + e) * 12 + (high if wide > 0 else sit / 4 % 3) * 4 + sit % 4)
+	return out
 
 
 ## What the foe does most in such a moment, if that is clear by now (three times, and half of all), else -1.
@@ -345,7 +380,7 @@ func _think(sim: Sim, seat: int) -> int:
 		return InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.c_dir(_kept))
 	var late: int = reaction()
 	if over and f.ground >= 0 and _unseen(sim, seat, t, late) and InputFrame.buttons(cpu) & (InputFrame.SHIELD | InputFrame.SPECIAL) != 0 and not f.shielding() and f.state != S.SPECIAL:
-		cpu = InputFrame.NEUTRAL  # the CPU has seen the blow at once: he has not yet
+		cpu = _kept if InputFrame.buttons(_kept) & (InputFrame.SHIELD | InputFrame.SPECIAL) == 0 else InputFrame.NEUTRAL  # the CPU has seen the blow at once: he has not yet, and goes on
 	if _pick == Act.SHIELD and sim.frame < _until and (f.state in Bot.ACT_STATES or f.state == S.SHIELD):
 		return InputFrame.pack(InputFrame.SHIELD, 0, 0)
 	if _pick == Act.JUMP and f.state == S.JUMPSQUAT and t.y < f.y - 30 * SUB:
@@ -359,9 +394,13 @@ func _think(sim: Sim, seat: int) -> int:
 	var toward: int = signi(t.x - f.x) if t.x != f.x else f.facing
 	var ahead: int = (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) / SUB
 	var behind: int = (f.x - st.floor_left if toward > 0 else st.floor_right - f.x) / SUB
+	var sees: int = s.foe[maxi(s.foe.size() - 1 - late, 0)]
+	if sees != _saw and (_pick == -1 or _pick in MOVES):
+		_until = 0  # something new: he thinks again
+	_saw = sees
 	if sim.frame >= _until:
 		var fail: bool = _pick >= 0 and not _did and not _pick in MOVES  # nothing came of it: the CPU for a while
-		var sit: int = situation(sim, seat, s.foe[maxi(s.foe.size() - 1 - late, 0)])
+		var sit: int = situation(sim, seat, sees)
 		var dice: int = (Bot._dice(sim.frame * 16, seat + 16, Bot._salt(sim)) * 100 + Bot._dice(sim.frame * 16, seat + 32, Bot._salt(sim)))
 		_pick = -1 if fail else choose(sit, _can(f, ahead, behind), dice, s.last, _habit(_face(situation(sim, foe))))
 		_did = false
@@ -432,7 +471,7 @@ static func _press(sim: Sim, f: Fighter, t: Fighter, act: int, toward: int, ahea
 
 
 ## Everything he keeps, at most MAX_BYTES of JSON: whole numbers, and his fighter's name. A cell is one number: its distance from the cell
-## before it, then 10 bits of score, 5 of tries, 5 of style. What he knows least about goes first when it is too much.
+## before it, then 10 bits of score, 7 of tries, 5 of style. What he knows least about goes first when it is too much.
 func to_data() -> Dictionary:
 	var pairs: Array = []
 	for i in _pairs.size():
@@ -442,7 +481,7 @@ func to_data() -> Dictionary:
 	var known := PackedInt64Array()  # the best known first
 	for i in _style.size():
 		if _style[i] + _tries[i] > 0:
-			known.append((FULL * 3 - _style[i] * 2 - _tries[i]) << 20 | i)
+			known.append((FULL * 2 + TRIES - _style[i] * 2 - _tries[i]) << 20 | i)
 	known.sort()
 	var fits := 0
 	var most: int = mini(known.size(), MAX_CELLS)
@@ -463,7 +502,7 @@ func _cells(known: PackedInt64Array) -> Array:
 	var out: Array = []
 	var before := -1
 	for i: int in at:
-		out.append((i - before) << 20 | (clampi(_score[i] / FINE, -LIMIT, LIMIT) + 512) << 10 | _tries[i] << 5 | _style[i])
+		out.append((i - before) << 22 | (clampi(_score[i] / FINE, -LIMIT, LIMIT) + 512) << 12 | _tries[i] << 5 | _style[i])
 		before = i
 	return out
 
@@ -497,13 +536,13 @@ static func from_data(d: Variant) -> Squire:
 		out._pairs[at] = int(v) & 255
 	at = -1
 	for v: Variant in d.cells:
-		if not _whole(v, 1 << 20, (SITS * ACTS + 1) << 20):
+		if not _whole(v, 1 << 22, (SITS * ACTS + 1) << 22):
 			return null
-		at += int(v) >> 20
-		var score: int = (int(v) >> 10 & 1023) - 512
-		if at >= SITS * ACTS or score < -LIMIT or int(v) & 1023 == 0:
+		at += int(v) >> 22
+		var score: int = (int(v) >> 12 & 1023) - 512
+		if at >= SITS * ACTS or score < -LIMIT or int(v) & 4095 == 0:
 			return null
 		out._score[at] = score * FINE
-		out._tries[at] = int(v) >> 5 & 31
+		out._tries[at] = int(v) >> 5 & 127
 		out._style[at] = int(v) & 31
 	return out if out.to_data().cells.size() == d.cells.size() else null  # too big: to_data() would have left some out

@@ -64,6 +64,51 @@ func test_a_broken_file_is_put_aside() -> void:
 		DirAccess.remove_absolute(FILE + ".bad")
 
 
+## Who has chosen none gets the fighter of his first finished fight, with what that fight showed.
+func test_one_comes_by_himself() -> void:
+	var sim := Sim.new(2, 1, 3, Tuning.from_file(), null, PackedStringArray(["monk", "knight"]))
+	for n in 300:
+		SquireKeep.watch(sim)
+		sim.step(PackedInt32Array([InputFrame.pack(0, 80, 0), InputFrame.NEUTRAL]))
+	SquireKeep.leave()
+	assert_null(SquireKeep.mine(), "the fight is not over")
+	SquireKeep.on_match_over({})
+	assert_eq(SquireKeep.mine().fighter, "monk")
+	assert_gt(SquireKeep.mine().learned, 0)
+	var had: int = SquireKeep.mine().learned
+	SquireKeep.load_file()
+	assert_eq(SquireKeep.mine().learned, had, "saved")
+
+
+## Online he learns what he would from the certain fight seen straight through, though the session guesses and steps back.
+func test_online_he_sees_the_certain_frames_once() -> void:
+	var names := PackedStringArray(["knight", "knight"])
+	var peers: Array[Rollback] = []
+	for i in 2:
+		peers.append(Rollback.new(Sim.new(2, 5, 3, Tuning.from_file(), null, names), i, 2))
+	SquireKeep.choose("knight")
+	var hub := LoopbackTransport.hub(3, 4, 2, 20)
+	var nets: Array[LoopbackTransport] = [LoopbackTransport.new(hub, 0), LoopbackTransport.new(hub, 1)]
+	for t in 1200:
+		LoopbackTransport.step(hub)
+		for k in 2:
+			for m: Array in nets[k].poll():
+				peers[k].read_packet(m[0], m[1])
+			if peers[k].tick(Bot.think(peers[k].sim, k, Bot.Mode.FIGHT)) and k == 0:
+				SquireKeep.watch_online(peers[0])
+			nets[k].send(1 - k, peers[k].make_packet(1 - k))
+	assert_gt(peers[0].rollbacks, 5)
+	var last: int = SquireKeep._shadow.frame
+	assert_gt(last, 900)
+	var q := Squire.new("knight")
+	var sim := Sim.new(2, 5, 3, Tuning.from_file(), null, names)
+	for f in last + 1:
+		q.learn(sim, 0)
+		sim.step(PackedInt32Array([peers[0]._inputs[0][f], peers[0]._inputs[1][f]]))
+	assert_gt(q.learned, 10)
+	assert_eq(SquireKeep.mine().to_data(), q.to_data())
+
+
 func test_the_fight_against_him() -> void:
 	SquireKeep.choose("knight")
 	var main: Node = add_child_autofree(load("res://view/main.tscn").instantiate())

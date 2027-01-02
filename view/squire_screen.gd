@@ -77,8 +77,8 @@ func step_line(k: int, d: int) -> bool:
 func draw_head(_p: int) -> void:
 	var q: Squire = SquireKeep.mine()
 	if q == null:
-		_pixels(LABEL_X, 104.0, "One fighter of your own, who learns from you", Tempest.CREAM)
-		_pixels(LABEL_X, 142.0, "Play him, and he fights more and more like you", QUIET)
+		_pixels(LABEL_X, 104.0, "He learns from you, and fights more and more like you", Tempest.CREAM)
+		_pixels(LABEL_X, 142.0, "The fighter of your first fight becomes yours. Or choose now", QUIET)
 	elif q.fighter != _who:
 		_pixels(LABEL_X, 104.0, "Your Squire is %s, level %d" % [FighterSelect.shown(q.fighter), q.level()], Tempest.CREAM)
 		_pixels(LABEL_X, 142.0, "With another fighter he forgets all he has learned", Tempest.GOLD)
