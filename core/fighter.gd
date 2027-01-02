@@ -917,7 +917,6 @@ func drawn() -> Array:
 	return [plain, t, facing] if plain != "" and _body.has(plain) else []
 
 
-## Strip `anim` spread over `frames` frames of the state.
 ## Braking out of a run or turning in one: the frame to show of a strip `length` long, so that its last one comes as he stands.
 ## How long that takes goes by his speed and his grip.
 func braked(length: int) -> int:
@@ -926,6 +925,7 @@ func braked(length: int) -> int:
 	return mini(state_frame * (length - 1) / maxi(last, 1), length - 1)
 
 
+## Strip `anim` spread over `frames` frames of the state.
 func _paced(anim: String, frames: int) -> Array:
 	return [anim, state_frame * _body.length(anim) / maxi(frames, 1), facing] if _body.has(anim) else []
 
