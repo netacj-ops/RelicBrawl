@@ -126,6 +126,12 @@ func test_what_works_is_chosen_more_and_what_fails_less() -> void:
 	assert_gt(_share(q, sit, A.DTILT), even + 15)
 	assert_lt(_share(q, sit, A.FTILT), even / 2)
 	assert_gt(_share(q, sit, A.DTILT), _share(q, sit, A.JAB), "his player's way stays his")
+	var left: int = _share(q, sit, -1)
+	q._tries[sit * Squire.ACTS + Squire._cpu_slot(sit)] = 60
+	q._score[sit * Squire.ACTS + Squire._cpu_slot(sit)] = 100 * Squire.FINE
+	assert_gt(_share(q, sit, -1), left, "where the CPU does better, he leaves it to the CPU")
+	assert_false(Squire._cpu_slot(sit) in Squire.ON_FLOOR)
+	assert_false(Squire._cpu_slot(sit + 60) in Squire.IN_AIR)
 
 
 func test_a_blow_is_counted_and_scored_by_what_it_brought() -> void:
