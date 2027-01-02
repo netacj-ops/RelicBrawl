@@ -64,6 +64,7 @@ class Seen:
 	var foe := PackedInt32Array()  # what his foe was doing, newest last
 
 
+static var X := ""
 var fighter := ""
 var learned := 0         # choices he has learned from
 var react := REACT       # frames his player takes to answer an attack
@@ -93,6 +94,7 @@ var _until := 0
 var _did := false
 var _saw := -1                # what he last took the foe to be doing
 var _kept := InputFrame.NEUTRAL
+var _own := false
 
 
 func _init(who := "") -> void:
@@ -111,6 +113,8 @@ func level() -> int:
 
 ## The frames he sees the foe's moves late: his player's own, never under REACT, more at a low level.
 func reaction() -> int:
+	if "R" in X:
+		return clampi(react - (react - REACT) * maxi(level() - HALF, 0) / HALF, REACT + (MAX_LEVEL - level()) / 4, REACT_SLOW)
 	return clampi(maxi(react, REACT + (MAX_LEVEL - level()) / 4), REACT, REACT_SLOW)
 
 
@@ -300,6 +304,7 @@ func learn(sim: Sim, seat: int, own := false) -> void:
 	var foe: int = Bot._target(sim, seat)
 	if foe < 0 or not _seen.has(seat) or paused:
 		return
+	_own = own
 	var s: Seen = _seen[seat]
 	var f: Fighter = sim.fighters[seat]
 	var t: Fighter = sim.fighters[foe]
@@ -312,7 +317,8 @@ func learn(sim: Sim, seat: int, own := false) -> void:
 				_pairs[s.before * ACTS + s.began] = mini(_pairs[s.before * ACTS + s.began] + 1, 255)
 			if (s.began == Act.SHIELD or s.began == Act.SPOT or s.began == Act.ROLL_OUT) and t.attacking() and t.state_frame <= 40:
 				react = (react * 7 + clampi(t.state_frame, REACT, REACT_SLOW) + 4) / 8
-		_waiting.append(PackedInt32Array([cell, sim.frame, f.percent, t.percent, f.lives, t.lives, foe]))
+		if not own or not "B" in X:
+			_waiting.append(PackedInt32Array([cell, sim.frame, f.percent, t.percent, f.lives, t.lives, foe]))
 	if not own and f.state == S.ATTACK and f.move >= 7 and f.move <= 9 and f.state_frame == f._now().charge + 1 and f.hitlag == 0:
 		charge[f.move - 7] = (charge[f.move - 7] * 3 + mini(f.charge, 60) + 2) / 4
 	while not _waiting.is_empty() and (sim.frame - _waiting[0][1] >= LATER or sim.winner() != -1):
@@ -346,6 +352,7 @@ func choose(sit: int, acts: Array[int], dice: int, after := -1, habit := -1) -> 
 	var seen := 0
 	var sum := 0
 	var tried := 0
+	var left := Vector2i.ZERO
 	for wide in 3:  # the moment itself; knowing little of it, those like it at any height; then whatever the foe does
 		style.resize(0)
 		style.resize(ACTS)
@@ -356,8 +363,12 @@ func choose(sit: int, acts: Array[int], dice: int, after := -1, habit := -1) -> 
 		seen = 0
 		sum = 0
 		tried = 0
+		left = Vector2i.ZERO
 		for near in _like(sit, wide):
 			var k: int = 2 if near == sit else 1
+			if "B" in X:
+				var c0: int = near * ACTS + _cpu_slot(sit)
+				left += Vector2i(_tries[c0], _score[c0] / FINE * _tries[c0]) * k
 			for a in acts:
 				var c: int = near * ACTS + a
 				if _tries[c] + _style[c] == 0:
@@ -372,10 +383,12 @@ func choose(sit: int, acts: Array[int], dice: int, after := -1, habit := -1) -> 
 			break
 	if tried < ENOUGH:
 		return -1
-	var mean: int = sum / tried
+	var mean: int = (sum + left.y) / (tried + left.x)
 	var lv: int = level()
 	var weight := PackedInt32Array()
 	var all: int = 600 * ENOUGH / (ENOUGH + tried) + 2 * lv + 8 * maxi(lv - HALF, 0)  # the CPU's share: it shrinks as he knows more
+	if left.x > 0:
+		all = _by_score(all, left.y - mean * left.x, left.x)
 	var cpu: int = all
 	var follow := 0  # how often anything came after his last choice
 	if after >= 0:
@@ -423,6 +436,10 @@ static func _like(sit: int, wide: int) -> PackedInt32Array:
 	return out
 
 
+static func _cpu_slot(sit: int) -> int:
+	return Act.NAIR if sit / 60 % 4 == Me.GROUND else Act.JAB
+
+
 ## What the foe does most in such a moment, if that is clear by now (three times, and half of all), else -1.
 func _habit(face: int) -> int:
 	var all := 0
@@ -461,7 +478,7 @@ func _think(sim: Sim, seat: int) -> int:
 	if f.state == S.ATTACK and f.move >= 7 and f.move <= 9 and f.charging() and f.charge < charge[f.move - 7]:
 		return InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.c_dir(_kept))
 	var late: int = reaction()
-	if over and f.ground >= 0 and _unseen(sim, seat, t, late) and InputFrame.buttons(cpu) & (InputFrame.SHIELD | InputFrame.SPECIAL) != 0 and not f.shielding() and f.state != S.SPECIAL:
+	if not "L" in X and over and f.ground >= 0 and _unseen(sim, seat, t, late) and InputFrame.buttons(cpu) & (InputFrame.SHIELD | InputFrame.SPECIAL) != 0 and not f.shielding() and f.state != S.SPECIAL:
 		cpu = _kept if InputFrame.buttons(_kept) & (InputFrame.SHIELD | InputFrame.SPECIAL) == 0 else InputFrame.NEUTRAL  # the CPU has seen the blow at once: he has not yet, and goes on
 	if _pick == Act.SHIELD and sim.frame < _until and (f.state in Bot.ACT_STATES or f.state == S.SHIELD):
 		return InputFrame.pack(InputFrame.SHIELD, 0, 0)
@@ -484,7 +501,9 @@ func _think(sim: Sim, seat: int) -> int:
 		var fail: bool = _pick >= 0 and not _did and not _pick in MOVES  # nothing came of it: the CPU for a while
 		var sit: int = situation(sim, seat, sees)
 		var dice: int = (Bot._dice(sim.frame * 16, seat + 16, Bot._salt(sim)) * 100 + Bot._dice(sim.frame * 16, seat + 32, Bot._salt(sim)))
-		_pick = -1 if fail else choose(sit, _can(f, ahead, behind), dice, s.last, _habit(_face(situation(sim, foe))))
+		_pick = -1 if fail or "N" in X else choose(sit, _can(f, ahead, behind), dice, s.last, _habit(_face(situation(sim, foe))))
+		if _own and "B" in X and not fail:
+			_waiting.append(PackedInt32Array([sit * ACTS + (_pick if _pick >= 0 else _cpu_slot(sit)), sim.frame, f.percent, t.percent, f.lives, t.lives, foe]))
 		_did = false
 		_until = sim.frame + (MOVE_TIME if _pick in MOVES or _pick == -1 else (24 if _pick == Act.DASH_ATTACK else TRY_TIME))
 	return cpu if _pick == -1 else _press(sim, f, t, _pick, toward, ahead, behind)
