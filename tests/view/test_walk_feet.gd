@@ -48,7 +48,7 @@ func test_the_planted_foot_stays_put_on_the_slowed_walks() -> void:
 		assert_almost_eq(ticks * _pace(id), 5 * cycle, _pace(id), "%s: five cycles cover five times the ground his feet are drawn to cover" % id)
 		assert_eq(shown.size(), each.size(), "%s: every drawing is seen at full stick" % id)
 		assert_lt(int(shown.values().max()), 5 * 6, "%s: no drawing stands longer than a tenth of a second" % id)
-		assert_between(ticks / 5.0, 30.0, 45.0, "%s: 3 to 4 steps a second, as the Jarl; the Knight, 113 %% as big at his old speed, a little under" % id)
+		assert_between(ticks / 5.0, 24.0, 45.0, "%s: 3 to 5 steps a second, as the Jarl" % id)
 
 
 ## The foot under the Knight goes back in steps: two drawings between standing on it and pushing off (tools/art/atlas/knight_run_in.py).
@@ -61,13 +61,13 @@ func test_the_knights_run_has_its_in_betweens_and_its_old_pace() -> void:
 	assert_almost_eq(cycle, 193.9, 0.5, "two steps cover the ground they did, 113 % as big")
 
 
-func test_the_jarl_keeps_his_speed_and_his_feet_cover_what_they_are_drawn_to() -> void:
-	assert_eq(int(Sim.fighter_def("huscarl").tuning.walk_speed), 260)
-	assert_eq(float(_walk("huscarl").ground), 8.82)
+func test_the_jarls_speed_and_strides() -> void:
+	assert_eq(int(Sim.fighter_def("huscarl").tuning.walk_speed), 395)
+	assert_eq(float(_walk("huscarl").ground), 10.14, "15 % longer strides, 1 Jan 2027")
 	assert_eq(_walk("monk").has("ground"), false, "the Shaolin's dance goes by the clock")
 
 
 func test_the_shaolins_dance_keeps_up_with_his_faster_walk() -> void:
 	# The owner, 23 Dec 2026: "Monk's walk needs to be a little faster." 300 with a dance of 87 ticks, now a quarter faster both.
-	assert_eq(int(Sim.fighter_def("monk").tuning.walk_speed), 375)
-	assert_almost_eq(float(_walk("monk").len) * 375.0, 87.0 * 300.0, 375.0, "a round of the dance covers the same ground, to a tick")
+	assert_eq(int(Sim.fighter_def("monk").tuning.walk_speed), 545)  # and faster again on 1 Jan 2027
+	assert_almost_eq(float(_walk("monk").len) * 545.0, 87.0 * 300.0, 545.0, "a round of the dance covers the same ground, to a tick")

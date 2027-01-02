@@ -67,7 +67,7 @@ func test_he_rolls_forward_behind_the_foe() -> void:
 	assert_gt(game.frames[1].z_index, game.frames[0].z_index, "and in front again")
 
 
-## The owner on his first walk: "to quick not like a real character". A loop is two strides, four steps: over half a second.
+## The owner on his first walk: "to quick not like a real character". A loop is two strides, four steps: near half a second (1 Jan 2027: "the walk of all characters is to slow").
 func test_he_walks_at_a_mans_pace() -> void:
 	var game := _game()
 	var f: Fighter = game.sim.fighters[0]
@@ -80,7 +80,7 @@ func test_he_walks_at_a_mans_pace() -> void:
 	while game._phase[0] - from < game._cycle_frames(0, "walk") and ticks < 200:
 		game._advance_phase(0)
 		ticks += 1
-	assert_between(ticks, 32, 60)
+	assert_between(ticks, 24, 60)
 
 
 ## A foe his leap drove into the floor: lower by his own depth, cut off at the floor, his tag down with him; then as before.
