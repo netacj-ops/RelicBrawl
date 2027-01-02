@@ -2860,10 +2860,10 @@ func _anim(i: int, f: Fighter) -> Array:
 			return ["run", 0.0, face, false]
 		S.RUN_TURN:
 			if _has(i, "turn_run"):
-				return ["turn_run", t, face, false]
-			return [_skid(i, t), t, -face if f.vx * f.facing < 0 else face, false]
+				return ["turn_run", float(f.braked(_len(i, "turn_run"))), face, false]
+			return [_skid(i, t), float(f.braked(_len(i, "skid"))), -face if f.vx * f.facing < 0 else face, false]
 		S.SKID:
-			return [_skid(i, t), t, face, false]
+			return [_skid(i, t), float(f.braked(_len(i, "skid"))), face, false]
 		S.AIR:
 			if f.stool_wait > 0 and f.vy < 0 and _has(i, "footstool_jump"):  # the spring off a head, over its 8 frames
 				return ["footstool_jump", float(Fighter.STOOL_WAIT - f.stool_wait) * _len(i, "footstool_jump") / Fighter.STOOL_WAIT, face, false]

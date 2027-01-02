@@ -833,8 +833,10 @@ func drawn() -> Array:
 			return _paced("turn", TURN_DASH_FRAMES) if _body.has("turn") else ["run", 0, facing]
 		State.RUN_TURN:
 			if _body.has("turn_run"):
-				return ["turn_run", t, facing]
-			return ["skid", t, -facing if vx * facing < 0 else facing]
+				return ["turn_run", braked(_body.length("turn_run")), facing]
+			return ["skid", braked(_body.length("skid")), -facing if vx * facing < 0 else facing]
+		State.SKID:
+			return ["skid", braked(_body.length("skid")), facing]
 		State.AIR:
 			if stool_wait > 0 and vy < 0 and _body.has("footstool_jump"):
 				return ["footstool_jump", (STOOL_WAIT - stool_wait) * _body.length("footstool_jump") / STOOL_WAIT, facing]
@@ -916,6 +918,14 @@ func drawn() -> Array:
 
 
 ## Strip `anim` spread over `frames` frames of the state.
+## Braking out of a run or turning in one: the frame to show of a strip `length` long, so that its last one comes as he stands.
+## How long that takes goes by his speed and his grip.
+func braked(length: int) -> int:
+	var each: int = maxi(_t.traction * (_t.run_turn_brake if state == State.RUN_TURN else _t.stop_brake) / 100, 1)
+	var last: int = state_frame + (absi(vx) + each - 1) / each - 1
+	return mini(state_frame * (length - 1) / maxi(last, 1), length - 1)
+
+
 func _paced(anim: String, frames: int) -> Array:
 	return [anim, state_frame * _body.length(anim) / maxi(frames, 1), facing] if _body.has(anim) else []
 
