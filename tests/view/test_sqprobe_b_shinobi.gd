@@ -1,0 +1,11 @@
+extends "res://tests/view/squire_gate.gd"
+
+
+func test_probe() -> void:
+	Squire.T_STEP = 2
+	var q := trained("shinobi")
+	var won := 0
+	for n in 90:
+		won += int(play(q, 301 + n, true, false) == 1)
+	print("PROBE b shinobi: %d of 90, level %d" % [won, q.level()])
+	assert_gt(won, 0)
