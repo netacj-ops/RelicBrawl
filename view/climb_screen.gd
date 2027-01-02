@@ -13,6 +13,7 @@ func _init() -> void:
 	top = 300.0
 	pitch = 50.0
 	row("Climb", _climb)
+	row("The world's best", func() -> void: Menu.over(self, TopScreen.new()))
 	var q: Squire = SquireKeep.mine()
 	if q != null:
 		var name: String = Profile.name_of()

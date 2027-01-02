@@ -77,6 +77,7 @@ const LIGHTS := -34  # the next torches catch, from the eye's coming
 const WAKES := Vector2i(-24, 0)  # and the head between them, out of its eyes
 const FLARE := 16  # ticks it flares as the fight begins
 const WORDS := 42  # ticks after the eye has come: the words are there and the ribbon goes across
+const SLIDE := 48  # Squire Conquest: the heads that changed places go to their new floors
 const WAIT := 360  # and the fight begins by itself
 
 var wait := Ticker.new(Vector2(StageView.SCREEN.x / 2.0, 488.0))  # while the fighters are still being read (view/main.gd)
@@ -112,6 +113,7 @@ var _wisps := Node2D.new()
 var _layers: Array[Node2D] = []
 var _seals: Array[Node2D] = []  # WON
 var _climb := {}  # SquireClimb.tower(): Squire Conquest's floors in place of a run's
+var _land := 0  # the eye is there; the heads' slide comes before _come
 var _top := 0.0  # START: where the eye sets off
 var _left: Label = null  # how many are above him
 
@@ -137,6 +139,9 @@ func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.STA
 			_come = mini(_come, DOWN.x + FLOOR * (1 - climb.by))
 	elif kind == Kind.WON and not _calm:
 		_come = UP.y
+	_land = _come
+	if not climb.is_empty() and not (climb.slides.is_empty() and climb.fresh.is_empty()):
+		_come += SLIDE - WAKES.x
 	var sharp := ShaderMaterial.new()
 	sharp.shader = CloseView.SHARP
 	_world.material = sharp
@@ -170,6 +175,10 @@ func _init(stage_id: String, seats: Array[Dictionary], at: int, kind := Kind.STA
 	if not climb.is_empty():
 		_left = CloseView.word(SquireClimb.heading(climb.was).to_upper(), 26, "cream", MapScreen.LABEL_X, 98.0)
 		add_child(_left)
+	if not climb.is_empty():
+		var mark := Node2D.new()
+		_layer(_draw_mark.bind(mark), null, self, mark)
+		mark.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_ribbon = MenuFx.Ribbon.new(Rect2(WALL - 16.0, 452 if _low else 402, 300, 42), "FIGHT" if kind <= Kind.CLIMB else "CONTINUE")
 	var name: String = "CONQUERED" if kind == Kind.WON else FighterSelect.shown(seats[1].fighter).to_upper()
 	var size := 46
@@ -325,14 +334,14 @@ func _step() -> void:
 func _show() -> void:
 	var to: float = eye(_floor)
 	if _from >= 0:
-		var u: float = Transition.smooth(pow(_part(_t, CLIMB, _come), 0.85))
+		var u: float = Transition.smooth(pow(_part(_t, CLIMB, _land), 0.85))
 		if _calm:  # no travel: one floor fades into the other
-			u = float(_t >= (CLIMB + _come) / 2)
-			var dim: float = 1.0 - sin(PI * _part(_t, CLIMB, _come))
+			u = float(_t >= (CLIMB + _land) / 2)
+			var dim: float = 1.0 - sin(PI * _part(_t, CLIMB, _land))
 			_world.modulate = Color(dim, dim, dim)
 		to = lerpf(eye(_from), to, u)
 	elif _kind == Kind.START:
-		to = to if _calm else lerpf(_top, to, Transition.smooth(_part(_t, DOWN.x, _come)))
+		to = to if _calm else lerpf(_top, to, Transition.smooth(_part(_t, DOWN.x, _land)))
 	elif _kind == Kind.WON and not _calm:
 		to = lerpf(eye(0), to, Transition.smooth(_part(_t, UP.x, UP.y)))
 	elif _kind == Kind.LOST and not _calm:  # it sinks a little
@@ -393,18 +402,42 @@ func _head(n: Node2D, who: String, at: Vector2, row: int, ink: Color) -> void:
 func _who(on: int) -> String:
 	if (_kind == Kind.WON and on == _floor) or (_kind == Kind.LOST and on == _floor - 1):
 		return _seats[0].fighter
-	var foes: PackedStringArray = Ladder.foes if _climb.is_empty() else _climb.heads
+	var foes: PackedStringArray = Ladder.foes if _climb.is_empty() else _climb.old if _t < _land else _climb.heads
 	return foes[on] if on < foes.size() else ""
 
 
+## Squire Conquest: how far the heads that changed places are, 0 to 1.
+func _slid() -> float:
+	return float(_t >= _land) if _calm else Transition.smooth(_part(_t, _land, _land + SLIDE))
+
+
+## The foot of a floor's head.
+func _spot(on: int) -> Vector2:
+	var y: float = SILLS[on]
+	if _t >= _land and _climb.get("slides", {}).has(on):
+		y = roundf(lerpf(SILLS[_climb.slides[on]], y, _slid()))
+	return Vector2(ARCH, y)
+
+
+## The player's own head in Squire Conquest, and how far he has gone up or down.
+func _draw_mark(n: Node2D) -> void:
+	var on: int = _climb.mine
+	if _t < _land or on < 0 or on >= SILLS.size():
+		return
+	var words: String = "You" if _climb.up == 0 else "You, %s %d" % ["up" if _climb.up > 0 else "down", absi(_climb.up)]
+	CloseView.say(n, ARCH + 158.0, _spot(on).y - cam - 52.0, words, Tempest.GOLD)
+
+
 func _broken(on: int) -> bool:
+	if not _climb.is_empty():
+		return on == _from and _t >= DIE.y and _t < _land  # he lives on, a floor lower
 	return on < _floor and not (_kind == Kind.LOST and on == _floor - 1) and not (on == _from and _t < DIE.y)
 
 
 ## The stone of a floor's head: cold above, darker as it dies, dark below.
 func _stone(on: int) -> Color:
 	var dark: float = float(_broken(on))
-	if on == _from:
+	if on == _from and (_climb.is_empty() or _t < _land):
 		dark = _part(_t, DIE.x, DIE.y + 6)
 	return Color(0.66, 0.66, 0.72).lerp(Color(0.42, 0.41, 0.43), dark)
 
@@ -412,6 +445,8 @@ func _stone(on: int) -> Color:
 ## How hot a floor's head is: the one the eye comes to wakes and stays lit, never quite even; the beaten one's dies; the two above hold an ember.
 func _heat(on: int) -> float:
 	var breath: float = 0.84 if _calm else 0.84 + 0.08 * sin(_clock * 0.031) + 0.06 * sin(_clock * 0.083 + 1.0)
+	if on == _climb.get("mine", -1) and _t >= _land:
+		return 0.4 * breath * _part(_t, _land, _land + SLIDE)
 	if on == _floor:
 		var woke: float = 1.0 if _kind == Kind.LOST else _part(_t, _come + WAKES.x, _come + WAKES.y)  # over all of it in 0.4 s
 		return woke * (lerpf(1.0, breath, _part(_t, _come, _come + 50)) + 0.45 * Transition.smooth(_part(_gone, 0, FLARE)))
@@ -423,9 +458,9 @@ func _heat(on: int) -> float:
 ## Every head that glows: [whose, its foot, how hot, how bright the torches beside it].
 func _lit() -> Array[Array]:
 	var all: Array[Array] = []
-	for on in range(_floor if _from < 0 else _from, mini(_floor + 3, SILLS.size())):
+	for on in range(maxi(mini(_floor if _from < 0 else _from, _climb.get("mine", _floor)), 0), mini(_floor + 3, SILLS.size())):
 		if _heat(on) > 0.0 and _on_screen(on):
-			all.append([_who(on), Vector2(ARCH, SILLS[on]), _heat(on), minf(_torch(on, 0), 1.0) if on <= _floor else 0.0])
+			all.append([_who(on), _spot(on), _heat(on), minf(_torch(on, 0), 1.0) if on <= _floor else 0.0])
 	if _low and _kind == Kind.START:
 		all.append([_seats[0].fighter, GATE, _heat(_floor), 0.3 * _heat(_floor)])
 	return all
@@ -466,7 +501,7 @@ func _draw_things() -> void:
 			continue
 		for k in 2:
 			n.draw_texture_rect(_torches, Rect2(_torch_at(on, k) - Vector2(9, 0), Vector2(-18 if k == 0 else 18, 40)), false)
-		_head(n, _who(on), Vector2(ARCH, SILLS[on]), int(_broken(on)), _stone(on))
+		_head(n, _who(on), _spot(on), int(_broken(on)), Color(_stone(on), _slid() if _t >= _land and on in _climb.get("fresh", []) else 1.0))
 		if _kind == Kind.WON:
 			_banner(n, on, _seats[0].colour, _unrolled(on))
 		elif _kind == Kind.LOST and on == _floor - 1 and not _calm:

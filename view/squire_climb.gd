@@ -15,7 +15,7 @@ const LOW := 4  # the painted floor a foe stands on while there are enough above
 static var now: SquireClimb = null  # where there is a server for it
 static var on := false
 
-var me := {}  # {place, rating, held, fell} as last told, {}: nothing yet
+var me := {}  # {id, place, rating, held, fell} as last told, {}: nothing yet
 var floors: Array[Dictionary] = []  # some round him, the highest first: {id, place, fighter, level, rating, name, card, alt, won, lost}
 var all := 0
 var foe := {}  # who comes next, or is fought
@@ -23,7 +23,9 @@ var table: Squire = null  # his
 var ticket := ""
 var other := false  # the server gave another foe than the one on show
 var moved := {}  # {from, to}: what the last fight did
-var beaten := ""  # the fighter of the last foe
+var beaten := {}  # the last foe
+var best: Array[Dictionary] = []  # the world's first hundred
+var _tops := false  # they were asked for
 var away := Vector3i.ZERO  # since his last visit: floors up, fights held, fights lost
 var said := ""
 var _next := 0
@@ -83,6 +85,16 @@ func busy() -> bool:
 	return _doing != ""
 
 
+## The world's first hundred.
+func top() -> void:
+	if _doing != "":
+		if not told.is_connected(top):
+			told.connect(top, CONNECT_ONE_SHOT)
+		return
+	_tops = true
+	_ask("page", {"from": 0, "count": 100})
+
+
 ## The fight on show begins: the ticket for it. Then `told`; without a ticket there is none, and `said` tells why.
 func start() -> void:
 	_begin = true
@@ -118,6 +130,8 @@ func _take_answer(d: Dictionary) -> void:
 	var what: String = _doing
 	_doing = ""
 	said = ""
+	var tops: bool = _tops
+	_tops = false
 	if d.get("error") is String or not d.get("me") is Dictionary:
 		said = "Play a fight first: then there is a place for you" if d.get("error") == "No such account" else str(d.get("error", AWAY)).left(60)
 		if d.get("error") == "Not understood":
@@ -131,7 +145,10 @@ func _take_answer(d: Dictionary) -> void:
 		_due = {}
 		moved = {"from": _n(d["moved"].get("from")), "to": _n(d["moved"].get("to"))} if d.get("moved") is Dictionary else {}
 	_mine(d)
-	_read_floors(d)
+	if tops:
+		best = _listed(d)
+	else:
+		_read_floors(d)
 	if what == "start":
 		_take_foe(d)
 	if _begin and what != "start":
@@ -148,7 +165,7 @@ static func _n(v: Variant, low := 0, high := 1 << 40) -> int:
 ## His own Squire there: the number of his save, and a newer one from another device.
 func _mine(d: Dictionary) -> void:
 	var q: Squire = SquireKeep.mine()
-	me = {"place": _n(d["me"].get("place"), 1), "rating": _n(d["me"].get("rating")), "held": _n(d["me"].get("held")), "fell": _n(d["me"].get("fell"))}
+	me = {"id": _n(d["me"].get("id"), -1000), "place": _n(d["me"].get("place"), 1), "rating": _n(d["me"].get("rating")), "held": _n(d["me"].get("held")), "fell": _n(d["me"].get("fell"))}
 	if q == null:
 		return
 	if d.get("newer") is String:
@@ -181,18 +198,24 @@ static func _checked(raw: Variant, place: int) -> Dictionary:
 		"won": _n(raw.get("won"), 0, Squire.MAX_FIGHTS), "lost": _n(raw.get("lost"), 0, Squire.MAX_FIGHTS)}
 
 
-func _read_floors(d: Dictionary) -> void:
-	floors = []
+func _listed(d: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	all = _n(d.get("all"))
-	_next = _n(d.get("next"), -1000)
 	var place: int = _n(d.get("from"))
 	for raw: Variant in d["floors"].slice(0, 100) if d.get("floors") is Array else []:
 		place += 1
 		var one: Dictionary = _checked(raw, place)
 		if not one.is_empty():
-			floors.append(one)
-			if one.id == foe.get("id"):
-				foe.place = place
+			out.append(one)
+	return out
+
+
+func _read_floors(d: Dictionary) -> void:
+	floors = _listed(d)
+	_next = _n(d.get("next"), -1000)
+	for f in floors:
+		if f.id == foe.get("id"):
+			foe.place = f.place
 	if not _fights and ticket == "":
 		var found: Array = floors.filter(func(f: Dictionary) -> bool: return f.id == _next)
 		if found.is_empty():
@@ -253,17 +276,39 @@ func painted() -> int:
 ## What the tower shows in place of Conquest's run.
 func tower() -> Dictionary:
 	var at: int = painted()
-	var heads := PackedStringArray()
-	heads.resize(TowerScreen.SILLS.size())
-	for f in floors:
-		var k: int = at + int(foe.place) - int(f.place)
-		if k >= 0 and k < heads.size():
-			heads[k] = f.fighter
 	var by: int = int(moved.get("from", 0)) - int(moved.get("to", 0))
 	var steps: int = clampi(by, LOW - TowerScreen.SILLS.size() + 1, LOW)
+	var n: int = TowerScreen.SILLS.size()
+	var heads := PackedStringArray()
+	heads.resize(n)
+	var old: PackedStringArray = heads.duplicate()  # as his player last saw them
+	var slides := {}  # floor -> the one he comes from
+	var fresh: Array[int] = []  # the floors of who was not in sight
+	var q: Squire = SquireKeep.mine()
+	var seen := {}
+	for f in floors:
+		seen[f.id] = f.place
+		var k: int = at + int(foe.place) - int(f.place)
+		if k < 0 or k >= n:
+			continue
+		heads[k] = f.fighter
+		if not q.seen.has(f.id):
+			fresh.append(k)
+			continue
+		var from: int = at - steps if steps > 0 and f.id == beaten.id else at + int(foe.place) - int(q.seen[f.id])
+		if from >= 0 and from < n:
+			old[from] = f.fighter
+		if from != k:
+			slides[k] = clampi(from, 0, n - 1)
 	if steps > 0:
-		heads[at - steps] = beaten  # he was there as the eye sets off
-	return {"heads": heads, "by": steps, "above": above(), "was": above() + by, "whose": whose(foe), "level": foe.level, "place": foe.place, "all": all, "rating": foe.rating,
+		old[at - steps] = beaten.fighter
+	for k: int in fresh.duplicate():
+		if old[k] == "":
+			old[k] = heads[k]
+			fresh.erase(k)
+	q.seen = seen
+	SquireKeep.save_file()
+	return {"heads": heads, "old": old, "slides": slides, "fresh": fresh, "mine": at + int(foe.place) - int(me.place), "up": by if not moved.is_empty() else away.x, "by": steps, "above": above(), "was": above() + by, "whose": whose(foe), "level": foe.level, "place": foe.place, "all": all, "rating": foe.rating,
 		"won": foe.won, "lost": foe.lost}
 
 
@@ -291,7 +336,7 @@ func finish(won: bool) -> void:
 	_fights = false
 	_due = {"ticket": ticket, "won": won}
 	ticket = ""
-	beaten = foe.fighter
+	beaten = foe
 	moved = {}
 	if _doing == "":
 		_ask("result", _due)

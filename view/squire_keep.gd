@@ -50,6 +50,7 @@ static func choose(who: String) -> void:
 			new.open = old.open
 			new.rev = old.rev
 			new.stood = old.stood
+			new.seen = old.seen
 		_all[Profile.name_of()] = new
 		save_file()
 
@@ -85,6 +86,10 @@ static func load_file() -> void:
 			q.open = not (one.get("open") is bool) or one["open"]
 			q.rev = MatchRules._int(one.get("rev"), 0, 0, 1 << 31)
 			q.sent = MatchRules._int(one.get("sent"), 0, 0, 1 << 32)
+			var seen: Variant = one.get("seen")
+			for id: Variant in seen.keys().slice(0, 100) if seen is Dictionary else []:
+				if str(id).is_valid_int():
+					q.seen[int(id)] = MatchRules._int(seen[id], 1, 1, 1 << 30)
 			var stood: Variant = one.get("stood")
 			if stood is Array and stood.size() == 3:
 				q.stood = Vector3i(MatchRules._int(stood[0], 0, 0, 1 << 30), MatchRules._int(stood[1], 0, 0, 1 << 30), MatchRules._int(stood[2], 0, 0, 1 << 30))
@@ -98,7 +103,7 @@ static func save_file() -> bool:
 	var out := {}
 	for name: String in _all:
 		var q: Squire = _all[name]
-		out[name] = {"paused": q.paused, "squire": q.to_data(), "open": q.open, "rev": q.rev, "sent": q.sent, "stood": [q.stood.x, q.stood.y, q.stood.z]}
+		out[name] = {"paused": q.paused, "squire": q.to_data(), "open": q.open, "rev": q.rev, "sent": q.sent, "stood": [q.stood.x, q.stood.y, q.stood.z], "seen": q.seen}
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)  # whole first, then in the old one's place
 	if file == null:
 		return false

@@ -47,6 +47,7 @@ void fragment() {
 var _q: Squire
 var _who := ""
 var _record := Vector2i.ZERO
+var says: Array = []  # in place of lines()
 var _k := 1.0
 var _man: FramePlayer = null
 var _look := {}
@@ -167,7 +168,7 @@ func _say(on: Control) -> void:
 	var end: float = _cut(on, r.end.x - 7.0 * _k, r.end.y - 3.5 * _k, "Level %d" % _q.level(), 15.0 * _k, r.size.x, RED, 1.0)
 	_cut(on, r.position.x + 6.0 * _k, r.end.y - 3.5 * _k, FighterSelect.shown(_q.fighter).to_upper(), 17.0 * _k, r.size.x - end - 20.0 * _k, INK)
 	r = Rect2(FIELD.position * _k, FIELD.size * _k)
-	var told: Array = lines(_q)
+	var told: Array = says if not says.is_empty() else lines(_q)
 	var pitch: float = r.size.y / 4.0
 	var y: float = r.get_center().y - pitch * told.size() / 2.0
 	for l: Array in told:

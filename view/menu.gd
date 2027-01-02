@@ -30,9 +30,11 @@ static var seat := Callable()  # view/main.gd's _pad_join(device): a pad's first
 static var web := OS.has_feature("web")  # no Quit in a browser; tests flip it
 static var online := WebRtcTransport.works()  # no WebRTC (desktop): Host and Join greyed out at once; tests flip it
 const FOOT := 36.0  # px at the screen's foot kept for the hint line (HintBar)
+const LINE := 47.0  # from one of the first list's lines to the next
 const NO_ONLINE := "Online play: browser version only"
 
-const NOTES := {"Local play": "Up to 8 fighters, one screen", "Conquest": "Beat every fighter, one by one", "Training": "Try any move, in your own time",
+const NOTES := {"Local play": "Up to 8 fighters, one screen", "Conquest": "Beat every fighter, one by one", "Squire Conquest": "Your Squire's place among everybody's",
+	"Training": "Try any move, in your own time",
 	"How to play": "The rules, and every move", RulesScreen.LINEUP_NAME: "Each brings several fighters, one after the other", "On this screen": "Everybody at this computer",
 	"Online": "Play somebody far away", "Random match": "Anyone else looking for a fight: 3 lives, 1 on 1", "Host": "Get a code and send it to a friend",
 	"Join": "Type the code your friend sent", "Friends": "Who is there, and call them to a fight", "Controls and sound": "Buttons, rumble, music, full screen", "Credits": "The people behind the game",
@@ -64,15 +66,19 @@ func _init() -> void:
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(box)
 	_net.hide()
-	_first = _word(_main, "Local play", 150, local.emit)
-	_online = _word(_main, "Online", 204, func() -> void: _show_net(true))
-	_oath = _word(_main, RulesScreen.LINEUP_NAME, 258, func() -> void: _show_net(true, true))
-	_word(_main, "Conquest", 312, func() -> void:
+	_first = _word(_main, "Local play", 150, local.emit, LINE)
+	_online = _word(_main, "Online", 197, func() -> void: _show_net(true), LINE)
+	_oath = _word(_main, RulesScreen.LINEUP_NAME, 244, func() -> void: _show_net(true, true), LINE)
+	_word(_main, "Conquest", 291, func() -> void:
 		var list := SoloScreen.new()
 		list.play.connect(solo.emit)
-		over(self, list))
-	_word(_main, "Training", 366, training.emit)
-	_word(_main, "Profile", 420, _profile)
+		over(self, list), LINE)
+	_word(_main, "Squire Conquest", 338, func() -> void:
+		var page := ClimbScreen.new()
+		page.play.connect(solo.emit)
+		over(self, page), LINE)
+	_word(_main, "Training", 385, training.emit, LINE)
+	_word(_main, "Profile", 432, _profile, LINE)
 	_news()
 	_quiet("How to play", how.emit)
 	_quiet("Controls and sound", controls.emit)  # the volumes and full screen are on that screen too
@@ -232,8 +238,8 @@ func _news() -> void:
 	scene.news = Profile.news("title").size() + Profile.news("card").size()
 
 
-func _word(on: Control, text: String, base: float, pressed: Callable) -> Button:
-	var b: Button = _line(on, text, Rect2(0, base + 13.0 - PITCH, 430, PITCH), pressed)
+func _word(on: Control, text: String, base: float, pressed: Callable, tall := PITCH) -> Button:
+	var b: Button = _line(on, text, Rect2(0, base + 13.0 - tall, 430, tall), pressed)
 	scene.add_word(b, base)
 	return b
 

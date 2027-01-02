@@ -16,7 +16,7 @@ var _cards: Array[SquireCard] = []
 var _vs: Label
 
 
-## `sides`: his and the foe's: {squire, name, look, colour, card, whose}.
+## `sides`: his and the foe's: {squire, name, look, colour, card, whose, record, says (SquireCard)}.
 func _init(stage_id: String, sides: Array) -> void:
 	layer = 10
 	var storm := MenuStorm.new([480.0])
@@ -27,6 +27,7 @@ func _init(stage_id: String, sides: Array) -> void:
 		var s: Dictionary = sides[i]
 		var card := SquireCard.new(s.squire, s.name, s.look, TALL, s.record)
 		card.position = Vector2(roundf(SIDES[i] - card.size.x / 2.0), FOOT - TALL)
+		card.says = s.says
 		_cards.append(card)
 		add_child(card)
 		if s.name != "" and not s.card.is_empty():

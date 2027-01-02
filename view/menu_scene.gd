@@ -38,7 +38,7 @@ const GLINT := 21  # frames the light takes over the chosen word
 const NAME_EVERY := 480  # and the frames from one shimmer over the name to the next
 const NAME_PASS := 60
 
-const SCENES := {"Local play": "local", "Conquest": "solo", "Training": "training", "How to play": "how", "Online": "online", "Random match": "online", "Host": "online", "Join": "join", "Friends": "online", "Profile": "own",
+const SCENES := {"Local play": "local", "Conquest": "solo", "Squire Conquest": "squire", "Training": "training", "How to play": "how", "Online": "online", "Random match": "online", "Host": "online", "Join": "join", "Friends": "online", "Profile": "own",
 	RulesScreen.LINEUP_NAME: "local", "On this screen": "local"}  # else "rest"
 ## Who stands there: [fighter, x, his acts, turned to the left, how much of the mist's dark is on him, ticks he is ahead].
 ## An act: [animation, times, from its tick, how many times slower]. Who has come to rest holds his last drawing: the ones before
@@ -48,6 +48,7 @@ const CAST := {
 		["ronin", 592, [["idle", 1]], false, 0.0, 0], ["medjay", 812, [["idle", 1]], true, 0.0, 40]],
 	"solo": [["monk", 908, [["idle", 1]], true, 0.88, 40], ["chief", 806, [["idle", 1]], true, 0.88, 20], ["knight", 696, [["idle", 1]], true, 0.88, 0],
 		["legionary", 530, [["idle", 1]], false, 0.0, 0]],
+	"squire": [["huscarl", 650, [["idle", 1]], true, 0.0, 0]],
 	"training": [["impi", 620, [["idle", 1]], false, 0.0, 0]],
 	"how": [["ronin", 630, [["idle", 1]], false, 0.0, 0]],
 	"online": [["celtic_champion", 846, [["idle", 1]], true, 0.86, 0], ["jaguar", 560, [["idle", 1]], false, 0.0, 20]],

@@ -76,6 +76,7 @@ var open := true         # others may fight him (view/squire_climb.gd), and what
 var rev := 0             # the number of his save there,
 var sent := 0            # what was sent last,
 var stood := Vector3i.ZERO  # his place, and his fights held and lost there, as his player last saw them
+var seen := {}           # who stood at which place round him as his player last saw the tower: id -> place
 var told := 1            # the level he was last told to have: a new metal is news once (view/squire_keep.gd), never saved
 var _style := PackedInt32Array()
 var _tries := PackedInt32Array()

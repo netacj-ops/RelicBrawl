@@ -68,7 +68,7 @@ func test_a_won_fight_from_the_page_to_the_next_floor() -> void:
 	line._take_answer(answer(11).merged({"moved": {"from": 12, "to": 11, "points": 9}}))
 	assert_eq(line.news(), "Up 1 floor      10 Squires to the top")
 	var tower: Dictionary = line.tower()
-	assert_eq([tower.by, tower.was, tower.above, tower.heads[line.painted() - 1]], [1, 11, 10, "monk"])
+	assert_eq([tower.by, tower.was, tower.above, tower.old[line.painted() - 1], tower.up], [1, 11, 10, "monk", 1])
 	assert_true(line.painted() >= SquireClimb.LOW)
 
 
@@ -123,3 +123,31 @@ func test_a_newer_one_from_his_other_device_is_taken() -> void:
 	line._ask("page")
 	line._take_answer(answer(12).merged({"newer": "{\"v\":"}))
 	assert_eq(SquireKeep.mine().fighter, "ronin")
+
+
+func test_the_heads_slide_from_where_he_last_saw_them() -> void:
+	SquireKeep.mine().seen = {10: 11, 11: 10}
+	line.look()
+	line._take_answer(answer(12))
+	var at: int = line.painted()
+	var tower: Dictionary = line.tower()
+	assert_eq(tower.slides, {at: at + 1, at + 1: at}, "the two changed places")
+	assert_eq(tower.mine, at - 1)
+	assert_eq(tower.fresh, [], "nobody else was known, and their floors were free")
+	assert_eq(SquireKeep.mine().seen[11], 11)
+	assert_eq(line.tower().slides, {}, "once")
+
+
+func test_the_hundred_best_leave_his_floors_alone() -> void:
+	line.look()
+	line._take_answer(answer(12))
+	var foe: Dictionary = line.foe
+	var page := TopScreen.new()
+	add_child_autofree(page)
+	assert_eq(line.asked[-1], ["page", {"from": 0, "count": 100}])
+	var d: Dictionary = answer(12)
+	d["from"] = 0
+	d["floors"] = range(1, 31).map(func(k: int) -> Dictionary: return floor_of(99 if k == 12 else k))
+	line._take_answer(d)
+	assert_eq([line.best.size(), line.foe, line.floors[0].place], [30, foe, 7])
+	assert_eq([page.lines.size(), page.pages.size(), page.chosen], [30, 3, 11], "it opens on his own")

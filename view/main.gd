@@ -1079,8 +1079,8 @@ func _open_climb(seats: Array[Dictionary]) -> void:
 		var me: String = PlayerNames.shown(0)
 		var own: Squire = SquireKeep.mine()
 		versus = SquireVersus.new(stage_id, [{"squire": own, "name": me, "look": seats[0].alt, "colour": PLAYER_COLOURS[0], "card": seats[0].card,
-				"whose": me, "record": Vector2i(-1, 0)},
-			{"squire": c.table, "name": c.foe.name, "look": seats[1].alt, "colour": PLAYER_COLOURS[1], "card": seats[1].card, "whose": SquireClimb.whose(c.foe), "record": Vector2i(c.foe.won, c.foe.lost)}])
+				"whose": me, "record": Vector2i(-1, 0), "says": []},
+			{"squire": c.table, "name": c.foe.name, "look": seats[1].alt, "colour": PLAYER_COLOURS[1], "card": seats[1].card, "whose": SquireClimb.whose(c.foe), "record": Vector2i(c.foe.won, c.foe.lost), "says": [["The tower's own", "Guards the tower"]] if c.foe.id < 0 else []}])
 		versus.done.connect(_end_versus)
 	elif Packs.coming(TowerScreen.PACK):
 		versus = VersusScreen.new(stage_id, seats)
