@@ -147,7 +147,7 @@
       ]
     },
     "bair": {
-      "_note": "The downward cut behind him: all of the blade spikes, the tip hardest; the hilt and his arms only push.", "kind": "aerial", "len": 48, "iasa": 44, "iasa_hit": 40, "landing_lag": 14, "autocancel_before": 5, "autocancel_from": 38,
+      "_note": "The downward cut behind him: all of the blade spikes, the tip hardest; the hilt and his arms only push.", "kind": "aerial", "len": 45, "iasa": 41, "iasa_hit": 40, "landing_lag": 11, "autocancel_before": 5, "autocancel_from": 38,
       "hitboxes": [
         {"id": 0, "from": 12, "to": 12, "x": -38, "y": -20, "x2": -37, "y2": -7, "r": 7, "damage": 130, "angle": 280, "bkb": 26, "kbg": 82, "hitlag": 140, "flip": "B", "tags": ["meteor", "sweetspot"]},
         {"id": 0, "from": 13, "to": 14, "x": -36, "y": -6, "r": 7, "damage": 130, "angle": 280, "bkb": 26, "kbg": 82, "hitlag": 140, "flip": "B", "tags": ["meteor", "sweetspot"]},
@@ -157,7 +157,7 @@
       ]
     },
     "uair": {
-      "kind": "aerial", "len": 48, "iasa": 44, "iasa_hit": 35, "landing_lag": 9, "autocancel_before": 4, "autocancel_from": 29,
+      "kind": "aerial", "len": 45, "iasa": 41, "iasa_hit": 35, "landing_lag": 9, "autocancel_before": 4, "autocancel_from": 29,
       "hitboxes": [
         {"id": 0, "from": 8, "to": 8, "x": 18, "y": -22, "x2": 27, "y2": -26, "r": 9, "damage": 75, "angle": 80, "bkb": 35, "kbg": 62, "hitlag": 100, "flip": "POS", "tags": []},
         {"id": 0, "from": 9, "to": 10, "x": 16, "y": -30, "x2": 15, "y2": -37, "r": 10, "damage": 75, "angle": 80, "bkb": 35, "kbg": 62, "hitlag": 100, "flip": "POS", "tags": []},

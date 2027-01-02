@@ -63,7 +63,7 @@
       ]
     },
     "dash_attack": {
-      "kind": "dash", "len": 59, "iasa": 55, "iasa_hit": 49, "movement": [{"from": 0, "to": 4, "vx": 500}, {"from": 5, "to": 13, "vx": 311}, {"from": 14, "to": 15, "vx": 1300}, {"from": 16, "to": 21, "vx": 1250}, {"from": 22, "to": 27, "vx": 480}, {"from": 28, "to": 35, "vx": 100}],
+      "kind": "dash", "len": 55, "iasa": 51, "iasa_hit": 49, "movement": [{"from": 0, "to": 4, "vx": 500}, {"from": 5, "to": 13, "vx": 311}, {"from": 14, "to": 15, "vx": 1300}, {"from": 16, "to": 21, "vx": 1250}, {"from": 22, "to": 27, "vx": 480}, {"from": 28, "to": 35, "vx": 100}],
       "armour": {"from": 8, "to": 22, "kb": 110}, "hitboxes": [
         {"id": 0, "from": 16, "to": 18, "x": 30, "y": -24, "x2": 39, "y2": -24, "r": 9, "damage": 110, "angle": 50, "bkb": 53, "kbg": 60, "hitlag": 100, "flip": "F", "tags": ["sweetspot"]},
         {"id": 1, "from": 17, "to": 18, "x": 7, "y": -27, "x2": 27, "y2": -24, "r": 8, "damage": 80, "angle": 50, "bkb": 57, "kbg": 57, "hitlag": 100, "flip": "F", "tags": []},
@@ -103,7 +103,7 @@
       ]
     },
     "nair": {
-      "kind": "aerial", "len": 57, "iasa": 53, "landing_lag": 10, "autocancel_before": 3, "autocancel_from": 45,
+      "kind": "aerial", "len": 52, "iasa": 48, "landing_lag": 10, "autocancel_before": 3, "autocancel_from": 45,
       "hitboxes": [
         {"id": 0, "from": 10, "to": 11, "x": 35, "y": -37, "x2": 43, "y2": -37, "r": 8, "damage": 100, "angle": 361, "bkb": 40, "kbg": 70, "hitlag": 100, "flip": "POS", "tags": ["sweetspot"]},
         {"id": 0, "from": 12, "to": 12, "x": 34, "y": -34, "x2": 40, "y2": -32, "r": 8, "damage": 100, "angle": 361, "bkb": 40, "kbg": 70, "hitlag": 100, "flip": "POS", "tags": ["sweetspot"]},
@@ -130,7 +130,7 @@
       ]
     },
     "uair": {
-      "kind": "aerial", "len": 53, "iasa": 49, "landing_lag": 9, "autocancel_before": 4, "autocancel_from": 41,
+      "kind": "aerial", "len": 48, "iasa": 44, "landing_lag": 9, "autocancel_before": 4, "autocancel_from": 41,
       "hitboxes": [
         {"id": 0, "from": 11, "to": 13, "x": 7, "y": -63, "x2": 7, "y2": -74, "r": 8, "damage": 100, "angle": 80, "bkb": 35, "kbg": 90, "hitlag": 100, "flip": "POS", "tags": ["sweetspot"]},
         {"id": 0, "from": 14, "to": 15, "x": 2, "y": -62, "x2": -2, "y2": -72, "r": 8, "damage": 100, "angle": 80, "bkb": 35, "kbg": 90, "hitlag": 100, "flip": "POS", "tags": ["sweetspot"]},
@@ -138,7 +138,7 @@
       ]
     },
     "dair": {
-      "kind": "aerial", "len": 65, "iasa": 61, "landing_lag": 12, "autocancel_before": 5, "autocancel_from": 54,
+      "kind": "aerial", "len": 59, "iasa": 55, "landing_lag": 12, "autocancel_before": 5, "autocancel_from": 54,
       "hitboxes": [
         {"id": 0, "from": 17, "to": 17, "x": 12, "y": -18, "x2": 12, "y2": -10, "r": 10, "damage": 145, "angle": 60, "bkb": 30, "kbg": 75, "hitlag": 100, "flip": "POS", "tags": []},
         {"id": 0, "from": 18, "to": 19, "x": 12, "y": -15, "x2": 12, "y2": -3, "r": 9, "damage": 145, "angle": 270, "bkb": 20, "kbg": 91, "hitlag": 100, "flip": "POS", "tags": ["meteor", "sweetspot"]},
