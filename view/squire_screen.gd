@@ -106,7 +106,7 @@ func draw_head(_p: int) -> void:
 	var q: Squire = SquireKeep.mine()
 	if q == null:
 		_pixels(LABEL_X, 104.0, "He learns from you, and fights more and more like you", Tempest.CREAM)
-		_pixels(LABEL_X, 142.0, "The fighter of your first fight becomes yours. Or choose now", QUIET)
+		_pixels(LABEL_X, 142.0, "Your first fighter becomes yours. Or choose now", QUIET)
 	elif q.fighter != _who:
 		_pixels(LABEL_X, 104.0, "Your Squire: %s, level %d" % [FighterSelect.shown(q.fighter), q.level()], Tempest.CREAM)
 		_pixels(LABEL_X, 142.0, "With another fighter he forgets all he has learned", Tempest.GOLD)
@@ -127,6 +127,6 @@ func draw_line(k: int, r: Rect2, on: bool) -> void:
 			var open: bool = SquireKeep.mine().open
 			draw_label(r, "Others", on, Callable())
 			_pixels(240.0, r.get_center().y, "may fight him in Squire Conquest" if open else "may not fight him", Tempest.CREAM)
-			_pixels(LABEL_X, 470.0, "Others see him, your name and your card" if open else "He is out of the tower, your name and card are off our server", CALM)
+			_pixels(LABEL_X, 470.0, "Others see him, your name and your card" if open else "Your name and card are off our server", CALM)
 		_:
 			super(k, r, on)
