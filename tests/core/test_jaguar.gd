@@ -201,7 +201,7 @@ func test_the_chain_draws_him_out_from_under_the_stage_before_up() -> void:
 		var st: Stage = sim.stage
 		var under := 0
 		for side in range(1 if Stage.OPEN_LEFT.has(stage) else 0, 2):
-			for deep in [0, 8, 16, 23]:
+			for deep in [0, 8, 16, 23, 29]:
 				for gap in 6:
 					_put(sim, 0, st.ledge_x(side) / SUB + st.ledge_side(side) * deep, -((st.floor_bottom - st.floor_y) / SUB + Fighter.HEIGHT_PX + gap))
 					me.ground = -1
