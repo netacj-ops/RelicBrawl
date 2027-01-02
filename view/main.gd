@@ -373,6 +373,7 @@ func _ready() -> void:
 	moves = Moves.from_file()
 	_set_errors(tuning.errors, moves.errors)
 	PlayerNames.load_file()
+	SquireKeep.mine()  # his file is read here, not in a fight
 	_open_account()
 	var bad_controls: String = Bindings.load_file()
 	if bad_controls != "":
