@@ -64,6 +64,7 @@ class Seen:
 	var foe := PackedInt32Array()  # what his foe was doing, newest last
 
 
+static var X := ""
 var fighter := ""
 var learned := 0         # choices he has learned from
 var react := REACT       # frames his player takes to answer an attack
@@ -461,7 +462,7 @@ func _think(sim: Sim, seat: int) -> int:
 	if f.state == S.ATTACK and f.move >= 7 and f.move <= 9 and f.charging() and f.charge < charge[f.move - 7]:
 		return InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.c_dir(_kept))
 	var late: int = reaction()
-	if over and f.ground >= 0 and _unseen(sim, seat, t, late) and InputFrame.buttons(cpu) & (InputFrame.SHIELD | InputFrame.SPECIAL) != 0 and not f.shielding() and f.state != S.SPECIAL:
+	if not "L" in X and over and f.ground >= 0 and _unseen(sim, seat, t, late) and InputFrame.buttons(cpu) & (InputFrame.SHIELD | InputFrame.SPECIAL) != 0 and not f.shielding() and f.state != S.SPECIAL:
 		cpu = _kept if InputFrame.buttons(_kept) & (InputFrame.SHIELD | InputFrame.SPECIAL) == 0 else InputFrame.NEUTRAL  # the CPU has seen the blow at once: he has not yet, and goes on
 	if _pick == Act.SHIELD and sim.frame < _until and (f.state in Bot.ACT_STATES or f.state == S.SHIELD):
 		return InputFrame.pack(InputFrame.SHIELD, 0, 0)
@@ -484,7 +485,7 @@ func _think(sim: Sim, seat: int) -> int:
 		var fail: bool = _pick >= 0 and not _did and not _pick in MOVES  # nothing came of it: the CPU for a while
 		var sit: int = situation(sim, seat, sees)
 		var dice: int = (Bot._dice(sim.frame * 16, seat + 16, Bot._salt(sim)) * 100 + Bot._dice(sim.frame * 16, seat + 32, Bot._salt(sim)))
-		_pick = -1 if fail else choose(sit, _can(f, ahead, behind), dice, s.last, _habit(_face(situation(sim, foe))))
+		_pick = -1 if fail or "N" in X else choose(sit, _can(f, ahead, behind), dice, s.last, _habit(_face(situation(sim, foe))))
 		_did = false
 		_until = sim.frame + (MOVE_TIME if _pick in MOVES or _pick == -1 else (24 if _pick == Act.DASH_ATTACK else TRY_TIME))
 	return cpu if _pick == -1 else _press(sim, f, t, _pick, toward, ahead, behind)
