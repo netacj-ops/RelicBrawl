@@ -121,6 +121,9 @@ static func watch(sim: Sim, seat := 0) -> void:
 		q = _new
 	if sim.who(seat) == q.fighter and not q.paused:
 		q.learn(sim, seat)
+		if spar and _online == null and _foe != null:  # his own choices teach him what works: no style, no level, and not before the next fight
+			_foe._book = q
+			_foe.learn(sim, 1 - seat, true)
 		_seat = seat
 		_news = _news or q != _new
 

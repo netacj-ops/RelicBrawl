@@ -93,6 +93,7 @@ var _until := 0
 var _did := false
 var _saw := -1                # what he last took the foe to be doing
 var _kept := InputFrame.NEUTRAL
+var _book: Squire = null      # who learns from what this one tries: himself if null, else this one stays as he is
 var _own := false            # he learns from this fight of his own: his next choice is to be judged
 
 
@@ -307,7 +308,8 @@ func learn(sim: Sim, seat: int, own := false) -> void:
 	var t: Fighter = sim.fighters[foe]
 	if s.began >= 0:
 		var cell: int = s.from * ACTS + s.began
-		learned = mini(learned + 1, MAX_EXP)
+		if _book == null:
+			learned = mini(learned + 1, MAX_EXP)
 		if not own:
 			_count(cell)
 			if s.before >= 0:
@@ -336,9 +338,10 @@ func _judge(sim: Sim, seat: int, w: PackedInt32Array) -> void:
 	var got: int = (t.percent - w[3]) / 100 if t.lives >= w[5] else KO
 	got -= (f.percent - w[2]) / 100 if f.lives >= w[4] else KO
 	got += EDGE * (int(foe_does(sim, t) == Foe.OFF) - int(foe_does(sim, f) == Foe.OFF))
-	var n: int = mini(_tries[w[0]] + 1, TRIES)
-	_tries[w[0]] = n
-	_score[w[0]] += (clampi(got, -LIMIT, LIMIT) * FINE - _score[w[0]]) / n
+	var into: Squire = _book if _book != null else self
+	var n: int = mini(into._tries[w[0]] + 1, TRIES)
+	into._tries[w[0]] = n
+	into._score[w[0]] += (clampi(got, -LIMIT, LIMIT) * FINE - into._score[w[0]]) / n
 
 
 ## His choice there, an Act, or -1: what the CPU would do. `dice` 0 to 9999, `after`: his last choice, `habit`: what the foe usually does now.
@@ -570,7 +573,8 @@ static func _press(sim: Sim, f: Fighter, t: Fighter, act: int, toward: int, ahea
 
 
 ## Everything he keeps, at most MAX_BYTES of JSON: whole numbers, and his fighter's name. A cell is one number: its distance from the cell
-## before it, then 10 bits of score, 7 of tries, 5 of style. What he knows least about goes first when it is too much.
+## before it, then 10 bits of score, 7 of tries, 5 of style. When it is too much, what his player did least goes first, and before that
+## what he only tried himself.
 func to_data() -> Dictionary:
 	var pairs: Array = []
 	for i in _pairs.size():
@@ -581,7 +585,7 @@ func to_data() -> Dictionary:
 	var known := PackedInt64Array()  # the best known first
 	for i in _style.size():
 		if _style[i] + _tries[i] > 0:
-			known.append((FULL * 2 + TRIES - _style[i] * 2 - _tries[i]) << 20 | i)
+			known.append(((FULL - _style[i]) * (TRIES + 1) + TRIES - _tries[i]) << 20 | i)
 	known.sort()
 	var fits := 0
 	var most: int = mini(known.size(), MAX_CELLS)

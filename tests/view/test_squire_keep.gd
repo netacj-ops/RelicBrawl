@@ -181,3 +181,48 @@ func test_the_fight_against_him() -> void:
 	assert_eq(SquireKeep.mine().learned, had)
 	main._solo_leave()
 	assert_eq(SoloScreen.kind(), "")
+
+
+## In a spar his own choices teach him what works, and nothing else: his player's way, his level and who he is in this fight stay.
+func test_a_spar_teaches_him_what_works() -> void:
+	SquireKeep.choose("knight")
+	var q: Squire = SquireKeep.mine()
+	for n in 2:  # enough to know something, as the fight begins
+		_spar(q, 20 + n, false)
+	var only := Squire.from_data(q.to_data())
+	q = Squire.from_data(q.to_data())
+	SquireKeep.take(q)
+	SquireKeep.setup()
+	var was: Dictionary = SquireKeep._foe.to_data()
+	SquireKeep.spar = true
+	_spar(only, 30, true)
+	assert_eq(SquireKeep._foe.to_data(), was, "he fights as he was")
+	assert_eq([q.learned, q.react, q.charge, q._style, q._pairs], [only.learned, only.react, only.charge, only._style, only._pairs], "his player's way")
+	assert_gt(Array(q._tries).reduce(func(a: int, b: int) -> int: return a + b), Array(only._tries).reduce(func(a: int, b: int) -> int: return a + b) + 20, "and what he tried himself")
+	for i in q._tries.size():
+		if q._style[i] == 0:
+			q._tries[i] = Squire.TRIES
+	assert_eq(Squire.from_data(q.to_data())._style, q._style, "a full head forgets his own tries first")
+
+
+## One fight of the CPU's in the player's place, which `looks` sees too; `plays`: against his Squire, and the time it takes is printed.
+func _spar(looks: Squire, seed_value: int, plays: bool) -> void:
+	var sim := Sim.new(2, seed_value, 3, Tuning.from_file(), null, PackedStringArray(["knight", "knight"]))
+	sim.start_left = 0
+	var spent := 0
+	var most := 0
+	var ticks := 0
+	while sim.winner() == -1 and ticks < 7200:
+		var inputs := PackedInt32Array([Bot.think(sim, 0, Bot.Mode.FIGHT), SquireKeep.think(sim, 1) if plays else Bot.think(sim, 1, Bot.Mode.FIGHT)])
+		looks.learn(sim, 0)
+		if plays:
+			var from: int = Time.get_ticks_usec()
+			SquireKeep.watch(sim)
+			var took: int = Time.get_ticks_usec() - from
+			spent += took
+			most = maxi(most, took)
+		ticks += 1
+		sim.step(inputs)
+	if plays:
+		print("COST spar, both learn: %d us a tick, %d at most, over %d ticks" % [spent / ticks, most, ticks])
+		assert_lt(spent / ticks, 1000)
