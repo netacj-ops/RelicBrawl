@@ -169,23 +169,22 @@ func test_running_down_the_list_shows_only_the_last_choices_fighters() -> void:
 	assert_eq(m.scene._fade, MenuScene.FADE, "all out of the mist")
 
 
-## The title hands over: a press counts from the glide's first frame, and the title is freed at its end, or with the menu.
+## The title hands over: a press counts from the glide's first frame, and the title is put away at its end, or freed with the menu.
 func test_the_menu_glides_in_from_the_title_and_takes_a_press_at_once() -> void:
 	for reduced: bool in [false, true]:
 		Transition.reduced = reduced
 		var m: Menu = add_child_autofree(Menu.new())
 		watch_signals(m)
 		await wait_process_frames(2)
-		var title := TitleScreen.new()
-		add_child(title)
+		var title: TitleScreen = add_child_autofree(TitleScreen.new())
 		m.scene.arrive(title)
 		m.scene.set_process(false)
-		assert_eq(title.is_queued_for_deletion(), reduced, "reduced motion: no glide")
+		assert_ne(title.visible, reduced, "reduced motion: no glide")
 		_press(JOY_BUTTON_B, m.get_viewport())
 		assert_signal_emitted(m, "local", "no waiting")
 		for k in MenuScene.GLIDE + 5:
 			m.scene._process(1.0 / 60.0)
-		assert_true(title.is_queued_for_deletion())
+		assert_false(title.visible or title.is_processing() or title.is_queued_for_deletion(), "it waits under the menu")
 		assert_almost_eq(m.scene._place.transform.origin, Vector2.ZERO, Vector2(0.01, 0.01), "it ends on the picture, pixel on pixel")
 		assert_eq(m.scene._place.modulate.a, 1.0)
 	Transition.reduced = false
@@ -196,6 +195,35 @@ func test_the_menu_glides_in_from_the_title_and_takes_a_press_at_once() -> void:
 	gone.scene.arrive(under)
 	gone.free()
 	assert_true(under.is_queued_for_deletion(), "left in the middle of it: the title goes too")
+
+
+## Back to the title and on to the menu again: the same title and the same menu, nothing built anew.
+func test_the_way_back_to_the_title_builds_nothing() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game._open_title()
+	var title: TitleScreen = game.title
+	var menu: Menu = game.menu
+	var layers: Array = title._stage.get_children()
+	for n in 2:
+		title._leave()
+		for k in 5 if n == 1 else MenuScene.GLIDE + 5:  # the second time he turns back in the middle of the glide
+			menu.scene._process(1.0 / 60.0)
+		menu.back.emit()
+		assert_true(game.title == title and game.menu == menu)
+		assert_eq(title._stage.get_children(), layers)
+		assert_true(title.visible and title.is_processing() and title.is_in_group(&"cover"))
+		assert_eq(title._column.get_parent(), title)
+		title._process(0.1)
+	title._leave()
+	for k in MenuScene.GLIDE + 5:
+		menu.scene._process(1.0 / 60.0)
+	title._duel._read["another"] = title._duel._read[TitleScreen.DIR + TitleScreen.PAIRS[0]].duplicate()
+	title._duel._read["another"][6] = null
+	title.let_go()
+	assert_eq(title._duel._read.keys(), [TitleScreen.DIR + TitleScreen.PAIRS[0]], "a fight: only the first is kept")
+	menu.back.emit()
+	title._process(0.1)
+	assert_eq(game.title, title)
 
 
 ## A refused or dropped player came back to an empty code field, after a pass through the fighter select. The menu

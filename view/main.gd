@@ -167,6 +167,7 @@ var menu: Menu = null
 var _top := ""  # the screen on top last frame (_process)
 var results: ResultsScreen = null  # after a win (view/results_screen.gd)
 var title: TitleScreen = null  # the title, first thing in a run (view/title_screen.gd)
+var _kept_title: TitleScreen = null  # the same one, also while it waits under the menu
 var picker: StageSelect = null
 var versus: CanvasLayer = null  # a VersusScreen, or Conquest's TowerScreen
 var room: RoomScreen = null  # online without a match: the lobby, or how it ended (view/room_screen.gd)
@@ -290,6 +291,8 @@ func _process(_delta: float) -> void:
 		visible = hud.visible and versus == null and loader == null and room == null and title == null and menu == null and Packs.waits == ""  # these screens are opaque: the fight under them is not drawn (play audit #5)
 		hud.visible = hud.visible and title == null and menu == null and not decisive.plays()
 	var top: String = _top_screen()
+	if is_instance_valid(_kept_title) and not top in ["title", "menu", "controls"] and not is_instance_valid(Transition.current):
+		_kept_title.let_go()
 	if top != _top and chooser == null and not (top == "fight" and pause != null) and not (net != null and net.session != null and "controls" in [top, _top]):  # back to the pause panel: no tempest over it, nor over an online fight for F8's screen; the fighter select fades in by itself
 		Transition.ground = stage_id if top in ["fight", "results"] else "dusk"
 		Transition.change(self, _top, top)
@@ -521,13 +524,23 @@ static func _opening(join: String, host: String, words: PackedStringArray, left:
 
 ## The title screen, over the menu at the start of a run; any key, click or pad button lifts it off the menu.
 func _open_title() -> void:
-	_open_menu()
-	title = TitleScreen.new()
+	if menu == null:
+		_open_menu()
+	menu.rest()
+	var old: bool = is_instance_valid(_kept_title) and not _kept_title.is_queued_for_deletion()
+	if old and _kept_title.level != Lighting.level():  # the light was changed on the menu
+		_kept_title.queue_free()
+		old = false
+	title = _kept_title if old else TitleScreen.new()
+	_kept_title = title
 	title.layer = menu.layer + 1
 	title.under = menu
-	menu.scene.set_process(false)  # it stands still under the title
+	if old:
+		move_child(title, -1)  # it hears a press before the menu does
+		title.back()
+		return
 	title.start.connect(func() -> void:
-		menu.scene.arrive(title)  # it frees the title once it has glided in
+		menu.scene.arrive(title)  # it puts the title away once it has glided in
 		title = null)
 	add_child(title)
 
