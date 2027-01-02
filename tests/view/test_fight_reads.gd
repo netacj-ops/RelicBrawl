@@ -92,6 +92,8 @@ const KNOWN: Array[String] = [
 	"sound_test.gd:pieces",
 	"stage_select.gd:thumb",
 	"stage_select.gd:_read_next",
+	"squire_keep.gd:load_file",  # as the game starts
+	"squire_keep.gd:save_file",  # as the results open, or the fight is left
 	"stage_view.gd:info",
 	"stage_view.gd:_own",  # show_stage's, while a map is set up
 	"stage_view.gd:_sharp_add",

@@ -65,9 +65,9 @@ func step_line(k: int, d: int) -> bool:
 	return k == 0
 
 
-## "" or "ladder": the solo mode that is on (the match summary's "solo").
+## "", "ladder" or "spar" (view/squire_keep.gd): the solo mode that is on (the match summary's "solo").
 static func kind() -> String:
-	return "ladder" if Ladder.on else ""
+	return "ladder" if Ladder.on else ("spar" if SquireKeep.spar else "")
 
 
 ## May he change his fighter on the results? Only once the ladder is cleared: the next match is a new run, and one
@@ -84,12 +84,13 @@ static func change(who: String) -> void:
 
 static func leave() -> void:
 	Ladder.on = false
+	SquireKeep.spar = false
 
 
 ## The match to make now, or {} when no solo mode is on: each seat's fighter (the player first, the rest CPUs), the
 ## stage and each seat's stocks.
 static func setup() -> Dictionary:
-	return Ladder.setup() if Ladder.on else {}
+	return Ladder.setup() if Ladder.on else (SquireKeep.setup() if SquireKeep.spar else {})
 
 
 ## A new sim was made for the match: each seat's own stocks (the sim's rules know one number for all).
@@ -100,7 +101,8 @@ static func started(sim: Sim) -> void:
 	var lives: PackedInt32Array = s["lives"]
 	for i in mini(lives.size(), sim.fighters.size()):
 		sim.fighters[i].lives = lives[i]
-	Ladder.started()
+	if Ladder.on:
+		Ladder.started()
 
 
 ## After a step, with its events.
@@ -111,7 +113,7 @@ static func heard(sim: Sim, events: Array[Dictionary]) -> void:
 
 ## The HUD's top right corner, or "".
 static func corner() -> String:
-	return Ladder.corner() if Ladder.on else ""
+	return Ladder.corner() if Ladder.on else ("Your Squire, level %d" % SquireKeep.mine().level() if SquireKeep.spar else "")
 
 
 ## The match is over (view/records.gd calls this first): the ladder moves on.

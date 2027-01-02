@@ -85,6 +85,7 @@ static func rename(from: String, to: String) -> bool:
 	all[to] = all[from]
 	all.erase(from)
 	Records.save_file()
+	SquireKeep.moved(from, to)
 	return true
 
 

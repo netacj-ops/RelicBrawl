@@ -1,0 +1,161 @@
+extends GutTest
+## Where a player's Squire is kept (view/squire_keep.gd), his page (view/squire_screen.gd) and the match view/main.gd makes against him.
+
+const FILE := "user://test_squire.json"
+
+
+func before_each() -> void:
+	Records.path = ""
+	Records.load_file()
+	PlayerNames.list[0] = ""
+	SquireKeep.path = FILE
+	DirAccess.remove_absolute(FILE)
+	SquireKeep.load_file()
+
+
+func after_each() -> void:
+	SoloScreen.leave()
+	SquireKeep.path = ""
+	SquireKeep.load_file()
+	for end: String in ["", ".bad", ".tmp"]:
+		DirAccess.remove_absolute(FILE + end)
+	FighterSelect.levels.fill(9)
+	load("res://view/main.gd").cpu_mode = Bot.Mode.FIGHT
+	InputReader.seats.fill(-1)
+	ResultsScreen.next_label = "Rematch"
+	ResultsScreen.notes = PackedStringArray()
+
+
+func _texts(s: SquireScreen) -> Array:
+	return s.lines.map(func(b: Button) -> String: return b.text)
+
+
+func test_he_is_kept_and_another_fighter_is_asked_for_first() -> void:
+	var s: SquireScreen = add_child_autofree(SquireScreen.new())
+	assert_eq(_texts(s), ["Fighter", "Take as Squire"])
+	assert_null(SquireKeep.mine())
+	s.lines[1].pressed.emit()
+	assert_eq(_texts(s), ["Fighter", "Spar", "Learning"])
+	var who: String = SquireKeep.mine().fighter
+	SquireKeep.mine().learned = 500
+	s.lines[2].pressed.emit()  # paused, and saved
+	SquireKeep.load_file()
+	assert_eq(SquireKeep.mine().fighter, who)
+	assert_eq(SquireKeep.mine().learned, 500)
+	assert_true(SquireKeep.mine().paused)
+	s._step(1)
+	await wait_process_frames(2)
+	assert_eq(_texts(s), ["Fighter", SquireScreen.ASK])
+	assert_eq(SquireKeep.mine().fighter, who, "only looked at")
+	s.lines[1].pressed.emit()
+	assert_ne(SquireKeep.mine().fighter, who)
+	assert_eq(SquireKeep.mine().level(), 1)
+	await wait_process_frames(2)
+
+
+## The first name he takes, and a new one later: his Squire stays with him, in the file too.
+func test_he_follows_his_player_to_a_new_name() -> void:
+	SquireKeep.choose("monk")
+	SquireKeep.mine().learned = 500
+	PlayerNames.list[0] = "Bo"
+	assert_eq(SquireKeep.mine().learned, 500, "the first name")
+	Records.entry("Bo", true)
+	assert_true(Profile.rename("Bo", "Al"))
+	PlayerNames.list[0] = "Al"
+	assert_eq(SquireKeep.mine().learned, 500, "another name")
+	SquireKeep.load_file()
+	assert_eq(SquireKeep.mine().learned, 500, "saved")
+	assert_eq(SquireKeep._all.size(), 1)
+
+
+## Saving waits for the end of a fight; a full table must not hold the results up.
+func test_a_full_one_is_saved_quickly() -> void:
+	SquireKeep.choose("monk")
+	var q: Squire = SquireKeep.mine()
+	for i in range(0, q._style.size(), 7):
+		q._style[i] = 1 + i % 31
+		q._tries[i] = 1 + i % 127
+	var from: int = Time.get_ticks_usec()
+	SquireKeep.save_file()
+	var took: int = Time.get_ticks_usec() - from
+	print("- information: a full Squire saved in %d us" % took)
+	assert_lt(took, 500000)
+
+
+func test_a_broken_file_is_put_aside() -> void:
+	for text: String in ["{", "[]", '{"P1": {"squire": {"v": 1}}}', '{"P1": 4}']:
+		var file := FileAccess.open(FILE, FileAccess.WRITE)
+		file.store_string(text)
+		file.close()
+		SquireKeep.load_file()
+		assert_null(SquireKeep.mine(), text)
+		assert_true(FileAccess.file_exists(FILE + ".bad"), text)
+		DirAccess.remove_absolute(FILE + ".bad")
+
+
+## Who has chosen none gets the fighter of his first finished fight, with what that fight showed.
+func test_one_comes_by_himself() -> void:
+	var sim := Sim.new(2, 1, 3, Tuning.from_file(), null, PackedStringArray(["monk", "knight"]))
+	for n in 300:
+		SquireKeep.watch(sim)
+		sim.step(PackedInt32Array([InputFrame.pack(0, 80, 0), InputFrame.NEUTRAL]))
+	SquireKeep.leave()
+	assert_null(SquireKeep.mine(), "the fight is not over")
+	SquireKeep.on_match_over({})
+	assert_eq(SquireKeep.mine().fighter, "monk")
+	assert_gt(SquireKeep.mine().learned, 0)
+	var had: int = SquireKeep.mine().learned
+	SquireKeep.load_file()
+	assert_eq(SquireKeep.mine().learned, had, "saved")
+
+
+## Online he learns what he would from the certain fight seen straight through, though the session guesses and steps back.
+func test_online_he_sees_the_certain_frames_once() -> void:
+	var names := PackedStringArray(["knight", "knight"])
+	var peers: Array[Rollback] = []
+	for i in 2:
+		peers.append(Rollback.new(Sim.new(2, 5, 3, Tuning.from_file(), null, names), i, 2))
+	SquireKeep.choose("knight")
+	var hub := LoopbackTransport.hub(3, 4, 2, 20)
+	var nets: Array[LoopbackTransport] = [LoopbackTransport.new(hub, 0), LoopbackTransport.new(hub, 1)]
+	for t in 1200:
+		LoopbackTransport.step(hub)
+		for k in 2:
+			for m: Array in nets[k].poll():
+				peers[k].read_packet(m[0], m[1])
+			if peers[k].tick(Bot.think(peers[k].sim, k, Bot.Mode.FIGHT)) and k == 0:
+				SquireKeep.watch_online(peers[0])
+			nets[k].send(1 - k, peers[k].make_packet(1 - k))
+	assert_gt(peers[0].rollbacks, 5)
+	var last: int = SquireKeep._shadow.frame
+	assert_gt(last, 900)
+	var q := Squire.new("knight")
+	var sim := Sim.new(2, 5, 3, Tuning.from_file(), null, names)
+	for f in last + 1:
+		q.learn(sim, 0)
+		sim.step(PackedInt32Array([peers[0]._inputs[0][f], peers[0]._inputs[1][f]]))
+	assert_gt(q.learned, 10)
+	assert_eq(SquireKeep.mine().to_data(), q.to_data())
+
+
+func test_the_fight_against_him() -> void:
+	SquireKeep.choose("knight")
+	var main: Node = add_child_autofree(load("res://view/main.tscn").instantiate())
+	await wait_process_frames(2)
+	SoloScreen.leave()
+	SquireKeep.spar = true
+	main._solo()
+	assert_eq(main.solo, "spar")
+	assert_eq([main._who(0), main._who(1), main.count], ["knight", "knight", 2])
+	main.sim.start_left = 0
+	for n in 200:
+		main._advance()
+	assert_gt(SquireKeep.mine().learned, 0, "he looks on as his player stands there")
+	assert_eq(SquireKeep._foe.learned, 0, "the one who fights is he as he was")
+	SquireKeep.mine().paused = true
+	var had: int = SquireKeep.mine().learned
+	for n in 100:
+		main._advance()
+	assert_eq(SquireKeep.mine().learned, had)
+	main._solo_leave()
+	assert_eq(SoloScreen.kind(), "")

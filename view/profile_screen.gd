@@ -3,6 +3,7 @@ extends Menu.ListScreen
 ## The first player's page (view/profile.gd; the menu's Profile), to be looked at: his card, his fighter, his record as others see it
 ## (view/page_screen.gd), and the doors to what he can change (view/manage_screen.gd), his career and his friends.
 
+signal spar  # against his own Squire (view/squire_screen.gd)
 signal invite(id: int)  # a friend is called into a new room (view/friends_screen.gd)
 
 const CARD := Rect2(44, 74, 600, 104)
@@ -25,6 +26,10 @@ func _init(heading := "PROFILE") -> void:
 func _rows() -> void:
 	row("Manage account", func() -> void: _open(ManageScreen.new()))
 	row("Career", func() -> void: _open(CareerScreen.new()))
+	row("Squire", func() -> void:
+		var his := SquireScreen.new()
+		his.play.connect(spar.emit)
+		_open(his))
 	if Friends.now != null:
 		row("Friends", func() -> void:
 			var list := FriendsScreen.new()
@@ -33,7 +38,7 @@ func _rows() -> void:
 	if look_up.is_valid():
 		row("Look up", func() -> void: look_up.call(self))
 	top = 382.0
-	pitch = 34.0 if lines.size() < 4 else 27.0
+	pitch = 34.0 if lines.size() < 4 else (27.0 if lines.size() < 5 else 24.0)
 
 
 func _open(sub: Menu.ListScreen) -> void:
@@ -118,6 +123,9 @@ func draw_line(k: int, r: Rect2, on: bool) -> void:
 		"Career":
 			var p: Dictionary = Profile.look(name_now)
 			words = "%d fights, %s" % [p["matches"], Records.clock(p["frames"])]
+		"Squire":
+			var q: Squire = SquireKeep.mine()
+			words = "%s, level %d" % [FighterSelect.shown(q.fighter), q.level()] if q != null else "He comes with your first fight"
 		"Friends":
 			words = "Who is there, and call them to a fight"
 		"Look up":
