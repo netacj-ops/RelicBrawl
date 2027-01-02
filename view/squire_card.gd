@@ -123,7 +123,7 @@ func _paint() -> void:
 
 func _stand() -> void:
 	_man = FramePlayer.new(_q.fighter)
-	_man.set_light(MenuStorm.light())
+	_man.set_light({})  # as he is drawn: the menus' fire is not in the painting
 	_man.set_alt(_look)
 	var s: float = 2.0 * _k
 	var x := 0.0
@@ -169,8 +169,8 @@ func _say(on: Control) -> void:
 	var pitch: float = r.size.y / 4.0
 	var y: float = r.get_center().y - pitch * told.size() / 2.0
 	for l: Array in told:
-		PixelLetters.say(on, roundf(r.position.x + 10.0 * _k), roundf(y + pitch * 0.25), l[0], RED, Color.TRANSPARENT)
-		_cut(on, r.position.x + 10.0 * _k, y + pitch * 0.87, l[1], 14.0 * _k, r.size.x - 18.0 * _k, INK)
+		_cut(on, r.position.x + 10.0 * _k, y + pitch * 0.33, l[0], 11.0 * _k, r.size.x - 18.0 * _k, RED)
+		_cut(on, r.position.x + 10.0 * _k, y + pitch * 0.83, l[1], 14.0 * _k, r.size.x - 18.0 * _k, INK)
 		y += pitch
 	r = Rect2(FOOT.position * _k, FOOT.size * _k)
 	_cut(on, r.get_center().x, r.end.y - 2.5 * _k, _who + ("    %d W  %d L" % [_q.won, _q.fights - _q.won] if _q.fights > 0 else ""), 12.0 * _k, r.size.x - 8.0 * _k, INK, 0.5)
