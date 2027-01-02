@@ -70,7 +70,11 @@ class Won:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 	static func sound(id: String) -> String:
-		return "unlock_rare" if Rarity.of(id) >= Rarity.EPIC else "unlock_title" if Records.title_of(id) != "" else "unlock_card"
+		return "unlock_rare" if Rarity.of(id) >= Rarity.EPIC else "unlock_title" if _title(id) != "" else "unlock_card"
+
+	## The title it gives, or the new metal of his Squire's card; "": a player's card.
+	static func _title(id: String) -> String:
+		return SquireCard.METALS[int(id)][1] + " card" if id.begins_with(SquireKeep.NEWS) else Records.title_of(id)
 
 	func lands() -> float:
 		return SOUNDS[sound(_ids[_k])]
@@ -105,7 +109,9 @@ class Won:
 			if f["id"] == id:
 				card = f.get("card", "")
 				words = f["words"]
-		var title: String = Records.title_of(id)
+		if id.begins_with(SquireKeep.NEWS):
+			words = "Your Squire reached level %d" % SquireCard.METALS[int(id)][0]
+		var title: String = _title(id)
 		if title == "":
 			PlayerCard.put(_item, {"card": card, "earned": true}, Records.gives(id), Vector2(0, 17))
 		else:
