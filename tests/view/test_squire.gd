@@ -147,7 +147,7 @@ func _player(sim: Sim, me: int) -> int:
 	var f: Fighter = sim.fighters[me]
 	var t: Fighter = sim.fighters[1 - me]
 	var st: Stage = sim.stage
-	if not Squire.free(f) or Squire.foe_does(sim, t) == Squire.Foe.OFF or Squire.foe_does(sim, f) == Squire.Foe.OFF or t.invincible():
+	if not Squire.can_choose(f) or Squire.foe_does(sim, t) == Squire.Foe.OFF or Squire.foe_does(sim, f) == Squire.Foe.OFF or t.invincible():
 		return Bot.think(sim, me, Bot.Mode.FIGHT)
 	var toward: int = signi(t.x - f.x) if t.x != f.x else f.facing
 	var ahead: int = (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) / SUB
@@ -235,7 +235,7 @@ func _watch_player(q: Squire, seed_value: int, learns: bool) -> Vector3i:
 					out += Vector3i(1, int((his if his >= 0 else cpu) == s.began), int(cpu == s.began))
 				last = s.began
 			cpu = -1
-			if Squire.free(f):  # the CPU presses on even frames only
+			if Squire.can_choose(f):  # the CPU presses on even frames only
 				var odd: int = sim.frame % 2
 				sim.frame -= odd
 				cpu = _means(Bot.think(sim, seat, Bot.Mode.FIGHT), f, signi(t.x - f.x) if t.x != f.x else f.facing)

@@ -1,0 +1,99 @@
+class_name SquireScreen
+extends Menu.ListScreen
+## The first player's Squire (view/squire.gd; the Profile page's Squire): which fighter he is, his level, a fight against him, and
+## whether he goes on learning. Another fighter is another Squire, from level 1: that is asked first.
+
+signal play
+
+const VALUE_X := 330.0
+const ASK := "Start again at level 1"
+
+var _roster: PackedStringArray = Ladder.roster()
+var _who := ""  # the fighter on show
+
+
+func _init() -> void:
+	var q: Squire = SquireKeep.mine()
+	_who = q.fighter if q != null else Profile.best(Profile.look(Profile.name_of()))
+	if not _who in _roster:
+		_who = _roster[0]
+	super("SQUIRE", _who)
+	top = 226.0
+	pitch = 50.0
+	_rows()
+
+
+func _rows() -> void:
+	var q: Squire = SquireKeep.mine()
+	row("Fighter", _step.bind(1)).mouse_filter = Control.MOUSE_FILTER_IGNORE  # its two arrows take the clicks
+	if q == null:
+		row("Take as Squire", _take)
+	elif q.fighter != _who:
+		row(ASK, _take)
+	else:
+		row("Spar", func() -> void:
+			SoloScreen.leave()
+			SquireKeep.spar = true
+			play.emit())
+		row("Learning", _pause)
+
+
+func _again(at: int) -> void:
+	drop()
+	_rows()
+	link()
+	lines[at].grab_focus()
+	_canvas.queue_redraw()
+
+
+func _take() -> void:
+	SquireKeep.choose(_who)
+	_again(1)
+
+
+func _pause() -> void:
+	SquireKeep.mine().paused = not SquireKeep.mine().paused
+	SquireKeep.save_file()
+	_canvas.queue_redraw()
+
+
+func _step(d: int) -> void:
+	_who = _roster[posmod(_roster.find(_who) + d, _roster.size())]
+	stand(_who)
+	_again.call_deferred(0)  # not while the line's own press is still being told
+
+
+func step_line(k: int, d: int) -> bool:
+	if k != 0 and lines[k].text != "Learning":
+		return false
+	Tempest.Sound.play("move")
+	if k == 0:
+		_step(d)
+	else:
+		_pause()
+	return true
+
+
+func draw_head(_p: int) -> void:
+	var q: Squire = SquireKeep.mine()
+	if q == null:
+		_pixels(LABEL_X, 104.0, "One fighter of your own, who learns from you", Tempest.CREAM)
+		_pixels(LABEL_X, 142.0, "Play him, and he fights more and more like you", QUIET)
+	elif q.fighter != _who:
+		_pixels(LABEL_X, 104.0, "Your Squire is %s, level %d" % [FighterSelect.shown(q.fighter), q.level()], Tempest.CREAM)
+		_pixels(LABEL_X, 142.0, "With another fighter he forgets all he has learned", Tempest.GOLD)
+	else:
+		_carve(LABEL_X, 112.0, "Level %d" % q.level(), 40, Tempest.GOLD)
+		_pixels(LABEL_X, 160.0, "He learns when you play %s on this device" % FighterSelect.shown(_who), QUIET)
+
+
+func draw_line(k: int, r: Rect2, on: bool) -> void:
+	match lines[k].text:
+		"Fighter":
+			draw_label(r, "Fighter", on, lines[0].grab_focus.call_deferred)
+			draw_value(r, 240.0, FighterSelect.shown(_who), 28, on, _step)
+		"Learning":
+			draw_label(r, "Learning", on, Callable())
+			draw_right(VALUE_END, r.get_center().y, "paused" if SquireKeep.mine().paused else "on", Tempest.CREAM)
+		_:
+			super(k, r, on)

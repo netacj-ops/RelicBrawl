@@ -134,7 +134,7 @@ static func action(sim: Sim, me: int, was: Seen) -> int:
 	if was.state == -1:
 		return -1
 	if f.state == was.state and f.move == was.move and f.state_frame >= was.frame and f.jumps_left >= was.jumps:
-		if was.still < MOVE_TIME or not free(f):
+		if was.still < MOVE_TIME or not can_choose(f):
 			return -1
 		var x: int = InputFrame.stick_x(f.prev_input)
 		return Act.WAIT if absi(x) < 30 else (Act.WALK if x * toward > 0 else Act.BACK)
@@ -163,7 +163,7 @@ static func action(sim: Sim, me: int, was: Seen) -> int:
 
 
 ## He can choose now.
-static func free(f: Fighter) -> bool:
+static func can_choose(f: Fighter) -> bool:
 	return f.hitlag == 0 and f.stun == 0 and (f.state in Bot.ACT_STATES or f.state == S.DASH or f.state == S.AIR)
 
 
@@ -191,7 +191,7 @@ func _watch(sim: Sim, me: int) -> void:
 			s.from = s.start if s.began >= Act.WALK else s.sit
 			if i == foe:
 				_habits[_face(s.from) * ACTS + s.began] += 1
-		s.still = s.still + 1 if free(f) and s.began < 0 else 0
+		s.still = s.still + 1 if can_choose(f) and s.began < 0 else 0
 		s.state = f.state
 		s.move = f.move
 		s.frame = f.state_frame
@@ -199,7 +199,7 @@ func _watch(sim: Sim, me: int) -> void:
 		s.foe.append(foe_does(sim, sim.fighters[t]))
 		if s.foe.size() > REACT_SLOW + 1:
 			s.foe.remove_at(0)
-		if free(f):
+		if can_choose(f):
 			s.sit = situation(sim, i, s.foe[maxi(s.foe.size() - 1 - REACT, 0)])
 		if s.still == 0:
 			s.start = s.sit
@@ -339,7 +339,7 @@ func _think(sim: Sim, seat: int) -> int:
 	var s: Seen = _seen[seat]
 	if s.began >= 0:
 		_did = true
-		if not free(f):
+		if not can_choose(f):
 			_until = 0
 	if f.state == S.ATTACK and f.move >= 7 and f.move <= 9 and f.charging() and f.charge < charge[f.move - 7]:
 		return InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.c_dir(_kept))
@@ -351,9 +351,9 @@ func _think(sim: Sim, seat: int) -> int:
 	if _pick == Act.JUMP and f.state == S.JUMPSQUAT and t.y < f.y - 30 * SUB:
 		return InputFrame.pack(InputFrame.JUMP, 40 * signi(t.x - f.x), 0)  # held: a full hop
 	var open: bool = t.state == S.RESPAWN or t.invincible() or t.state == S.LEDGE_HANG
-	if not over or not free(f) or open or foe_does(sim, t) == Foe.OFF or (Stage.OPEN_LEFT.has(st.id) and f.x < st.blast_left + Bot.OPEN_ROOM * SUB):
+	if not over or not can_choose(f) or open or foe_does(sim, t) == Foe.OFF or (Stage.OPEN_LEFT.has(st.id) and f.x < st.blast_left + Bot.OPEN_ROOM * SUB):
 		_pick = -1
-		if free(f):
+		if can_choose(f):
 			_until = 0
 		return cpu
 	var toward: int = signi(t.x - f.x) if t.x != f.x else f.facing

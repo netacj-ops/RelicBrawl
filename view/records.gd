@@ -338,7 +338,7 @@ static func clock(frames: int) -> String:
 ## results, and the file is saved. `own`: online, this PC's seat, the only one counted; -1 = every seat.
 static func on_match_over(summary: Dictionary, own := -1, people := 1) -> void:
 	notes = PackedStringArray()
-	if str(summary.get("solo", "")) in ["replay", "training"]:
+	if str(summary.get("solo", "")) in ["replay", "training", "spar"]:
 		return
 	var d: Dictionary = read()
 	SoloScreen.on_match_over(summary)

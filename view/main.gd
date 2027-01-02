@@ -379,6 +379,7 @@ func _ready() -> void:
 		hud.show_message(bad_controls, 300)
 	Input.joy_connection_changed.connect(_on_pad)
 	match_over.connect(_solo_over)
+	match_over.connect(SquireKeep.on_match_over)
 	match_over.connect(Replays.on_match_over.bind(self))  # after _solo_over, which sets the notes anew
 	_for_this_visit(_param("size"), _param("light"), _param("off"))
 	var pixels := ShaderMaterial.new()  # even pixels at any zoom of the camera, for the stage's art and the fighters
@@ -2577,12 +2578,16 @@ func _advance() -> void:
 			for i in count:
 				if ended or i in _unplugged:
 					inputs[i] = InputFrame.NEUTRAL  # the fight has stopped (MVP §5 step 1), or his pad is out (audit #34)
+				elif i == 1 and SquireKeep.spar:
+					inputs[i] = SquireKeep.think(sim, i)
 				elif _is_cpu(i):
 					inputs[i] = Bot.think(sim, i, cpu_mode, FighterSelect.levels[i])
 				else:
 					var frozen: bool = sim.fighters[i].hitlag > 0
 					var in_aerial: bool = sim.fighters[i].state == Fighter.State.AIR_ATTACK
 					inputs[i] = InputReader.read(i, frozen, in_aerial) if solo == "" else InputReader.read_online(frozen, in_aerial)  # alone he plays with whatever he holds
+		if not Replays.watching(sim) and not Training.on:
+			SquireKeep.watch(sim, _is_cpu(0))
 		Training.hold_damage(sim)  # the dummy's damage, if one is picked: offline only, as this is
 		Replays.record(self, inputs)
 		sim.step(inputs)

@@ -214,6 +214,7 @@ func rest() -> void:
 func _profile() -> void:
 	var page := ProfileScreen.new()
 	page.invite.connect(invite.emit)
+	page.spar.connect(solo.emit)
 	over(self, page)
 	page.back.connect(_news)
 
